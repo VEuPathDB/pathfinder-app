@@ -5,8 +5,8 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.lead import sub_agent_tools
-from strategist.tests._support.scripted import scripted_with
+from strategist.ai.lead import approval_reader, sub_agent_tools
+from strategist.tests._support.scripted import approving, scripted_with
 from strategist.tests.unit.ai.graph._approval_turn import (
     RECOVERY_FINAL,
     Collector,
@@ -102,6 +102,7 @@ async def test_a_typed_approval_runs_the_tool_and_delivers_no_prompt(
     typed_state.pending_approval = pending
     typed_state.user_message_id = uuid4()
     typed_state.user_prompt = "yes, go ahead"
+    monkeypatch.setattr(approval_reader, "scripted", approving("yes, go ahead"))
     writer.payloads.clear()
     second = await drive_lead(
         state=typed_state,

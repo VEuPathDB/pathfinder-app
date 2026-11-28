@@ -12,8 +12,10 @@ from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
 from strategist.ai.graph._lead_offers import OfferAnswer, answer_to_the_offer
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead import approval_reader
 from strategist.ai.lead.intent import IntentClassification
 from strategist.domain.strategy.constraints import Constraint, ConstraintKind
+from strategist.tests._support.scripted import approving
 from strategist.tests.unit.ai.lead.conftest import user_intent
 
 CALL_ID = "call_card"
@@ -45,9 +47,9 @@ def _typed(tool_name: str, text: str) -> PipelineState:
     return state
 
 
-def _answer(state: PipelineState) -> OfferAnswer:
+async def _answer(state: PipelineState) -> OfferAnswer:
     assert state.pending_approval is not None
-    return answer_to_the_offer(state, state.domain, state.pending_approval)
+    return await answer_to_the_offer(state, state.domain, state.pending_approval)
 
 
 def _denied(message: str) -> DeferredToolResults:
@@ -55,49 +57,59 @@ def _denied(message: str) -> DeferredToolResults:
 
 
 @pytest.mark.parametrize("tool_name", ["clear_strategy", "delete_step", "consult_user"])
-def test_a_typed_message_declines_the_card_and_is_delivered(tool_name: str) -> None:
+async def test_a_typed_message_declines_the_card_and_is_delivered(
+    tool_name: str,
+) -> None:
     state = _typed(tool_name, TYPED)
 
-    answer = _answer(state)
+    answer = await _answer(state)
 
     assert answer == OfferAnswer(results=_denied(DECLINED_BY_REPLY), user_prompt=TYPED)
     assert state.domain.declined_proposal is None
 
 
 @pytest.mark.parametrize("tool_name", ["clear_strategy", "delete_step"])
-def test_a_typed_yes_approves_a_card_that_asks_before_it_runs(tool_name: str) -> None:
-    answer = _answer(_typed(tool_name, "Yes, go ahead."))
+async def test_a_reply_read_as_approval_approves_a_card_that_asks_before_it_runs(
+    tool_name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(approval_reader, "scripted", approving(TYPED))
+
+    answer = await _answer(_typed(tool_name, TYPED))
 
     assert answer == OfferAnswer(
         results=DeferredToolResults(approvals={CALL_ID: True}),
     )
 
 
-def test_a_typed_yes_does_not_answer_a_question_card() -> None:
-    answer = _answer(_typed("consult_user", "yes"))
+async def test_a_reply_read_as_approval_does_not_answer_a_question_card(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(approval_reader, "scripted", approving("yes"))
+
+    answer = await _answer(_typed("consult_user", "yes"))
 
     assert answer == OfferAnswer(results=_denied(DECLINED_BY_REPLY), user_prompt="yes")
 
 
 @pytest.mark.parametrize("tool_name", ["clear_strategy", "consult_user"])
-def test_a_clicked_no_resumes_the_run_with_the_denial(tool_name: str) -> None:
+async def test_a_clicked_no_resumes_the_run_with_the_denial(tool_name: str) -> None:
     state = _parked(tool_name)
     state.approval_responses = {
         CALL_ID: ToolApprovalResponded(id=CALL_ID, approved=False),
     }
 
-    answer = _answer(state)
+    answer = await _answer(state)
 
     assert answer == OfferAnswer(results=_denied(DENIED_WITHOUT_REASON))
     assert state.domain.declined_proposal is None
 
 
-def test_a_card_with_no_answer_keeps_waiting() -> None:
-    assert _answer(_parked("clear_strategy")) == OfferAnswer(pending=True)
+async def test_a_card_with_no_answer_keeps_waiting() -> None:
+    assert await _answer(_parked("clear_strategy")) == OfferAnswer(pending=True)
 
 
 @pytest.mark.parametrize("tool_name", ["clear_strategy", "delete_step"])
-def test_a_clicked_no_on_a_removal_withdraws_what_its_message_asked(
+async def test_a_clicked_no_on_a_removal_withdraws_what_its_message_asked(
     tool_name: str,
 ) -> None:
     earlier = Constraint(
@@ -121,7 +133,7 @@ def test_a_clicked_no_on_a_removal_withdraws_what_its_message_asked(
         CALL_ID: ToolApprovalResponded(id=CALL_ID, approved=False),
     }
 
-    _answer(state)
+    await _answer(state)
 
     assert [c.requested_value for c in state.domain.requirements] == [
         "Plasmodium falciparum 3D7"

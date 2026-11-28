@@ -67,9 +67,10 @@ Lead asks in prose.
 - **The record.** A declined offer is `StrategyDomainState.declined_proposal`, carried on the
   ledger (`InvestigationLedger.declined_proposal`, a `## Declined proposal` block in the summary)
   until a later card is accepted. A bare yes on a later turn does not accept it: when a declined
-  offer stands, no parked call is re-entered and no question is open,
+  offer stands, no parked call is re-entered, no question is open and the approval reader
+  (`ai/lead/approval_reader.py::approves`) reads the message as nothing but a yes,
   `intent_gate.bare_assent_refusal` ends the turn on `DECLINED_OFFER_REFUSAL` ("You declined the
-  last offer. Say what to change, or ask me to offer it again.") with no model call.
+  last offer. Say what to change, or ask me to offer it again.") with no Lead run.
   A clicked no on a removal card (`delete_step`, `clear_strategy`) withdraws the requirements
   the message that asked for it recorded (`TurnMarkers.requirements_added`), so a later check
   never reports the declined removal as unmet.

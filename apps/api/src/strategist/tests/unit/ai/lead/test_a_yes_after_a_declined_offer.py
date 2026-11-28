@@ -6,6 +6,7 @@ import pytest
 from assistant_core.graph.turn_state import PendingApproval
 
 from strategist.ai.graph.state import StrategyDomainState
+from strategist.ai.lead import approval_reader
 from strategist.ai.lead.intent_gate import (
     DECLINED_OFFER_REFUSAL,
     bare_assent_refusal,
@@ -13,6 +14,7 @@ from strategist.ai.lead.intent_gate import (
 from strategist.ai.lead.proposal import AddCriterionChange, DeclinedProposal
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.questions import OpenQuestion
+from strategist.tests._support.scripted import approving
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _DECLINED = DeclinedProposal(
@@ -37,9 +39,16 @@ def test_the_refusal_is_the_fixed_sentence() -> None:
     )
 
 
-@pytest.mark.parametrize("prompt", ["yes", "Yes, do it.", "ok, go ahead", "sure"])
-def test_a_bare_yes_after_a_declined_offer_is_refused(prompt: str) -> None:
-    assert bare_assent_refusal(_deps(prompt)) == DECLINED_OFFER_REFUSAL
+_ASSENT = "Yes, do it."
+
+
+@pytest.fixture(autouse=True)
+def _read_as_approval(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(approval_reader, "scripted", approving(_ASSENT))
+
+
+async def test_a_reply_read_as_approval_after_a_declined_offer_is_refused() -> None:
+    assert await bare_assent_refusal(_deps(_ASSENT)) == DECLINED_OFFER_REFUSAL
 
 
 def _with_open_card(deps: LeadDeps) -> LeadDeps:
@@ -56,14 +65,14 @@ def _with_open_question(deps: LeadDeps) -> LeadDeps:
     return deps
 
 
-def test_every_other_turn_takes_the_existing_classification() -> None:
+async def test_every_other_turn_takes_the_existing_classification() -> None:
     turns = {
-        "no declined offer": _deps("yes", declined=None),
-        "a card open to answer": _with_open_card(_deps("yes")),
-        "a question open to answer": _with_open_question(_deps("yes")),
-        "more than a yes": _deps("Yes, but only the Aedes orthologs."),
+        "no declined offer": _deps(_ASSENT, declined=None),
+        "a card open to answer": _with_open_card(_deps(_ASSENT)),
+        "a question open to answer": _with_open_question(_deps(_ASSENT)),
+        "not read as approval": _deps("Yes, but only the Aedes orthologs."),
     }
 
-    refusals = {name: bare_assent_refusal(deps) for name, deps in turns.items()}
+    refusals = {name: await bare_assent_refusal(deps) for name, deps in turns.items()}
 
     assert refusals == dict.fromkeys(turns)

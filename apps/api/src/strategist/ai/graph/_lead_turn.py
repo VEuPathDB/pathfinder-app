@@ -237,13 +237,13 @@ async def _resume_durable_call(
     )
 
 
-def _resolve_own_approval(
+async def _resolve_own_approval(
     state: PipelineState,
     deps: LeadDeps,
     approval: PendingApproval,
 ) -> TurnResumption:
     """The answer to a card the Lead parked itself."""
-    answer = answer_to_the_offer(state, deps.state.domain, approval)
+    answer = await answer_to_the_offer(state, deps.state.domain, approval)
     return TurnResumption(
         parked=approval,
         results=answer.results,
@@ -268,12 +268,12 @@ async def _resolve_pending_approval(
         return TurnResumption()
     sub_agent = approval.sub_agent
     if sub_agent is None:
-        return _resolve_own_approval(state, deps, approval)
+        return await _resolve_own_approval(state, deps, approval)
     inner_ids = [call.tool_call_id for call in sub_agent.approvals]
     answers = answers_for(state, inner_ids)
     prompt: str | None = None
     if not answers:
-        answers, prompt = unanswered_inner(state, approval, inner_ids)
+        answers, prompt = await unanswered_inner(state, approval, inner_ids)
     if not answers:
         # pydantic-ai re-executes a deferred call it is given no result for, so
         # a turn that resolves nothing keeps the card and runs no sub-agent.
@@ -330,7 +330,7 @@ async def resolve_turn_resumption(
     durable = await _resume_durable_call(state=state, deps=deps)
     if durable is not None:
         return durable
-    refusal = bare_assent_refusal(deps)
+    refusal = await bare_assent_refusal(deps)
     if refusal is not None:
         return TurnResumption(refusal=refusal)
     return await _resolve_pending_approval(state=state, deps=deps)

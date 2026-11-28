@@ -35,7 +35,9 @@ mean, copied from the list (`StatedOrganism.organism`), and
    when a criterion that links the requirement runs only on named organisms,
    by its organism parameter or by the organisms of its dataset
    (`OrganismPick.met_by`, read by `PlanState.organisms_asked` and the card).
-   A picked option names the requirement's entry in place. A plan the
+   A picked option names the requirement's entry in place, and takes the
+   place of each bound organism value that equals the taxon or is an entry
+   under it (`organism_restatements`). A plan the
    researcher picks names an open requirement only when its words name one of
    the plan's organisms exactly.
 3. A name the site lists as neither leaves the requirement with no value and

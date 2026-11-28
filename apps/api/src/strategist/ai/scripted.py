@@ -18,6 +18,7 @@ class ScriptedDeployment:
     model: Callable[[], Model]
     intent: Callable[[PipelineState, str], UserIntent]
     route: Callable[[str], DecisionsTransport]
+    approval: Callable[[str], DecisionsTransport]
     operators: Callable[[PipelineState], DecisionsTransport]
     decisions: DecisionsTransport
     injection_judge: Callable[[], Model]

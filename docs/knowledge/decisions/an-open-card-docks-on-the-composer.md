@@ -31,10 +31,16 @@ one reader of that rule.
   the card closes (`takesTypedNotes` in `content/parts/consultDraft.ts`). Words that start with
   a slash are a command, not an answer, and go to the commands as they do with no card open.
 - **Typed words under any other card.** They are sent as the next message. `answer_to_the_offer`
-  (`apps/api/src/strategist/ai/graph/_lead_offers.py`) reads a typed approval phrase as a yes,
-  and declines the card on any other words and hands them to the Lead as its next user prompt.
+  (`apps/api/src/strategist/ai/graph/_lead_offers.py`) takes the words as a yes when one
+  Decisions predicate reads them as nothing but an approval (`ai/lead/approval_reader.py::approves`;
+  a failure, a refusal or an unanswered call is no approval), and declines the card on any other
+  words and hands them to the Lead as its next user prompt.
 
 # What was rejected
+
+- **A list of approval phrases.** It broke on any wording outside the list. The message reader
+  cannot carry the decision either: it runs after the answer is resolved, because whether the
+  words are a new message decides what it reads.
 
 - **A decline with the typed words as its reason.** The reason reaches the Lead, but worse than
   a message does. On an offer card a decline ends the turn with no model call and stores the

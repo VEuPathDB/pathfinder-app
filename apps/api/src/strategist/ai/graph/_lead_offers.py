@@ -26,9 +26,10 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     ToolOutputDeniedChunk,
 )
 
-from strategist.ai.graph._lead_answers import answers_for, is_pure_approval, typed_reply
+from strategist.ai.graph._lead_answers import answers_for, typed_reply
 from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.lead.approval_reader import approves
 from strategist.ai.lead.proposal import (
     OFFER_TOOLS,
     PROPOSAL_TOOL,
@@ -93,22 +94,24 @@ def _record_the_decline(
     domain.declined_proposal = _declined_offer(domain, approval, note)
 
 
-def _typed_yes(approval: PendingApproval, typed: str | None) -> bool:
+async def _typed_yes(
+    state: PipelineState, approval: PendingApproval, typed: str | None
+) -> bool:
     """Whether the typed message accepts the card as a click on yes would."""
     return (
         typed is not None
         and approval.tool_name != _QUESTION_CARD
-        and is_pure_approval(typed)
+        and await approves(state, typed)
     )
 
 
-def answer_to_the_offer(
+async def answer_to_the_offer(
     state: PipelineState, domain: StrategyDomainState, approval: PendingApproval
 ) -> OfferAnswer:
     """A yes runs the card's call. A no on an offer ends the turn with no model
     call, and a no on any other card resumes the run with the denial.
 
-    A typed approval phrase is a yes, except on a question card. Any other
+    A typed message read as an approval is a yes, except on a question card. Any other
     typed message declines the card and is delivered to the Lead as the
     researcher's next message. ``state`` is the turn the answer arrived on;
     ``domain`` is the record the run writes.
@@ -117,7 +120,7 @@ def answer_to_the_offer(
         state, [approval.tool_call_id]
     ).get(approval.tool_call_id)
     typed = typed_reply(state)
-    if answer is None and _typed_yes(approval, typed):
+    if answer is None and await _typed_yes(state, approval, typed):
         answer = True
     offer = approval.tool_name in OFFER_TOOLS
     if (

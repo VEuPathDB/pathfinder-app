@@ -9,7 +9,7 @@ from collections.abc import Callable, Collection, Sequence
 from pydantic_ai import RunContext
 
 from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
-from strategist.ai.graph._lead_answers import is_pure_approval
+from strategist.ai.lead.approval_reader import approves
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.intent import BUILDING_INTENTS, IntentClassification
 from strategist.ai.lead.sub_agent_tools import LeadDeps
@@ -19,7 +19,7 @@ DECLINED_OFFER_REFUSAL = (
 )
 
 
-def bare_assent_refusal(deps: LeadDeps) -> str | None:
+async def bare_assent_refusal(deps: LeadDeps) -> str | None:
     """The reply to a bare yes that follows a declined offer, or None.
 
     A declined offer is accepted only on a new card. A yes that re-enters no
@@ -30,7 +30,7 @@ def bare_assent_refusal(deps: LeadDeps) -> str | None:
     domain = state.domain
     if domain.declined_proposal is None or state.resumes_parked_call:
         return None
-    if domain.open_questions or not is_pure_approval(state.user_prompt):
+    if domain.open_questions or not await approves(state, state.user_prompt):
         return None
     return DECLINED_OFFER_REFUSAL
 

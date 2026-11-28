@@ -20,10 +20,11 @@ from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from strategist.ai.graph import _lead_model
 from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead import approval_reader
 from strategist.ai.lead.intent_gate import DECLINED_OFFER_REFUSAL
 from strategist.ai.lead.proposal import AddCriterionChange, DeclinedProposal
 from strategist.ai.lead.sub_agent_tools import LeadDeps
-from strategist.tests._support.scripted import scripted_with
+from strategist.tests._support.scripted import approving, scripted_with
 from strategist.tests.unit.ai.graph._approval_turn import (
     CARD_REPLY,
     LEAD_FINAL,
@@ -180,6 +181,7 @@ async def test_a_bare_yes_after_a_declined_offer_ends_on_the_refusal(
     )
     state = lead_state()
     state.user_prompt = "yes, do it"
+    monkeypatch.setattr(approval_reader, "scripted", approving("yes, do it"))
     state.domain.declined_proposal = DeclinedProposal(
         question="Refine the strategy to require 1:1:1 syntenic orthologs?",
         proposed_changes=[

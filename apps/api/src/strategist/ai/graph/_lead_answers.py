@@ -7,8 +7,6 @@ one they answered.
 
 from __future__ import annotations
 
-import re
-
 from assistant_core.graph import approvals
 from assistant_core.graph.turn_state import PendingApproval
 from pydantic_ai.messages import (
@@ -20,55 +18,16 @@ from pydantic_ai.messages import (
 from pydantic_ai.tools import DeferredToolApprovalResult, ToolDenied
 
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead.approval_reader import approves
 
 __all__ = [
-    "MAX_APPROVAL_LENGTH",
     "answers_for",
-    "is_pure_approval",
     "sibling_answers",
     "typed_reply",
     "unanswered_inner",
 ]
 
 _DENIED_BY_REPLY = "The user replied instead of answering the approval."
-
-MAX_APPROVAL_LENGTH = 80
-
-_APPROVAL_PHRASE = re.compile(
-    r"""^\s*(?:
-        yes|yep|yeah|ok|okay|sure|fine|
-        approved?|proceed|go(?:\s+ahead)?|continue|
-        run\s+it|execute(?:\s+(?:it|the\s+plan))?|launch(?:\s+it)?|
-        do\s+it|confirm(?:ed)?|accept(?:ed)?|
-        sounds?\s+good|looks?\s+good|
-        perfect|great
-    )[\s\.\!\,]*$""",
-    re.IGNORECASE | re.VERBOSE,
-)
-
-_TWO_PHRASES = re.compile(
-    r"^\s*(?P<head>[^,.\!\?]{0,40}?)\s*[,\.]\s*(?P<tail>[^,.\!\?]{0,40})[\s\.\!\?]*$",
-)
-
-
-def is_pure_approval(text: str) -> bool:
-    """The text is an approval phrase and carries no instruction of its own.
-
-    One approval phrase, or two joined by a connective, inside
-    ``MAX_APPROVAL_LENGTH`` characters. Everything else is a new message.
-    """
-    stripped = text.strip()
-    if not stripped or len(stripped) > MAX_APPROVAL_LENGTH:
-        return False
-    if _APPROVAL_PHRASE.match(stripped):
-        return True
-    joined = _TWO_PHRASES.match(stripped)
-    if joined is None:
-        return False
-    return bool(
-        _APPROVAL_PHRASE.match(joined.group("head"))
-        and _APPROVAL_PHRASE.match(joined.group("tail")),
-    )
 
 
 def answers_for(
@@ -138,7 +97,7 @@ def sibling_answers(
     )
 
 
-def unanswered_inner(
+async def unanswered_inner(
     state: PipelineState,
     approval: PendingApproval,
     inner_ids: list[str],
@@ -146,8 +105,8 @@ def unanswered_inner(
     """How to resolve inner approvals the user did not click.
 
     An answer naming the dispatch call applies to all of them. A typed reply
-    approves them when it is nothing but an approval phrase, and otherwise
-    denies them and is delivered to the Lead as the user's next message.
+    approves them when it is read as an approval, and otherwise denies them
+    and is delivered to the Lead as the user's next message.
     """
     dispatch_answer = answers_for(state, [approval.tool_call_id])
     if dispatch_answer:
@@ -156,7 +115,7 @@ def unanswered_inner(
     typed = typed_reply(state)
     if typed is None:
         return {}, None
-    if is_pure_approval(typed):
+    if await approves(state, typed):
         approved: bool | DeferredToolApprovalResult = True
         return dict.fromkeys(inner_ids, approved), None
     denial: bool | DeferredToolApprovalResult = ToolDenied(message=_DENIED_BY_REPLY)

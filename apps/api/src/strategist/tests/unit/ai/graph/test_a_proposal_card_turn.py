@@ -20,7 +20,7 @@ from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from strategist.ai.graph import _lead_model
 from strategist.ai.graph._lead_stops import final_reply
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead import lead_proposal
+from strategist.ai.lead import approval_reader, lead_proposal
 from strategist.ai.lead.deltas import EditDelta
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.proposal import (
@@ -30,7 +30,7 @@ from strategist.ai.lead.proposal import (
     ProposedChange,
 )
 from strategist.domain.strategy.spec_diff import CriterionChange, SpecDiff
-from strategist.tests._support.scripted import scripted_with
+from strategist.tests._support.scripted import approving, scripted_with
 from strategist.tests.unit.ai.graph._approval_turn import (
     CARD_REPLY,
     LEAD_FINAL,
@@ -262,6 +262,7 @@ async def test_a_typed_yes_accepts_the_card(
     state = _resumed(first, pending)
     state.user_message_id = uuid4()
     state.user_prompt = "Yes"
+    monkeypatch.setattr(approval_reader, "scripted", approving("Yes"))
     deps = holding_a_strategy(lead_deps(state))
 
     capture = await drive_lead(state=state, deps=deps, writer=writer)

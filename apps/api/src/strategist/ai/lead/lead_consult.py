@@ -127,7 +127,9 @@ def _name_the_organism(
     spec = domain.operational_spec
     if spec is None:
         return
-    for values in organism_restatements(spec, asked, named.organism):
+    for values in organism_restatements(
+        spec, asked, domain.organism_picks, named.organism
+    ):
         spec = spec_bound_by_card(
             spec,
             values,

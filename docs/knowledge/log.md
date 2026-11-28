@@ -2,6 +2,15 @@
 
 ## 2026-11-28
 
+* **A typed approval is read by a model.** Typed words over a card, an inner sub-agent card
+  or a declined offer approve only when one Decisions predicate reads them as nothing but a
+  yes (`approval_reader.approves`); a failure, a refusal or a refused key is no approval, and
+  the scripted deployment approves the `assent` arc. The approval phrase list is gone
+  (`decisions/an-open-card-docks-on-the-composer.md`).
+* **A picked organism replaces its taxon by equality.** An organism picked on a card takes the
+  place of each bound value that equals the requirement's taxon or is an entry under it; no
+  word of the quote or the requested value is compared
+  (`decisions/an-organism-requirement-holds-a-site-entry.md`).
 * **A card note states what the reader read.** The requirement a card answer states is the
   one the message reader read in its note on the question's dimension, and a picked reading
   states its own label; the fold, percentile, significance, data type, record type and

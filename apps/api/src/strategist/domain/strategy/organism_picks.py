@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import MultiPickValue, ParamValue, to_wire
@@ -20,7 +20,6 @@ from strategist.domain.strategy.question_options import (
     option_id,
 )
 from strategist.domain.strategy.questions import OpenQuestion
-from strategist.domain.strategy.words import words_of
 
 _OFFERED = 5
 
@@ -98,30 +97,28 @@ def organism_questions(
 
 
 def _restated(
-    held: ParamValue, named: set[tuple[str, ...]], organism: str
+    held: ParamValue, meant: Collection[str], organism: str
 ) -> str | list[str] | None:
     match held:
         case MultiPickValue(values=values):
-            picked = [organism if tuple(words_of(v)) in named else v for v in values]
-            kept = list(dict.fromkeys(picked))
-            if kept == values:
-                return None
-            return kept
+            kept = list(dict.fromkeys(organism if v in meant else v for v in values))
+            return None if kept == values else kept
         case _:
-            return organism if tuple(words_of(to_wire(held))) in named else None
+            return organism if to_wire(held) in meant else None
 
 
 def organism_restatements(
-    spec: OperationalSpec, asked: Sequence[Constraint], organism: str
+    spec: OperationalSpec,
+    asked: Sequence[Constraint],
+    picks: Sequence[OrganismPick],
+    organism: str,
 ) -> list[SetValues]:
-    named = {
-        tuple(words_of(text))
-        for requirement in asked
-        for text in (requirement.requested_value, requirement.quote)
-        if text
+    quotes = {c.quote for c in asked}
+    meant = {c.requested_value for c in asked} | {
+        entry for pick in picks if pick.quote in quotes for entry in pick.named
     }
     restated = [
-        (c.id, name, _restated(c.param_values[name], named, organism))
+        (c.id, name, _restated(c.param_values[name], meant, organism))
         for c in spec.criteria
         if (name := c.organism_param) is not None and name in c.param_values
     ]
