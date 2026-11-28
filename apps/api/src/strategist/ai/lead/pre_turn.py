@@ -329,19 +329,19 @@ def _initialise_the_answered_facts(state: PipelineState, graph: StrategyGraph) -
     domain = state.domain
     plan = domain.operational_spec
     found = domain.spec_before_dispatch
-    source = found if found is not None and _runs_ahead(plan, graph) else plan
+    source = found if found is not None and _runs_ahead(domain, graph) else plan
     the_strategy_now_answers_to(state, _the_built_part_of(source, graph), graph)
 
 
-def _runs_ahead(spec: OperationalSpec | None, graph: StrategyGraph) -> bool:
+def _runs_ahead(domain: StrategyDomainState, graph: StrategyGraph) -> bool:
     """Whether this plan states more than the strategy has reached.
 
-    A plan that is not ready to build holds an answer the thread is still
-    waiting for, and one whose structure names a criterion with no live step
-    holds a criterion the strategy has not built. Either way the spec the last
-    dispatch found is what the strategy answers to.
+    A plan the build is held back on waits for an answer, and one whose
+    structure names a criterion with no live step holds one the strategy has
+    not built; either way the strategy answers to the spec the dispatch found.
     """
-    if spec is None or not spec.ready_to_build:
+    spec = domain.operational_spec
+    if spec is None or domain.build_blocker() is not None:
         return True
     return bool(structure_criteria(spec.structure) - set(graph.steps))
 

@@ -16,6 +16,7 @@ from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
 )
+from strategist.domain.strategy.stated_source import SpecWords
 from strategist.domain.strategy.value_source import (
     choices_judged,
     entries_named,
@@ -76,7 +77,10 @@ def test_pfam_bound_where_the_request_also_names_interpro_is_chosen(
 
 
 def test_the_entries_a_request_names_are_read_from_the_vocabulary() -> None:
-    assert entries_named(_DATABASES, [_E10["message"]]) == ("INTERPRO", "Pfam")
+    assert [e.value for e in entries_named(_DATABASES, [_E10["message"]])] == [
+        "INTERPRO",
+        "Pfam",
+    ]
 
 
 def test_one_entry_in_a_comma_list_of_prose_is_stated() -> None:
@@ -108,9 +112,10 @@ def test_an_entry_inside_a_longer_named_entry_is_not_named() -> None:
         for name in ("Plasmodium falciparum", "Plasmodium falciparum 3D7", "Babesia")
     ]
 
-    assert entries_named(organisms, ["Plasmodium falciparum 3D7 kinases."]) == (
-        "Plasmodium falciparum 3D7",
-    )
+    assert [
+        e.value
+        for e in entries_named(organisms, ["Plasmodium falciparum 3D7 kinases."])
+    ] == ["Plasmodium falciparum 3D7"]
 
 
 def test_a_held_choice_is_judged_again_after_a_round_trip() -> None:
@@ -118,7 +123,9 @@ def test_a_held_choice_is_judged_again_after_a_round_trip() -> None:
 
     read = BoundValue.model_validate(held.model_dump(by_alias=True, mode="json"))
 
-    assert (read.judged({"Pfam", "INTERPRO"}).source, read == held) == ("stated", True)
+    bound = SpecWords(terms=frozenset({"Pfam", "INTERPRO"}), stated=())
+
+    assert (read.judged(bound).source, read == held) == ("stated", True)
 
 
 def test_a_value_sourced_again_keeps_no_choice() -> None:
@@ -126,4 +133,40 @@ def test_a_value_sourced_again_keeps_no_choice() -> None:
 
     carded = held.sourced("card", "pfam_option")
 
-    assert (carded.judged(set()).source, carded.choice) == ("card", None)
+    nothing = SpecWords(terms=frozenset(), stated=())
+
+    assert (carded.judged(nothing).source, carded.choice) == ("card", None)
+
+
+def test_an_entry_named_inside_another_stated_value_is_no_alternative() -> None:
+    species = [
+        VocabOption(value="pfal", display="Plasmodium falciparum"),
+        VocabOption(value="hsap", display="Homo sapiens"),
+    ]
+    message = "Plasmodium falciparum 3D7 genes with no ortholog in Homo sapiens."
+    excluded = with_choice(
+        BoundValue(value=MultiPickValue(values=["hsap"]), source="default").sourced(
+            stated_source("Homo sapiens")
+        ),
+        species,
+        [message],
+        _REASON,
+    )
+    organism = BoundValue(
+        value=SinglePickValue(value="Plasmodium falciparum 3D7"), source="default"
+    ).sourced(stated_source("Plasmodium falciparum 3D7"))
+    spec = OperationalSpec(
+        criteria=[
+            Criterion(id="c_org", text="t", resolved_params={"organism": organism}),
+            Criterion(
+                id="c_profile", text="t", resolved_params={"excluded_species": excluded}
+            ),
+        ]
+    )
+
+    judged = choices_judged(spec, "c_profile", {"excluded_species": excluded})
+
+    assert (judged["excluded_species"].source, judged["excluded_species"].basis) == (
+        "stated",
+        "Homo sapiens",
+    )

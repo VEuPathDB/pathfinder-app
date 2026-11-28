@@ -56,6 +56,27 @@
   search picks it in, so a criterion reads its mark by its value and a fold that moves
   the value onto the step keeps it.
 
+* **One build blocker.** Whether a plan can be built is one typed reason on the thread's
+  state, and the build, the edit push, the pin, the ledger, the turn contract and the
+  pending plan all read it; each refusal is chosen by its kind
+  (`decisions/build-retry-must-be-actionable.md`).
+* **Only a question that changes what the build writes holds it.** A save offer, a cut
+  card on a criterion waiting for its analysis and a question the Lead asked in prose
+  hold no build; a later framing pass settles the questions an earlier pass asked.
+* **An undo says what it withdrew.** A withdrawn plan that waited on an answer and one no
+  push applied are told apart (`decisions/an-edit-is-a-delta-not-a-rebuild.md`).
+* **The pending plan is the diff, not a sub-agent's prose.** The plan the Lead reads names
+  each criterion the plan and the strategy disagree on, with both values; no FRAME note
+  reaches the Lead.
+* **FRAME's result carries no free text.** The `notes` field and every instruction
+  that asked for it are gone; the runtime shows defaults, the portal's sentence and
+  the plan from data (`decisions/a-pass-names-a-requirement-by-its-number.md`).
+* **A question asked twice keeps who asked it.** The Lead's copy of a framing pass's
+  question, which names the dimension, replaces the pass's record and still holds the
+  build (`OpenQuestion.restated_by`).
+* **Rendering the Lead's instructions writes nothing.** The site's fold is played onto the
+  turn's specs when each call of the Lead returns
+  (`decisions/a-turn-reads-the-strategy-once-between-writes.md`).
 * **A build waits on the card.** A plan is ready to build only when the thread holds no
   open question, so a drop offer FRAME leaves on the card is asked before the build and
   never built past (`decisions/build-retry-must-be-actionable.md`).

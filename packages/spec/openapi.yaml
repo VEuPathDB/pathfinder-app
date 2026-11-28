@@ -18438,7 +18438,7 @@ components:
       properties:
         entries:
           items:
-            type: string
+            $ref: '#/components/schemas/NamedEntry'
           title: Entries
           type: array
         own:
@@ -18484,6 +18484,21 @@ components:
           title: Negativeids
           type: array
       title: NamedControls
+      type: object
+    NamedEntry:
+      properties:
+        value:
+          title: Value
+          type: string
+        words:
+          items:
+            type: string
+          title: Words
+          type: array
+      required:
+      - value
+      - words
+      title: NamedEntry
       type: object
     NamedTaxon:
       description: 'A taxon a message names, by the name the site gives it, and the count

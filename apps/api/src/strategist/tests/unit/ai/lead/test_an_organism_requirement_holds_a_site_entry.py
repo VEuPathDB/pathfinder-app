@@ -25,7 +25,8 @@ from strategist.domain.strategy.constraints import (
     ConstraintSource,
     OrganismValue,
 )
-from strategist.domain.strategy.organism_picks import OrganismPick, asks_an_organism
+from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.organism_picks import OrganismPick
 from strategist.platform.config import get_settings
 from strategist.tests._support.decisions_wire import ChoosingService
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
@@ -235,7 +236,7 @@ async def test_a_species_of_several_strains_is_asked_on_the_card() -> None:
         'Which organism of this site do you mean by "Plasmodium falciparum"?'
     )
     assert [o.label for o in question.options] == domain.organism_picks[0].offered
-    assert (asks_an_organism([question]), asks_an_organism([])) == (True, False)
+    assert question.binds_into(OperationalSpec()) is True
 
     domain.record_questions([question])
     apply_option_bindings(

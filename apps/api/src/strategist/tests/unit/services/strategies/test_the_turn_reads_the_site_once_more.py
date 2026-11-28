@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+from typing import Any
+
+from assistant_core.capabilities.stable_instructions import StableInstructions
+from pydantic_ai.capabilities.abstract import AbstractCapability
+from pydantic_ai.messages import ToolCallPart
+from pydantic_ai.tools import ToolDefinition
 from veupathdb.domain.parameters import HeldValue, StringValue
 from veupathdb.wdk import turn_reads
 
@@ -8,8 +14,10 @@ from strategist.ai.lead.answered_strategy import (
     take_the_sites_fold,
     the_strategy_now_answers_to,
 )
-from strategist.ai.lead.lead_pins import pinned_spec_as_the_site_holds_it
+from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.ai.lead.lead_pins import pinned_operational_spec
 from strategist.ai.lead.pre_turn import stated_spec_of
+from strategist.ai.lead.sites_fold import TakeTheSitesFold
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.operations import (
     UpdateStepParamsOp,
@@ -128,14 +136,37 @@ async def test_a_step_whose_write_was_refused_keeps_the_sites_values(
     ] == [("protease", "pseudogene")]
 
 
-async def test_the_leads_spec_shows_the_sites_value_after_a_fold(
-    wdk: HoldingWDK,
-) -> None:
+async def test_rendering_the_leads_spec_writes_nothing(wdk: HoldingWDK) -> None:
+    with turn_reads():
+        deps, _step, state = await _folded(wdk)
+        ctx = run_context_for(lead_deps(state, strategy_session=deps.strategy_session))
+        before = state.domain.model_copy(deep=True)
+        pinned_operational_spec(ctx)
+
+    assert state.domain == before
+
+
+async def test_the_call_that_committed_lands_the_sites_fold(wdk: HoldingWDK) -> None:
     with turn_reads():
         deps, _step, state = await _folded(wdk)
         ctx = run_context_for(lead_deps(state, strategy_session=deps.strategy_session))
         stale = _stated(state)
-        await pinned_spec_as_the_site_holds_it(ctx)
+        await TakeTheSitesFold().after_tool_execute(
+            ctx,
+            call=ToolCallPart(tool_name="edit_strategy", args={}),
+            tool_def=ToolDefinition(name="edit_strategy"),
+            args={},
+            result="done",
+        )
 
     assert stale != HeldValue(wire="rhoptry")
     assert _stated(state) == HeldValue(wire="rhoptry")
+
+
+def test_the_fold_lands_before_the_pinned_sections_are_read_again() -> None:
+    leaves: list[AbstractCapability[Any]] = []
+    build_lead_agent()._root_capability.apply(leaves.append)
+
+    kinds = [type(leaf) for leaf in leaves]
+
+    assert kinds.index(StableInstructions) < kinds.index(TakeTheSitesFold)

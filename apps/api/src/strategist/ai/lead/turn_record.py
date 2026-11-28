@@ -86,18 +86,15 @@ def _eda_workflow_started(deps: LeadDeps) -> bool:
 
 
 def _frame_open_questions(deps: LeadDeps, frame: FrameSection) -> tuple[str, ...]:
-    """The questions a frame pass of this turn recorded, or else the open slots
-    of the spec a frame pass of this turn wrote. A spec with no open slot asks
-    nothing, whatever an earlier pass recorded."""
-    if not frame.needs_user:
+    """The questions this turn recorded that the build waits on, or else the
+    open slots of the spec a frame pass of this turn wrote. A plan the build
+    waits on no answer for asks nothing, whatever an earlier pass recorded."""
+    blocker = frame.build_blocker()
+    if blocker is None or not blocker.waits_on_the_researcher:
         return ()
     markers = deps.state.turn_markers
     arrived = set(markers.questions_at_arrival)
-    asked = tuple(
-        q.question
-        for q in deps.state.domain.open_questions
-        if q.question not in arrived
-    )
+    asked = tuple(q for q in blocker.asked if q not in arrived)
     if asked or not markers.framed:
         return asked
     return tuple(slot.question or slot.param_name for slot in frame.open_slots())

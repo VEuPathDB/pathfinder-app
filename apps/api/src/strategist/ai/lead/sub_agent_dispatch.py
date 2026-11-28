@@ -22,10 +22,9 @@ from strategist.ai.lead.answered_strategy import (
     the_thread_wrote_the_strategy,
 )
 from strategist.ai.lead.build_messages import (
+    build_blocked_message,
     build_not_ready_message,
-    build_waits_on_the_card_message,
     build_would_replace_the_strategy,
-    organism_unnamed_message,
     round_trip_not_kept_message,
     structure_does_not_convert_message,
 )
@@ -54,7 +53,6 @@ from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
 )
 from strategist.domain.strategy.operations.apply import ApplyError
-from strategist.domain.strategy.organism_picks import asked_organisms
 from strategist.domain.strategy.orthology import (
     OrganismChange,
     organism_change,
@@ -142,11 +140,9 @@ def minted_spec(spec: OperationalSpec | None) -> MintedSpec:
 async def build_the_spec(deps: LeadDeps, *, call_id: str) -> ExecuteDelta:
     """Mint the thread's spec into steps and push them, with no model in between."""
     domain = deps.state.domain
-    if domain.open_questions:
-        raise ModelRetry(build_waits_on_the_card_message(domain.open_questions))
-    asked = asked_organisms(domain.requirements, domain.organism_picks)
-    if asked:
-        raise ModelRetry(organism_unnamed_message([pick.quote for _, pick in asked]))
+    blocker = domain.build_blocker()
+    if blocker is not None:
+        raise ModelRetry(build_blocked_message(blocker))
     minted = minted_spec(domain.operational_spec)
     unmet = unmet_requirements(deps.state, deps.intent, minted.spec)
     refuse_problems(requirements_no_step_meets(unmet, domain.requirements))

@@ -140,7 +140,7 @@ async def test_a_pass_that_claimed_more_than_it_bound_is_refused(
 
     refusal = await a_refusal_that_keeps_the_thread_whole(thread)
 
-    assert "framed" in refusal
+    assert "the spec holds no bound criterion" in refusal
 
 
 async def test_an_edit_that_only_drops_a_step_is_the_removal_cards(

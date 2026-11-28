@@ -83,6 +83,7 @@ def derive_ledger(
             spec=state.domain.operational_spec,
             spec_before_turn=state.domain.spec_before_turn,
             open_questions=state.domain.open_questions,
+            organisms_asked=state.domain.organisms_asked(),
             named_readings=state.domain.named_readings,
             picked_readings=state.domain.picked_readings,
             site_set=state.domain.site_set,

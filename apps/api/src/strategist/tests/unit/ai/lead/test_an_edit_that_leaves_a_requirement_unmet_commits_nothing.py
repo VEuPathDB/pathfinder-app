@@ -94,7 +94,7 @@ async def test_an_edit_no_step_of_which_meets_the_syntenic_requirement_commits_n
 
     async def _frame(**_kwargs: Any) -> FrameResult:
         state.domain.operational_spec = _carried_unlinked(held)
-        return FrameResult(disposition="spec_ready", notes="all orthologs")
+        return FrameResult(disposition="spec_ready")
 
     async def _commit(**kwargs: Any) -> CommitResult:
         committed.extend(kwargs["ops"])

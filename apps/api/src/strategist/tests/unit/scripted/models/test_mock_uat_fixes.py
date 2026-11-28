@@ -146,10 +146,9 @@ def test_a_search_no_site_search_states_is_named(site_id: str) -> None:
     calls = play("frame", site_id, text, work_order=_ORDER, scene=listed)
 
     answer = calls[-1].args_as_dict()
-    assert (answer["notes"], answer["requirementProblems"]) == (
-        f"No search on {site_id} states: a predicted GPI anchor.",
-        [{"requirement": "R2", "problem": "site_has_no_search"}],
-    )
+    assert answer["requirementProblems"] == [
+        {"requirement": "R2", "problem": "site_has_no_search"}
+    ]
 
 
 @pytest.mark.parametrize("site_id", SITES)

@@ -32,9 +32,7 @@ from strategist.tests.unit.ai.lead.conftest import (
 )
 
 _REASON = "Loosen the fold-change cutoff of the analysis step to 1.5-fold."
-_REFUSAL = frame_claimed_more_than_it_bound(
-    "Loosened the existing computed comparison to a 1.5-fold cutoff."
-)
+_REFUSAL = frame_claimed_more_than_it_bound()
 _UNBOUND = (
     f"The edit was not applied: {_REASON} The planning pass refused it: {_REFUSAL}"
 )

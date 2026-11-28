@@ -230,7 +230,7 @@ async def test_frame_reads_the_built_expression_as_its_tool_result() -> None:
             parts=[
                 ToolCallPart(
                     "final_result",
-                    {"notes": "Built the pattern.", "disposition": "needs_research"},
+                    {"disposition": "needs_research"},
                 )
             ]
         )

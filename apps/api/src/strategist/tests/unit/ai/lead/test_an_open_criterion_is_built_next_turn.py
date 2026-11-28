@@ -160,7 +160,7 @@ class _Thread:
             agent_deps.agent_state.operational_spec_draft = _with_the_open_criterion(
                 found, value
             )
-            return FrameResult(disposition=disposition, notes="framed")
+            return FrameResult(disposition=disposition)
 
         self.monkeypatch.setattr(frame_dispatch, "stream_sub_agent", _pass)
 
@@ -214,10 +214,7 @@ async def test_a_criterion_with_no_step_is_never_reported_preserved(
     thread = _Thread(monkeypatch)
     thread.frames(value=None, disposition="needs_user")
     await thread.edit()
-    thread.frames(
-        value=None,
-        disposition="spec_ready",
-    )
+    thread.frames(value=2, disposition="spec_ready")
 
     delta = await thread.edit()
 

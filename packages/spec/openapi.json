@@ -27759,7 +27759,7 @@
         "properties": {
           "entries": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/NamedEntry"
             },
             "title": "Entries",
             "type": "array"
@@ -27827,6 +27827,27 @@
           }
         },
         "title": "NamedControls",
+        "type": "object"
+      },
+      "NamedEntry": {
+        "properties": {
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "value",
+          "words"
+        ],
+        "title": "NamedEntry",
         "type": "object"
       },
       "NamedTaxon": {

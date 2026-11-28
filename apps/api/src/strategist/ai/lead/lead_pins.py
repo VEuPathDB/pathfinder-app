@@ -19,7 +19,6 @@ from strategist.ai.lead._delete_rules import (
     roots_by_size,
     steps_outside_the_strategy,
 )
-from strategist.ai.lead.answered_strategy import take_the_sites_fold
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.intent import NamedControls
 from strategist.ai.lead.intent_gate import (
@@ -33,6 +32,7 @@ from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.eda_parts import EdaFilterSheetEntry, OpenEdaSheet
 from strategist.domain.exchanges import exchanges_section
 from strategist.domain.statistic_facts import TURN_STATISTICS
+from strategist.domain.strategy.build_blocker import readiness_lines
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -48,7 +48,6 @@ __all__ = [
     "pinned_eda_sheet",
     "pinned_ledger_summary",
     "pinned_operational_spec",
-    "pinned_spec_as_the_site_holds_it",
     "pinned_statistics",
     "pinned_turn_briefing",
     "pinned_user_intent",
@@ -123,17 +122,6 @@ def pinned_ledger_summary(ctx: RunContext[LeadDeps]) -> str:
     return ledger.render_summary()
 
 
-async def pinned_spec_as_the_site_holds_it(ctx: RunContext[LeadDeps]) -> str | None:
-    """Renders the operational spec after taking what the turn's commits read
-    from the site."""
-    await take_the_sites_fold(
-        ctx.deps.state,
-        ctx.deps.runtime.strategy_session,
-        site_id=ctx.deps.runtime.site_id,
-    )
-    return pinned_operational_spec(ctx)
-
-
 def pinned_operational_spec(ctx: RunContext[LeadDeps]) -> str | None:
     """Renders the operational spec, which the Lead reads to decide build readiness."""
     spec = ctx.deps.state.domain.operational_spec
@@ -144,7 +132,7 @@ def pinned_operational_spec(ctx: RunContext[LeadDeps]) -> str | None:
     lines = [
         "## Operational Spec",
         f"- goal: {spec.interpreted_goal or spec.goal}",
-        f"- ready_to_build: {ctx.deps.state.domain.ready_to_build}",
+        *readiness_lines(ctx.deps.state.domain.build_blocker()),
     ]
     for c in spec.criteria:
         slots = [s.param_name for s in c.open_params]

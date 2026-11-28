@@ -295,7 +295,7 @@ async def test_each_parked_call_is_answered_once_on_the_completion_turn(
     ) -> SubAgentOutcome:
         del deps, approval
         handed.append(resume.results)
-        return FrameResult(notes="verified")
+        return FrameResult()
 
     monkeypatch.setattr(_lead_turn, "resume_sub_agent", _resume)
 

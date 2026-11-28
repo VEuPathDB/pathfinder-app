@@ -87,7 +87,6 @@ def _deps(monkeypatch: pytest.MonkeyPatch, *asked: SlotQuestion) -> LeadDeps:
         )
         return FrameResult(
             disposition="needs_user",
-            notes="no bradyzoite percentile search",
             open_questions=list(asked),
         )
 

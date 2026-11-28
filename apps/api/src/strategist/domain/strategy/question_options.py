@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Discriminator, Field
@@ -127,6 +127,19 @@ class TypedOption(CamelModel):
                 return read
             case _:
                 return None
+
+    def binds_into(self, left_out: Collection[str]) -> bool:
+        match self.binding:
+            case (
+                SetValues(criterion_id=criterion_id)
+                | ReadValues(criterion_id=criterion_id)
+                | ReadGenomes(criterion_id=criterion_id)
+            ):
+                return criterion_id not in left_out
+            case Withdraw() | Keep() | SetOrganism() | SetOperator():
+                return True
+            case SaveComputedGroups() | PickTail() | PickClass():
+                return False
 
     def values_bound(self) -> SetValues | None:
         match self.binding:

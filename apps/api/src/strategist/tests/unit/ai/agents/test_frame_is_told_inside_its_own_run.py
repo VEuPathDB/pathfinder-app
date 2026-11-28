@@ -49,7 +49,6 @@ _GPI = Constraint(
 
 def _reports(number: str) -> dict[str, object]:
     return {
-        "notes": "No search on this site states a predicted GPI anchor.",
         "disposition": "needs_research",
         "requirementProblems": [
             {"requirement": number, "problem": "site_has_no_search"}
@@ -93,7 +92,7 @@ async def test_a_number_the_list_lacks_is_corrected_before_the_caller_reads_it()
     assert sent_back == (
         "requirement_problems names ['R4'], which 'Requirements the researcher "
         "stated' does not hold. It holds R1. Use one of those numbers, or leave "
-        "the entry out and say it in notes."
+        "the entry out."
     )
 
 
@@ -127,7 +126,6 @@ def _asked(
     **question: object,
 ) -> dict[str, object]:
     return {
-        "notes": "A handful needs a numeric upper bound.",
         "disposition": "needs_user",
         "openQuestions": [
             {
@@ -248,8 +246,8 @@ async def test_a_question_keyed_nowhere_is_told_the_one_change(echoed: None) -> 
 
     assert told == [
         (
-            "Change this reading, or ask nothing about it and say why in "
-            f"notes: {_FAMILIES}.{_EXPRESSION}: name in the question's "
+            "Change this reading, or ask nothing about it: "
+            f"{_FAMILIES}.{_EXPRESSION}: name in the question's "
             "`requirements` the keys of the requirements its readings "
             "approximate, from R1, R2."
         )
@@ -300,7 +298,6 @@ _SCOPE = (
 def _bands(keys: list[str]) -> dict[str, object]:
     return {
         "disposition": "needs_user",
-        "notes": "One open expression slot.",
         "openQuestions": [
             {
                 "question": _SCOPE,

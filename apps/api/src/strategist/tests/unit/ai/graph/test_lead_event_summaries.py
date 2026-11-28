@@ -23,6 +23,7 @@ from strategist.ai.lead.deltas import (
     RecoveryDelta,
     VerificationDelta,
 )
+from strategist.domain.pending_plan import PendingPlan
 from strategist.domain.strategy.build_outcome import BuildOutcome, StepPushFailure
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.questions import SlotQuestion
@@ -99,9 +100,10 @@ def test_summarize_frame_result_needs_user_counts_questions() -> None:
     assert _card("frame_problem", delta) == "3 open questions"
 
 
-def test_summarize_frame_result_spec_ready_uses_summary() -> None:
-    delta = FrameResult(disposition="spec_ready", notes="Framed 3 criteria")
-    assert _card("frame_problem", delta) == "Framed 3 criteria"
+def test_summarize_frame_result_spec_ready_shows_the_pending_plan() -> None:
+    plan = PendingPlan(text="- [c1] kinases has no step on the strategy yet.")
+    delta = FrameResult(disposition="spec_ready", pending_plan=plan)
+    assert _card("frame_problem", delta) == plan.text
 
 
 def test_summarize_an_edit_that_needs_the_user_counts_questions() -> None:

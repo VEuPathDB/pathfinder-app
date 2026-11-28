@@ -27,7 +27,11 @@ from strategist.domain.strategy.constraints import (
 )
 from strategist.domain.strategy.named_groups import GroupScope
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
-from strategist.domain.strategy.organism_picks import OrganismPick, unnamed_organisms
+from strategist.domain.strategy.organism_picks import (
+    OrganismPick,
+    asked_organisms,
+    unnamed_organisms,
+)
 from strategist.domain.strategy.question_options import PickTail, TailRule
 from strategist.domain.strategy.questions import (
     OpenQuestion,
@@ -171,6 +175,21 @@ class ThreadRequirements(BaseModel):
                 self.open_questions[held.index(question.question)] = question
             else:
                 self.open_questions.append(question)
+
+    def questions_with(self, asked: Iterable[OpenQuestion]) -> list[OpenQuestion]:
+        held: dict[str, OpenQuestion] = {}
+        for question in (*self.open_questions, *asked):
+            was = held.get(question.question)
+            held[question.question] = (
+                question if was is None else was.restated_by(question)
+            )
+        return list(held.values())
+
+    def record_the_pass_questions(self, questions: Iterable[OpenQuestion]) -> None:
+        self.open_questions = [q for q in self.open_questions if not q.asked_by_a_pass]
+        self.record_questions(
+            q.model_copy(update={"asked_by_a_pass": True}) for q in questions
+        )
 
     def record_recommendations(self) -> None:
         """Keep the recommendations the thread's requirements leave standing.
@@ -354,6 +373,12 @@ class ThreadRequirements(BaseModel):
                 *picks,
             ]
             if p.quote in unnamed
+        ]
+
+    def organisms_asked(self) -> list[str]:
+        return [
+            pick.quote
+            for _, pick in asked_organisms(self.requirements, self.organism_picks)
         ]
 
     def name_organism(self, requirement_id: str, organism: str) -> None:

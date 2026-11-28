@@ -14,10 +14,10 @@ from pydantic import (
     WrapValidator,
     model_validator,
 )
-from veupathdb.domain.strategy import StrategyAst
 
 from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
 from strategist.ai.graph.clipped_draft import ClippedDraft
+from strategist.ai.graph.plan_state import PlanState
 from strategist.ai.graph.saved_domain import read_by_this_build
 from strategist.ai.graph.stored_requirement_keys import (
     check_by_id,
@@ -27,7 +27,6 @@ from strategist.ai.graph.stored_requirement_keys import (
     spec_by_id,
 )
 from strategist.ai.graph.stored_verdicts import Stored
-from strategist.ai.graph.thread_requirements import ThreadRequirements
 from strategist.ai.graph.turn_records import TurnMarkers, ZeroResultStep
 from strategist.ai.lead.intent import REQUEST_INTENTS, UNRECORDED_INTENTS, UserIntent
 from strategist.ai.lead.proposal import DeclinedProposal
@@ -47,9 +46,7 @@ from strategist.domain.strategy.computed_groups import HeldComparison
 from strategist.domain.strategy.data_marks import DataMarks
 from strategist.domain.strategy.expression_handles import BuiltPattern
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
-from strategist.domain.strategy.questions import plan_ready_to_build
 from strategist.domain.strategy.revision import strategy_revision
-from strategist.domain.strategy.site_set_reads import SiteSetReads
 from strategist.domain.strategy.staleness import StaleBuild
 from strategist.domain.unmet_requirements import unmet_requirement_ids
 from strategist.domain.unread import Unread
@@ -137,18 +134,12 @@ class VerificationDigest(CamelModel):
         return [t for g in self.gaps if g.fails_the_check for t in g.texts()]
 
 
-class StrategyDomainState(ThreadRequirements):
+class StrategyDomainState(PlanState):
     """What the investigation knows: the framed spec, the searches it saw,
     the last build and its verification."""
 
     user_intent: UserIntent | None = None
     lead_next_state: Literal["await_user", "complete"] | None = None
-    operational_spec: OperationalSpec | None = None
-    # The last spec the strategy was made to answer to, and the tree it held at
-    # that moment. An edit is planned against the first; everything between the
-    # second and the live tree was written outside this thread.
-    answered_spec: OperationalSpec | None = None
-    answered_graph: StrategyAst | None = None
     # The spec the turn entered with, written by the pre-turn hook and re-keyed
     # by a build onto the steps it made. The ledger diffs the turn against it.
     spec_before_turn: OperationalSpec | None = None
@@ -156,7 +147,6 @@ class StrategyDomainState(ThreadRequirements):
     # dispositions against it, and a refusal puts it back.
     spec_before_dispatch: OperationalSpec | None = None
     discovered_searches: dict[str, SearchOverview] = Field(default_factory=dict)
-    site_set: SiteSetReads = Field(default_factory=SiteSetReads, exclude=True)
     site_verdict: Stored[VerificationDigest] = None
     # The revision of the strategy the digest judged. The digest is the verdict
     # only while the strategy holds that revision.
@@ -286,19 +276,6 @@ class StrategyDomainState(ThreadRequirements):
         self.set_the_request_aside()
         if not keep_control_sets:
             self.control_sets = []
-
-    @property
-    def ready_to_build(self) -> bool:
-        return plan_ready_to_build(self.operational_spec, self.open_questions)
-
-    def withdraw_the_pending_plan(self) -> None:
-        """Return the plan to the spec the strategy answers to, and drop its questions."""
-        self.operational_spec = (
-            None
-            if self.answered_spec is None
-            else self.answered_spec.model_copy(deep=True)
-        )
-        self.open_questions = []
 
     def take_a_new_request(self, *, strategy_has_steps: bool) -> None:
         """Drop the questions asked about the request a new one sets aside.

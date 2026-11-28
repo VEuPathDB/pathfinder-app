@@ -27,8 +27,11 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.stated_source import (
     NamedChoice,
+    NamedEntry,
+    SpecWords,
     StatedSource,
     UnstatedSource,
+    inside,
 )
 from strategist.domain.strategy.words import (
     FILLER_WORDS,
@@ -335,27 +338,22 @@ def cut_from(
     return bool(quotes) and all(words_of(quote) != wanted for quote in quotes)
 
 
-def _inside(words: list[str], phrase: list[str]) -> bool:
-    size = len(words)
-    return any(phrase[k : k + size] == words for k in range(len(phrase) - size + 1))
-
-
 def entries_named(
     vocabulary: Sequence[VocabOption], request_texts: Sequence[str]
-) -> tuple[str, ...]:
+) -> tuple[NamedEntry, ...]:
     labels = [o.display for o in vocabulary]
-    runs: dict[str, list[str]] = {}
+    runs: dict[str, tuple[str, ...]] = {}
     for option in vocabulary:
         if not _LETTER.search(option.display):
             continue
         run = stated_by_labels([option.display], labels, request_texts)
         if run:
-            runs[option.value] = words_of(run)
+            runs[option.value] = tuple(words_of(run))
     return tuple(
-        value
+        NamedEntry(value=value, words=said)
         for value, said in runs.items()
         if not any(
-            len(other) > len(said) and _inside(said, other) for other in runs.values()
+            len(other) > len(said) and inside(said, other) for other in runs.values()
         )
     )
 
@@ -378,7 +376,8 @@ def with_choice(
     if not terms & {o.value for o in vocabulary}:
         return held
     entries = entries_named(vocabulary, request_texts)
-    if not terms & set(entries) or set(entries) <= terms:
+    named = {entry.value for entry in entries}
+    if not terms & named or named <= terms:
         return held
     choice = NamedChoice(entries=entries, own=own, reason=reason)
     return held.model_copy(update={"choice": choice})
@@ -393,8 +392,14 @@ def choices_judged(
         if c.id != criterion_id
         for held in c.resolved_params.values()
     ]
-    terms = {t for held in [*beside, *bound.values()] for t in stated_texts(held.value)}
-    return {name: held.judged(terms) for name, held in bound.items()}
+    every = [*beside, *bound.values()]
+    spec_words = SpecWords(
+        terms=frozenset(t for held in every for t in stated_texts(held.value)),
+        stated=tuple(
+            tuple(words_of(held.basis)) for held in every if held.source == "stated"
+        ),
+    )
+    return {name: held.judged(spec_words) for name, held in bound.items()}
 
 
 def stated_source(words: str, taxon: NamedTaxon | None = None) -> StatedSource:

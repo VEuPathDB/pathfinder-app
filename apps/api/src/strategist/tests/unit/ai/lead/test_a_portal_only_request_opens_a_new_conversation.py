@@ -14,6 +14,7 @@ from strategist.ai.lead._lead_instructions import LEAD_INSTRUCTIONS
 from strategist.ai.lead.deltas import FrameResult
 from strategist.ai.lead.frame_dispatch import run_frame
 from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.domain.pending_plan import PendingPlan
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.domain.strategy.questions import SlotQuestion
@@ -72,7 +73,6 @@ def _portal_only_pass(monkeypatch: pytest.MonkeyPatch, question: bool) -> None:
         agent_deps.agent_state.portal_route = _ROUTE
         return FrameResult(
             disposition="needs_user",
-            notes="The orthology step needs the portal.",
             open_questions=[_SWITCH] if question else [],
         )
 
@@ -107,7 +107,14 @@ async def test_a_pass_sent_to_the_portal_answers_with_the_sentence_and_asks_noth
         work_order="carry the genes to Toxoplasma gondii ME49",
     )
 
-    assert result == FrameResult(disposition="needs_user", route=_ROUTE)
+    assert result == FrameResult(
+        disposition="needs_user",
+        route=_ROUTE,
+        pending_plan=PendingPlan(
+            text="- [c_sp] signal peptide has no step on the strategy yet.",
+            waits_on="answer",
+        ),
+    )
     assert deps.state.domain.open_questions == []
 
 
@@ -119,7 +126,7 @@ async def test_a_pass_that_bound_more_carries_the_sentence_beside_its_notes(
         agent_deps.agent_state.operational_spec_draft.criteria.append(
             Criterion(id="c_tm", text="2 to 99 TM domains", search_name="GenesByTM")
         )
-        return FrameResult(disposition="spec_ready", notes="c_tm bound.")
+        return FrameResult(disposition="spec_ready")
 
     monkeypatch.setattr(frame_dispatch, "stream_sub_agent", _stub)
     deps = lead_deps(pipeline_state(user_prompt="Find TM genes and carry them."))
@@ -131,7 +138,12 @@ async def test_a_pass_that_bound_more_carries_the_sentence_beside_its_notes(
     )
 
     assert result == FrameResult(
-        disposition="spec_ready", notes="c_tm bound.", route=_ROUTE
+        disposition="spec_ready",
+        route=_ROUTE,
+        pending_plan=PendingPlan(
+            text="- [c_tm] 2 to 99 TM domains has no step on the strategy yet.",
+            waits_on="build",
+        ),
     )
 
 

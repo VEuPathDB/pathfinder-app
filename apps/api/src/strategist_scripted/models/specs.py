@@ -93,7 +93,6 @@ class CriterionReply(ToolAnswer):
     params_template: dict[str, str | None] = Field(default_factory=dict)
     resolved_params: dict[str, Any] = Field(default_factory=dict)
     open_slots: list[OpenSlotReply] = Field(default_factory=list)
-    measurements: list[str] = Field(default_factory=list)
 
 
 def leaf(crit: CriterionSpec) -> StructureNode:
@@ -308,22 +307,8 @@ def frame_call(
             return call
     if "set_structure" not in already_called:
         return scripted_call("set_structure", set_structure_args(spec))
-    return scripted_call("final_result", frame_result(spec, replies))
+    return scripted_call("final_result", frame_result())
 
 
-def frame_result(spec: SpecPlan, replies: list[CriterionReply]) -> dict[str, Any]:
-    """The pass's result, naming what the newest binding of each criterion
-    measured."""
-    newest = {r.criterion_id: r for r in replies if r.resolved_params}
-    measured = [
-        clause
-        for crit in spec.criteria
-        if crit.criterion_id in newest
-        for clause in newest[crit.criterion_id].measurements
-    ]
-    summary = f"Framed {len(spec.criteria)} criterion(s) for {spec.title}."
-    return {
-        "notes": " ".join([summary, *(f"{clause}." for clause in measured)]),
-        "disposition": "spec_ready",
-        "openQuestions": [],
-    }
+def frame_result() -> dict[str, Any]:
+    return {"disposition": "spec_ready", "openQuestions": []}

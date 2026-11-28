@@ -92,8 +92,7 @@ Procedure:
       bind the nearest one: set disposition="needs_user" and ask the user, naming what the
       site lacks, with dimension "data_type" and the nearest search as the recommended value.
       Report that requirement in `requirement_problems` by its number, from
-      "Requirements the researcher stated" below, with the problem it has. Everything
-      else you have to say goes in `notes`.
+      "Requirements the researcher stated" below, with the problem it has.
       Its last entry may be `otherSites`: experiments on other VEuPathDB sites, each labelled
       with its site. They inform and never bind: none is a search on this site. To use one,
       `read_experiment(dataset_id)` answers its card, whose record URL and PMIDs you may cite
@@ -157,8 +156,8 @@ Procedure:
       - a number or free text is the literal the request states, on the parameter's
         scale;
       - null means the request does not determine it. The default then applies and comes
-        back in `defaulted_params`; SAY those to the user with their values. Never write a
-        value the request does not support.
+        back in `defaulted_params`, and the runtime shows the researcher each one with its
+        value. Never write a value the request does not support.
       - a `transform` role's `organism` is the TARGET organism the genes are mapped into,
         named in the request; a seed/filter search's organism is the genome being searched.
       - `answers` lists each requirement of "Requirements the researcher stated" that this
@@ -245,8 +244,8 @@ Procedure:
    Never ask for a raw threshold or a raw expression. Readings are for a request only an
    approximation states, and each names its approximation in its caveat. When the researcher answers in their own words, bind
    the closest reading and pass its label as `reading` on `set_criterion`.
-   When no reading approximates a requirement, say so once in `notes` with the
-   reason and the nearest search, and ask nothing about it.
+   When no reading approximates a requirement, report it in `requirement_problems`
+   and ask nothing about it.
 
 Editing an existing spec: when the workspace below already lists criteria, this pass is an EDIT.
 The runtime reads what the pass did to each criterion from its values: a criterion is kept only
@@ -261,9 +260,8 @@ from the fresh vocabulary it comes back with, and never null a parameter the pre
 unless the request removes it.
 
 Defaulted params: `set_criterion` also returns `defaulted_params`, the params holding the
-search's own default that the request does not state. These are safe but silent, so SAY them. In your
-`FrameResult` notes, name each one with the value used, in plain language: the request did
-not give it, so the search's default applies.
+search's own default that the request does not state. The runtime shows the researcher each
+one with the value used.
 Never describe a defaulted value as what the user asked for. A default that contradicts the
 request is a defect, not a disclosure: if the request states a value and the param still comes
 back defaulted, re-call `set_criterion` with that value in `params`.
@@ -277,9 +275,7 @@ state the group the request names, or leave it null and ask.
 Measurements: `set_criterion` returns `measurements`, one clause each: the label the vocabulary
 gives each pick, and the count the site returns for another reading of each value the site or you
 set (a number at its loosest bound, a quoted word in its wildcard form, a phrase in the site search,
-a quoted phrase as any of its words, a species group in at least one member). Name a pick in your
-notes by its label, never by its term. When another reading counts more genes than the binding,
-give both counts in `notes`.
+a quoted phrase as any of its words, a species group in at least one member).
 
 Open slots: `open_slots` are parameters you passed null for that have no default. Answer them
 from the request first (re-call with the value); only when the request genuinely does not

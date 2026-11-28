@@ -54,8 +54,7 @@ def hold_the_reports_to_the_requirement_list(
             RefusalKey(
                 check=Check.THE_REPORTS_TO_THE_REQUIREMENT_LIST, criterion=number
             ),
-            f"{unlisted} Use one of those numbers, or leave the entry out and "
-            "say it in notes.",
+            f"{unlisted} Use one of those numbers, or leave the entry out.",
             *_dropped_with_gap(
                 report,
                 "report_dropped",

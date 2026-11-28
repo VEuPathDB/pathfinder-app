@@ -169,14 +169,15 @@ async def run_edit(
     diff = diff_specs(
         before, planned, sets_the_site=deps.state.domain.site_set.sets_the_site
     )
-    if frame.disposition != "spec_ready":
+    asks = frame.disposition == "needs_user"
+    if deps.state.domain.waits_on_the_researcher(the_pass_asks=asks):
         # Nothing is pushed before the answer, so the delta carries no diff: a
         # row that read "changed" would state a change the strategy does not hold.
         asked = {q.prompt for q in frame.card_questions}
         return EditDelta(
             diff=SpecDiff(),
             disposition="needs_user",
-            pending_plan=frame.pending_plan,
+            pending_plan=deps.state.domain.pending_plan(the_pass_asks=asks),
             route=frame.route,
             open_questions=[
                 q for q in deps.state.domain.open_questions if q.question in asked
@@ -222,8 +223,9 @@ async def _undo(*, deps: LeadDeps, base: _EditBase, pending: SpecDiff) -> EditDe
     change moved.
     """
     if pending.touched_count():
-        deps.state.domain.withdraw_the_pending_plan()
-        return EditDelta(diff=SpecDiff(), undo="pending_plan")
+        return EditDelta(
+            diff=SpecDiff(), undo=deps.state.domain.withdraw_the_pending_plan()
+        )
     async with deps.runtime.db_session_factory() as session:
         revision = await previous_revision(
             session, conversation_id=deps.state.conversation_id
@@ -412,7 +414,7 @@ async def edit_strategy(ctx: RunContext[LeadDeps], reason: str) -> EditDelta:
     step edits, and leaves every other step's WDK id and values untouched.
     ``build_strategy`` replaces a strategy wholesale and is not the tool for an
     edit. A request to undo the last change is an edit too, and frames nothing:
-    over a plan that waits on an answer it withdraws that plan and pushes
+    over a plan the strategy does not hold it withdraws that plan and pushes
     nothing; otherwise it returns the strategy to the revision before the last
     change. ``undo`` says which.
 

@@ -72,7 +72,7 @@ def _framed(*, asked: list[OpenQuestion], at_arrival: list[str]) -> LeadDeps:
     )
     state.turn_markers.framed = True
     state.turn_markers.questions_at_arrival = at_arrival
-    state.domain.open_questions = asked
+    state.domain.record_the_pass_questions(asked)
     state.domain.operational_spec = _spec(open_params=[_CUTOFF_SLOT])
     return lead_deps(state)
 
@@ -97,15 +97,16 @@ def test_a_question_asked_by_pass_one_and_closed_by_pass_two_stands() -> None:
     assert _kinds(deps, _N1_PROSE) == ["open_value_in_prose"]
 
     deps.state.domain.operational_spec = _spec(open_params=[])
+    deps.state.domain.record_the_pass_questions([])
 
     assert _kinds(deps, "I built it with the strictest minor-allele frequency.") == []
 
 
-def test_a_spec_ready_pass_with_a_question_asks_nothing_of_the_card() -> None:
+def test_a_spec_ready_pass_with_a_question_asks_it_on_the_card() -> None:
     deps = _framed(asked=[_CUTOFF], at_arrival=[])
     deps.state.domain.operational_spec = _spec(open_params=[])
 
-    assert _kinds(deps, _N1_PROSE) == []
+    assert _kinds(deps, _N1_PROSE) == ["open_value_in_prose"]
 
 
 def _kinds(deps: LeadDeps, prose: str) -> list[str]:

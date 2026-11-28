@@ -57,10 +57,15 @@ that turns the strategy the turn started from into the one the request asks for.
   live tree through one hydration, and pushes their diff like any edit, and a
   strategy already at that revision fails the call as nothing to undo. The newest
   change is the one the researcher was shown last: when the plan states a change the
-  strategy does not hold (a plan waiting on a card's answer, the difference
-  `the_edit_the_strategy_owes` reads), the undo withdraws that plan
-  (`StrategyDomainState.withdraw_the_pending_plan`), drops its questions and pushes
-  nothing, and `EditDelta.undo` says which of the two it did.
+  strategy does not hold (the difference `the_edit_the_strategy_owes` reads), the undo
+  withdraws that plan (`PlanState.withdraw_the_pending_plan`), drops its questions and
+  pushes nothing, and `EditDelta.undo` says which of the two it did and, for a withdrawn
+  plan, whether it waited on an answer (`pending_plan`) or no push applied it
+  (`unpushed_plan`), read from the same build blocker the build reads.
+- An edit pushes nothing while the plan waits on the researcher: the build blocker
+  waits on an answer, or the pass ended `needs_user`. The `EditDelta` then carries the
+  pending plan, rendered from the diff between the spec the strategy answers to and the
+  plan (`domain/pending_plan.py`), never a sub-agent's prose.
 - `build_strategy` refuses a thread whose graph has steps.
 
 The operations are planned against a working copy of the graph and applied to it

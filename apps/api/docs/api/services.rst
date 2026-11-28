@@ -55,7 +55,7 @@ Parameter Optimization
 lists using Bayesian optimization (TPE), grid search, or random search. Each
 trial runs a temporary WDK strategy and scores the result.
 
-**Key types:** ``ParameterSpec``, ``OptimizationConfig``, ``OptimizationResult``
+**Key types:** ``ParameterSpec``, ``SweepPlan``, ``SweepResult``
 
 .. automodule:: strategist.services.parameter_optimization
    :members:
@@ -63,16 +63,6 @@ trial runs a temporary WDK strategy and scores the result.
    :show-inheritance:
 
 .. automodule:: strategist.services.parameter_optimization.config
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.services.parameter_optimization.scoring
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.services.parameter_optimization.builders
    :members:
    :undoc-members:
    :show-inheritance:

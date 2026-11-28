@@ -121,9 +121,7 @@ async def _edit(
 
     async def _fake_frame(**_kwargs: Any) -> FrameResult:
         state.domain.operational_spec = after
-        return FrameResult(
-            disposition="spec_ready", notes="reframed", gaps=list(gaps or [])
-        )
+        return FrameResult(disposition="spec_ready", gaps=list(gaps or []))
 
     async def _fake_commit(**_kwargs: Any) -> CommitResult:
         return CommitResult(description="edited")

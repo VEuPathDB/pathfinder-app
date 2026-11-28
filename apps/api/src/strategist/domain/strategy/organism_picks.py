@@ -76,18 +76,6 @@ def organism_questions(
     return [_question(c, pick) for c, pick in asked_organisms(requirements, picks)]
 
 
-def _names_an_organism(option: TypedOption) -> bool:
-    match option.binding:
-        case SetOrganism():
-            return True
-        case _:
-            return False
-
-
-def asks_an_organism(questions: Sequence[OpenQuestion]) -> bool:
-    return any(_names_an_organism(o) for q in questions for o in q.options)
-
-
 def _restated(
     held: ParamValue, named: set[tuple[str, ...]], organism: str
 ) -> str | list[str] | None:
@@ -126,7 +114,6 @@ def organism_restatements(
 __all__ = [
     "OrganismPick",
     "asked_organisms",
-    "asks_an_organism",
     "organism_questions",
     "organism_restatements",
     "unnamed_organisms",

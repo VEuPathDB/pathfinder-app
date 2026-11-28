@@ -10,6 +10,12 @@ from veupathdb_mcp.catalog import contrast_role_of, is_direction_param
 
 from strategist.ai.graph.state import VerificationDigest
 from strategist.domain.caveats import Caveat, WordGap
+from strategist.domain.strategy.build_blocker import (
+    BuildBlocker,
+    build_blocker,
+    readiness_lines,
+    waits_on_an_answer,
+)
 from strategist.domain.strategy.build_outcome import BuildOutcome, NodeResult
 from strategist.domain.strategy.chosen_reading import ChosenReading
 from strategist.domain.strategy.constraints import (
@@ -26,7 +32,7 @@ from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     StructureNode,
 )
-from strategist.domain.strategy.questions import OpenQuestion, plan_ready_to_build
+from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.reading_choices import reading_choice_lines
 from strategist.domain.strategy.site_set_reads import SiteSetReads
 from strategist.domain.strategy.spec_diff import SpecDiff, diff_specs
@@ -122,6 +128,7 @@ class FrameSection(CamelModel):
     # what a reader needs, and a second whole spec per chunk is not.
     spec_before_turn: OperationalSpec | None = Field(default=None, exclude=True)
     open_questions: list[OpenQuestion] = Field(default_factory=list, exclude=True)
+    organisms_asked: list[str] = Field(default_factory=list, exclude=True)
     named_readings: list[ChosenReading] = Field(default_factory=list, exclude=True)
     picked_readings: list[str] = Field(default_factory=list, exclude=True)
     site_set: SiteSetReads = Field(default_factory=SiteSetReads, exclude=True)
@@ -172,13 +179,19 @@ class FrameSection(CamelModel):
     def dropped_count(self) -> int:
         return len(self.spec.dropped) if self.spec else 0
 
+    def build_blocker(self) -> BuildBlocker | None:
+        return build_blocker(self.spec, self.open_questions, self.organisms_asked)
+
     @computed
     def ready_to_build(self) -> bool:
-        return plan_ready_to_build(self.spec, self.open_questions)
+        return self.build_blocker() is None
+
+    def readiness_lines(self) -> list[str]:
+        return readiness_lines(self.build_blocker())
 
     @computed
     def needs_user(self) -> bool:
-        return bool(self.open_slots())
+        return waits_on_an_answer(self.build_blocker())
 
     @computed
     def contrasts(self) -> list[ContrastSummary]:

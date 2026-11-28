@@ -78,15 +78,15 @@ def test_a_planted_free_summary_is_found() -> None:
     assert _free_summaries({Planted}) == ["Planted"]
 
 
-def test_a_sub_agents_prose_reaches_the_lead_only_as_a_pending_plan() -> None:
-    edit_plan = EditDelta.model_fields["pending_plan"].annotation
-    frame_plan = FrameResult.model_computed_fields["pending_plan"].return_type
+def test_no_sub_agents_prose_reaches_the_lead_as_its_plan() -> None:
+    written = FrameResult.model_json_schema(mode="validation")["properties"]
 
-    assert (edit_plan, frame_plan, FrameResult.model_fields["notes"].exclude) == (
-        PendingPlan | None,
-        PendingPlan | None,
-        True,
+    assert ("notes" in FrameResult.model_fields, "notes" in written) == (False, False)
+    assert (
+        "pendingPlan"
+        not in FrameResult.model_json_schema(mode="validation")["properties"]
     )
+    assert EditDelta.model_fields["pending_plan"].annotation == PendingPlan | None
 
 
 _SUB_AGENT_OUTPUTS: list[type[BaseModel]] = [

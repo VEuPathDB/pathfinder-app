@@ -138,7 +138,7 @@ class InvestigationLedger(CamelModel):
                 *self._drop_reasons(),
                 f"- open_slots: {self.frame.open_slot_count}",
                 f"- needs_user: {self.frame.needs_user}",
-                f"- ready_to_build: {self.frame.ready_to_build}",
+                *self.frame.readiness_lines(),
                 *self._reading_lines(),
                 "",
                 "## Build",

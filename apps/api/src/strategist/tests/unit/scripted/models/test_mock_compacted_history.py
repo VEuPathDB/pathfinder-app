@@ -165,9 +165,9 @@ def test_the_digest_calls_count_as_calls_already_made() -> None:
 def test_an_edit_survives_the_compaction_of_its_own_history() -> None:
     call = _next_call(_compacted(_edit_order()))
 
-    assert call.tool_name == "final_result"
-    assert call.args_as_dict()["notes"] == (
-        f"Moved min_tm on {_CRITERION}; the rest are unchanged."
+    assert (call.tool_name, call.args_as_dict()) == (
+        "final_result",
+        {"disposition": "spec_ready", "openQuestions": []},
     )
 
 

@@ -229,17 +229,12 @@ def _resumed_work_order(
     return "\n".join(lines)
 
 
-def frame_claimed_more_than_it_bound(notes: str) -> str:
-    """Why a ``spec_ready`` over a draft with no bound criterion is refused.
-
-    Notes change no state, so a pass that wrote them and nothing else has
-    framed nothing.
-    """
+def frame_claimed_more_than_it_bound() -> str:
+    """Why a ``spec_ready`` over a draft with no bound criterion is refused."""
     return (
-        f"FRAME reported spec_ready with the notes {notes[:200]!r}, and the "
-        "spec holds no bound criterion, so the pass recorded nothing. Dispatch "
-        "frame_problem again and tell it to record its work in the spec; "
-        "notes alone bind no search."
+        "FRAME reported spec_ready and the spec holds no bound criterion, so "
+        "the pass recorded nothing. Dispatch frame_problem again and tell it to "
+        "record its work in the spec."
     )
 
 

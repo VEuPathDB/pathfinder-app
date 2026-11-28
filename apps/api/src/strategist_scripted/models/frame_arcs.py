@@ -26,7 +26,6 @@ from strategist_scripted.models.reads import (
     ToolAnswer,
     instructions_of,
     last_answer,
-    last_return,
     refusal_of,
     structure_dropped,
 )
@@ -52,11 +51,10 @@ def _site() -> SiteValues:
     return SiteValues.for_site(current_scope_id.get())
 
 
-def _unbound(summary: str, lacking: Sequence[str] = ()) -> ToolCallPart:
+def _unbound(lacking: Sequence[str] = ()) -> ToolCallPart:
     return scripted_call(
         "final_result",
         {
-            "notes": summary,
             "disposition": "needs_research",
             "openQuestions": [],
             "requirementProblems": [
@@ -125,7 +123,7 @@ def no_search_frame(messages: list[ModelMessage]) -> ToolCallPart:
         for number, value in numbered_values(instructions_of(messages))
         if value == asked
     ]
-    return _unbound(f"No search on {current_scope_id.get()} states: {asked}.", lacking)
+    return _unbound(lacking)
 
 
 class _Experiment(ToolAnswer):
@@ -178,12 +176,6 @@ def _other_dataset(ranked: list[_Ranked]) -> str | None:
     return found[0] if found else None
 
 
-class _Read(ToolAnswer):
-    name: str
-    site: str
-    where_they_run: str = ""
-
-
 def _why(hit: _Ranked, name: str) -> SearchWhy:
     """Nearest to the request when the ranking scored the hit, else the only
     search that names itself."""
@@ -231,20 +223,15 @@ def other_site_frame(messages: list[ModelMessage]) -> ToolCallPart:
     if hit is not None and hit.name is not None:
         own = _own_spec(hit.name, _why(hit, hit.name))
         return frame_call(own, called, replies, instructions)
-    return _elsewhere(messages, ranked, called)
+    return _elsewhere(ranked, called)
 
 
-def _elsewhere(
-    messages: list[ModelMessage], ranked: list[_Ranked], called: frozenset[str]
-) -> ToolCallPart:
+def _elsewhere(ranked: list[_Ranked], called: frozenset[str]) -> ToolCallPart:
     """Read the first experiment another site holds, then bind nothing."""
     dataset = _other_dataset(ranked)
     if dataset is not None and "read_experiment" not in called:
         return scripted_call("read_experiment", {"dataset_id": dataset})
-    read = last_return(messages, "read_experiment", _Read)
-    if read is None:
-        return _unbound("No experiment of another site matches the request.")
-    return _unbound(f"{read.name} runs on {read.site}. {read.where_they_run}")
+    return _unbound()
 
 
 def portal_frame(messages: list[ModelMessage]) -> ToolCallPart:
@@ -265,7 +252,6 @@ def portal_frame(messages: list[ModelMessage]) -> ToolCallPart:
     return scripted_call(
         "final_result",
         {
-            "notes": "Nothing was bound.",
             "disposition": "spec_ready",
             "openQuestions": [],
         },
@@ -276,5 +262,5 @@ def cross_organism_frame(messages: list[ModelMessage]) -> ToolCallPart:
     """Bind one search on two organisms under an INTERSECT, which is refused."""
     refused = refusal_of(messages, "set_structure")
     if refused is not None:
-        return _unbound(refused)
+        return _unbound()
     return spec_frame(cross_organism_spec)(messages)

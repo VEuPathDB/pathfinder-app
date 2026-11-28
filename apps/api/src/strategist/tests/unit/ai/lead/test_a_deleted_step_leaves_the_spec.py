@@ -206,7 +206,6 @@ async def _restoring_edit(
         state.domain.operational_spec = _reframed()
         return FrameResult(
             disposition="spec_ready",
-            notes="reframed",
         )
 
     async def _fake_commit(**kwargs: Any) -> CommitResult:

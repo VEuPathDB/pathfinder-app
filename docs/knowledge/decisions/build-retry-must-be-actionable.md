@@ -34,10 +34,18 @@ A `ModelRetry` says "you can fix this yourself and try again". That is true when
 - **criterion-level open params** - names them and says to ask.
 
 A spec can be ready while the thread's card still asks a question, for example a drop
-offer for a requirement no search states. `plan_ready_to_build` (`domain/strategy/questions.py`)
-is ready only when the spec is ready and the thread holds no open question; the Lead's
-spec pin, the ledger and `build_strategy` all read it, and `build_strategy` refuses with
-the unanswered questions and says to call `consult_user` with the card first.
+offer for a requirement no search states. One build blocker
+(`domain/strategy/build_blocker.py`, read through `PlanState.build_blocker`) names the
+one reason a plan is not built: an organism the reader asked, a card question whose
+answer changes what the build writes (`OpenQuestion.binds_into`: a value on a criterion
+the build mints, a drop or keep, an organism, an operator, or a question a framing pass
+asked), or a spec that is not ready. A save offer, a cut card on a criterion waiting for
+its analysis and a question the Lead asked in prose hold nothing. The Lead's spec pin,
+the ledger, the turn contract, the edit push, the pending plan and `build_strategy` all
+read it, and the refusal is chosen by its kind: the card's refusal names each question
+with its option labels and says to call `consult_user` with them. A framing pass
+replaces every question an earlier pass asked (`record_the_pass_questions`), and a
+reply that ends the turn keeps the questions the build waits on.
 
 The guard still raises `ModelRetry`; only the wording varies. That keeps the existing control flow while removing the instruction that caused the loop.
 

@@ -151,14 +151,14 @@ def mistyped_frame(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 @pytest.fixture
 def misshapen_frame(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    model = final_result_model({"notes": "bound", "disposition": "finished"})
+    model = final_result_model({"disposition": "finished"})
     yield from _pinned(monkeypatch, model, ping)
 
 
 @pytest.fixture
 def answering_frame(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     model = final_result_model(
-        {"notes": "one criterion bound", "disposition": "needs_user"},
+        {"disposition": "needs_user"},
     )
     yield from _pinned(monkeypatch, model, ping)
 

@@ -42,7 +42,7 @@ from strategist.ai.lead.lead_pins import (
     pinned_eda_sheet,
     pinned_ledger_summary,
     pinned_memory_index,
-    pinned_spec_as_the_site_holds_it,
+    pinned_operational_spec,
     pinned_statistics,
     pinned_turn_briefing,
     pinned_user_intent,
@@ -61,6 +61,7 @@ from strategist.ai.lead.lead_tools import (
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
 from strategist.ai.lead.retrieval_toolset import recording_retrievals
+from strategist.ai.lead.sites_fold import TakeTheSitesFold
 from strategist.ai.lead.sub_agent_dispatch import (
     build_strategy,
     recover_failed_steps,
@@ -229,6 +230,7 @@ def build_lead_agent() -> LeadAgent:
                 ReadOnce[LeadDeps].of("lead"),
                 AllowedTools[LeadDeps](rules=[withhold_by_turn_state]),
                 stable,
+                TakeTheSitesFold(),
                 HandleDeferredToolCalls[LeadDeps](handler=hold_the_contract_on_a_card),
                 SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
                 *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
@@ -247,7 +249,7 @@ def build_lead_agent() -> LeadAgent:
         pinned_user_prompt,
         pinned_linked_pages,
         pinned_user_intent,
-        pinned_spec_as_the_site_holds_it,
+        pinned_operational_spec,
         pinned_eda_sheet,
         pinned_ledger_summary,
         pinned_statistics,

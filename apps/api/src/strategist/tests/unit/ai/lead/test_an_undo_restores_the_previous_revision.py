@@ -33,6 +33,7 @@ from strategist.domain.strategy.operations import (
     ReplaceSubtreeOp,
     UpdateCombineOperatorOp,
 )
+from strategist.domain.strategy.question_options import SetOperator, TypedOption
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
@@ -132,7 +133,7 @@ class _Undo:
 
         async def _frame(**_kwargs: Any) -> FrameResult:
             self.framed = True
-            return FrameResult(disposition="spec_ready", notes="reframed")
+            return FrameResult(disposition="spec_ready")
 
         async def _commit(*, ops: list[GraphOperation], **_kwargs: Any) -> CommitResult:
             self.committed = True
@@ -156,7 +157,7 @@ class _Undo:
         )
         monkeypatch.setattr(pre_turn, "organism_parameters", _no_marks)
 
-    async def plan_a_union_the_card_holds(self) -> None:
+    async def plan_a_union(self) -> None:
         """The plan states UNION at the root; the strategy still holds INTERSECT."""
         await pre_turn.hydrate_spec_from_the_strategy(
             self.deps.state, self.deps.runtime
@@ -169,9 +170,24 @@ class _Undo:
         domain.operational_spec = held.model_copy(
             update={"structure": held.structure.model_copy(update={"root": root})}
         )
-        domain.open_questions = [
+
+    async def plan_a_union_the_card_holds(self) -> None:
+        """The UNION waits on the card that asks the operator."""
+        await self.plan_a_union()
+        spec = self.deps.state.domain.operational_spec
+        assert spec is not None
+        criteria = [c.id for c in spec.criteria]
+        self.deps.state.domain.open_questions = [
             OpenQuestion(
-                question="Which should it find?", dimension=ConstraintKind.UNTYPED
+                question="Which should it find?",
+                options=[
+                    TypedOption(
+                        id=op.value,
+                        label=op.value,
+                        binding=SetOperator(criteria=criteria, operator=op),
+                    )
+                    for op in (CombineOp.INTERSECT, CombineOp.UNION)
+                ],
             )
         ]
 
@@ -410,3 +426,25 @@ async def test_an_undo_of_a_pushed_change_says_the_strategy_went_back(
         "revision",
         "The strategy is back to the revision before the last change.",
     )
+
+
+async def test_an_undo_over_a_plan_no_push_applied_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    undo = _Undo(
+        monkeypatch,
+        stored=_tree(CombineOp.INTERSECT, expression="GenesBySporozoiteExpression"),
+        intent=_undo_intent(),
+        live=CombineOp.INTERSECT,
+    )
+    await undo.plan_a_union()
+
+    delta = await undo.run()
+
+    domain = undo.deps.state.domain
+    assert (undo.committed, delta.undo, delta.summary) == (
+        False,
+        "unpushed_plan",
+        "The planned change no push applied is withdrawn; the strategy is unchanged.",
+    )
+    assert domain.operational_spec == domain.answered_spec

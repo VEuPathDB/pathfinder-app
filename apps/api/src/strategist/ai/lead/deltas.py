@@ -47,6 +47,9 @@ _UNDONE = {
     "pending_plan": (
         "The change that waited on an answer is withdrawn; the strategy is unchanged."
     ),
+    "unpushed_plan": (
+        "The planned change no push applied is withdrawn; the strategy is unchanged."
+    ),
 }
 _MOVED_NOTHING = "an edit that applied nothing carries no operation and no diff"
 
@@ -82,17 +85,8 @@ class PassGap(CamelModel):
 
 class FrameResult(CamelModel):
     """FRAME sub-agent output. The OperationalSpec is committed to agent_state
-    via tools (not re-typed here); this delta is a disposition and FRAME's notes,
-    which the Lead reads only as a pending plan."""
+    via tools (not re-typed here); this delta is a disposition."""
 
-    notes: str = Field(
-        default="",
-        exclude=True,
-        description=(
-            "What the Lead must tell the researcher about the plan you drafted "
-            "that no other field states. Nothing you draft is applied."
-        ),
-    )
     disposition: Literal["spec_ready", "needs_user", "needs_research"] = "spec_ready"
     open_questions: list[SlotQuestion] = Field(
         default_factory=list,
@@ -163,13 +157,7 @@ class FrameResult(CamelModel):
 
     gaps: Annotated[list[PassGap], OmittedFromInput] = Field(default_factory=list)
     route: Annotated[str, OmittedFromInput] = ""
-
-    @computed
-    def pending_plan(self) -> PendingPlan | None:
-        if not self.notes:
-            return None
-        waits_on = "answer" if self.disposition == "needs_user" else "build"
-        return PendingPlan(text=self.notes, waits_on=waits_on)
+    pending_plan: Annotated[PendingPlan | None, OmittedFromInput] = None
 
     def with_gaps(self, gaps: Sequence[PassGap]) -> FrameResult:
         return self.model_copy(update={"gaps": [*self.gaps, *gaps]})
@@ -243,7 +231,7 @@ class EditDelta(CamelModel):
     disposition: Literal["applied", "needs_user", "unbound"] = "applied"
     refusal: str = ""
     route: str = ""
-    undo: Literal["none", "revision", "pending_plan"] = "none"
+    undo: Literal["none", "revision", "pending_plan", "unpushed_plan"] = "none"
     pending_plan: PendingPlan | None = None
     open_questions: list[OpenQuestion] = Field(default_factory=list)
     # The open questions as the question card asks them, option by option.

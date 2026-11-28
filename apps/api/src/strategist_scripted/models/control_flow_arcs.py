@@ -95,7 +95,6 @@ def union_frame(messages: list[ModelMessage]) -> ToolCallPart:
     if refused is not None:
         return terminal_call(
             {
-                "notes": refused,
                 "disposition": "needs_research",
                 "openQuestions": [],
             }

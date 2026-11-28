@@ -15,6 +15,7 @@ from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_contract import LeadResponse
+from strategist.domain.strategy.build_blocker import questions_the_build_waits_on
 from strategist.domain.strategy.questions import OpenQuestion
 
 
@@ -25,24 +26,15 @@ def _open_questions(
 
     One question asked twice keeps the record that names the dimension it
     decides. A turn that ends parked asks nothing new, and a turn that resolves
-    the investigation asks nothing at all.
+    the investigation keeps only the questions the build waits on.
     """
     if response is None:
         return list(domain.open_questions)
     if response.next_state == "complete":
-        return []
-    asked: list[OpenQuestion] = []
-    index_of: dict[str, int] = {}
-    asked_now = (question.typed() for question in response.asked_questions)
-    for question in (*domain.open_questions, *asked_now):
-        if question.question not in index_of:
-            index_of[question.question] = len(asked)
-            asked.append(question)
-            continue
-        held = index_of[question.question]
-        if question.decides_a_dimension and not asked[held].decides_a_dimension:
-            asked[held] = question
-    return asked
+        return questions_the_build_waits_on(
+            domain.operational_spec, domain.open_questions
+        )
+    return domain.questions_with(q.typed() for q in response.asked_questions)
 
 
 def _created_gene_sets(deps: LeadDeps) -> list[CreatedGeneSet]:

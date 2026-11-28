@@ -97,9 +97,7 @@ def _scripted(*calls: ToolCallPart) -> Script:
         step = _answers(messages)
         if step < len(calls):
             return calls[step]
-        return final_result_part(
-            {"notes": "c_protein binds ByIdList", "disposition": "spec_ready"}
-        )
+        return final_result_part({"disposition": "spec_ready"})
 
     return _next
 

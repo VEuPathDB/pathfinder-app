@@ -98,7 +98,6 @@ async def _the_recorded_edit(monkeypatch: pytest.MonkeyPatch) -> EditDelta:
         _moved_to_gt1(kwargs["deps"])
         return FrameResult.model_validate(
             {
-                "notes": _DRAFT,
                 "disposition": "needs_user",
                 "reported": _RETURN["reported"],
             }
@@ -139,16 +138,14 @@ async def test_the_recorded_edit_states_nothing_was_applied(
         0,
         ["step_69d06847"],
     )
-    assert dumped["pendingPlan"]["rendered"].startswith(
-        "Not applied, waiting on your answer: Changes: the Pfam protein-kinase "
-        "criterion was changed"
+    assert dumped["pendingPlan"]["rendered"] == (
+        "Not applied, waiting on your answer: - [step_69d06847] states "
+        f'organism="{_GT1}"; the strategy runs organism="{_ME49}".'
     )
-    assert [s for s in _strings(dumped) if _CLAIM in s] == [
-        dumped["pendingPlan"]["rendered"]
-    ]
+    assert [s for s in _strings(dumped) if _CLAIM in s] == []
 
 
-async def test_a_needs_user_build_pass_carries_frames_text_only_as_a_pending_plan(
+async def test_a_needs_user_build_pass_carries_none_of_frames_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def _framed(**kwargs: Any) -> FrameResult:
@@ -156,7 +153,7 @@ async def test_a_needs_user_build_pass_carries_frames_text_only_as_a_pending_pla
         agent_deps.agent_state.operational_spec_draft.criteria.append(
             Criterion(id="c1", text="kinases", search_name="GenesByInterproDomain")
         )
-        return FrameResult(disposition="needs_user", notes=_DRAFT)
+        return FrameResult(disposition="needs_user")
 
     monkeypatch.setattr(frame_dispatch, "stream_sub_agent", _framed)
     deps = lead_deps(pipeline_state("toxodb", user_prompt=_REQUEST))
@@ -166,21 +163,21 @@ async def test_a_needs_user_build_pass_carries_frames_text_only_as_a_pending_pla
     assert isinstance(result, FrameResult)
     dumped = result.model_dump(by_alias=True, mode="json")
     assert "summary" not in dumped
-    assert [s for s in _strings(dumped) if _CLAIM in s] == [
-        dumped["pendingPlan"]["rendered"]
-    ]
-    assert dumped["pendingPlan"]["rendered"].startswith("Not applied")
-
-
-def test_a_route_is_said_beside_the_pending_plan() -> None:
-    result = FrameResult(
-        disposition="needs_user", notes=_DRAFT, route="Ask this on ToxoDB."
+    assert [s for s in _strings(dumped) if _CLAIM in s] == []
+    assert dumped["pendingPlan"]["rendered"] == (
+        "Not applied, waiting on your answer: - [c1] kinases has no step on the "
+        "strategy yet."
     )
 
+
+def test_a_route_is_said_and_frames_text_is_not() -> None:
+    result = FrameResult(disposition="needs_user", route="Ask this on ToxoDB.")
+
     dumped = result.model_dump(by_alias=True, mode="json")
-    assert (dumped["route"], dumped["pendingPlan"]) == (
+    assert (dumped["route"], dumped["pendingPlan"], _strings(dumped)) == (
         "Ask this on ToxoDB.",
-        {"rendered": f"Not applied, waiting on your answer: {_DRAFT}"},
+        None,
+        ["needs_user", "Ask this on ToxoDB."],
     )
 
 

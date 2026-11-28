@@ -58,7 +58,6 @@ from strategist.ai.lead.sub_agent_tools import (
 from strategist.domain.strategy.named_groups import merged_scopes
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.operator_reading import settled
-from strategist.domain.strategy.organism_picks import asks_an_organism
 from strategist.domain.strategy.requirement_reports import (
     RequirementProblem,
     numbered_requirements,
@@ -207,7 +206,8 @@ async def run_frame(
     of each combine the researcher's words read as another one and the entry of
     each organism requirement no site entry settles, and asks no question the
     researcher answered or whose only option binds a value the spec already
-    holds. An operator or an organism the card asks ends the pass ``needs_user``.
+    holds. A pass whose plan the build waits on an answer for ends
+    ``needs_user``.
     """
     record_the_spec_the_dispatch_found(deps, resume=resume)
     result = await _run_frame(
@@ -231,12 +231,7 @@ async def run_frame(
         asked = questions_for_the_card(deps, result, lacking)
         if domain.operational_spec is not None:
             domain.operational_spec = settled(domain.operational_spec, asked=asked)
-        if asks_an_organism(asked) or (
-            domain.operational_spec is not None
-            and domain.operational_spec.asks_an_operator
-        ):
-            result = result.model_copy(update={"disposition": "needs_user"})
-        deps.state.domain.record_questions(asked)
+        deps.state.domain.record_the_pass_questions(asked)
         deps.state.turn_markers.unstated_requirements = [c.id for c in lacking]
         domain.name_reading(result.chosen_reading)
         reported = resolved_reports(result.requirement_problems, domain.requirements)
@@ -244,8 +239,14 @@ async def run_frame(
         domain.operational_spec = domain.follow_readings(
             domain.spec_before_dispatch, domain.operational_spec
         )
+        asks = result.disposition == "needs_user" or domain.waits_on_the_researcher()
         return result.model_copy(
-            update={"card_questions": card_questions(asked), "reported": reported}
+            update={
+                "disposition": "needs_user" if asks else result.disposition,
+                "card_questions": card_questions(asked),
+                "reported": reported,
+                "pending_plan": domain.pending_plan(the_pass_asks=asks),
+            }
         )
     return result
 
@@ -350,7 +351,7 @@ async def _accepted(
         if deps.empty_frame_reported:
             return frame_bound_nothing_result()
         deps.empty_frame_reported = True
-        refuse_and_restore(deps, frame_claimed_more_than_it_bound(delta.notes))
+        refuse_and_restore(deps, frame_claimed_more_than_it_bound())
     draft = _without_what_an_unbound_question_moved(deps, delta, state)
     changes = derived_changes(found, draft, state.sets_the_site)
     return delta.model_copy(update={"changes": changes})

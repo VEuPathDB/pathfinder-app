@@ -4,7 +4,7 @@ reported about a requirement."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from veupathdb.domain.parameters import StringValue
@@ -17,6 +17,7 @@ from strategist.ai.lead.edit_dispatch import run_edit
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.operational_spec import BoundValue
+from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.requirement_reports import (
     ReportedRequirement,
     RequirementProblem,
@@ -72,7 +73,10 @@ _GAP = PassGap(
 )
 
 
-async def _edit_that_stops_on_a_question(monkeypatch: pytest.MonkeyPatch) -> EditDelta:
+async def _edit_that_stops_on_a_question(
+    monkeypatch: pytest.MonkeyPatch,
+    disposition: Literal["spec_ready", "needs_user"] = "needs_user",
+) -> EditDelta:
     state = pipeline_state(user_prompt=_SWAP, domain=StrategyDomainState())
     intent = UserIntent(
         classification=IntentClassification.EDIT_STRATEGY, inferred_goal=_SWAP
@@ -85,9 +89,11 @@ async def _edit_that_stops_on_a_question(monkeypatch: pytest.MonkeyPatch) -> Edi
         signal.resolved_params["organism"] = BoundValue(
             value=StringValue(value="P01"), source="chosen"
         )
+        kwargs["deps"].state.domain.record_the_pass_questions(
+            [OpenQuestion(question="Which cutoff?", criterion_id="tm")]
+        )
         return FrameResult(
-            disposition="needs_user",
-            notes="stopped on the TM step",
+            disposition=disposition,
             reported=[_REPORTED],
             gaps=[_GAP],
         )
@@ -133,3 +139,16 @@ async def test_the_delta_carries_the_gaps_the_pass_degraded_on(
     delta = await _edit_that_stops_on_a_question(monkeypatch)
 
     assert delta.gaps == [_GAP]
+
+
+async def test_a_ready_pass_whose_card_binds_a_value_pushes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    delta = await _edit_that_stops_on_a_question(monkeypatch, "spec_ready")
+
+    plan = delta.pending_plan
+    assert (delta.disposition, delta.operations_applied) == ("needs_user", 0)
+    assert (None if plan is None else plan.rendered) == (
+        'Not applied, waiting on your answer: - [signal] states organism="P01"; '
+        'the strategy runs organism="3D7".'
+    )

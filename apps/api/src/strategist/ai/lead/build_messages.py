@@ -1,17 +1,23 @@
 """What the Lead is told when a build cannot run: a strategy it would replace,
 a spec not ready to build, a structure that is not a WDK tree, or an orthology
-round trip that does not keep the source genes."""
+round trip that does not keep the source genes, each blocker by its own reason."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
+from strategist.domain.strategy.build_blocker import (
+    BuildBlocker,
+    CardWaits,
+    OrganismAsked,
+    SpecNotReady,
+)
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.questions import OpenQuestion
 
 __all__ = [
+    "build_blocked_message",
     "build_not_ready_message",
-    "build_waits_on_the_card_message",
     "build_would_replace_the_strategy",
     "round_trip_not_kept_message",
     "structure_does_not_convert_message",
@@ -69,6 +75,16 @@ def organism_unnamed_message(quotes: Sequence[str]) -> str:
     )
 
 
+def build_blocked_message(blocker: BuildBlocker) -> str:
+    match blocker:
+        case OrganismAsked(quotes=quotes):
+            return organism_unnamed_message(quotes)
+        case CardWaits(questions=questions):
+            return build_waits_on_the_card_message(questions)
+        case SpecNotReady(spec=spec):
+            return build_not_ready_message(spec)
+
+
 def build_not_ready_message(spec: OperationalSpec | None) -> str:
     """Why the spec cannot be built, phrased for what the model can do next.
 
@@ -121,11 +137,21 @@ def build_not_ready_message(spec: OperationalSpec | None) -> str:
     )
 
 
+def _asked_on_the_card(question: OpenQuestion) -> str:
+    labels = " | ".join(o.label for o in question.options)
+    return (
+        f"{question.question!r} (options: {labels})"
+        if labels
+        else repr(question.question)
+    )
+
+
 def build_waits_on_the_card_message(questions: Sequence[OpenQuestion]) -> str:
-    """Why a plan whose card still asks a question is not built."""
-    asked = "; ".join(q.question for q in questions)
+    """Why a plan whose open question binds a value it builds is not built."""
+    asked = "; ".join(_asked_on_the_card(q) for q in questions)
     return (
         f"The plan waits on {len(questions)} question(s) the researcher has not "
-        f"answered: {asked}. Call consult_user with the cardQuestions of the "
-        f"last frame_problem result, then build once the researcher answers."
+        f"answered, and each answer changes what the build writes: {asked}. Call "
+        f"consult_user with each of these questions, its prompt and its option "
+        f"labels as written here, then build once the researcher answers."
     )

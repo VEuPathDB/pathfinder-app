@@ -426,7 +426,6 @@ class DisagreementThread:
             )
             result = FrameResult(
                 disposition=disposition,
-                notes="framed",
                 open_questions=list(asks or []),
             )
             try:

@@ -88,8 +88,7 @@ binds `phyletic_expression`.
   the whole species. FRAME reads the request; the check holds what FRAME
   states against what the expression writes.
 - **Approximate single copy.** One protein in every genome has no share or
-  species form in the help's recipes, so `L=NT AND L=N` binds as written and
-  FRAME's notes say it may return few groups.
+  species form in the help's recipes, so `L=NT AND L=N` binds as written.
 
 # What would prove this wrong
 

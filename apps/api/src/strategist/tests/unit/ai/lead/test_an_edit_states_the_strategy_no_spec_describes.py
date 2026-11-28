@@ -28,7 +28,7 @@ def work_orders(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     async def _asks(**kwargs: Any) -> FrameResult:
         orders.append(kwargs["work_order"])
-        return FrameResult(disposition="needs_user", notes="which evidence?")
+        return FrameResult(disposition="needs_user")
 
     monkeypatch.setattr(pre_turn, "sheet_params_for_searches", every_sheet_showing())
     monkeypatch.setattr(edit_dispatch, "run_frame", _asks)

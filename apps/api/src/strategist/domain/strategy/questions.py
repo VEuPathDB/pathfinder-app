@@ -95,12 +95,14 @@ class OpenQuestion(_Question):
     The recommendation is typed here so the next turn reads it instead of the
     reply text that offered it. Each option carries what answering it binds.
     ``criterion_id`` is the criterion a framing pass asked it about, else empty,
-    and ``requirement_ids`` the requirements it named.
+    ``requirement_ids`` the requirements it named, and ``asked_by_a_pass`` says
+    a framing pass asked it, so the next pass binds its answer.
     """
 
     options: list[TypedOption] = Field(default_factory=list, max_length=_OPTIONS_LIMIT)
     criterion_id: str = ""
     requirement_ids: list[str] = Field(default_factory=list)
+    asked_by_a_pass: bool = False
 
     @model_validator(mode="after")
     def _offers_a_choice(self) -> OpenQuestion:
@@ -115,6 +117,19 @@ class OpenQuestion(_Question):
             bound.add(key)
         self.options = kept if len(kept) >= _LEAST_OPTIONS else []
         return self
+
+    def binds_into(self, spec: OperationalSpec) -> bool:
+        left_out = {c.id for c in spec.criteria if c.pending_analysis}
+        if not self.options:
+            named = self.asked_by_a_pass or bool(self.criterion_id)
+            return named and self.criterion_id not in left_out
+        return any(option.binds_into(left_out) for option in self.options)
+
+    def restated_by(self, later: OpenQuestion) -> OpenQuestion:
+        if not later.decides_a_dimension or self.decides_a_dimension:
+            return self
+        by_a_pass = self.asked_by_a_pass or later.asked_by_a_pass
+        return later.model_copy(update={"asked_by_a_pass": by_a_pass})
 
     def with_options(self, options: Sequence[TypedOption]) -> OpenQuestion:
         return OpenQuestion.model_validate(
@@ -441,10 +456,3 @@ def standing_recommendations(
     replaced = {c.kind for c in stated}
     offered = (q.recommendation() for q in questions)
     return [c for c in offered if c is not None and c.kind not in replaced]
-
-
-def plan_ready_to_build(
-    spec: OperationalSpec | None, open_questions: Sequence[OpenQuestion]
-) -> bool:
-    """Whether the plan is ready and the card holds no question it waits on."""
-    return spec is not None and spec.ready_to_build and not open_questions

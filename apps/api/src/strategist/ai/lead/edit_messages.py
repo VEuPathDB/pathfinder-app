@@ -19,6 +19,7 @@ from strategist.ai.lead.dispatch_messages import (
     stop_heading,
 )
 from strategist.ai.lead.phase_stop import PhaseStop
+from strategist.domain.pending_plan import pending_change_lines
 from strategist.domain.strategy.expression_handles import stated_text
 from strategist.domain.strategy.genome_group_steps import (
     criterion_as_stated,
@@ -31,7 +32,7 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
     criteria_under,
 )
-from strategist.domain.strategy.spec_diff import CriterionChange, SpecDiff
+from strategist.domain.strategy.spec_diff import SpecDiff
 
 __all__ = [
     "EditMessage",
@@ -69,15 +70,7 @@ def pending_lines(
     Each line names one criterion the plan and the strategy disagree about, so
     the pass that follows can let it stand or take it back.
     """
-    if not pending.changes:
-        return []
-    planned = {c.id: c for c in before.criteria}
-    held = {c.id: c for c in answered.criteria}
-    lines = [
-        found
-        for change in pending.changes
-        if (found := _pending_line(change, planned, held))
-    ]
+    lines = pending_change_lines(pending, before, answered)
     if not lines:
         return []
     return [
@@ -90,39 +83,6 @@ def pending_lines(
         ),
         *lines,
     ]
-
-
-def _pending_line(
-    change: CriterionChange,
-    planned: Mapping[str, Criterion],
-    held: Mapping[str, Criterion],
-) -> str:
-    """One pending change, named by what the strategy would have to do."""
-    cid = change.criterion_id
-    if change.disposition == "dropped":
-        criterion = held[cid]
-        return (
-            f"- [{cid}] {criterion.text[:60]} is dropped in this spec and the "
-            f"strategy still runs it."
-        )
-    if change.disposition == "added":
-        return f"- [{cid}] {planned[cid].text[:60]} has no step on the strategy yet."
-    if change.disposition == "changed":
-        moved = ", ".join(
-            f"{name}={_stated_or_unset(planned[cid], name)}"
-            for name in change.changed_params
-        )
-        running = ", ".join(
-            f"{name}={_stated_or_unset(held[cid], name)}"
-            for name in change.changed_params
-        )
-        return f"- [{cid}] states {moved}; the strategy runs {running}."
-    return ""
-
-
-def _stated_or_unset(criterion: Criterion, name: str) -> str:
-    value = criterion.param_values.get(name)
-    return "(unset)" if value is None else stated_text(name, value)
 
 
 def edit_work_order(

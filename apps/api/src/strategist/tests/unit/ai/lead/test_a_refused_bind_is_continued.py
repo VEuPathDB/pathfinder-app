@@ -95,9 +95,7 @@ def _bound_transmembrane(messages: list[ModelMessage]) -> bool:
 def _next_call(messages: list[ModelMessage]) -> ToolCallPart:
     """Bind the signal peptide, then the transmembrane criterion, then answer."""
     if _bound_transmembrane(messages):
-        return final_result_part(
-            {"notes": "both criteria bound", "disposition": "spec_ready"}
-        )
+        return final_result_part({"disposition": "spec_ready"})
     name = (
         "bind_transmembrane"
         if "bind_signal_peptide" in called_tool_names(messages)
