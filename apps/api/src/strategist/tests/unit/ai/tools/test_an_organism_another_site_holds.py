@@ -30,13 +30,8 @@ _ROUTE = (
     " Transform by Orthology on plasmodb reaches Haemoproteidae and Plasmodiidae; "
     "a transform to Toxoplasma gondii ME49 runs on the VEuPathDB portal, where one "
     "strategy holds both organisms. Toxoplasma gondii ME49 is on toxodb. A "
-    "conversation stays on its site: bind nothing for this criterion, ask no "
-    "question about it, and write this in the summary word for word, link "
-    "included: This needs the VEuPathDB Portal, where one strategy holds both "
-    "organisms. [Open a new conversation "
-    "there](https://qa.veupathdb.org/veupathdb.qa/app/strategist/conversation); this conversation stays on "
-    "PlasmoDB. Save the result there as a gene set, and a conversation on PlasmoDB "
-    "can start from its PlasmoDB genes."
+    "conversation stays on its site, and the reply sends the researcher to the "
+    "portal: bind nothing for this criterion and ask no question about it."
 )
 
 
@@ -125,13 +120,9 @@ async def test_vectorbase_to_plasmodium_links_the_portal(
         " Transform by Orthology on vectorbase reaches Arthropoda and Mollusca; a "
         "transform to Plasmodium falciparum 3D7 runs on the VEuPathDB portal, where "
         "one strategy holds both organisms. Plasmodium falciparum 3D7 is on "
-        "plasmodb. A conversation stays on its site: bind nothing for this "
-        "criterion, ask no question about it, and write this in the summary word "
-        "for word, link included: This needs the VEuPathDB Portal, where one "
-        "strategy holds both organisms. [Open a new conversation "
-        "there](https://qa.veupathdb.org/veupathdb.qa/app/strategist/conversation); this conversation stays on "
-        "VectorBase. Save the result there as a gene set, and a conversation on "
-        "VectorBase can start from its VectorBase genes. Nothing was recorded."
+        "plasmodb. A conversation stays on its site, and the reply sends the "
+        "researcher to the portal: bind nothing for this criterion and ask no "
+        "question about it. Nothing was recorded."
     )
 
 

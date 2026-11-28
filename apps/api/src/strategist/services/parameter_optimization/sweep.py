@@ -19,11 +19,7 @@ from veupathdb_mcp.controls import (
 )
 
 from strategist.platform.identity import CONTROL_TEST_STRATEGY_NAME
-from strategist.services.parameter_optimization.builders import (
-    _extract_trial_metrics,
-)
 from strategist.services.parameter_optimization.config import (
-    OptimizationConfig,
     ParameterSpec,
     SweepControls,
     SweepPlan,
@@ -31,7 +27,6 @@ from strategist.services.parameter_optimization.config import (
     SweepVariantResult,
     SweepVariantSpec,
 )
-from strategist.services.parameter_optimization.scoring import _compute_score
 
 # Default number of equally-spaced levels to materialise for a continuous
 # (numeric) parameter when the user did not provide a ``step``. Five gives
@@ -164,14 +159,13 @@ async def run_trial(
     *,
     target: SweepTarget,
     controls: SweepControls,
-    score_cfg: OptimizationConfig,
     progress_callback: ProgressFn | None = None,
 ) -> SweepVariantResult:
     """Evaluate a single variant against the controls and return a typed result.
 
     Public entry point for parallel sweep workers. Issues exactly one
-    WDK call per variant (no Bayesian state), computes the configured
-    score from the controls intersection, and emits two progress events:
+    WDK call per variant (no Bayesian state), files each control by whether
+    the setting returned it, and emits two progress events:
     ``percent=0.05`` at start and ``percent=1.0`` on completion.
 
     On WDK failure the returned :class:`SweepVariantResult` carries
@@ -202,25 +196,14 @@ async def run_trial(
             error=wdk_error or "WDK evaluation returned no result",
         )
 
-    metrics = _extract_trial_metrics(wdk_result)
-    score = _compute_score(metrics, score_cfg, estimated_size=metrics.estimated_size)
     result = SweepVariantResult(
         variant_id=variant.id,
         status="success",
         params=variant.params,
-        score=score,
-        recall=metrics.recall,
-        false_positive_rate=metrics.fpr,
-        estimated_size=metrics.estimated_size,
-        positive_hits=metrics.positive_hits,
-        negative_hits=metrics.negative_hits,
+        estimated_size=wdk_result.target.estimated_size,
         positive=wdk_result.positive,
         negative=wdk_result.negative,
     )
     if progress_callback is not None:
-        await progress_callback(
-            1.0,
-            f"Variant {variant.id} score={'none' if score is None else f'{score:.4f}'}",
-            {"score": score},
-        )
+        await progress_callback(1.0, f"Variant {variant.id} measured", None)
     return result

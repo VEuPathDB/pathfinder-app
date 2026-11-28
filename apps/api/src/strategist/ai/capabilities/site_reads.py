@@ -149,7 +149,6 @@ class SiteReadFailures(AbstractCapability[AgentDepsT]):
     propagates to the turn's error path or the refusal seam."""
 
     reads: frozenset[str] = frozenset()
-    writes_nothing: frozenset[str] = READ_ONLY_TOOLS
 
     async def on_tool_execute_error(
         self,
@@ -162,7 +161,7 @@ class SiteReadFailures(AbstractCapability[AgentDepsT]):
     ) -> Any:
         del ctx, call, args
         if (model := unparsed_site_reply(error)) is not None:
-            writes = tool_def.name not in self.writes_nothing
+            writes = tool_def.name not in READ_ONLY_TOOLS
             raise site_reply_failure(tool_def.name, model, writes=writes) from error
         if tool_def.name not in self.reads:
             raise error

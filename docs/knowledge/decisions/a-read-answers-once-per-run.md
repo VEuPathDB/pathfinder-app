@@ -11,7 +11,8 @@ status: stable
 `ai/capabilities/read_once.py::ReadOnce` is a capability of every agent of a turn: the
 Lead, Explore, a framing pass, a build pass and a check (`ReadOnce.of(role)`). It sees every
 call of its agent, whatever toolset holds the tool, and holds every tool of
-`READ_ONLY_TOOLS`. A completed call is held by its arguments with its answer and the turn's
+`READ_ONLY_TOOLS`, the tools `TOOL_EFFECTS` (`ai/agents/tool_vocabulary.py`) declares as
+reads. Every tool an agent offers declares there whether it reads, writes or builds. A completed call is held by its arguments with its answer and the turn's
 write count (`for_run` gives each run a fresh record). Each call outside the reads, by any
 agent of the turn, counts one write on `TurnMarkers.writes`, so an EDA export, a sub-agent's
 build or a note releases every held read but the `lasting` ones, whose answer no call of the

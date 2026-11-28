@@ -95,27 +95,37 @@ def test_an_entry_the_request_names_by_accession_binds() -> None:
     assert state.request_messages == [f"{_MESSAGE} Use IPR050205."]
 
 
-def _without_a_lookup(picks: list[str]) -> Problems:
+def _from_the_vocabulary(
+    kind: str,
+    value: MultiPickValue | SinglePickValue,
+    state: AgentToolState | None = None,
+) -> Problems:
     definition = suite_search("search_genes_by_interpro_domain")
     terms = [
         WDKVocabTerm((v["value"], v["display"], None)) for v in _E1["allowedValues"]
     ]
     parameters = [
-        p.model_copy(update={"vocabulary": terms, "display_type": "select"})
+        p.model_copy(
+            update={"vocabulary": terms, "display_type": "select", "type": kind}
+        )
         if p.name == _DOMAINS
         else p
         for p in definition.parameters or []
     ]
     definition = definition.model_copy(update={"parameters": parameters})
-    state = AgentToolState()
+    state = state or AgentToolState()
     state.request_messages = [_MESSAGE]
     call = CriterionCall(
         criterion_id="c_serine_threonine_protein_kinase_interpro",
         search_name=_INTERPRO,
         text=_TEXT,
         params={},
-    ).with_values({_DOMAINS: MultiPickValue(values=picks)})
+    ).with_values({_DOMAINS: value})
     return pick_problems(state, definition, call, sheet_of(definition.parameters or []))
+
+
+def _without_a_lookup(picks: list[str]) -> Problems:
+    return _from_the_vocabulary("multi-pick-vocabulary", MultiPickValue(values=picks))
 
 
 def test_a_same_named_subset_no_lookup_read_is_refused_from_the_vocabulary() -> None:
@@ -127,3 +137,37 @@ def test_a_same_named_subset_no_lookup_read_is_refused_from_the_vocabulary() -> 
 
 def test_both_same_named_entries_no_lookup_read_bind() -> None:
     assert _without_a_lookup(["IPR050205", "IPR050236"]).found == ()
+
+
+def test_a_same_named_subset_a_lookup_did_not_match_is_refused() -> None:
+    options = [VocabOption.model_validate(v) for v in _E1["allowedValues"]]
+    read = read_options(options, ["RIO1"], request_terms=[])
+    assert read.lookup is not None
+    state = AgentToolState()
+    state.record_lookup(_INTERPRO, _DOMAINS, read.lookup, options)
+
+    problems = _from_the_vocabulary(
+        "multi-pick-vocabulary",
+        MultiPickValue(values=["IPR051272", "IPR050205"]),
+        state,
+    )
+
+    assert [p.sentence for p in problems.found] == [
+        (
+            "IPR050205 and IPR050236 share the name 'SERINE/THREONINE-PROTEIN KINASE'. "
+            "Bind both, or ask which one on the card."
+        )
+    ]
+
+
+def test_a_single_pick_of_one_same_named_entry_asks_which_one() -> None:
+    problems = _from_the_vocabulary(
+        "single-pick-vocabulary", SinglePickValue(value="IPR050205")
+    )
+
+    assert [p.sentence for p in problems.found] == [
+        (
+            "IPR050205 and IPR050236 share the name 'SERINE/THREONINE-PROTEIN KINASE'. "
+            "Ask which one on the card."
+        )
+    ]

@@ -14,9 +14,9 @@ from uuid import UUID, uuid4
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.intent import IntentClassification
-from strategist.ai.lead.intent_gate import BUILDING_TOOLS
 from strategist.ai.lead.lead_agent import build_lead_agent
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_contract import LeadResponse, Mismatch, correct_once

@@ -14,6 +14,7 @@ from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, Text
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import Tool
 
+from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
 from strategist.ai.lead.guarantees import (
     TOOL_REVERSIBILITY,
     Reversibility,
@@ -21,7 +22,6 @@ from strategist.ai.lead.guarantees import (
     registered_tools,
     render_machine_guarantees,
 )
-from strategist.ai.lead.intent_gate import BUILDING_TOOLS
 from strategist.ai.lead.lead_agent import build_lead_agent
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.tests._support.durable_dispatch import capture_durable_dispatch

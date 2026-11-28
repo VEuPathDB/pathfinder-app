@@ -7,7 +7,6 @@ from veupathdb.wdk import WDKEnumParam, WDKNumberParam
 from strategist.services.evidence import optimization
 from strategist.services.parameter_optimization import sweep
 from strategist.services.parameter_optimization.config import (
-    OptimizationConfig,
     ParameterSpec,
     SweepControls,
     SweepPlan,
@@ -65,7 +64,7 @@ def test_the_grid_is_the_cartesian_product_of_the_parameter_space() -> None:
     assert variants[0].params["organism"] == SinglePickValue(value="pf3d7")
 
 
-async def test_a_trial_reaches_the_sweep_with_its_target_controls_and_score(
+async def test_a_trial_reaches_the_sweep_with_its_target_and_controls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seen: list[tuple[str, str, str]] = []
@@ -75,7 +74,6 @@ async def test_a_trial_reaches_the_sweep_with_its_target_controls_and_score(
         *,
         target: SweepTarget,
         controls: SweepControls,
-        score_cfg: OptimizationConfig,
         progress_callback: sweep.ProgressFn | None = None,
     ) -> SweepVariantResult:
         del progress_callback
@@ -84,7 +82,6 @@ async def test_a_trial_reaches_the_sweep_with_its_target_controls_and_score(
             variant_id=variant.id,
             status="success",
             params=variant.params,
-            score=0.71 if score_cfg.objective == "f1" else 0.0,
         )
 
     monkeypatch.setattr(sweep, "run_trial", _run_trial)
@@ -93,8 +90,7 @@ async def test_a_trial_reaches_the_sweep_with_its_target_controls_and_score(
         SweepVariantSpec(id="v0", params={}),
         target=_TARGET,
         controls=_CONTROLS,
-        score_cfg=OptimizationConfig(objective="f1"),
     )
 
-    assert result.score == 0.71
+    assert result.variant_id == "v0"
     assert seen == [("v0", "GenesByRNASeqEvidence", "GeneByLocusTag")]

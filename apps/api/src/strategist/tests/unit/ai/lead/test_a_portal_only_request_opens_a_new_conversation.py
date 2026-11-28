@@ -42,10 +42,10 @@ def test_frame_records_no_question_for_a_portal_only_transform() -> None:
     assert (
         "Bind the organism the request names even when the sheet does not list "
         "it: a transform to an organism this site's transform does not reach is "
-        "refused with the portal's sentence: bind nothing for it, ask no question "
-        "about it, and copy that sentence into `notes` word for word, link "
-        "included." in frame
+        "refused, and the reply sends the researcher to the portal: bind nothing "
+        "for it and ask no question about it." in frame
     )
+    assert "word for word" not in frame
     assert "Switching sites" not in frame
 
 

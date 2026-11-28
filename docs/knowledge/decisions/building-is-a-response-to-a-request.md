@@ -37,8 +37,9 @@ true for the message this turn answers, so a classification recorded by an
 earlier message unlocks nothing.
 
 **Once classified**, a turn whose classification is not a building one loses
-`BUILDING_TOOLS` - the five dispatch tools plus `open_eda_analysis`,
-`set_eda_filters`, `run_eda_compute` and `create_eda_step`.
+`BUILDING_TOOLS`, the tools `TOOL_EFFECTS` (`ai/agents/tool_vocabulary.py`) declares as
+builds: the five dispatch tools plus `open_eda_analysis`, `set_eda_filters`,
+`run_eda_compute`, `run_eda_dimensionality_reduction` and `create_eda_step`.
 
 **An audit request is no strategy request.** The Lead holds no audit tool; the
 audit is offered only through the audit assistant

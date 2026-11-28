@@ -172,9 +172,9 @@ async def _elsewhere(
     state.portal_route = portal_route_sentence(site_id)
     route = (
         f"{reach_sentence(definition, first.param, site_id, first.value)} "
-        f"{first.value} is on {joined(others)}. A conversation stays on its site: "
-        f"bind nothing for this criterion, ask no question about it, and write this "
-        f"in the summary word for word, link included: {state.portal_route}"
+        f"{first.value} is on {joined(others)}. A conversation stays on its site, "
+        "and the reply sends the researcher to the portal: bind nothing for this "
+        "criterion and ask no question about it."
     )
     return _beside(problems, first.param, route)
 

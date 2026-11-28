@@ -162,13 +162,11 @@ async def test_a_sweep_records_each_setting_it_scored() -> None:
             SweepVariantResult(
                 variant_id="v0",
                 status="success",
-                score=0.6,
                 positive=PositiveControls(recovered_ids=_RECOVERED, missed_ids=_MISSED),
                 negative=NegativeControls(admitted_ids=[], excluded_ids=_EXCLUDED),
             ),
             SweepVariantResult(variant_id="v1", status="failed", error="WDK refused"),
         ],
-        best=None,
         search_name="GenesWithSignalPeptide",
         objective="f1",
         control_set=SAVED_SET,
@@ -214,12 +212,10 @@ async def test_a_sweep_on_a_saved_set_names_the_set_on_each_setting() -> None:
             SweepVariantResult(
                 variant_id=variant,
                 status="success",
-                score=0.6,
                 positive=PositiveControls(recovered_ids=_RECOVERED, missed_ids=_MISSED),
             )
             for variant in ("v0", "v1")
         ],
-        best=None,
         search_name="GenesWithSignalPeptide",
         objective="f1",
         control_set=NamedControlSet(id=SAVED_SET_ID, name="Saved controls"),

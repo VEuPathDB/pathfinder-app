@@ -78,6 +78,10 @@ class ConstraintStatus(StrEnum):
     def shown(self) -> str:
         return self.value.replace("_", " ")
 
+    @property
+    def unmet(self) -> bool:
+        return self in (ConstraintStatus.UNGROUNDABLE, ConstraintStatus.SUBSTITUTED)
+
 
 def new_requirement_id() -> str:
     return uuid4().hex[:12]
@@ -386,15 +390,12 @@ class GroundedConstraint(CamelModel):
         return (
             self.constraint.source is ConstraintSource.USER_EXPLICIT
             and self.constraint.hard
-            and self.status in _UNMET
+            and self.status.unmet
         )
 
     @property
     def answered_by_a_parameter(self) -> bool:
         return self.status is ConstraintStatus.GROUNDED and bool(self.realized_param)
-
-
-_UNMET = {ConstraintStatus.UNGROUNDABLE, ConstraintStatus.SUBSTITUTED}
 
 
 def provisional_constraints(constraints: list[Constraint]) -> list[GroundedConstraint]:

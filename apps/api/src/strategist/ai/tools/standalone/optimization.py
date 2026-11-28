@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Any, Final
 from uuid import UUID
 
@@ -14,7 +15,6 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk, DataChunk
 from veupathdb.domain.parameters import ParamValue
-from veupathdb_mcp.controls import ControlTargetData, ControlTestResult
 
 from strategist.ai.graph.turn_records import ControlTestRun
 from strategist.ai.lead.card_reply import CardReply
@@ -31,8 +31,9 @@ from strategist.domain.evidence import (
 from strategist.domain.unread import Unread
 from strategist.platform.durable_worker import durable_agent_tool
 from strategist.services.evidence.optimization import tunable_parameters_of_search
-from strategist.services.experiment.metrics import metrics_from_control_result
 from strategist.services.experiment.scored_comparison import (
+    RANK_BY,
+    Objective,
     ScoredComparison,
     ScoredVariant,
 )
@@ -103,51 +104,34 @@ def _differ(values: list[ParamValue]) -> bool:
     return any(value != values[0] for value in values[1:])
 
 
-def _scored(variant: SweepVariantResult, label: str, search: str) -> ScoredVariant:
-    if variant.status != "success":
-        return ScoredVariant(label=label, search_name=search, error=variant.error)
-    metrics = metrics_from_control_result(
-        ControlTestResult(
-            target=ControlTargetData(
-                search_name=search, estimated_size=variant.estimated_size
-            ),
-            positive=variant.positive,
-            negative=variant.negative,
-        )
-    )
-    hits = [
-        *([] if variant.positive is None else variant.positive.recovered_ids),
-        *([] if variant.negative is None else variant.negative.admitted_ids),
-    ]
-    return ScoredVariant(
-        label=label,
-        search_name=search,
-        mcc=metrics.mcc,
-        balanced_accuracy=metrics.balanced_accuracy,
-        f1=metrics.f1_score,
-        sensitivity=metrics.sensitivity,
-        precision=metrics.precision,
-        control_hits=hits,
-    )
+def _order(metric: Objective) -> Callable[[ScoredVariant], tuple[int, float]]:
+    def key(variant: ScoredVariant) -> tuple[int, float]:
+        match RANK_BY[metric](variant):
+            case float() as score:
+                return (0, -score)
+            case _:
+                return (1 if variant.error is None else 2, 0.0)
+
+    return key
 
 
 def sweep_comparison(sweep: SweepResult) -> ScoredComparison:
     """The settings a sweep scored, best first, each named by what it varied."""
     varied = _varied(sweep.variants)
-    ranked = sorted(
-        sweep.variants,
-        key=lambda v: (v.status != "success", -(v.score or 0.0)),
-    )
     labels = {
         v.variant_id: ", ".join(v.params[name].to_wire() for name in varied)
         or v.variant_id
-        for v in ranked
+        for v in sweep.variants
     }
-    winner = next((v for v in ranked if v.status == "success"), None)
+    ranking = sweep.ranking()
+    best = sweep.best
     return ScoredComparison(
-        variants=[_scored(v, labels[v.variant_id], sweep.search_name) for v in ranked],
-        winner_label=None if winner is None else labels[winner.variant_id],
-        objective=sweep.ranked_by,
+        variants=sorted(
+            (v.scored(labels[v.variant_id], sweep.search_name) for v in sweep.variants),
+            key=_order(ranking.metric),
+        ),
+        winner_label=None if best is None else labels[best.variant_id],
+        objective=ranking.metric,
     )
 
 
@@ -170,13 +154,11 @@ def _sweep_chunks_from_result(
 
 def sweep_summary(sweep: SweepResult) -> str:
     tried = f"{len(sweep.variants)} settings tried"
-    best = sweep.best
-    if best is None or best.score is None:
-        return f"{tried}, none scored"
-    said = f"{tried}, best {sweep.ranked_by} {best.score:.3f}"
-    if sweep.false_positives_measured:
-        return said
-    return f"{said}; no negative controls: false positives not measured"
+    ranking = sweep.ranking()
+    why = ranking.why(sweep.objective)
+    if ranking.score is None:
+        return f"{tried}, none scored{why}"
+    return f"{tried}, best {ranking.metric} {ranking.score:.3f}{why}"
 
 
 NO_SET_ATTACHED: Final = (

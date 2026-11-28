@@ -9,8 +9,9 @@ from pydantic_ai.messages import (
 )
 from veupathdb_mcp.catalog import ResolveContext
 
+from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
 from strategist.ai.lead.intent import IntentClassification
-from strategist.ai.lead.intent_gate import BUILDING_TOOLS, tools_the_turn_offers
+from strategist.ai.lead.intent_gate import tools_the_turn_offers
 from strategist.ai.lead.lead_agent import build_lead_agent
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_contract import LeadResponse

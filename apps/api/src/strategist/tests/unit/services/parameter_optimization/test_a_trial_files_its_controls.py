@@ -14,7 +14,6 @@ from veupathdb_mcp.controls import (
 
 from strategist.services.parameter_optimization import sweep
 from strategist.services.parameter_optimization.config import (
-    OptimizationConfig,
     SweepControls,
     SweepTarget,
     SweepVariantSpec,
@@ -56,11 +55,11 @@ async def test_the_trial_carries_the_lists_its_counts_read(
             negative_controls=_NEGATIVE.excluded_ids,
             id_field=None,
         ),
-        score_cfg=OptimizationConfig(),
     )
 
-    assert (trial.positive, trial.negative, trial.positive_hits) == (
-        _POSITIVE,
-        _NEGATIVE,
-        2,
-    )
+    assert (
+        trial.positive,
+        trial.negative,
+        trial.estimated_size,
+        trial.scored("v3", "GenesByMolecularWeight").sensitivity,
+    ) == (_POSITIVE, _NEGATIVE, 132, 2 / 3)

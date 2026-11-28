@@ -2,7 +2,6 @@
 
 from strategist.services.experiment.types.core import (
     ExperimentStatus,
-    OptimizationObjective,
     ParameterType,
 )
 from strategist.services.experiment.types.experiment import (
@@ -23,7 +22,6 @@ __all__ = [
     "ExperimentMetrics",
     "ExperimentStatus",
     "GeneInfo",
-    "OptimizationObjective",
     "ParameterType",
     "experiment_to_json",
 ]

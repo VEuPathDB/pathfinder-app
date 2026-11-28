@@ -155,11 +155,7 @@ def _scored_line(comparison: ScoredComparison, objective: Objective) -> str:
     failed = sum(1 for v in comparison.variants if v.error is not None)
     unread = _unread_memberships(comparison)
     ranking = ranked_winner(comparison.variants, objective)
-    match ranking.unmeasured:
-        case Unread(reason=reason):
-            why = f"; {objective} not measured: {reason}"
-        case None:
-            why = ""
+    why = ranking.why(objective)
     if ranking.winner is None or ranking.score is None:
         if failed:
             return f"scoring failed for {failed} of {total} variants{why}{unread}"

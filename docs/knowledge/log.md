@@ -10,6 +10,27 @@
   holds the named entries, the value's own source and the model's reason, and the draft
   judges every criterion again each time a criterion is set or dropped
   (`value_source.choices_judged`), so the source does not depend on the order of the binds.
+* **An unmeasured sweep setting never ranks.** A sweep trial keeps only the controls it was
+  given, filed by whether the setting returned them; its metrics are
+  `metrics_from_control_result`'s, so a setting that returns no control has no precision, F1
+  or MCC. `SweepResult` ranks its settings through `ranked_winner`, the one rule a scored
+  comparison uses: by the objective where any setting measures it, else by sensitivity, and
+  the summary names why the objective was not measured.
+* **Every tool declares whether it writes.** `TOOL_EFFECTS` (`ai/agents/tool_vocabulary.py`)
+  names each tool an agent offers as a read, a write or a build. `READ_ONLY_TOOLS` (the
+  repetition guard, `ReadOnce`, the refusal memory and an unparsed site reply) and
+  `BUILDING_TOOLS` (the intent gate) are read from it, so a catalog listing, a record lookup,
+  a subset preview or an audit read whose reply does not parse is reported as a read.
+* **A same-named subset is refused from every source.** The groups of entries that share a
+  name come from the lookups of the parameter and from the vocabulary its definition carries,
+  together. A single pick of one entry of a group the request does not name asks which one.
+* **The portal route is carried by the code.** FRAME's refusal of an organism only the
+  portal reaches says that the reply sends the researcher there; neither the refusal nor the
+  FRAME prompt asks the model to copy the sentence, which reaches the Lead as
+  `FrameResult.route`.
+* **An unmet requirement status is named once.** `ConstraintStatus.unmet` (substituted or
+  ungroundable) is read by `GroundedConstraint.blocks` and by the site check of a grounded
+  requirement.
 * **A build waits on the card.** A plan is ready to build only when the thread holds no
   open question, so a drop offer FRAME leaves on the card is asked before the build and
   never built past (`decisions/build-retry-must-be-actionable.md`).

@@ -9,7 +9,6 @@ from veupathdb_mcp.catalog import organism_parameter_of
 from strategist.domain.unread import Unread
 from strategist.services.parameter_optimization import sweep, tunable
 from strategist.services.parameter_optimization.config import (
-    OptimizationConfig,
     SweepControls,
     SweepPlan,
     SweepTarget,
@@ -31,15 +30,13 @@ async def run_trial(
     *,
     target: SweepTarget,
     controls: SweepControls,
-    score_cfg: OptimizationConfig,
     progress_callback: sweep.ProgressFn | None = None,
 ) -> SweepVariantResult:
-    """Evaluate one variant against the controls and score the result."""
+    """Evaluate one variant against the controls."""
     return await sweep.run_trial(
         variant,
         target=target,
         controls=controls,
-        score_cfg=score_cfg,
         progress_callback=progress_callback,
     )
 

@@ -228,7 +228,7 @@ async def test_parallel_fan_out_runs_variants_concurrently(
         max_in_flight = max(max_in_flight, in_flight)
         await asyncio.sleep(0)
         in_flight -= 1
-        return {"variant_id": variant.id, "status": "success", "score": 0.5}
+        return {"variant_id": variant.id, "status": "success"}
 
     monkeypatch.setattr(
         "strategist.jobs.impls.optimize_params_impl.run_single_trial",
@@ -258,7 +258,7 @@ async def test_partial_failure_continues(
         if variant.id == "v3":
             msg = "boom"
             raise RuntimeError(msg)
-        return {"variant_id": variant.id, "status": "success", "score": 0.3}
+        return {"variant_id": variant.id, "status": "success"}
 
     monkeypatch.setattr(
         "strategist.jobs.impls.optimize_params_impl.run_single_trial",
@@ -288,7 +288,7 @@ async def test_per_variant_progress_tags(
     ) -> dict[str, Any]:
         await progress.update(percent=0.5, message="halfway", data={"trial": 1})
         await progress.update(percent=1.0, message="done", data={"trial": 2})
-        return {"variant_id": variant.id, "status": "success", "score": 0.8}
+        return {"variant_id": variant.id, "status": "success"}
 
     monkeypatch.setattr(
         "strategist.jobs.impls.optimize_params_impl.run_single_trial",
@@ -332,7 +332,7 @@ async def test_concurrency_cap_respected(
         max_active = max(max_active, active)
         await asyncio.sleep(0.1)
         active -= 1
-        return {"variant_id": variant.id, "status": "success", "score": 0.1}
+        return {"variant_id": variant.id, "status": "success"}
 
     monkeypatch.setattr(
         "strategist.jobs.impls.optimize_params_impl.run_single_trial",
@@ -366,7 +366,7 @@ async def test_a_saved_control_set_is_read_whole_on_the_worker(
         variant: SweepVariantSpec, *, controls: SweepControls, **_kwargs: Any
     ) -> dict[str, Any]:
         scored.append((controls.positive_controls, controls.negative_controls))
-        return {"variant_id": variant.id, "status": "success", "score": 0.5}
+        return {"variant_id": variant.id, "status": "success"}
 
     monkeypatch.setattr(optimize_params_impl, "run_single_trial", fake_run_trial)
     user_id, conversation_id, task_id = uuid4(), uuid4(), uuid4()

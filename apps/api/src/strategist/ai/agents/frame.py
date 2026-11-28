@@ -151,9 +151,9 @@ Procedure:
         phylogenetic-profile search with X in `included_species` answers it in one step.
         A presence and absence pattern across species is the profile. Bind the organism the request names
         even when the sheet does not list it: a transform to an organism this site's
-        transform does not reach is refused with the portal's sentence: bind nothing for it,
-        ask no question about it, and copy that sentence into `notes` word for word, link
-        included. A conversation stays on its site, so never ask to switch;
+        transform does not reach is refused, and the reply sends the researcher to the
+        portal: bind nothing for it and ask no question about it. A conversation stays on
+        its site, so never ask to switch;
       - a number or free text is the literal the request states, on the parameter's
         scale;
       - null means the request does not determine it. The default then applies and comes

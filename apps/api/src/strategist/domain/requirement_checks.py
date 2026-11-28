@@ -10,8 +10,6 @@ from strategist.domain.strategy.constraints import (
     RecordTypeValue,
 )
 
-_UNMET = frozenset({ConstraintStatus.SUBSTITUTED, ConstraintStatus.UNGROUNDABLE})
-
 
 def _judged(
     c: Constraint,
@@ -33,7 +31,7 @@ def grounded_check(grounded: GroundedConstraint) -> SiteCheck:
     c = grounded.constraint
     if grounded.unverified is not None:
         return _judged(c, "unchecked", grounded.note, grounded.unverified)
-    if grounded.status in _UNMET:
+    if grounded.status.unmet:
         said = grounded.note or f"the strategy states {grounded.realized_value}"
         return _judged(c, "fail" if grounded.blocks else "unchecked", said)
     if grounded.status is ConstraintStatus.GROUNDED and grounded.realized_value:

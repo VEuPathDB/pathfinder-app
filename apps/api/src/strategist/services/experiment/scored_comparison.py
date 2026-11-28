@@ -229,6 +229,13 @@ class Ranking:
     score: float | None = None
     unmeasured: Unread | None = None
 
+    def why(self, asked: str) -> str:
+        match self.unmeasured:
+            case Unread(reason=reason):
+                return f"; {asked} not measured: {reason}"
+            case None:
+                return ""
+
 
 def _measured(
     variants: list[ScoredVariant], objective: Objective

@@ -126,18 +126,19 @@ def pick_problems(
 
 def _same_named(
     state: AgentToolState, call: CriterionCall, param: WDKParameter
-) -> dict[str, tuple[str, ...]]:
-    """The groups of entries that share a name, from the lookup of the
-    parameter when one ran, else from its whole vocabulary."""
+) -> list[tuple[str, tuple[str, ...]]]:
+    """The groups of entries that share a name, from every lookup of the
+    parameter and from the vocabulary its definition carries."""
     record = state.looked_up.get((call.search_name, param.name))
-    if record is not None:
-        return record.same_named
+    looked_up = [] if record is None else list(record.same_named.items())
     options = flatten_vocab(param.vocabulary)
     labels = {option.value: name_past_accession(option) for option in options}
-    return {
-        labels[group[0]]: tuple(group)
+    read = [
+        (labels[group[0]], tuple(group))
         for group in same_named_groups(options, vocab_paths(param.vocabulary))
-    }
+    ]
+    covered = {value for _, group in read for value in group}
+    return [*read, *((n, g) for n, g in looked_up if not set(g) <= covered)]
 
 
 def _same_named_subsets(
@@ -145,10 +146,10 @@ def _same_named_subsets(
 ) -> Problems:
     found: list[Problem] = []
     for param in definition.parameters or []:
-        if param.type != "multi-pick-vocabulary":
+        if param.type not in _PICKS:
             continue
         picks = call.terms(param.name)
-        for name, group in _same_named(state, call, param).items():
+        for name, group in _same_named(state, call, param):
             held = [v for v in group if v in picks]
             named = any(_written_out(v, state.request_messages) for v in held)
             if not held or len(held) == len(group) or named:
@@ -156,14 +157,18 @@ def _same_named_subsets(
             found.append(
                 Problem(
                     key=RefusalKey(check=Check.SAME_NAMED_SUBSET, parameter=param.name),
-                    sentence=(
-                        f"{joined(group)} share the name {name!r}. Bind "
-                        f"{'both' if len(group) == _PAIR else 'all of them'}, or "
-                        "ask which one on the card."
-                    ),
+                    sentence=f"{joined(group)} share the name {name!r}. "
+                    + _which(param, group),
                 )
             )
     return Problems(found=tuple(found))
+
+
+def _which(param: WDKParameter, group: tuple[str, ...]) -> str:
+    if param.type == "single-pick-vocabulary":
+        return "Ask which one on the card."
+    every = "both" if len(group) == _PAIR else "all of them"
+    return f"Bind {every}, or ask which one on the card."
 
 
 def _named(value: str, labels: dict[str, str]) -> str:

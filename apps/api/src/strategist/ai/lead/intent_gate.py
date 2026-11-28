@@ -8,27 +8,11 @@ from collections.abc import Callable, Collection, Sequence
 
 from pydantic_ai import RunContext
 
+from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
 from strategist.ai.graph._lead_answers import is_pure_approval
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.intent import BUILDING_INTENTS, IntentClassification
 from strategist.ai.lead.sub_agent_tools import LeadDeps
-
-# The tools that write: they frame, materialize, patch or check a strategy, or
-# they edit the EDA analysis a step is exported from.
-BUILDING_TOOLS: frozenset[str] = frozenset(
-    {
-        "frame_problem",
-        "build_strategy",
-        "edit_strategy",
-        "recover_failed_steps",
-        "verify_strategy",
-        "open_eda_analysis",
-        "set_eda_filters",
-        "run_eda_compute",
-        "run_eda_dimensionality_reduction",
-        "create_eda_step",
-    }
-)
 
 DECLINED_OFFER_REFUSAL = (
     "You declined the last offer. Say what to change, or ask me to offer it again."
@@ -173,7 +157,6 @@ def withheld_tools_pin(
 
 
 __all__ = [
-    "BUILDING_TOOLS",
     "DECLINED_OFFER_REFUSAL",
     "WITHHELD_TOOLS_HEADING",
     "bare_assent_refusal",

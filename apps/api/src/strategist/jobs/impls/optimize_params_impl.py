@@ -23,7 +23,6 @@ from strategist.services.evidence.optimization import (
 from strategist.services.export.control_downloads import attach_sweep_download
 from strategist.services.parameter_optimization.config import (
     SWEEP_BUDGET,
-    OptimizationConfig,
     SweepControls,
     SweepResult,
     SweepTarget,
@@ -45,7 +44,6 @@ async def run_single_trial(
     context: Context,
     target: SweepTarget,
     controls: SweepControls,
-    score_cfg: OptimizationConfig,
 ) -> dict[str, Any]:
     """Run a single variant trial and return its serialised result.
 
@@ -63,7 +61,6 @@ async def run_single_trial(
         variant,
         target=target,
         controls=controls,
-        score_cfg=score_cfg,
         progress_callback=_on_progress,
     )
     return result.model_dump(by_alias=True, mode="json")
@@ -134,8 +131,6 @@ async def optimize_search_parameters_impl(
         negative_controls=saved.negative_ids or None,
         id_field="primary_key",
     )
-    score_cfg = OptimizationConfig()
-
     variants = enumerate_variants(plan)
 
     await progress.update(
@@ -160,7 +155,6 @@ async def optimize_search_parameters_impl(
                     context=context,
                     target=sweep_target,
                     controls=sweep_controls,
-                    score_cfg=score_cfg,
                 )
             except Exception as exc:
                 logger.exception(
@@ -189,9 +183,7 @@ async def optimize_search_parameters_impl(
     sweep = SweepResult.model_validate(
         {
             "variants": raw_results,
-            "best": None,
             "searchName": step.search_name,
-            "objective": score_cfg.objective,
             "controlSet": NamedControlSet(id=saved.control_set_id, name=saved.name),
         }
     )

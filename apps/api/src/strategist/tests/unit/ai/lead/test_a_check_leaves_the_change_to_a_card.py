@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
 from strategist.ai.graph.state import (
     FailureCause,
     PhaseDisposition,
@@ -17,7 +18,7 @@ from strategist.ai.graph.state import (
 )
 from strategist.ai.lead.deltas import VerificationDelta
 from strategist.ai.lead.intent import IntentClassification
-from strategist.ai.lead.intent_gate import BUILDING_TOOLS, tools_the_turn_offers
+from strategist.ai.lead.intent_gate import tools_the_turn_offers
 from strategist.ai.lead.proposal import PROPOSAL_TOOL
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.revision import strategy_revision

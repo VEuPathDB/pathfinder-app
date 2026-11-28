@@ -129,25 +129,22 @@ def test_a_sweep_of_positives_alone_tables_its_metrics_as_not_measured() -> None
                     "variantId": variant,
                     "status": "success",
                     "params": {},
-                    "score": recall,
-                    "recall": recall,
                     "positive": {"recoveredIds": recovered, "missedIds": missed},
                 }
-                for variant, recall, recovered, missed in (
-                    ("v1", 1.0, ["g1", "g2", "g3"], []),
-                    ("v2", 2 / 3, ["g1", "g2"], ["g3"]),
+                for variant, recovered, missed in (
+                    ("v1", ["g1", "g2", "g3"], []),
+                    ("v2", ["g1", "g2"], ["g3"]),
                 )
             ],
             "searchName": "GenesWithSignalPeptide",
             "objective": "f1",
-            "best": None,
             "controlSet": {"id": "cs-1", "name": "Signal peptide controls"},
         }
     )
 
     table = optimization.sweep_comparison(sweep)
 
-    assert table.objective == "recall"
+    assert table.objective == "sensitivity"
     assert [(v.mcc, v.precision, v.f1) for v in table.variants] == [
         (_NO_NEGATIVES, _NO_NEGATIVES, _NO_NEGATIVES)
     ] * 2
