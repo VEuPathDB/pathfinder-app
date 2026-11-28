@@ -19,6 +19,7 @@ from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.dispatch_context import agent_deps_for, inner_context
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.ai.lead.sub_agent_tools import SubAgentRunUsage
+from strategist.domain.message_reading import StatedCombine, StatedRequest
 from strategist.domain.strategy.constraints import (
     ConstraintKind,
     organism_hints_from,
@@ -300,10 +301,16 @@ def test_a_lookup_one_pass_ran_does_not_reach_the_next_pass() -> None:
     )
 
 
-def test_the_turns_placed_combine_and_the_found_tree_reach_the_tool_state() -> None:
-    state = pipeline_state(
-        "plasmodb", user_prompt="flip the last combine to a UNION, please"
+def _combines_read(*combines: StatedCombine) -> UserIntent:
+    return UserIntent(
+        classification=IntentClassification.EDIT_STRATEGY,
+        inferred_goal="flip a combine",
+        request=StatedRequest(combines=list(combines)),
     )
+
+
+def test_the_turns_placed_combine_and_the_found_tree_reach_the_tool_state() -> None:
+    state = pipeline_state("plasmodb", user_prompt="flip it, please")
     found = OperationalSpec(
         criteria=[Criterion(id="a", text="a"), Criterion(id="b", text="b")],
         structure=SpecStructure(
@@ -319,7 +326,13 @@ def test_the_turns_placed_combine_and_the_found_tree_reach_the_tool_state() -> N
     )
     state.domain.spec_before_dispatch = found
 
-    tool_state = agent_deps_for(lead_deps(state), call_id="call_test").agent_state
+    intent = _combines_read(
+        StatedCombine(quote="flip it", operator=CombineOp.UNION, position="root")
+    )
+
+    tool_state = agent_deps_for(
+        lead_deps(state, intent=intent), call_id="call_test"
+    ).agent_state
 
     assert tool_state.named_combine == NamedCombine(
         position="root", operator=CombineOp.UNION
@@ -327,10 +340,15 @@ def test_the_turns_placed_combine_and_the_found_tree_reach_the_tool_state() -> N
     assert tool_state.held_structure == found.structure
 
 
-def test_the_turns_operator_words_reach_the_tool_state() -> None:
+def test_the_turns_stated_operators_reach_the_tool_state() -> None:
     state = pipeline_state("plasmodb", user_prompt="Undo that, keep the intersection.")
+    intent = _combines_read(
+        StatedCombine(quote="keep the intersection", operator=CombineOp.INTERSECT)
+    )
 
-    tool_state = agent_deps_for(lead_deps(state), call_id="call_test").agent_state
+    tool_state = agent_deps_for(
+        lead_deps(state, intent=intent), call_id="call_test"
+    ).agent_state
 
     assert tool_state.stated_operators == frozenset({CombineOp.INTERSECT})
 

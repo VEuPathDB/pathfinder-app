@@ -202,10 +202,7 @@ class AgentToolState:
     # dispatch found. A tree that moves another combine is refused.
     named_combine: NamedCombine | None = None
     held_structure: SpecStructure | None = None
-    # The orthology shape this turn's message asks for. A tree of the other
-    # shape is refused, and a carry binds the organism the message names.
-    orthology_request: OrthologyRequest | None = None
-    # The combine operators this turn's message names by an operator word.
+    # The combine operators the reader read in this turn's message.
     stated_operators: frozenset[CombineOp] = frozenset()
     # The operators the researcher's words read as for the combines the
     # dispatch found.
@@ -379,8 +376,12 @@ class AgentToolState:
         """The criteria the tree the dispatch found states a step for."""
         return structure_criteria(self.held_structure)
 
+    @property
+    def orthology_request(self) -> OrthologyRequest | None:
+        return OrthologyRequest.of(self.stated_requirements)
+
     def carried_to(self, criterion_id: str) -> str:
-        """The organism this turn's message carries a new transform to, or empty.
+        """The organism the requirements carry a new transform to, or empty.
 
         A criterion the found tree holds keeps the organism it runs on.
         """

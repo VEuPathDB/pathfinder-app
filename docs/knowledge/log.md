@@ -2,6 +2,18 @@
 
 ## 2026-11-28
 
+* **A named combine is read by the request reader.** `StatedRequest.combines` holds each
+  operator a message states and the combine it places as the root or the deepest one;
+  `set_structure` and the edit work order compare that with the tree. The operator and
+  placing word lists are gone (`decisions/operators-come-from-frames-tree.md`).
+* **The orthology shape is a typed result.** An `ortholog` requirement's `result`
+  (`orthologs` or `source_genes`) decides a transform or a round trip, and the carry's
+  organism is the requirement's entry (`OrthologyRequest.of`). The carry and keep
+  wording rules are gone (`wdk/strategist/rules/strategist-mapping.md`).
+* **An exact phrase is the requirement's.** A text requirement marked `exact` makes an
+  unquoted term that holds its phrase a refusal, at a bind and at the Lead's reads; the
+  "asks for the phrase" word list is gone
+  (`decisions/an-assumed-value-is-recorded-not-narrated.md`).
 * **An open organism is offered from the site's tree.** Words that name no entry are read
   as a taxon of the site's organism tree (`organism_params.site_organism_tree`) or as the
   entries that hold them in order, and the card offers only those organisms; one binds.

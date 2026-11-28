@@ -14,7 +14,6 @@ from strategist.ai.tools.standalone._frame_proposals import CriterionCall
 from strategist.ai.tools.standalone._frame_rationale import SearchChoice
 from strategist.ai.tools.standalone._frame_stated import word_problems
 from strategist.ai.tools.standalone.frame_spec import set_criterion
-from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.platform.refusals import refuse_problems
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import (
@@ -29,6 +28,7 @@ from strategist.tests.unit.ai.tools.test_frame_spec import (
     serve_params,
     serve_site_listing,
 )
+from strategist.tests.unit.domain.strategy._orthology import ortholog_requirement
 
 # plasmodb's orthology transform: its organism tree reaches the Plasmodiidae.
 _ORTHOLOGS = client_search("search_genes_by_orthologs")
@@ -56,10 +56,8 @@ def _bind(definition: WDKSearch, carried_to: str, organisms: list[str]) -> list[
 
 
 def _carrying(target: str) -> AgentToolState:
-    """A pass whose message carries the genes to ``target``."""
-    return AgentToolState(
-        orthology_request=OrthologyRequest(shape="transform", target=target)
-    )
+    stated = [ortholog_requirement(target)] if target else []
+    return AgentToolState(stated_requirements=stated)
 
 
 def test_the_entry_the_carry_names_binds() -> None:
@@ -128,8 +126,9 @@ _CARRY = f"Carry these to their syntenic orthologs in {_P01}."
 
 
 def _carrying_state() -> AgentToolState:
-    state = AgentToolState(request_messages=[_CARRY])
-    state.orthology_request = OrthologyRequest.read(_CARRY)
+    state = AgentToolState(
+        request_messages=[_CARRY], stated_requirements=[ortholog_requirement(_P01)]
+    )
     state.record_catalog_read(
         CatalogRead(
             tool_call_id="call_orthology",

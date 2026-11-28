@@ -11,7 +11,8 @@ from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone.frame_structure import set_structure
-from strategist.domain.strategy.named_combine import NamedCombine, stated_operators
+from strategist.domain.message_reading import StatedCombine, StatedRequest
+from strategist.domain.strategy.named_combine import NamedCombine
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     SpecStructure,
@@ -86,13 +87,17 @@ async def test_a_tree_that_flips_the_root_alone_is_set() -> None:
     assert state.operational_spec_draft.structure == SpecStructure(root=flipped)
 
 
-_UNDO = "Undo that, keep the intersection."
+_KEEP_INTERSECT = StatedRequest(
+    combines=[
+        StatedCombine(quote="keep the intersection", operator=CombineOp.INTERSECT)
+    ]
+)
 
 
-def _unplaced_state(message: str, *, held: bool = True) -> AgentToolState:
+def _unplaced_state(request: StatedRequest, *, held: bool = True) -> AgentToolState:
     state = _state()
-    state.named_combine = NamedCombine.read(message)
-    state.stated_operators = stated_operators(message)
+    state.named_combine = request.named_combine()
+    state.stated_operators = request.stated_operators()
     state.held_structure = (
         SpecStructure(root=_tree(CombineOp.INTERSECT, CombineOp.INTERSECT))
         if held
@@ -124,7 +129,7 @@ def _inner_union_first() -> StructureNode:
 async def test_an_edit_that_moves_a_combine_to_an_unstated_operator_is_refused() -> (
     None
 ):
-    state = _unplaced_state(_UNDO)
+    state = _unplaced_state(_KEEP_INTERSECT)
 
     with pytest.raises(ModelRetry) as refused:
         await set_structure(
@@ -141,7 +146,11 @@ async def test_an_edit_that_moves_a_combine_to_an_unstated_operator_is_refused()
 
 @pytest.mark.asyncio
 async def test_an_edit_that_states_the_new_operator_moves_the_combine() -> None:
-    state = _unplaced_state("make the inner one a union")
+    state = _unplaced_state(
+        StatedRequest(
+            combines=[StatedCombine(quote="a union", operator=CombineOp.UNION)]
+        )
+    )
 
     await set_structure(agent_run_context(agent_state=state), root=_inner_union_first())
 
@@ -152,7 +161,7 @@ async def test_an_edit_that_states_the_new_operator_moves_the_combine() -> None:
 
 @pytest.mark.asyncio
 async def test_an_edit_may_move_a_combine_to_the_operator_the_words_read_as() -> None:
-    state = _unplaced_state("restore the previous tree")
+    state = _unplaced_state(StatedRequest())
     state.read_operators = frozenset({CombineOp.UNION})
 
     await set_structure(agent_run_context(agent_state=state), root=_inner_union_first())
@@ -164,7 +173,7 @@ async def test_an_edit_may_move_a_combine_to_the_operator_the_words_read_as() ->
 
 @pytest.mark.asyncio
 async def test_an_edit_that_changes_no_operator_is_set() -> None:
-    state = _unplaced_state(_UNDO)
+    state = _unplaced_state(_KEEP_INTERSECT)
     kept = _tree(CombineOp.INTERSECT, CombineOp.INTERSECT)
 
     await set_structure(agent_run_context(agent_state=state), root=kept)
@@ -174,29 +183,10 @@ async def test_an_edit_that_changes_no_operator_is_set() -> None:
 
 @pytest.mark.asyncio
 async def test_a_new_build_with_no_held_tree_is_not_checked_for_moves() -> None:
-    state = _unplaced_state(_UNDO, held=False)
+    state = _unplaced_state(_KEEP_INTERSECT, held=False)
 
     await set_structure(agent_run_context(agent_state=state), root=_inner_union_first())
 
     assert state.operational_spec_draft.structure == SpecStructure(
         root=_inner_union_first()
     )
-
-
-@pytest.mark.parametrize(
-    ("message", "stated"),
-    [
-        (_UNDO, {CombineOp.INTERSECT}),
-        ("make the inner one a union", {CombineOp.UNION}),
-        ("subtract them: expression minus TM", {CombineOp.MINUS}),
-        (
-            "union these, then intersects with that",
-            {CombineOp.UNION, CombineOp.INTERSECT},
-        ),
-        ("restore the previous tree", set()),
-    ],
-)
-def test_the_operator_words_of_a_message_state_its_operators(
-    message: str, stated: set[CombineOp]
-) -> None:
-    assert stated_operators(message) == frozenset(stated)

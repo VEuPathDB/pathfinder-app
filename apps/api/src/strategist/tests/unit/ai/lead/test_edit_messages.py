@@ -14,6 +14,7 @@ from strategist.ai.lead.edit_messages import (
     edit_work_order,
     unsupported_edit_message,
 )
+from strategist.domain.strategy.named_combine import NamedCombine
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
@@ -62,10 +63,19 @@ def _spec() -> OperationalSpec:
     )
 
 
-def _order_over(spec: OperationalSpec, reason: str, prompt: str) -> str:
+def _order_over(
+    spec: OperationalSpec,
+    reason: str,
+    prompt: str,
+    named: NamedCombine | None = None,
+) -> str:
     """The order over a strategy that holds every criterion the spec states."""
     return edit_work_order(
-        reason, EditMessage(prompt=prompt), spec, pending=SpecDiff(), answered=spec
+        reason,
+        EditMessage(prompt=prompt, named=named),
+        spec,
+        pending=SpecDiff(),
+        answered=spec,
     )
 
 
@@ -133,7 +143,10 @@ def test_the_refusal_names_the_invariant_and_not_a_missing_capability() -> None:
 
 def test_a_combine_named_by_its_place_is_named_in_the_order() -> None:
     order = _order_over(
-        _spec(), "flip the final combine", "flip the last combine to a UNION"
+        _spec(),
+        "flip the final combine",
+        "flip it",
+        NamedCombine(position="root", operator=CombineOp.UNION),
     )
 
     assert (
@@ -145,7 +158,10 @@ def test_a_combine_named_by_its_place_is_named_in_the_order() -> None:
 
 def test_the_inner_combine_is_the_deepest_in_the_order() -> None:
     order = _order_over(
-        _spec(), "intersect the inner pair", "make the inner combine an intersection"
+        _spec(),
+        "intersect the inner pair",
+        "intersect that pair",
+        NamedCombine(position="deepest", operator=CombineOp.INTERSECT),
     )
 
     assert (

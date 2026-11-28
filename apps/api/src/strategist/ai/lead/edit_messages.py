@@ -60,6 +60,7 @@ class EditMessage(BaseModel):
     prompt: str
     asks: tuple[str, ...] = ()
     answer: AnsweredQuestions | None = None
+    named: NamedCombine | None = None
 
 
 def pending_lines(
@@ -130,7 +131,7 @@ def edit_work_order(
         ),
         "",
         *_shape_lines(before),
-        *_named_combine_lines(before, prompt),
+        *_named_combine_lines(before, message.named),
         f"The strategy holds {len(before.criteria)} criteria now:",
     ]
     for criterion in before.criteria:
@@ -196,9 +197,10 @@ def _shape_lines(before: OperationalSpec) -> list[str]:
     return lines
 
 
-def _named_combine_lines(before: OperationalSpec, prompt: str) -> list[str]:
+def _named_combine_lines(
+    before: OperationalSpec, named: NamedCombine | None
+) -> list[str]:
     """The combine the message names by its place, as a node of the shape."""
-    named = NamedCombine.read(prompt)
     node = (
         None
         if named is None or before.structure is None

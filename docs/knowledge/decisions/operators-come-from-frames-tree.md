@@ -56,6 +56,13 @@ runs over the draft, never inside FRAME's own tool loop (`ai/lead/frame_dispatch
   combine with its chooser. `agrees` is the researcher's, `picked` the
   researcher's on a card, and every other combine the assistant's.
 - When the service does not answer, nothing is recorded and nothing is asked.
+- An edit of a held tree is bounded by what the request reader returns in
+  `StatedRequest.combines`: each operator the message states, and the combine it
+  places as the root or the deepest one. `set_structure` refuses a tree that
+  joins the placed combine at another operator or moves any other combine, and,
+  when the message places none, a held combine moved to an operator neither stated
+  nor read (`domain/strategy/named_combine.py`). These are never requirements and
+  are never recorded on the thread.
 
 A combination requirement a thread recorded before this decision still loads. Its
 check finds the criteria that link it and names the operator they meet at, never a

@@ -28,14 +28,13 @@ from strategist.ai.lead.sub_agent_tools import (
     SubAgentDurablePark,
     SubAgentRunUsage,
 )
+from strategist.domain.message_reading import StatedRequest
 from strategist.domain.refusal import Problems
 from strategist.domain.strategy.constraints import (
     organism_hints_from,
 )
-from strategist.domain.strategy.named_combine import NamedCombine, stated_operators
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.operator_reading import read_operators
-from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.reading_plan import picked_plan_text
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.spec_diff import SpecDiff, diff_specs
@@ -78,12 +77,20 @@ def message_asks(deps: LeadDeps) -> list[str]:
     return list(deps.intent.asks)
 
 
+def _stated_request(deps: LeadDeps) -> StatedRequest:
+    intent = deps.intent
+    if intent is None or intent.request is None:
+        return StatedRequest()
+    return intent.request
+
+
 def edit_message(deps: LeadDeps) -> EditMessage:
     """The message this turn's edit pass answers."""
     return EditMessage(
         prompt=deps.state.user_prompt,
         asks=tuple(message_asks(deps)),
         answer=deps.state.turn_markers.answered,
+        named=_stated_request(deps).named_combine(),
     )
 
 
@@ -125,6 +132,7 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
     ledger = derive_ledger(state, deps.intent, phase_stop=deps.last_phase_stop)
     requirements = [*state.domain.requirements, *ledger.constraints.recommended]
     found = state.domain.spec_before_dispatch
+    request = _stated_request(deps)
     return AgentDeps(
         site_id=runtime.site_id,
         user_id=runtime.user_id,
@@ -144,10 +152,9 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
                 else OperationalSpec(goal=framing_goal(state))
             ),
             organism_hints=organism_hints_from(requirements),
-            named_combine=NamedCombine.read(state.user_prompt),
+            named_combine=request.named_combine(),
             held_structure=None if found is None else found.structure,
-            orthology_request=OrthologyRequest.read(state.user_prompt),
-            stated_operators=stated_operators(state.user_prompt),
+            stated_operators=request.stated_operators(),
             read_operators=frozenset() if found is None else read_operators(found),
             stated_requirements=list(state.domain.requirements),
             held_group_scopes=dict(state.domain.group_scopes),

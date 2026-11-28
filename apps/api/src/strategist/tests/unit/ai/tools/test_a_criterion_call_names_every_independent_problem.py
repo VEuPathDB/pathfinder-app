@@ -19,6 +19,7 @@ from strategist.domain.strategy.constraints import (
 )
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.tests._support.catalog_reads import listing
+from strategist.tests._support.exact_phrase import phrase_requirement
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests.unit.ai.tools.test_frame_reads_a_value_by_its_parameter import (
     _PF,
@@ -197,7 +198,10 @@ async def _bind_phrase(
     monkeypatch: pytest.MonkeyPatch, extra: dict[str, JsonValue]
 ) -> ProblemsRefusal:
     serve_search(monkeypatch, genes_by_text)
-    state = AgentToolState(request_messages=[_PHRASE])
+    state = AgentToolState(
+        request_messages=[_PHRASE],
+        stated_requirements=[phrase_requirement("polar tube protein")],
+    )
     with pytest.raises(ProblemsRefusal) as refused:
         await bind(state, "GenesByText", _phrase_call(extra))
     assert state.operational_spec_draft.criteria == []

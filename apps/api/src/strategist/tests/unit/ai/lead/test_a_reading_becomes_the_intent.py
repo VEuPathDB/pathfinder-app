@@ -233,6 +233,7 @@ def test_each_typed_requirement_carries_its_value_onto_the_constraint() -> None:
                 value="syntenic orthologs in Plasmodium vivax P01",
                 organisms=["Plasmodium vivax P01"],
                 syntenic=True,
+                result="source_genes",
             ),
             StatedText(
                 quote="kinase in the product name",
@@ -280,7 +281,11 @@ def test_each_typed_requirement_carries_its_value_onto_the_constraint() -> None:
         ),
         (
             ConstraintKind.ORTHOLOG,
-            OrthologValue(organisms=["Plasmodium vivax P01"], syntenic=True),
+            OrthologValue(
+                organisms=["Plasmodium vivax P01"],
+                syntenic=True,
+                result="source_genes",
+            ),
         ),
         (ConstraintKind.TEXT, TextValue(phrase="kinase")),
         (ConstraintKind.DATA_TYPE, DataTypeValue(data="microarray")),

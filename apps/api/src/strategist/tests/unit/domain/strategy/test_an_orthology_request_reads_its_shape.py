@@ -1,11 +1,11 @@
-"""The words of a message decide the orthology shape it asks for: a carry to an
-organism is one transform, and a gene kept for its ortholog there is the round
-trip. A tree of the other shape is refused, and unknown wording abstains."""
+"""The result an ortholog requirement states decides the orthology shape: the
+orthologs are one transform, and the source genes kept are the round trip."""
 
 from __future__ import annotations
 
 import pytest
 
+from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     SpecStructure,
@@ -20,6 +20,7 @@ from ._orthology import (
     SOURCE,
     TARGET,
     leg,
+    ortholog_requirement,
     round_trip_spec,
     seed_criteria,
     seed_node,
@@ -28,81 +29,37 @@ from ._orthology import (
 _ME49 = "Toxoplasma gondii ME49"
 
 
-def test_a_carry_to_syntenic_orthologs_is_one_transform_to_the_organism() -> None:
-    assert OrthologyRequest.read(
-        f"Carry these to their syntenic orthologs in {_ME49}."
+def test_a_requirement_for_the_orthologs_is_one_transform_to_its_organism() -> None:
+    assert OrthologyRequest.of(
+        [ortholog_requirement(_ME49, result="orthologs")]
     ) == OrthologyRequest(shape="transform", target=_ME49)
 
 
-@pytest.mark.parametrize(
-    "message",
-    [
-        f"Map them to their orthologs in {_ME49}",
-        f"Translate this list into its {_ME49} counterparts.",
-        f"Move these genes over to the orthologs in {_ME49}, please.",
-        f"OK. Now carry those 8 P. vivax P01 genes over to their orthologs in {_ME49}.",
-    ],
-)
-def test_every_carry_verb_reads_a_transform(message: str) -> None:
-    assert OrthologyRequest.read(message) == OrthologyRequest(
-        shape="transform", target=_ME49
-    )
+def test_a_requirement_that_keeps_the_source_genes_is_the_round_trip() -> None:
+    assert OrthologyRequest.of(
+        [ortholog_requirement(_ME49, result="source_genes")]
+    ) == OrthologyRequest(shape="round_trip", target=_ME49)
 
 
-def test_a_carry_that_names_no_organism_reads_no_target() -> None:
-    assert OrthologyRequest.read(
-        "Then carry them to their syntenic orthologs in a related species."
+def test_a_requirement_over_two_organisms_names_no_target() -> None:
+    assert OrthologyRequest.of(
+        [ortholog_requirement(_ME49, TARGET, result="orthologs")]
     ) == OrthologyRequest(shape="transform", target="")
 
 
-def test_an_abbreviated_genus_is_the_target() -> None:
-    assert OrthologyRequest.read(
-        "Carry these to their T. gondii counterparts"
-    ) == OrthologyRequest(shape="transform", target="T. gondii")
-
-
 @pytest.mark.parametrize(
-    ("message", "target"),
+    "requirements",
     [
-        ("Keep only those with syntenic orthologs in Plasmodium vivax P01.", TARGET),
-        (
-            (
-                "Give me Cryptosporidium parvum Iowa II genes that have an ortholog "
-                "in Toxoplasma gondii but none in Homo sapiens."
-            ),
-            "Toxoplasma gondii",
-        ),
-        ("Which of them are conserved in T. gondii?", "T. gondii"),
-        (f"keep only genes having an ortholog in {_ME49}", _ME49),
+        [],
+        [ortholog_requirement(_ME49, result=None)],
+        [
+            ortholog_requirement(_ME49, result="orthologs"),
+            ortholog_requirement(TARGET, result="source_genes"),
+        ],
     ],
 )
-def test_a_gene_kept_for_its_ortholog_reads_the_round_trip(
-    message: str, target: str
-) -> None:
-    assert OrthologyRequest.read(message) == OrthologyRequest(
-        shape="round_trip", target=target
-    )
-
-
-@pytest.mark.parametrize(
-    "message",
-    [
-        "Find kinases in Plasmodium falciparum 3D7.",
-        "Move the GO step to the top of the strategy.",
-        "Map these genes to their GO terms.",
-        "Plasmodium knowlesi strain H genes that have no ortholog in Homo sapiens.",
-        (
-            f"Carry the genes that have an ortholog in {_ME49} to their orthologs "
-            "in Neospora caninum Liverpool."
-        ),
-        (
-            f"Carry these to their orthologs in {_ME49}, then carry those to their "
-            "orthologs in Neospora caninum Liverpool."
-        ),
-    ],
-)
-def test_unknown_or_mixed_wording_reads_no_shape(message: str) -> None:
-    assert [OrthologyRequest.read(message)] == [None]
+def test_no_single_stated_result_asks_no_shape(requirements: list[Constraint]) -> None:
+    assert [OrthologyRequest.of(requirements)] == [None]
 
 
 def _one_way() -> OperationalSpec:

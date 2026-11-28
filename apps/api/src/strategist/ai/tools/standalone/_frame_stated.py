@@ -166,13 +166,15 @@ def _a_transform_to_another_organism(
 
 
 def _an_unquoted_phrase(
-    call: CriterionCall, info: ParameterInfo, messages: Sequence[str]
+    call: CriterionCall, info: ParameterInfo, requirements: Sequence[Constraint]
 ) -> str | None:
-    """A text term of several words sent unquoted when a request message asks
-    for the phrase."""
+    """A text term sent unquoted that holds a phrase a requirement asks for
+    exactly."""
     match call.values.get(info.name):
         case StringValue(value=text) if not info.is_placeholder(text):
-            return unquoted_phrase_refusal(info.name, call.search_name, text, messages)
+            return unquoted_phrase_refusal(
+                info.name, call.search_name, text, requirements
+            )
         case _:
             return None
 
@@ -187,9 +189,8 @@ def word_problems(
     the genes to, and an unquoted text term the request asks for as a phrase,
     for every parameter.
 
-    The live requirements decide the organism, and the request messages decide
-    the phrase. A dependent organism parameter is checked once its parents are
-    bound. A transform that carries the genes to an organism the bind leaves
+    The live requirements decide the organism and the phrase. A dependent
+    organism parameter is checked once its parents are bound. A transform that carries the genes to an organism the bind leaves
     out is named for that organism alone.
     """
     carried_to = state.carried_to(call.criterion_id)
@@ -215,7 +216,10 @@ def word_problems(
             )
         if parameter_class(info) == "string":
             said.append(
-                (Check.PHRASE, _an_unquoted_phrase(call, info, state.request_messages))
+                (
+                    Check.PHRASE,
+                    _an_unquoted_phrase(call, info, state.stated_requirements),
+                )
             )
         found += [
             Problem(key=RefusalKey(check=check, parameter=info.name), sentence=s)

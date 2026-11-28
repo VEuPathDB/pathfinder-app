@@ -1,10 +1,9 @@
-"""The orthology shape a message asks for, read from its words, and the check
-that a tree states that shape."""
+"""The orthology shape the requirements ask for, and the check that a tree
+states that shape."""
 
 from __future__ import annotations
 
-import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Literal
 
 from pydantic import ConfigDict
@@ -15,80 +14,48 @@ from veupathdb.domain.strategy import (
 )
 from veupathdb.model import CamelModel
 
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    OrthologResult,
+    OrthologValue,
+)
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.organism_scope import organism_params_of
 from strategist.domain.strategy.orthology import round_trip_wiring, stated_steps
 
 OrthologyShape = Literal["transform", "round_trip"]
 
-_ORTHOLOGS = r"(?:ortholog(?:ue)?s?|homolog(?:ue)?s?|counterparts?)"
-_ORTHOLOGY_NOUN_RE = re.compile(rf"\b{_ORTHOLOGS}\b", re.IGNORECASE)
-_CARRY_RE = re.compile(
-    r"\b(?:carr(?:y|ies|ied|ying)|map(?:s|ped|ping)?|translat(?:e|es|ed|ing)"
-    r"|mov(?:e|es|ed|ing))\b.*?\b(?:to|into|onto)\b(?P<rest>.*)",
-    re.IGNORECASE | re.DOTALL,
-)
-_KEEP_RE = re.compile(
-    r"(?:\b(?:have|has|having|with)\s+(?:an?\s+|any\s+)?(?:syntenic\s+)?"
-    rf"{_ORTHOLOGS}\s+|\bconserved\s+)in\b(?P<rest>.*)",
-    re.IGNORECASE | re.DOTALL,
-)
-# A period ends a clause only before a capital or the end, so "T. gondii" holds.
-_CLAUSE_END_RE = re.compile(r"[,;!?]|\.(?=\s+[A-Z]|\s*$)")
-_NAME_START_RE = re.compile(r"\b[A-Z]")
-_NAME_END_RE = re.compile(
-    rf"\s+(?:and|but|with|that|which|then|using|keeping|genes?|{_ORTHOLOGS})\b.*",
-    re.IGNORECASE | re.DOTALL,
-)
 _TRANSFORM_NODE = (
     '{"kind": "transform", "criterionId": "<the transform>", "inputs": '
     "[<the source subtree>]}"
 )
-
-
-def _target(rest: str) -> str:
-    """The organism name the words open with a capital, or empty when none does."""
-    start = _NAME_START_RE.search(rest)
-    if start is None:
-        return ""
-    return _NAME_END_RE.sub("", rest[start.start() :]).strip()
+_SHAPE_OF: dict[OrthologResult, OrthologyShape] = {
+    "orthologs": "transform",
+    "source_genes": "round_trip",
+}
 
 
 class OrthologyRequest(CamelModel):
-    """The orthology shape a message asks for, and the organism it names.
-
-    "carry", "map", "translate" and "move" to orthologs in X ask for one
-    transform whose result is X's genes. A gene that has an ortholog in X, or
-    is conserved in X, is kept by the round trip. ``target`` is empty when the
-    words name no organism.
-    """
-
     model_config = ConfigDict(frozen=True)
 
     shape: OrthologyShape
     target: str = ""
 
     @classmethod
-    def read(cls, message: str) -> OrthologyRequest | None:
-        """The one orthology request the message states, or None.
+    def of(cls, requirements: Sequence[Constraint]) -> OrthologyRequest | None:
+        found = [r for c in requirements if (r := cls._stated(c)) is not None]
+        if not found or any(r != found[0] for r in found):
+            return None
+        return found[0]
 
-        A carry verb counts only in a clause that names orthologs. A message
-        that states two requests names no single one.
-        """
-        found = [
-            reading
-            for clause in _CLAUSE_END_RE.split(message)
-            for reading in _readings(clause)
-        ]
-        return found[0] if len(found) == 1 else None
-
-
-def _readings(clause: str) -> Iterator[OrthologyRequest]:
-    carried = _CARRY_RE.search(clause)
-    if carried is not None and _ORTHOLOGY_NOUN_RE.search(clause):
-        yield OrthologyRequest(shape="transform", target=_target(carried["rest"]))
-    for kept in _KEEP_RE.finditer(clause):
-        yield OrthologyRequest(shape="round_trip", target=_target(kept["rest"]))
+    @classmethod
+    def _stated(cls, requirement: Constraint) -> OrthologyRequest | None:
+        match requirement.value:
+            case OrthologValue(organisms=organisms, result=result) if result:
+                target = organisms[0] if len(organisms) == 1 else ""
+                return cls(shape=_SHAPE_OF[result], target=target)
+            case _:
+                return None
 
 
 def _round_trips(

@@ -87,14 +87,14 @@ async def _refuse_an_unlisted_search(
 
 
 def _refuse_an_unquoted_phrase(ctx: RunContext[LeadDeps], search: VariantSpec) -> None:
-    """Refuses a text term of several words sent unquoted when
-    a message of the request asks for the phrase."""
-    messages = ctx.deps.state.researcher_messages()
+    """Refuses a text term sent unquoted that holds a phrase a requirement asks
+    for exactly."""
+    requirements = ctx.deps.state.domain.requirements
     for name, value in search.parameters.items():
         match value:
             case StringValue(value=text):
                 refusal = unquoted_phrase_refusal(
-                    name, search.search_name, text, messages
+                    name, search.search_name, text, requirements
                 )
                 if refusal is not None:
                     key = RefusalKey(

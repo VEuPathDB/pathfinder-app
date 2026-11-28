@@ -37,7 +37,6 @@ from strategist.domain.strategy.constraints import (
     ConstraintSource,
 )
 from strategist.domain.strategy.operational_spec import Criterion
-from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.step_rationale import ControlsRationale
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.tests._support.catalog_reads import listing
@@ -52,6 +51,7 @@ from strategist.tests.unit.ai.tools.test_frame_spec import (
     param_info,
     serve_search,
 )
+from strategist.tests.unit.domain.strategy._orthology import ortholog_requirement
 
 _TEXT_CALL: dict[str, JsonValue] = {
     "text_expression": "kinase",
@@ -256,16 +256,14 @@ def test_a_transform_names_the_organism_it_carries_to_alone() -> None:
         }
     )
     state = AgentToolState(
-        orthology_request=OrthologyRequest(
-            shape="transform", target="Plasmodium vivax P01"
-        ),
         stated_requirements=[
+            ortholog_requirement("Plasmodium vivax P01"),
             Constraint(
                 kind=ConstraintKind.ORGANISM,
                 requested_value="Plasmodium falciparum 3D7",
                 label="organism",
                 source=ConstraintSource.USER_EXPLICIT,
-            )
+            ),
         ],
     )
 

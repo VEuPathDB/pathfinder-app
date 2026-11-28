@@ -18768,6 +18768,11 @@ components:
       - geneId
       title: OrthologFact
       type: object
+    OrthologResult:
+      enum:
+      - orthologs
+      - source_genes
+      type: string
     OrthologValue:
       properties:
         kind:
@@ -18786,6 +18791,10 @@ components:
           - type: boolean
           - type: 'null'
           title: Syntenic
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/OrthologResult'
+          - type: 'null'
       required:
       - organisms
       title: OrthologValue
@@ -19940,6 +19949,32 @@ components:
           type: array
       title: StaleBuild
       type: object
+    StatedCombine:
+      properties:
+        quote:
+          minLength: 1
+          title: Quote
+          type: string
+        operator:
+          enum:
+          - UNION
+          - INTERSECT
+          - MINUS
+          title: Operator
+          type: string
+        position:
+          anyOf:
+          - enum:
+            - root
+            - deepest
+            type: string
+          - type: 'null'
+          title: Position
+      required:
+      - quote
+      - operator
+      title: StatedCombine
+      type: object
     StatedCount:
       properties:
         quote:
@@ -20120,6 +20155,10 @@ components:
           - type: boolean
           - type: 'null'
           title: Syntenic
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/OrthologResult'
+          - type: 'null'
       required:
       - quote
       - value
@@ -20266,6 +20305,11 @@ components:
           items:
             $ref: '#/components/schemas/StatedWithdrawal'
           title: Withdrawn
+          type: array
+        combines:
+          items:
+            $ref: '#/components/schemas/StatedCombine'
+          title: Combines
           type: array
         asks:
           items:

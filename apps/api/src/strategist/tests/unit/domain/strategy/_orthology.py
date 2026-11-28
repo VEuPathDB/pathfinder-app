@@ -6,6 +6,13 @@ from __future__ import annotations
 from veupathdb.domain.parameters import MultiPickValue, SinglePickValue, StringValue
 from veupathdb.domain.strategy import CombineOp
 
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    OrthologResult,
+    OrthologValue,
+)
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
@@ -23,6 +30,19 @@ ORGANISM_PARAMS = {
     "GenesByTransmembraneDomains": "organism",
     ORTHOLOGS: "organism",
 }
+
+
+def ortholog_requirement(
+    *organisms: str, result: OrthologResult | None = "orthologs"
+) -> Constraint:
+    return Constraint(
+        kind=ConstraintKind.ORTHOLOG,
+        label="ortholog",
+        requested_value=", ".join(organisms),
+        source=ConstraintSource.USER_EXPLICIT,
+        quote="orthologs",
+        value=OrthologValue(organisms=list(organisms), result=result),
+    )
 
 
 def seed_criteria(signal_id: str = "c_signal", tm_id: str = "c_tm") -> list[Criterion]:

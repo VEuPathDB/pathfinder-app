@@ -1,6 +1,5 @@
-"""``set_structure`` refuses a round trip when the message carries the genes to
-an organism, and a one-way transform when it keeps the genes that have an
-ortholog there."""
+"""``set_structure`` refuses a round trip when the requirement asks for the
+orthologs, and a one-way transform when it keeps the source genes."""
 
 from __future__ import annotations
 
@@ -9,38 +8,40 @@ from pydantic_ai import ModelRetry
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone.frame_structure import set_structure
+from strategist.domain.strategy.constraints import OrthologResult
 from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     SpecStructure,
     StructureNode,
 )
-from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.tests._support.organism_reads import serve_organism_reads
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
 from strategist.tests.unit.domain.strategy._orthology import (
     SOURCE,
     kept_by_intersect,
     leg,
+    ortholog_requirement,
     seed_criteria,
     seed_node,
 )
 
 _ME49 = "Toxoplasma gondii ME49"
-_CARRY = "Carry these to their syntenic orthologs in Toxoplasma gondii ME49."
-_KEEP = "Keep only those with syntenic orthologs in Toxoplasma gondii ME49."
+_CARRY: OrthologResult = "orthologs"
+_KEEP: OrthologResult = "source_genes"
 
 
-def _state(message: str) -> AgentToolState:
-    state = AgentToolState()
+def _state(result: OrthologResult) -> AgentToolState:
+    state = AgentToolState(
+        stated_requirements=[ortholog_requirement(_ME49, result=result)]
+    )
     state.operational_spec_draft = OperationalSpec(
-        goal=message,
+        goal="these genes and their orthologs",
         criteria=[
             *seed_criteria(),
             leg("c_to", _ME49, "yes"),
             leg("c_back", SOURCE, "yes"),
         ],
     )
-    state.orthology_request = OrthologyRequest.read(message)
     return state
 
 

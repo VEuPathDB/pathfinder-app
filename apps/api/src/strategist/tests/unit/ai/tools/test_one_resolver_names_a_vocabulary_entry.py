@@ -16,7 +16,6 @@ from strategist.ai.tools.standalone._frame_proposals import (
 )
 from strategist.ai.tools.standalone._frame_stated import word_problems
 from strategist.ai.tools.standalone.strategy_edits import update_leaf_params
-from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.platform.refusals import refuse_problems
 from strategist.tests._support.filter_reads import NoFilterReads
 from strategist.tests._support.param_infos import sheet_of
@@ -38,6 +37,7 @@ from strategist.tests.unit.ai.tools.test_frame_spec import (
     no_validation,
     serve_site_listing,
 )
+from strategist.tests.unit.domain.strategy._orthology import ortholog_requirement
 
 _TAXON = suite_search("search_genes_by_taxon")
 _VECTOR_ORTHOLOGS = suite_search("search_genes_by_orthologs_vectorbase")
@@ -145,9 +145,7 @@ def test_a_transform_to_an_organism_the_vocabulary_lacks_shows_the_ranked_entrie
         }
     )
     infos = sheet_of(_VECTOR_ORTHOLOGS.parameters or [])
-    state = AgentToolState(
-        orthology_request=OrthologyRequest(shape="transform", target="P. falciparum")
-    )
+    state = AgentToolState(stated_requirements=[ortholog_requirement("P. falciparum")])
 
     with pytest.raises(ModelRetry) as refused:
         refuse_problems(word_problems(_VECTOR_ORTHOLOGS, call, infos, state))

@@ -3,7 +3,6 @@ moves any other combine breaks the request."""
 
 from __future__ import annotations
 
-import pytest
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.domain.strategy.named_combine import (
@@ -37,45 +36,6 @@ def _tree(outer: CombineOp, inner: CombineOp) -> SpecStructure:
             ],
         )
     )
-
-
-_FLIP_THE_LAST = (
-    "Before I accept 39, flip the last combine - the one joining the surface "
-    "features to blood-stage expression - to a UNION, and explain to me why "
-    "the counts differ."
-)
-
-
-def test_the_last_combine_is_the_root_and_its_operator_is_stated() -> None:
-    assert NamedCombine.read(_FLIP_THE_LAST) == NamedCombine(
-        position="root", operator=CombineOp.UNION
-    )
-
-
-@pytest.mark.parametrize("word", ["final", "top", "outer", "root"])
-def test_every_root_word_names_the_root(word: str) -> None:
-    assert NamedCombine.read(f"make the {word} combine an intersection") == (
-        NamedCombine(position="root", operator=CombineOp.INTERSECT)
-    )
-
-
-@pytest.mark.parametrize("word", ["first", "inner"])
-def test_first_and_inner_name_the_deepest(word: str) -> None:
-    assert NamedCombine.read(f"change the {word} combine to a union") == (
-        NamedCombine(position="deepest", operator=CombineOp.UNION)
-    )
-
-
-@pytest.mark.parametrize(
-    "message",
-    [
-        "Undo that, keep the intersection.",
-        "flip the last combine",
-        "flip the last combine to a union and the first combine to an intersection",
-    ],
-)
-def test_a_message_without_one_placed_operator_names_no_combine(message: str) -> None:
-    assert [NamedCombine.read(message)] == [None]
 
 
 def test_the_root_and_the_deepest_combine_are_read_from_the_tree() -> None:

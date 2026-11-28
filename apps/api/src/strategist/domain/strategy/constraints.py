@@ -96,6 +96,7 @@ type Share = Annotated[float, Field(gt=0, le=100)]
 type Bound = Annotated[float, Field(gt=0, le=1)]
 type CountOp = Literal[">=", ">", "<=", "<", "="]
 type RangeSide = Literal["lower", "upper"]
+type OrthologResult = Literal["orthologs", "source_genes"]
 type Unverified = Literal["untyped", "no_value_to_compare", "no_step_states_it"]
 type _Phrase = Annotated[str, Field(min_length=1)]
 
@@ -208,6 +209,7 @@ class OrthologValue(CamelModel):
     kind: Literal[ConstraintKind.ORTHOLOG] = ConstraintKind.ORTHOLOG
     organisms: list[_Phrase] = Field(min_length=1)
     syntenic: bool | None = None
+    result: OrthologResult | None = None
 
 
 class TextValue(CamelModel):

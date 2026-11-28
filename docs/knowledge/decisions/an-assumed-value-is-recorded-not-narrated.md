@@ -147,10 +147,12 @@ clause shows the bind's count as the phrase reading beside the words reading
 ("as the phrase: 1 gene; as any of its words: 12"). Every reading of a text is
 derived from the bound text alone; a requirement phrase is never counted as a
 reading.
-When a request message asks for the phrase ("exact phrase", "the phrase", "as a
-phrase", "in quotes", read by `text_expression.asks_for_the_phrase`), the word
-reading is not a choice: `set_criterion` refuses a free-text term of several
-words sent unquoted and names the quoted term (`_frame_stated.py`).
+When a requirement the thread holds is a `text` value the reader marked `exact`,
+the word reading of that phrase is not a choice: `set_criterion` and the Lead's
+count and membership reads refuse a free-text term that holds the phrase
+unquoted, and name the quoted term (`text_expression.unquoted_phrase_refusal`).
+The check compares the typed phrase with the bound term; no code reads the
+message's words for it.
 The reads of one bind run beside each other under one budget of their own
 (`MEASUREMENT_BUDGET_SECONDS`), apart from the bind's count; a reading that has
 not arrived by then is recorded with no count, and no missing count is held in

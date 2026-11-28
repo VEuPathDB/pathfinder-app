@@ -1,9 +1,8 @@
-"""A combine the researcher names by its place in the tree, the operators a
-message states, and the checks that an edit moves only the combines it states."""
+"""A combine the researcher names by its place in the tree, and the checks that
+an edit moves only the combines the message states."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator
 from typing import Literal
 
@@ -20,59 +19,14 @@ from strategist.domain.strategy.operational_spec import (
 
 CombinePosition = Literal["root", "deepest"]
 
-_NOUN = r"(?:combine|combination|join|boolean|operator)"
-_PLACED_RE = re.compile(
-    rf"\b(?P<root>last|final|top|outer(?:most)?|root)\s+{_NOUN}\b"
-    rf"|\b(?P<deepest>first|inner(?:most)?)\s+{_NOUN}\b",
-    re.IGNORECASE,
-)
-_CLAUSE_END_RE = re.compile(r"[,;.!?]")
-_OPERATOR_WORDS: dict[CombineOp, re.Pattern[str]] = {
-    CombineOp.UNION: re.compile(r"\bunion\b", re.IGNORECASE),
-    CombineOp.INTERSECT: re.compile(r"\bintersect(?:ion|s|ed)?\b", re.IGNORECASE),
-    CombineOp.MINUS: re.compile(r"\bminus\b", re.IGNORECASE),
-}
-
-
-def stated_operators(message: str) -> frozenset[CombineOp]:
-    """The combine operators the message names by an operator word."""
-    return frozenset(op for op, word in _OPERATOR_WORDS.items() if word.search(message))
-
-
-def _stated_operator(text: str) -> CombineOp | None:
-    stated = stated_operators(text) & {CombineOp.UNION, CombineOp.INTERSECT}
-    return next(iter(stated)) if len(stated) == 1 else None
-
 
 class NamedCombine(CamelModel):
-    """The combine a message names by its place, and the operator it states.
-
-    "last", "final", "top", "outer" and "root" name the root combine; "first"
-    and "inner" name the deepest one.
-    """
+    """The combine a message names by its place, and the operator it states."""
 
     model_config = ConfigDict(frozen=True)
 
     position: CombinePosition
     operator: CombineOp
-
-    @classmethod
-    def read(cls, message: str) -> NamedCombine | None:
-        """The one placed combine the message names with an operator, or None.
-
-        The operator is read in the clause after the placing words. A message
-        that places two combines names no single one.
-        """
-        found = list(_PLACED_RE.finditer(message))
-        if len(found) != 1:
-            return None
-        placed = found[0]
-        clause = _CLAUSE_END_RE.split(message[placed.end() :])[0]
-        operator = _stated_operator(clause)
-        if operator is None:
-            return None
-        position: CombinePosition = "root" if placed.group("root") else "deepest"
-        return cls(position=position, operator=operator)
 
 
 def _combines(
