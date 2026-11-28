@@ -8,13 +8,15 @@ from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.frame_requirements import requirements_no_search_states
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone._frame_sources import stated_by_their_taxa
-from strategist.domain.strategy.constraints import ConstraintStatus
+from strategist.domain.strategy.constraints import (
+    ConstraintStatus,
+    OrganismValue,
+)
 from strategist.domain.strategy.named_taxa import NamedTaxon, phyletic_organism_tree
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.tests.unit.ai.lead._orthomcl_singletons import (
     ORGANISM,
     PLASMODIUM,
-    QUESTION,
     SINGLETON,
     spec,
     taxon_pick,
@@ -44,7 +46,14 @@ def test_the_taxonomy_names_the_pick_by_its_genus() -> None:
     bound = stated_by_their_taxa(
         {"taxon_type_ahead": taxon_pick(None)},
         {"taxon_type_ahead": phyletic_organism_tree(taxonomy())},
-        [QUESTION],
+        [
+            ORGANISM.model_copy(
+                update={
+                    "quote": "Plasmodium species",
+                    "value": OrganismValue(organism="Plasmodium"),
+                }
+            )
+        ],
     )
 
     assert bound["taxon_type_ahead"].taxon == PLASMODIUM

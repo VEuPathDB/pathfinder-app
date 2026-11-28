@@ -1,5 +1,5 @@
-"""The taxa of an organism tree, and the taxon a message names whose organisms
-a pick takes."""
+"""The taxa of an organism tree, the organisms and taxa a site lists, and the
+taxon a requirement states whose organisms a pick takes."""
 
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ from veupathdb.domain.parameters import (
 from veupathdb.model import CamelModel
 from veupathdb.wdk import WDKSearch
 
-from strategist.domain.strategy.organism_phrases import stated_organisms
-from strategist.domain.strategy.words import WORD, spelled_words
+from strategist.domain.strategy.constraints import Constraint, ConstraintKind
+from strategist.domain.strategy.words import spelled_words
 
 # A taxon groups organisms, so it holds at least two of them.
 _FEWEST_ORGANISMS = 2
 
 
 class NamedTaxon(CamelModel):
-    """A taxon a message names, by the name the site gives it, and the count
+    """A taxon a requirement states, by the name the site gives it, and the count
     of organisms under it."""
 
     model_config = ConfigDict(frozen=True)
@@ -45,14 +45,13 @@ class Taxon(CamelModel):
 
 
 class OrganismTree(CamelModel):
-    """The taxa of one organism tree, the leaves under each parent entry's
-    term, and the label of every entry."""
+    """The taxa of one organism tree, and the leaves under each parent entry's
+    term."""
 
     model_config = ConfigDict(frozen=True)
 
     taxa: list[Taxon]
     parents: dict[str, frozenset[str]]
-    labels: list[str]
 
     def _leaves(self, terms: Sequence[str]) -> frozenset[str]:
         """The leaves the terms select: a parent entry selects those under it."""
@@ -61,23 +60,36 @@ class OrganismTree(CamelModel):
         )
 
     def named(
-        self, terms: Sequence[str], request_texts: Sequence[str]
+        self, terms: Sequence[str], requirements: Sequence[Constraint]
     ) -> tuple[NamedTaxon, str] | None:
-        """The taxon whose organisms the terms select, when a message names it
-        whole, and the message's words that name it. A longer entry the message
-        names at the same words is that entry, not the taxon."""
+        """The taxon whose organisms the terms select, when an organism
+        requirement states it, and the requirement's words."""
         leaves = self._leaves(terms)
         if len(leaves) < _FEWEST_ORGANISMS:
             return None
         fitting = {t.name for t in self.taxa if t.leaves == leaves}
-        for message in request_texts:
-            tokens = list(WORD.finditer(message))
-            for stated in stated_organisms(message, [*self.labels, *fitting]):
-                if stated.entry in fitting:
-                    first, last = tokens[stated.start], tokens[stated.end - 1]
-                    words = message[first.start() : last.end()]
-                    return NamedTaxon(name=stated.entry, organisms=len(leaves)), words
+        for c in requirements:
+            name = c.organism or c.requested_value
+            if c.kind is ConstraintKind.ORGANISM and c.quote and name in fitting:
+                return NamedTaxon(name=name, organisms=len(leaves)), c.quote
         return None
+
+
+class SiteOrganisms(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    entries: list[str] = Field(default_factory=list)
+    taxa: list[Taxon] = Field(default_factory=list)
+
+    def listed(self) -> list[str]:
+        grouped = [t.name for t in self.taxa if len(t.leaves) >= _FEWEST_ORGANISMS]
+        return list(dict.fromkeys([*self.entries, *grouped]))
+
+    def under(self, name: str) -> list[str]:
+        if name in self.entries:
+            return [name]
+        leaves = next((t.leaves for t in self.taxa if t.name == name), frozenset())
+        return [entry for entry in self.entries if entry in leaves]
 
 
 def _nodes(node: WDKTreeBoxVocabNode) -> Iterator[WDKTreeBoxVocabNode]:
@@ -123,7 +135,6 @@ def _organism_tree(root: WDKTreeBoxVocabNode) -> OrganismTree:
             *_genera([(_label(n), n.data.term) for n in nodes if not n.children]),
         ],
         parents=parents,
-        labels=[_label(n) for n in nodes],
     )
 
 
@@ -151,8 +162,13 @@ def phyletic_organism_tree(tree: PhyleticTree) -> OrganismTree:
             *_genera([(n.label, n.code) for n in nodes if not n.clade]),
         ],
         parents=parents,
-        labels=[n.label for n in nodes],
     )
 
 
-__all__ = ["NamedTaxon", "OrganismTree", "organism_trees", "phyletic_organism_tree"]
+__all__ = [
+    "NamedTaxon",
+    "OrganismTree",
+    "SiteOrganisms",
+    "organism_trees",
+    "phyletic_organism_tree",
+]

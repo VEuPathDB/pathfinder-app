@@ -103,7 +103,7 @@ async def sourced_values(
     labels, unlabelled = await labelled_picks(fetch_at, infos, call, bound)
     restated = stated_by_their_labels(bound, labels, infos, state.request_messages)
     trees = await _taxa_trees(site_id, definition)
-    named = stated_by_their_taxa(restated, trees, state.request_messages)
+    named = stated_by_their_taxa(restated, trees, state.stated_requirements)
     chosen = with_choices(
         named,
         infos=read,

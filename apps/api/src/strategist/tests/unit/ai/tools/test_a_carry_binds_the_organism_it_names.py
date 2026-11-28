@@ -65,7 +65,17 @@ def test_the_entry_the_carry_names_binds() -> None:
 
 
 def test_a_strain_under_the_species_the_carry_names_binds() -> None:
-    assert _bind(_ORTHOLOGS, "P. vivax", [_P01]) == [_P01]
+    assert _bind(_ORTHOLOGS, "Plasmodium vivax", [_P01]) == [_P01]
+
+
+def test_a_carry_to_a_name_the_vocabulary_lacks_is_refused() -> None:
+    with pytest.raises(ModelRetry) as refused:
+        _bind(_ORTHOLOGS, "P. vivax P01", [_P01])
+
+    assert refused.value.message.startswith(
+        f"Organism on GenesByOrthologs binds ['{_P01}'], and the request carries "
+        "the genes to 'P. vivax P01', which this vocabulary lacks."
+    )
 
 
 def test_the_source_organism_in_place_of_the_carried_one_is_refused() -> None:

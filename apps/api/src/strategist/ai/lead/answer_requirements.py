@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 
 from veupathdb_mcp.catalog import list_organisms
 
-from strategist.ai.lead.organism_reader import site_entry
 from strategist.domain.clipped import clipped_text
 from strategist.domain.strategy.constraint_grounding import data_kinds_named
 from strategist.domain.strategy.constraints import (
@@ -60,8 +59,9 @@ type _Reader = Callable[[str, SiteWords, _Prior], _Read | None]
 
 def _organism(stated: str, site: SiteWords, prior: _Prior) -> _Read | None:
     del prior
-    entry = site_entry(stated, site.organisms)
-    return None if entry is None else (entry, OrganismValue(organism=entry))
+    if stated not in site.organisms:
+        return None
+    return stated, OrganismValue(organism=stated)
 
 
 def _fold(stated: str, site: SiteWords, prior: _Prior) -> _Read | None:

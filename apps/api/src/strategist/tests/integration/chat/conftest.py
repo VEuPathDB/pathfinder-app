@@ -7,12 +7,11 @@ from uuid import UUID
 import pytest
 from fastapi import FastAPI
 
-from strategist.ai.lead import held_intent
 from strategist.tests._support.recorded_searches import (
     serve_recorded_listing,
     serve_recorded_record_types,
 )
-from strategist.tests._support.site_organisms import recorded_organisms
+from strategist.tests._support.site_organisms import serve_recorded_organisms
 from strategist.tests.integration.http.conftest import client_for
 
 
@@ -21,11 +20,7 @@ def recorded_site_reads(monkeypatch: pytest.MonkeyPatch) -> None:
     """A turn's gate reads the site's organisms and record types; the site is refused."""
     serve_recorded_record_types(monkeypatch)
     serve_recorded_listing(monkeypatch)
-
-    async def _organisms(site_id: str) -> list[str]:
-        return recorded_organisms(site_id)
-
-    monkeypatch.setattr(held_intent, "list_organisms", _organisms)
+    serve_recorded_organisms(monkeypatch)
 
 
 @pytest.fixture

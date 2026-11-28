@@ -12,6 +12,7 @@ from veupathdb_mcp.catalog import ParamFetcher
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone import _frame_count, frame_spec
+from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.named_taxa import NamedTaxon
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.tests._support.recorded_counts import percentile_count, serve_counts
@@ -26,6 +27,7 @@ from strategist.tests.unit.ai.tools.test_frame_spec import (
 from strategist.tests.unit.domain.strategy.test_a_taxon_the_message_names_takes_its_organisms import (
     ACROSS_BABESIA,
     BABESIA_LEAVES,
+    BABESIA_STATED,
 )
 
 _PERCENTILE = suite_search("search_genes_by_rnaseq_gomez_diaz_percentile")
@@ -60,10 +62,14 @@ def _serve(monkeypatch: pytest.MonkeyPatch, search: WDKSearch) -> None:
 
 
 async def _bound(
-    search: WDKSearch, params: dict[str, JsonValue], said: str
+    search: WDKSearch,
+    params: dict[str, JsonValue],
+    said: str,
+    stated: list[Constraint] | None = None,
 ) -> dict[str, BoundValue]:
     state = AgentToolState()
     state.request_messages = [said]
+    state.stated_requirements = stated or []
     await bind(state, search.url_segment, params, text=said)
     [criterion] = state.operational_spec_draft.criteria
     return criterion.resolved_params
@@ -143,7 +149,9 @@ async def test_the_organisms_of_a_genus_the_researcher_named_are_stated_as_it(
 ) -> None:
     _serve(monkeypatch, _TAXON)
 
-    bound = await _bound(_TAXON, {"organism": [*BABESIA_LEAVES]}, ACROSS_BABESIA)
+    bound = await _bound(
+        _TAXON, {"organism": [*BABESIA_LEAVES]}, ACROSS_BABESIA, BABESIA_STATED
+    )
 
     held = bound["organism"]
     assert (held.source, held.basis, held.taxon) == (

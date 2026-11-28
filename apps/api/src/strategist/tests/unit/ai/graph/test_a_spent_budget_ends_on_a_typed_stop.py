@@ -25,6 +25,7 @@ from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph._lead_stops import final_reply, strategy_change
 from strategist.ai.graph.lead_node import _drive_lead_stream
 from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.domain.strategy.named_taxa import SiteOrganisms
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
@@ -149,8 +150,13 @@ def _reader_spends_then_fails(monkeypatch: pytest.MonkeyPatch) -> None:
         del site_id
         return {}
 
+    async def no_organisms(site_id: str) -> SiteOrganisms:
+        del site_id
+        return SiteOrganisms()
+
     monkeypatch.setattr(_lead_reading, "is_mock_deployment", lambda: False)
     monkeypatch.setattr(_lead_reading, "record_class_names", no_classes)
+    monkeypatch.setattr(_lead_reading, "listed_organisms", no_organisms)
     monkeypatch.setattr(_lead_reading, "keyed_model", lambda model_id: model_id)
     monkeypatch.setattr(_lead_reading, "read_message", failing)
 

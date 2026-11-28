@@ -26,7 +26,6 @@ PEST = (
 )
 NEOSPORA = "Carry these to their orthologs in Neospora caninum Liverpool."
 SPECIES = "I'm investigating stage-specific expression in Plasmodium falciparum."
-SPACED = "Kinases of plasmodium  FALCIPARUM 3d7."
 PF = "Plasmodium falciparum 3D7"
 
 
@@ -63,108 +62,34 @@ def _held(deps: LeadDeps) -> list[tuple[str, str | None]]:
 
 @pytest.mark.usefixtures("recorded_site_organisms")
 @pytest.mark.parametrize(
-    ("site", "message", "words", "entry"),
+    ("site", "message", "entry"),
     [
-        ("vectorbase", PEST, "Anopheles gambiae", "Anopheles gambiae PEST"),
-        ("vectorbase", PEST, "Anopheles gambiae PEST", "Anopheles gambiae PEST"),
-        ("toxodb", NEOSPORA, "Neospora caninum", "Neospora caninum Liverpool"),
+        ("vectorbase", PEST, "Anopheles gambiae PEST"),
+        ("toxodb", NEOSPORA, "Neospora caninum Liverpool"),
     ],
 )
-async def test_words_that_complete_to_a_stated_entry_hold_that_entry(
-    site: str, message: str, words: str, entry: str
+async def test_an_entry_the_reader_chose_holds_that_entry(
+    site: str, message: str, entry: str
 ) -> None:
     deps = _deps(site, message)
 
-    await hold_the_intent(deps, _intent(_organism(words, words)), message)
+    await hold_the_intent(deps, _intent(_organism(entry, entry)), message)
 
     assert _held(deps) == [(entry, entry)]
     assert deps.state.domain.organism_picks == []
-
-
-TREU927 = "Which Trypanosoma brucei TREU927 protein kinases have a signal peptide?"
-UKMEL1 = "Find Cryptosporidium meleagridis UKMEL1 genes with a signal peptide"
-LISTER = "Kinases of Trypanosoma brucei Lister 427"
 
 
 @pytest.mark.usefixtures("recorded_site_organisms")
 @pytest.mark.parametrize(
-    ("site", "message", "words", "entry"),
-    [
-        (
-            "tritrypdb",
-            TREU927,
-            "Trypanosoma brucei TREU927",
-            "Trypanosoma brucei brucei TREU927",
-        ),
-        (
-            "cryptodb",
-            UKMEL1,
-            "Cryptosporidium meleagridis UKMEL1",
-            "Cryptosporidium meleagridis strain UKMEL1",
-        ),
-    ],
+    "words", ["malaria", "3D7", "P. falciparum", "plasmodium  FALCIPARUM 3d7"]
 )
-async def test_words_one_entry_holds_in_order_hold_that_entry(
-    site: str, message: str, words: str, entry: str
-) -> None:
-    deps = _deps(site, message)
-
-    await hold_the_intent(deps, _intent(_organism(words, words)), message)
-
-    assert _held(deps) == [(entry, entry)]
-    assert deps.state.domain.organism_picks == []
-
-
-@pytest.mark.usefixtures("recorded_site_organisms")
-async def test_words_two_entries_hold_in_order_are_asked_on_the_card() -> None:
-    deps = _deps("tritrypdb", LISTER)
-    words = "Trypanosoma brucei Lister 427"
-
-    await hold_the_intent(deps, _intent(_organism(words, words)), LISTER)
-
-    assert _held(deps) == [(words, None)]
-    [pick] = deps.state.domain.organism_picks
-    assert {
-        "Trypanosoma brucei Lister strain 427",
-        "Trypanosoma brucei Lister strain 427 2018",
-    } <= set(pick.offered)
-
-
-@pytest.mark.usefixtures("recorded_site_organisms")
-async def test_words_that_fold_to_an_entry_hold_that_entry() -> None:
-    deps = _deps("plasmodb", SPACED)
-    words = "plasmodium  FALCIPARUM 3d7"
-
-    await hold_the_intent(deps, _intent(_organism(words, words)), SPACED)
-
-    assert _held(deps) == [(PF, PF)]
-    assert deps.state.domain.organism_picks == []
-
-
-@pytest.mark.usefixtures("recorded_site_organisms")
-@pytest.mark.parametrize("words", ["malaria", "3D7"])
-async def test_words_that_name_no_organism_of_the_site_are_not_asked(
-    words: str,
-) -> None:
+async def test_a_name_the_site_does_not_list_is_held_unnamed(words: str) -> None:
     message = f"Which genes of {words} have a signal peptide?"
     deps = _deps("plasmodb", message)
 
     await hold_the_intent(deps, _intent(_organism(words, words)), message)
 
     assert (_held(deps), deps.state.domain.organism_picks) == ([(words, None)], [])
-
-
-@pytest.mark.usefixtures("recorded_site_organisms")
-async def test_an_abbreviated_species_is_asked_over_its_strains() -> None:
-    words = "P. falciparum"
-    message = f"Which genes of {words} have a signal peptide?"
-    deps = _deps("plasmodb", message)
-
-    await hold_the_intent(deps, _intent(_organism(words, words)), message)
-
-    assert _held(deps) == [(words, None)]
-    [pick] = deps.state.domain.organism_picks
-    assert (pick.offered[0], len(pick.named)) == (PF, 20)
 
 
 @pytest.mark.usefixtures("recorded_site_organisms")

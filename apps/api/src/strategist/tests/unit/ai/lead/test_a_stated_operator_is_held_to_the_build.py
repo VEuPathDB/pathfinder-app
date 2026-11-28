@@ -7,7 +7,6 @@ from __future__ import annotations
 import pytest
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.lead import held_intent
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import IntentClassification, UserIntent
@@ -25,7 +24,7 @@ from strategist.domain.strategy.operational_spec import (
     SpecStructure,
     StructureNode,
 )
-from strategist.tests._support.site_organisms import recorded_organisms
+from strategist.tests._support.site_organisms import serve_recorded_organisms
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 from strategist.tests.unit.domain.strategy._vaccine_request import (
     VACCINE,
@@ -58,10 +57,7 @@ _CRITERIA = [
 
 @pytest.fixture(autouse=True)
 def _recorded_organisms(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _organisms(site_id: str) -> list[str]:
-        return recorded_organisms(site_id)
-
-    monkeypatch.setattr(held_intent, "list_organisms", _organisms)
+    serve_recorded_organisms(monkeypatch)
 
 
 def _intent(operator: str) -> UserIntent:

@@ -196,17 +196,17 @@ def stated_by_their_labels(
 def stated_by_their_taxa(
     bound: dict[str, BoundValue],
     trees: Mapping[str, OrganismTree],
-    request_texts: list[str],
+    requirements: Sequence[Constraint],
 ) -> dict[str, BoundValue]:
-    """The values with each organism pick whose taxon a message names recorded
-    as stated, with that taxon and the words that name it. ``trees`` holds the
-    organism tree of each organism parameter."""
+    """The values with each organism pick whose taxon a requirement states
+    recorded as stated, with that taxon and the requirement's words. ``trees``
+    holds the organism tree of each organism parameter."""
     restated = dict(bound)
     for name, held in bound.items():
         tree = trees.get(name)
         if held.source == "stated" or tree is None:
             continue
-        named = tree.named(pick_terms(held.value), request_texts)
+        named = tree.named(pick_terms(held.value), requirements)
         if named is not None:
             taxon, words = named
             restated[name] = held.sourced(stated_source(words, taxon), held.basis)

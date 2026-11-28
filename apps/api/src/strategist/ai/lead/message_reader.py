@@ -62,6 +62,7 @@ class ReaderInput(CamelModel):
     question_open: bool = False
     held: dict[str, str] = Field(default_factory=dict)
     record_classes: dict[str, str] = Field(default_factory=dict)
+    organisms: list[str] = Field(default_factory=list)
 
 
 class ReadingGuide(CamelModel):
@@ -101,7 +102,9 @@ def _held(read: ReaderInput) -> str:
         f"- {name}: {shown}" for name, shown in read.record_classes.items()
     )
     listing = f"\n\n## The record classes the site lists\n{classes}" if classes else ""
-    return f"{held}{listing}"
+    organisms = "\n".join(f"- {name}" for name in read.organisms)
+    named = f"\n\n## The organisms the site lists\n{organisms}" if organisms else ""
+    return f"{held}{listing}{named}"
 
 
 def _context(read: ReaderInput, *, latest_first: bool, held: bool = False) -> str:

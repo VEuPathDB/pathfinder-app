@@ -77,3 +77,24 @@ async def test_a_genus_is_offered_its_own_organisms() -> None:
         "Culex quinquefasciatus JHB 2020",
         "Culex quinquefasciatus Johannesburg",
     ]
+
+
+@pytest.mark.usefixtures("recorded_site_organisms")
+async def test_a_family_the_reader_chose_is_held_by_its_name() -> None:
+    deps = lead_deps(pipeline_state("vectorbase", user_prompt=BLOOD_MEAL))
+    intent = UserIntent(
+        classification=IntentClassification.NEW_STRATEGY,
+        inferred_goal="[test] organism",
+        explicit_constraints=[_organism("female mosquitoes", "Culicidae")],
+    )
+
+    await hold_the_intent(deps, intent, BLOOD_MEAL)
+
+    [held] = deps.state.domain.requirements
+    [pick] = deps.state.domain.organism_picks
+    assert (held.requested_value, held.organism, pick.quote, len(pick.named)) == (
+        "Culicidae",
+        None,
+        "female mosquitoes",
+        55,
+    )

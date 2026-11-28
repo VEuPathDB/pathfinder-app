@@ -12,7 +12,7 @@ from strategist.domain.strategy.named_taxa import OrganismTree, organism_trees
 from strategist.services.audit import planning
 from strategist.services.strategies import organism_params
 from strategist.tests._support.qa_recording import qa_recording
-from strategist.tests._support.recorded_searches import suite_search
+from strategist.tests._support.recorded_searches import client_search, suite_search
 
 _RECORDED = Path(__file__).resolve().parents[1] / "fixtures" / "organisms"
 _TREES = {
@@ -35,7 +35,9 @@ def recorded_organisms(site_id: str) -> list[str]:
 
 
 def recorded_organism_tree(site_id: str) -> OrganismTree | None:
-    """The organism tree of a search the suite recorded on the site, if any."""
+    """The organism tree of a search recorded on the site, if any."""
+    if site_id == "plasmodb":
+        return organism_trees(client_search("search_genes_by_taxon"))["organism"]
     if site_id not in _TREES:
         return None
     return organism_trees(suite_search(_TREES[site_id]))["organism"]

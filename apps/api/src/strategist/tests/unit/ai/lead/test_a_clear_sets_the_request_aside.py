@@ -7,7 +7,6 @@ from uuid import uuid4
 import pytest
 
 from strategist.ai.graph.state import StrategyDomainState
-from strategist.ai.lead import held_intent
 from strategist.ai.lead.answered_strategy import the_strategy_now_answers_to
 from strategist.ai.lead.case_memory import collect_case_candidates
 from strategist.ai.lead.derive import derive_ledger
@@ -25,7 +24,7 @@ from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.domain.strategy.staleness import StaleBuild
 from strategist.tests._support.run_context import run_context_for
-from strategist.tests._support.site_organisms import recorded_organisms
+from strategist.tests._support.site_organisms import serve_recorded_organisms
 from strategist.tests.unit.ai.lead._answered_draft import QUESTION, framed
 from strategist.tests.unit.ai.lead._budget_stop_turn import (
     AT_THE_CALLS,
@@ -54,10 +53,7 @@ _OLD_CONTROLS = NamedControlSet(
 
 @pytest.fixture(autouse=True)
 def _recorded_organisms(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _organisms(site_id: str) -> list[str]:
-        return recorded_organisms(site_id)
-
-    monkeypatch.setattr(held_intent, "list_organisms", _organisms)
+    serve_recorded_organisms(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

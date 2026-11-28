@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An organism requirement holds a site entry
-description: An organism requirement's typed value is one entry of the site's organism list, compared by equality wherever an organism is compared, and met only by that entry or entries under it, never by a broader node. The gate binds the entry the researcher's message states whole, the one the words name exactly, or the one entry that holds every stated word in order; otherwise the requirement holds no entry, and the card asks which entry the researcher means over the organisms the site's tree places under the words, unless a step that links the requirement runs only on those organisms; words that name no taxon and no entry of the site are not asked. Settling a Decisions choice at a floor, binding the reading's words when they are an entry, keeping the word readings as the comparison, offering the entries nearest the words by spelling, and refusing an ortholog organism the site's own list lacks were rejected.
+description: An organism requirement's typed value is one entry of the site's organism list, compared by equality wherever an organism is compared, and met only by that entry or entries under it, never by a broader node. The request reader is given the organisms the site lists and the taxa of its organism tree, and writes the name the words mean; code binds that name when it is an entry, asks the card over the entries under it when it is a taxon, and holds no entry when the site lists neither. Settling a Decisions choice at a floor, matching the message's words against the list, keeping the word readings as the comparison, offering the entries nearest the words by spelling, and refusing an ortholog organism the site's own list lacks were rejected.
 tags: [requirements, verification, frame, decisions, organisms]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
 status: stable
@@ -11,47 +11,43 @@ status: stable
 
 `OrganismValue` (`domain/strategy/constraints.py`) holds `organism`, one entry
 of the site's organism list (`veupathdb_mcp.catalog.list_organisms`, the
-leaves of the marked organism parameter of `SequencesByTaxon`). The message reading writes the organism as
-words (`StatedOrganism.organism` in `domain/message_reading.py`), and
-`hold_the_intent` turns them into an entry before the thread records the
-requirement (`ai/lead/organism_reader.py::named_organisms`):
+leaves of the marked organism parameter of `SequencesByTaxon`). The request
+reader is given that list and the taxa of the site's organism tree that hold
+two or more organisms (`ReaderInput.organisms`, from
+`services/strategies/organism_params.py::listed_organisms`; on a site with no
+taxon search, the taxa of its ortho taxonomy). It writes the name the words
+mean, copied from the list (`StatedOrganism.organism`), and
+`hold_the_intent` checks that name before the thread records the requirement
+(`ai/lead/organism_reader.py::named_organisms`):
 
-1. The one entry the researcher's message states whole, its genus possibly an
-   initial, that the words are or begin, binds
-   (`domain/strategy/organism_phrases.py::completed_entry`). The words alone
-   never bind: an entry the message does not state goes to step 2.
-2. Else the entry the words name exactly, folded as every vocabulary text is
-   (`veupathdb.domain.parameters.exact_entry`), binds.
-3. Else the one entry that holds every one of the words in order, its first
-   word the words' first word (the genus, possibly an initial), binds when the
-   message states the words (`organism_phrases.py::entry_holding`): "Trypanosoma
-   brucei TREU927" names Trypanosoma brucei brucei TREU927. Words two entries
-   hold, such as "Trypanosoma brucei Lister 427", and words with no genus, such
-   as "3D7", go to step 4. An ortholog organism is read the same way, and words
-   no step names stay as written.
-4. Else the words are read as a taxon of the site's organism tree (the
-   organism parameter of `SequencesByTaxon`,
-   `services/strategies/organism_params.py::site_organism_tree`; its parent
-   entries and the genera of its leaves), by steps 1 to 3 over the taxon names,
-   and they name the site's organisms under that taxon; words that name no taxon
-   name the entries that hold every word in order
-   (`organism_phrases.py::entries_holding`). One organism binds. Several leave
-   the requirement with no value, and the thread holds the pick
-   (`ThreadRequirements.organism_picks`, an `OrganismPick` with every named
-   organism and the first five in the site's order as the offer). The next
-   framing pass's card asks "Which organism of this site do you mean by ...?",
-   one `SetOrganism` option per offered entry, the note as the free-text route;
-   the pass ends `needs_user` and no build runs until the question is answered.
-   The pick is not asked when a criterion that links the requirement runs only
-   on named organisms, by its organism parameter or by the organisms of its
-   dataset (`OrganismPick.met_by`, read by `PlanState.organisms_asked` and the
-   card). A picked option names the requirement's entry in place. A plan the
-   researcher picks names an open requirement only when the words name one of
+1. A name that is an entry of the list binds.
+2. Else a name that is a taxon of the site's organism tree (its parent entries
+   and the genera of its leaves,
+   `services/strategies/organism_params.py::site_organism_tree`) names the
+   site's organisms under it (`SiteOrganisms.under`). One organism binds.
+   Several leave the requirement with no value and the taxon as its requested
+   value, and the thread holds the pick (`ThreadRequirements.organism_picks`,
+   an `OrganismPick` with every named organism and the first five in the
+   site's order as the offer). The next framing pass's card asks "Which
+   organism of this site do you mean by ...?", one `SetOrganism` option per
+   offered entry, the note as the free-text route; the pass ends `needs_user`
+   and no build runs until the question is answered. The pick is not asked
+   when a criterion that links the requirement runs only on named organisms,
+   by its organism parameter or by the organisms of its dataset
+   (`OrganismPick.met_by`, read by `PlanState.organisms_asked` and the card).
+   A picked option names the requirement's entry in place. A plan the
+   researcher picks names an open requirement only when its words name one of
    the plan's organisms exactly.
-5. Words that name no organism of the site, such as a common name the tree
-   does not hold, leave the requirement with no value and no pick: nothing the
-   site holds is read from them, so no card asks, the bind follows the words,
-   and the requirement is shown not verified.
+3. A name the site lists as neither leaves the requirement with no value and
+   no pick: no card asks, the bind follows the words, and the requirement is
+   shown not verified.
+
+No code reads the researcher's words to find an organism. An ortholog's
+organisms are the names the reader wrote, a card note binds an organism only
+when it is an entry of the list (`answer_requirements._organism`), a taxon a
+pick is shown as is the one an organism requirement states
+(`OrganismTree.named`), and a carry binds the entry the carry names when the
+vocabulary holds it (`_frame_stated._a_transform_to_another_organism`).
 
 The entry is compared by equality:
 
@@ -107,10 +103,12 @@ names the choice had right (fit 0.09 to 0.42 with choice 0.79 to 1.0). Saying in
 text that spelling does not matter, over 11 of those names, raised 2 and left 5 below
 the floor.
 
-**Binding the reading's words when they are an entry.** The words are a model's
-reading of the message, and an entry the message does not state, such as a
-strain written out for a species, would bind with no check against the
-researcher's words.
+**Matching the message's words against the list.** The gate completed a
+reading to the entry the message stated whole, read an initial as a genus and
+took the one entry that held every stated word in order. Each rule fits one way
+of writing an organism and misses the next, and the model that reads the
+message can see the list. The reader now chooses from it and code only checks
+the choice.
 
 **Keeping the word readings as the comparison where no value is held.** A
 requirement the words decide is exactly one the type did not settle; it is
@@ -148,22 +146,23 @@ holds the grounding and the check on those counts.
 # What would prove this wrong
 
 `tests/unit/ai/lead/test_an_organism_requirement_holds_a_site_entry.py` reads the
-recorded PlasmoDB list (64 entries) and holds the completion, a folded exact
-entry, "P. falciparum" asked over the 20 P. falciparum entries with Plasmodium
-falciparum 3D7 first, "malaria" and "3D7" not asked, the card's answer and the
+recorded lists and the PlasmoDB tree: an entry the reader chose binds;
+"malaria", "3D7", "P. falciparum" and a name the list spells otherwise are held
+with no entry and not asked; "Plasmodium falciparum" is asked over its 20
+entries with Plasmodium falciparum 3D7 first, and the card's answer and the
 build hold.
 `tests/unit/ai/lead/test_an_organism_is_offered_from_the_sites_tree.py` reads the
 recorded VectorBase list and tree: "mosquitoes" is not asked, Culicidae is asked
-over its 55 organisms, Culex over its three.
+over its 55 organisms and held by that name, Culex over its three.
+`tests/unit/ai/lead/test_a_message_is_read_before_the_lead.py` holds the list
+given to the extraction alone.
+`tests/unit/domain/strategy/test_a_taxon_the_message_names_takes_its_organisms.py`
+holds the listing, `SiteOrganisms.under` and the taxon a requirement states.
 `tests/unit/domain/strategy/test_an_organism_a_linked_step_runs_under_is_met.py`
 holds a linked experiment on Anopheles gambiae PEST meeting a Culicidae pick and
 one on a tsetse fly asking it.
-`tests/unit/domain/strategy/test_a_strain_missing_a_word_names_its_one_entry.py`
-holds the in-order rule on the recorded TriTrypDB, CryptoDB and PiroplasmaDB
-lists, and the words two entries hold left unbound.
-`tests/unit/ai/lead/test_a_picked_plan_names_the_organism.py` holds the plan's
-exact naming and a species left to the card.
-`tests/unit/domain/strategy/test_an_organism_completes_to_an_entry_the_message_states.py`,
+`tests/unit/ai/lead/test_a_picked_plan_names_the_organism.py` holds a species
+the picked plan holds a strain of left to the card.
 `test_an_organism_is_grounded_by_its_entry.py`,
 `test_the_fold_drops_an_organism_universe.py`,
 `tests/unit/ai/tools/test_the_organism_the_request_names_is_bound.py`,

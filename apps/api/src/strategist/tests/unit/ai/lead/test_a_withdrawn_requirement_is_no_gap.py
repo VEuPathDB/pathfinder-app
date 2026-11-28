@@ -8,7 +8,6 @@ from uuid import uuid4
 import pytest
 
 from strategist.ai.graph.state import StrategyDomainState
-from strategist.ai.lead import held_intent
 from strategist.ai.lead.derive import grounded_requirements
 from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import IntentClassification, UserIntent
@@ -20,7 +19,7 @@ from strategist.domain.strategy.constraints import (
     ReplacedLifecycle,
     WithdrawnLifecycle,
 )
-from strategist.tests._support.site_organisms import recorded_organisms
+from strategist.tests._support.site_organisms import serve_recorded_organisms
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
@@ -34,10 +33,7 @@ _SIGNAL = requirement(ConstraintKind.UNTYPED, "localisation", "signal peptide")
 
 @pytest.fixture(autouse=True)
 def _recorded_organisms(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _organisms(site_id: str) -> list[str]:
-        return recorded_organisms(site_id)
-
-    monkeypatch.setattr(held_intent, "list_organisms", _organisms)
+    serve_recorded_organisms(monkeypatch)
 
 
 async def _turn(

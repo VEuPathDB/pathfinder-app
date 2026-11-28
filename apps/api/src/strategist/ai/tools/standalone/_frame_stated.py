@@ -4,7 +4,7 @@ for as a phrase."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from veupathdb.domain.parameters import (
@@ -23,7 +23,6 @@ from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.constraints import Constraint
-from strategist.domain.strategy.organism_phrases import stated_organisms
 from strategist.domain.strategy.text_expression import unquoted_phrase_refusal
 from strategist.domain.strategy.words import words_of
 from strategist.services.strategies.parameter_rules import parameter_class
@@ -83,15 +82,6 @@ def _organism_tree(definition: WDKSearch, name: str) -> _OrganismTree:
     return tree
 
 
-def _entries_stated(texts: Sequence[str], displays: Mapping[str, str]) -> list[str]:
-    """The vocabulary values the texts state whole, in the order stated."""
-    return [
-        displays[s.entry]
-        for text in texts
-        for s in stated_organisms(text, list(displays))
-    ]
-
-
 def _an_organism_the_request_does_not_name(
     definition: WDKSearch,
     call: CriterionCall,
@@ -143,8 +133,8 @@ def _a_transform_to_another_organism(
     """
     options = info.vocabulary()
     proposed = call.terms(info.name)
-    named = _entries_stated([carried_to], {o.display: o.value for o in options})
-    if not named:
+    carried = match_exact_option(options, carried_to)
+    if carried is None:
         nearest = [
             entry_name(o) for o in rank_entries(options, carried_to, SHOWN_CANDIDATES)
         ]
@@ -156,11 +146,11 @@ def _a_transform_to_another_organism(
         )
     bound = [term for v in proposed if (term := match_exact_option(options, v))]
     tree = _organism_tree(definition, info.name)
-    if bound and all(any(b == n or tree.above(n, b) for n in named) for b in bound):
+    if bound and all(b == carried or tree.above(carried, b) for b in bound):
         return None
     return (
         f"{info.display_name} on {call.search_name} binds {proposed}, and the "
-        f"request carries the genes to {named[0]!r}. A transform's organism is "
+        f"request carries the genes to {carried!r}. A transform's organism is "
         "the organism of the genes it returns: bind the entry the request names."
     )
 

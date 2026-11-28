@@ -15,11 +15,9 @@ import { expectBuild, expectEvidence, openTrace } from "../fixtures/build-checks
 import {
   printed,
   readConversation,
-  readNodes,
   siteControlSets,
   siteOrganism,
 } from "../fixtures/site-reads";
-import { paramText } from "../fixtures/strategy-builds";
 import type { ChatPage } from "../pages/chat.page";
 
 type FaultName =
@@ -29,7 +27,6 @@ type FaultName =
   | "short-card-reply"
   | "unlisted-search"
   | "off-vocabulary"
-  | "organism-split"
   | "open-value-in-prose";
 
 const TURN_BUDGET_MS = 600_000;
@@ -420,29 +417,6 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     expect(await loggedRefusals(apiClient, id)).toContain("Nothing was opened.");
     await expect(page.getByTestId("data-eda-analysis-state")).toHaveCount(0);
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
-  });
-
-  test("FND-32 - a classification that splits the organism is recorded whole", async ({
-    chatPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
-    const organism = siteOrganism(siteId);
-    const id = await sendOn(
-      chatPage,
-      siteId,
-      faulted("single", "organism-split", S1_TEXT(organism)),
-    );
-
-    await expectBuild(page, apiClient, id, siteId, LAYOUTS.single);
-    const [leaf] = await readNodes(apiClient, id);
-    if (leaf === undefined) throw new Error("the build stored no step");
-    expect(paramText(leaf, "organism")).toContain(organism);
-    await expect(
-      chatPage.factsIn(chatPage.assistantMessages).getByTestId("facts-gap"),
-    ).toHaveCount(0);
-    await expect(page.getByTestId("consult-carousel")).toHaveCount(0);
   });
 
   test("An open value asked in prose is corrected to the question card", async ({

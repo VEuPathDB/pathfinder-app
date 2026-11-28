@@ -14,6 +14,13 @@
   unquoted term that holds its phrase a refusal, at a bind and at the Lead's reads; the
   "asks for the phrase" word list is gone
   (`decisions/an-assumed-value-is-recorded-not-narrated.md`).
+* **The reader chooses the organism from the site's list.** The request reader is given the
+  organisms the site lists and the taxa of its organism tree, and writes the name the words
+  mean. Code binds that name when it is an entry, asks the card over the entries under it
+  when it is a taxon, and holds no entry otherwise; no code matches the message's words
+  against the list (`organism_reader.named_organisms`, `SiteOrganisms`). A card note binds an
+  organism only when it is an entry, and a taxon pick is shown as the taxon an organism
+  requirement states (`OrganismTree.named`).
 * **An open organism is offered from the site's tree.** Words that name no entry are read
   as a taxon of the site's organism tree (`organism_params.site_organism_tree`) or as the
   entries that hold them in order, and the card offers only those organisms; one binds.

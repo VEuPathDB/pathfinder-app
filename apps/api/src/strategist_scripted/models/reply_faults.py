@@ -1,5 +1,4 @@
-"""The faults the turn contract and the intent's hold answer: an open value
-asked in prose, and a reading that splits the organism."""
+"""The fault the turn contract answers: an open value asked in prose."""
 
 from __future__ import annotations
 
@@ -7,55 +6,12 @@ from assistant_core.models.scripted import scripted_call
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.messages import ToolCallPart
 
-from strategist.ai.lead.intent import UserIntent
 from strategist_scripted.models.arc import history_free
-from strategist_scripted.models.arc_readings import stated
 from strategist_scripted.models.fault_calls import (
     ANSWER,
     CONSULT,
     WrongCall,
 )
-from strategist_scripted.models.site_values import SiteValues
-
-# A binomial is two words; the words after it name the strain.
-_BINOMIAL = 2
-
-
-def split_organism(organism: str) -> tuple[str, str] | None:
-    """The binomial of a site organism and the strain words after it, or None
-    for an organism with no strain words."""
-    words = organism.split()
-    if len(words) <= _BINOMIAL:
-        return None
-    return " ".join(words[:_BINOMIAL]), " ".join(words[_BINOMIAL:])
-
-
-def organism_split(intent: UserIntent, site_id: str) -> UserIntent:
-    """The arc's reading with the site organism split: the binomial as the
-    organism, and its strain as a requirement of its own."""
-    split = split_organism(SiteValues.for_site(site_id).organism)
-    if split is None:
-        return intent
-    binomial, strain = split
-    return UserIntent.model_validate(
-        {
-            **intent.model_dump(by_alias=True),
-            "explicitConstraints": [
-                stated(
-                    "organism",
-                    "organism",
-                    binomial,
-                    typed={"kind": "organism", "organism": binomial},
-                ),
-                stated(
-                    "untyped",
-                    "gene category",
-                    f"{strain} genes",
-                    typed={"kind": "untyped", "text": f"{strain} genes"},
-                ),
-            ],
-        }
-    )
 
 
 class _Option(BaseModel):

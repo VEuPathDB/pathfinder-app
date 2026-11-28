@@ -3,7 +3,6 @@ misreadings it makes of the turn's words."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from assistant_core.models.scripted import (
@@ -19,7 +18,6 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 
-from strategist.ai.lead.intent import UserIntent
 from strategist_scripted.models import fault_calls, reply_faults
 from strategist_scripted.models.arc import Role
 
@@ -56,10 +54,6 @@ FAULTS: dict[str, Fault] = {
     "off-vocabulary": Fault("frame", fault_calls.off_vocabulary),
     "open-value-in-prose": Fault("lead", reply_faults.open_value_in_prose),
 }
-
-Misreading = Callable[[UserIntent, str], UserIntent]
-
-MISREADINGS: dict[str, Misreading] = {"organism-split": reply_faults.organism_split}
 
 ANSWER = "final_result"
 # The id prefix that marks a call a fault made, which the arc does not count.
@@ -100,7 +94,7 @@ def fault_call(
 ) -> ToolCallPart | None:
     """The wrong call this role makes in place of ``intended``, or None once
     the fault has answered."""
-    if name is None or name in MISREADINGS:
+    if name is None:
         return None
     fault = fault_named(name).playing(role)
     if fault is None:
@@ -109,12 +103,6 @@ def fault_call(
     if wrong is None or _answered(messages, wrong, fault.times):
         return None
     return replace(wrong, tool_call_id=f"{_FAULT_CALL}{wrong.tool_call_id}")
-
-
-def misread(name: str | None, intent: UserIntent, site_id: str) -> UserIntent:
-    if name is None or name not in MISREADINGS:
-        return intent
-    return MISREADINGS[name](intent, site_id)
 
 
 def made_by_a_fault(part: object) -> bool:

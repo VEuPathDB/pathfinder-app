@@ -5,12 +5,17 @@ from __future__ import annotations
 from collections.abc import Collection
 
 import pytest
+from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import TAXON_SEARCH
 
 from strategist.services.strategies import organism_params
-from strategist.services.strategies.organism_params import site_organism_tree
+from strategist.services.strategies.organism_params import (
+    listed_organisms,
+    site_organism_tree,
+)
 from strategist.tests._support.recorded_searches import suite_search
+from strategist.tests.unit.ai.lead._orthomcl_singletons import taxonomy
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, listed: dict[str, str]) -> list[str]:
@@ -49,3 +54,43 @@ async def test_a_site_that_lists_no_taxon_search_has_no_tree(
     read = _serve(monkeypatch, {})
 
     assert (await site_organism_tree("orthomcl"), read) == (None, [])
+
+
+async def test_the_site_lists_its_organisms_and_the_taxa_of_its_tree(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _serve(monkeypatch, {TAXON_SEARCH: "sequence"})
+
+    async def _organisms(site_id: str) -> list[str]:
+        del site_id
+        return ["Culex pipiens pallens TS"]
+
+    monkeypatch.setattr(organism_params, "list_organisms", _organisms)
+
+    site = await listed_organisms("vectorbase")
+
+    assert (site.entries, site.under("Culicidae")) == (
+        ["Culex pipiens pallens TS"],
+        ["Culex pipiens pallens TS"],
+    )
+
+
+async def test_a_site_with_no_taxon_search_lists_the_taxa_of_its_taxonomy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _serve(monkeypatch, {})
+
+    async def _organisms(site_id: str) -> list[str]:
+        del site_id
+        return []
+
+    async def _taxonomy(site_id: str) -> PhyleticTree:
+        del site_id
+        return taxonomy()
+
+    monkeypatch.setattr(organism_params, "list_organisms", _organisms)
+    monkeypatch.setattr(organism_params, "ortho_taxonomy", _taxonomy)
+
+    site = await listed_organisms("orthomcl")
+
+    assert (site.entries, site.listed()[:2]) == ([], ["Apicomplexa", "Plasmodium"])

@@ -38,9 +38,9 @@ The message reading writes the value. `StatedRequirement`
 (`domain/message_reading.py`) is a union discriminated by the reading's `kind`;
 the percentile, fold-change and significance members carry the same fields, and
 `intent_of` copies `typed()` onto the requirement. A property's phrase is its
-value; an ortholog's organisms are completed to the site's entries the way an
-organism is (`organism_reader.named_organisms`), and an organism no entry
-completes keeps the reading's words. "No fold-change cutoff" is a
+value; an ortholog's organisms are the names the reading chose from the
+organisms the site lists (`ReaderInput.organisms`), kept as written, and a
+name the site does not list stays as the reading wrote it. "No fold-change cutoff" is a
 cut of 1 on the fold scale. The extraction reads the record classes the site
 lists (`ReaderInput.record_classes`, from the catalog), and a record type whose
 class the site does not list is kept as an untyped requirement with its quote

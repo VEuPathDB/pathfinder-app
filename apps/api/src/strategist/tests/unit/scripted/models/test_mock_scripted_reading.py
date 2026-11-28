@@ -6,13 +6,11 @@ from __future__ import annotations
 import pytest
 
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import IntentClassification, NamedControls, UserIntent
 from strategist.domain.exchanges import Exchange
 from strategist.domain.strategy.constraints import ConstraintKind, FoldChangeValue
 from strategist.domain.strategy.operational_spec import OperationalSpec
-from strategist.tests._support.site_organisms import serve_recorded_organisms
-from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
+from strategist.tests.unit.ai.lead.conftest import pipeline_state
 from strategist_scripted.models.consult_arc import WITHDRAWN
 from strategist_scripted.models.reading import scripted_intent
 from strategist_scripted.models.site_values import SiteValues
@@ -208,26 +206,3 @@ def test_a_message_with_no_token_on_a_new_thread_reads_as_a_question() -> None:
     state = _state("plasmodb", "Hello")
 
     assert scripted_intent(state, "Hello").classification is QUESTION
-
-
-@pytest.mark.parametrize("site_id", SITES)
-async def test_a_split_organism_is_held_whole(
-    site_id: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    serve_recorded_organisms(monkeypatch)
-    organism = SiteValues.for_site(site_id).organism
-    binomial, strain = organism.rsplit(" ", 1)
-    said = f"Find {organism} genes whose proteins have a predicted signal peptide."
-    text = f"{said} [[arc:single]][[fault:organism-split]]"
-    state = _state(site_id, text)
-    split = scripted_intent(state, text)
-    deps = lead_deps(state)
-
-    held = await hold_the_intent(deps, split, said)
-
-    assert _constraints(split) == [
-        (ConstraintKind.ORGANISM, binomial),
-        (ConstraintKind.UNTYPED, f"{strain} genes"),
-    ]
-    assert _constraints(held)[0] == (ConstraintKind.ORGANISM, organism)
-    assert deps.intent == held

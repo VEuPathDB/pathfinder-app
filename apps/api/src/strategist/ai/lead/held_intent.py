@@ -180,7 +180,7 @@ async def hold_the_intent(deps: LeadDeps, intent: UserIntent, said: str) -> User
     markers = state.turn_markers
     site = await read_the_site(state, intent, said)
     named = await named_organisms(
-        state.site_id, intent.explicit_constraints, said, site.organisms
+        state.site_id, intent.explicit_constraints, site.organisms
     )
     intent = intent.model_copy(update={"explicit_constraints": named.constraints})
     intent = _without(intent, set(_unheld_ids(state, intent, site, said)))

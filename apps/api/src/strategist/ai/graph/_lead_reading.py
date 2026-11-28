@@ -24,6 +24,7 @@ from strategist.domain.exchanges import exchanges_text
 from strategist.domain.strategy.requirement_reports import numbered_requirements
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.platform.model_keys import is_mock_deployment, keyed_model
+from strategist.services.strategies.organism_params import listed_organisms
 from strategist.services.strategies.record_classes import record_class_names
 
 
@@ -74,6 +75,7 @@ def _reader_input(
     deps: LeadDeps,
     words: str,
     record_classes: dict[str, str],
+    organisms: list[str],
 ) -> ReaderInput:
     strategy, steps = _strategy(deps.runtime.strategy_session.get_graph(None))
     markers = deps.state.turn_markers
@@ -96,6 +98,7 @@ def _reader_input(
             ).items()
         },
         record_classes=record_classes,
+        organisms=organisms,
     )
 
 
@@ -110,8 +113,13 @@ async def _intent_of_words(
 ) -> UserIntent:
     if is_mock_deployment():
         return scripted().intent(deps.state, words)
+    site_id = deps.runtime.site_id
     read = _reader_input(
-        state, deps, words, await record_class_names(deps.runtime.site_id)
+        state,
+        deps,
+        words,
+        await record_class_names(site_id),
+        (await listed_organisms(site_id)).listed(),
     )
     try:
         reading, request = await read_message(

@@ -444,3 +444,25 @@ async def test_a_reading_the_provider_filters_is_declined() -> None:
             meter=SpendMeter(),
             ask=_Decisions(None, None),
         )
+
+
+async def test_only_the_extraction_reads_the_organisms_the_site_lists() -> None:
+    listing = READ.model_copy(
+        update={"organisms": ["Plasmodium falciparum 3D7", "Plasmodium vivax"]}
+    )
+    ask = _Decisions(_answer(("new", 0.95), ("show_records", 0.9)), None)
+    model, script = _request_model({"requirements": []})
+
+    await read_message(
+        listing,
+        model=model,
+        model_id="openai:gpt-5.6-luna",
+        meter=SpendMeter(),
+        ask=ask,
+    )
+
+    listed = "## The organisms the site lists\n- Plasmodium falciparum 3D7\n- Plasmodium vivax"
+    assert (listed in script.prompts[0], [listed in a.input for a in ask.asked]) == (
+        True,
+        [False, False],
+    )

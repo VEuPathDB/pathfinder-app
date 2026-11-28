@@ -88,20 +88,6 @@ def _intent(words: str) -> UserIntent:
 
 
 @pytest.mark.usefixtures("recorded_site_organisms", "_unanswered_service")
-async def test_the_picked_plan_names_the_organism_its_words_name_exactly() -> None:
-    words = "Plasmodium  falciparum 3D7"
-    message = build_message(f"{words} genes with a signal peptide")
-    deps = lead_deps(pipeline_state("plasmodb", user_prompt=message))
-    deps.state.domain.offer_reading(_plan(_STRAIN))
-
-    await hold_the_intent(deps, _intent(words), message)
-
-    domain = deps.state.domain
-    assert [c.organism for c in domain.requirements] == [_STRAIN]
-    assert domain.organisms_asked() == []
-
-
-@pytest.mark.usefixtures("recorded_site_organisms", "_unanswered_service")
 async def test_a_species_the_picked_plan_holds_a_strain_of_is_asked() -> None:
     message = build_message(_TITLE)
     deps = lead_deps(pipeline_state("plasmodb", user_prompt=message))

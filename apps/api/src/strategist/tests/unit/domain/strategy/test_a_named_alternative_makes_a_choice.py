@@ -151,7 +151,7 @@ def test_an_organism_named_beside_another_is_a_choice(
 
     infos = sheet_of(taxon_search.parameters or [])
     restated = stated_by_their_labels({organism: held}, labels, infos, [message])
-    named = stated_by_their_taxa(restated, trees, [message])
+    named = stated_by_their_taxa(restated, trees, [])
 
     assert (
         _judged(restated, infos, message, offered)[organism].source,

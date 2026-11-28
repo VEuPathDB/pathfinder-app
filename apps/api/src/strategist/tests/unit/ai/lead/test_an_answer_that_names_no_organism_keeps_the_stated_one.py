@@ -111,3 +111,12 @@ def test_an_ambiguous_typed_organism_replaces_nothing() -> None:
         ("Plasmodium falciparum 3D7", "Plasmodium falciparum 3D7")
     ]
     assert state.domain.retired_requirements == []
+
+
+def test_a_typed_organism_the_site_does_not_list_replaces_nothing() -> None:
+    state = _answered("P. falciparum 7G8")
+
+    assert _organisms(state) == [
+        ("Plasmodium falciparum 3D7", "Plasmodium falciparum 3D7")
+    ]
+    assert state.domain.retired_requirements == []

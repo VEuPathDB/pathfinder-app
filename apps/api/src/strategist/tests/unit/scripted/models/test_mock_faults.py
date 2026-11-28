@@ -18,7 +18,7 @@ from strategist.tests.unit.scripted.models._mock_turns import (
     verify_order,
 )
 from strategist_scripted.models import fault_calls
-from strategist_scripted.models.faults import FAULTS, MISREADINGS, made_by_a_fault
+from strategist_scripted.models.faults import FAULTS, made_by_a_fault
 
 _FRAME_ORDER = "Frame work order: mock frame"
 _REFUSED = "refused by the guard"
@@ -57,18 +57,15 @@ def _prose(call: ToolCallPart) -> str:
 
 
 def test_the_registry_names_every_fault_a_spec_injects() -> None:
-    assert (sorted(FAULTS), sorted(MISREADINGS)) == (
-        [
-            "all-unclear",
-            "off-vocabulary",
-            "open-value-in-prose",
-            "repeat-control-test",
-            "short-card-reply",
-            "sweep-without-controls",
-            "unlisted-search",
-        ],
-        ["organism-split"],
-    )
+    assert sorted(FAULTS) == [
+        "all-unclear",
+        "off-vocabulary",
+        "open-value-in-prose",
+        "repeat-control-test",
+        "short-card-reply",
+        "sweep-without-controls",
+        "unlisted-search",
+    ]
 
 
 def test_an_unlisted_search_is_read_once_then_the_listed_one() -> None:

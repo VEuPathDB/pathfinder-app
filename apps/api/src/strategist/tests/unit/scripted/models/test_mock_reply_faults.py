@@ -4,7 +4,6 @@ leaves the arc's calls as they are."""
 
 from __future__ import annotations
 
-import pytest
 from pydantic_ai.messages import ToolCallPart
 
 from strategist.ai.lead.turn_contract import (
@@ -48,14 +47,6 @@ def _finals(calls: list[ToolCallPart]) -> list[LeadResponse]:
         for call in calls
         if call.tool_name == "final_result"
     ]
-
-
-@pytest.mark.parametrize("site_id", SITES)
-def test_a_split_organism_leaves_the_arcs_calls_as_they_are(site_id: str) -> None:
-    calls = play("lead", site_id, f"Find genes {_token('single', 'organism-split')}")
-
-    assert names(calls)[:2] == ["frame_problem", "build_strategy"]
-    assert _faulted(calls) == []
 
 
 def test_an_open_value_asked_in_prose_is_refused_then_asked_on_the_card() -> None:
