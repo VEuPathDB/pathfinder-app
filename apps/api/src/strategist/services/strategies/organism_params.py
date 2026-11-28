@@ -12,6 +12,7 @@ from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import (
     EDA_DATASET_ID_PARAM,
+    TAXON_SEARCH,
     dataset_organisms,
     list_organisms,
     organism_parameter,
@@ -19,7 +20,7 @@ from veupathdb_mcp.catalog import (
     study_organisms,
 )
 
-from strategist.domain.strategy.named_taxa import organism_trees
+from strategist.domain.strategy.named_taxa import OrganismTree, organism_trees
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.organism_remedy import (
     ORTHOLOGY_TRANSFORM,
@@ -164,6 +165,16 @@ async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> Sit
     if not unread:
         return SiteTaxa(under=taxa)
     return SiteTaxa(under=taxa, listed=frozenset(await _site_organisms(site_id)))
+
+
+async def site_organism_tree(site_id: str) -> OrganismTree | None:
+    listed = await search_record_types(site_id, [TAXON_SEARCH])
+    if TAXON_SEARCH not in listed:
+        return None
+    definition = await read_search_definition(
+        site_id, listed[TAXON_SEARCH], TAXON_SEARCH
+    )
+    return next(iter(organism_trees(definition).values()), None)
 
 
 async def _site_organisms(site_id: str) -> list[str]:

@@ -107,7 +107,7 @@ def test_a_consulted_bracketed_strain_reaches_the_criterion() -> None:
         quote=_SPECIES,
     )
     [question] = organism_questions(
-        [requirement], [OrganismPick(quote=_SPECIES, offered=[_STRAIN, _OTHER])]
+        [requirement], [OrganismPick(quote=_SPECIES, offered=[_STRAIN, _OTHER])], []
     )
     state = pipeline_state(
         user_message_id=uuid4(),

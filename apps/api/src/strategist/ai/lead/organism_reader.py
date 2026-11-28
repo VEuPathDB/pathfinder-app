@@ -3,19 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from veupathdb.domain.parameters import (
-    SHOWN_CANDIDATES,
-    Resolution,
-    VocabOption,
-    VocabularyEntryError,
-    exact_entry,
-    exact_or_candidates,
-)
-from veupathdb_mcp.catalog import (
-    NamedVocabulary,
-    ResolveContext,
-    ordered_by_vocabulary,
-)
+from veupathdb.domain.parameters import VocabOption, exact_entry
 
 from strategist.domain.strategy.constraints import (
     Constraint,
@@ -23,13 +11,14 @@ from strategist.domain.strategy.constraints import (
     OrganismValue,
     OrthologValue,
 )
+from strategist.domain.strategy.named_taxa import OrganismTree
 from strategist.domain.strategy.organism_phrases import (
     completed_entry,
+    entries_holding,
     entry_holding,
 )
 from strategist.domain.strategy.organism_picks import OrganismPick
-
-ORGANISM_PARAMETER = "organism"
+from strategist.services.strategies.organism_params import site_organism_tree
 
 
 @dataclass(frozen=True)
@@ -73,25 +62,17 @@ def site_entry(words: str, vocabulary: Sequence[str]) -> str | None:
     return _entry(words, words, vocabulary, options)
 
 
-async def _offered(
-    asked: Sequence[tuple[Constraint, Resolution]],
-    options: list[VocabOption],
-    about: ResolveContext,
-) -> list[OrganismPick]:
-    if not asked:
-        return []
-    ordered = await ordered_by_vocabulary(
-        VocabularyEntryError([(ORGANISM_PARAMETER, r) for _, r in asked]),
-        {ORGANISM_PARAMETER: NamedVocabulary(display="organism", options=options)},
-        about,
-    )
-    return [
-        OrganismPick(
-            quote=c.quote or "",
-            offered=[o.value for o in r.candidates[:SHOWN_CANDIDATES]],
-        )
-        for (c, _), (_, r) in zip(asked, ordered.faults, strict=True)
-    ]
+def _organisms_named(
+    words: str, message: str, vocabulary: Sequence[str], tree: OrganismTree | None
+) -> list[str]:
+    taxa = [] if tree is None else tree.taxa
+    names = [t.name for t in taxa]
+    options = [VocabOption(value=name, display=name) for name in names]
+    taxon = _entry(words, message, names, options)
+    if taxon is None:
+        return entries_holding(words, message, vocabulary)
+    under = next(t.leaves for t in taxa if t.name == taxon)
+    return [entry for entry in vocabulary if entry in under]
 
 
 async def named_organisms(
@@ -102,7 +83,9 @@ async def named_organisms(
 ) -> NamedOrganisms:
     options = [VocabOption(value=entry, display=entry) for entry in vocabulary]
     named: list[Constraint] = []
-    asked: list[tuple[Constraint, Resolution]] = []
+    picks: list[OrganismPick] = []
+    tree: OrganismTree | None = None
+    read_tree = False
     for c in constraints:
         if c.kind is ConstraintKind.ORTHOLOG:
             named.append(_orthologs_named(c, message, vocabulary, options))
@@ -118,11 +101,15 @@ async def named_organisms(
         if entry is not None:
             named.append(_named(c, entry))
             continue
+        if not read_tree:
+            tree, read_tree = await site_organism_tree(site_id), True
+        organisms = _organisms_named(words, message, vocabulary, tree)
+        if len(organisms) == 1:
+            named.append(_named(c, organisms[0]))
+            continue
         named.append(c.model_copy(update={"value": None}))
-        asked.append((c, exact_or_candidates(options, words, SHOWN_CANDIDATES)))
-    picks = await _offered(
-        asked, options, ResolveContext(site_id=site_id, message=message)
-    )
+        if organisms:
+            picks.append(OrganismPick.of(c.quote, organisms))
     return NamedOrganisms(constraints=named, picks=picks)
 
 

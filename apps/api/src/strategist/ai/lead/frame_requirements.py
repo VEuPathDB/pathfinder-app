@@ -133,7 +133,7 @@ def questions_for_the_card(
                 domain.computed_comparisons,
             ),
             *read,
-            *organism_questions(domain.requirements, domain.organism_picks),
+            *organism_questions(domain.requirements, domain.organism_picks, criteria),
             *orthology_questions(spec, domain.orthology_reach),
         ],
         answered=[q.question for q in domain.answered_questions],

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An organism requirement holds a site entry
-description: An organism requirement's typed value is one entry of the site's organism list, compared by equality wherever an organism is compared, and met only by that entry or entries under it, never by a broader node. The gate binds the entry the researcher's message states whole, the one the words name exactly, or the one entry that holds every stated word in order; otherwise the requirement holds no entry and the card asks which entry the researcher means, over ranked entries a Decisions choice may lead but never binds. Settling a Decisions choice at a floor, binding the reading's words when they are an entry, keeping the word readings as the comparison, and refusing an ortholog organism the site's own list lacks were rejected.
+description: An organism requirement's typed value is one entry of the site's organism list, compared by equality wherever an organism is compared, and met only by that entry or entries under it, never by a broader node. The gate binds the entry the researcher's message states whole, the one the words name exactly, or the one entry that holds every stated word in order; otherwise the requirement holds no entry, and the card asks which entry the researcher means over the organisms the site's tree places under the words, unless a step that links the requirement runs only on those organisms; words that name no taxon and no entry of the site are not asked. Settling a Decisions choice at a floor, binding the reading's words when they are an entry, keeping the word readings as the comparison, offering the entries nearest the words by spelling, and refusing an ortholog organism the site's own list lacks were rejected.
 tags: [requirements, verification, frame, decisions, organisms]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
 status: stable
@@ -29,19 +29,29 @@ requirement (`ai/lead/organism_reader.py::named_organisms`):
    hold, such as "Trypanosoma brucei Lister 427", and words with no genus, such
    as "3D7", go to step 4. An ortholog organism is read the same way, and words
    no step names stay as written.
-4. Else the requirement holds no value and the thread holds the pick
-   (`ThreadRequirements.organism_picks`, an `OrganismPick` with the offered
-   entries): the five entries `rank_entries` ranks nearest the words, led by the
-   entry one Decisions choice over the site's entries picks under the
-   researcher's message (`veupathdb_mcp.catalog.ordered_by_vocabulary`). The
-   choice orders the offer and never binds; a service that does not answer leaves
-   the ranked order. The next framing pass's card asks "Which organism of this
-   site do you mean by ...?", one `SetOrganism` option per offered entry, the
-   note as the free-text route; the pass ends `needs_user` and no build runs
-   until the question is answered. A picked option names the requirement's entry
-   in place. A plan the researcher picks names an open requirement only when the
-   words name one of the plan's organisms exactly. The mock deployment installs a
-   transport that answers no choice.
+4. Else the words are read as a taxon of the site's organism tree (the
+   organism parameter of `SequencesByTaxon`,
+   `services/strategies/organism_params.py::site_organism_tree`; its parent
+   entries and the genera of its leaves), by steps 1 to 3 over the taxon names,
+   and they name the site's organisms under that taxon; words that name no taxon
+   name the entries that hold every word in order
+   (`organism_phrases.py::entries_holding`). One organism binds. Several leave
+   the requirement with no value, and the thread holds the pick
+   (`ThreadRequirements.organism_picks`, an `OrganismPick` with every named
+   organism and the first five in the site's order as the offer). The next
+   framing pass's card asks "Which organism of this site do you mean by ...?",
+   one `SetOrganism` option per offered entry, the note as the free-text route;
+   the pass ends `needs_user` and no build runs until the question is answered.
+   The pick is not asked when a criterion that links the requirement runs only
+   on named organisms, by its organism parameter or by the organisms of its
+   dataset (`OrganismPick.met_by`, read by `PlanState.organisms_asked` and the
+   card). A picked option names the requirement's entry in place. A plan the
+   researcher picks names an open requirement only when the words name one of
+   the plan's organisms exactly.
+5. Words that name no organism of the site, such as a common name the tree
+   does not hold, leave the requirement with no value and no pick: nothing the
+   site holds is read from them, so no card asks, the bind follows the words,
+   and the requirement is shown not verified.
 
 The entry is compared by equality:
 
@@ -106,6 +116,14 @@ researcher's words.
 requirement the words decide is exactly one the type did not settle; it is
 shown not verified instead.
 
+**Offering the entries nearest the words by spelling, led by a Decisions
+choice.** On VectorBase, "female mosquitoes" (read as "mosquitoes") names no
+entry and no taxon; `rank_entries` offered four Glossina strains and one Culex
+strain, tsetse flies before mosquitoes and no Aedes or Anopheles, and the
+choice, asked which one entry the words name, names none for a group. The
+offer is now the organisms the tree places under the words, and words that
+name none are not asked.
+
 **Refusing an ortholog organism the site's organism list lacks.** The rows of a
 gene's ortholog table name the organisms of its ortholog group, which need not
 be the site's own, so the table is the list the name is compared with.
@@ -131,10 +149,15 @@ holds the grounding and the check on those counts.
 
 `tests/unit/ai/lead/test_an_organism_requirement_holds_a_site_entry.py` reads the
 recorded PlasmoDB list (64 entries) and holds the completion, a folded exact
-entry, the card led by the choice's pick with nothing bound ("malaria", the pick
-Plasmodium falciparum 3D7 first), the ranked entries when the service does not
-answer ("P. falciparum" and "3D7" lead with Plasmodium falciparum 3D7, "malaria"
-with Plasmodium malariae UG01), the card's answer and the build hold.
+entry, "P. falciparum" asked over the 20 P. falciparum entries with Plasmodium
+falciparum 3D7 first, "malaria" and "3D7" not asked, the card's answer and the
+build hold.
+`tests/unit/ai/lead/test_an_organism_is_offered_from_the_sites_tree.py` reads the
+recorded VectorBase list and tree: "mosquitoes" is not asked, Culicidae is asked
+over its 55 organisms, Culex over its three.
+`tests/unit/domain/strategy/test_an_organism_a_linked_step_runs_under_is_met.py`
+holds a linked experiment on Anopheles gambiae PEST meeting a Culicidae pick and
+one on a tsetse fly asking it.
 `tests/unit/domain/strategy/test_a_strain_missing_a_word_names_its_one_entry.py`
 holds the in-order rule on the recorded TriTrypDB, CryptoDB and PiroplasmaDB
 lists, and the words two entries hold left unbound.

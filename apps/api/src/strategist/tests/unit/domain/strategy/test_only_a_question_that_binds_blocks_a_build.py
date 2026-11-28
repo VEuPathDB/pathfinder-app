@@ -118,6 +118,7 @@ def test_an_organism_question_binds() -> None:
                 quote=_SPECIES, offered=["P. falciparum 3D7", "P. falciparum IT"]
             )
         ],
+        [],
     )
 
     assert question.binds_into(_spec()) is True
@@ -205,7 +206,7 @@ def test_an_organism_the_reader_asked_holds_the_build() -> None:
 
 def test_an_asked_organism_holds_its_question_and_every_binding_one() -> None:
     [organism] = organism_questions(
-        [_requirement()], [OrganismPick(quote=_SPECIES, offered=[])]
+        [_requirement()], [OrganismPick(quote=_SPECIES, offered=[])], []
     )
     prose = AskedQuestion(question="Which life stage do you mean?").typed()
     binding = _sets("c_kinase")

@@ -26,7 +26,6 @@ from strategist.domain.strategy.operational_spec import (
     SpecStructure,
     StructureNode,
 )
-from strategist.domain.strategy.organism_picks import organism_questions
 from strategist.domain.strategy.reading_plan import OfferedReading, build_message
 from strategist.platform.config import get_settings
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
@@ -99,7 +98,7 @@ async def test_the_picked_plan_names_the_organism_its_words_name_exactly() -> No
 
     domain = deps.state.domain
     assert [c.organism for c in domain.requirements] == [_STRAIN]
-    assert organism_questions(domain.requirements, domain.organism_picks) == []
+    assert domain.organisms_asked() == []
 
 
 @pytest.mark.usefixtures("recorded_site_organisms", "_unanswered_service")
@@ -112,7 +111,7 @@ async def test_a_species_the_picked_plan_holds_a_strain_of_is_asked() -> None:
 
     domain = deps.state.domain
     assert [c.organism for c in domain.requirements] == [None]
-    assert len(organism_questions(domain.requirements, domain.organism_picks)) == 1
+    assert domain.organisms_asked() == [_SPECIES]
 
 
 @pytest.mark.usefixtures("recorded_site_organisms", "_unanswered_service")
@@ -125,4 +124,4 @@ async def test_without_a_picked_plan_the_organism_is_asked() -> None:
 
     domain = deps.state.domain
     assert [c.organism for c in domain.requirements] == [None]
-    assert len(organism_questions(domain.requirements, domain.organism_picks)) == 1
+    assert domain.organisms_asked() == [_SPECIES]

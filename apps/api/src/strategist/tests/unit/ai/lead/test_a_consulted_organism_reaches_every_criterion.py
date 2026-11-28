@@ -53,6 +53,7 @@ def _organisms_after_the_pick() -> dict[str, ParamValue]:
     [question] = organism_questions(
         [requirement],
         [OrganismPick(quote=_SPECIES, offered=[_STRAIN, "Plasmodium falciparum IT"])],
+        [],
     )
     state = pipeline_state(
         user_message_id=uuid4(),

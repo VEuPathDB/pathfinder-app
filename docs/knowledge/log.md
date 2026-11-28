@@ -13,6 +13,13 @@
   the deployment's key only with an OpenAI key and the allowance left, and
   `answered_within` reads a timeout or a key refusal as no answer, for the router and the
   entry reading alike.
+* **An open organism is offered from the site's tree.** Words that name no entry are read
+  as a taxon of the site's organism tree (`organism_params.site_organism_tree`) or as the
+  entries that hold them in order, and the card offers only those organisms; one binds.
+  Words that name no organism of the site are not asked, and a pick is not asked when a
+  step that links its requirement runs only on organisms it names (`OrganismPick.met_by`).
+  The nearest-by-spelling offer and its Decisions lead are gone
+  (`decisions/an-organism-requirement-holds-a-site-entry.md`).
 * **A choice is read from the reader's alternatives.** The request reader lists each span of
   the latest message that offers values for one setting as alternatives
   (`StatedRequest.alternatives`); the thread keeps them (`offered_alternatives`) and a pick is

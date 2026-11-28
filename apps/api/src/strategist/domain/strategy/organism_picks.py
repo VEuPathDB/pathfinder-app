@@ -11,7 +11,8 @@ from strategist.domain.strategy.constraints import (
     ConstraintKind,
     ConstraintSource,
 )
-from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
+from strategist.domain.strategy.organism_scope import selected_organisms
 from strategist.domain.strategy.question_options import (
     SetOrganism,
     SetValues,
@@ -29,6 +30,20 @@ class OrganismPick(CamelModel):
 
     quote: str = Field(min_length=1)
     offered: list[str] = Field(default_factory=list, max_length=_OFFERED)
+    named: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def of(cls, quote: str, organisms: Sequence[str]) -> OrganismPick:
+        return cls(
+            quote=quote, offered=list(organisms[:_OFFERED]), named=list(organisms)
+        )
+
+    def met_by(self, requirement: Constraint, criteria: Sequence[Criterion]) -> bool:
+        return any(
+            c.links(requirement.id) and set(ran) <= set(self.named)
+            for c in criteria
+            if (ran := selected_organisms(c) or c.dataset_organisms)
+        )
 
 
 def unnamed_organisms(requirements: Sequence[Constraint]) -> list[Constraint]:
@@ -60,20 +75,26 @@ def _question(requirement: Constraint, pick: OrganismPick) -> OpenQuestion:
 
 
 def asked_organisms(
-    requirements: Sequence[Constraint], picks: Sequence[OrganismPick]
+    requirements: Sequence[Constraint],
+    picks: Sequence[OrganismPick],
+    criteria: Sequence[Criterion],
 ) -> list[tuple[Constraint, OrganismPick]]:
     by_quote = {pick.quote: pick for pick in picks}
     return [
         (c, by_quote[c.quote])
         for c in unnamed_organisms(requirements)
-        if c.quote in by_quote
+        if c.quote in by_quote and not by_quote[c.quote].met_by(c, criteria)
     ]
 
 
 def organism_questions(
-    requirements: Sequence[Constraint], picks: Sequence[OrganismPick]
+    requirements: Sequence[Constraint],
+    picks: Sequence[OrganismPick],
+    criteria: Sequence[Criterion],
 ) -> list[OpenQuestion]:
-    return [_question(c, pick) for c, pick in asked_organisms(requirements, picks)]
+    return [
+        _question(c, pick) for c, pick in asked_organisms(requirements, picks, criteria)
+    ]
 
 
 def _restated(

@@ -13,6 +13,7 @@ from strategist.domain.strategy.build_blocker import (
     waits_on_an_answer,
 )
 from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.organism_picks import asked_organisms
 from strategist.domain.strategy.organism_remedy import OrthologyReach
 from strategist.domain.strategy.site_set_reads import SiteSetReads
 
@@ -28,6 +29,16 @@ class PlanState(ThreadRequirements):
     orthology_reach: OrthologyReach = Field(
         default_factory=OrthologyReach, exclude=True
     )
+
+    def organisms_asked(self) -> list[str]:
+        spec = self.operational_spec
+        criteria = [] if spec is None else spec.criteria
+        return [
+            pick.quote
+            for _, pick in asked_organisms(
+                self.requirements, self.organism_picks, criteria
+            )
+        ]
 
     def build_blocker(self) -> BuildBlocker | None:
         return build_blocker(

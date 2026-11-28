@@ -29,7 +29,6 @@ from strategist.domain.strategy.named_groups import GroupScope
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.domain.strategy.organism_picks import (
     OrganismPick,
-    asked_organisms,
     unnamed_organisms,
 )
 from strategist.domain.strategy.question_options import PickTail, TailRule
@@ -373,12 +372,6 @@ class ThreadRequirements(BaseModel):
                 *picks,
             ]
             if p.quote in unnamed
-        ]
-
-    def organisms_asked(self) -> list[str]:
-        return [
-            pick.quote
-            for _, pick in asked_organisms(self.requirements, self.organism_picks)
         ]
 
     def name_organism(self, requirement_id: str, organism: str) -> None:

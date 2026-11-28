@@ -1,16 +1,8 @@
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 from assistant_core.graph.turn_state import UserQuestionAnswer
 from pydantic_ai import ModelRetry
-from veupathdb_mcp.catalog import (
-    DecisionRequest,
-    DecisionResponse,
-    post_decision,
-    use_decisions_transport,
-)
 
 from strategist.ai.lead.deltas import FrameResult
 from strategist.ai.lead.frame_requirements import questions_for_the_card
@@ -26,9 +18,6 @@ from strategist.domain.strategy.constraints import (
     OrganismValue,
 )
 from strategist.domain.strategy.operational_spec import OperationalSpec
-from strategist.domain.strategy.organism_picks import OrganismPick
-from strategist.platform.config import get_settings
-from strategist.tests._support.decisions_wire import ChoosingService
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 PEST = (
@@ -36,22 +25,9 @@ PEST = (
     "transmembrane domains."
 )
 NEOSPORA = "Carry these to their orthologs in Neospora caninum Liverpool."
-MALARIA = "Which genes of malaria have a signal peptide?"
 SPECIES = "I'm investigating stage-specific expression in Plasmodium falciparum."
 SPACED = "Kinases of plasmodium  FALCIPARUM 3d7."
 PF = "Plasmodium falciparum 3D7"
-
-
-async def _unanswered(request: DecisionRequest) -> DecisionResponse | None:
-    del request
-    return None
-
-
-@pytest.fixture
-def _asks_the_service(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.setattr(get_settings(), "strategist_chat_provider", "default")
-    yield
-    use_decisions_transport(post_decision)
 
 
 def _organism(quote: str, words: str) -> Constraint:
@@ -139,9 +115,8 @@ async def test_words_one_entry_holds_in_order_hold_that_entry(
     assert deps.state.domain.organism_picks == []
 
 
-@pytest.mark.usefixtures("recorded_site_organisms", "_asks_the_service")
+@pytest.mark.usefixtures("recorded_site_organisms")
 async def test_words_two_entries_hold_in_order_are_asked_on_the_card() -> None:
-    use_decisions_transport(_unanswered)
     deps = _deps("tritrypdb", LISTER)
     words = "Trypanosoma brucei Lister 427"
 
@@ -166,39 +141,22 @@ async def test_words_that_fold_to_an_entry_hold_that_entry() -> None:
     assert deps.state.domain.organism_picks == []
 
 
-@pytest.mark.usefixtures("recorded_site_organisms", "_asks_the_service")
-async def test_the_entry_the_service_picks_leads_the_card_and_binds_nothing() -> None:
-    service = ChoosingService(PF)
-    use_decisions_transport(service)
-    deps = _deps("plasmodb", MALARIA)
-
-    await hold_the_intent(deps, _intent(_organism("malaria", "malaria")), MALARIA)
-
-    assert _held(deps) == [("malaria", None)]
-    assert len(service.asked) == 1
-    assert deps.state.domain.organism_picks == [
-        OrganismPick(
-            quote="malaria",
-            offered=[
-                PF,
-                "Plasmodium malariae UG01",
-                "Plasmodium vivax PAM",
-                "Plasmodium vivax P01",
-                "Plasmodium vivax PvW1",
-            ],
-        )
-    ]
-
-
-@pytest.mark.usefixtures("recorded_site_organisms", "_asks_the_service")
-@pytest.mark.parametrize(
-    ("words", "first"),
-    [("P. falciparum", PF), ("malaria", "Plasmodium malariae UG01"), ("3D7", PF)],
-)
-async def test_no_answer_from_the_service_is_asked_with_the_ranked_entries(
-    words: str, first: str
+@pytest.mark.usefixtures("recorded_site_organisms")
+@pytest.mark.parametrize("words", ["malaria", "3D7"])
+async def test_words_that_name_no_organism_of_the_site_are_not_asked(
+    words: str,
 ) -> None:
-    use_decisions_transport(_unanswered)
+    message = f"Which genes of {words} have a signal peptide?"
+    deps = _deps("plasmodb", message)
+
+    await hold_the_intent(deps, _intent(_organism(words, words)), message)
+
+    assert (_held(deps), deps.state.domain.organism_picks) == ([(words, None)], [])
+
+
+@pytest.mark.usefixtures("recorded_site_organisms")
+async def test_an_abbreviated_species_is_asked_over_its_strains() -> None:
+    words = "P. falciparum"
     message = f"Which genes of {words} have a signal peptide?"
     deps = _deps("plasmodb", message)
 
@@ -206,12 +164,11 @@ async def test_no_answer_from_the_service_is_asked_with_the_ranked_entries(
 
     assert _held(deps) == [(words, None)]
     [pick] = deps.state.domain.organism_picks
-    assert pick.offered[0] == first
+    assert (pick.offered[0], len(pick.named)) == (PF, 20)
 
 
-@pytest.mark.usefixtures("recorded_site_organisms", "_asks_the_service")
+@pytest.mark.usefixtures("recorded_site_organisms")
 async def test_a_species_of_several_strains_is_asked_on_the_card() -> None:
-    use_decisions_transport(_unanswered)
     deps = _deps("plasmodb", SPECIES)
     words = "Plasmodium falciparum"
 
@@ -219,18 +176,18 @@ async def test_a_species_of_several_strains_is_asked_on_the_card() -> None:
 
     domain = deps.state.domain
     assert _held(deps) == [(words, None)]
-    assert domain.organism_picks == [
-        OrganismPick(
-            quote=words,
-            offered=[
-                PF,
-                "Plasmodium falciparum 7G8",
-                "Plasmodium falciparum 7G8 2019",
-                "Plasmodium falciparum CD01",
-                "Plasmodium falciparum Dd2",
-            ],
-        )
-    ]
+    [pick] = domain.organism_picks
+    assert (pick.quote, pick.offered, len(pick.named)) == (
+        words,
+        [
+            PF,
+            "Plasmodium falciparum 7G8",
+            "Plasmodium falciparum 7G8 2019",
+            "Plasmodium falciparum CD01",
+            "Plasmodium falciparum Dd2",
+        ],
+        20,
+    )
     [question] = questions_for_the_card(deps, FrameResult(), [])
     assert question.question == (
         'Which organism of this site do you mean by "Plasmodium falciparum"?'
@@ -279,9 +236,8 @@ async def test_an_intent_with_no_requirement_reads_no_organism_list(
     assert (recorded_site_organisms, held) == ([], intent)
 
 
-@pytest.mark.usefixtures("recorded_site_organisms", "_asks_the_service")
+@pytest.mark.usefixtures("recorded_site_organisms")
 async def test_no_build_runs_while_the_card_asks_the_organism() -> None:
-    use_decisions_transport(_unanswered)
     deps = _deps("plasmodb", SPECIES)
     words = "Plasmodium falciparum"
     await hold_the_intent(deps, _intent(_organism(words, words)), SPECIES)

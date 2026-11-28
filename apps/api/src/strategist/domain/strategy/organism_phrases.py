@@ -96,13 +96,17 @@ def _stated(named: tuple[str, ...], message: str) -> bool:
     )
 
 
-def entry_holding(words: str, message: str, vocabulary: Sequence[str]) -> str | None:
+def entries_holding(words: str, message: str, vocabulary: Sequence[str]) -> list[str]:
     named = tuple(words_of(words))
     if not named or not _stated(named, message):
-        return None
-    holding = {
+        return []
+    return [
         entry
         for entry in vocabulary
         if any(_in_order(named, reading) for reading in _readings(entry))
-    }
+    ]
+
+
+def entry_holding(words: str, message: str, vocabulary: Sequence[str]) -> str | None:
+    holding = set(entries_holding(words, message, vocabulary))
     return next(iter(holding)) if len(holding) == 1 else None
