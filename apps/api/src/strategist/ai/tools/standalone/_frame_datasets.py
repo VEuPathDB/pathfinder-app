@@ -54,6 +54,5 @@ def with_typed_ids(
     for name, ids in typed.items():
         held = bound[name].model_copy(update={"label": ", ".join(ids)})
         run = stated_by_labels(ids, (), request_texts)
-        source = stated_source(held.value, run, request_texts, ())
-        labelled[name] = held.sourced(source, held.basis) if run else held
+        labelled[name] = held.sourced(stated_source(run), held.basis) if run else held
     return labelled

@@ -11,7 +11,6 @@ from veupathdb.domain.parameters import (
 )
 
 from strategist.domain.strategy.value_source import (
-    ParamSheet,
     source_kind,
     stated_by_labels,
     stated_run,
@@ -56,7 +55,7 @@ def _source(value: ParamValue, texts: list[str], display_name: str = "") -> str:
             placeholder=False,
             unset=False,
             request_texts=texts,
-            sheet=ParamSheet(display_name=display_name),
+            display_name=display_name,
         )
     )
 

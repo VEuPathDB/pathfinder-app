@@ -15569,6 +15569,10 @@ components:
           - type: number
           - type: 'null'
           title: Publishedmax
+        choice:
+          anyOf:
+          - $ref: '#/components/schemas/NamedChoice'
+          - type: 'null'
       required:
       - value
       - source
@@ -18430,6 +18434,28 @@ components:
       - readBy
       title: MessageReading
       type: object
+    NamedChoice:
+      properties:
+        entries:
+          items:
+            type: string
+          title: Entries
+          type: array
+        own:
+          anyOf:
+          - $ref: '#/components/schemas/StatedSource'
+          - const: default
+            type: string
+          title: Own
+        reason:
+          default: ''
+          title: Reason
+          type: string
+      required:
+      - entries
+      - own
+      title: NamedChoice
+      type: object
     NamedControlSet:
       description: The saved control set a control test ran.
       properties:
@@ -20283,6 +20309,19 @@ components:
       - kind
       - atMost
       title: StatedSignificance
+      type: object
+    StatedSource:
+      properties:
+        words:
+          title: Words
+          type: string
+        taxon:
+          anyOf:
+          - $ref: '#/components/schemas/NamedTaxon'
+          - type: 'null'
+      required:
+      - words
+      title: StatedSource
       type: object
     StatedText:
       properties:

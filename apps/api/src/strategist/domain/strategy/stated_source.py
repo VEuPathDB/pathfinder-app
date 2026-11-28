@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Literal
 
 from pydantic import ConfigDict
@@ -15,6 +16,19 @@ class StatedSource(CamelModel):
 
     words: str
     taxon: NamedTaxon | None = None
+
+
+class NamedChoice(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    entries: tuple[str, ...]
+    own: StatedSource | Literal["default"]
+    reason: str = ""
+
+    def judged_fields(self, bound: Collection[str]) -> dict[str, object]:
+        if set(self.entries) <= set(bound):
+            return sourced_fields(self.own, "")
+        return sourced_fields("chosen", self.reason)
 
 
 def sourced_fields(

@@ -13,7 +13,6 @@ from strategist.domain.strategy.analysis_binding import AnalysisBinding, CutTall
 from strategist.domain.strategy.operational_spec import ValueSource
 from strategist.domain.strategy.value_binding import plain_value
 from strategist.domain.strategy.value_source import (
-    ParamSheet,
     source_kind,
     value_source,
 )
@@ -134,7 +133,7 @@ def analysis_parameters(
                 placeholder=False,
                 unset=False,
                 request_texts=said,
-                sheet=ParamSheet(display_name=shown),
+                display_name=shown,
             )
         )
         written = plain_value(value)

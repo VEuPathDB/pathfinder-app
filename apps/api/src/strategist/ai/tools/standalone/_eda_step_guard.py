@@ -37,7 +37,6 @@ from strategist.domain.strategy.operational_spec import ValueSource
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.value_source import (
-    ParamSheet,
     source_kind,
     stated_words,
     value_source,
@@ -149,7 +148,7 @@ def _bound_source(
             unset=False,
             request_texts=said,
             card_value=value if picked else None,
-            sheet=ParamSheet(display_name=name),
+            display_name=name,
         )
     )
     return source, picked

@@ -106,6 +106,7 @@ def _kept(held: BoundValue, read: BoundValue) -> BoundValue:
             "basis": held.basis,
             "carried_from": held.carried_from,
             "taxon": held.taxon,
+            "choice": held.choice,
             "label": held.label or read.label,
         }
     )

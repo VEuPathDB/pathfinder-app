@@ -4,7 +4,6 @@ import pytest
 from veupathdb.domain.parameters import NumberValue, ParamValue, from_wire
 
 from strategist.domain.strategy.value_source import (
-    ParamSheet,
     source_kind,
     value_source,
 )
@@ -17,7 +16,7 @@ def _source(value: ParamValue, said: str) -> str:
             placeholder=False,
             unset=False,
             request_texts=[said],
-            sheet=ParamSheet(display_name="Fitness score"),
+            display_name="Fitness score",
         )
     )
 

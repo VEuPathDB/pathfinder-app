@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from typing import Literal
 
 from pydantic import ConfigDict, Field, ValidationError, model_validator
@@ -27,6 +27,7 @@ from strategist.domain.strategy.ranking import Weight
 from strategist.domain.strategy.readings import AcceptedReading, why_no_readings
 from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
 from strategist.domain.strategy.stated_source import (
+    NamedChoice,
     StatedSource,
     UnstatedSource,
     sourced_fields,
@@ -93,6 +94,7 @@ class BoundValue(CamelModel):
     words: str = ""
     published_min: float | None = None
     published_max: float | None = None
+    choice: NamedChoice | None = None
 
     @property
     def unset(self) -> bool:
@@ -114,7 +116,12 @@ class BoundValue(CamelModel):
         self, source: UnstatedSource | StatedSource, basis: str = ""
     ) -> BoundValue:
         """The value with who set it decided, and the words that decided it."""
-        return self.model_copy(update=sourced_fields(source, basis))
+        return self.model_copy(update={**sourced_fields(source, basis), "choice": None})
+
+    def judged(self, bound: Collection[str]) -> BoundValue:
+        if self.choice is None:
+            return self
+        return self.model_copy(update=self.choice.judged_fields(bound))
 
 
 class Measurement(CamelModel):

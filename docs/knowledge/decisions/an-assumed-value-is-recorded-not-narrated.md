@@ -74,7 +74,10 @@ count, and the facts row shows it ("Organism: Babesia (10 organisms)"). A longer
 entry the message names at the same words, a species, names that entry and not
 the taxon. A parameter whose
 `site_set` is true (read-only, or hidden)
-has the source rule `site`: its value is `default` whatever a message holds. `set_criterion` decides the source from that data;
+has the source rule `site`: its value is `default` whatever a message holds.
+A stated or defaulted pick is `chosen` while the request names two or more entries of
+its vocabulary, the pick among them, and the spec binds fewer of them than the request
+names (`BoundValue.choice`, judged over the whole draft by `value_source.choices_judged`). `set_criterion` decides the source from that data;
 the model never declares it. A value read from a strategy that already exists
 (a hydrated spec, an outside change replayed) is `held`: the strategy holds it
 and nothing records who set it, so it is neither called stated nor a caveat. `basis` holds the matched words for a stated

@@ -39,6 +39,7 @@ from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.site_set_reads import site_set_names
 from strategist.domain.strategy.spec_reconciliation import spec_without_steps
+from strategist.domain.strategy.value_source import choices_judged
 from strategist.services.strategies.cut_picks import OptionsRead
 from strategist.services.strategies.measurements import TurnCounts
 
@@ -320,6 +321,12 @@ class AgentToolState:
         spec.criteria = [c for c in spec.criteria if c.id != criterion.id]
         spec.criteria.append(kept.model_copy(deep=True))
         self.open_sheets.pop(criterion.id, None)
+        self._judge_the_choices()
+
+    def _judge_the_choices(self) -> None:
+        spec = self.operational_spec_draft
+        for c in spec.criteria:
+            c.resolved_params = choices_judged(spec, c.id, c.resolved_params)
 
     def frame_record_count(
         self,
@@ -390,6 +397,7 @@ class AgentToolState:
             )
         )
         self.open_sheets.pop(criterion_id, None)
+        self._judge_the_choices()
         return True
 
     def drop_criteria_for_steps(self, step_ids: Collection[str]) -> None:
@@ -401,6 +409,7 @@ class AgentToolState:
         self.operational_spec_draft = spec_without_steps(
             self.operational_spec_draft, step_ids
         )
+        self._judge_the_choices()
 
     def resolved_params_for(self, search_name: str) -> dict[str, ParamValue]:
         """Params the draft spec has already bound on ``search_name``.

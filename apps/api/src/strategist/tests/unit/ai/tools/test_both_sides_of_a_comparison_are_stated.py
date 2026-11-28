@@ -1,60 +1,70 @@
 from __future__ import annotations
 
-from veupathdb.domain.parameters import MultiPickValue
+import pytest
+from veupathdb.domain.parameters import MultiPickValue, VocabOption
 
-from strategist.ai.tools.standalone._frame_proposals import CriterionCall
-from strategist.ai.tools.standalone._frame_values import _siblings_judged_again
-from strategist.domain.strategy.named_taxa import organism_trees
-from strategist.domain.strategy.operational_spec import (
-    BoundValue,
-    Criterion,
-    Measurement,
-    OperationalSpec,
-)
-from strategist.tests._support.param_infos import sheet_of
-from strategist.tests._support.recorded_searches import client_search
+from strategist.ai.agents.state import AgentToolState
+from strategist.domain.strategy.operational_spec import BoundValue, Criterion
+from strategist.domain.strategy.value_source import stated_source, with_choice
 
-_SEARCH = "GenesByTaxon"
+_ORGANISM = "organism"
 _PF3D7 = "Plasmodium falciparum 3D7"
 _PVP01 = "Plasmodium vivax P01"
-_MESSAGE = f"Compare {_PF3D7} versus {_PVP01} kinases."
+_ORGANISMS = [
+    VocabOption(value=name, display=name)
+    for name in (_PF3D7, _PVP01, "Plasmodium knowlesi strain H")
+]
+_COMPARE = f"Compare {_PF3D7} versus {_PVP01} kinases."
+_EXCLUDED = f"Kinases of {_PF3D7}, {_PVP01} excluded."
 
 
-def test_the_first_side_is_stated_once_the_second_side_binds() -> None:
-    definition = client_search("search_genes_by_taxon")
-    trees = organism_trees(definition)
-    [organism] = list(trees)
-    first = Criterion(
-        id="c_pf",
-        text=f"{_PF3D7} genes",
-        search_name=_SEARCH,
+def _side(
+    criterion_id: str, search_name: str, organism: str, message: str
+) -> Criterion:
+    held = BoundValue(value=MultiPickValue(values=[organism]), source="default")
+    stated = held.sourced(stated_source(organism))
+    return Criterion(
+        id=criterion_id,
+        text=f"{organism} kinases",
+        search_name=search_name,
         resolved_params={
-            organism: BoundValue(value=MultiPickValue(values=[_PF3D7]), source="chosen")
+            _ORGANISM: with_choice(stated, _ORGANISMS, [message], "the model's reason")
         },
-        measurements=[
-            Measurement(kind="vocabulary_label", param=organism, label=_PF3D7)
-        ],
     )
-    second = {
-        organism: BoundValue(value=MultiPickValue(values=[_PVP01]), source="chosen")
+
+
+def _sources(state: AgentToolState) -> dict[str, tuple[str, str]]:
+    return {
+        c.id: (c.resolved_params[_ORGANISM].source, c.resolved_params[_ORGANISM].basis)
+        for c in state.operational_spec_draft.criteria
     }
 
-    draft = _siblings_judged_again(
-        OperationalSpec(criteria=[first]),
-        CriterionCall(
-            criterion_id="c_pv", search_name=_SEARCH, text=f"{_PVP01} genes", params={}
-        ),
-        second,
-        infos=sheet_of(definition.parameters or []),
-        trees=trees,
-        request_texts=[_MESSAGE],
-    )
 
-    [held] = draft.criteria
-    assert (
-        held.resolved_params[organism].source,
-        held.resolved_params[organism].basis,
-    ) == (
-        "stated",
-        _PF3D7,
-    )
+@pytest.mark.parametrize("message", [_COMPARE, _EXCLUDED])
+@pytest.mark.parametrize("pv_first", [False, True])
+def test_both_sides_bound_on_two_searches_are_stated_in_either_order(
+    message: str, pv_first: bool
+) -> None:
+    sides = [
+        _side("c_pf", "GenesByTaxon", _PF3D7, message),
+        _side("c_pv", "GenesByMolecularWeight", _PVP01, message),
+    ]
+    state = AgentToolState()
+
+    for side in reversed(sides) if pv_first else sides:
+        state.frame_set_criterion(side)
+
+    assert _sources(state) == {
+        "c_pf": ("stated", _PF3D7),
+        "c_pv": ("stated", _PVP01),
+    }
+
+
+def test_a_side_is_chosen_again_once_the_other_side_is_dropped() -> None:
+    state = AgentToolState()
+    state.frame_set_criterion(_side("c_pf", "GenesByTaxon", _PF3D7, _COMPARE))
+    state.frame_set_criterion(_side("c_pv", "GenesByMolecularWeight", _PVP01, _COMPARE))
+
+    state.frame_drop_criterion("c_pv", "the request compares one organism")
+
+    assert _sources(state) == {"c_pf": ("chosen", "the model's reason")}

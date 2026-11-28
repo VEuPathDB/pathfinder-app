@@ -2,6 +2,14 @@
 
 ## 2026-11-28
 
+* **A choice among named entries is judged over the whole spec.** A value is chosen when
+  the request names two or more entries of its parameter's vocabulary, the value among
+  them, and the spec binds fewer of them than the request names; otherwise it keeps the
+  source it has on its own. The entries come from the same label matcher that states a
+  value (`value_source.entries_named`), and no connective word is read. `BoundValue.choice`
+  holds the named entries, the value's own source and the model's reason, and the draft
+  judges every criterion again each time a criterion is set or dropped
+  (`value_source.choices_judged`), so the source does not depend on the order of the binds.
 * **A build waits on the card.** A plan is ready to build only when the thread holds no
   open question, so a drop offer FRAME leaves on the card is asked before the build and
   never built past (`decisions/build-retry-must-be-actionable.md`).

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Literal, assert_never
 
-from pydantic import BaseModel, ConfigDict, TypeAdapter
+from pydantic import BaseModel, TypeAdapter
 from veupathdb.domain.parameters import (
     NumberValue,
     ParamValue,
@@ -20,8 +20,16 @@ from strategist.domain.log2_scale import (
     without_the_other_scale,
 )
 from strategist.domain.strategy.named_taxa import NamedTaxon
-from strategist.domain.strategy.operational_spec import OperationalSpec, ValueSource
-from strategist.domain.strategy.stated_source import StatedSource, UnstatedSource
+from strategist.domain.strategy.operational_spec import (
+    BoundValue,
+    OperationalSpec,
+    ValueSource,
+)
+from strategist.domain.strategy.stated_source import (
+    NamedChoice,
+    StatedSource,
+    UnstatedSource,
+)
 from strategist.domain.strategy.words import (
     FILLER_WORDS,
     WORD,
@@ -32,10 +40,6 @@ from strategist.domain.strategy.words import (
 
 _TERMS = TypeAdapter(list[str])
 _LETTER = re.compile(r"[^\W\d_]")
-_JOIN = (
-    r"(?:\s*,)?\s+(?:and/or|or|and|nor|versus|vs\.?)\s+(?:an?\s+|the\s+)?"
-    r"|\s*\(\s*or\s+|\s*/\s*|\s*,\s*"
-)
 _PICKS = frozenset({"single-pick-vocabulary", "multi-pick-vocabulary"})
 _SHORTEST_CUT_LABEL = 3
 _SHORTEST_RELAXED_WORD = 6
@@ -216,10 +220,13 @@ def _label_run(message: str, label: str, vocabulary: Sequence[str]) -> str:
     if whole or label not in vocabulary:
         return whole
     words = words_of(label)
-    others = [entry for entry in vocabulary if words_of(entry) != words]
     for form in [words, *_cut_by_one_word(words)]:
         run = _spelled_run(message, form)
-        if run and not any(_names_label(words_of(run), entry) for entry in others):
+        if run and not any(
+            _names_label(words_of(run), entry)
+            for entry in vocabulary
+            if words_of(entry) != words
+        ):
             return run
     return ""
 
@@ -328,69 +335,70 @@ def cut_from(
     return bool(quotes) and all(words_of(quote) != wanted for quote in quotes)
 
 
-def _joined(one: str, other: str) -> re.Pattern[str]:
-    return re.compile(
-        rf"(?<!\w){re.escape(one)}(?:{_JOIN}){re.escape(other)}(?!\w)",
-        re.IGNORECASE,
-    )
-
-
 def _inside(words: list[str], phrase: list[str]) -> bool:
-    """Whether the words run whole inside the phrase's words."""
     size = len(words)
     return any(phrase[k : k + size] == words for k in range(len(phrase) - size + 1))
 
 
-def _named_alongside(
-    value: ParamValue,
-    words: str,
-    request_texts: Sequence[str],
-    vocabulary: Sequence[VocabOption],
-    taken_elsewhere: frozenset[str] = frozenset(),
-) -> bool:
-    held = set(stated_texts(value))
-    said = {o.display for o in vocabulary if o.value in held} | held | {words}
-    taken = {o.display for o in vocabulary if o.value in taken_elsewhere}
-    named = [words_of(phrase) for phrase in said | taken_elsewhere | taken]
-    anchors = [phrase for phrase in said if phrase]
-    others = [
-        o.display
-        for o in vocabulary
-        if o.value not in held | taken_elsewhere
-        and _LETTER.search(o.display)
-        and not any(_inside(words_of(o.display), phrase) for phrase in named)
-    ]
-    return any(
-        pattern.search(text)
-        for text in request_texts
-        for anchor in anchors
-        for other in others
-        for pattern in (_joined(anchor, other), _joined(other, anchor))
+def entries_named(
+    vocabulary: Sequence[VocabOption], request_texts: Sequence[str]
+) -> tuple[str, ...]:
+    labels = [o.display for o in vocabulary]
+    runs: dict[str, list[str]] = {}
+    for option in vocabulary:
+        if not _LETTER.search(option.display):
+            continue
+        run = stated_by_labels([option.display], labels, request_texts)
+        if run:
+            runs[option.value] = words_of(run)
+    return tuple(
+        value
+        for value, said in runs.items()
+        if not any(
+            len(other) > len(said) and _inside(said, other) for other in runs.values()
+        )
     )
 
 
-def stated_source(
-    value: ParamValue,
-    words: str,
-    request_texts: Sequence[str],
+def with_choice(
+    held: BoundValue,
     vocabulary: Sequence[VocabOption],
-    taxon: NamedTaxon | None = None,
-    taken_elsewhere: frozenset[str] = frozenset(),
-) -> StatedSource | Literal["chosen"]:
-    if _named_alongside(value, words, request_texts, vocabulary, taken_elsewhere):
-        return "chosen"
+    request_texts: Sequence[str],
+    reason: str,
+) -> BoundValue:
+    own: StatedSource | Literal["default"]
+    match held.source:
+        case "stated":
+            own = StatedSource(words=held.basis, taxon=held.taxon)
+        case "default" if not held.placeholder:
+            own = "default"
+        case _:
+            return held
+    terms = set(stated_texts(held.value))
+    if not terms & {o.value for o in vocabulary}:
+        return held
+    entries = entries_named(vocabulary, request_texts)
+    if not terms & set(entries) or set(entries) <= terms:
+        return held
+    choice = NamedChoice(entries=entries, own=own, reason=reason)
+    return held.model_copy(update={"choice": choice})
+
+
+def choices_judged(
+    spec: OperationalSpec, criterion_id: str, bound: Mapping[str, BoundValue]
+) -> dict[str, BoundValue]:
+    beside = [
+        held
+        for c in spec.criteria
+        if c.id != criterion_id
+        for held in c.resolved_params.values()
+    ]
+    terms = {t for held in [*beside, *bound.values()] for t in stated_texts(held.value)}
+    return {name: held.judged(terms) for name, held in bound.items()}
+
+
+def stated_source(words: str, taxon: NamedTaxon | None = None) -> StatedSource:
     return StatedSource(words=words, taxon=taxon)
-
-
-class ParamSheet(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    display_name: str = ""
-    vocabulary: tuple[VocabOption, ...] = ()
-    taken_elsewhere: frozenset[str] = frozenset()
-
-
-_NO_SHEET = ParamSheet()
 
 
 def value_source(
@@ -400,39 +408,21 @@ def value_source(
     unset: bool,
     request_texts: Sequence[str],
     card_value: ParamValue | None = None,
-    sheet: ParamSheet = _NO_SHEET,
+    display_name: str = "",
 ) -> StatedSource | Literal["chosen", "default", "card"]:
-    """Who set one bound value, from what its sheet says of it: the default for
-    a placeholder, else stated, else the card's, else chosen when a request
-    message names another entry of its vocabulary that no other criterion
-    binds, else the default for a value that states nothing the site does not
-    already send, else chosen."""
+    """Who set one bound value on its own: the default for a placeholder, else
+    stated, else the card's, else the default for a value that states nothing
+    the site does not already send, else chosen."""
     if placeholder:
         return "default"
     words = stated_words(
-        value, request_texts, display_name=sheet.display_name, at_default=unset
+        value, request_texts, display_name=display_name, at_default=unset
     )
-    alongside = _named_alongside(
-        value, words, request_texts, sheet.vocabulary, sheet.taken_elsewhere
-    )
-    if words and not alongside:
+    if words:
         return StatedSource(words=words)
     if card_value is not None and card_value == value:
         return "card"
-    return "default" if unset and not alongside else "chosen"
-
-
-def taken_elsewhere(
-    spec: OperationalSpec, criterion_id: str
-) -> dict[str, frozenset[str]]:
-    """The terms every other criterion of the spec binds, by parameter name."""
-    taken: dict[str, frozenset[str]] = {}
-    for criterion in spec.criteria:
-        if criterion.id == criterion_id:
-            continue
-        for name, held in criterion.resolved_params.items():
-            taken[name] = taken.get(name, frozenset()) | set(stated_texts(held.value))
-    return taken
+    return "default" if unset else "chosen"
 
 
 def source_kind(source: StatedSource | UnstatedSource) -> ValueSource:

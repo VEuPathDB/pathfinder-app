@@ -8,7 +8,6 @@ from veupathdb.domain.parameters import (
     MultiPickValue,
     ParamValue,
     SinglePickValue,
-    VocabOption,
 )
 from veupathdb_mcp.catalog import ParameterInfo
 
@@ -18,14 +17,16 @@ from strategist.ai.tools.standalone._frame_sources import (
     bound_values,
     stated_by_their_labels,
     stated_by_their_taxa,
+    with_choices,
 )
 from strategist.domain.strategy.named_taxa import organism_trees
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
     Measurement,
+    OperationalSpec,
 )
-from strategist.domain.strategy.value_source import ParamSheet, value_source
+from strategist.domain.strategy.value_source import choices_judged
 from strategist.services.strategies.pick_readings import options_not_taken
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import client_search, suite_search
@@ -40,20 +41,29 @@ _E10 = json.loads(
 )
 _MESSAGE: str = _E10["message"]
 _DATABASE = "domain_database"
+_REASON = "The model picked it."
 
 
 def _interpro_sheet() -> list[ParameterInfo]:
     return sheet_of(suite_search("search_genes_by_interpro_domain").parameters or [])
 
 
+def _judged(
+    bound: dict[str, BoundValue], infos: list[ParameterInfo], message: str
+) -> dict[str, BoundValue]:
+    chosen = with_choices(bound, infos=infos, request_texts=[message], reason=_REASON)
+    return choices_judged(OperationalSpec(), "c_one", chosen)
+
+
 def _database(value: ParamValue, message: str) -> BoundValue:
-    return bound_values(
+    bound = bound_values(
         {_DATABASE: value},
         infos=_interpro_sheet(),
         site_supplied=set(),
         request_texts=[message],
-        reason="The model picked it.",
-    )[_DATABASE]
+        reason=_REASON,
+    )
+    return _judged(bound, _interpro_sheet(), message)[_DATABASE]
 
 
 def test_the_e10_request_names_interpro_beside_the_bound_pfam() -> None:
@@ -70,23 +80,6 @@ def test_interpro_bound_where_the_request_also_names_pfam_is_chosen() -> None:
     assert _database(SinglePickValue(value="INTERPRO"), _MESSAGE).source == "chosen"
 
 
-def test_both_named_entries_bound_are_stated() -> None:
-    vocabulary = [
-        VocabOption.model_validate(v) for v in _E10["domainDatabase"]["vocabulary"]
-    ]
-
-    found = value_source(
-        MultiPickValue(values=["Pfam", "INTERPRO"]),
-        placeholder=False,
-        unset=False,
-        request_texts=[_MESSAGE],
-        sheet=ParamSheet(display_name="Domain Database", vocabulary=tuple(vocabulary)),
-    )
-
-    assert found != "chosen"
-    assert found not in ("default", "card")
-
-
 def test_a_label_restatement_takes_the_named_alternative_into_account() -> None:
     held = BoundValue(value=SinglePickValue(value="Pfam"), source="chosen")
     labels = [Measurement(kind="vocabulary_label", param=_DATABASE, label="Pfam")]
@@ -95,7 +88,10 @@ def test_a_label_restatement_takes_the_named_alternative_into_account() -> None:
         {_DATABASE: held}, labels, _interpro_sheet(), [_MESSAGE]
     )
 
-    assert restated[_DATABASE].source == "chosen"
+    assert (
+        restated[_DATABASE].source,
+        _judged(restated, _interpro_sheet(), _MESSAGE)[_DATABASE].source,
+    ) == ("stated", "chosen")
 
 
 def test_a_dataset_restatement_reads_the_parameters_vocabulary() -> None:
@@ -138,17 +134,14 @@ def test_an_organism_named_beside_another_is_a_choice(
         )
     ]
 
-    restated = stated_by_their_labels(
-        {organism: held}, labels, sheet_of(taxon_search.parameters or []), [message]
-    )
+    infos = sheet_of(taxon_search.parameters or [])
+    restated = stated_by_their_labels({organism: held}, labels, infos, [message])
+    named = stated_by_their_taxa(restated, trees, [message])
 
-    assert restated[organism].source == source
     assert (
-        stated_by_their_taxa(
-            restated, trees, [message], sheet_of(taxon_search.parameters or [])
-        )[organism].source
-        == source
-    )
+        _judged(restated, infos, message)[organism].source,
+        _judged(named, infos, message)[organism].source,
+    ) == (source, source)
 
 
 def test_the_facts_show_the_e10_database_as_chosen_with_interpro_untaken() -> None:

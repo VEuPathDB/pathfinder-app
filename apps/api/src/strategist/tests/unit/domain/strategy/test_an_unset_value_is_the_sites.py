@@ -17,7 +17,6 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.value_binding import bind_values
 from strategist.domain.strategy.value_source import (
-    ParamSheet,
     source_kind,
     value_source,
 )
@@ -71,7 +70,7 @@ def _source(
             placeholder=held.placeholder,
             unset=held.unset,
             request_texts=texts,
-            sheet=ParamSheet(display_name=held.display_name),
+            display_name=held.display_name,
         )
     )
 
