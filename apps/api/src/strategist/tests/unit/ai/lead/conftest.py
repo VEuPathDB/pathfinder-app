@@ -152,6 +152,17 @@ def requirement(kind: ConstraintKind, label: str, value: str) -> Constraint:
     )
 
 
+def read_by_the_reader(state: PipelineState, said: str, *stated: Constraint) -> None:
+    state.domain.record(
+        UserIntent(
+            classification=IntentClassification.CLARIFICATION_RESPONSE,
+            inferred_goal="",
+            explicit_constraints=list(stated),
+        ),
+        [said],
+    )
+
+
 RNA_SEQ_ID = "r_rna_seq"
 
 

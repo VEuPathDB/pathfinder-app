@@ -95,44 +95,53 @@ def _asked(statistic: Statistic) -> Constraint:
     )
 
 
+def _held_by(held: Constraint, param: str, statistic: Statistic) -> Criterion:
+    return linked(held, {param: "0.05"}, param).model_copy(
+        update={
+            "answers": [
+                RequirementLink(requirement=held.id, param=param, statistic=statistic)
+            ]
+        }
+    )
+
+
 @pytest.mark.parametrize(
-    ("statistic", "param", "shown"),
+    ("asked", "held"),
     [
-        ("p_value", "pValue", "P-Value"),
-        ("unspecified", "pValue", "P-Value"),
-        ("fdr", "threshold", "FDR"),
-        ("adjusted_p", "padj", "Adjusted p-value"),
+        ("p_value", "p_value"),
+        ("unspecified", "p_value"),
+        ("fdr", "fdr"),
+        ("adjusted_p", "adjusted_p"),
+        ("fdr", "unspecified"),
     ],
 )
-def test_a_statistic_the_parameter_names_alike_is_grounded(
-    statistic: Statistic, param: str, shown: str
+def test_a_statistic_the_link_states_alike_is_grounded(
+    asked: Statistic, held: Statistic
 ) -> None:
-    held = _asked(statistic)
+    stated = _asked(asked)
 
-    grounded = _against(
-        held, linked(held, {param: "0.05"}, param, shown={param: shown})
-    )
+    grounded = _against(stated, _held_by(stated, "cutoff", held))
 
     assert grounded.status is ConstraintStatus.GROUNDED
 
 
-def test_another_statistic_than_the_parameter_names_fails_its_check() -> None:
+def test_another_statistic_than_the_link_states_fails_its_check() -> None:
+    held = _asked("fdr")
+
+    grounded = _against(held, _held_by(held, "cutoff", "p_value"))
+
+    assert (grounded.status, grounded.note, grounded_check(grounded).status) == (
+        ConstraintStatus.SUBSTITUTED,
+        "asked fdr <= 0.05, cutoff holds a p_value cut of 0.05",
+        "fail",
+    )
+
+
+def test_the_parameter_s_names_state_no_statistic() -> None:
     held = _asked("fdr")
 
     grounded = _against(
         held, linked(held, {"pValue": "0.05"}, "pValue", shown={"pValue": "P-Value"})
     )
-
-    assert (grounded.status, grounded.note, grounded_check(grounded).status) == (
-        ConstraintStatus.SUBSTITUTED,
-        "asked fdr <= 0.05, pValue holds a p_value cut of 0.05",
-        "fail",
-    )
-
-
-def test_a_parameter_that_names_no_statistic_compares_the_cut_alone() -> None:
-    held = _asked("fdr")
-
-    grounded = _against(held, linked(held, {"cutoff": "0.05"}, "cutoff"))
 
     assert grounded.status is ConstraintStatus.GROUNDED

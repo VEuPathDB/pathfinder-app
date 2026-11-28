@@ -4,7 +4,7 @@ and directions its linking criteria hold."""
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import NamedTuple
 
 from strategist.domain.constraint_check import agrees
@@ -166,3 +166,24 @@ def ground_fold_change(c: Constraint, realized: RealizedSpec) -> GroundedConstra
         if off is None
         else f"built {_built(off)} where {_asked(cut, scale)} was asked",
     )
+
+
+class RescaledCut(NamedTuple):
+    requirement: Constraint
+    cut: float
+
+
+def rescaled_cut(
+    number: float, site: Scale | None, requirements: Iterable[Constraint]
+) -> RescaledCut | None:
+    if site is None:
+        return None
+    for c in requirements:
+        match c.value:
+            case FoldChangeValue() as asked if (
+                cut := asked.on_the_sites_scale(number, site)
+            ) is not None:
+                return RescaledCut(c, cut)
+            case _:
+                continue
+    return None

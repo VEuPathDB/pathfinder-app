@@ -26,6 +26,8 @@ from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
+    read_by_the_reader,
+    requirement,
     session_with_one_step,
 )
 
@@ -106,49 +108,14 @@ class TestAnswersBecomeRequirements:
     """An answer is a requirement of the investigation, not prose in a log."""
 
     @pytest.mark.asyncio
-    async def test_a_stated_combination_lands_on_the_question_s_dimension(
-        self,
-    ) -> None:
+    async def test_a_note_states_the_requirement_the_reader_read(self) -> None:
         state = _state()
+        note = "mass spec OR DeRisi expression"
+        read = requirement(ConstraintKind.UNTYPED, note, note)
+        read_by_the_reader(state, note, read)
         _answered(
             state,
-            UserQuestionAnswer(
-                question_id="q1",
-                prompt="How should the two evidence lines combine?",
-                chosen_labels=["mass spectrometry evidence OR DeRisi expression"],
-            ),
-        )
-
-        await consult_user(
-            _ctx(state),
-            questions=[
-                CardQuestion(
-                    id="q1", prompt="How should the two evidence lines combine?"
-                )
-            ],
-            reply="I will make this change and report what it takes with it.",
-        )
-
-        [requirement] = state.domain.requirements
-        assert requirement.kind is ConstraintKind.UNTYPED
-        assert (
-            requirement.requested_value
-            == "mass spectrometry evidence OR DeRisi expression"
-        )
-        assert requirement.label == "How should the two evidence lines combine?"
-        assert requirement.source is ConstraintSource.USER_EXPLICIT
-        assert requirement.hard is True
-
-    @pytest.mark.asyncio
-    async def test_a_combination_stated_in_the_note_is_no_combination(self) -> None:
-        state = _state()
-        _answered(
-            state,
-            UserQuestionAnswer(
-                question_id="q1",
-                prompt="Anything else?",
-                note="mass spec OR DeRisi expression",
-            ),
+            UserQuestionAnswer(question_id="q1", prompt="Anything else?", note=note),
         )
 
         await consult_user(
@@ -157,12 +124,17 @@ class TestAnswersBecomeRequirements:
             reply="I will make this change and report what it takes with it.",
         )
 
-        [requirement] = state.domain.requirements
-        assert requirement.kind is ConstraintKind.UNTYPED
-        assert requirement.requested_value == "mass spec OR DeRisi expression"
+        [held] = state.domain.requirements
+        assert (held.kind, held.requested_value, held.source) == (
+            ConstraintKind.UNTYPED,
+            note,
+            ConstraintSource.USER_EXPLICIT,
+        )
 
     @pytest.mark.asyncio
-    async def test_any_other_answer_lands_as_an_other_requirement(self) -> None:
+    async def test_a_label_the_card_does_not_offer_states_no_requirement(
+        self,
+    ) -> None:
         state = _state()
         _answered(
             state,
@@ -179,9 +151,7 @@ class TestAnswersBecomeRequirements:
             reply="I will make this change and report what it takes with it.",
         )
 
-        [requirement] = state.domain.requirements
-        assert requirement.kind is ConstraintKind.UNTYPED
-        assert requirement.requested_value == "2-fold; log2 scale"
+        assert state.domain.requirements == []
 
     @pytest.mark.asyncio
     async def test_an_empty_answer_states_no_requirement(self) -> None:
@@ -198,50 +168,6 @@ class TestAnswersBecomeRequirements:
         )
 
         assert state.domain.requirements == []
-
-    @pytest.mark.asyncio
-    async def test_an_unlabelled_question_names_its_requirement_by_the_answer(
-        self,
-    ) -> None:
-        state = _state()
-        _answered(
-            state,
-            UserQuestionAnswer(question_id="q1", prompt="", chosen_labels=["2-fold"]),
-        )
-
-        await consult_user(
-            _ctx(state),
-            questions=[CardQuestion(id="q1", prompt="")],
-            reply="I will make this change and report what it takes with it.",
-        )
-
-        [requirement] = state.domain.requirements
-        assert requirement.label == "2-fold"
-
-    @pytest.mark.asyncio
-    async def test_the_same_answer_read_twice_is_one_requirement(self) -> None:
-        state = _state()
-        _answered(
-            state,
-            UserQuestionAnswer(
-                question_id="q1",
-                prompt="How should the two evidence lines combine?",
-                chosen_labels=["mass spectrometry evidence OR DeRisi expression"],
-            ),
-        )
-
-        await consult_user(
-            _ctx(state),
-            questions=_QUESTIONS,
-            reply="I will make this change and report what it takes with it.",
-        )
-        await consult_user(
-            _ctx(state),
-            questions=_QUESTIONS,
-            reply="I will make this change and report what it takes with it.",
-        )
-
-        assert len(state.domain.requirements) == 1
 
 
 def test_the_call_takes_questions_and_the_reply_and_says_where_context_goes() -> None:

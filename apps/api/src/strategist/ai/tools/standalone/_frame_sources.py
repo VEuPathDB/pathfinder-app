@@ -18,15 +18,17 @@ from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall
 from strategist.ai.tools.standalone._frame_rationale import ChosenWhy, SearchChoice
-from strategist.domain.log2_scale import in_the_sites_scale, on_scale, scale_of
+from strategist.domain.log2_scale import scale_of
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.expression_handles import stated_text
+from strategist.domain.strategy.fold_grounding import rescaled_cut
 from strategist.domain.strategy.named_taxa import OrganismTree
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
     OpenSlot,
     OperationalSpec,
+    RequirementLink,
 )
 from strategist.domain.strategy.stated_source import StatedSource
 from strategist.domain.strategy.step_rationale import SearchRationale
@@ -106,29 +108,41 @@ def _on_scale(value: ParamValue, number: float) -> ParamValue:
             return StringValue(value=decimal_text(number))
 
 
+def _linked_to(
+    name: str, answers: Sequence[RequirementLink], requirements: Sequence[Constraint]
+) -> list[Constraint]:
+    linked = {a.requirement for a in answers if a.param in (name, None)}
+    return [c for c in requirements if c.id in linked]
+
+
 def on_the_sites_scale(
-    call: CriterionCall, infos: list[ParameterInfo], request_texts: list[str]
+    call: CriterionCall,
+    infos: list[ParameterInfo],
+    answers: Sequence[RequirementLink],
+    requirements: Sequence[Constraint],
 ) -> tuple[CriterionCall, list[str]]:
-    """The call with each number the request writes on the other scale than its
-    parameter's display name converted to that parameter's scale, and one
-    correction for each."""
+    """The call with each number that is a linked requirement's fold cut on the
+    other scale than its parameter's display name converted to that
+    parameter's scale, and one correction for each."""
     shown = {info.name: info.display_name for info in infos}
     converted: dict[str, ParamValue] = {}
     corrections: list[str] = []
     for name, value in call.values.items():
         number = _number(value)
         site = scale_of(shown.get(name, ""))
-        stated = (
+        found = (
             None
-            if number is None or site is None
-            else in_the_sites_scale(number, shown[name], request_texts)
+            if number is None
+            else rescaled_cut(number, site, _linked_to(name, answers, requirements))
         )
-        if stated is None or site is None:
+        if found is None:
             continue
-        converted[name] = _on_scale(value, on_scale(stated.number, stated.scale, site))
+        held = found.requirement
+        converted[name] = _on_scale(value, found.cut)
         corrections.append(
-            f"{name} ({shown[name]}) takes a {site} value, so {stated.words!r} "
-            f"binds as {stated_text(name, converted[name])}"
+            f"{name} ({shown[name]}) takes a {site} value, so "
+            f"{held.quote or held.requested_value!r} binds as "
+            f"{stated_text(name, converted[name])}"
         )
     return call.with_values(converted), corrections
 

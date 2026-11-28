@@ -1,23 +1,31 @@
-"""A value binds on the scale its parameter names, from the researcher's words:
-a fold written for a log2 parameter binds at its log2, and a log2 value shows
+"""A value binds on the scale its parameter names, from the stated requirement:
+a fold cut bound on a log2 parameter binds at its log2, and a log2 value shows
 the fold it stands for."""
 
 from __future__ import annotations
 
-import time
-
-import pytest
-
-from strategist.domain.log2_scale import (
-    fold_label,
-    in_the_sites_scale,
-    scale_of,
-    stated_numbers,
+from strategist.domain.log2_scale import Scale, fold_label, scale_of
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    FoldChangeValue,
 )
+from strategist.domain.strategy.fold_grounding import RescaledCut, rescaled_cut
 
 _LOG2 = "log2(Fold Change)"
-_LOOSEN = "loosen the fold change to 1.5-fold"
-_PLEASE_LOOSEN = "please loosen it to 1.5-fold"
+
+
+def _fold(cut: float, scale: Scale) -> Constraint:
+    return Constraint(
+        id=f"r_{scale}",
+        kind=ConstraintKind.FOLD_CHANGE,
+        requested_value="asked",
+        label="asked",
+        quote="asked",
+        source=ConstraintSource.USER_EXPLICIT,
+        value=FoldChangeValue(cut=cut, scale=scale),
+    )
 
 
 def test_a_log2_value_shows_its_fold_change() -> None:
@@ -45,70 +53,28 @@ def test_a_display_name_names_its_scale() -> None:
     ] == ["log2", "fold", None]
 
 
-def test_a_message_writes_a_fold_and_a_log2_number() -> None:
+def test_a_stated_fold_binds_a_log2_parameter_at_its_log2() -> None:
+    held = _fold(1.5, "fold")
+
+    assert rescaled_cut(1.5, "log2", [held]) == RescaledCut(held, 0.585)
+
+
+def test_a_stated_log2_cut_binds_a_fold_parameter_at_its_fold() -> None:
+    held = _fold(1, "log2")
+
+    assert rescaled_cut(1, "fold", [held]) == RescaledCut(held, 2)
+
+
+def test_a_cut_stated_on_the_sites_scale_is_not_converted() -> None:
     assert [
-        (s.number, s.scale, s.words)
-        for s in stated_numbers(
-            "a 1.5-fold cut, or log2 fold change 1, fold change of 3"
-        )
-    ] == [
-        (1.5, "fold", "1.5-fold"),
-        (1.0, "log2", "log2 fold change 1"),
-        (3.0, "fold", "fold change of 3"),
-    ]
+        rescaled_cut(1, "log2", [_fold(1, "log2")]),
+        rescaled_cut(2, "fold", [_fold(2, "fold")]),
+    ] == [None, None]
 
 
-def test_a_fold_the_researcher_wrote_binds_a_log2_parameter_at_its_log2() -> None:
-    stated = [
-        in_the_sites_scale(1.5, _LOG2, [text]) for text in (_LOOSEN, _PLEASE_LOOSEN)
-    ]
-
-    assert [(s.number, s.scale, s.words) for s in stated if s is not None] == [
-        (1.5, "fold", "1.5-fold"),
-        (1.5, "fold", "1.5-fold"),
-    ]
+def test_a_number_no_requirement_states_is_not_converted() -> None:
+    assert [rescaled_cut(3, "log2", [_fold(1.5, "fold")])] == [None]
 
 
-def test_a_number_written_on_the_sites_scale_is_not_converted() -> None:
-    assert (
-        in_the_sites_scale(1.0, _LOG2, ["log2 fold change 1"]),
-        in_the_sites_scale(2.0, "fold difference >=", ["at least 2-fold"]),
-    ) == (None, None)
-
-
-def test_a_log2_number_binds_a_fold_parameter_at_its_fold() -> None:
-    stated = in_the_sites_scale(1.0, "fold difference >=", ["log2 fold change of 1"])
-
-    assert stated is not None
-    assert (stated.scale, stated.words) == ("log2", "log2 fold change of 1")
-
-
-def test_a_fold_of_zero_is_no_fold_and_binds_nothing() -> None:
-    assert (
-        [s.number for s in stated_numbers("a 0-fold change, then 2-fold")],
-        in_the_sites_scale(0, _LOG2, ["keep the 0-fold genes"]),
-    ) == ([2.0], None)
-
-
-def test_a_parameter_that_names_neither_scale_takes_the_number_as_written() -> None:
-    assert [in_the_sites_scale(1.5, "Minimum score", ["loosen it to 1.5-fold"])] == [
-        None
-    ]
-
-
-@pytest.mark.parametrize(
-    "text",
-    ["1" + " " * 200_000 + "end", "1" * 200_000, "1." * 100_000, "1 - " * 50_000],
-    ids=["spaces", "digits", "dotted", "hyphens"],
-)
-def test_a_long_message_is_read_in_linear_time(text: str) -> None:
-    started = time.perf_counter()
-
-    found = stated_numbers(text)
-
-    assert found == []
-    assert time.perf_counter() - started < 1.0
-
-
-def test_a_fold_written_with_spaces_around_its_hyphen_is_read() -> None:
-    assert [s.number for s in stated_numbers("a 2 - fold rise")] == [2.0]
+def test_a_parameter_that_names_neither_scale_takes_the_number_as_bound() -> None:
+    assert [rescaled_cut(1.5, None, [_fold(1.5, "fold")])] == [None]

@@ -43,8 +43,8 @@ mean, copied from the list (`StatedOrganism.organism`), and
    shown not verified.
 
 No code reads the researcher's words to find an organism. An ortholog's
-organisms are the names the reader wrote, a card note binds an organism only
-when it is an entry of the list (`answer_requirements._organism`), a taxon a
+organisms are the names the reader wrote, a card note binds the organism the
+reader read in it from the site's list, a taxon a
 pick is shown as is the one an organism requirement states
 (`OrganismTree.named`), and a carry binds the entry the carry names when the
 vocabulary holds it (`_frame_stated._a_transform_to_another_organism`).

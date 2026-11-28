@@ -1,4 +1,4 @@
-"""create_eda_step binds a fold the researcher wrote at its log2 when the
+"""create_eda_step binds a fold cut a requirement states at its log2 when the
 compute names its effect size on the log2 scale, so loosening a 2-fold cut to
 1.5-fold keeps more genes and never fewer."""
 
@@ -11,7 +11,14 @@ from veupathdb.eda import EdaVolcanoConfiguration, VolcanoStatsResponse
 
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.domain.log2_scale import Scale
 from strategist.domain.strategy.analysis_binding import AnalysisKind
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    FoldChangeValue,
+)
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda.compute import retained_summary
 from strategist.services.eda.export import exported_analysis
@@ -32,6 +39,18 @@ from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
 
 _LOG2 = "log2(Fold Change)"
+_LOOSEN = "loosen the fold change to 1.5-fold"
+
+
+def _fold(quote: str, scale: Scale) -> Constraint:
+    return Constraint(
+        kind=ConstraintKind.FOLD_CHANGE,
+        requested_value=quote,
+        label=quote,
+        quote=quote,
+        source=ConstraintSource.USER_EXPLICIT,
+        value=FoldChangeValue(cut=1.5, scale=scale, direction="up"),
+    )
 
 
 def _analysis(label: str) -> Any:
@@ -48,7 +67,10 @@ def _analysis(label: str) -> Any:
 
 
 async def _exported_cut(
-    monkeypatch: pytest.MonkeyPatch, said: str, threshold: float, label: str = _LOG2
+    monkeypatch: pytest.MonkeyPatch,
+    said: str,
+    stated: list[Constraint],
+    label: str = _LOG2,
 ) -> tuple[float | None, float | None, str]:
     session = StrategySession(site_id="plasmodb")
     session.add_graph(StrategyGraph("g1", "Test", "plasmodb"))
@@ -62,12 +84,12 @@ async def _exported_cut(
     )
     ctx = lead_run_context(user_prompt=said, strategy_session=session)
     ctx.deps.state.domain.original_request = GENE_FILTER_STATED
-    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT]
+    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT, *stated]
 
     answer = await eda_step.create_eda_step(
         ctx,
         volcano=VolcanoCut(
-            effect_size_threshold=threshold,
+            effect_size_threshold=1.5,
             significance_threshold=0.05,
             effect_direction="upOnly",
         ),
@@ -83,42 +105,42 @@ async def _exported_cut(
     )
 
 
-async def test_a_fold_the_researcher_wrote_is_written_at_its_log2(
+async def test_a_stated_fold_is_written_at_its_log2(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     written, reported, guidance = await _exported_cut(
-        monkeypatch, "loosen the fold change to 1.5-fold", 1.5
+        monkeypatch, _LOOSEN, [_fold("1.5-fold", "fold")]
     )
 
     assert (written, reported) == (0.585, 0.585)
     assert "'1.5-fold' is 0.585 on the log2(Fold Change) scale" in guidance
 
 
-async def test_a_loosen_in_other_words_is_written_at_its_log2(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    written, _, _ = await _exported_cut(
-        monkeypatch, "please loosen it to 1.5-fold", 1.5
-    )
-
-    assert written == 0.585
-
-
-async def test_a_log2_number_the_researcher_wrote_is_written_as_is(
+async def test_a_stated_log2_cut_is_written_as_is(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     written, _, guidance = await _exported_cut(
-        monkeypatch, "use a log2 fold change of 1.5", 1.5
+        monkeypatch,
+        "use a log2 fold change of 1.5",
+        [_fold("log2 fold change of 1.5", "log2")],
     )
 
     assert (written, "log2(Fold Change) scale" in guidance) == (1.5, False)
+
+
+async def test_a_fold_only_the_words_write_is_written_as_sent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    written, _, _ = await _exported_cut(monkeypatch, _LOOSEN, [])
+
+    assert written == 1.5
 
 
 async def test_a_compute_that_names_no_scale_takes_the_number_as_sent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     written, _, _ = await _exported_cut(
-        monkeypatch, "loosen the fold change to 1.5-fold", 1.5, label=""
+        monkeypatch, _LOOSEN, [_fold("1.5-fold", "fold")], label=""
     )
 
     assert written == 1.5

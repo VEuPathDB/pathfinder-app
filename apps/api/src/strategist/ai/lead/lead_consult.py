@@ -13,11 +13,7 @@ from pydantic_ai.messages import ToolReturn
 from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.answer_requirements import (
-    SiteWords,
-    answer_requirement,
-    site_words,
-)
+from strategist.ai.graph.thread_requirements import ThreadRequirements
 from strategist.ai.lead.answers_text import answers_text
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.card_reply import CardReply
@@ -30,15 +26,18 @@ from strategist.ai.lead.card_sheets import (
 from strategist.ai.lead.readings import picks_their_criteria_refuse, refused_picks
 from strategist.ai.lead.recorded_cards import answered_on_the_card, the_card_asked
 from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.domain.clipped import clipped_text
 from strategist.domain.strategy.card_answers import (
     spec_bound_by_card,
     spec_reshaped_by_card,
     spec_with_reading,
 )
 from strategist.domain.strategy.constraints import (
+    MANY_VALUED_KINDS,
     STRATEGY_SCOPES,
     Constraint,
     ConstraintKind,
+    ConstraintSource,
 )
 from strategist.domain.strategy.organism_picks import organism_restatements
 from strategist.domain.strategy.question_options import (
@@ -66,7 +65,6 @@ from strategist.domain.strategy.requirement_reports import (
 )
 
 _NO_STAND_INS: Mapping[str, Sequence[str]] = MappingProxyType({})
-_NO_SITE_WORDS = SiteWords()
 
 
 class CardAnswer(UserQuestionAnswer):
@@ -195,6 +193,52 @@ def _apply(
             pass
 
 
+_LABEL_LIMIT = 120
+
+
+def _picked_reading(
+    prompt: str, picked: Sequence[str], dimension: ConstraintKind
+) -> Constraint | None:
+    if not picked:
+        return None
+    stated = "; ".join(picked)
+    return Constraint(
+        kind=dimension if dimension in MANY_VALUED_KINDS else ConstraintKind.UNTYPED,
+        requested_value=stated,
+        label=clipped_text(prompt or stated, _LABEL_LIMIT),
+        source=ConstraintSource.USER_EXPLICIT,
+        hard=True,
+    )
+
+
+def _read_in(
+    domain: ThreadRequirements, dimension: ConstraintKind, note: str
+) -> Constraint | None:
+    added = {c.id for c in domain.turn_markers.requirements_added}
+    read = [
+        c
+        for c in domain.requirements
+        if c.id in added
+        and c.quote
+        and c.quote in note
+        and dimension in (c.kind, ConstraintKind.UNTYPED)
+    ]
+    return read[0] if len(read) == 1 else None
+
+
+def _stand_in(
+    domain: ThreadRequirements,
+    answer: UserQuestionAnswer,
+    picked: Sequence[str],
+    dimension: ConstraintKind,
+) -> Constraint | None:
+    reading = _picked_reading(answer.prompt, picked, dimension)
+    if reading is None:
+        return _read_in(domain, dimension, answer.note)
+    [held] = domain.record_requirements([reading])
+    return held
+
+
 def apply_option_bindings(
     state: PipelineState,
     answers: list[UserQuestionAnswer],
@@ -202,18 +246,16 @@ def apply_option_bindings(
     *,
     sheets: Mapping[str, Sequence[ParameterInfo]],
     replaced: Mapping[str, Sequence[str]] = _NO_STAND_INS,
-    site: SiteWords = _NO_SITE_WORDS,
 ) -> None:
     """Apply what each picked option binds, with no model in between.
 
-    A value binds, an operator rewires its combine and a withdrawal retires;
-    typed words, a picked reading a framing pass named and the note, never
-    another offered label, become a requirement on the dimension ``asked``
-    names on a dimension of many values, and on a dimension of one value words
-    in which that dimension's reader reads exactly one value. That requirement replaces
-    each one ``replaced`` holds under the question's prompt. Every picked label
-    is kept as a card pick, which states a cut an EDA export rests on, and a
-    picked tail is held as a rule that each later study's own edge meets.
+    A value binds, an operator rewires its combine and a withdrawal retires.
+    A picked reading a framing pass named is a requirement; else the one
+    requirement the reader read in the note on the dimension ``asked`` names
+    is the answer's. That requirement replaces each one ``replaced`` holds
+    under the question's prompt. Every picked label is kept as a card pick,
+    which states a cut an EDA export rests on, and a picked tail is held as a
+    rule that each later study's own edge meets.
     """
     domain = state.domain
     entry = domain.operational_spec
@@ -225,7 +267,7 @@ def apply_option_bindings(
     for answer in answers:
         question = recorded.get(answer.prompt)
         options = {o.label: o for o in question.options} if question else choices
-        words: list[str] = []
+        picked: list[str] = []
         domain.record_request_text(answer.note)
         for label in answer.chosen_labels:
             domain.pick_on_a_card(label)
@@ -234,29 +276,19 @@ def apply_option_bindings(
                 _apply(state, option, sheets)
             elif label in readings:
                 domain.pick_reading(label)
-                words.append(label)
+                picked.append(label)
             elif label not in labels.get(answer.prompt, set()):
                 domain.record_request_text(label)
-                words.append(label)
         dimension = (
             question.dimension
             if question is not None
             else dimensions.get(answer.prompt, ConstraintKind.UNTYPED)
         )
-        named = set(replaced.get(answer.prompt, ()))
-        stated = answer_requirement(
-            answer.prompt,
-            words,
-            answer.note,
-            dimension,
-            site,
-            [c for c in domain.requirements if c.id in named],
-        )
-        if stated is not None:
-            [held] = domain.record_requirements([stated])
-            gone = named - {held.id}
+        stand_in = _stand_in(domain, answer, picked, dimension)
+        if stand_in is not None:
+            gone = set(replaced.get(answer.prompt, ())) - {stand_in.id}
             domain.withdraw(
-                (c for c in domain.requirements if c.id in gone), stand_in=held
+                (c for c in domain.requirements if c.id in gone), stand_in=stand_in
             )
     domain.operational_spec = domain.follow_readings(entry, domain.operational_spec)
 
@@ -292,14 +324,6 @@ def _asked(questions: Sequence[CardQuestion]) -> list[OpenQuestion]:
         for q in questions
         if q.prompt
     ]
-
-
-def _dimensions(
-    state: PipelineState, shown: Sequence[CardQuestion]
-) -> set[ConstraintKind]:
-    return {q.dimension for q in shown} | {
-        q.dimension for q in state.domain.open_questions
-    }
 
 
 async def consult_user(
@@ -399,7 +423,6 @@ async def consult_user(
             shown,
             sheets=sheets,
             replaced=state.turn_markers.card_stand_ins.get(ctx.tool_call_id or "", {}),
-            site=await site_words(state.site_id, _dimensions(state, shown)),
         )
         state.domain.answer_open_questions(answered, on_card=True)
         state.domain.record_answered(_asked(shown))

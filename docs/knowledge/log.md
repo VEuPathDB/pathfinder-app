@@ -2,6 +2,19 @@
 
 ## 2026-11-28
 
+* **A card note states what the reader read.** The requirement a card answer states is the
+  one the message reader read in its note on the question's dimension, and a picked reading
+  states its own label; the fold, percentile, significance, data type, record type and
+  organism readers of a card answer and their word lists are gone
+  (`decisions/an-open-card-docks-on-the-composer.md`).
+* **A fold cut is rescaled from the requirement.** A bound number that is a stated fold
+  requirement's cut on the other scale binds on the parameter's scale, read from the
+  requirement's typed `cut` and `scale`; no code reads a number or a scale from the message
+  (`decisions/an-assumed-value-is-recorded-not-narrated.md`).
+* **FRAME states a parameter's statistic.** `RequirementLink.statistic` holds the statistic
+  the linked parameter's cut is on, and the significance check compares that with the
+  stated one; no code reads a statistic from a parameter's name
+  (`decisions/a-requirement-carries-a-typed-value-of-its-kind.md`).
 * **A named combine is read by the request reader.** `StatedRequest.combines` holds each
   operator a message states and the combine it places as the root or the deepest one;
   `set_structure` and the edit work order compare that with the tree. The operator and

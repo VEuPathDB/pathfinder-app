@@ -23,10 +23,10 @@ one reader of that rule.
   answer. When the current question takes notes, the words become its `note` with no option
   picked, and the dock moves to the next open question; once every question holds an answer,
   the card is submitted through `handleConsultSubmit`. The api takes a note-only answer to any
-  question kind: `answer_requirement` states the note as the requirement when no label is
-  picked, on a dimension of one value only when that dimension's reader reads exactly one
-  value in it: the organism, fold, data type, percentile, significance and record type
-  readers (`apps/api/src/strategist/ai/lead/answer_requirements.py`). When the current question has
+  question kind: the message reader reads the note before the Lead runs, and the one
+  requirement it read there on the question's dimension is the answer's
+  (`apply_option_bindings` in `apps/api/src/strategist/ai/lead/lead_consult.py`); no code reads a
+  value in the words. When the current question has
   `allowNotes` false, as on Explore's readings card, the words are sent as the next message and
   the card closes (`takesTypedNotes` in `content/parts/consultDraft.ts`). Words that start with
   a slash are a command, not an answer, and go to the commands as they do with no card open.

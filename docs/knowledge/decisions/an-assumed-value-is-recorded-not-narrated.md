@@ -167,11 +167,14 @@ direction is labelled by the genes it keeps, named by its groups ("upOnly",
 
 A value binds on the scale its parameter names. A display name that names
 log2 holds a log2 value, one that names a fold and no log2 holds a fold. A
-number a researcher message writes on the other scale ("1.5-fold" for a log2
-parameter, "log2 fold change of 1" for a fold one) binds converted to the
-parameter's scale: `set_criterion` converts the proposal and says so in
-`corrections`, and `create_eda_step` converts the cut when the compute's
-`effectSizeLabel` names log2 and says so in `guidance`. A log2 value is
+bound number that is a stated fold-change requirement's cut on the other scale
+(a fold cut of 1.5 for a log2 parameter, a log2 cut of 1 for a fold one) binds
+converted to the parameter's scale (`fold_grounding.rescaled_cut`, reading the
+requirement's typed `cut` and `scale`): `set_criterion` converts the proposal
+for the requirements the call links and says so in `corrections`, and
+`create_eda_step` converts the cut for the thread's requirements when the
+compute's `effectSizeLabel` names the other scale and says so in `guidance`.
+No code reads a number or a scale from the message. A log2 value is
 written at three decimals, which gives back a fold written with three
 significant digits, so 1.5-fold binds at 0.585. That value is stated when a
 linked fold-change requirement agrees with it on the parameter's scale. A log2 value shows the fold it stands for as its

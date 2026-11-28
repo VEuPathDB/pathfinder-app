@@ -59,10 +59,12 @@ Percentile, fold change and significance are compared only through a link
   analysis's effect direction;
 - every linked value must agree; one that does not is a substitution.
 
-A significance is also compared by its statistic: where the site's parameter
-names one (p-value, adjusted p, FDR or q-value, read from its name and display
-name), a stated statistic other than `unspecified` that differs is a
-substitution, and the note names both.
+A significance is also compared by its statistic: FRAME states on the link which
+statistic the parameter it names holds (`RequirementLink.statistic`, p-value,
+adjusted p, FDR, q-value or `unspecified`), since the site's parameter metadata
+types none; when both the stated and the linked statistic are other than
+`unspecified` and differ, it is a substitution, and the note names both. No code
+reads a statistic from a parameter's name.
 
 Count, ortholog, text and property are compared only through links
 (`domain/strategy/link_grounding.py`):

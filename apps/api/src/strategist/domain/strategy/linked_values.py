@@ -11,6 +11,7 @@ from strategist.domain.strategy.constraints import (
     ConstraintKind,
     ConstraintStatus,
     GroundedConstraint,
+    Statistic,
     Unverified,
 )
 from strategist.domain.strategy.operational_spec import Criterion
@@ -36,6 +37,7 @@ class LinkedParam(NamedTuple):
     name: str
     wire: str
     display_name: str
+    statistic: Statistic = "unspecified"
 
     @property
     def number(self) -> float | None:
@@ -55,6 +57,7 @@ def linked_params(c: Constraint, criteria: Sequence[Criterion]) -> list[LinkedPa
             link.param,
             to_wire(k.resolved_params[link.param].value),
             k.display_name_of(link.param),
+            link.statistic,
         )
         for k in criteria
         for link in k.answers

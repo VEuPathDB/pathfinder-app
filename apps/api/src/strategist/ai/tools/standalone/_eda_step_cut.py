@@ -16,7 +16,9 @@ from strategist.ai.tools.standalone._eda_step_guard import (
     volcano_thresholds,
 )
 from strategist.domain.eda_thread import ConversationAnalysisView
-from strategist.domain.log2_scale import in_the_sites_scale, on_scale, scale_of
+from strategist.domain.log2_scale import scale_of
+from strategist.domain.strategy.constraints import Constraint
+from strategist.domain.strategy.fold_grounding import rescaled_cut
 from strategist.services.eda.compute import NoComputationError, VolcanoThresholds
 from strategist.services.eda.export import read_the_export
 from strategist.services.eda.gene_subset import (
@@ -76,17 +78,17 @@ class Rescaled(NamedTuple):
 
 
 def _on_the_computes_scale(
-    label: str, threshold: float, said: list[str]
+    label: str, threshold: float, requirements: list[Constraint]
 ) -> Rescaled | None:
-    """The cut a number the researcher wrote on the other scale stands for on
-    the scale the compute names its effect size on, or None."""
-    site = scale_of(label)
-    stated = in_the_sites_scale(threshold, label, said)
-    if stated is None or site is None:
+    """The cut a stated fold cut written on the other scale stands for on the
+    scale the compute names its effect size on, or None."""
+    found = rescaled_cut(threshold, scale_of(label), requirements)
+    if found is None:
         return None
-    cut = on_scale(stated.number, stated.scale, site)
+    words = found.requirement.quote or found.requirement.requested_value
+    cut = found.cut
     return Rescaled(
-        cut, f"{stated.words!r} is {cut:g} on the {label} scale, so the cut is {cut:g}."
+        cut, f"{words!r} is {cut:g} on the {label} scale, so the cut is {cut:g}."
     )
 
 
@@ -94,11 +96,10 @@ async def the_cut(
     binding: ConversationAnalysisView,
     analysis: EdaAnalysisDetail,
     cut: VolcanoCut | None,
-    said: list[str],
     thread: ThreadRequirements,
 ) -> tuple[VolcanoThresholds | None, EdaStepPlan, Rescaled | None]:
     """The cut the export writes, its plan with what its subset rests on, and
-    the rescaling a number the researcher wrote on the other scale took. A
+    the rescaling a stated fold cut written on the other scale took. A
     subset cut that no message states, no card picked and no picked tail rule
     meets is refused before the export is planned."""
     thresholds = volcano_thresholds(analysis, cut)
@@ -110,7 +111,9 @@ async def the_cut(
         None
         if cut is None
         else _on_the_computes_scale(
-            plan.binding.effect_size_label, cut.effect_size_threshold, said
+            plan.binding.effect_size_label,
+            cut.effect_size_threshold,
+            thread.requirements,
         )
     )
     if cut is not None and rescaled is not None:

@@ -18,11 +18,16 @@ from strategist.ai.lead.lead_consult import (
     consult_can_ask,
     consult_user,
 )
-from strategist.domain.strategy.constraints import ConstraintKind, ReplacedLifecycle
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ReplacedLifecycle,
+)
 from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
+    read_by_the_reader,
     requirement,
 )
 
@@ -47,6 +52,7 @@ _COMBINATION = requirement(
     "predicted GPI anchor OR signal peptide",
 )
 _HELD = [_ORGANISM, _GPI, _SIGNAL, _COMBINATION]
+_READ = requirement(ConstraintKind.TEXT, "GPI anchor in descriptions", _STAND_IN)
 
 
 def _held(state: PipelineState, value: str) -> str:
@@ -55,7 +61,10 @@ def _held(state: PipelineState, value: str) -> str:
 
 
 def _answered(
-    prompt: str, note: str, replaced: Mapping[str, Sequence[str]]
+    prompt: str,
+    note: str,
+    replaced: Mapping[str, Sequence[str]],
+    *read: Constraint,
 ) -> PipelineState:
     state = pipeline_state(
         "piroplasmadb",
@@ -63,6 +72,7 @@ def _answered(
         user_message_id=uuid4(),
         domain=StrategyDomainState(requirements=list(_HELD)),
     )
+    read_by_the_reader(state, note, *read)
     card = CardQuestion(id="q1", prompt=prompt, dimension=ConstraintKind.UNTYPED)
     answer = UserQuestionAnswer(question_id="q1", prompt=prompt, note=note)
 
@@ -72,7 +82,7 @@ def _answered(
 
 
 def test_the_requirement_the_question_names_is_replaced_by_the_stand_in() -> None:
-    state = _answered(_REPLACE, _STAND_IN, {_REPLACE: [_GPI.id]})
+    state = _answered(_REPLACE, _STAND_IN, {_REPLACE: [_GPI.id]}, _READ)
 
     retired = {r.constraint.id: r.lifecycle for r in state.domain.retired_requirements}
     assert retired == {_GPI.id: ReplacedLifecycle(by=_held(state, _STAND_IN))}
@@ -86,18 +96,29 @@ def test_the_requirement_the_question_names_is_replaced_by_the_stand_in() -> Non
 
 def test_a_question_that_names_no_requirement_retires_nothing() -> None:
     """The prompt asks to replace the GPI anchor, and names no number."""
-    state = _answered(_REPLACE, _STAND_IN, {})
+    state = _answered(_REPLACE, _STAND_IN, {}, _READ)
 
     assert state.domain.retired_requirements == []
 
 
 def test_a_question_that_names_two_requirements_replaces_both() -> None:
-    state = _answered(_REPLACE, _STAND_IN, {_REPLACE: [_GPI.id, _COMBINATION.id]})
+    state = _answered(
+        _REPLACE, _STAND_IN, {_REPLACE: [_GPI.id, _COMBINATION.id]}, _READ
+    )
 
     retired = {r.constraint.id: r.lifecycle for r in state.domain.retired_requirements}
     stand_in = ReplacedLifecycle(by=_held(state, _STAND_IN))
     assert retired == {_GPI.id: stand_in, _COMBINATION.id: stand_in}
     assert _SIGNAL in state.domain.requirements
+
+
+def test_a_stand_in_the_reader_read_nothing_in_retires_nothing() -> None:
+    state = _answered(_REPLACE, _STAND_IN, {_REPLACE: [_GPI.id]})
+
+    assert (state.domain.requirements, state.domain.retired_requirements) == (
+        _HELD,
+        [],
+    )
 
 
 def _card(*numbers: str) -> CardQuestion:
@@ -140,6 +161,7 @@ async def test_the_numbers_the_card_showed_decide_after_the_list_moves() -> None
     )
     secreted = requirement(ConstraintKind.UNTYPED, "secreted", "secreted")
     state.domain.requirements = [secreted, *_HELD]
+    read_by_the_reader(state, _STAND_IN, _READ)
     state.pending_approval = PendingApproval(
         phase="lead", tool_call_id="call_card", tool_name="consult_user"
     )

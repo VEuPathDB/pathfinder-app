@@ -15,7 +15,7 @@ from veupathdb.domain.strategy import ColocationParams, CombineOp
 from veupathdb.model import CamelModel
 
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
-from strategist.domain.strategy.constraints import Constraint
+from strategist.domain.strategy.constraints import Constraint, Statistic
 from strategist.domain.strategy.genome_group import GenomeGroup
 from strategist.domain.strategy.measurement_kinds import (
     TAKEN_FROM_A_READ,
@@ -267,6 +267,7 @@ class RequirementLink(CamelModel):
     requirement: str
     param: str | None = None
     result_size: bool = False
+    statistic: Statistic = "unspecified"
 
     @model_validator(mode="after")
     def _a_result_size_names_no_parameter(self) -> RequirementLink:

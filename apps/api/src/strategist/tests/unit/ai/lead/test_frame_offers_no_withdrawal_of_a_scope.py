@@ -26,6 +26,7 @@ from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
+    read_by_the_reader,
     requirement,
     site_lacks,
 )
@@ -137,6 +138,10 @@ async def test_a_substitute_named_in_words_is_recorded_and_the_organism_stays(
             ),
         ]
     }
+    signal = "Predicted Signal Peptide"
+    read_by_the_reader(
+        deps.state, signal, requirement(ConstraintKind.PROPERTY, signal, signal)
+    )
 
     await consult_user(
         run_context_for(deps, "call_card"),

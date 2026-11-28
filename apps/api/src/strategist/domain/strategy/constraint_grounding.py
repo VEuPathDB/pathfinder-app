@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
 from veupathdb.wdk import RNASEQRC
@@ -42,19 +41,7 @@ from strategist.domain.strategy.value_grounding import (
 )
 from strategist.domain.unread import Unread
 
-_ASSAYS: tuple[tuple[re.Pattern[str], DataKind], ...] = (
-    (re.compile(r"rna[\s_-]?seq", re.IGNORECASE), "rna_seq"),
-    (re.compile(r"microarray", re.IGNORECASE), "microarray"),
-)
 _MIN_MEMBERS = 2
-
-
-def data_kinds_named(text: str) -> list[tuple[DataKind, str]]:
-    return [
-        (data, named.group())
-        for found, data in _ASSAYS
-        if (named := found.search(text)) is not None
-    ]
 
 
 _SITE_ASSAYS: dict[str, DataKind] = {

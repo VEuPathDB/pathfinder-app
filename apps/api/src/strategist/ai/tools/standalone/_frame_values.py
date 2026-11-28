@@ -58,8 +58,9 @@ def proposed_call(
 ) -> tuple[CriterionCall, list[str]]:
     """The read call with each number on its parameter's scale and each range's
     open end bound, and one correction for each change."""
-    rescaled, corrections = on_the_sites_scale(call, infos, state.request_messages)
-    opened, ends = _with_open_ends(rescaled, infos, answers, state.stated_requirements)
+    requirements = state.stated_requirements
+    rescaled, corrections = on_the_sites_scale(call, infos, answers, requirements)
+    opened, ends = _with_open_ends(rescaled, infos, answers, requirements)
     return opened, [*corrections, *ends]
 
 

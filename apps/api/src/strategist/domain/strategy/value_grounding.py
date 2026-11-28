@@ -1,18 +1,13 @@
 from __future__ import annotations
 
-import re
 from typing import Literal, NamedTuple
 
 from strategist.domain.constraint_check import agrees
-from strategist.domain.log2_scale import stated_numbers
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintStatus,
-    FoldChangeValue,
-    FoldDirection,
     GroundedConstraint,
-    PercentileEnd,
     PercentileValue,
     SignificanceValue,
     Statistic,
@@ -122,33 +117,17 @@ def _significance(analysis: AnalysisBinding) -> float | None:
 class _HeldCut(NamedTuple):
     name: str
     value: float
-    statistic: Statistic | None
-
-
-_STATISTICS: tuple[tuple[re.Pattern[str], Statistic], ...] = (
-    (re.compile(r"fdr|false discovery", re.IGNORECASE), "fdr"),
-    (re.compile(r"q[\s_-]?val", re.IGNORECASE), "q_value"),
-    (re.compile(r"adj", re.IGNORECASE), "adjusted_p"),
-    (re.compile(r"p[\s_-]?val", re.IGNORECASE), "p_value"),
-)
-
-
-def statistic_named(text: str) -> Statistic | None:
-    return next((stat for found, stat in _STATISTICS if found.search(text)), None)
-
-
-def _statistic_of(param: LinkedParam) -> Statistic | None:
-    return statistic_named(f"{param.name} {param.display_name}")
+    statistic: Statistic
 
 
 def _significances(c: Constraint, realized: RealizedSpec) -> list[_HeldCut]:
     params = [
-        _HeldCut(p.name, number, _statistic_of(p))
+        _HeldCut(p.name, number, p.statistic)
         for p in linked_params(c, realized.criteria)
         if (number := p.number) is not None
     ]
     analyses = [
-        _HeldCut("significance_threshold", cut, None)
+        _HeldCut("significance_threshold", cut, "unspecified")
         for a in linked_analyses(c, realized.criteria)
         if (cut := a.significance_threshold) is not None
     ]
@@ -157,8 +136,7 @@ def _significances(c: Constraint, realized: RealizedSpec) -> list[_HeldCut]:
 
 def _another_statistic(asked: SignificanceValue, held: _HeldCut) -> bool:
     return (
-        asked.statistic != "unspecified"
-        and held.statistic is not None
+        "unspecified" not in (asked.statistic, held.statistic)
         and held.statistic != asked.statistic
     )
 
@@ -199,97 +177,3 @@ def ground_significance(c: Constraint, realized: RealizedSpec) -> GroundedConstr
         realized_param=shown.name,
         note="" if off is None else _off_cut(asked, off),
     )
-
-
-_SHARE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent\b)", re.IGNORECASE)
-_RANK = re.compile(
-    r"(?<![\d.])(\d+(?:\.\d+)?)(?:st|nd|rd|th)\s+percentile\b", re.IGNORECASE
-)
-_ENDS: tuple[tuple[re.Pattern[str], PercentileEnd], ...] = (
-    (re.compile(r"\b(?:top|above|highest|upper)\b", re.IGNORECASE), "top"),
-    (re.compile(r"\b(?:bottom|below|lowest|lower)\b", re.IGNORECASE), "bottom"),
-)
-_CUT = re.compile(
-    r"(?<![\w.])(\d+(?:\.\d+)?(?:e[-+]?\d+)?|\.\d+)(?![\w.])", re.IGNORECASE
-)
-
-
-_SIZE_COMPARISONS = re.compile(
-    r"\b(?:or\s+(?:higher|lower|more|less|greater|above|below)"
-    r"|(?:no|not)\s+(?:higher|lower|more|less)\s+than"
-    r"|at\s+(?:least|most)|(?:up|down)\s+to)\b",
-    re.IGNORECASE,
-)
-
-_DIRECTIONS: tuple[tuple[re.Pattern[str], FoldDirection], ...] = (
-    (
-        re.compile(
-            r"\b(?:up|higher|increas\w*|induc\w*|up-?regulat\w*)\b", re.IGNORECASE
-        ),
-        "up",
-    ),
-    (
-        re.compile(
-            r"\b(?:down|lower|decreas\w*|reduc\w*|repress\w*|down-?regulat\w*)\b",
-            re.IGNORECASE,
-        ),
-        "down",
-    ),
-)
-
-
-def _one_named[T: str](
-    text: str, words: tuple[tuple[re.Pattern[str], T], ...], held: T | None
-) -> T | None:
-    named = [value for found, value in words if found.search(text)]
-    if not named:
-        return held
-    return named[0] if len(named) == 1 else None
-
-
-def stated_fold_change(
-    text: str, held: FoldDirection
-) -> tuple[str, FoldChangeValue] | None:
-    direction: FoldDirection | None = _one_named(
-        _SIZE_COMPARISONS.sub(" ", text), _DIRECTIONS, held
-    )
-    match stated_numbers(text):
-        case [fold] if direction is not None:
-            return fold.words, FoldChangeValue(
-                cut=fold.number, scale=fold.scale, direction=direction
-            )
-        case _:
-            return None
-
-
-def stated_percentile(
-    text: str, held: PercentileEnd | None
-) -> tuple[str, PercentileValue] | None:
-    end: PercentileEnd | None = _one_named(text, _ENDS, held)
-    match (end, list(_SHARE.finditer(text)), list(_RANK.finditer(text))):
-        case (None, _, _):
-            return None
-        case (_, [share], []):
-            found, number = share, float(share.group(1))
-        case ("top", [], [rank]):
-            found, number = rank, _FULL_SCALE - float(rank.group(1))
-        case (_, [], [rank]):
-            found, number = rank, float(rank.group(1))
-        case _:
-            return None
-    if not 0 < number <= _FULL_SCALE:
-        return None
-    return found.group(), PercentileValue(end=end, share=number)
-
-
-def stated_significance(
-    text: str, held: Statistic
-) -> tuple[str, SignificanceValue] | None:
-    match list(_CUT.finditer(text)):
-        case [cut] if 0 < float(cut.group(1)) <= 1:
-            statistic = statistic_named(text) or held
-            return cut.group(), SignificanceValue(
-                statistic=statistic, at_most=float(cut.group(1))
-            )
-        case _:
-            return None

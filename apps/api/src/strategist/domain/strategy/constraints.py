@@ -11,7 +11,7 @@ from pydantic import BeforeValidator, ConfigDict, Discriminator, Field, model_va
 from pydantic.json_schema import SkipJsonSchema
 from veupathdb.model import CamelModel
 
-from strategist.domain.log2_scale import Scale
+from strategist.domain.log2_scale import Scale, on_scale
 
 
 class ConstraintKind(StrEnum):
@@ -128,6 +128,11 @@ class FoldChangeValue(CamelModel):
             msg = f"a fold cut is above 0, not {self.cut:g}"
             raise ValueError(msg)
         return self
+
+    def on_the_sites_scale(self, number: float, site: Scale) -> float | None:
+        if self.cut != number or self.scale == site:
+            return None
+        return on_scale(number, self.scale, site)
 
 
 class SignificanceValue(CamelModel):

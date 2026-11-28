@@ -8,6 +8,7 @@ from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
+from strategist.domain.strategy.constraints import Statistic
 from strategist.domain.strategy.operational_spec import RequirementLink
 from strategist.domain.strategy.requirement_reports import (
     numbered_requirements,
@@ -34,6 +35,13 @@ class AnsweredRequirement(CamelModel):
         description=(
             "True when the requirement bounds how many records this criterion's "
             "step returns, so the step's count answers it; param is then null."
+        ),
+    )
+    statistic: Statistic = Field(
+        default="unspecified",
+        description=(
+            "The statistic whose cut param holds, or unspecified when param holds "
+            "no significance cut."
         ),
     )
 
@@ -71,6 +79,7 @@ def linked_requirements(
             requirement=numbered[a.requirement].id,
             param=a.param,
             result_size=a.result_size,
+            statistic=a.statistic,
         )
         for a in answers
         if a.requirement in numbered

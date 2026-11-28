@@ -19221,6 +19221,9 @@ components:
           default: false
           title: Resultsize
           type: boolean
+        statistic:
+          $ref: '#/components/schemas/Statistic'
+          default: unspecified
       required:
       - requirement
       title: RequirementLink

@@ -25,7 +25,9 @@ from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.requirement_checks import grounded_check
 from strategist.domain.strategy.constraints import (
+    Constraint,
     ConstraintKind,
+    ConstraintSource,
     ConstraintStatus,
     DataTypeValue,
     GroundedConstraint,
@@ -46,6 +48,7 @@ from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
+    read_by_the_reader,
     requirement,
 )
 
@@ -104,16 +107,23 @@ def _deps(*questions: OpenQuestion) -> LeadDeps:
 async def _answer(
     deps: LeadDeps, card: CardQuestion, label: str, call_id: str = "call_card"
 ) -> None:
+    await _answered(
+        deps,
+        card,
+        UserQuestionAnswer(
+            question_id=card.id, prompt=card.prompt, chosen_labels=[label]
+        ),
+        call_id,
+    )
+
+
+async def _answered(
+    deps: LeadDeps, card: CardQuestion, answer: UserQuestionAnswer, call_id: str
+) -> None:
     deps.state.pending_approval = PendingApproval(
         phase="lead", tool_call_id=call_id, tool_name="consult_user"
     )
-    deps.state.user_question_answers = {
-        call_id: [
-            UserQuestionAnswer(
-                question_id=card.id, prompt=card.prompt, chosen_labels=[label]
-            )
-        ]
-    }
+    deps.state.user_question_answers = {call_id: [answer]}
     await consult_user(
         run_context_for(deps, call_id), questions=[card], reply="One question."
     )
@@ -160,20 +170,41 @@ _LOOK = "Look for a Leishmania major microarray study"
 _USE = "Use the available Leishmania major RNA-Seq study"
 
 
-async def test_words_naming_one_data_type_replace_the_one_an_earlier_answer_named() -> (
-    None
-):
-    deps = _deps()
-    await _answer(
-        deps,
-        _leads_card("Keep the study or look for another?"),
-        _LOOK,
+def _data(words: str, quote: str) -> Constraint:
+    return Constraint(
+        kind=ConstraintKind.DATA_TYPE,
+        requested_value=words,
+        label=words,
+        source=ConstraintSource.USER_EXPLICIT,
+        quote=quote,
+        value=DataTypeValue(data="rna_seq" if words == "RNA-Seq" else "microarray"),
     )
-    await _answer(
+
+
+async def _noted(
+    deps: LeadDeps, prompt: str, note: str, read: Constraint, call_id: str
+) -> None:
+    read_by_the_reader(deps.state, note, read)
+    card = _leads_card(prompt)
+    answer = UserQuestionAnswer(question_id=card.id, prompt=prompt, note=note)
+    await _answered(deps, card, answer, call_id)
+
+
+async def test_a_read_data_type_replaces_the_one_an_earlier_answer_named() -> None:
+    deps = _deps()
+    await _noted(
         deps,
-        _leads_card("Use this study or another species?"),
+        "Keep the study or look for another?",
+        _LOOK,
+        _data("microarray", _LOOK),
+        "call_card",
+    )
+    await _noted(
+        deps,
+        "Use this study or another species?",
         _USE,
-        call_id="call_card_2",
+        _data("RNA-Seq", _USE),
+        "call_card_2",
     )
 
     domain = deps.state.domain

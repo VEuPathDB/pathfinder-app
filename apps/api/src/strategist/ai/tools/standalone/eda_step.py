@@ -299,7 +299,6 @@ async def create_eda_step(
         binding,
         analysis,
         volcano,
-        ctx.deps.state.researcher_messages(),
         ctx.deps.state.domain,
     )
     direction: EdaEffectDirection = (
