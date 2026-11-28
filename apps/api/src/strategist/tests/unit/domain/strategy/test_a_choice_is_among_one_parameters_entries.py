@@ -17,12 +17,12 @@ from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
 )
 from strategist.domain.strategy.stated_source import SpecWords
-from strategist.domain.strategy.value_source import (
+from strategist.domain.strategy.value_choice import (
     choices_judged,
     entries_named,
-    stated_source,
     with_choice,
 )
+from strategist.domain.strategy.value_source import stated_source
 
 _E10 = json.loads(
     (
@@ -116,6 +116,39 @@ def test_an_entry_inside_a_longer_named_entry_is_not_named() -> None:
         e.value
         for e in entries_named(organisms, ["Plasmodium falciparum 3D7 kinases."])
     ] == ["Plasmodium falciparum 3D7"]
+
+
+_ME49 = "Toxoplasma gondii ME49"
+_GT1 = "Toxoplasma gondii GT1"
+_STRAINS = [VocabOption(value=name, display=name) for name in (_ME49, _GT1)]
+_FIRST = f"Kinases in {_ME49}."
+_SWITCH = f"Switch it to {_GT1}."
+
+
+def _organism_judged(held: BoundValue, request_texts: list[str]) -> tuple[str, str]:
+    chosen = with_choice(held, _STRAINS, request_texts, _REASON)
+    spec = OperationalSpec(
+        criteria=[Criterion(id="c_org", text="t", resolved_params={"o": chosen})]
+    )
+    [judged] = choices_judged(spec, "c_org", {"o": chosen}).values()
+    return judged.source, judged.basis
+
+
+def test_a_strain_an_edit_switches_to_is_stated() -> None:
+    held = BoundValue(value=SinglePickValue(value=_GT1), source="default").sourced(
+        stated_source(_GT1)
+    )
+
+    assert _organism_judged(held, [_FIRST, _SWITCH]) == ("stated", _GT1)
+
+
+def test_a_default_value_reads_only_the_latest_message() -> None:
+    held = BoundValue(value=SinglePickValue(value=_ME49), source="default")
+
+    assert _organism_judged(held, [f"{_GT1} or {_ME49}?", _SWITCH]) == (
+        "default",
+        "",
+    )
 
 
 def test_a_held_choice_is_judged_again_after_a_round_trip() -> None:

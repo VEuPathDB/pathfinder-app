@@ -4,10 +4,13 @@ import re
 from typing import Literal, NamedTuple
 
 from strategist.domain.constraint_check import agrees
+from strategist.domain.log2_scale import stated_numbers
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintStatus,
+    FoldChangeValue,
+    FoldDirection,
     GroundedConstraint,
     PercentileEnd,
     PercentileValue,
@@ -211,17 +214,49 @@ _CUT = re.compile(
 )
 
 
-def _end_named(text: str, held: PercentileEnd | None) -> PercentileEnd | None:
-    named: list[PercentileEnd] = [end for found, end in _ENDS if found.search(text)]
+_DIRECTIONS: tuple[tuple[re.Pattern[str], FoldDirection], ...] = (
+    (
+        re.compile(
+            r"\b(?:up(?!\s+to\b)|up-?regulated|higher|increased|induced)\b",
+            re.IGNORECASE,
+        ),
+        "up",
+    ),
+    (
+        re.compile(
+            r"\b(?:down|down-?regulated|lower|decreased|repressed)\b", re.IGNORECASE
+        ),
+        "down",
+    ),
+)
+
+
+def _one_named[T: str](
+    text: str, words: tuple[tuple[re.Pattern[str], T], ...], held: T | None
+) -> T | None:
+    named = [value for found, value in words if found.search(text)]
     if not named:
         return held
     return named[0] if len(named) == 1 else None
 
 
+def stated_fold_change(
+    text: str, held: FoldDirection
+) -> tuple[str, FoldChangeValue] | None:
+    direction: FoldDirection | None = _one_named(text, _DIRECTIONS, held)
+    match stated_numbers(text):
+        case [fold] if direction is not None:
+            return fold.words, FoldChangeValue(
+                cut=fold.number, scale=fold.scale, direction=direction
+            )
+        case _:
+            return None
+
+
 def stated_percentile(
     text: str, held: PercentileEnd | None
 ) -> tuple[str, PercentileValue] | None:
-    end = _end_named(text, held)
+    end: PercentileEnd | None = _one_named(text, _ENDS, held)
     match (end, list(_SHARE.finditer(text)), list(_RANK.finditer(text))):
         case (None, _, _):
             return None

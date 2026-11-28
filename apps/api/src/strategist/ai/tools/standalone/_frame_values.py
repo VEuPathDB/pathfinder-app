@@ -33,7 +33,7 @@ from strategist.domain.strategy.operational_spec import (
     RequirementLink,
 )
 from strategist.domain.strategy.organism_steps import UNMARKED_ORGANISM_PARAMS
-from strategist.domain.strategy.value_source import choices_judged
+from strategist.domain.strategy.value_choice import choices_judged
 from strategist.services.strategies.sheet_params import vocabularies_under
 
 

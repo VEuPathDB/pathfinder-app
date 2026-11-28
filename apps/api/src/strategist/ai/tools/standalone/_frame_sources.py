@@ -32,12 +32,12 @@ from strategist.domain.strategy.operational_spec import (
 from strategist.domain.strategy.stated_source import StatedSource
 from strategist.domain.strategy.step_rationale import SearchRationale
 from strategist.domain.strategy.value_binding import bind_values, pick_terms
+from strategist.domain.strategy.value_choice import with_choice
 from strategist.domain.strategy.value_source import (
     cut_from,
     stated_source,
     stated_words,
     value_source,
-    with_choice,
 )
 from strategist.services.strategies.parameter_rules import rules_of
 

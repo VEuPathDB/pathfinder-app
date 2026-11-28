@@ -9,7 +9,6 @@ from veupathdb_mcp.catalog import list_organisms
 
 from strategist.ai.lead.organism_reader import site_entry
 from strategist.domain.clipped import clipped_text
-from strategist.domain.log2_scale import stated_numbers
 from strategist.domain.strategy.constraint_grounding import data_kinds_named
 from strategist.domain.strategy.constraints import (
     MANY_VALUED_KINDS,
@@ -26,6 +25,7 @@ from strategist.domain.strategy.constraints import (
     SignificanceValue,
 )
 from strategist.domain.strategy.value_grounding import (
+    stated_fold_change,
     stated_percentile,
     stated_significance,
 )
@@ -66,15 +66,11 @@ def _organism(stated: str, site: SiteWords, prior: _Prior) -> _Read | None:
 
 def _fold(stated: str, site: SiteWords, prior: _Prior) -> _Read | None:
     del site
-    match (stated_numbers(stated), prior):
-        case ([fold], FoldChangeValue(direction=direction)):
-            pass
-        case ([fold], _):
-            direction = "either"
+    match prior:
+        case FoldChangeValue(direction=direction):
+            return stated_fold_change(stated, direction)
         case _:
-            return None
-    value = FoldChangeValue(cut=fold.number, scale=fold.scale, direction=direction)
-    return fold.words, value
+            return stated_fold_change(stated, "either")
 
 
 def _data_type(stated: str, site: SiteWords, prior: _Prior) -> _Read | None:

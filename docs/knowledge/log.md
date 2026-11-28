@@ -23,13 +23,22 @@
 * **A hydrated criterion has a sheet.** `site_set_params_dropped` refuses a criterion whose
   search no sheet was read for, since its caller refuses an unread sheet first.
 * **A choice among named entries is judged over the whole spec.** A value is chosen when
-  the request names two or more entries of its parameter's vocabulary, the value among
-  them, and the spec binds fewer of them than the request names; otherwise it keeps the
-  source it has on its own. The entries come from the same label matcher that states a
-  value (`value_source.entries_named`), and no connective word is read. `BoundValue.choice`
-  holds the named entries, the value's own source and the model's reason, and the draft
-  judges every criterion again each time a criterion is set or dropped
-  (`value_source.choices_judged`), so the source does not depend on the order of the binds.
+  one request message names two or more entries of its parameter's vocabulary, the value
+  among them, and the spec binds fewer of them than that message names; otherwise it keeps
+  the source it has on its own. The message is the latest one that names a stated value,
+  and the latest request message for a defaulted one, so an entry an earlier message named
+  is no alternative. The entries come from the same label matcher that states a value
+  (`value_choice.entries_named`), and no connective word is read. `BoundValue.choice` holds
+  the named entries, the value's own source and the model's reason. Each time a criterion
+  is set or dropped the draft reads the spec's words once from every value's own source and
+  judges every criterion against them (`value_choice.spec_judged`), so the source does not
+  depend on the order of the criteria.
+* **A typed fold change keeps the direction its words state.** `stated_fold_change` reads
+  "up", "upregulated", "higher", "down", "lower" and their kin beside the fold; the replaced
+  requirement's direction holds only when the words name none, and words that name both
+  directions state no fold.
+* **Each unmet requirement takes its own refusal key.** A requirement with no number is
+  keyed by its own id, so the refusal ledger counts each one apart.
 * **An unmeasured sweep setting never ranks.** A sweep trial keeps only the controls it was
   given, filed by whether the setting returned them; its metrics are
   `metrics_from_control_result`'s, so a setting that returns no control has no precision, F1

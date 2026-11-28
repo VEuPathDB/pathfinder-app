@@ -26,7 +26,7 @@ from strategist.domain.strategy.operational_spec import (
     Measurement,
     OperationalSpec,
 )
-from strategist.domain.strategy.value_source import choices_judged
+from strategist.domain.strategy.value_choice import choices_judged
 from strategist.services.strategies.pick_readings import options_not_taken
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import client_search, suite_search

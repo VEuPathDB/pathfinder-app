@@ -13,14 +13,14 @@ def requirements_no_step_meets(
     unmet: Sequence[GroundedConstraint], requirements: Sequence[Constraint]
 ) -> Problems:
     """One problem for each unmet requirement, under the number ``requirements``
-    gives it."""
+    gives it, else under its own id."""
     numbered = {c.id: n for n, c in numbered_requirements(requirements).items()}
     return Problems(
         found=tuple(
             Problem(
                 key=RefusalKey(
                     check=Check.UNMET_REQUIREMENT,
-                    criterion=numbered.get(g.constraint.id, ""),
+                    criterion=numbered.get(g.constraint.id, g.constraint.id),
                 ),
                 sentence=(
                     f"The requirement '{g.constraint.requested_value}' is not met by "

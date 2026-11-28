@@ -20,6 +20,7 @@ from strategist.domain.strategy.constraints import (
     ConstraintKind,
     ConstraintSource,
     ConstraintStatus,
+    GroundedConstraint,
     OrganismValue,
     OrthologValue,
     PropertyValue,
@@ -300,3 +301,24 @@ def test_a_pattern_step_whose_tree_is_not_read_blocks_nothing() -> None:
     [held] = ground_against_spec([_orthologs_in(_TG)], _adopted_pattern())
 
     assert (held.status, held.blocks) == (ConstraintStatus.NOT_VERIFIED, False)
+
+
+def test_two_unnumbered_unmet_requirements_take_two_refusal_keys() -> None:
+    unmet = [
+        GroundedConstraint(
+            constraint=Constraint(
+                id=f"r_{word}",
+                kind=ConstraintKind.PROPERTY,
+                requested_value=word,
+                label=word,
+                source=ConstraintSource.USER_EXPLICIT,
+            ),
+            status=ConstraintStatus.UNGROUNDABLE,
+            note="no criterion links it",
+        )
+        for word in ("secreted", "essential")
+    ]
+
+    found = requirements_no_step_meets(unmet, [_ORGANISM]).found
+
+    assert [p.key.criterion for p in found] == ["r_secreted", "r_essential"]

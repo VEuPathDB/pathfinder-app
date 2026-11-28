@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Literal, assert_never
 
 from pydantic import BaseModel, TypeAdapter
@@ -11,7 +11,6 @@ from veupathdb.domain.parameters import (
     NumberValue,
     ParamValue,
     StringValue,
-    VocabOption,
     to_wire,
 )
 
@@ -20,19 +19,8 @@ from strategist.domain.log2_scale import (
     without_the_other_scale,
 )
 from strategist.domain.strategy.named_taxa import NamedTaxon
-from strategist.domain.strategy.operational_spec import (
-    BoundValue,
-    OperationalSpec,
-    ValueSource,
-)
-from strategist.domain.strategy.stated_source import (
-    NamedChoice,
-    NamedEntry,
-    SpecWords,
-    StatedSource,
-    UnstatedSource,
-    inside,
-)
+from strategist.domain.strategy.operational_spec import ValueSource
+from strategist.domain.strategy.stated_source import StatedSource, UnstatedSource
 from strategist.domain.strategy.words import (
     FILLER_WORDS,
     WORD,
@@ -42,7 +30,6 @@ from strategist.domain.strategy.words import (
 )
 
 _TERMS = TypeAdapter(list[str])
-_LETTER = re.compile(r"[^\W\d_]")
 _PICKS = frozenset({"single-pick-vocabulary", "multi-pick-vocabulary"})
 _SHORTEST_CUT_LABEL = 3
 _SHORTEST_RELAXED_WORD = 6
@@ -336,70 +323,6 @@ def cut_from(
         case _:
             return False
     return bool(quotes) and all(words_of(quote) != wanted for quote in quotes)
-
-
-def entries_named(
-    vocabulary: Sequence[VocabOption], request_texts: Sequence[str]
-) -> tuple[NamedEntry, ...]:
-    labels = [o.display for o in vocabulary]
-    runs: dict[str, tuple[str, ...]] = {}
-    for option in vocabulary:
-        if not _LETTER.search(option.display):
-            continue
-        run = stated_by_labels([option.display], labels, request_texts)
-        if run:
-            runs[option.value] = tuple(words_of(run))
-    return tuple(
-        NamedEntry(value=value, words=said)
-        for value, said in runs.items()
-        if not any(
-            len(other) > len(said) and inside(said, other) for other in runs.values()
-        )
-    )
-
-
-def with_choice(
-    held: BoundValue,
-    vocabulary: Sequence[VocabOption],
-    request_texts: Sequence[str],
-    reason: str,
-) -> BoundValue:
-    own: StatedSource | Literal["default"]
-    match held.source:
-        case "stated":
-            own = StatedSource(words=held.basis, taxon=held.taxon)
-        case "default" if not held.placeholder:
-            own = "default"
-        case _:
-            return held
-    terms = set(stated_texts(held.value))
-    if not terms & {o.value for o in vocabulary}:
-        return held
-    entries = entries_named(vocabulary, request_texts)
-    named = {entry.value for entry in entries}
-    if not terms & named or named <= terms:
-        return held
-    choice = NamedChoice(entries=entries, own=own, reason=reason)
-    return held.model_copy(update={"choice": choice})
-
-
-def choices_judged(
-    spec: OperationalSpec, criterion_id: str, bound: Mapping[str, BoundValue]
-) -> dict[str, BoundValue]:
-    beside = [
-        held
-        for c in spec.criteria
-        if c.id != criterion_id
-        for held in c.resolved_params.values()
-    ]
-    every = [*beside, *bound.values()]
-    spec_words = SpecWords(
-        terms=frozenset(t for held in every for t in stated_texts(held.value)),
-        stated=tuple(
-            tuple(words_of(held.basis)) for held in every if held.source == "stated"
-        ),
-    )
-    return {name: held.judged(spec_words) for name, held in bound.items()}
 
 
 def stated_source(words: str, taxon: NamedTaxon | None = None) -> StatedSource:

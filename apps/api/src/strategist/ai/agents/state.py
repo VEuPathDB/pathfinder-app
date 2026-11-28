@@ -43,7 +43,7 @@ from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.site_set_reads import site_set_names
 from strategist.domain.strategy.spec_reconciliation import spec_without_steps
-from strategist.domain.strategy.value_source import choices_judged
+from strategist.domain.strategy.value_choice import spec_judged
 from strategist.services.strategies.cut_picks import OptionsRead
 from strategist.services.strategies.measurements import TurnCounts
 
@@ -338,9 +338,7 @@ class AgentToolState:
             self.orthology_reach,
             self.stated_requirements,
         )
-        self.operational_spec_draft = spec
-        for c in spec.criteria:
-            c.resolved_params = choices_judged(spec, c.id, c.resolved_params)
+        self.operational_spec_draft = spec_judged(spec)
 
     def frame_record_count(
         self,

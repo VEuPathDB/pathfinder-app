@@ -108,6 +108,33 @@ def test_a_typed_fold_replaces_the_stated_fold_and_unblocks_the_build() -> None:
     assert _refused(state) == ()
 
 
+@pytest.mark.parametrize(
+    ("note", "held", "value"),
+    [
+        ("2-fold down", [_FIVE_FOLD], FoldChangeValue(cut=2, direction="down")),
+        ("3-fold upregulated", [], FoldChangeValue(cut=3, direction="up")),
+        ("3-fold lower", [], FoldChangeValue(cut=3, direction="down")),
+        ("up to 3-fold", [], FoldChangeValue(cut=3, direction="either")),
+    ],
+)
+def test_a_typed_fold_takes_the_direction_its_words_state(
+    note: str, held: list[Constraint], value: FoldChangeValue
+) -> None:
+    answered = answer_requirement(
+        _PROMPT, [], note, ConstraintKind.FOLD_CHANGE, _ORTHOMCL, held
+    )
+
+    assert (None if answered is None else answered.value) == value
+
+
+def test_a_typed_fold_naming_both_directions_states_none() -> None:
+    answered = answer_requirement(
+        _PROMPT, [], "2-fold up or down", ConstraintKind.FOLD_CHANGE, _ORTHOMCL
+    )
+
+    assert [answered] == [None]
+
+
 def test_words_that_state_no_fold_keep_the_stated_fold() -> None:
     state = _answered("whatever the study used")
 
