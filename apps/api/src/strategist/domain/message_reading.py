@@ -228,6 +228,7 @@ class StatedRequest(CamelModel):
     requirements: list[StatedRequirement] = Field(default_factory=list)
     withdrawn: list[StatedWithdrawal] = Field(default_factory=list)
     asks: list[str] = Field(default_factory=list)
+    alternatives: list[str] = Field(default_factory=list)
     differential_sides: list[str] = Field(default_factory=list, max_length=2)
     referenced_step_ids: list[str] = Field(default_factory=list)
     named_gene_ids: list[str] = Field(default_factory=list)
@@ -235,8 +236,10 @@ class StatedRequest(CamelModel):
     negative_control_ids: list[str] = Field(default_factory=list)
 
     def quotes_outside(self, said: str) -> list[str]:
-        quoted = [r.quote for r in self.requirements] + [
-            w.quote for w in self.withdrawn
+        quoted = [
+            *(r.quote for r in self.requirements),
+            *(w.quote for w in self.withdrawn),
+            *self.alternatives,
         ]
         return [q for q in quoted if q not in said]
 
@@ -255,6 +258,7 @@ class StatedRequest(CamelModel):
                     for w in self.withdrawn
                     if w.quote in said and w.requirement in held
                 ],
+                "alternatives": [q for q in self.alternatives if q and q in said],
             }
         )
 

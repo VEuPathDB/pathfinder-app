@@ -214,17 +214,24 @@ _CUT = re.compile(
 )
 
 
+_SIZE_COMPARISONS = re.compile(
+    r"\b(?:or\s+(?:higher|lower|more|less|greater|above|below)"
+    r"|(?:no|not)\s+(?:higher|lower|more|less)\s+than"
+    r"|at\s+(?:least|most)|(?:up|down)\s+to)\b",
+    re.IGNORECASE,
+)
+
 _DIRECTIONS: tuple[tuple[re.Pattern[str], FoldDirection], ...] = (
     (
         re.compile(
-            r"\b(?:up(?!\s+to\b)|up-?regulated|higher|increased|induced)\b",
-            re.IGNORECASE,
+            r"\b(?:up|higher|increas\w*|induc\w*|up-?regulat\w*)\b", re.IGNORECASE
         ),
         "up",
     ),
     (
         re.compile(
-            r"\b(?:down|down-?regulated|lower|decreased|repressed)\b", re.IGNORECASE
+            r"\b(?:down|lower|decreas\w*|reduc\w*|repress\w*|down-?regulat\w*)\b",
+            re.IGNORECASE,
         ),
         "down",
     ),
@@ -243,7 +250,9 @@ def _one_named[T: str](
 def stated_fold_change(
     text: str, held: FoldDirection
 ) -> tuple[str, FoldChangeValue] | None:
-    direction: FoldDirection | None = _one_named(text, _DIRECTIONS, held)
+    direction: FoldDirection | None = _one_named(
+        _SIZE_COMPARISONS.sub(" ", text), _DIRECTIONS, held
+    )
     match stated_numbers(text):
         case [fold] if direction is not None:
             return fold.words, FoldChangeValue(

@@ -2,13 +2,36 @@
 
 ## 2026-11-28
 
+* **A choice is read from the reader's alternatives.** The request reader lists each span of
+  the latest message that offers values for one setting as alternatives
+  (`StatedRequest.alternatives`); the thread keeps them (`offered_alternatives`) and a pick is
+  chosen only when such a span names it and another entry the spec does not bind. A change
+  from one value to another, two compared sides and a value named as context leave a pick
+  stated (`value_choice.with_choice`).
+* **A fold direction is read only from words of change.** `stated_fold_change` reads up and
+  down from increase, decrease, reduce, induce, repress, up- and down-regulate, higher,
+  lower, up and down, and reads none from a size comparison ("or higher", "no lower than",
+  "at least", "up to").
+* **A tool's own failure stands beside the site's fold.** On a raise, `TakeTheSitesFold`
+  takes the fold and raises the tool's exception; a fold that cannot read the site then is
+  logged and never raised in its place.
+* **One predicate wraps an orthology side.** `OrthologyMapping.wraps` decides the subtree a
+  mapping takes, for `reaches` and for the wrap, and `mapped_by_orthology` returns a plan the
+  mapping does not reach unchanged.
+* **A plan a pass left unfinished is not built.** A framing pass that ends `needs_research`
+  marks the plan `unfinished`, so it is not `ready_to_build` and its pending plan says the
+  plan is not finished. `FrameResult.decided` makes the pass's one decision of disposition
+  and pending plan, and an edit reads it.
+* **A recall sweep shows its score.** A stored comparison whose objective is `recall` shows
+  the winner's sensitivity.
 * **An asked organism holds every binding question to the card.** When the build waits on
-  the researcher naming an organism, the questions the turn holds to the card are that
-  organism question and every question that binds into the plan, whichever reason ranks
-  first (`build_blocker.OrganismAsked.asked`).
+  the researcher naming an organism, the questions the turn holds to the card are the
+  questions that bind into the plan, the same set a card holds, whichever reason ranks
+  first. An organism question that names its requirement binds with or without options
+  (`OpenQuestion.binds_into`).
 * **An edit pass that is not ready pushes nothing.** An edit pushes only when its pass ends
-  `spec_ready` and the build waits on no answer; a pass that ends `needs_research` returns
-  the plan unapplied (`edit_dispatch.run_edit`).
+  `spec_ready` after `FrameResult.decided`; a pass that ends `needs_research` returns the
+  plan unapplied (`edit_dispatch.run_edit`).
 * **One reach decides an orthology offer.** The card's orthology questions read the reach
   the framing pass held (`StrategyDomainState.orthology_reach`, from
   `organism_params.refreshed_reach`), the source that marks an organism no read tree
@@ -18,7 +41,8 @@
   refused unless that combine has an offer and the site serves the transform; an offer on
   another combine excuses nothing (`validate.unoffered_refusal`).
 * **The site's fold lands after every Lead call.** `TakeTheSitesFold` folds the site's
-  values onto the turn's specs when a call returns and when it raises.
+  values onto the turn's specs when a call returns and when it raises; on a raise, the
+  call's own exception is the one raised.
 * **A card mapping whose side left the plan binds nothing.** A picked orthology mapping
   whose mapped criteria no subtree of the plan holds is refused in words on the card's
   answer, and the spec is left as it is (`OrthologyMapping.reaches`).
@@ -52,13 +76,14 @@
   the source it has on its own. The message is the latest one that names a stated value,
   and the latest request message for a defaulted one, so an entry an earlier message named
   is no alternative. The entries come from the same label matcher that states a value
-  (`value_choice.entries_named`), and no connective word is read. `BoundValue.choice` holds
+  (`value_choice.entries_named`), read inside the spans the request reader read as
+  alternatives. `BoundValue.choice` holds
   the named entries, the value's own source and the model's reason. Each time a criterion
   is set or dropped the draft reads the spec's words once from every value's own source and
   judges every criterion against them (`value_choice.spec_judged`), so the source does not
   depend on the order of the criteria.
 * **A typed fold change keeps the direction its words state.** `stated_fold_change` reads
-  "up", "upregulated", "higher", "down", "lower" and their kin beside the fold; the replaced
+  the words of change beside the fold; the replaced
   requirement's direction holds only when the words name none, and words that name both
   directions state no fold.
 * **Each unmet requirement takes its own refusal key.** A requirement with no number is

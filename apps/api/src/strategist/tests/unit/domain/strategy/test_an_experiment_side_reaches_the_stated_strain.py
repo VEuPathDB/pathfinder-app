@@ -15,6 +15,8 @@ from strategist.domain.strategy.organism_remedy import (
     OrthologyMapping,
     OrthologyReach,
     carried_by_orthology,
+    mapped_by_orthology,
+    orthology_transform,
 )
 from strategist.domain.strategy.organism_scope import NAMES_ONLY, SiteTaxa
 from strategist.domain.strategy.orthology_questions import orthology_questions
@@ -220,3 +222,21 @@ def test_a_card_mapping_whose_side_left_the_plan_reshapes_nothing() -> None:
     )
 
     assert reshaped == regrouped
+
+
+def test_a_mapping_that_reaches_no_subtree_leaves_the_spec_unchanged() -> None:
+    spec = intersected(kinases(PF3D7), experiment(LIVER, PBANKA))
+    regrouped = spec.model_copy(
+        update={"structure": SpecStructure(root=leaf("c_kinase"))}
+    )
+    side = OrthologyMapping(mapped=["c_stage"], source=[PBANKA], target=[PF3D7])
+    transform = orthology_transform(
+        side,
+        reach().sheet,
+        record_class="transcript",
+        requirements=[],
+        chosen_by="chosen",
+        basis=side.reason(),
+    )
+
+    assert mapped_by_orthology(regrouped, side, transform) == regrouped

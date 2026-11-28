@@ -90,13 +90,10 @@ class _Question(CamelModel):
 
 
 class OpenQuestion(_Question):
-    """A question the assistant asked the user, and the value it recommended.
+    """A question asked of the user, its typed recommendation and its options.
 
-    The recommendation is typed here so the next turn reads it instead of the
-    reply text that offered it. Each option carries what answering it binds.
-    ``criterion_id`` is the criterion a framing pass asked it about, else empty,
-    ``requirement_ids`` the requirements it named, and ``asked_by_a_pass`` says
-    a framing pass asked it, so the next pass binds its answer.
+    ``criterion_id`` is the criterion a framing pass asked about, else empty, and
+    ``requirement_ids`` the requirements it names. A pass that asked it binds it.
     """
 
     options: list[TypedOption] = Field(default_factory=list, max_length=_OPTIONS_LIMIT)
@@ -121,7 +118,12 @@ class OpenQuestion(_Question):
     def binds_into(self, spec: OperationalSpec) -> bool:
         left_out = {c.id for c in spec.criteria if c.pending_analysis}
         if not self.options:
-            named = self.asked_by_a_pass or bool(self.criterion_id)
+            organism = self.dimension is ConstraintKind.ORGANISM
+            named = (
+                self.asked_by_a_pass
+                or bool(self.criterion_id)
+                or (organism and bool(self.requirement_ids))
+            )
             return named and self.criterion_id not in left_out
         return any(option.binds_into(left_out) for option in self.options)
 

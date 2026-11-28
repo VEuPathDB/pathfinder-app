@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -39,10 +40,12 @@ _DATABASE = "domain_database"
 _REASON = "The model picked it."
 
 
-def _held(value: ParamValue, message: str, words: str) -> BoundValue:
+def _held(
+    value: ParamValue, message: str, words: str, offered: Sequence[str] = ()
+) -> BoundValue:
     held = BoundValue(value=value, source="default")
     stated = held.sourced(stated_source(words)) if words else held
-    return with_choice(stated, _DATABASES, [message], _REASON)
+    return with_choice(stated, _DATABASES, [message], offered, _REASON)
 
 
 def _judged(*bound: BoundValue) -> list[tuple[str, str]]:
@@ -60,20 +63,25 @@ def _judged(*bound: BoundValue) -> list[tuple[str, str]]:
 
 
 @pytest.mark.parametrize(
-    ("message", "words"),
+    ("message", "offered", "words"),
     [
-        ("An InterPro and/or Pfam search.", ""),
-        ("An InterPro (or Pfam) search.", ""),
-        ("An InterPro, or alternatively Pfam, search.", "Pfam"),
-        ("Pfam; InterPro.", "Pfam"),
+        ("An InterPro (or Pfam) search.", "An InterPro (or Pfam) search", ""),
+        ("Pfam or InterPro, whichever.", "Pfam or InterPro, whichever", "Pfam"),
+        (_E10["message"], "an InterPro or Pfam search", ""),
     ],
 )
-def test_pfam_bound_where_the_request_also_names_interpro_is_chosen(
-    message: str, words: str
+def test_pfam_bound_among_the_alternatives_the_reader_read_is_chosen(
+    message: str, offered: str, words: str
 ) -> None:
-    held = _held(SinglePickValue(value="Pfam"), message, words)
+    held = _held(SinglePickValue(value="Pfam"), message, words, [offered])
 
     assert _judged(held) == [("chosen", _REASON)]
+
+
+def test_entries_named_with_no_alternative_read_are_stated() -> None:
+    held = _held(SinglePickValue(value="Pfam"), "Pfam; InterPro.", "Pfam")
+
+    assert _judged(held) == [("stated", "Pfam")]
 
 
 def test_the_entries_a_request_names_are_read_from_the_vocabulary() -> None:
@@ -93,15 +101,20 @@ def test_one_entry_in_a_comma_list_of_prose_is_stated() -> None:
 
 def test_every_named_entry_bound_is_stated() -> None:
     message = "An InterPro or Pfam search."
-    pfam = _held(SinglePickValue(value="Pfam"), message, "Pfam")
-    interpro = _held(SinglePickValue(value="INTERPRO"), message, "InterPro")
+    pfam = _held(SinglePickValue(value="Pfam"), message, "Pfam", [message])
+    interpro = _held(SinglePickValue(value="INTERPRO"), message, "InterPro", [message])
 
     assert _judged(pfam, interpro) == [("stated", "Pfam"), ("stated", "InterPro")]
 
 
 def test_both_entries_in_one_value_are_stated() -> None:
     message = "An InterPro or Pfam search."
-    both = _held(MultiPickValue(values=["Pfam", "INTERPRO"]), message, "Pfam, InterPro")
+    both = _held(
+        MultiPickValue(values=["Pfam", "INTERPRO"]),
+        message,
+        "Pfam, InterPro",
+        [message],
+    )
 
     assert _judged(both) == [("stated", "Pfam, InterPro")]
 
@@ -125,8 +138,10 @@ _FIRST = f"Kinases in {_ME49}."
 _SWITCH = f"Switch it to {_GT1}."
 
 
-def _organism_judged(held: BoundValue, request_texts: list[str]) -> tuple[str, str]:
-    chosen = with_choice(held, _STRAINS, request_texts, _REASON)
+def _organism_judged(
+    held: BoundValue, request_texts: list[str], offered: Sequence[str] = ()
+) -> tuple[str, str]:
+    chosen = with_choice(held, _STRAINS, request_texts, offered, _REASON)
     spec = OperationalSpec(
         criteria=[Criterion(id="c_org", text="t", resolved_params={"o": chosen})]
     )
@@ -142,17 +157,48 @@ def test_a_strain_an_edit_switches_to_is_stated() -> None:
     assert _organism_judged(held, [_FIRST, _SWITCH]) == ("stated", _GT1)
 
 
+def test_a_strain_an_edit_switches_from_and_to_is_stated() -> None:
+    held = BoundValue(value=SinglePickValue(value=_GT1), source="default").sourced(
+        stated_source(_GT1)
+    )
+
+    assert _organism_judged(held, [_FIRST, f"Switch it from {_ME49} to {_GT1}."]) == (
+        "stated",
+        _GT1,
+    )
+
+
 def test_a_default_value_reads_only_the_latest_message() -> None:
     held = BoundValue(value=SinglePickValue(value=_ME49), source="default")
+    offered = f"{_GT1} or {_ME49}"
 
-    assert _organism_judged(held, [f"{_GT1} or {_ME49}?", _SWITCH]) == (
+    assert _organism_judged(held, [f"{offered}?", _SWITCH], [offered]) == (
         "default",
         "",
     )
 
 
+def test_an_organism_named_only_as_context_leaves_the_stated_one_stated() -> None:
+    pf3d7, berghei = "Plasmodium falciparum 3D7", "Plasmodium berghei ANKA"
+    organisms = [VocabOption(value=name, display=name) for name in (pf3d7, berghei)]
+    message = f"Kinases in {pf3d7}, like the ones known in {berghei}."
+    held = BoundValue(value=SinglePickValue(value=pf3d7), source="default").sourced(
+        stated_source(pf3d7)
+    )
+    chosen = with_choice(held, organisms, [message], [], _REASON)
+    spec = OperationalSpec(
+        criteria=[Criterion(id="c_org", text="t", resolved_params={"o": chosen})]
+    )
+
+    [judged] = choices_judged(spec, "c_org", {"o": chosen}).values()
+
+    assert (judged.source, judged.basis) == ("stated", pf3d7)
+
+
 def test_a_held_choice_is_judged_again_after_a_round_trip() -> None:
-    held = _held(SinglePickValue(value="Pfam"), "Pfam; InterPro.", "Pfam")
+    held = _held(
+        SinglePickValue(value="Pfam"), "Pfam; InterPro.", "Pfam", ["Pfam; InterPro"]
+    )
 
     read = BoundValue.model_validate(held.model_dump(by_alias=True, mode="json"))
 
@@ -162,7 +208,9 @@ def test_a_held_choice_is_judged_again_after_a_round_trip() -> None:
 
 
 def test_a_value_sourced_again_keeps_no_choice() -> None:
-    held = _held(SinglePickValue(value="Pfam"), "Pfam; InterPro.", "Pfam")
+    held = _held(
+        SinglePickValue(value="Pfam"), "Pfam; InterPro.", "Pfam", ["Pfam; InterPro"]
+    )
 
     carded = held.sourced("card", "pfam_option")
 
@@ -182,6 +230,7 @@ def test_an_entry_named_inside_another_stated_value_is_no_alternative() -> None:
             stated_source("Homo sapiens")
         ),
         species,
+        [message],
         [message],
         _REASON,
     )

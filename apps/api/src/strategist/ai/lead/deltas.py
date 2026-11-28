@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict, Field, model_validator
 
+from strategist.ai.graph.plan_state import PlanState
 from strategist.ai.graph.state import VerificationDigest
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.phase_stop import PhaseStop, stop_phrase
@@ -164,6 +165,17 @@ class FrameResult(CamelModel):
 
     def with_gap(self, kind: PassGapKind, sentence: str) -> FrameResult:
         return self.with_gaps([PassGap(kind=kind, sentence=sentence)])
+
+    def decided(self, domain: PlanState) -> FrameResult:
+        if domain.operational_spec is not None:
+            domain.operational_spec.unfinished = self.disposition == "needs_research"
+        asks = self.disposition == "needs_user" or domain.waits_on_the_researcher()
+        return self.model_copy(
+            update={
+                "disposition": "needs_user" if asks else self.disposition,
+                "pending_plan": domain.pending_plan(the_pass_asks=asks),
+            }
+        )
 
     @property
     def undecided_questions(self) -> list[str]:

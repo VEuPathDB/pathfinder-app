@@ -35,6 +35,7 @@ const SCORE_OF: Record<string, (variant: ScoredVariant) => Score> = {
   f1: (v) => v.f1,
   precision: (v) => v.precision,
   sensitivity: (v) => v.sensitivity,
+  recall: (v) => v.sensitivity,
   balanced_accuracy: (v) => v.balancedAccuracy,
 };
 

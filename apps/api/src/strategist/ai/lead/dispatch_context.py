@@ -137,7 +137,9 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
             # The draft is a copy, so a pass that binds nothing leaves the
             # committed spec exactly as the turn found it.
             operational_spec_draft=(
-                state.domain.operational_spec.model_copy(deep=True)
+                state.domain.operational_spec.model_copy(
+                    deep=True, update={"unfinished": False}
+                )
                 if state.domain.operational_spec is not None
                 else OperationalSpec(goal=framing_goal(state))
             ),
@@ -151,6 +153,7 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
             held_group_scopes=dict(state.domain.group_scopes),
             created_gene_sets=deps.created_gene_sets,
             request_messages=state.researcher_messages(),
+            offered_alternatives=list(state.domain.offered_alternatives),
             turn_counts=deps.turn_counts,
             offered_readings=offered_readings(state),
             refused_searches=state.turn_markers.refused_searches,

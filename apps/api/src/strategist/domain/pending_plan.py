@@ -16,9 +16,10 @@ from strategist.domain.strategy.spec_reconciliation import (
 _WAITS_ON = {
     "answer": "Not applied, waiting on your answer: ",
     "build": "Not applied until the strategy is built: ",
+    "research": "Not applied, the plan is not finished: ",
 }
 
-WaitsOn = Literal["answer", "build"]
+WaitsOn = Literal["answer", "build", "research"]
 
 
 class PendingPlan(CamelModel):

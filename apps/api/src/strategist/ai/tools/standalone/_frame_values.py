@@ -105,7 +105,11 @@ async def sourced_values(
     trees = await _taxa_trees(site_id, definition)
     named = stated_by_their_taxa(restated, trees, state.request_messages)
     chosen = with_choices(
-        named, infos=read, request_texts=state.request_messages, reason=reason
+        named,
+        infos=read,
+        request_texts=state.request_messages,
+        offered=state.offered_alternatives,
+        reason=reason,
     )
     return choices_judged(draft, call.criterion_id, chosen), labels, unlabelled
 

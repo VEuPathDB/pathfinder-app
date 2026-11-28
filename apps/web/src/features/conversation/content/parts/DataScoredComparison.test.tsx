@@ -56,6 +56,13 @@ describe("DataScoredComparison figure", () => {
     );
   });
 
+  it("captions a stored recall sweep with the winner's sensitivity", () => {
+    inThread(<DataScoredComparison data={{ ...SCORED, objective: "recall" }} />);
+    expect(screen.getByTestId("figure-caption").textContent).toBe(
+      "Table 1. 2 variants, winner strict at recall 0.90",
+    );
+  });
+
   it("captions a wholly failed scoring as a failure, not as a missing winner", () => {
     inThread(
       <DataScoredComparison

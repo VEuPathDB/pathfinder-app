@@ -42,6 +42,7 @@ _NOTHING = "Nothing was applied: the strategy is unchanged."
 _ME49 = "Toxoplasma gondii ME49"
 _GT1 = "Toxoplasma gondii GT1"
 _CLAIM = "criterion was changed"
+_UNFINISHED = "Not applied, the plan is not finished: "
 
 
 def _leaf(node: dict[str, Any]) -> dict[str, Any]:
@@ -99,11 +100,8 @@ async def _the_recorded_edit(
     async def _frame(**kwargs: Any) -> FrameResult:
         _moved_to_gt1(kwargs["deps"])
         return FrameResult.model_validate(
-            {
-                "disposition": disposition,
-                "reported": _RETURN["reported"],
-            }
-        )
+            {"disposition": disposition, "reported": _RETURN["reported"]}
+        ).decided(kwargs["deps"].state.domain)
 
     async def _no_marks(*_args: Any) -> dict[str, str]:
         return {}
@@ -156,6 +154,34 @@ async def test_an_edit_pass_that_ends_needing_research_pushes_nothing(
         "needs_user",
         0,
         _NOTHING,
+    )
+    assert delta.pending_plan is not None
+    assert delta.pending_plan.rendered.startswith(_UNFINISHED)
+
+
+async def test_a_build_pass_that_ends_needing_research_leaves_a_plan_nothing_builds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _framed(**kwargs: Any) -> FrameResult:
+        agent_deps: AgentDeps = kwargs["agent_deps"]
+        agent_deps.agent_state.operational_spec_draft.criteria.append(
+            Criterion(id="c1", text="kinases", search_name="GenesByInterproDomain")
+        )
+        return FrameResult(disposition="needs_research")
+
+    monkeypatch.setattr(frame_dispatch, "stream_sub_agent", _framed)
+    deps = lead_deps(pipeline_state("toxodb", user_prompt=_REQUEST))
+
+    result = await run_frame(deps=deps, parent_tool_call_id="t1", work_order="frame")
+
+    assert isinstance(result, FrameResult)
+    blocker = deps.state.domain.build_blocker()
+    assert (
+        result.pending_plan is not None and result.pending_plan.rendered,
+        blocker is not None and blocker.render(),
+    ) == (
+        f"{_UNFINISHED}- [c1] kinases has no step on the strategy yet.",
+        "a framing pass that finishes the plan",
     )
 
 

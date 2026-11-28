@@ -12,6 +12,7 @@ from veupathdb.domain.parameters import HeldValue, StringValue
 from veupathdb.wdk import turn_reads
 
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead import sites_fold
 from strategist.ai.lead.answered_strategy import (
     take_the_sites_fold,
     the_strategy_now_answers_to,
@@ -25,6 +26,7 @@ from strategist.domain.strategy.operations import (
     UpdateStepParamsOp,
     UpdateStrategyMetaOp,
 )
+from strategist.platform.errors import SiteUnavailableError
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.spec_build import build_strategy_from_spec
@@ -183,6 +185,27 @@ async def test_a_call_that_raises_after_its_commit_lands_the_sites_fold(
             )
 
     assert _stated(state) == HeldValue(wire="rhoptry")
+
+
+async def test_a_tool_failure_stands_when_the_fold_beside_it_cannot_read_the_site(
+    wdk: HoldingWDK, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def _unread(*args: object, **kwargs: object) -> None:
+        del args, kwargs
+        raise SiteUnavailableError(_SITE, "ConnectError")
+
+    monkeypatch.setattr(sites_fold, "take_the_sites_fold", _unread)
+    with turn_reads():
+        deps, _step, state = await _folded(wdk)
+        ctx = run_context_for(lead_deps(state, strategy_session=deps.strategy_session))
+        with pytest.raises(ModelRetry, match=_REFUSED):
+            await TakeTheSitesFold().wrap_tool_execute(
+                ctx,
+                call=ToolCallPart(tool_name="edit_strategy", args={}),
+                tool_def=ToolDefinition(name="edit_strategy"),
+                args={},
+                handler=_raises_after_the_commit,
+            )
 
 
 async def _returns_done(args: dict[str, Any]) -> str:

@@ -218,13 +218,14 @@ def with_choices(
     *,
     infos: list[ParameterInfo],
     request_texts: list[str],
+    offered: Sequence[str],
     reason: str,
 ) -> dict[str, BoundValue]:
     by_name = {info.name: info for info in infos}
     return {
         name: held
         if (info := by_name.get(name)) is None or _set_by_site(info)
-        else with_choice(held, info.vocabulary(), request_texts, reason)
+        else with_choice(held, info.vocabulary(), request_texts, offered, reason)
         for name, held in bound.items()
     }
 

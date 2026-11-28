@@ -93,10 +93,8 @@ async def _edit_that_stops_on_a_question(
             [OpenQuestion(question="Which cutoff?", criterion_id="tm")]
         )
         return FrameResult(
-            disposition=disposition,
-            reported=[_REPORTED],
-            gaps=[_GAP],
-        )
+            disposition=disposition, reported=[_REPORTED], gaps=[_GAP]
+        ).decided(kwargs["deps"].state.domain)
 
     async def _no_marks(*_args: Any) -> dict[str, str]:
         return {}

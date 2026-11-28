@@ -21,10 +21,11 @@ names), whole or with one word after its first left out when no other entry of
 the vocabulary is named by the same words ("Homo sapiens" names "Homo sapiens
 REF"), a run matching with its punctuation left out ("C57BL/6J" names
 "C57BL6J"), `card` when an answered card set it, `default` when it is unset and
-no message states it, and `chosen` otherwise. A message that joins the value to
-another entry of the parameter's vocabulary the binding leaves out ("an InterPro
-or Pfam search" for a database bound to Pfam alone) makes the value `chosen`,
-whatever its words or its default. `value_source.py` alone mints a stated
+no message states it, and `chosen` otherwise. A span the request reader read as
+alternatives, any one of which would do, that names the value and another entry
+of the parameter's vocabulary the binding leaves out ("an InterPro or Pfam
+search" for a database bound to Pfam alone) makes the value `chosen`, whatever
+its words or its default. `value_source.py` alone mints a stated
 source: `value_source` and `stated_source` return a `StatedSource`, and
 `BoundValue.sourced` refuses the bare "stated". A value is unset when it is a
 site placeholder (the radio-off value `N/A`, an example text such as
@@ -75,11 +76,14 @@ entry the message names at the same words, a species, names that entry and not
 the taxon. A parameter whose
 `site_set` is true (read-only, or hidden)
 has the source rule `site`: its value is `default` whatever a message holds.
-A stated or defaulted pick is `chosen` while one request message names two or more entries of
-its vocabulary, the pick among them, and the spec binds fewer of them than that message
-names. The message is the latest one that names the pick for a stated value, and the latest
-request message for a defaulted one (`BoundValue.choice`, judged over the whole draft by
-`value_choice.choices_judged`). `set_criterion` decides the source from that data;
+A stated or defaulted pick is `chosen` while a span of one request message that the request
+reader read as alternatives (`StatedRequest.alternatives`, kept on the thread as
+`offered_alternatives`) names two or more entries of its vocabulary, the pick among them, and
+the spec binds fewer of them than that span names. The message is the latest one that names
+the pick for a stated value, and the latest request message for a defaulted one
+(`BoundValue.choice`, judged over the whole draft by `value_choice.choices_judged`). Two
+sides of a comparison, a change from one value to another and a value named as context are
+no alternatives, so they leave the pick its own source. `set_criterion` decides the source from that data;
 the model never declares it. A value read from a strategy that already exists
 (a hydrated spec, an outside change replayed) is `held`: the strategy holds it
 and nothing records who set it, so it is neither called stated nor a caveat. `basis` holds the matched words for a stated

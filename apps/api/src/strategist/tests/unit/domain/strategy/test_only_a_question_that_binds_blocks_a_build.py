@@ -231,3 +231,30 @@ def test_an_unframed_plan_holds_the_build_on_no_one() -> None:
     blocker = build_blocker(None, [], [])
 
     assert (blocker, _waits(blocker)) == (SpecNotReady(), False)
+
+
+def test_an_asked_organism_holds_the_questions_a_card_would_hold() -> None:
+    stale = AskedQuestion(
+        question="Which strain did you mean?", dimension=ConstraintKind.ORGANISM
+    ).typed()
+    binding = _sets("c_kinase")
+
+    asked = build_blocker(_spec(), [binding, stale], [_SPECIES])
+    carded = build_blocker(_spec(), [binding, stale], [])
+
+    assert (asked is not None and asked.asked, carded is not None and carded.asked) == (
+        [binding.question],
+        [binding.question],
+    )
+
+
+def test_a_plan_a_pass_left_unfinished_is_not_built() -> None:
+    spec = _spec().model_copy(update={"unfinished": True})
+
+    blocker = build_blocker(spec, [], [])
+
+    assert (blocker, _waits(blocker), blocker is not None and blocker.render()) == (
+        SpecNotReady(spec=spec),
+        False,
+        "a framing pass that finishes the plan",
+    )

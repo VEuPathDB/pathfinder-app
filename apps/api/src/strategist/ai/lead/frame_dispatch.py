@@ -240,14 +240,8 @@ async def run_frame(
         domain.operational_spec = domain.follow_readings(
             domain.spec_before_dispatch, domain.operational_spec
         )
-        asks = result.disposition == "needs_user" or domain.waits_on_the_researcher()
-        return result.model_copy(
-            update={
-                "disposition": "needs_user" if asks else result.disposition,
-                "card_questions": card_questions(asked),
-                "reported": reported,
-                "pending_plan": domain.pending_plan(the_pass_asks=asks),
-            }
+        return result.decided(domain).model_copy(
+            update={"card_questions": card_questions(asked), "reported": reported}
         )
     return result
 

@@ -4,6 +4,7 @@ from collections.abc import Iterator, Mapping
 from typing import Literal
 
 from pydantic import ConfigDict, Field, ValidationError, model_validator
+from pydantic.json_schema import SkipJsonSchema
 from veupathdb.domain.parameters import (
     ParamKind,
     ParamValue,
@@ -103,8 +104,7 @@ class BoundValue(CamelModel):
         return self.placeholder or self.at_default
 
     def rounded(self) -> str | None:
-        """The value at the precision of its sheet, or None for a value that is
-        no number or that the researcher stated, which shows as written."""
+        """The value at its sheet's precision; None for a word or a stated value."""
         if not self.number or self.source == "stated":
             return None
         return rounded_number(self.value.to_wire(), self.decimals)
@@ -444,6 +444,7 @@ class OperationalSpec(CamelModel):
     open_slots: list[OpenSlot] = Field(default_factory=list)
     constraints: list[Constraint] = Field(default_factory=list)
     operator_reads: list[OperatorReading] = Field(default_factory=list)
+    unfinished: SkipJsonSchema[bool] = False
 
     @model_validator(mode="after")
     def _one_criterion_per_id(self) -> OperationalSpec:
@@ -489,10 +490,9 @@ class OperationalSpec(CamelModel):
 
     @property
     def ready_to_build(self) -> bool:
-        """Whether a build has criteria to mint; one awaiting its analysis waits,
-        and so does a combine whose operator the card asks."""
+        """Whether a build has criteria to mint and nothing holds it back."""
         built = [c for c in self.criteria if not c.pending_analysis]
-        if not built or self.structure is None or self.open_slots:
+        if self.unfinished or not built or self.structure is None or self.open_slots:
             return False
         return not self.asks_an_operator and all(
             c.bound and not c.open_params for c in built

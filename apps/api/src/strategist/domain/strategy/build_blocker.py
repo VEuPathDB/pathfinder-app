@@ -6,7 +6,6 @@ from typing import Annotated, Literal
 from pydantic import ConfigDict, Discriminator, Field
 from veupathdb.model import CamelModel
 
-from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.questions import OpenQuestion
 
@@ -69,6 +68,8 @@ class SpecNotReady(CamelModel):
     def render(self) -> str:
         if self.waits_on_the_researcher:
             return "the researcher's values for the open slots"
+        if self.spec is not None and self.spec.unfinished:
+            return "a framing pass that finishes the plan"
         return "a plan whose every criterion is bound to a search"
 
 
@@ -92,14 +93,7 @@ def build_blocker(
 ) -> BuildBlocker | None:
     waiting = questions_the_build_waits_on(spec, open_questions)
     if organisms_asked:
-        return OrganismAsked(
-            quotes=list(organisms_asked),
-            questions=[
-                q
-                for q in open_questions
-                if q in waiting or q.dimension is ConstraintKind.ORGANISM
-            ],
-        )
+        return OrganismAsked(quotes=list(organisms_asked), questions=waiting)
     if waiting:
         return CardWaits(questions=waiting)
     if spec is None or not spec.ready_to_build:

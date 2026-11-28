@@ -25,6 +25,7 @@ ai/lead/edit_refused_values.py:_params_wdk_named:pydantic.ValidationError:return
 ai/lead/held_intent.py:_readings:(TooManyIdsError,NoGeneRecordsError):returnNone ids the gate could not read are held as unread, so the gate abstains and claims no record
 ai/lead/retrieval_toolset.py:_answer_fields:ValueError:return{} a research answer that is prose vouches for no source, so the reply links fewer pages
 ai/lead/score_counts.py:record_score_counts:ToolFailed:return an unread score tally records no comparison fact, and nothing states one (test_a_ranked_result_is_counted_by_score.py (happy path))
+ai/lead/sites_fold.py:_take_the_fold_beside_a_failure:Exception:log the tool's own failure is raised after it; a fold that cannot read the site beside it is logged and never raised in its place (test_the_turn_reads_the_site_once_more.py::test_a_tool_failure_stands_when_the_fold_beside_it_cannot_read_the_site)
 ai/lead/sub_agent_events.py:_result_json:PydanticSerializationError:returnNone the trace row shows its summary with no JSON body
 ai/lead/sub_agent_stream.py:stream_sub_agent:(UsageLimitExceeded,ModelAPIError,UnexpectedModelBehavior,SearchNotServedError):returnNone the stop is recorded on the dispatch, which reports it (test_sub_agent_stream_stops.py::test_a_budget_stop_is_recorded_with_its_numbers)
 ai/lead/verify_checks.py:read_the_columns:ToolFailed:continue an unanswered column read is recorded as an unchecked check before continue

@@ -6,7 +6,7 @@ from pydantic import Field
 from veupathdb.domain.strategy import StrategyAst
 
 from strategist.ai.graph.thread_requirements import ThreadRequirements
-from strategist.domain.pending_plan import PendingPlan, pending_plan
+from strategist.domain.pending_plan import PendingPlan, WaitsOn, pending_plan
 from strategist.domain.strategy.build_blocker import (
     BuildBlocker,
     build_blocker,
@@ -38,13 +38,18 @@ class PlanState(ThreadRequirements):
         return the_pass_asks or waits_on_an_answer(self.build_blocker())
 
     def pending_plan(self, *, the_pass_asks: bool = False) -> PendingPlan | None:
-        waits = self.waits_on_the_researcher(the_pass_asks=the_pass_asks)
         return pending_plan(
             self.answered_spec,
             self.operational_spec,
             sets_the_site=self.site_set.sets_the_site,
-            waits_on="answer" if waits else "build",
+            waits_on=self._plan_waits_on(the_pass_asks=the_pass_asks),
         )
+
+    def _plan_waits_on(self, *, the_pass_asks: bool) -> WaitsOn:
+        if self.waits_on_the_researcher(the_pass_asks=the_pass_asks):
+            return "answer"
+        spec = self.operational_spec
+        return "research" if spec is not None and spec.unfinished else "build"
 
     def withdraw_the_pending_plan(self) -> Literal["pending_plan", "unpushed_plan"]:
         waited = self.waits_on_the_researcher()

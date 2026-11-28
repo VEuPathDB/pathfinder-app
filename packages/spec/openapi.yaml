@@ -20272,6 +20272,11 @@ components:
             type: string
           title: Asks
           type: array
+        alternatives:
+          items:
+            type: string
+          title: Alternatives
+          type: array
         differentialSides:
           items:
             type: string

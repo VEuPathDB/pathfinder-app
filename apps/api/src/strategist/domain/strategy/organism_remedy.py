@@ -169,16 +169,15 @@ class OrthologyMapping(CamelModel):
     def transform_id(self) -> str:
         return f"{'_'.join(self.mapped)}_orthologs"
 
+    def wraps(self, node: StructureNode) -> bool:
+        return node.kind != "copy" and criteria_under(node) == frozenset(self.mapped)
+
     def reaches(self, spec: OperationalSpec) -> bool:
         held = {c.id for c in spec.criteria}
-        mapped = frozenset(self.mapped)
         return (
             spec.structure is not None
-            and mapped <= held
-            and any(
-                node.kind != "copy" and criteria_under(node) == mapped
-                for node in _structure_nodes(spec.structure.root)
-            )
+            and set(self.mapped) <= held
+            and any(self.wraps(node) for node in _structure_nodes(spec.structure.root))
         )
 
     def reason(self) -> str:
@@ -314,21 +313,21 @@ def orthology_transform(
 
 
 def _wrapped(
-    node: StructureNode, mapped: frozenset[str], transform_id: str
+    node: StructureNode, mapping: OrthologyMapping, transform_id: str
 ) -> StructureNode:
-    if node.kind != "copy" and criteria_under(node) == mapped:
+    if mapping.wraps(node):
         return StructureNode(kind="transform", criterion_id=transform_id, inputs=[node])
     return node.model_copy(
-        update={"inputs": [_wrapped(c, mapped, transform_id) for c in node.inputs]}
+        update={"inputs": [_wrapped(c, mapping, transform_id) for c in node.inputs]}
     )
 
 
 def mapped_by_orthology(
     spec: OperationalSpec, mapping: OrthologyMapping, transform: Criterion
 ) -> OperationalSpec:
-    if spec.structure is None:
+    if spec.structure is None or not mapping.reaches(spec):
         return spec
-    root = _wrapped(spec.structure.root, frozenset(mapping.mapped), transform.id)
+    root = _wrapped(spec.structure.root, mapping, transform.id)
     return spec.model_copy(
         update={
             "criteria": [

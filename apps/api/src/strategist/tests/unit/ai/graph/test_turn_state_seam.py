@@ -85,6 +85,7 @@ DOMAIN_FIELDS = {
     "organism_picks",
     "original_request",
     "request_messages",
+    "offered_alternatives",
     "exchanges",
     "memory_index",
     "shown_memories",

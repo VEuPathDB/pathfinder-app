@@ -35,6 +35,7 @@ A message that only asks a question, answers with a bare yes or no, or gives tha
 
 - `goal`: one sentence, in the researcher's terms, of what they want now, with the conversation as context.
 - `asks`: each part of the latest message that asks for an answer rather than for records ("how does the count change?"), in the message's own words.
+- `alternatives`: each span of the latest message, copied character for character, that offers two or more values for one setting where any one of them would do ("the HB3 or Dd2 strain, whichever has data"). Two sides the message compares or wants together ("3D7 versus Dd2"), a change from one value to another ("from 3D7 to Dd2") and a value named only as context are no alternatives.
 - `differential_sides`: the two sides of a comparison the message asks for ("3D7" and "Dd2"); empty otherwise.
 - `referenced_step_ids`: the ids of the steps the message points at, read from the strategy's steps listed above; empty when it points at none.
 - `named_gene_ids`: every gene id the latest message types or its attached file shows, spelled as written.

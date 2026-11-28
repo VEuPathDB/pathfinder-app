@@ -44,10 +44,22 @@ def entries_named(
     )
 
 
+def _offered_beside(
+    terms: set[str], vocabulary: Sequence[VocabOption], quotes: Sequence[str]
+) -> tuple[NamedEntry, ...]:
+    for quote in quotes:
+        entries = entries_named(vocabulary, [quote])
+        named = {entry.value for entry in entries}
+        if terms & named and not named <= terms:
+            return entries
+    return ()
+
+
 def with_choice(
     held: BoundValue,
     vocabulary: Sequence[VocabOption],
     request_texts: Sequence[str],
+    offered: Sequence[str],
     reason: str,
 ) -> BoundValue:
     own: StatedSource | Literal["default"]
@@ -64,11 +76,12 @@ def with_choice(
     if not terms & {o.value for o in vocabulary}:
         return held
     for message in messages:
-        entries = entries_named(vocabulary, [message])
-        named = {entry.value for entry in entries}
+        named = {entry.value for entry in entries_named(vocabulary, [message])}
         if not terms & named:
             continue
-        if named <= terms:
+        quotes = [quote for quote in offered if quote in message]
+        entries = _offered_beside(terms, vocabulary, quotes)
+        if not entries:
             return held
         choice = NamedChoice(entries=entries, own=own, reason=reason)
         return held.model_copy(update={"choice": choice})

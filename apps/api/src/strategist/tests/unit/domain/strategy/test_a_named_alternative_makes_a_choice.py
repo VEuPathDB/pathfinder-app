@@ -42,6 +42,7 @@ _E10 = json.loads(
 _MESSAGE: str = _E10["message"]
 _DATABASE = "domain_database"
 _REASON = "The model picked it."
+_OFFERED = "an InterPro or Pfam search"
 
 
 def _interpro_sheet() -> list[ParameterInfo]:
@@ -49,9 +50,18 @@ def _interpro_sheet() -> list[ParameterInfo]:
 
 
 def _judged(
-    bound: dict[str, BoundValue], infos: list[ParameterInfo], message: str
+    bound: dict[str, BoundValue],
+    infos: list[ParameterInfo],
+    message: str,
+    offered: list[str] | None = None,
 ) -> dict[str, BoundValue]:
-    chosen = with_choices(bound, infos=infos, request_texts=[message], reason=_REASON)
+    chosen = with_choices(
+        bound,
+        infos=infos,
+        request_texts=[message],
+        offered=[_OFFERED] if offered is None else offered,
+        reason=_REASON,
+    )
     return choices_judged(OperationalSpec(), "c_one", chosen)
 
 
@@ -107,18 +117,23 @@ def test_a_dataset_restatement_reads_the_parameters_vocabulary() -> None:
     )
 
 
+_PF_OR_PV = "Plasmodium falciparum 3D7 or Plasmodium vivax P01"
+
+
 @pytest.mark.parametrize(
-    ("message", "source"),
+    ("message", "offered", "source"),
     [
-        ("Genes of Plasmodium falciparum 3D7.", "stated"),
+        ("Genes of Plasmodium falciparum 3D7.", [], "stated"),
+        (f"Genes of {_PF_OR_PV}.", [_PF_OR_PV], "chosen"),
         (
-            "Genes of Plasmodium falciparum 3D7 or Plasmodium vivax P01.",
-            "chosen",
+            "Genes of Plasmodium falciparum 3D7 versus Plasmodium vivax P01.",
+            [],
+            "stated",
         ),
     ],
 )
 def test_an_organism_named_beside_another_is_a_choice(
-    message: str, source: str
+    message: str, offered: list[str], source: str
 ) -> None:
     taxon_search = client_search("search_genes_by_taxon")
     trees = organism_trees(taxon_search)
@@ -139,8 +154,8 @@ def test_an_organism_named_beside_another_is_a_choice(
     named = stated_by_their_taxa(restated, trees, [message])
 
     assert (
-        _judged(restated, infos, message)[organism].source,
-        _judged(named, infos, message)[organism].source,
+        _judged(restated, infos, message, offered)[organism].source,
+        _judged(named, infos, message, offered)[organism].source,
     ) == (source, source)
 
 

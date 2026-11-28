@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import pytest
 from veupathdb.domain.parameters import MultiPickValue, VocabOption
 
@@ -17,10 +19,16 @@ _ORGANISMS = [
 ]
 _COMPARE = f"Compare {_PF3D7} versus {_PVP01} kinases."
 _EXCLUDED = f"Kinases of {_PF3D7}, {_PVP01} excluded."
+_EITHER = f"{_PF3D7} or {_PVP01}"
+_WHICHEVER = f"Kinases of {_EITHER}, whichever."
 
 
 def _side(
-    criterion_id: str, search_name: str, organism: str, message: str
+    criterion_id: str,
+    search_name: str,
+    organism: str,
+    message: str,
+    offered: Sequence[str] = (),
 ) -> Criterion:
     held = BoundValue(value=MultiPickValue(values=[organism]), source="default")
     stated = held.sourced(stated_source(organism))
@@ -29,7 +37,9 @@ def _side(
         text=f"{organism} kinases",
         search_name=search_name,
         resolved_params={
-            _ORGANISM: with_choice(stated, _ORGANISMS, [message], "the model's reason")
+            _ORGANISM: with_choice(
+                stated, _ORGANISMS, [message], offered, "the model's reason"
+            )
         },
     )
 
@@ -41,14 +51,17 @@ def _sources(state: AgentToolState) -> dict[str, tuple[str, str]]:
     }
 
 
-@pytest.mark.parametrize("message", [_COMPARE, _EXCLUDED])
+@pytest.mark.parametrize(
+    ("message", "offered"),
+    [(_COMPARE, []), (_EXCLUDED, []), (_WHICHEVER, [_EITHER])],
+)
 @pytest.mark.parametrize("pv_first", [False, True])
 def test_both_sides_bound_on_two_searches_are_stated_in_either_order(
-    message: str, pv_first: bool
+    message: str, offered: list[str], pv_first: bool
 ) -> None:
     sides = [
-        _side("c_pf", "GenesByTaxon", _PF3D7, message),
-        _side("c_pv", "GenesByMolecularWeight", _PVP01, message),
+        _side("c_pf", "GenesByTaxon", _PF3D7, message, offered),
+        _side("c_pv", "GenesByMolecularWeight", _PVP01, message, offered),
     ]
     state = AgentToolState()
 
@@ -61,10 +74,15 @@ def test_both_sides_bound_on_two_searches_are_stated_in_either_order(
     }
 
 
-def test_a_side_is_chosen_again_once_the_other_side_is_dropped() -> None:
+def test_an_alternative_is_chosen_again_once_the_other_is_dropped() -> None:
     state = AgentToolState()
-    state.frame_set_criterion(_side("c_pf", "GenesByTaxon", _PF3D7, _COMPARE))
-    state.frame_set_criterion(_side("c_pv", "GenesByMolecularWeight", _PVP01, _COMPARE))
+    for criterion_id, search_name, organism in (
+        ("c_pf", "GenesByTaxon", _PF3D7),
+        ("c_pv", "GenesByMolecularWeight", _PVP01),
+    ):
+        state.frame_set_criterion(
+            _side(criterion_id, search_name, organism, _WHICHEVER, [_EITHER])
+        )
 
     state.frame_drop_criterion("c_pv", "the request compares one organism")
 
@@ -73,8 +91,9 @@ def test_a_side_is_chosen_again_once_the_other_side_is_dropped() -> None:
 
 _SPECIES = "excluded_species"
 _HUMAN_TOO = (
-    f"{_PF3D7} kinases with no ortholog in Homo sapiens, unlike {_PVP01} kinases."
+    f"{_PF3D7} or {_PVP01} kinases with no ortholog in Homo sapiens, either one."
 )
+_EITHER_ONE = f"{_PF3D7} or {_PVP01} kinases with no ortholog in Homo sapiens"
 
 
 def _excluded_human() -> Criterion:
@@ -89,7 +108,9 @@ def _excluded_human() -> Criterion:
         text="no human ortholog",
         search_name="GenesByOrthologPattern",
         resolved_params={
-            _SPECIES: with_choice(stated, species, [_HUMAN_TOO], "the model's reason")
+            _SPECIES: with_choice(
+                stated, species, [_HUMAN_TOO], [_EITHER_ONE], "the model's reason"
+            )
         },
     )
 
@@ -98,7 +119,10 @@ def _excluded_human() -> Criterion:
 def test_a_judgement_does_not_depend_on_the_order_of_the_criteria(
     profile_first: bool,
 ) -> None:
-    sides = [_side("c_pf", "GenesByTaxon", _PF3D7, _HUMAN_TOO), _excluded_human()]
+    sides = [
+        _side("c_pf", "GenesByTaxon", _PF3D7, _HUMAN_TOO, [_EITHER_ONE]),
+        _excluded_human(),
+    ]
     state = AgentToolState()
 
     for side in reversed(sides) if profile_first else sides:
