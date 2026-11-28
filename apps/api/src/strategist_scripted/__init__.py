@@ -6,7 +6,7 @@ from strategist_scripted.audit.script import (
     build_review_mock,
     build_synthesis_mock,
 )
-from strategist_scripted.decisions import no_decision
+from strategist_scripted.decisions import every_entry, no_decision
 from strategist_scripted.dev_routes import router
 from strategist_scripted.judge import injection_judge
 from strategist_scripted.models import get_mock_model
@@ -19,6 +19,7 @@ SCRIPTED: Final = ScriptedDeployment(
     route=scripted_route,
     operators=scripted_operators,
     decisions=no_decision,
+    entries=every_entry,
     injection_judge=injection_judge,
     auditor=build_audit_mock,
     reviewer=build_review_mock,

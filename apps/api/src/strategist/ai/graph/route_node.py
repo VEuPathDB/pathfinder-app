@@ -8,11 +8,10 @@ from assistant_core.platform.types import PaidBy
 from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
 from langgraph.types import Command
-from veupathdb_mcp.catalog import DecisionsTransport
 
 from strategist.ai.capabilities.decisions_spend import (
     decisions_spend_to,
-    the_deployment_decides,
+    the_deployments_decisions,
 )
 from strategist.ai.capabilities.metering import ModelSpend, SpendMeter, charge_spend
 from strategist.ai.graph._lead_capture import turn_with_spend
@@ -20,7 +19,7 @@ from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.stream_events import turn_route_event
 from strategist.ai.graph.turn_route import (
-    ask_the_service,
+    ROUTE_PURPOSE,
     decided_route,
     route_request_for,
 )
@@ -32,7 +31,6 @@ from strategist.domain.modes import (
     route_of_parked_phase,
 )
 from strategist.platform.model_keys import is_mock_deployment
-from strategist.services.turn_payment import spent_deployment_budget
 
 type _Agent = Literal["lead", "explore"]
 
@@ -52,16 +50,6 @@ def parked_route(state: PipelineState) -> TurnRoute | None:
     return None
 
 
-async def _service(
-    state: PipelineState, runtime: Runtime[Context]
-) -> DecisionsTransport | None:
-    if not the_deployment_decides():
-        return None
-    async with runtime.context.db_session_factory() as session:
-        spent = await spent_deployment_budget(session, state.user_id)
-    return ask_the_service if spent is None else None
-
-
 async def _picked_route(
     state: PipelineState, runtime: Runtime[Context], meter: SpendMeter
 ) -> TurnRoute:
@@ -72,7 +60,9 @@ async def _picked_route(
     ask = (
         scripted().route(state.user_prompt)
         if is_mock_deployment()
-        else await _service(state, runtime)
+        else await the_deployments_decisions(
+            runtime.context.db_session_factory, state.user_id, purpose=ROUTE_PURPOSE
+        )
     )
     if ask is None:
         return "explore"

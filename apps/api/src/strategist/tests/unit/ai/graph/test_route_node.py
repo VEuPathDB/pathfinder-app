@@ -118,7 +118,7 @@ def live_deployment(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Budget]:
         budget.read_for.append(user_id)
         return budget.spent
 
-    monkeypatch.setattr(route_node, "spent_deployment_budget", _spent)
+    monkeypatch.setattr(decisions_spend, "spent_deployment_budget", _spent)
     use_decisions_transport(send_decision)
     yield budget
     use_decisions_transport(post_decision)
@@ -430,7 +430,7 @@ async def test_a_database_error_reading_the_allowance_fails_the_turn(
         del session, user_id
         raise UNREADABLE
 
-    monkeypatch.setattr(route_node, "spent_deployment_budget", _unreadable)
+    monkeypatch.setattr(decisions_spend, "spent_deployment_budget", _unreadable)
     with pytest.raises(OperationalError) as raised:
         await route_turn_node(state("auto", "Count the genes"), runtime())
     assert raised.value is UNREADABLE

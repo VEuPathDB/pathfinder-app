@@ -5,27 +5,33 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from decimal import Decimal
+from uuid import UUID
 
 import httpx
 from assistant_core.cost import cost_for_run
+from assistant_core.platform.db import DBSessionFactory
 from assistant_core.platform.types import PaidBy
 from openai import APIError, APIStatusError
 from pydantic_ai.usage import RunUsage
 from veupathdb_mcp.catalog import (
     DecisionRequest,
     DecisionResponse,
+    DecisionsTransport,
     DecisionUsage,
+    decide,
     use_decisions_transport,
 )
 
 from strategist.ai.scripted import scripted
 from strategist.domain.provider_keys import provider_of
 from strategist.platform.config import get_settings
+from strategist.platform.errors import ProviderKeyError
 from strategist.platform.model_keys import (
     deployment_provider,
     is_mock_deployment,
     keyed_provider,
 )
+from strategist.services.turn_payment import spent_deployment_budget
 
 DECISIONS_MODEL = "openai:gpt-6-luna"
 
@@ -52,6 +58,32 @@ def decisions_on_the_deployment() -> Iterator[None]:
 
 def the_deployment_decides() -> bool:
     return provider_of(DECISIONS_MODEL) in get_settings().deployment_providers
+
+
+async def the_deployments_decisions(
+    session_factory: DBSessionFactory, user_id: UUID, *, purpose: str
+) -> DecisionsTransport | None:
+    if not the_deployment_decides():
+        return None
+    async with session_factory() as session:
+        if await spent_deployment_budget(session, user_id) is not None:
+            return None
+
+    async def ask(request: DecisionRequest) -> DecisionResponse | None:
+        with decisions_on_the_deployment():
+            return await decide(request, purpose=purpose)
+
+    return ask
+
+
+async def answered_within(
+    request: DecisionRequest, ask: DecisionsTransport, seconds: float
+) -> DecisionResponse | None:
+    try:
+        async with asyncio.timeout(seconds):
+            return await ask(request)
+    except TimeoutError, ProviderKeyError:
+        return None
 
 
 @contextmanager
@@ -132,6 +164,7 @@ __all__ = [
     "DECISIONS_MODEL",
     "DecisionsRefusedError",
     "DecisionsUnansweredError",
+    "answered_within",
     "decision_cost",
     "decisions_on_the_deployment",
     "decisions_spend_to",
@@ -139,4 +172,5 @@ __all__ = [
     "send_decision",
     "spend_charged_on_exit",
     "the_deployment_decides",
+    "the_deployments_decisions",
 ]

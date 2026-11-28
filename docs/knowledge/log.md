@@ -2,6 +2,17 @@
 
 ## 2026-11-28
 
+* **Entries a stated phrase may not mean are asked on the card.** After each framing pass,
+  two or more chosen entries of one vocabulary parameter bound for one stated phrase are
+  read by one Decisions question on the deployment's key: does the phrase name one entry,
+  mean all of them, or leave it open. Only `all` at or above `ENTRY_FLOOR` (0.8) keeps the
+  bind; every other outcome, no key, a spent allowance and no answer add a binding card
+  question with the entries as options (`chosen_entries.entry_questions`), so the build
+  waits on it. The judgement is kept per phrase and entries for the turn.
+* **The deployment's Decisions calls share one gate.** `the_deployments_decisions` asks on
+  the deployment's key only with an OpenAI key and the allowance left, and
+  `answered_within` reads a timeout or a key refusal as no answer, for the router and the
+  entry reading alike.
 * **A choice is read from the reader's alternatives.** The request reader lists each span of
   the latest message that offers values for one setting as alternatives
   (`StatedRequest.alternatives`); the thread keeps them (`offered_alternatives`) and a pick is

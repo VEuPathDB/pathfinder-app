@@ -37,6 +37,7 @@ from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.lead.intent import UserIntent
 from strategist.ai.lead.phase_stop import PhaseStop
 from strategist.ai.scripted import scripted
+from strategist.domain.strategy.chosen_entries import EntryKey
 from strategist.domain.strategy.constraints import Constraint, ConstraintKind
 from strategist.domain.strategy.orthology import restate_copies
 from strategist.domain.strategy.session import StrategySession
@@ -317,6 +318,7 @@ class LeadDeps:
     # The pages the message links to, read once before the turn's agent runs.
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
+    judged_entries: dict[EntryKey, bool] = field(default_factory=dict)
 
     @property
     def conversation_id(self) -> UUID | None:
