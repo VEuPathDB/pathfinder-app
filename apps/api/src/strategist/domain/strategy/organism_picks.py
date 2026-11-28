@@ -3,7 +3,12 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 
 from pydantic import ConfigDict, Field
-from veupathdb.domain.parameters import MultiPickValue, ParamValue, to_wire
+from veupathdb.domain.parameters import (
+    MultiPickValue,
+    ParamValue,
+    SinglePickValue,
+    StringValue,
+)
 from veupathdb.model import CamelModel
 
 from strategist.domain.strategy.constraints import (
@@ -103,8 +108,10 @@ def _restated(
         case MultiPickValue(values=values):
             kept = list(dict.fromkeys(organism if v in meant else v for v in values))
             return None if kept == values else kept
+        case SinglePickValue(value=value) | StringValue(value=value):
+            return organism if value in meant else None
         case _:
-            return organism if to_wire(held) in meant else None
+            return None
 
 
 def organism_restatements(
