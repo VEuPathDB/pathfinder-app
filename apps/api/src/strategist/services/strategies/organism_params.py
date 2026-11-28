@@ -9,6 +9,7 @@ from assistant_core.platform.logging import get_logger
 from veupathdb.domain.parameters import ParamValue, StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
 from veupathdb.errors import VEuPathDBError
+from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import (
     EDA_DATASET_ID_PARAM,
     dataset_organisms,
@@ -110,6 +111,19 @@ async def tree_organism_parameters(
     )
 
 
+def sheet_taxa(
+    sheets: Mapping[str, WDKSearch], organism_params: Mapping[str, str]
+) -> dict[str, frozenset[str]]:
+    taxa: dict[str, frozenset[str]] = {}
+    for search_name, param in sorted(organism_params.items()):
+        if search_name not in sheets:
+            continue
+        tree = organism_trees(sheets[search_name]).get(param)
+        if tree is not None:
+            taxa.update(tree.parents)
+    return taxa
+
+
 async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> SiteTaxa:
     """The organisms under each entry of the organism tree of every marked search.
 
@@ -117,12 +131,12 @@ async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> Sit
     the organisms the site lists are read too, so an entry neither names is known
     to be unplaced.
     """
-    taxa: dict[str, frozenset[str]] = {}
+    definitions: dict[str, WDKSearch] = {}
     listed = await search_record_types(site_id, organism_params)
     unread = set(organism_params) - set(listed)
     for search_name, listed_under in sorted(listed.items()):
         try:
-            definition = await read_search_definition(
+            definitions[search_name] = await read_search_definition(
                 site_id, listed_under, search_name
             )
         except (VEuPathDBError, OSError) as exc:
@@ -131,9 +145,7 @@ async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> Sit
             )
             unread.add(search_name)
             continue
-        tree = organism_trees(definition).get(organism_params[search_name])
-        if tree is not None:
-            taxa.update(tree.parents)
+    taxa = sheet_taxa(definitions, organism_params)
     if not unread:
         return SiteTaxa(under=taxa)
     return SiteTaxa(under=taxa, listed=frozenset(await _site_organisms(site_id)))

@@ -107,7 +107,7 @@ _UNMARKED = (
 def test_a_step_on_an_rna_seq_upload_grounds_the_rna_seq_requirement() -> None:
     for search_name in ("GenesByDESeqUserDataset", "GenesByEdaVizWithCompute"):
         assert _ground(
-            _deseq_on(search_name), DataMarks(uploads={_STEP: "rnaseqrc"})
+            _deseq_on(search_name), DataMarks(uploads={UPLOAD_DATASET: "rnaseqrc"})
         ) == (ConstraintStatus.GROUNDED, "rna_seq", "")
 
 
@@ -115,7 +115,7 @@ def test_a_step_on_a_gene_list_upload_runs_on_no_expression_data() -> None:
     assert (
         _ground(
             _deseq_on("GenesByUserDatasetGeneList"),
-            DataMarks(uploads={_STEP: "genelist"}),
+            DataMarks(uploads={UPLOAD_DATASET: "genelist"}),
         )
         == _UNMARKED
     )
@@ -186,7 +186,7 @@ def test_an_analysis_on_a_curated_study_grounds_by_the_studys_assay() -> None:
 
 def test_the_upload_a_step_reads_outranks_the_mark_of_its_search() -> None:
     marks = DataMarks(
-        uploads={_STEP: "genelist"},
+        uploads={UPLOAD_DATASET: "genelist"},
         searches={"GenesByEdaVizWithCompute": "RNASeq"},
     )
 

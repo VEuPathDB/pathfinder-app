@@ -1,11 +1,11 @@
-"""Free words on a dimension of one value never state a requirement, so the stated
-value stays until a structured pick replaces it."""
+"""Words in which a dimension of one value reads no value state no requirement, so
+the stated value stays."""
 
 from __future__ import annotations
 
 import pytest
 
-from strategist.ai.lead.answer_requirements import answer_requirement
+from strategist.ai.lead.answer_requirements import SiteWords, answer_requirement
 from strategist.domain.strategy.constraints import ConstraintKind
 
 _SINGLE_VALUED = [
@@ -26,11 +26,24 @@ _WORDS = [
 ]
 
 
-@pytest.mark.parametrize("dimension", _SINGLE_VALUED)
-@pytest.mark.parametrize("words", _WORDS)
-def test_free_words_state_no_requirement(dimension: ConstraintKind, words: str) -> None:
+_READ = {
+    ("p-value below 1e-5", ConstraintKind.STATISTICAL_THRESHOLD),
+    ("above the 90th percentile", ConstraintKind.PERCENTILE),
+}
+
+
+@pytest.mark.parametrize(
+    ("words", "dimension"),
+    [
+        (words, dimension)
+        for words in _WORDS
+        for dimension in _SINGLE_VALUED
+        if (words, dimension) not in _READ
+    ],
+)
+def test_free_words_state_no_requirement(words: str, dimension: ConstraintKind) -> None:
     stated = answer_requirement(
-        "Which value should replace this?", [], words, dimension, []
+        "Which value should replace this?", [], words, dimension, SiteWords()
     )
 
     assert [stated] == [None]
@@ -42,7 +55,7 @@ def test_free_words_on_a_dimension_of_many_values_are_a_requirement() -> None:
         [],
         "a GPI anchor",
         ConstraintKind.PROPERTY,
-        [],
+        SiteWords(),
     )
 
     assert stated is not None

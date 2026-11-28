@@ -18,6 +18,7 @@ from strategist.domain.strategy.constraints import (
     ConstraintStatus,
     OrganismValue,
 )
+from strategist.domain.strategy.data_marks import DataMarks
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
@@ -28,6 +29,9 @@ from strategist.domain.strategy.organism_scope import SelectedOrganisms, SiteTax
 
 PF3 = "Plasmodium falciparum 3D7"
 SPECIES = "Plasmodium falciparum"
+LAVERANIA = "Laverania"
+_STRAINS = frozenset({PF3, "Plasmodium falciparum 7G8", "Plasmodium falciparum Dd2"})
+_TREE = {SPECIES: _STRAINS, LAVERANIA: _STRAINS | {"Plasmodium reichenowi CDC"}}
 _STRAIN = Constraint(
     id="d4acbf561ea7",
     kind=ConstraintKind.ORGANISM,
@@ -39,34 +43,66 @@ _STRAIN = Constraint(
 )
 
 
-def _bound_on(organism: str) -> OperationalSpec:
-    """The n4 step: 30 to 99 transmembrane domains on the organism FRAME bound."""
-    return OperationalSpec(
-        criteria=[
-            Criterion(
-                id="c_tm_domains",
-                text="30 to 99 transmembrane domains",
-                search_name="GenesByTransmembraneDomains",
-                organism_param="organism",
-                answers=[RequirementLink(requirement=_STRAIN.id, param="organism")],
-                resolved_params={
-                    "organism": BoundValue(
-                        value=MultiPickValue(values=[organism]), source="stated"
-                    )
-                },
+def _step(organism: str, *, linked: bool = True) -> Criterion:
+    return Criterion(
+        id=f"c_tm_{organism}",
+        text="30 to 99 transmembrane domains",
+        search_name="GenesByTransmembraneDomains",
+        organism_param="organism",
+        answers=(
+            [RequirementLink(requirement=_STRAIN.id, param="organism")]
+            if linked
+            else []
+        ),
+        resolved_params={
+            "organism": BoundValue(
+                value=MultiPickValue(values=[organism]), source="stated"
             )
-        ]
+        },
     )
 
 
-def test_the_species_bound_for_a_stated_strain_is_not_the_strain() -> None:
-    [grounded] = ground_against_spec([_STRAIN], _bound_on(SPECIES))
+def _bound_on(organism: str) -> OperationalSpec:
+    """The n4 step: 30 to 99 transmembrane domains on the organism FRAME bound."""
+    return OperationalSpec(criteria=[_step(organism)])
 
-    assert (grounded.status, grounded.realized_value, grounded.blocks) == (
+
+def _grounded(
+    spec: OperationalSpec, taxa: dict[str, frozenset[str]] = _TREE
+) -> tuple[object, ...]:
+    marks = DataMarks(organisms_under=taxa)
+    [grounded] = ground_against_spec([_STRAIN], spec, marks=marks)
+    return grounded.status, grounded.realized_value, grounded.blocks
+
+
+def test_the_species_bound_for_a_stated_strain_is_not_the_strain() -> None:
+    assert _grounded(_bound_on(SPECIES)) == (
         ConstraintStatus.SUBSTITUTED,
         SPECIES,
         True,
     )
+
+
+def test_a_clade_above_the_strain_is_broader_whatever_its_name() -> None:
+    assert _grounded(_bound_on(LAVERANIA)) == (
+        ConstraintStatus.SUBSTITUTED,
+        LAVERANIA,
+        True,
+    )
+
+
+def test_a_species_over_the_strain_alone_is_not_broader() -> None:
+    assert _grounded(_bound_on(SPECIES), {SPECIES: frozenset({PF3})}) == (
+        ConstraintStatus.GROUNDED,
+        None,
+        False,
+    )
+
+
+def test_a_broader_node_on_a_step_that_does_not_link_it_meets_it() -> None:
+    spec = OperationalSpec(criteria=[_step(PF3), _step(SPECIES, linked=False)])
+
+    assert _grounded(spec) == (ConstraintStatus.GROUNDED, PF3, False)
 
 
 def test_the_stated_strain_bound_meets_it() -> None:

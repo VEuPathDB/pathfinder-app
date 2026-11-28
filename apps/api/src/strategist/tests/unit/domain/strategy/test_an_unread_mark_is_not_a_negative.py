@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from veupathdb.domain.parameters import to_wire
+
 from strategist.domain.strategy.constraint_grounding import ground_against_spec
 from strategist.domain.strategy.constraints import Constraint, ConstraintStatus
 from strategist.domain.strategy.data_marks import DataMarks
@@ -65,9 +67,10 @@ def test_a_search_read_with_no_mark_runs_on_no_expression_data() -> None:
 
 
 def test_an_upload_whose_listing_failed_leaves_the_data_type_not_verified() -> None:
-    upload = _SPEC.criteria[1].id
+    bound = _SPEC.criteria[1].resolved_params["profileset_generic"].value
     marks = DataMarks(
-        uploads={upload: Unread(reason="your uploads were not read")},
+        uploads={to_wire(bound): Unread(reason="your uploads were not read")},
+        upload_params={_NEWBOLD: "profileset_generic"},
         read_for=frozenset({_NEWBOLD, _PEXEL}),
     )
 

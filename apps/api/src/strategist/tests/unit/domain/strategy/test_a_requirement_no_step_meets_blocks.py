@@ -11,6 +11,7 @@ from veupathdb.testing.wdk_fixtures import load_recorded
 from veupathdb.wdk import WDKSearchResponse, phyletic_tree_of
 
 from strategist.ai.graph.state import StrategyDomainState
+from strategist.ai.lead.derive import unmet_requirements
 from strategist.ai.lead.limit_messages import unmet_requirement_message
 from strategist.ai.lead.sub_agent_dispatch import build_the_spec
 from strategist.domain.strategy.constraint_grounding import ground_against_spec
@@ -23,6 +24,7 @@ from strategist.domain.strategy.constraints import (
     OrthologValue,
     PropertyValue,
 )
+from strategist.domain.strategy.data_marks import DataMarks
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
@@ -120,16 +122,24 @@ def _recorded_x5() -> OperationalSpec:
     )
 
 
-def test_a_stated_requirement_no_step_meets_is_named_plainly() -> None:
-    problems = requirements_no_step_meets(_HELD, _recorded_x5(), trees={})
+def _problems(
+    held: list[Constraint], spec: OperationalSpec, marks: DataMarks | None = None
+) -> tuple[str, ...]:
+    domain = StrategyDomainState(requirements=held, data_marks=marks or DataMarks())
+    unmet = unmet_requirements(pipeline_state(domain=domain), None, spec)
+    return tuple(p.sentence for p in requirements_no_step_meets(unmet, held).found)
 
-    assert [p.sentence for p in problems.found] == [_UNMET]
+
+def test_a_stated_requirement_no_step_meets_is_named_plainly() -> None:
+    problems = _problems(_HELD, _recorded_x5())
+
+    assert problems == (_UNMET,)
 
 
 def test_a_requirement_the_researcher_dropped_does_not_block() -> None:
     held = [_ORGANISM, _SIGNAL]
 
-    assert requirements_no_step_meets(held, _recorded_x5(), trees={}).found == ()
+    assert _problems(held, _recorded_x5()) == ()
 
 
 def test_it_blocks_the_answer() -> None:
@@ -180,7 +190,7 @@ def test_a_requirement_the_steps_values_cannot_judge_does_not_block() -> None:
     grounded = ground_against_spec([_SIGNAL], _adopted())
 
     assert (
-        requirements_no_step_meets([_SIGNAL], _adopted(), trees={}).found,
+        _problems([_SIGNAL], _adopted()),
         grounded[0].blocks,
     ) == (
         (),
@@ -189,15 +199,13 @@ def test_a_requirement_the_steps_values_cannot_judge_does_not_block() -> None:
 
 
 def test_orthologs_no_step_carries_the_records_to_block() -> None:
-    problems = requirements_no_step_meets([_SYNTENIC], _adopted(), trees={})
-
-    assert [p.sentence for p in problems.found] == [
+    assert _problems([_SYNTENIC], _adopted()) == (
         (
             "The requirement 'syntenic orthologs in Toxoplasma gondii ME49' is not met "
             "by any step: asked orthologs in Toxoplasma gondii ME49, and no step of the "
             "strategy carries records to orthologs."
-        )
-    ]
+        ),
+    )
 
 
 _TG = "Toxoplasma gondii ME49"
@@ -244,7 +252,7 @@ def test_two_unlinked_ortholog_steps_meet_each_their_own_requirement() -> None:
         (ConstraintStatus.GROUNDED, False),
         (ConstraintStatus.GROUNDED, False),
     ]
-    assert requirements_no_step_meets(held, spec, trees={}).found == ()
+    assert _problems(held, spec) == ()
 
 
 _PATTERN = "GenesByOrthologPattern"
@@ -277,10 +285,10 @@ def _adopted_pattern() -> OperationalSpec:
 
 def test_an_adopted_pattern_step_meets_orthologs_through_its_own_codes() -> None:
     sal1 = "Plasmodium vivax Sal-1"
-    trees = {_PATTERN: _pattern_tree()}
+    marks = DataMarks(trees={_PATTERN: _pattern_tree()})
 
-    [met] = ground_against_spec([_orthologs_in(sal1)], _adopted_pattern(), trees=trees)
-    [unmet] = ground_against_spec([_orthologs_in(_TG)], _adopted_pattern(), trees=trees)
+    [met] = ground_against_spec([_orthologs_in(sal1)], _adopted_pattern(), marks=marks)
+    [unmet] = ground_against_spec([_orthologs_in(_TG)], _adopted_pattern(), marks=marks)
 
     assert [(g.status, g.blocks) for g in (met, unmet)] == [
         (ConstraintStatus.GROUNDED, False),

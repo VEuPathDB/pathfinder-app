@@ -7,7 +7,7 @@ so a criterion that stated it would cost a refused call on every edit.
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from collections.abc import Collection
 from uuid import uuid4
 
 import pytest
@@ -82,8 +82,12 @@ def _state() -> PipelineState:
 
 @pytest.fixture
 def sheet(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _sheets(**_kwargs: Any) -> dict[str, list[ParameterInfo]]:
-        return {_SEARCH: visible_sheet(["profileset_generic"])}
+    async def _sheets(
+        *, site_id: str, search_names: Collection[str]
+    ) -> dict[str, list[ParameterInfo]]:
+        del site_id
+        shown = {_SEARCH: ["profileset_generic"]}
+        return {name: visible_sheet(shown.get(name, [])) for name in search_names}
 
     monkeypatch.setattr(pre_turn, "sheet_params_for_searches", _sheets)
     monkeypatch.setattr(answered_strategy, "sheet_params_for_searches", _sheets)

@@ -27,6 +27,7 @@ from strategist.domain.strategy.constraints import (
     merge_constraints,
     provisional_constraints,
 )
+from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.requirement_reports import numbered_requirements
 from strategist.domain.strategy.stated_requirements import identified
 from strategist.domain.unmet_requirements import unmet_requirement_ids
@@ -136,9 +137,8 @@ def _as_checked(grounded: GroundedConstraint, unmet: set[str]) -> GroundedConstr
 
 
 def _merged_requirements(
-    state: PipelineState, intent: UserIntent | None
+    state: PipelineState, intent: UserIntent | None, spec: OperationalSpec | None
 ) -> list[Constraint]:
-    spec = state.domain.operational_spec
     # A retired requirement stays retired whatever the spec still says of it.
     retired = {r.constraint.id for r in state.domain.retired_requirements}
     stated = identified(spec.constraints if spec else [], _recorded(state))
@@ -150,8 +150,9 @@ def _merged_requirements(
     return merged
 
 
-def _unexpressed(state: PipelineState) -> list[GroundedConstraint]:
-    spec = state.domain.operational_spec
+def _unexpressed(
+    state: PipelineState, spec: OperationalSpec | None
+) -> list[GroundedConstraint]:
     retired = {r.constraint.id for r in state.domain.retired_requirements}
     grounded = unexpressed_constraints(spec)
     known = [*(spec.constraints if spec else []), *_recorded(state)]
@@ -165,17 +166,31 @@ def _unexpressed(state: PipelineState) -> list[GroundedConstraint]:
 
 
 def grounded_requirements(
-    state: PipelineState, intent: UserIntent | None
+    state: PipelineState,
+    intent: UserIntent | None,
+    spec: OperationalSpec | None,
 ) -> list[GroundedConstraint]:
-    spec = state.domain.operational_spec
-    merged = _merged_requirements(state, intent)
+    merged = _merged_requirements(state, intent, spec)
     if spec is None:
         return provisional_constraints(merged)
-    held_open = {g.constraint.id for g in _unexpressed(state)}
+    held_open = {g.constraint.id for g in _unexpressed(state, spec)}
     return [
         g
         for g in ground_against_spec(merged, spec, marks=state.domain.data_marks)
         if g.constraint.id not in held_open
+    ]
+
+
+def unmet_requirements(
+    state: PipelineState, intent: UserIntent | None, spec: OperationalSpec
+) -> list[GroundedConstraint]:
+    return [
+        g
+        for g in [
+            *grounded_requirements(state, intent, spec),
+            *_unexpressed(state, spec),
+        ]
+        if g.blocks
     ]
 
 
@@ -189,12 +204,12 @@ def _derive_constraint_section(
         c for c in requirements if c.source is not ConstraintSource.USER_EXPLICIT
     ]
     carried = _carried_requirements(state, intent)
-    assumed = [*assumption_constraints(spec), *_unexpressed(state)]
+    assumed = [*assumption_constraints(spec), *_unexpressed(state, spec)]
     numbers = {
         c.id: number
         for number, c in numbered_requirements(state.domain.requirements).items()
     }
-    if not _merged_requirements(state, intent):
+    if not _merged_requirements(state, intent, spec):
         return ConstraintSection(
             grounded=assumed,
             recommended=recommended,
@@ -204,7 +219,7 @@ def _derive_constraint_section(
         )
     if spec is None:
         return ConstraintSection(
-            grounded=grounded_requirements(state, intent),
+            grounded=grounded_requirements(state, intent, spec),
             recommended=recommended,
             carried=carried,
             composed=composed,
@@ -214,7 +229,10 @@ def _derive_constraint_section(
     unmet = set() if verdict is None else set(unmet_requirement_ids(verdict.gaps))
     return ConstraintSection(
         grounded=[
-            *(_as_checked(g, unmet) for g in grounded_requirements(state, intent)),
+            *(
+                _as_checked(g, unmet)
+                for g in grounded_requirements(state, intent, spec)
+            ),
             *assumed,
         ],
         recommended=recommended,

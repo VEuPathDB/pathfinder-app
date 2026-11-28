@@ -5,6 +5,7 @@ from uuid import uuid4
 from assistant_core.graph.turn_state import UserQuestionAnswer
 
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.lead.answer_requirements import SiteWords
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.lead_consult import apply_option_bindings
 from strategist.domain.strategy.constraints import (
@@ -72,7 +73,7 @@ def _answered(note: str) -> PipelineState:
         [answer],
         [_CARD],
         sheets={},
-        organisms=recorded_organisms("plasmodb"),
+        site=SiteWords(organisms=recorded_organisms("plasmodb")),
     )
     return state
 

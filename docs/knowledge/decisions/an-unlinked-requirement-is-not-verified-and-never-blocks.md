@@ -56,8 +56,8 @@ contract refuses a reply that ends the turn complete over it; the reply says "Th
 requirement '<words>' is not met by any step." An ortholog requirement no
 criterion links is met by any transform whose targets, or phylogenetic profile
 whose included genomes (the step's own `included_species` codes, decoded by
-grounding through the search's `PhyleticTree`, which the build and the edit read
-with `profile_trees`), hold every organism it asks, with `isSyntenic` as stated on
+grounding through the search's `PhyleticTree`, which `read_data_marks` reads into
+the thread's `DataMarks` with the rest of what each step runs on), hold every organism it asks, with `isSyntenic` as stated on
 such a transform; nothing derived is stored, so an adopted offer, a stored
 strategy and a FRAME bind are judged alike, and a profile whose tree was not read
 leaves the requirement not verified;
@@ -68,6 +68,11 @@ requirement whose satisfaction the values cannot compute (a property or text no
 criterion links, an untyped value, a value requirement no parameter carries)
 stays not verified and blocks nothing. A requirement the researcher dropped, by
 picking its "Drop <requirement>" option or saying so, has left the ledger first.
+The build gate, the edit gate, the ledger, the reply contract and VERIFY ground
+the requirements through one entry point (`derive.grounded_requirements`, and
+`derive.unmet_requirements` for the gates) on the marks the thread holds, so a
+requirement the gate passes is never shown unmet in the same turn, and one the
+gate refuses is never shown as only not verified.
 
 The change follows a transform that answered no requirement while it bound
 `isSyntenic=no` against the stated syntenic orthologs: the build went through and

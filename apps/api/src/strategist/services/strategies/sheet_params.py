@@ -148,18 +148,23 @@ async def published_parameters_of_searches(
     )
 
 
+def _bindable(sheet: list[ParameterInfo] | Unread) -> list[ParameterInfo] | Unread:
+    match sheet:
+        case Unread():
+            return sheet
+        case infos:
+            return [info for info in infos if info.bindable]
+
+
 async def sheet_params_for_searches(
     *,
     site_id: str,
     search_names: Collection[str],
-) -> dict[str, list[ParameterInfo]]:
-    """The bindable parameters of each search the catalog reads. A search it
-    does not read is left out, so the caller keeps the values it holds."""
+) -> SheetReads:
+    """The bindable parameters of each search the catalog reads, and why each
+    other search was not read."""
     read = await parameters_of_searches(site_id=site_id, search_names=search_names)
-    return {
-        name: [info for info in infos if info.bindable]
-        for name, infos in read_sheets(read).items()
-    }
+    return {name: _bindable(sheet) for name, sheet in read.items()}
 
 
 def _with_vocabulary(info: ParameterInfo, read: ParameterInfo) -> ParameterInfo:
@@ -287,9 +292,7 @@ async def sheets_under_their_parents(
     under: SheetReads = {}
     for step in steps:
         search_name = step.node.search_name
-        sheet = sheets.get(search_name)
-        if sheet is None:
-            continue
+        sheet = sheets[search_name]
         values = sheet_bound(step.node.parameters, sheet)
         read = await _sheet_under(site_id, search_name, sheet, values, step.names)
         if read is not None:

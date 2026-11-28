@@ -118,7 +118,12 @@ In uat-n4-plasmodb a researcher asked for Plasmodium falciparum 3D7 genes; FRAME
 bound the species node Plasmodium falciparum, the strategy returned 174 genes
 across the species' strains against 9 for 3D7, and the verdict reported them as
 meeting the 3D7 requirement. An organism requirement is now met only when a
-step's organism values are the stated entry or entries under it.
+step's organism values are the stated entry or entries under it. A node is
+broader when, on a step that links the requirement, the organisms the site's
+organism tree places under it strictly contain those under the entry
+(`DataMarks.taxa`, read from the step's sheet); its name is never compared, so a
+clade whose name is no prefix of the entry is broader, and a species node over the
+entry's one genome is not.
 `tests/unit/domain/strategy/test_a_broader_organism_does_not_meet_a_stated_entry.py`
 holds the grounding and the check on those counts.
 

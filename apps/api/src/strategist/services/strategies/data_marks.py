@@ -1,19 +1,31 @@
 """What the site says each criterion of a spec runs on: the type of the upload it
-reads, and the assay of the dataset record its study or its search names."""
+reads, the assay of the dataset record its study or its search names, and the
+species and organism trees its sheet draws."""
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Sequence
 
 from assistant_core.platform.logging import get_logger
+from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import EDA_USER_DATASET_PREFIX, WDKSearch
-from veupathdb_mcp.catalog import dataset_assay, study_assay
+from veupathdb_mcp.catalog import (
+    dataset_assay,
+    phyletic_tree_for_search,
+    study_assay,
+)
 
 from strategist.domain.strategy.data_marks import DataMarks
+from strategist.domain.strategy.genome_group import INCLUDED_SPECIES
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
+from strategist.domain.strategy.organism_scope import organism_params_of
 from strategist.domain.unread import Unread
-from strategist.services.strategies.bound_uploads import uploads_the_specs_run_on
+from strategist.services.strategies.bound_uploads import (
+    upload_params_of,
+    uploads_the_specs_run_on,
+)
+from strategist.services.strategies.organism_params import sheet_taxa
 from strategist.services.strategies.search_sheets import search_definitions
 from strategist.services.strategies.user_dataset_searches import OwnedUpload
 
@@ -59,12 +71,29 @@ async def _assays(
     return marks
 
 
+async def _profile_trees(
+    site_id: str, criteria: Sequence[Criterion], sheets: dict[str, WDKSearch]
+) -> dict[str, PhyleticTree]:
+    profiles = {
+        c.search_name
+        for c in criteria
+        if INCLUDED_SPECIES in c.resolved_params and c.search_name in sheets
+    }
+    trees: dict[str, PhyleticTree] = {}
+    for name in sorted(profiles):
+        tree = await phyletic_tree_for_search(site_id, sheets[name])
+        if tree is not None:
+            trees[name] = tree
+    return trees
+
+
 async def read_data_marks(
     site_id: str, specs: Sequence[OperationalSpec | None]
 ) -> DataMarks:
     """The marks of every criterion of the specs, with the uploads they read.
 
-    A search or a study whose catalog read fails is marked unread.
+    A search or a study whose catalog read fails is marked unread, and a search
+    whose sheet was not read draws no tree.
     """
     sheets: dict[str, WDKSearch] = {}
     for spec in specs:
@@ -73,8 +102,11 @@ async def read_data_marks(
     criteria = [c for spec in specs if spec is not None for c in spec.criteria]
     searches = sorted({c.search_name for c in criteria if c.search_name})
     return DataMarks(
-        uploads={c: _upload_type(u) for c, u in uploads.items()},
+        uploads={i: _upload_type(u) for i, u in uploads.items()},
+        upload_params=upload_params_of(sheets),
         searches=await _assays(site_id, searches, dataset_assay),
         studies=await _assays(site_id, _curated_studies(criteria), study_assay),
         read_for=frozenset(searches),
+        trees=await _profile_trees(site_id, criteria, sheets),
+        organisms_under=sheet_taxa(sheets, organism_params_of(criteria)),
     )

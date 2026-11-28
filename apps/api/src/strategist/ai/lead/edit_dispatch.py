@@ -21,6 +21,7 @@ from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.lead.answered_strategy import the_strategy_now_answers_to
 from strategist.ai.lead.deleted_steps import named_step
 from strategist.ai.lead.deltas import EditDelta
+from strategist.ai.lead.derive import unmet_requirements
 from strategist.ai.lead.dispatch_context import (
     agent_deps_for,
     defer_dispatch,
@@ -91,7 +92,6 @@ from strategist.services.strategies.commit import (
     apply_operations_and_commit,
 )
 from strategist.services.strategies.data_marks import read_data_marks
-from strategist.services.strategies.genome_group_names import profile_trees
 from strategist.services.strategies.graph_outcome import live_outcome
 from strategist.services.strategies.revision_ops import previous_revision
 
@@ -198,9 +198,9 @@ async def run_edit(
     )
     if moved is not None:
         refuse_and_restore(deps, moved)
-    trees = await profile_trees(after, site_id=deps.state.site_id)
     unmet = requirements_no_step_meets(
-        deps.state.domain.requirements, after, trees=trees
+        unmet_requirements(deps.state, deps.intent, after),
+        deps.state.domain.requirements,
     )
     if not unmet.empty:
         refuse_problems_and_restore(deps, unmet)

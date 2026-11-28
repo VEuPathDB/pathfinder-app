@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Collection
-from typing import Any
 
 import pytest
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, flatten_tree
-from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import answered_strategy, pre_turn
@@ -22,6 +20,7 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.strategies import record_classes
+from strategist.tests._support.sheets import every_sheet_showing
 from strategist.tests.unit.ai.lead.conftest import pipeline_state
 
 _INTERPRO = "GenesByInterproDomain"
@@ -36,9 +35,6 @@ def _catalog(monkeypatch: pytest.MonkeyPatch) -> None:
 
         return _listed_under
 
-    async def _sheets(**_kwargs: Any) -> dict[str, list[ParameterInfo]]:
-        return {}
-
     async def _marks(_site_id: str, _searches: Collection[str]) -> dict[str, str]:
         return {}
 
@@ -49,7 +45,9 @@ def _catalog(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(record_classes, "make_record_type_resolver", _resolver)
     for module in (answered_strategy, pre_turn):
-        monkeypatch.setattr(module, "sheet_params_for_searches", _sheets)
+        monkeypatch.setattr(
+            module, "sheet_params_for_searches", every_sheet_showing("domain_accession")
+        )
         monkeypatch.setattr(module, "organism_parameters", _marks)
         monkeypatch.setattr(module, "radio_pairs_of", _pairs)
 

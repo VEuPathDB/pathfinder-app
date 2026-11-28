@@ -6,7 +6,6 @@ from typing import Any
 
 import pytest
 from pydantic_ai import ModelRetry
-from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import edit_dispatch, pre_turn
@@ -14,6 +13,7 @@ from strategist.ai.lead.deltas import EditDelta, FrameResult
 from strategist.ai.lead.edit_dispatch import run_edit
 from strategist.ai.lead.intent import IntentClassification
 from strategist.ai.lead.intent_gate import tools_the_turn_offers
+from strategist.tests._support.sheets import every_sheet_showing
 from strategist.tests.unit.ai.lead._answered_draft import classify, draft_deps, framed
 from strategist.tests.unit.ai.lead.conftest import session_with_one_step
 
@@ -26,14 +26,11 @@ def work_orders(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """FRAME records its order and asks the user, so nothing is pushed."""
     orders: list[str] = []
 
-    async def _sheets(**_kwargs: Any) -> dict[str, list[ParameterInfo]]:
-        return {}
-
     async def _asks(**kwargs: Any) -> FrameResult:
         orders.append(kwargs["work_order"])
         return FrameResult(disposition="needs_user", notes="which evidence?")
 
-    monkeypatch.setattr(pre_turn, "sheet_params_for_searches", _sheets)
+    monkeypatch.setattr(pre_turn, "sheet_params_for_searches", every_sheet_showing())
     monkeypatch.setattr(edit_dispatch, "run_frame", _asks)
     return orders
 

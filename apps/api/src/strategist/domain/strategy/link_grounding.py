@@ -159,7 +159,7 @@ def ground_ortholog(c: Constraint, realized: RealizedSpec) -> GroundedConstraint
 def _genomes(k: Criterion, realized: RealizedSpec) -> list[str] | None:
     """The genomes a phylogenetic profile's own included species cover; None when
     its tree was not read."""
-    tree = realized.trees.get(k.search_name)
+    tree = realized.marks.trees.get(k.search_name)
     return None if tree is None else included_genomes(tree, k.param_values)
 
 

@@ -13,6 +13,7 @@ from veupathdb_mcp.separation import (
     SeparationUpdate,
 )
 
+from strategist.domain.unread import Unread
 from strategist.services.evidence import separation as facade
 from strategist.services.separation.offer import separation_report
 from strategist.tests._support.separation import (
@@ -91,3 +92,25 @@ async def test_the_run_reads_the_pairs_of_the_searches_it_measured(
         "GenesByGoTerm": _GO["GenesByGoTerm"],
         "GenesByText": {},
     }
+
+
+_UNANSWERED = Unread(reason="the site did not answer: HTTP 503")
+
+
+def test_a_sheet_the_site_did_not_answer_is_named_in_the_report() -> None:
+    report = separation_report(
+        recorded_separation(ERYTHROCYTE_INVASION),
+        task_id=TASK_ID,
+        sheets={"GenesByGoTerm": _UNANSWERED, "GenesByText": []},
+        radio_pairs=_GO,
+    )
+
+    assert report.offer is not None
+    assert (report.sheets_not_read, report.summary) == (
+        {"GenesByGoTerm": _UNANSWERED},
+        (
+            "no strategy separates the sets; closest: 47 of 80 positives, 2 of 55 "
+            "negatives, 166 genes, 4 searches; 238 of 250 requests; the sheet of "
+            "GenesByGoTerm was not read: the site did not answer: HTTP 503"
+        ),
+    )

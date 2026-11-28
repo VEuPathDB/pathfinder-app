@@ -19619,6 +19619,11 @@ components:
         budget:
           title: Budget
           type: integer
+        sheetsNotRead:
+          additionalProperties:
+            $ref: '#/components/schemas/Unread'
+          title: Sheetsnotread
+          type: object
         informativeCount:
           description: The measured searches that tell the positives from the negatives.
           readOnly: true

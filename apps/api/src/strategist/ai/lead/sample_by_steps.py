@@ -128,7 +128,9 @@ def steps_decide(deps: LeadDeps) -> StepsDecide:
     built = _built(graph, sync, ast.root)
     stated = [
         held.constraint
-        for held in grounded_requirements(deps.state, deps.intent)
+        for held in grounded_requirements(
+            deps.state, deps.intent, deps.state.domain.operational_spec
+        )
         if held.constraint.source is ConstraintSource.USER_EXPLICIT
     ]
     linked = [

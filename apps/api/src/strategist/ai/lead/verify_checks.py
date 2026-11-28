@@ -408,7 +408,9 @@ async def site_checks(deps: LeadDeps) -> list[SiteCheck]:
     judged = _judged(site_id, graph, sync, details)
     stated = [
         held
-        for held in grounded_requirements(deps.state, deps.intent)
+        for held in grounded_requirements(
+            deps.state, deps.intent, deps.state.domain.operational_spec
+        )
         if held.constraint.source is ConstraintSource.USER_EXPLICIT
     ]
     asked = [h for h in stated if h.constraint.kind is ConstraintKind.ORGANISM]

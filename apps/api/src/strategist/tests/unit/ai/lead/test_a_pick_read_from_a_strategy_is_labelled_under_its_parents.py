@@ -33,6 +33,7 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
 )
 from strategist.domain.strategy.session import StrategyGraph
+from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.strategies import sheet_params
 from strategist.tests._support.bound_values import bound
@@ -317,3 +318,69 @@ async def test_a_step_under_the_published_parents_reads_no_vocabulary(
 
     assert _label(stated) == ""
     assert reads.contexts == []
+
+
+_UNANSWERED = Unread(reason="the site did not answer: HTTP 503")
+
+
+def _the_site_does_not_answer_the_sheet(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _marks(_site_id: str, _searches: Collection[str]) -> dict[str, str]:
+        return {}
+
+    async def _unanswered(
+        *, site_id: str, search_names: Collection[str]
+    ) -> sheet_params.SheetReads:
+        del site_id
+        return dict.fromkeys(search_names, _UNANSWERED)
+
+    monkeypatch.setattr(sheet_params, "parameters_of_searches", _unanswered)
+    for module in (answered_strategy, pre_turn):
+        monkeypatch.setattr(module, "organism_parameters", _marks)
+
+
+_SHEET_UNREAD = (
+    "Could not connect to plasmodb (GenesByInterproDomain: the site did not "
+    "answer: HTTP 503)."
+)
+
+
+async def test_a_hydrated_step_whose_sheet_was_not_read_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _the_site_does_not_answer_the_sheet(monkeypatch)
+
+    with pytest.raises(SiteUnavailableError) as refused:
+        await stated_spec_of(
+            _ast(_domain_step()), site_id="plasmodb", goal="genes with a KH domain"
+        )
+
+    assert refused.value.detail == _SHEET_UNREAD
+
+
+async def test_a_step_the_site_moved_whose_sheet_was_not_read_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _the_site_does_not_answer_the_sheet(monkeypatch)
+    spec = _spec(
+        Criterion(
+            id="dom",
+            text="KH domain",
+            search_name=_TEXT,
+            resolved_params=bound(_KINASE),
+        )
+    )
+    state = pipeline_state(
+        domain=StrategyDomainState(
+            operational_spec=spec, answered_spec=spec, answered_graph=_ast(_text_step())
+        )
+    )
+
+    with pytest.raises(SiteUnavailableError) as refused:
+        await the_changes_written_outside(
+            state,
+            site_id="plasmodb",
+            graph=_graph(_domain_step()),
+            since=state.domain.answered_graph,
+        )
+
+    assert refused.value.detail == _SHEET_UNREAD

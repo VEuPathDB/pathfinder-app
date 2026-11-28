@@ -27,7 +27,9 @@ from strategist.domain.requirement_checks import grounded_check
 from strategist.domain.strategy.constraints import (
     ConstraintKind,
     ConstraintStatus,
+    DataTypeValue,
     GroundedConstraint,
+    ReplacedLifecycle,
 )
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
@@ -158,8 +160,9 @@ _LOOK = "Look for a Leishmania major microarray study"
 _USE = "Use the available Leishmania major RNA-Seq study"
 
 
-async def test_free_words_on_a_dimension_of_one_value_record_no_requirement() -> None:
-    """Typed words reach the Lead as the answer; only a structured pick replaces a value."""
+async def test_words_naming_one_data_type_replace_the_one_an_earlier_answer_named() -> (
+    None
+):
     deps = _deps()
     await _answer(
         deps,
@@ -174,7 +177,18 @@ async def test_free_words_on_a_dimension_of_one_value_record_no_requirement() ->
     )
 
     domain = deps.state.domain
-    assert (domain.requirements, domain.retired_requirements) == ([], [])
+    [held] = domain.requirements
+    [retired] = domain.retired_requirements
+    assert (held.requested_value, held.value, held.quote) == (
+        "RNA-Seq",
+        DataTypeValue(data="rna_seq"),
+        _USE,
+    )
+    assert (
+        retired.constraint.requested_value,
+        retired.constraint.quote,
+        retired.lifecycle,
+    ) == ("microarray", _LOOK, ReplacedLifecycle(by=held.id))
 
 
 def test_answering_questions_retires_no_requirement() -> None:

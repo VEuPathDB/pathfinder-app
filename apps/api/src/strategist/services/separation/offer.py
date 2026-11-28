@@ -43,6 +43,11 @@ from strategist.domain.strategy.spec_hydration import Sheets
 from strategist.domain.strategy.step_rationale import ControlsRationale, ControlsSource
 from strategist.domain.strategy.value_binding import bind_values
 from strategist.services.evidence.control_enrichment import control_enrichment
+from strategist.services.strategies.sheet_params import (
+    SheetReads,
+    read_sheets,
+    unread_sheets,
+)
 
 # The record type every separation run measures.
 RECORD_TYPE = "transcript"
@@ -218,20 +223,21 @@ def separation_report(
     result: SeparationResult,
     *,
     task_id: UUID,
-    sheets: Sheets,
+    sheets: SheetReads,
     radio_pairs: Mapping[str, Mapping[str, str]],
 ) -> SeparationReport:
     """The report of one run: its offer, its measurements, its skips and its cost.
 
     ``sheets`` are the published sheets of the measured searches, which each
-    offered value is read on, and ``radio_pairs`` the pairs each one declares.
+    offered value is read on, or why one was not read, and ``radio_pairs`` the
+    pairs each one declares.
     """
     skipped = Counter[SkipReason](s.reason for s in result.skipped)
     return SeparationReport(
         task_id=str(task_id),
         site_id=result.site_id,
         mode=result.mode,
-        offer=_offer(result, task_id, _Reading(sheets, radio_pairs)),
+        offer=_offer(result, task_id, _Reading(read_sheets(sheets), radio_pairs)),
         measured=[_measured(m) for m in result.measured],
         skipped_by_reason=dict(sorted(skipped.items())),
         skipped_examples=[
@@ -249,6 +255,7 @@ def separation_report(
         shortfall=result.shortfall,
         charged_requests=result.charged_requests,
         budget=result.budget,
+        sheets_not_read=unread_sheets(sheets),
     )
 
 

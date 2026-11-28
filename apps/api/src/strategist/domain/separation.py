@@ -26,6 +26,7 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
 )
 from strategist.domain.strategy.step_rationale import ControlsInforms, ControlsSource
+from strategist.domain.unread import Unread
 
 SeparationMode = Literal["exact", "similar"]
 
@@ -351,6 +352,7 @@ class SeparationReport(CamelModel):
     shortfall: list[str] = Field(default_factory=list)
     charged_requests: int
     budget: int
+    sheets_not_read: dict[str, Unread] = Field(default_factory=dict)
 
     @computed
     def informative_count(self) -> int:
@@ -374,9 +376,13 @@ class SeparationReport(CamelModel):
             + f", {_searches_words(len(offer.leaves))}"
         )
         cost = f"{self.charged_requests} of {self.budget} requests"
+        unread = "".join(
+            f"; the sheet of {name} was not read: {why.reason}"
+            for name, why in sorted(self.sheets_not_read.items())
+        )
         if offer.separates:
-            return f"{self.mode}: {counts}; {cost}"
-        return f"no strategy separates the sets; closest: {counts}; {cost}"
+            return f"{self.mode}: {counts}; {cost}{unread}"
+        return f"no strategy separates the sets; closest: {counts}; {cost}{unread}"
 
     def with_references_read(self, retrieved_as: RetrievedAs) -> SeparationReport:
         """The report with each reference the turn did not read taken off."""

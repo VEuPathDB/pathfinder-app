@@ -26,6 +26,7 @@ from strategist.services.conversations.thread_activity import (
     FinishedTask,
     ThreadActivity,
 )
+from strategist.tests._support.user_dataset_doubles import UPLOAD_DATASET
 
 # Two curated plasmodb percentile searches and the assay of the one dataset
 # record that names each.
@@ -263,7 +264,11 @@ def test_a_step_moved_onto_an_rna_seq_upload_keeps_the_rna_seq_grounding() -> No
     )
     on_the_upload = StrategyAst(
         record_type="transcript",
-        root=StrategyStepNode(id="step_expr", search_name="GenesByDESeqUserDataset"),
+        root=StrategyStepNode(
+            id="step_expr",
+            search_name="GenesByDESeqUserDataset",
+            parameters={"eda_dataset_id": StringValue(value=UPLOAD_DATASET)},
+        ),
     )
 
     briefing = compose_turn_briefing(
@@ -271,7 +276,12 @@ def test_a_step_moved_onto_an_rna_seq_upload_keeps_the_rna_seq_grounding() -> No
         requirements=[requirement],
         answered=_expression_ast(90),
         live=on_the_upload,
-        marks=_MARKS.model_copy(update={"uploads": {"step_expr": "rnaseqrc"}}),
+        marks=_MARKS.model_copy(
+            update={
+                "uploads": {UPLOAD_DATASET: "rnaseqrc"},
+                "upload_params": {"GenesByDESeqUserDataset": "eda_dataset_id"},
+            }
+        ),
         links={"step_expr": [RequirementLink(requirement=requirement.id)]},
     )
 

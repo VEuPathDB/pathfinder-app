@@ -1,5 +1,5 @@
-"""The upload each criterion runs on: the one its user-dataset parameter binds,
-or the one whose study its analysis reads, with its name and its type."""
+"""The uploads the criteria run on, by the id each binds: the one its
+user-dataset parameter binds, or the one whose study its analysis reads."""
 
 from __future__ import annotations
 
@@ -66,8 +66,8 @@ def test_each_step_runs_on_the_upload_it_binds_or_reads() -> None:
     spec = OperationalSpec(goal="uploads", criteria=[_DESEQ, _GENE_LIST])
 
     assert uploads_run_on(spec, _searches(), _UPLOADS) == {
-        "step_cb47c568": _UPLOADS[1],
-        "c_list": _UPLOADS[0],
+        "EDAUD_sF88g1cwo00gw": _UPLOADS[1],
+        "8c888994pI014": _UPLOADS[0],
     }
 
 
@@ -95,7 +95,7 @@ async def test_an_unreadable_upload_listing_leaves_each_bound_criterion_unread(
     spec = OperationalSpec(goal="deseq", criteria=[_DESEQ])
 
     assert await uploads_the_specs_run_on("plasmodb", [spec], _searches()) == {
-        _DESEQ.id: Unread(
+        "EDAUD_sF88g1cwo00gw": Unread(
             reason=(
                 "your uploads were not read: External service error: VEuPathDB user "
                 "datasets: the listing did not load"
@@ -143,4 +143,4 @@ async def test_several_specs_read_the_listing_once(
 
     found = await uploads_the_specs_run_on("plasmodb", [spec, None, spec], _searches())
 
-    assert (sorted(found), listed) == ([_DESEQ.id], ["plasmodb"])
+    assert (sorted(found), listed) == (["EDAUD_sF88g1cwo00gw"], ["plasmodb"])

@@ -31,6 +31,31 @@
 * **An unmet requirement status is named once.** `ConstraintStatus.unmet` (substituted or
   ungroundable) is read by `GroundedConstraint.blocks` and by the site check of a grounded
   requirement.
+* **The gates and the ledger ground a requirement on the same evidence.** The build and
+  edit gates, the ledger, the reply contract and VERIFY ground the thread's requirements
+  through `derive.grounded_requirements` on the thread's `DataMarks`, which now also hold
+  each profile search's species tree and the organism trees; `profile_trees` is gone
+  (`decisions/an-unlinked-requirement-is-not-verified-and-never-blocks.md`).
+* **Typed card words state a value on any dimension its reader reads.** On a dimension of
+  one value, words in which the dimension's reader reads exactly one value state the
+  requirement and replace the ones the card names: an organism entry, a fold, a data type,
+  a share or a percentile rank (`stated_percentile`), a significance cut
+  (`stated_significance`) and a record class the site lists, matched on its display name;
+  other words state none (`decisions/an-open-card-docks-on-the-composer.md`).
+* **A broader organism is read on the site's tree.** A step that links an organism
+  requirement selects a broader node when the organisms under it strictly contain the
+  entry's; no name is compared, and a step that does not link it is not read
+  (`decisions/an-organism-requirement-holds-a-site-entry.md`).
+* **An unread published sheet is refused like an unread vocabulary.**
+  `sheet_params_for_searches` names each search it did not read, and both readers
+  (`stated_spec_of`, the replay's reading) refuse it through `read_or_refuse`;
+  `sheets_under_their_parents` reads every step's sheet, none left out. A separation
+  report names each sheet the site did not answer (`sheets_not_read`) in its summary.
+* **An upload's mark is keyed by the upload.** `DataMarks.uploads` holds each upload's
+  type by the id a criterion binds, and `upload_params` the parameter each user-dataset
+  search picks it in, so a criterion reads its mark by its value and a fold that moves
+  the value onto the step keeps it.
+
 * **A build waits on the card.** A plan is ready to build only when the thread holds no
   open question, so a drop offer FRAME leaves on the card is asked before the build and
   never built past (`decisions/build-retry-must-be-actionable.md`).

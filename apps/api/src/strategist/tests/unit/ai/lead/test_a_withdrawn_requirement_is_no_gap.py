@@ -96,7 +96,9 @@ async def test_a_removed_cutoff_leaves_the_live_requirements() -> None:
 async def test_a_removed_cutoff_is_no_requirement_the_check_reads() -> None:
     deps = await _cutoff_stated_then_removed()
 
-    checked = grounded_requirements(deps.state, None)
+    checked = grounded_requirements(
+        deps.state, None, deps.state.domain.operational_spec
+    )
 
     assert [g.constraint for g in checked] == [_SIGNAL]
 

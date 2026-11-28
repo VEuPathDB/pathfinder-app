@@ -51,10 +51,9 @@ async def separate_controls(
             result, task_id=task_id, site_id=site_id, request=request
         )
     searches = {m.candidate.search_name for m in result.measured}
-    sheets = await sheet_params_for_searches(site_id=site_id, search_names=searches)
     return separation_report(
         result,
         task_id=task_id,
-        sheets=sheets,
+        sheets=await sheet_params_for_searches(site_id=site_id, search_names=searches),
         radio_pairs=await radio_pairs_of(site_id, searches),
     )

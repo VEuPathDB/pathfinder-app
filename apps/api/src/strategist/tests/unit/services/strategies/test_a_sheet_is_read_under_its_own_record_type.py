@@ -9,10 +9,15 @@ from veupathdb_mcp.catalog import EDA_ANALYSIS_SPEC_PARAM, EDA_DATASET_ID_PARAM
 from strategist.ai.lead.pre_turn import stated_spec_of
 from strategist.domain.strategy.analysis_binding import AnalysisKind
 from strategist.domain.strategy.step_words import StampedKind
+from strategist.domain.unread import Unread
 from strategist.services.eda import analysis_kinds
 from strategist.services.eda.analysis_kinds import analysis_kinds_of
 from strategist.services.strategies import sheet_params
-from strategist.services.strategies.sheet_params import sheet_params_for_searches
+from strategist.services.strategies.sheet_params import (
+    read_sheets,
+    sheet_params_for_searches,
+    unread_sheets,
+)
 from strategist.tests._support.eda_step_doubles import DE_DATASET
 from strategist.tests._support.orthomcl_site import OrthoSite
 from strategist.tests.unit.ai.lead._analysis_thread import document
@@ -40,9 +45,13 @@ async def test_a_protein_search_of_a_group_strategy_has_its_sheet(
     )
 
     assert site.reads == [("sequence", "ByIdList"), ("group", "GroupsFromSequences")]
-    assert {name: [i.name for i in infos] for name, infos in sheets.items()} == {
-        "ByIdList": ["source_ids"],
-        "GroupsFromSequences": [],
+    assert {
+        name: [i.name for i in infos] for name, infos in read_sheets(sheets).items()
+    } == {"ByIdList": ["source_ids"], "GroupsFromSequences": []}
+    assert unread_sheets(sheets) == {
+        "GroupsByPhyleticPattern": Unread(
+            reason="the site lists the search under no record type"
+        )
     }
 
 

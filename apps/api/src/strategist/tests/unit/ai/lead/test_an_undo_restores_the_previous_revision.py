@@ -39,6 +39,7 @@ from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.persistence.models import StrategyRevisionView
 from strategist.services.strategies.commit import CommitResult
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.tests._support.sheets import every_sheet_showing
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _UNDO = "Undo that, keep the intersection."
@@ -143,9 +144,6 @@ class _Undo:
             session.sync_state.step_counts["root"] = _BEFORE_THE_FLIP
             return CommitResult(description="root set to INTERSECT")
 
-        async def _no_sheets(**_kwargs: Any) -> dict[str, Any]:
-            return {}
-
         async def _no_marks(*_args: Any) -> dict[str, str]:
             return {}
 
@@ -153,7 +151,9 @@ class _Undo:
         monkeypatch.setattr(edit_dispatch, "run_frame", _frame)
         monkeypatch.setattr(edit_dispatch, "apply_operations_and_commit", _commit)
         monkeypatch.setattr(edit_dispatch, "get_stream_writer", lambda: lambda _p: None)
-        monkeypatch.setattr(pre_turn, "sheet_params_for_searches", _no_sheets)
+        monkeypatch.setattr(
+            pre_turn, "sheet_params_for_searches", every_sheet_showing("organism")
+        )
         monkeypatch.setattr(pre_turn, "organism_parameters", _no_marks)
 
     async def plan_a_union_the_card_holds(self) -> None:

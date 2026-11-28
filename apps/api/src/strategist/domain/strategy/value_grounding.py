@@ -9,6 +9,7 @@ from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintStatus,
     GroundedConstraint,
+    PercentileEnd,
     PercentileValue,
     SignificanceValue,
     Statistic,
@@ -129,9 +130,12 @@ _STATISTICS: tuple[tuple[re.Pattern[str], Statistic], ...] = (
 )
 
 
+def statistic_named(text: str) -> Statistic | None:
+    return next((stat for found, stat in _STATISTICS if found.search(text)), None)
+
+
 def _statistic_of(param: LinkedParam) -> Statistic | None:
-    named = f"{param.name} {param.display_name}"
-    return next((stat for found, stat in _STATISTICS if found.search(named)), None)
+    return statistic_named(f"{param.name} {param.display_name}")
 
 
 def _significances(c: Constraint, realized: RealizedSpec) -> list[_HeldCut]:
@@ -192,3 +196,56 @@ def ground_significance(c: Constraint, realized: RealizedSpec) -> GroundedConstr
         realized_param=shown.name,
         note="" if off is None else _off_cut(asked, off),
     )
+
+
+_SHARE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent\b)", re.IGNORECASE)
+_RANK = re.compile(
+    r"(?<![\d.])(\d+(?:\.\d+)?)(?:st|nd|rd|th)\s+percentile\b", re.IGNORECASE
+)
+_ENDS: tuple[tuple[re.Pattern[str], PercentileEnd], ...] = (
+    (re.compile(r"\b(?:top|above|highest|upper)\b", re.IGNORECASE), "top"),
+    (re.compile(r"\b(?:bottom|below|lowest|lower)\b", re.IGNORECASE), "bottom"),
+)
+_CUT = re.compile(
+    r"(?<![\w.])(\d+(?:\.\d+)?(?:e[-+]?\d+)?|\.\d+)(?![\w.])", re.IGNORECASE
+)
+
+
+def _end_named(text: str, held: PercentileEnd | None) -> PercentileEnd | None:
+    named: list[PercentileEnd] = [end for found, end in _ENDS if found.search(text)]
+    if not named:
+        return held
+    return named[0] if len(named) == 1 else None
+
+
+def stated_percentile(
+    text: str, held: PercentileEnd | None
+) -> tuple[str, PercentileValue] | None:
+    end = _end_named(text, held)
+    match (end, list(_SHARE.finditer(text)), list(_RANK.finditer(text))):
+        case (None, _, _):
+            return None
+        case (_, [share], []):
+            found, number = share, float(share.group(1))
+        case ("top", [], [rank]):
+            found, number = rank, _FULL_SCALE - float(rank.group(1))
+        case (_, [], [rank]):
+            found, number = rank, float(rank.group(1))
+        case _:
+            return None
+    if not 0 < number <= _FULL_SCALE:
+        return None
+    return found.group(), PercentileValue(end=end, share=number)
+
+
+def stated_significance(
+    text: str, held: Statistic
+) -> tuple[str, SignificanceValue] | None:
+    match list(_CUT.finditer(text)):
+        case [cut] if 0 < float(cut.group(1)) <= 1:
+            statistic = statistic_named(text) or held
+            return cut.group(), SignificanceValue(
+                statistic=statistic, at_most=float(cut.group(1))
+            )
+        case _:
+            return None

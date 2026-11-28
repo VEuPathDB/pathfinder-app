@@ -17,13 +17,17 @@ _FIXTURES = Path(__file__).parents[1] / "fixtures" / "wdk"
 UPLOAD_DATASET = "EDAUD_sF88g1cwo00gw"
 
 
-def wire_plasmodb_uploads(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-    """Serve the recorded plasmodb searches and the account's one upload; the
-    returned mock is the uploads read."""
+def user_dataset_sheets() -> dict[str, WDKSearch]:
     raw = json.loads(
         qa_recording(_FIXTURES / "user_dataset_searches_plasmodb.json").read_text()
     )
-    by_name = {e["urlSegment"]: WDKSearch.model_validate(e) for e in raw}
+    return {e["urlSegment"]: WDKSearch.model_validate(e) for e in raw}
+
+
+def wire_plasmodb_uploads(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Serve the recorded plasmodb searches and the account's one upload; the
+    returned mock is the uploads read."""
+    by_name = user_dataset_sheets()
 
     async def definition(site_id: str, record_type: str, name: str) -> WDKSearch:
         del site_id, record_type

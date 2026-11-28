@@ -10,10 +10,14 @@ from assistant_core.graph.turn_state import UserQuestionAnswer
 from pydantic import Field
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb_mcp.catalog import ParameterInfo, list_organisms
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.answer_requirements import answer_requirement
+from strategist.ai.lead.answer_requirements import (
+    SiteWords,
+    answer_requirement,
+    site_words,
+)
 from strategist.ai.lead.answers_text import answers_text
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.card_reply import CardReply
@@ -27,7 +31,6 @@ from strategist.domain.strategy.card_answers import (
     spec_with_reading,
 )
 from strategist.domain.strategy.constraints import (
-    MANY_VALUED_KINDS,
     STRATEGY_SCOPES,
     Constraint,
     ConstraintKind,
@@ -59,6 +62,7 @@ from strategist.domain.strategy.requirement_reports import (
 )
 
 _NO_STAND_INS: Mapping[str, Sequence[str]] = MappingProxyType({})
+_NO_SITE_WORDS = SiteWords()
 
 
 class CardAnswer(UserQuestionAnswer):
@@ -193,15 +197,15 @@ def apply_option_bindings(
     *,
     sheets: Mapping[str, Sequence[ParameterInfo]],
     replaced: Mapping[str, Sequence[str]] = _NO_STAND_INS,
-    organisms: Sequence[str] = (),
+    site: SiteWords = _NO_SITE_WORDS,
 ) -> None:
     """Apply what each picked option binds, with no model in between.
 
     A value binds, an operator rewires its combine and a withdrawal retires;
     typed words, a picked reading a framing pass named and the note, never
     another offered label, become a requirement on the dimension ``asked``
-    names on a dimension of many values, and on the organism dimension words
-    that name one of ``organisms``. That requirement replaces
+    names on a dimension of many values, and on a dimension of one value words
+    in which that dimension's reader reads exactly one value. That requirement replaces
     each one ``replaced`` holds under the question's prompt. Every picked label
     is kept as a card pick, which states a cut an EDA export rests on, and a
     picked tail is held as a rule that each later study's own edge meets.
@@ -234,19 +238,20 @@ def apply_option_bindings(
             if question is not None
             else dimensions.get(answer.prompt, ConstraintKind.UNTYPED)
         )
+        named = set(replaced.get(answer.prompt, ()))
         stated = answer_requirement(
-            answer.prompt, words, answer.note, dimension, organisms
+            answer.prompt,
+            words,
+            answer.note,
+            dimension,
+            site,
+            [c for c in domain.requirements if c.id in named],
         )
         if stated is not None:
             [held] = domain.record_requirements([stated])
-            gone = set(replaced.get(answer.prompt, ())) - {held.id}
+            gone = named - {held.id}
             domain.withdraw(
-                (
-                    c
-                    for c in domain.requirements
-                    if c.id in gone and c.kind in MANY_VALUED_KINDS
-                ),
-                stand_in=held,
+                (c for c in domain.requirements if c.id in gone), stand_in=held
             )
     domain.operational_spec = domain.follow_readings(entry, domain.operational_spec)
 
@@ -309,15 +314,12 @@ def _asked(questions: Sequence[CardQuestion]) -> list[OpenQuestion]:
     ]
 
 
-async def _organisms_asked(
+def _dimensions(
     state: PipelineState, shown: Sequence[CardQuestion]
-) -> list[str]:
-    dimensions = {q.dimension for q in shown} | {
+) -> set[ConstraintKind]:
+    return {q.dimension for q in shown} | {
         q.dimension for q in state.domain.open_questions
     }
-    if ConstraintKind.ORGANISM not in dimensions:
-        return []
-    return await list_organisms(state.site_id)
 
 
 async def consult_user(
@@ -409,7 +411,7 @@ async def consult_user(
             shown,
             sheets=sheets,
             replaced=state.turn_markers.card_stand_ins.get(ctx.tool_call_id or "", {}),
-            organisms=await _organisms_asked(state, shown),
+            site=await site_words(state.site_id, _dimensions(state, shown)),
         )
         state.domain.answer_open_questions(answered, on_card=True)
         state.domain.record_answered(_asked(shown))

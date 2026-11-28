@@ -276,8 +276,9 @@ async def _the_replay_reading(
     classes = await search_record_types(site_id, (named | held) - {""})
     if not searches:
         return _Reading({}, {}, analyses_of(live), searches, {}, {}, classes)
-    sheets = await sheet_params_for_searches(
-        site_id=site_id, search_names=sorted(searches)
+    sheets = read_or_refuse(
+        site_id,
+        await sheet_params_for_searches(site_id=site_id, search_names=sorted(searches)),
     )
     return _Reading(
         sheets=sheets,

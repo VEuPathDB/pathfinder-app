@@ -167,7 +167,7 @@ async def test_the_check_reads_the_uploads_type_before_it_runs(
     assert (seen, grounded.status, grounded.realized_value, delta.digest.success) == (
         [
             DataMarks(
-                uploads={_STEP: "rnaseqrc"},
+                uploads={UPLOAD_DATASET: "rnaseqrc"},
                 read_for=frozenset({"GenesByDESeqUserDataset"}),
             )
         ],

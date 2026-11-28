@@ -12,6 +12,7 @@ from strategist.domain.unread import Unread
 from strategist.services.strategies import sheet_params
 from strategist.services.strategies.sheet_params import (
     parameters_of_searches,
+    read_sheets,
     sheet_params_for_searches,
 )
 from strategist.tests._support.record_classes import list_searches_under
@@ -59,12 +60,12 @@ def catalog(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_the_sheet_names_the_visible_parameters_only() -> None:
     sheets = await sheet_params_for_searches(site_id="plasmodb", search_names=[_SEARCH])
 
-    assert {name: [i.name for i in infos] for name, infos in sheets.items()} == {
-        _SEARCH: ["profileset_generic"]
-    }
+    assert {
+        name: [i.name for i in infos] for name, infos in read_sheets(sheets).items()
+    } == {_SEARCH: ["profileset_generic"]}
 
 
-async def test_a_search_the_catalog_cannot_read_is_left_out(
+async def test_a_search_the_catalog_cannot_read_has_its_sheet_unread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def _refused(*_args: Any, **_kwargs: Any) -> WDKSearch:
@@ -75,7 +76,9 @@ async def test_a_search_the_catalog_cannot_read_is_left_out(
 
     sheets = await sheet_params_for_searches(site_id="plasmodb", search_names=[_SEARCH])
 
-    assert sheets == {}
+    assert sheets == {
+        _SEARCH: Unread(reason="HTTP 404: VEuPathDB service error: no such search")
+    }
 
 
 async def test_a_search_listed_under_no_record_type_has_no_sheet_and_says_why(
@@ -99,7 +102,7 @@ async def test_a_search_listed_under_no_record_type_has_no_sheet_and_says_why(
     sheets = await sheet_params_for_searches(site_id="plasmodb", search_names=[_SEARCH])
 
     assert (sheets, read, warned) == (
-        {},
+        {_SEARCH: Unread(reason="the site lists the search under no record type")},
         [],
         [("the site lists no record type for the search", _SEARCH)],
     )

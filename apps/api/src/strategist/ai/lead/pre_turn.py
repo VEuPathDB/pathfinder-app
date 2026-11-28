@@ -431,9 +431,9 @@ async def stated_spec_of(
         listed=await search_record_types(site_id, search_names),
         analyses=analyses_of(ast),
     )
-    sheets = await sheet_params_for_searches(
-        site_id=site_id,
-        search_names=search_names,
+    sheets = read_or_refuse(
+        site_id,
+        await sheet_params_for_searches(site_id=site_id, search_names=search_names),
     )
     under_parents = read_or_refuse(
         site_id,

@@ -24,6 +24,7 @@ from strategist.domain.strategy.operational_spec import (
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.spec_diff import CriterionChange, SpecDiff
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.tests._support.sheets import every_sheet_showing
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _RECORDED = json.loads(
@@ -103,14 +104,13 @@ async def _the_recorded_edit(monkeypatch: pytest.MonkeyPatch) -> EditDelta:
             }
         )
 
-    async def _no_sheets(**_kwargs: Any) -> dict[str, Any]:
-        return {}
-
     async def _no_marks(*_args: Any) -> dict[str, str]:
         return {}
 
     monkeypatch.setattr(edit_dispatch, "run_frame", _frame)
-    monkeypatch.setattr(pre_turn, "sheet_params_for_searches", _no_sheets)
+    monkeypatch.setattr(
+        pre_turn, "sheet_params_for_searches", every_sheet_showing("organism")
+    )
     monkeypatch.setattr(pre_turn, "organism_parameters", _no_marks)
     result = await run_edit(deps=deps, parent_tool_call_id="t2", reason=_REQUEST)
     assert isinstance(result, EditDelta)
