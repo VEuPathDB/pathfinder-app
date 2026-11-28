@@ -1,6 +1,6 @@
 """A pick from a vocabulary lookup names the lookup and how many of its
-matches it took, and each picked entry whose label holds no word of the
-looked-up concept is measured. A read that lists no entry counts no pick."""
+matches it took, and no picked label is judged by its words. A read that
+lists no entry counts no pick."""
 
 from __future__ import annotations
 
@@ -77,7 +77,6 @@ _LIPASES = {
     "GO:0004622": "phosphatidylcholine lysophospholipase activity",
     "GO:0004435": "phosphatidylinositol-4,5-bisphosphate phospholipase C activity",
 }
-_PATHWAY = "GO:0007200"
 
 
 def _criterion(param: str, picks: list[str], labels: dict[str, str]) -> Criterion:
@@ -155,30 +154,19 @@ def test_a_pick_the_lookup_did_not_match_takes_none_of_its_matches() -> None:
             unchosen_count=2,
             reading="'odorant'",
         ),
-        Measurement(
-            kind="label_without_the_concept",
-            param=_DOMAINS,
-            label=labels["PF03392"],
-            reading="'odorant'",
-        ),
     ]
 
 
-def test_only_the_entry_whose_label_holds_no_word_of_the_concept_is_measured() -> None:
+def test_a_picked_label_is_not_judged_by_its_words() -> None:
     lookup = VocabLookup(terms=["lipase", "lipase activity"])
     read = OptionsRead(param=_GO, shown=frozenset(_LIPASES), total=None, lookup=lookup)
 
-    gaps = [
-        m
-        for m in read_picks(_criterion(_GO, list(_LIPASES), _LIPASES), [read])
-        if m.kind == "label_without_the_concept"
-    ]
-
-    assert gaps == [
+    assert read_picks(_criterion(_GO, list(_LIPASES), _LIPASES), [read]) == [
         Measurement(
-            kind="label_without_the_concept",
+            kind="picked_from_a_lookup",
             param=_GO,
-            label=_LIPASES[_PATHWAY],
+            count=len(_LIPASES),
+            unchosen_count=0,
             reading="'lipase', 'lipase activity'",
         )
     ]

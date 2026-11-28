@@ -35,6 +35,22 @@
   requirement on its side whose number it equals (`Constraint.bounds`), a typed id list by the
   gene ids the reader named, an analysis cut by a linked requirement its grounding meets, and a
   card's record type by a label equal to the answer.
+* **Every entry of a multi-pick is a typed argument.** A variant, a count or a reading's
+  search names the multi-pick parameters it runs at every entry in `everyEntryOf`
+  (`VariantInput.every_entry_of`); a name that is no multi-pick of the search is refused.
+  The "all", "every", "everything" word list is gone.
+* **A picked label is not judged by its words.** The measurement of a picked entry whose label
+  holds no word of the lookup terms, its caveat and its clause are gone
+  (`decisions/a-pick-is-a-choice-from-a-lookup.md`).
+* **A named term and a wish for obsolete terms are read by the reader.** `StatedRequest`
+  lists the term ids a message types (`named_terms`) and whether it asks for obsolete terms
+  (`wants_obsolete_terms`); the thread keeps both for the request. A typeahead entry is no
+  new pick, and a same-named subset passes, when the reader named it, and an obsolete pick
+  passes when the reader read the wish. No regex searches the messages for the entry or the
+  word.
+* **The data a step runs on is the site's code.** A dataset category or VDI type grounds a
+  data-type requirement by equality with the site's own codes, never by a pattern over its
+  words. The unused reading of a parameter's dimension from its name is gone.
 
 * **An open organism is offered from the site's tree.** Words that name no entry are read
   as a taxon of the site's organism tree (`organism_params.site_organism_tree`) or as the

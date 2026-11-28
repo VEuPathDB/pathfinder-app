@@ -21,7 +21,6 @@ MeasurementKind = Literal[
     "not_measurable",
     "picked_from_a_cut_list",
     "picked_from_a_lookup",
-    "label_without_the_concept",
 ]
 
 TAKEN_FROM_A_READ = frozenset({"picked_from_a_cut_list", "picked_from_a_lookup"})

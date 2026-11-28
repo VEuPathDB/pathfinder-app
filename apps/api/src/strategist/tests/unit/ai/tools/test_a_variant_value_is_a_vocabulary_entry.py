@@ -2,7 +2,7 @@
 
 A value in another case is the entry it names, a value the vocabulary lacks is
 refused with ranked candidates unless the step running the search holds it,
-a word for every entry runs every entry of a multi-pick, a pick the variant
+a multi-pick the variant names in everyEntryOf runs every entry, a pick the variant
 does not name runs at the site's published default, an empty pick the
 parameter does not allow is refused, a search no
 step runs is refused with each step's search, before any report runs, and a
@@ -187,11 +187,12 @@ async def test_an_empty_pick_the_parameter_does_not_allow_is_refused(
     )
 
 
-async def test_a_word_for_every_organism_runs_every_entry(
+async def test_a_multi_pick_named_to_run_every_entry_runs_every_entry(
     ran: list[VariantSpec],
 ) -> None:
     every = _variant("Every organism", ["product"])
-    every.parameters["text_search_organism"] = ["All"]
+    del every.parameters["text_search_organism"]
+    every.every_entry_of = ["text_search_organism"]
 
     await compare_search_variants(lead_run_context(), [_product_only(), every])
 
@@ -201,6 +202,53 @@ async def test_a_word_for_every_organism_runs_every_entry(
     every_entry = [o.value for o in sheet_of([organisms])[0].vocabulary()]
     assert ran[1].parameters["text_search_organism"] == MultiPickValue(
         values=every_entry
+    )
+
+
+async def test_a_word_for_every_entry_is_refused_as_no_entry(
+    ran: list[VariantSpec],
+) -> None:
+    every = _variant("Every organism", ["product"])
+    every.parameters["text_search_organism"] = ["All"]
+
+    with pytest.raises(ModelRetry) as refused:
+        await compare_search_variants(lead_run_context(), [_product_only(), every])
+
+    assert ran == []
+    assert refused.value.message.startswith(
+        "Every organism: GenesByText: text_search_organism has no entry 'All'. "
+        "Candidates: "
+    )
+
+
+async def test_every_entry_of_a_parameter_that_is_no_multi_pick_is_refused(
+    ran: list[VariantSpec],
+) -> None:
+    every = _variant("Every document type", ["product"])
+    every.every_entry_of = ["document_type"]
+
+    with pytest.raises(ModelRetry) as refused:
+        await compare_search_variants(lead_run_context(), [_product_only(), every])
+
+    assert ran == []
+    assert refused.value.message == (
+        "Every document type: GenesByText: document_type is no multi-pick, so it "
+        "has no every entry to run. Nothing was recorded."
+    )
+
+
+async def test_every_entry_of_a_parameter_the_search_lacks_is_refused(
+    ran: list[VariantSpec],
+) -> None:
+    every = _variant("Every stage", ["product"])
+    every.every_entry_of = ["stage"]
+
+    with pytest.raises(ModelRetry) as refused:
+        await compare_search_variants(lead_run_context(), [_product_only(), every])
+
+    assert ran == []
+    assert refused.value.message.startswith(
+        "2 problems:\n1. GenesByText takes no parameter stage (Every stage). "
     )
 
 
@@ -334,6 +382,7 @@ def test_the_comparison_takes_no_record_type_from_the_caller() -> None:
         "label",
         "searchName",
         "parameters",
+        "everyEntryOf",
     ]
 
 

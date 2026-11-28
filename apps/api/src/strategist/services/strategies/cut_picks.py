@@ -1,10 +1,8 @@
 """A multi-pick taken from a vocabulary read: a list cut from more entries, or
-a lookup, and the picked entries whose label holds no word of the looked-up
-concept."""
+a lookup."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
@@ -15,12 +13,6 @@ from strategist.domain.strategy.operational_spec import (
     Criterion,
     Measurement,
 )
-
-_WORD = re.compile(r"[^\W_]+")
-
-
-def _words(text: str) -> frozenset[str]:
-    return frozenset(_WORD.findall(text.casefold()))
 
 
 class OptionsRead(BaseModel):
@@ -71,40 +63,16 @@ class OptionsRead(BaseModel):
             reading=self.reading(),
         )
 
-    def label_gaps(self, labels: Sequence[str]) -> list[Measurement]:
-        """Each label that holds no word of any term the lookup read."""
-        if self.lookup is None:
-            return []
-        concept = frozenset().union(*(_words(t) for t in self.lookup.terms))
-        return [
-            Measurement(
-                kind="label_without_the_concept",
-                param=self.param,
-                label=label,
-                reading=self.reading(),
-            )
-            for label in labels
-            if not _words(label) & concept
-        ]
-
 
 def read_picks(criterion: Criterion, reads: Sequence[OptionsRead]) -> list[Measurement]:
     """For each read of a parameter the criterion picks on: how many of the
-    entries the read showed the pick took, and each picked label that holds no
-    word of the looked-up concept. A pick with no label is not judged."""
+    entries the read showed the pick took."""
     measured: list[Measurement] = []
     for read in reads:
         match criterion.resolved_params.get(read.param):
             case BoundValue(value=MultiPickValue(values=picks)):
-                labels = [
-                    m.label
-                    for m in criterion.measurements
-                    if m.kind == "vocabulary_label"
-                    and m.param == read.param
-                    and m.reading in picks
-                ]
                 taken = read.taken(picks)
-                measured.extend([*([taken] if taken else []), *read.label_gaps(labels)])
+                measured.extend([taken] if taken else [])
             case _:
                 pass
     return measured

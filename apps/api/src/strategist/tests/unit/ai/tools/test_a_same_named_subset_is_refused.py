@@ -87,12 +87,18 @@ def test_both_same_named_entries_bind() -> None:
     }
 
 
-def test_an_entry_the_request_names_by_accession_binds() -> None:
-    state = _state(f"{_MESSAGE} Use IPR050205.")
+def test_an_entry_the_reader_read_as_named_binds() -> None:
+    state = _state(_MESSAGE)
+    state.named_terms = ["IPR050205"]
 
     _bind(state, ["IPR050205"])
 
-    assert state.request_messages == [f"{_MESSAGE} Use IPR050205."]
+    assert state.named_terms == ["IPR050205"]
+
+
+def test_an_accession_in_the_message_the_reader_did_not_name_is_refused() -> None:
+    with pytest.raises(ModelRetry):
+        _bind(_state(f"{_MESSAGE} Use IPR050205."), ["IPR050205"])
 
 
 def _from_the_vocabulary(

@@ -40,5 +40,7 @@ A message that only asks a question, answers with a bare yes or no, or gives tha
 - `differential_sides`: the two sides of a comparison the message asks for ("3D7" and "Dd2"); empty otherwise.
 - `referenced_step_ids`: the ids of the steps the message points at, read from the strategy's steps listed above; empty when it points at none.
 - `named_gene_ids`: every gene id the latest message types or its attached file shows, spelled as written.
+- `named_terms`: every ontology or domain term id the latest message types (a GO, Pfam, InterPro or EC id), spelled as written.
+- `wants_obsolete_terms`: true when the latest message asks for terms the ontology marks obsolete; else false.
 - `positive_control_ids` and `negative_control_ids`: the gene ids the message names as positive or negative controls.
 

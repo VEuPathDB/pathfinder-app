@@ -44,6 +44,7 @@ class Check(StrEnum):
     DEPENDENT = "dependent"
     DROP = "drop"
     EDA_WAIT = "eda_wait"
+    EVERY_ENTRY = "every_entry"
     EXPRESSION = "expression"
     GENE_IDS = "gene_ids"
     GENE_SET = "gene_set"

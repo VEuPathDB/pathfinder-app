@@ -11,14 +11,13 @@ from collections.abc import Awaitable, Callable, Mapping
 from difflib import get_close_matches
 from typing import Annotated
 
-from pydantic import Field, JsonValue
+from pydantic import Field
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import (
     PHYLETIC_LIST_PARAMS,
     MultiPickValue,
     ParamValue,
     from_wire,
-    match_exact_option,
     to_wire,
     wire_map,
 )
@@ -56,11 +55,6 @@ _PICKS = frozenset({"single-pick-vocabulary", "multi-pick-vocabulary"})
 # An unlisted search is refused with at most this many listed names near it.
 _NEAREST_SEARCHES = 5
 _NEAREST_CUTOFF = 0.3
-# A multi-pick named by one of these words, when no entry has that name, runs
-# every entry of its vocabulary.
-_EVERY_ENTRY_WORDS = frozenset(
-    {"all", "every", "*", "all fields", "every field", "everything"}
-)
 
 
 ComparedVariants = Annotated[list[VariantInput], Field(min_length=2)]
@@ -144,19 +138,21 @@ _IN_PLACE = Problems.one(
 )
 
 
+def _named(variant: VariantInput) -> list[str]:
+    return [*variant.parameters, *variant.every_entry_of]
+
+
 def _unknown_parameters(
     search_name: str, named: list[VariantInput], infos: list[ParameterInfo]
 ) -> str | None:
     """The parameters the variants name that the search does not take, or None."""
     takes = [i.name for i in infos]
     unknown = [
-        p
-        for p in dict.fromkeys(p for v in named for p in v.parameters)
-        if p not in takes
+        p for p in dict.fromkeys(p for v in named for p in _named(v)) if p not in takes
     ]
     if not unknown:
         return None
-    labels = ", ".join(v.label for v in named if not set(v.parameters) <= set(takes))
+    labels = ", ".join(v.label for v in named if not set(_named(v)) <= set(takes))
     return (
         f"{search_name} takes no parameter {', '.join(unknown)} ({labels}). "
         f"The parameters it takes: {', '.join(takes)}."
@@ -187,15 +183,22 @@ async def _listed_under(site_id: str, variants: list[VariantInput]) -> dict[str,
     return listed
 
 
-def _names_every_entry(info: ParameterInfo, stated: JsonValue) -> bool:
-    match stated:
-        case [str(word)] if info.param_kind == "multi-pick-vocabulary":
-            return (
-                word.strip().casefold() in _EVERY_ENTRY_WORDS
-                and match_exact_option(info.vocabulary(), word) is None
+def _not_multi_picks(
+    variant: VariantInput, sheet: Mapping[str, ParameterInfo]
+) -> Problems:
+    return Problems(
+        found=tuple(
+            Problem(
+                key=RefusalKey(check=Check.EVERY_ENTRY, parameter=name),
+                sentence=(
+                    f"{variant.search_name}: {name} is no multi-pick, so it has "
+                    "no every entry to run."
+                ),
             )
-        case _:
-            return False
+            for name in variant.every_entry_of
+            if sheet[name].param_kind != "multi-pick-vocabulary"
+        )
+    )
 
 
 def _every_entry(info: ParameterInfo) -> MultiPickValue:
@@ -388,11 +391,11 @@ async def resolved_variants(
     for variant in stated:
         search = (listed[variant.search_name], variant.search_name)
         sheet = {info.name: info for info in published[search]}
-        every = {
-            name
-            for name, value in variant.parameters.items()
-            if _names_every_entry(sheet[name], value)
-        }
+        every = set(variant.every_entry_of)
+        not_multi = _not_multi_picks(variant, sheet)
+        if not not_multi.empty:
+            found = found.plus(_of_variant(not_multi, variant))
+            continue
         try:
             stated_read = await typed_values(
                 about,

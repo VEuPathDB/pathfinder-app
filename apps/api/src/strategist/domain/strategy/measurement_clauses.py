@@ -86,7 +86,7 @@ def _took(name: str, taken: int, unchosen: int) -> str:
 
 def _cut(criterion: Criterion, m: Measurement) -> str | None:
     """The clause of a pick taken from a read: a list that showed part of what
-    matched, a lookup, or a picked label that holds no word of the lookup."""
+    matched, or a lookup."""
     name = criterion.display_name_of(m.param)
     matching = f"that match {m.reading}" if m.reading else "of its vocabulary"
     match m.kind, m.count:
@@ -97,8 +97,6 @@ def _cut(criterion: Criterion, m: Measurement) -> str | None:
             )
         case "picked_from_a_lookup", int(taken):
             return f"{_took(name, taken, m.unchosen_count)} {matching}"
-        case "label_without_the_concept", _:
-            return f"{name} took {m.label!r}, whose label holds no word of {m.reading}"
         case _:
             return None
 
@@ -175,11 +173,6 @@ def measurement_clauses(criterion: Criterion, *, noun: str) -> list[str]:
     ]
 
 
-# The kinds of a pick taken from a vocabulary read, shown whoever set the value.
-# The label is the row's label, and a label gap is a caveat of its own.
-_SHOWN_ELSEWHERE = frozenset({"vocabulary_label", "label_without_the_concept"})
-
-
 def read_pick_clauses(criterion: Criterion, param: str, *, noun: str) -> list[str]:
     """The clause of a pick taken from a vocabulary read, whoever set the value."""
     if param not in criterion.resolved_params:
@@ -203,7 +196,7 @@ def counted_clauses(criterion: Criterion, param: str, *, noun: str) -> list[str]
     return [
         _clause(criterion, m, noun)
         for m in held
-        if m.kind not in _SHOWN_ELSEWHERE
+        if m.kind != "vocabulary_label"
         and not _read_by_a_group(criterion, m)
         and not (counted and m.kind == "not_measurable")
     ]

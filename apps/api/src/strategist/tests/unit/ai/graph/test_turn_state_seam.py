@@ -86,6 +86,8 @@ DOMAIN_FIELDS = {
     "original_request",
     "request_messages",
     "offered_alternatives",
+    "named_terms",
+    "wants_obsolete_terms",
     "exchanges",
     "memory_index",
     "shown_memories",

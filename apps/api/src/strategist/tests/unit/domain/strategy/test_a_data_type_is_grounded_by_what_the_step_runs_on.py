@@ -231,3 +231,30 @@ def test_only_the_criteria_that_link_it_ground_it() -> None:
     )
 
     assert _ground(spec, marks)[:2] == (ConstraintStatus.SUBSTITUTED, "microarray")
+
+
+@pytest.mark.parametrize("mark", ["RNASeq", "scRNA-Seq", "longReadrnaseq"])
+def test_each_rna_seq_category_the_site_names_grounds_rna_seq(mark: str) -> None:
+    marks = DataMarks(searches={_PROFILE: mark})
+
+    assert _ground(_curated(_PROFILE), marks) == (
+        ConstraintStatus.GROUNDED,
+        "rna_seq",
+        "",
+    )
+
+
+def test_an_rna_seq_count_upload_grounds_rna_seq() -> None:
+    marks = DataMarks(uploads={UPLOAD_DATASET: "rnaseq"})
+
+    assert _ground(_deseq_on("GenesByDESeqUserDataset"), marks) == (
+        ConstraintStatus.GROUNDED,
+        "rna_seq",
+        "",
+    )
+
+
+def test_a_mark_that_is_no_category_the_site_names_grounds_nothing() -> None:
+    marks = DataMarks(searches={_PROFILE: "rna seq"})
+
+    assert _ground(_curated(_PROFILE), marks) == _UNMARKED

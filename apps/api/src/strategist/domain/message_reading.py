@@ -247,6 +247,8 @@ class StatedRequest(CamelModel):
     differential_sides: list[str] = Field(default_factory=list, max_length=2)
     referenced_step_ids: list[str] = Field(default_factory=list)
     named_gene_ids: list[str] = Field(default_factory=list)
+    named_terms: list[str] = Field(default_factory=list)
+    wants_obsolete_terms: bool = False
     positive_control_ids: list[str] = Field(default_factory=list)
     negative_control_ids: list[str] = Field(default_factory=list)
 

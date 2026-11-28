@@ -1,5 +1,5 @@
-"""A typeahead pick binds no entry the site labels obsolete unless the request
-says obsolete."""
+"""A typeahead pick binds no entry the site labels obsolete unless the reader
+read the request as asking for obsolete terms."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_an_obsolete_pick_is_refused_with_the_current_entries() -> None:
 
     assert refused.value.message == (
         f"{_PARAM} (GO Term or GO ID) on {_GO} holds ['GO:0006486', 'GO:0018279'], "
-        "which the site labels obsolete, and no request message says obsolete. "
+        "which the site labels obsolete, and the request asks for no obsolete term. "
         "The lookup of 'protein glycosylation' matched these current entries: "
         "GO:0006487 ('GO:0006487 : protein N-linked glycosylation : 7'), "
         "GO:0006493 ('GO:0006493 : protein O-linked glycosylation : 7'). Bind "
@@ -120,10 +120,16 @@ def test_an_obsolete_pick_with_no_current_match_says_so() -> None:
     )
 
 
-def test_an_obsolete_pick_binds_when_the_request_says_obsolete() -> None:
-    assert _glycosylation(
-        ["GO:0006486"], "Genes under the obsolete glycosylation terms."
-    ) == ["GO:0006486"]
+def test_an_obsolete_pick_binds_when_the_reader_read_obsolete_terms_wanted() -> None:
+    state = _state("Glycosylation genes.", "protein glycosylation", _GLYCOSYLATION)
+    state.wants_obsolete_terms = True
+
+    assert _bind(state, "protein glycosylation", ["GO:0006486"]) == ["GO:0006486"]
+
+
+def test_the_word_obsolete_the_reader_did_not_read_as_wanted_binds_nothing() -> None:
+    with pytest.raises(ModelRetry):
+        _glycosylation(["GO:0006486"], "Genes under the obsolete glycosylation terms.")
 
 
 def test_a_current_pick_binds() -> None:

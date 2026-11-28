@@ -59,10 +59,16 @@ text with a pattern was removed too, with its tests and plumbing:
   it;
 - the EDA export's caption check (`caption_verdict`) and the `caption` argument it read.
 
+On 2026-11-28 the request reader took over what FRAME's pick checks read from the messages:
+a typeahead entry the researcher typed and the wish for obsolete terms
+(`StatedRequest.named_terms`, `wants_obsolete_terms`). A variant names the parameters it runs
+at every entry (`every_entry_of`) instead of a word, and a data kind is the site's category
+code, matched by equality.
+
 Kept, because each compares typed values or the site's answer: the refused-call memory (the
 tool name and a digest of the typed arguments, on the Lead's toolset and every sub-agent's),
 schema validation, the lookup membership check (a pick must be an entry a lookup matched), the
-obsolete-label refusal (the site's label and the researcher's message), the grounding of a
+obsolete-label refusal (the site's label and the reader's `wants_obsolete_terms`), the grounding of a
 stated requirement against the spec, and the compaction's identifier check, which a recorded
 measurement backs ([a compaction keeps every identifier](a-compaction-keeps-every-identifier.md)).
 

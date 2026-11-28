@@ -22,7 +22,6 @@ from strategist.domain.unrevisable_subset import UnrevisableSubsetCaveat
 from strategist.domain.value_caveats import (
     AssumedValueCaveat,
     ChoiceCaveat,
-    LabelGapCaveat,
     UnmeasuredValueCaveat,
     assumed_value_caveats,
 )
@@ -253,7 +252,6 @@ Caveat = Annotated[
     | AssumedValueCaveat
     | UnmeasuredValueCaveat
     | ChoiceCaveat
-    | LabelGapCaveat
     | EditDirectionCaveat
     | PhraseCaveat
     | ReadingCaveat

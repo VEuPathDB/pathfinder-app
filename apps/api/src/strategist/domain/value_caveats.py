@@ -122,35 +122,7 @@ class ChoiceCaveat(CamelModel):
         return self.model_copy(update={"value": redact(self.value)})
 
 
-class LabelGapCaveat(CamelModel):
-    """A picked entry the request did not state, whose label holds no word of
-    the concept the lookup read."""
-
-    model_config = ConfigDict(frozen=True)
-
-    kind: Literal["label_without_the_concept"] = "label_without_the_concept"
-    criterion_id: str
-    param_display_name: str
-    value: str
-    source: AssumedSource
-    reading: str
-
-    @computed
-    def sentence(self) -> str:
-        """The entry, who set it, and the terms its label holds no word of."""
-        return (
-            f"{self.param_display_name} took {self.value!r}, "
-            f"{_SET_BY[self.source]}, whose label holds no word of {self.reading}"
-        )
-
-    def texts(self) -> list[str]:
-        return [self.value]
-
-    def redacted(self, redact: Callable[[str], str]) -> LabelGapCaveat:
-        return self.model_copy(update={"value": redact(self.value)})
-
-
-ValueCaveat = AssumedValueCaveat | UnmeasuredValueCaveat | ChoiceCaveat | LabelGapCaveat
+ValueCaveat = AssumedValueCaveat | UnmeasuredValueCaveat | ChoiceCaveat
 
 
 def _value_caveat(
@@ -173,14 +145,6 @@ def _value_caveat(
             _,
         ):
             return None
-        case "label_without_the_concept", _, _:
-            return LabelGapCaveat(
-                criterion_id=criterion.id,
-                param_display_name=name,
-                value=m.label,
-                source=source,
-                reading=m.reading,
-            )
         case "options_not_taken", _, _:
             return ChoiceCaveat(
                 criterion_id=criterion.id,
@@ -245,7 +209,6 @@ def assumed_value_caveats(spec: OperationalSpec | None) -> list[ValueCaveat]:
 __all__ = [
     "AssumedValueCaveat",
     "ChoiceCaveat",
-    "LabelGapCaveat",
     "UnmeasuredValueCaveat",
     "ValueCaveat",
     "assumed_value_caveats",

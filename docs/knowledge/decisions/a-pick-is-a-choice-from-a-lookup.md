@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A pick is a choice from a lookup
-description: A new entry on a typeahead multi-pick parameter binds only when a lookup of that parameter in the same framing pass matched it; the facts name the lookup, its phrasings, the entries taken of the entries matched, and each picked entry whose label holds no word of the concept. A free pick with a caveat was rejected.
+description: A new entry on a typeahead multi-pick parameter binds only when a lookup of that parameter in the same framing pass matched it; the facts name the lookup, its phrasings, and the entries taken of the entries matched. A free pick with a caveat was rejected.
 tags: [frame, vocabulary, parameters, facts]
 status: stable
 ---
@@ -16,8 +16,10 @@ of that search and parameter in the same pass matched it. The read records its m
 on `AgentToolState.looked_up`, keyed by search and parameter, as the union of the
 `VocabLookup.matches` values of every lookup of it (`record_lookup`). With no lookup the
 refusal names the lookup call to make; with a lookup it names the entries the lookup
-matched. An entry the criterion already binds, and one the researcher's message writes
-out as a whole token, is no new pick.
+matched. An entry the criterion already binds, and one the request reader lists among
+the term ids the request names (`StatedRequest.named_terms`, held for the request on
+`StrategyDomainState.named_terms`), is no new pick. No check searches the message for the
+entry: the reader states which ids the researcher named.
 
 No check compares the words of a pick's label with the lookup term or the request: the
 checks that refused a pick beside the entry whose label is the looked-up term, and a pick
@@ -27,10 +29,9 @@ whose label shares no uncommon word with the request, were removed (see
 `services/strategies/cut_picks.py::read_picks` records, for a pick from a lookup, the
 lookup's phrasings and how many of its matches the pick took (`picked_from_a_lookup`,
 "took 1 of the 2 entries that match 'odorant binding', 'OBP', 'PBP/GOBP'"), or how many
-of the entries a cut list could not show (`picked_from_a_cut_list`), and each picked
-entry whose label holds no word of any phrasing (`label_without_the_concept`).
-`domain/value_caveats.py::LabelGapCaveat` shows each such entry as a caveat of the facts
-part. A read that lists no entry counts no pick (`OptionsRead.taken`): a tree read,
+of the entries a cut list could not show (`picked_from_a_cut_list`). No measurement
+compares a picked label's words with the lookup terms; the facts show each picked label,
+and the researcher reads it. A read that lists no entry counts no pick (`OptionsRead.taken`): a tree read,
 such as an organism tree narrowed to "Cryptosporidium", returns its entries as a tree
 and no list, so a count against it would read "took 0 of the 0 entries".
 `get_parameter_options` writes a trace line for each kind of answer: a parameter

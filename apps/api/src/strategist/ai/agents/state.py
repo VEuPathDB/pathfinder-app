@@ -240,6 +240,8 @@ class AgentToolState:
     request_messages: list[str] = field(default_factory=list)
     offered_alternatives: list[str] = field(default_factory=list)
     named_gene_ids: list[str] = field(default_factory=list)
+    named_terms: list[str] = field(default_factory=list)
+    wants_obsolete_terms: bool = False
     # The counts read for other readings of bound values. Every pass of the
     # turn shares it, so one configuration is read once.
     turn_counts: TurnCounts = field(default_factory=TurnCounts)

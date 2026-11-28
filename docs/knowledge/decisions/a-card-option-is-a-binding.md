@@ -70,8 +70,7 @@ recorded binding question with its recorded labels, that offers one of those lab
 on a question of the Lead's own, whose own question offers labels that bind
 nothing, that asks again a question the researcher answered, or whose own question
 with no option asks a dimension a parameter of the spec holds: one a recorded
-question states, the organism while a criterion names its organism parameter, and
-the dimension of each parameter a criterion holds (`dimension_of_parameter`). A
+question states, and the organism while a criterion names its organism parameter. A
 question of the Lead's own offers no option, or 'Drop <requirement>' and 'Keep
 <requirement>' of a requirement the thread holds, which bind as `Withdraw` and
 `Keep`, or, on the dimension other, the readings a framing pass named as its

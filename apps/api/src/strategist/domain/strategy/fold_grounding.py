@@ -27,7 +27,6 @@ from strategist.domain.strategy.linked_values import (
 )
 from strategist.domain.strategy.realized_spec import RealizedSpec
 
-FOLD_PARAM = "fold_change"
 _DIRECTION: dict[FoldDirection, EdaEffectDirection] = {
     "up": "upOnly",
     "down": "downOnly",

@@ -65,11 +65,13 @@ _SAMPLE_UNIQUE = 8
 
 class VariantInput(CamelModel):
     """One variant as a caller names it: a search and its parameter values,
-    each in the shape its parameter's statedSchema gives."""
+    each in the shape its parameter's statedSchema gives, and the multi-pick
+    parameters it runs at every entry of their vocabulary."""
 
     label: str
     search_name: str
     parameters: dict[str, JsonValue]
+    every_entry_of: list[str] = Field(default_factory=list)
 
 
 class VariantSpec(CamelModel):

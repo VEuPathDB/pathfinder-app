@@ -182,6 +182,8 @@ class StrategyDomainState(PlanState):
     # Every message the researcher wrote for that request, oldest first.
     request_messages: list[str] = Field(default_factory=list)
     offered_alternatives: list[str] = Field(default_factory=list)
+    named_terms: list[str] = Field(default_factory=list)
+    wants_obsolete_terms: bool = False
     # The last exchanges of the conversation as the researcher read them.
     exchanges: list[Exchange] = Field(default_factory=list)
     # How many memories of each kind the Lead can recall, read when a turn opens.
@@ -268,6 +270,8 @@ class StrategyDomainState(PlanState):
         self.original_request = ""
         self.request_messages = []
         self.offered_alternatives = []
+        self.named_terms = []
+        self.wants_obsolete_terms = False
         self.last_build_outcome = None
         self.stale_build = None
         self.separation_offers = {}
@@ -303,6 +307,12 @@ class StrategyDomainState(PlanState):
                 dict.fromkeys(
                     [*self.offered_alternatives, *intent.request.alternatives]
                 )
+            )
+            self.named_terms = list(
+                dict.fromkeys([*self.named_terms, *intent.request.named_terms])
+            )
+            self.wants_obsolete_terms = (
+                self.wants_obsolete_terms or intent.request.wants_obsolete_terms
             )
         if not self.original_request and intent.classification in REQUEST_INTENTS:
             self.original_request = request_text

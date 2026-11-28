@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from strategist.domain.log2_scale import scale_of
+from veupathdb.wdk import RNASEQRC
+
 from strategist.domain.strategy.combination_check import (
     exclusion_stands_over,
     meeting_operator,
@@ -20,7 +21,7 @@ from strategist.domain.strategy.constraints import (
     GroundedConstraint,
 )
 from strategist.domain.strategy.data_marks import DataMarks
-from strategist.domain.strategy.fold_grounding import FOLD_PARAM, ground_fold_change
+from strategist.domain.strategy.fold_grounding import ground_fold_change
 from strategist.domain.strategy.link_grounding import (
     ground_count,
     ground_ortholog,
@@ -41,9 +42,6 @@ from strategist.domain.strategy.value_grounding import (
 )
 from strategist.domain.unread import Unread
 
-_SIGNIFICANCE_RE = re.compile(
-    r"p_?value|p_?adj|fdr|q_?value|significance", re.IGNORECASE
-)
 _ASSAYS: tuple[tuple[re.Pattern[str], DataKind], ...] = (
     (re.compile(r"rna[\s_-]?seq", re.IGNORECASE), "rna_seq"),
     (re.compile(r"microarray", re.IGNORECASE), "microarray"),
@@ -59,10 +57,20 @@ def data_kinds_named(text: str) -> list[tuple[DataKind, str]]:
     ]
 
 
+_SITE_ASSAYS: dict[str, DataKind] = {
+    "RNASeq": "rna_seq",
+    "scRNA-Seq": "rna_seq",
+    "longReadrnaseq": "rna_seq",
+    "DNA Microarray Assay": "microarray",
+    "rnaseq": "rna_seq",
+    RNASEQRC.name: "rna_seq",
+}
+
+
 def _assay(mark: str | Unread | None) -> DataKind | None:
     match mark:
         case str():
-            return next((data for data, _ in data_kinds_named(mark)), None)
+            return _SITE_ASSAYS.get(mark)
         case _:
             return None
 
@@ -116,20 +124,6 @@ def _not_run_on(
         status=ConstraintStatus.UNGROUNDABLE,
         note="no step that links it runs on expression data",
     )
-
-
-_PERCENTILE_PARAM_RE = re.compile(r"percentile", re.IGNORECASE)
-
-
-def dimension_of_parameter(name: str, display_name: str) -> ConstraintKind:
-    """The dimension a value of this parameter states, read from its names."""
-    if _PERCENTILE_PARAM_RE.search(name) or _PERCENTILE_PARAM_RE.search(display_name):
-        return ConstraintKind.PERCENTILE
-    if _SIGNIFICANCE_RE.search(name):
-        return ConstraintKind.STATISTICAL_THRESHOLD
-    if FOLD_PARAM in name or scale_of(display_name) is not None:
-        return ConstraintKind.FOLD_CHANGE
-    return ConstraintKind.UNTYPED
 
 
 def _abstained(c: Constraint, why: str) -> GroundedConstraint:

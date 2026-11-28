@@ -1,6 +1,6 @@
 """A new pick on a typeahead multi-pick parameter binds only an entry a lookup
-of that parameter matched this pass, unless the request writes the entry out or
-the criterion already holds it."""
+of that parameter matched this pass, unless the reader read the entry as named
+or the criterion already holds it."""
 
 from __future__ import annotations
 
@@ -100,12 +100,25 @@ def test_a_lookup_of_another_parameter_does_not_count() -> None:
         _refuse(state, ["PF03392"])
 
 
-def test_an_entry_the_request_writes_out_binds() -> None:
-    state = _state("Aedes aegypti LVP_AGWG genes with PF01395 on chromosome 3.")
+def test_an_entry_the_reader_read_as_named_binds() -> None:
+    state = _state()
+    state.named_terms = ["pf01395"]
 
     _refuse(state, ["PF01395"])
 
     assert state.looked_up == {}
+
+
+def test_an_entry_in_the_message_the_reader_did_not_name_needs_a_lookup() -> None:
+    state = _state("Aedes aegypti LVP_AGWG genes with PF01395 on chromosome 3.")
+
+    with pytest.raises(ModelRetry) as refused:
+        _refuse(state, ["PF01395"])
+
+    assert refused.value.message.startswith(
+        f"{_DOMAINS} (Specific Domain(s)) on {_INTERPRO} holds ['PF01395'], and no "
+        "lookup of it ran this pass."
+    )
 
 
 def test_a_pick_the_criterion_already_holds_binds() -> None:

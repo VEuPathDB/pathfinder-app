@@ -163,6 +163,8 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
             request_messages=state.researcher_messages(),
             offered_alternatives=list(state.domain.offered_alternatives),
             named_gene_ids=[] if deps.intent is None else named_ids(deps.intent),
+            named_terms=list(state.domain.named_terms),
+            wants_obsolete_terms=state.domain.wants_obsolete_terms,
             turn_counts=deps.turn_counts,
             offered_readings=offered_readings(state),
             refused_searches=state.turn_markers.refused_searches,

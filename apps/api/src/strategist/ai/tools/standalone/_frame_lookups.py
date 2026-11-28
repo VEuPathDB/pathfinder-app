@@ -1,9 +1,8 @@
 """A typeahead pick binds only an entry a lookup of its parameter matched, and
-no entry the site labels obsolete unless the request says obsolete."""
+no entry the site labels obsolete unless the request asks for obsolete terms."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
 from veupathdb.domain.parameters import (
@@ -22,7 +21,7 @@ from strategist.ai.tools.standalone._frame_proposals import CriterionCall
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.value_binding import pick_terms
-from strategist.services.strategies.obsolete_terms import OBSOLETE, says_obsolete
+from strategist.services.strategies.obsolete_terms import says_obsolete
 
 # WDK draws a vocabulary it means to be searched as a type-ahead box.
 _TYPEAHEAD = "typeAhead"
@@ -33,10 +32,8 @@ _LISTED = 20
 _PAIR = 2
 
 
-def _written_out(term: str, messages: Sequence[str]) -> bool:
-    """Whether a message writes the entry as a whole token."""
-    token = re.compile(rf"(?<![\w]){re.escape(term)}(?![\w])", re.IGNORECASE)
-    return any(token.search(text) for text in messages)
+def _named_by_the_request(state: AgentToolState, term: str) -> bool:
+    return term.casefold() in {named.casefold() for named in state.named_terms}
 
 
 def _lookup_call(call: CriterionCall, param: WDKParameter) -> str:
@@ -62,12 +59,12 @@ def _new_picks(
     state: AgentToolState, call: CriterionCall, name: str, held: dict[str, BoundValue]
 ) -> list[str]:
     """The entries the call adds that the criterion does not hold and the
-    request does not write out."""
+    request does not name."""
     kept = pick_terms(held[name].value) if name in held else []
     return [
         term
         for term in call.terms(name)
-        if term not in kept and not _written_out(term, state.request_messages)
+        if term not in kept and not _named_by_the_request(state, term)
     ]
 
 
@@ -106,7 +103,7 @@ def pick_problems(
 ) -> Problems:
     """A new typeahead multi-pick entry no lookup of its parameter matched this
     pass, for every parameter, then every new pick the lookup did not mean. An
-    entry the criterion holds or the request writes out is no new pick."""
+    entry the criterion holds or the request names is no new pick."""
     held = _held(state, call)
     found: list[Problem] = []
     for param in definition.parameters or []:
@@ -151,7 +148,7 @@ def _same_named_subsets(
         picks = call.terms(param.name)
         for name, group in _same_named(state, call, param):
             held = [v for v in group if v in picks]
-            named = any(_written_out(v, state.request_messages) for v in held)
+            named = any(_named_by_the_request(state, v) for v in held)
             if not held or len(held) == len(group) or named:
                 continue
             found.append(
@@ -182,10 +179,10 @@ def _an_obsolete_pick(
     record: LookupRecord,
     labels: dict[str, str],
 ) -> str | None:
-    """A new pick the site labels obsolete when no request message says
-    obsolete, with the current entries its lookup term matched."""
+    """A new pick the site labels obsolete when the request asks for no
+    obsolete term, with the current entries its lookup term matched."""
     obsolete = [v for v in new if v in labels and says_obsolete(v, labels[v])]
-    if not obsolete or _written_out(OBSOLETE, state.request_messages):
+    if not obsolete or state.wants_obsolete_terms:
         return None
     terms = list(dict.fromkeys(record.matched[v] for v in obsolete))
     current = [
@@ -202,8 +199,8 @@ def _an_obsolete_pick(
         else f"The lookup of {quoted} matched no current entry."
     )
     return (
-        f"{where} holds {obsolete}, which the site labels obsolete, and no request "
-        f"message says obsolete. {found} Bind current entries, or ask the "
+        f"{where} holds {obsolete}, which the site labels obsolete, and the request "
+        f"asks for no obsolete term. {found} Bind current entries, or ask the "
         "researcher which one they mean."
     )
 

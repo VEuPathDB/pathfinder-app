@@ -153,8 +153,10 @@ three typed lists, and the evidence card carries the same review.
   reads) for a step on an upload, else the assay the site's dataset record
   names for the curated study its analysis reads or for the one dataset that
   names its search (`veupathdb_mcp.catalog.study_assay` and `dataset_assay`,
-  the record's category). A step the site marks with none of these grounds
-  nothing. The marks are read when a build or an analysis export binds a
+  the record's category). The category or VDI type maps to a data kind by
+  equality with the site's own codes (`constraint_grounding._SITE_ASSAYS`),
+  never by a pattern over its words. A step the site marks with none of these
+  grounds nothing. The marks are read when a build or an analysis export binds a
   step, when the turn opens (for the spec and for the tree the thread last
   answered) and before the checker runs, and are kept on the state
   (`StrategyDomainState.data_marks`, `services/strategies/data_marks.py`), so

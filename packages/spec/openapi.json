@@ -27120,57 +27120,6 @@
         "title": "InvestigationLedger",
         "type": "object"
       },
-      "LabelGapCaveat": {
-        "description": "A picked entry the request did not state, whose label holds no word of\nthe concept the lookup read.",
-        "properties": {
-          "kind": {
-            "const": "label_without_the_concept",
-            "default": "label_without_the_concept",
-            "title": "Kind",
-            "type": "string"
-          },
-          "criterionId": {
-            "title": "Criterionid",
-            "type": "string"
-          },
-          "paramDisplayName": {
-            "title": "Paramdisplayname",
-            "type": "string"
-          },
-          "value": {
-            "title": "Value",
-            "type": "string"
-          },
-          "source": {
-            "enum": [
-              "default",
-              "chosen"
-            ],
-            "title": "Source",
-            "type": "string"
-          },
-          "reading": {
-            "title": "Reading",
-            "type": "string"
-          },
-          "sentence": {
-            "description": "The entry, who set it, and the terms its label holds no word of.",
-            "readOnly": true,
-            "title": "Sentence",
-            "type": "string"
-          }
-        },
-        "required": [
-          "criterionId",
-          "paramDisplayName",
-          "value",
-          "source",
-          "reading",
-          "sentence"
-        ],
-        "title": "LabelGapCaveat",
-        "type": "object"
-      },
       "LastChange": {
         "description": "The strategy's most recent change, and the result's count on each side.",
         "properties": {
@@ -27567,8 +27516,7 @@
               "options_not_taken",
               "not_measurable",
               "picked_from_a_cut_list",
-              "picked_from_a_lookup",
-              "label_without_the_concept"
+              "picked_from_a_lookup"
             ],
             "title": "Kind",
             "type": "string"
@@ -30363,6 +30311,18 @@
             "title": "Namedgeneids",
             "type": "array"
           },
+          "namedTerms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Namedterms",
+            "type": "array"
+          },
+          "wantsObsoleteTerms": {
+            "default": false,
+            "title": "Wantsobsoleteterms",
+            "type": "boolean"
+          },
           "positiveControlIds": {
             "items": {
               "type": "string"
@@ -31628,7 +31588,6 @@
                   "chosen_among": "#/components/schemas/ChoiceCaveat",
                   "controls": "#/components/schemas/ControlsCaveat",
                   "edit_direction": "#/components/schemas/EditDirectionCaveat",
-                  "label_without_the_concept": "#/components/schemas/LabelGapCaveat",
                   "phrase": "#/components/schemas/PhraseCaveat",
                   "reading": "#/components/schemas/ReadingCaveat",
                   "records_organism": "#/components/schemas/RecordsOrganismCaveat",
@@ -31657,9 +31616,6 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChoiceCaveat"
-                },
-                {
-                  "$ref": "#/components/schemas/LabelGapCaveat"
                 },
                 {
                   "$ref": "#/components/schemas/EditDirectionCaveat"
@@ -32497,7 +32453,6 @@
                   "chosen_among": "#/components/schemas/ChoiceCaveat",
                   "controls": "#/components/schemas/ControlsCaveat",
                   "edit_direction": "#/components/schemas/EditDirectionCaveat",
-                  "label_without_the_concept": "#/components/schemas/LabelGapCaveat",
                   "phrase": "#/components/schemas/PhraseCaveat",
                   "reading": "#/components/schemas/ReadingCaveat",
                   "records_organism": "#/components/schemas/RecordsOrganismCaveat",
@@ -32526,9 +32481,6 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChoiceCaveat"
-                },
-                {
-                  "$ref": "#/components/schemas/LabelGapCaveat"
                 },
                 {
                   "$ref": "#/components/schemas/EditDirectionCaveat"
@@ -32668,7 +32620,6 @@
                   "chosen_among": "#/components/schemas/ChoiceCaveat",
                   "controls": "#/components/schemas/ControlsCaveat",
                   "edit_direction": "#/components/schemas/EditDirectionCaveat",
-                  "label_without_the_concept": "#/components/schemas/LabelGapCaveat",
                   "phrase": "#/components/schemas/PhraseCaveat",
                   "reading": "#/components/schemas/ReadingCaveat",
                   "records_organism": "#/components/schemas/RecordsOrganismCaveat",
@@ -32697,9 +32648,6 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChoiceCaveat"
-                },
-                {
-                  "$ref": "#/components/schemas/LabelGapCaveat"
                 },
                 {
                   "$ref": "#/components/schemas/EditDirectionCaveat"
