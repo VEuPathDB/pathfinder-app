@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+* **A round trip grounds its ortholog requirement.** The transforms that answer an ortholog
+  requirement may also target the organism a non-transform step runs on, the return leg of a
+  round trip; every asked organism must still be a target
+  (`link_grounding.ground_ortholog`).
 * **A typed approval is read by a model.** Typed words over a card, an inner sub-agent card
   or a declined offer approve only when one Decisions predicate reads them as nothing but a
   yes (`approval_reader.approves`); a failure, a refusal or a refused key is no approval, and

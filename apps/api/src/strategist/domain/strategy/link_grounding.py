@@ -133,12 +133,20 @@ def ground_ortholog(c: Constraint, realized: RealizedSpec) -> GroundedConstraint
             "no ortholog step that answers it targets an organism",
         )
     shown = ", ".join(sorted(targets))
-    if targets != set(asked.organisms):
+    seeds = {
+        organism
+        for k in realized.criteria
+        if k.role != "transform"
+        for organism in selected_organisms(k)
+    }
+    wanted = set(asked.organisms)
+    if not wanted <= targets or not targets - wanted <= seeds:
         note = f"asked orthologs in {', '.join(asked.organisms)}, the transform targets {shown}"
         return _missed(c, "", shown, note)
+    met = ", ".join(sorted(wanted))
     if asked.syntenic is None:
-        return _met(c, "", shown)
-    return _synteny(c, linked, shown, syntenic=asked.syntenic)
+        return _met(c, "", met)
+    return _synteny(c, linked, met, syntenic=asked.syntenic)
 
 
 def _genomes(k: Criterion, realized: RealizedSpec) -> list[str] | None:

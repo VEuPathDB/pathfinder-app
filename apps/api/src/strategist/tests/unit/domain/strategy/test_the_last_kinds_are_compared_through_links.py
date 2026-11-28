@@ -31,6 +31,7 @@ _TEXT = "GenesByText"
 _ORTHOLOGS = "GenesByOrthologs"
 _PV = "Plasmodium vivax P01"
 _TG = "Toxoplasma gondii ME49"
+_PF = "Plasmodium falciparum 3D7"
 
 
 def _grounded(held: Constraint, *criteria: Criterion) -> GroundedConstraint:
@@ -116,9 +117,11 @@ def test_an_unlinked_count_is_not_verified_and_never_blocks() -> None:
     assert not grounded.blocks
 
 
-def _transform(held: Constraint, *targets: str) -> Criterion:
+def _transform(
+    held: Constraint, *targets: str, criterion_id: str = "c_orthologs"
+) -> Criterion:
     return Criterion(
-        id="c_orthologs",
+        id=criterion_id,
         text="their orthologs",
         search_name=_ORTHOLOGS,
         role="transform",
@@ -157,6 +160,53 @@ def test_a_transform_to_another_organism_fails_the_ortholog() -> None:
     assert (grounded.status, grounded.note) == (
         ConstraintStatus.SUBSTITUTED,
         f"asked orthologs in {_PV}, the transform targets {_TG}",
+    )
+
+
+def _seed(organism: str) -> Criterion:
+    return Criterion(
+        id="c_seed",
+        text="the seed genes",
+        search_name=_TM,
+        role="seed",
+        organism_param="organism",
+        resolved_params={
+            "organism": BoundValue(
+                value=MultiPickValue(values=[organism]), source="stated"
+            )
+        },
+    )
+
+
+def test_a_round_trip_back_to_the_seed_organism_grounds_the_ortholog() -> None:
+    held = _orthologs(_PV)
+
+    grounded = _grounded(
+        held,
+        _seed(_PF),
+        _transform(held, _PV),
+        _transform(held, _PF, criterion_id="c_return"),
+    )
+
+    assert (grounded.status, grounded.realized_value) == (
+        ConstraintStatus.GROUNDED,
+        _PV,
+    )
+
+
+def test_a_second_transform_to_an_organism_no_seed_runs_on_fails_the_ortholog() -> None:
+    held = _orthologs(_PV)
+
+    grounded = _grounded(
+        held,
+        _seed(_PF),
+        _transform(held, _PV),
+        _transform(held, _TG, criterion_id="c_return"),
+    )
+
+    assert (grounded.status, grounded.note) == (
+        ConstraintStatus.SUBSTITUTED,
+        f"asked orthologs in {_PV}, the transform targets {_PV}, {_TG}",
     )
 
 
