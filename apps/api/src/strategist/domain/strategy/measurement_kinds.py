@@ -18,7 +18,6 @@ MeasurementKind = Literal[
     CountedKind,
     "vocabulary_label",
     "options_not_taken",
-    "every_option_taken",
     "not_measurable",
     "picked_from_a_cut_list",
     "picked_from_a_lookup",

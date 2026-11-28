@@ -11,7 +11,6 @@ from strategist.ai.lead.deltas import FrameResult
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
-from strategist.domain.strategy.chosen_entries import entry_questions
 from strategist.domain.strategy.constraints import (
     STRATEGY_SCOPES,
     Constraint,
@@ -88,8 +87,7 @@ def questions_for_the_card(
 ) -> list[OpenQuestion]:
     """The pass's questions, with one per requirement whose search the site
     failed to run, a drop offer for each other one no search states, one per
-    combine the researcher's words read as another operator, one per set of
-    entries a stated phrase may not mean, one per organism
+    combine the researcher's words read as another operator, one per organism
     requirement no site entry settles and one per orthology mapping to another
     species, less those the researcher answered."""
     domain = deps.state.domain
@@ -105,15 +103,12 @@ def questions_for_the_card(
     unstated = [
         c for c in requirements_no_search_states(deps, lacking) if c.id not in kept
     ]
-    noun = counted_noun(None if spec is None else spec.record_type)
-    settled = [key for key, keeps in deps.judged_entries.items() if keeps]
-    read = (
+    operators = (
         []
         if spec is None
-        else [
-            *operator_questions(spec, domain.requirements, noun=noun),
-            *entry_questions(spec, domain.requirements, kept=settled, noun=noun),
-        ]
+        else operator_questions(
+            spec, domain.requirements, noun=counted_noun(spec.record_type)
+        )
     )
     return unanswered_questions(
         [
@@ -132,7 +127,7 @@ def questions_for_the_card(
                 ),
                 domain.computed_comparisons,
             ),
-            *read,
+            *operators,
             *organism_questions(domain.requirements, domain.organism_picks, criteria),
             *orthology_questions(spec, domain.orthology_reach),
         ],

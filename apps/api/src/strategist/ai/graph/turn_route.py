@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Final
 
 from assistant_core.graph.tool_summary import count_noun
@@ -9,9 +10,10 @@ from veupathdb_mcp.catalog import (
     DecisionRequest,
     DecisionResponse,
     DecisionsTransport,
+    decide,
 )
 
-from strategist.ai.capabilities.decisions_spend import answered_within
+from strategist.ai.capabilities.decisions_spend import decisions_on_the_deployment
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.tools.standalone.graph_helpers import (
     counted_records,
@@ -21,6 +23,7 @@ from strategist.domain.exchanges import exchanges_text
 from strategist.domain.modes import TurnRoute, route_of_build_probability
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.session import StrategySession, strategy_root_id
+from strategist.platform.errors import ProviderKeyError
 
 ROUTE_QUESTION: Final = "mode"
 ROUTE_TIMEOUT_SECONDS: Final = 5.0
@@ -105,5 +108,14 @@ def build_probability(response: DecisionResponse | None) -> float | None:
 
 
 async def decided_route(request: DecisionRequest, ask: DecisionsTransport) -> TurnRoute:
-    response = await answered_within(request, ask, ROUTE_TIMEOUT_SECONDS)
+    try:
+        async with asyncio.timeout(ROUTE_TIMEOUT_SECONDS):
+            response = await ask(request)
+    except TimeoutError, ProviderKeyError:
+        return "explore"
     return route_of_build_probability(build_probability(response))
+
+
+async def ask_the_service(request: DecisionRequest) -> DecisionResponse | None:
+    with decisions_on_the_deployment():
+        return await decide(request, purpose=ROUTE_PURPOSE)

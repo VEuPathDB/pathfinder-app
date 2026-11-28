@@ -2,7 +2,6 @@
 ai/agents/frame_expression_checks.py:_expressions:ValidationError:continue no bind admits an unparsable expression, so there is none to check (test_an_unparsable_expression_is_never_checked_or_bound)
 ai/agents/frame_reading_checks.py:_spelled:ValidationError:continue the refusal is recorded and goes back to FRAME as a correction before continue
 ai/audit/review.py:_synthesize:SynthesisStoppedError:return a stopped synthesis records its stop as the run's progress, stores none, and charges its spend
-ai/capabilities/decisions_spend.py:answered_within:(TimeoutError,ProviderKeyError):returnNone a Decisions call with no answer in its budget is no answer: the router goes to Explore and the entry reader asks the card (test_a_hung_service_goes_to_explore_within_the_budget, test_a_hung_service_asks_within_the_budget)
 ai/capabilities/metering.py:charge_spend:SQLAlchemyError:log best effort: the spend misses the payer's monthly row; nothing the researcher reads changes (test_an_explore_turn_records_every_spend (happy path only))
 ai/conversation/_turn_helpers.py:_extract_chunk:ValidationError:returnNone a custom stream payload that is no chunk envelope carries no chunk to write ((callers covered by graph tests))
 ai/conversation/title_generator.py:title_model_id:LookupError:returnNone no model to title with gives the fallback title from the message (test_title_generator.py)

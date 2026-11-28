@@ -13,10 +13,8 @@ from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
     Measurement,
-    OperationalSpec,
     ValueSource,
 )
-from strategist.domain.value_caveats import assumed_value_caveats
 
 
 def _criterion(
@@ -411,28 +409,3 @@ def test_a_value_its_count_measures_is_never_shown_as_not_measurable() -> None:
             "at all 18 options: 47,060"
         )
     ]
-
-
-def test_a_pick_of_every_option_reads_as_one_clause_and_no_caveat() -> None:
-    samples = "samples_percentile_generic"
-    criterion = Criterion(
-        id="c_promastigote",
-        text="text",
-        resolved_params={
-            samples: BoundValue(
-                value=MultiPickValue(values=["0 hr", "120 hr"]), source="chosen"
-            )
-        },
-        param_display_names={samples: "Samples"},
-        measurements=[
-            Measurement(
-                kind="every_option_taken", param=samples, reading="all 2 options"
-            )
-        ],
-        result_count=3016,
-    )
-
-    assert (
-        measurement_clauses(criterion, noun="gene"),
-        assumed_value_caveats(OperationalSpec(criteria=[criterion])),
-    ) == (["Samples took all 2 options"], [])

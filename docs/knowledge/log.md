@@ -2,23 +2,6 @@
 
 ## 2026-11-28
 
-* **A pick of every option is not judged.** A bind needs the request to determine it only
-  when it leaves options out. Each bind records a multi-pick that holds every option of a
-  flat vocabulary as `every_option_taken`, from the vocabulary it read and the same untaken
-  options `options_not_taken` counts, whatever its counts, and `chosen_entries` skips such
-  a pick. A pick whose vocabulary was not read, or is a tree, records no such fact and
-  stays judged. The facts show it as "took all N options" and make no caveat of it.
-* **Entries a stated phrase may not mean are asked on the card.** After each framing pass,
-  two or more chosen entries of one vocabulary parameter bound for one stated phrase are
-  read by one Decisions question on the deployment's key: does the phrase name one entry,
-  mean all of them, or leave it open. Only `all` at or above `ENTRY_FLOOR` (0.8) keeps the
-  bind; every other outcome, no key, a spent allowance and no answer add a binding card
-  question with the entries as options (`chosen_entries.entry_questions`), so the build
-  waits on it. The judgement is kept per phrase and entries for the turn.
-* **The deployment's Decisions calls share one gate.** `the_deployments_decisions` asks on
-  the deployment's key only with an OpenAI key and the allowance left, and
-  `answered_within` reads a timeout or a key refusal as no answer, for the router and the
-  entry reading alike.
 * **An open organism is offered from the site's tree.** Words that name no entry are read
   as a taxon of the site's organism tree (`organism_params.site_organism_tree`) or as the
   entries that hold them in order, and the card offers only those organisms; one binds.

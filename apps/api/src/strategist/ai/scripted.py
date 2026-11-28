@@ -20,7 +20,6 @@ class ScriptedDeployment:
     route: Callable[[str], DecisionsTransport]
     operators: Callable[[PipelineState], DecisionsTransport]
     decisions: DecisionsTransport
-    entries: DecisionsTransport
     injection_judge: Callable[[], Model]
     auditor: Callable[[], Model]
     reviewer: Callable[[], Model]

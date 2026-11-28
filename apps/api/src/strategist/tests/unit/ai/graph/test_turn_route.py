@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import time
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb_mcp.catalog import (
     ChoiceQuestion,
@@ -14,15 +13,13 @@ from veupathdb_mcp.catalog import (
     DecisionsTransport,
 )
 
-from strategist.ai.capabilities import decisions_spend
-from strategist.ai.capabilities.decisions_spend import the_deployments_decisions
 from strategist.ai.graph import turn_route
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.graph.turn_route import (
     ROUTE_BUILD,
     ROUTE_EXPLORE,
     ROUTE_INTRO,
-    ROUTE_PURPOSE,
+    ask_the_service,
     build_probability,
     decided_route,
     route_request,
@@ -31,7 +28,6 @@ from strategist.ai.graph.turn_route import (
 )
 from strategist.domain.exchanges import Exchange
 from strategist.domain.strategy.session import StrategySession
-from strategist.platform.config import get_settings
 from strategist.tests.unit.ai.lead._budget_stop_turn import (
     SEARCH,
     TITLE,
@@ -226,18 +222,8 @@ async def test_the_service_is_asked_under_the_route_purpose(
         asked.append((request, purpose))
         return _choice(0.8)
 
-    async def _unspent(session: AsyncSession, user_id: UUID) -> None:
-        del session, user_id
-
-    settings = get_settings()
-    monkeypatch.setattr(settings, "strategist_chat_provider", "default")
-    monkeypatch.setattr(settings, "openai_api_key", "sk-deployment-route-key")
-    monkeypatch.setattr(decisions_spend, "spent_deployment_budget", _unspent)
-    monkeypatch.setattr(decisions_spend, "decide", fake_decide)
-    ask = await the_deployments_decisions(AsyncSession, uuid4(), purpose=ROUTE_PURPOSE)
-    if ask is None:
-        pytest.fail("a deployment with an OpenAI key and allowance left decides")
-    response = await ask(REQ)
+    monkeypatch.setattr(turn_route, "decide", fake_decide)
+    response = await ask_the_service(REQ)
     assert build_probability(response) == pytest.approx(0.8)
     assert asked == [(REQ, "turn route")]
 

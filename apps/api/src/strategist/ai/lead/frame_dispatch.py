@@ -29,7 +29,6 @@ from strategist.ai.lead.dispatch_messages import (
     stopped_pass_work_order,
 )
 from strategist.ai.lead.edit_messages import edit_continuation_work_order
-from strategist.ai.lead.entry_reader import judge_the_entries
 from strategist.ai.lead.frame_questions import unheld_questions
 from strategist.ai.lead.frame_requirements import (
     questions_for_the_card,
@@ -226,7 +225,6 @@ async def run_frame(
             domain.operational_spec = await read_the_operators(
                 domain.operational_spec, deps
             )
-            await judge_the_entries(domain.operational_spec, deps)
         domain.data_marks = await read_data_marks(
             deps.runtime.site_id, [domain.operational_spec]
         )
