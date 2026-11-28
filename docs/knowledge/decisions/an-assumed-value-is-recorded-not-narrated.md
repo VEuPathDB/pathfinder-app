@@ -112,7 +112,9 @@ did not take, as a `ChoiceCaveat`, only when the choice changes the count: a
 single pick is counted at up to `COUNTED_OPTIONS` other options, the site
 default first, and a multi-pick at its site default or, when it holds that
 default, at every option, its loosest bound. An option the site does not
-count records nothing; a pick with one option names nothing. A
+count records nothing; a pick with one option names nothing. A multi-pick
+of a flat vocabulary that holds every option records `every_option_taken`
+whatever the counts, which makes no caveat. A
 tree pick records that options not taken do not apply, since a parent term
 takes the options under it.
 

@@ -2,6 +2,12 @@
 
 ## 2026-11-28
 
+* **A pick of every option is not judged.** A bind needs the request to determine it only
+  when it leaves options out. Each bind records a multi-pick that holds every option of a
+  flat vocabulary as `every_option_taken`, from the vocabulary it read and the same untaken
+  options `options_not_taken` counts, whatever its counts, and `chosen_entries` skips such
+  a pick. A pick whose vocabulary was not read, or is a tree, records no such fact and
+  stays judged. The facts show it as "took all N options" and make no caveat of it.
 * **Entries a stated phrase may not mean are asked on the card.** After each framing pass,
   two or more chosen entries of one vocabulary parameter bound for one stated phrase are
   read by one Decisions question on the deployment's key: does the phrase name one entry,

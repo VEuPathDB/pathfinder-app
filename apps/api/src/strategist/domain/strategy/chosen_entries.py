@@ -58,6 +58,13 @@ def _phrase_of(
     return stated[found[0]] if len(found) == 1 else None
 
 
+def _takes_every_option(criterion: Criterion, param: str) -> bool:
+    return any(
+        m.kind == "every_option_taken" and m.param == param
+        for m in criterion.measurements
+    )
+
+
 def chosen_entries(
     spec: OperationalSpec, requirements: Sequence[Constraint]
 ) -> list[ChosenEntries]:
@@ -78,6 +85,7 @@ def chosen_entries(
                 or held.value.type != "multi-pick-vocabulary"
                 or len(terms) < _LEAST_ENTRIES
                 or requirement is None
+                or _takes_every_option(criterion, name)
             ):
                 continue
             found.append(

@@ -86,7 +86,8 @@ def _took(name: str, taken: int, unchosen: int) -> str:
 
 def _cut(criterion: Criterion, m: Measurement) -> str | None:
     """The clause of a pick taken from a read: a list that showed part of what
-    matched, a lookup, or a picked label that holds no word of the lookup."""
+    matched, a lookup, or a picked label that holds no word of the lookup; or
+    of a pick that took every option."""
     name = criterion.display_name_of(m.param)
     matching = f"that match {m.reading}" if m.reading else "of its vocabulary"
     match m.kind, m.count:
@@ -99,6 +100,8 @@ def _cut(criterion: Criterion, m: Measurement) -> str | None:
             return f"{_took(name, taken, m.unchosen_count)} {matching}"
         case "label_without_the_concept", _:
             return f"{name} took {m.label!r}, whose label holds no word of {m.reading}"
+        case "every_option_taken", _:
+            return f"{name} took {m.reading}"
         case _:
             return None
 

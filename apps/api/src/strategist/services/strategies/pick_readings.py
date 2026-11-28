@@ -11,6 +11,7 @@ from veupathdb.domain.parameters import (
     FilterValue,
     MultiPickValue,
     ParamValue,
+    VocabOption,
     from_wire,
     to_wire,
 )
@@ -52,6 +53,17 @@ def _shown(value: ParamValue, info: ParameterInfo) -> str:
             return ", ".join(displays.get(t, t) for t in terms) or to_wire(value)
 
 
+def _untaken(value: ParamValue, info: ParameterInfo) -> list[VocabOption]:
+    held = set(pick_terms(value))
+    return [o for o in info.vocabulary() if o.value not in held]
+
+
+def _flat_untaken(value: ParamValue, info: ParameterInfo) -> list[VocabOption] | None:
+    if info.allowed_values_tree is not None or not info.vocabulary():
+        return None
+    return _untaken(value, info) if pick_terms(value) else None
+
+
 def tree_note(name: str, info: ParameterInfo) -> list[Measurement]:
     """Why a tree pick names no options not taken; nothing for a flat pick."""
     rules = rules_of(info)
@@ -64,20 +76,26 @@ def options_not_taken(
     name: str, value: ParamValue, info: ParameterInfo
 ) -> list[Measurement]:
     """The options of a flat vocabulary the pick did not take."""
-    options = info.vocabulary()
-    if info.allowed_values_tree is not None or not options:
-        return []
-    held = set(pick_terms(value))
-    untaken = [o.display for o in options if o.value not in held]
-    if not held or not untaken:
+    untaken = [o.display for o in _flat_untaken(value, info) or []]
+    if not untaken:
         return []
     return [
         Measurement(
             kind="options_not_taken",
             param=name,
-            unchosen=untaken if len(options) <= LISTED_OPTIONS else [],
+            unchosen=untaken if len(info.vocabulary()) <= LISTED_OPTIONS else [],
             unchosen_count=len(untaken),
         )
+    ]
+
+
+def every_option_taken(
+    name: str, value: ParamValue, info: ParameterInfo
+) -> list[Measurement]:
+    if _flat_untaken(value, info) != []:
+        return []
+    return [
+        Measurement(kind="every_option_taken", param=name, reading=_shown(value, info))
     ]
 
 
@@ -97,11 +115,9 @@ def _other_options(value: ParamValue, info: ParameterInfo) -> list[ParamValue]:
 
 def _every_option(value: ParamValue, info: ParameterInfo) -> ParamValue | None:
     """Every option of a multi-pick that holds some of them, else None."""
-    options = [o.value for o in info.vocabulary()]
-    held = set(pick_terms(value))
-    if not held or held >= set(options):
+    if not pick_terms(value) or not _untaken(value, info):
         return None
-    return MultiPickValue(values=options)
+    return MultiPickValue(values=[o.value for o in info.vocabulary()])
 
 
 async def _single_pick(
@@ -179,6 +195,7 @@ __all__ = [
     "LISTED_OPTIONS",
     "CountWith",
     "default_reading",
+    "every_option_taken",
     "site_default",
     "tree_note",
 ]

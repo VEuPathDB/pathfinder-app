@@ -31,7 +31,11 @@ from strategist.domain.strategy.text_expression import TextExpression
 from strategist.domain.strategy.value_binding import pick_terms
 from strategist.services.strategies.expression_readings import expression_readings
 from strategist.services.strategies.parameter_rules import rules_of, text_query
-from strategist.services.strategies.pick_readings import default_reading, tree_note
+from strategist.services.strategies.pick_readings import (
+    default_reading,
+    every_option_taken,
+    tree_note,
+)
 from strategist.services.strategies.slow_searches import counts_slowly, timed
 from strategist.services.strategies.species_readings import species_readings
 
@@ -352,13 +356,22 @@ async def measure_binding(
     tree: PhyleticTree | None = None,
 ) -> list[Measurement]:
     """The counts of the other readings of each value the site or the model set,
-    all read within one budget.
+    all read within one budget, and each such pick that holds every option,
+    whatever the counts.
 
     ``tree`` is the search's species tree, None for a search with none. A
     binding whose own count did not arrive records each such value unmeasured.
     """
     by_name = {info.name: info for info in infos}
-    worded = expression_readings(values, by_name, tree)
+    worded = [
+        *expression_readings(values, by_name, tree),
+        *(
+            m
+            for name, bound in values.items()
+            if name in by_name and bound.source in _MEASURED_SOURCES
+            for m in every_option_taken(name, bound.value, by_name[name])
+        ),
+    ]
     measured = {
         name: bound
         for name, bound in values.items()
