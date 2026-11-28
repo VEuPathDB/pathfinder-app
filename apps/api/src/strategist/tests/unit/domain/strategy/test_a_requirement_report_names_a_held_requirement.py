@@ -123,6 +123,29 @@ def test_the_lead_reads_each_report_in_the_held_words() -> None:
     ]
 
 
+def test_a_named_organism_is_never_left_open_by_the_request() -> None:
+    named = Constraint.model_validate(
+        {
+            "kind": ConstraintKind.ORGANISM,
+            "label": "Toxoplasma gondii GT1",
+            "requestedValue": "Toxoplasma gondii GT1",
+            "source": ConstraintSource.USER_EXPLICIT,
+            "value": {"kind": "organism", "organism": "Toxoplasma gondii GT1"},
+        }
+    )
+    reports = [
+        _report("R1", RequirementProblem.REQUEST_LEAVES_IT_OPEN),
+        _report("R2", RequirementProblem.REQUEST_LEAVES_IT_OPEN),
+    ]
+
+    assert resolved_reports(reports, [named, _GPI]) == [
+        ReportedRequirement(
+            requirement="predicted GPI anchor",
+            problem=RequirementProblem.REQUEST_LEAVES_IT_OPEN,
+        )
+    ]
+
+
 def test_each_report_tells_the_lead_what_to_do() -> None:
     told = {
         problem: ReportedRequirement(requirement="x", problem=problem).what_to_do

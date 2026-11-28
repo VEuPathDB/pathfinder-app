@@ -25462,6 +25462,11 @@
               }
             ],
             "title": "Weight"
+          },
+          "carried": {
+            "default": false,
+            "title": "Carried",
+            "type": "boolean"
           }
         },
         "required": [

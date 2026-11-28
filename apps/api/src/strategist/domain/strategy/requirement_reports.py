@@ -152,17 +152,31 @@ def requirements_block(requirements: Sequence[Constraint]) -> str | None:
     return "\n".join(["## Requirements the researcher stated", *lines])
 
 
+def _held_reports(
+    reports: Sequence[RequirementReport], requirements: Sequence[Constraint]
+) -> list[tuple[RequirementReport, Constraint]]:
+    numbered = numbered_requirements(requirements)
+    return [
+        (report, numbered[report.requirement])
+        for report in reports
+        if report.requirement in numbered
+        and not (
+            report.problem is RequirementProblem.REQUEST_LEAVES_IT_OPEN
+            and numbered[report.requirement].organism is not None
+        )
+    ]
+
+
 def reported_requirements(
     reports: Sequence[RequirementReport],
     requirements: Sequence[Constraint],
     problem: RequirementProblem,
 ) -> list[Constraint]:
     """The held requirements the reports name with this problem."""
-    numbered = numbered_requirements(requirements)
     return [
-        numbered[report.requirement]
-        for report in reports
-        if report.problem is problem and report.requirement in numbered
+        requirement
+        for report, requirement in _held_reports(reports, requirements)
+        if report.problem is problem
     ]
 
 
@@ -171,12 +185,10 @@ def refused_requirements(
 ) -> list[tuple[Constraint, str]]:
     """Each held requirement a report says the site refused to run a search for,
     with that search."""
-    numbered = numbered_requirements(requirements)
     return [
-        (numbered[report.requirement], report.search)
-        for report in reports
+        (requirement, report.search)
+        for report, requirement in _held_reports(reports, requirements)
         if report.problem is RequirementProblem.SITE_REFUSED_THE_SEARCH
-        and report.requirement in numbered
     ]
 
 
@@ -203,13 +215,11 @@ def unlisted_numbers_sentence(
 def resolved_reports(
     reports: Sequence[RequirementReport], requirements: Sequence[Constraint]
 ) -> list[ReportedRequirement]:
-    """Each report whose number the list holds, with the held words in its place."""
-    numbered = numbered_requirements(requirements)
+    """Each report whose number the list holds, with the held words in its place.
+    A named organism is a value the request states, so no report leaves it open."""
     return [
         ReportedRequirement(
-            requirement=numbered[report.requirement].requested_value,
-            problem=report.problem,
+            requirement=requirement.requested_value, problem=report.problem
         )
-        for report in reports
-        if report.requirement in numbered
+        for report, requirement in _held_reports(reports, requirements)
     ]

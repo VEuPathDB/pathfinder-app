@@ -6,6 +6,7 @@ whose spec is missing can describe its own strategy without asking anyone.
 
 from __future__ import annotations
 
+import pytest
 from veupathdb.domain.parameters import (
     MultiPickValue,
     NumberValue,
@@ -272,20 +273,19 @@ class TestTheSheetDecidesWhichParamsTheSpecStates:
             value="Pfal3D7 Su seven stages"
         )
 
-    def test_a_search_the_mapping_does_not_name_keeps_its_values(self) -> None:
-        spec = site_set_params_dropped(
-            spec_from_ast(_three_leaf_ast(), goal="g", listed={}), sheet_params={}
-        )
+    def test_a_criterion_whose_search_has_no_sheet_is_refused(self) -> None:
+        hydrated = spec_from_ast(_three_leaf_ast(), goal="g", listed={})
 
-        criterion = next(c for c in spec.criteria if c.id == "step_taxon")
-        assert criterion.param_values["organism"] == MultiPickValue(
-            values=["Plasmodium"]
-        )
+        with pytest.raises(ValueError, match="no sheet was read for GenesByTaxon"):
+            site_set_params_dropped(
+                hydrated,
+                sheet_params={"GenesByText": [], "GenesByRNASeqEvidence": []},
+            )
 
     def test_the_hydrated_spec_is_left_alone(self) -> None:
         hydrated = spec_from_ast(_three_leaf_ast(), goal="g", listed={})
 
-        site_set_params_dropped(hydrated, sheet_params={"GenesByTaxon": []})
+        site_set_params_dropped(hydrated, sheet_params={name: [] for name in _LISTED})
 
         criterion = next(c for c in hydrated.criteria if c.id == "step_taxon")
         assert "organism" in criterion.resolved_params

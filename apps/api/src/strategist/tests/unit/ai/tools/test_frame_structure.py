@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 import pytest
 from pydantic_ai import ModelRetry, RunContext
 from veupathdb.domain.parameters import MultiPickValue
@@ -11,6 +13,7 @@ from veupathdb.domain.strategy import (
     StrategyAst,
     StrategyStepNode,
 )
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.graph.runtime import AgentDeps
@@ -24,6 +27,7 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
 )
 from strategist.domain.strategy.spec_hydration import spec_from_ast
+from strategist.services.strategies import organism_params
 from strategist.tests._support.bound_values import bound
 from strategist.tests._support.organism_reads import (
     serve_organism_reads,
@@ -270,14 +274,41 @@ def _signal_peptide(criterion_id: str, organism: str) -> Criterion:
     )
 
 
+def _serve_no_orthology_sheet(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _sheets(
+        *, site_id: str, search_names: Collection[str]
+    ) -> dict[str, list[ParameterInfo]]:
+        del site_id, search_names
+        return {}
+
+    monkeypatch.setattr(organism_params, "published_parameters_of_searches", _sheets)
+
+
 class TestAnIntersectOfTwoOrganismsIsRefusedBeforeTheBuild:
-    """Gene ids of two species never match, so the tree is refused at FRAME."""
+    """Gene ids of two species never match: the card asks which side to map,
+    and a site with no orthology transform refuses the tree."""
 
     @pytest.mark.asyncio
-    async def test_the_two_organism_intersect_is_refused(
+    async def test_the_two_organism_intersect_waits_for_the_card(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         serve_organism_trees(monkeypatch, {})
+        serve_organism_reads(monkeypatch, ["Plasmodium falciparum 3D7"])
+        st = AgentToolState()
+        st.frame_set_criterion(_signal_peptide("c_pf", "Plasmodium falciparum 3D7"))
+        st.frame_set_criterion(_signal_peptide("c_pv", "Plasmodium vivax P01"))
+        tree = _combine(CombineOp.INTERSECT, _leaf("c_pf"), _leaf("c_pv"))
+
+        await set_structure(_ctx(st), root=tree)
+
+        assert _drafted_root(st) == tree
+
+    @pytest.mark.asyncio
+    async def test_the_two_organism_intersect_is_refused_without_a_transform(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        serve_organism_trees(monkeypatch, {})
+        _serve_no_orthology_sheet(monkeypatch)
         st = AgentToolState()
         st.frame_set_criterion(_signal_peptide("c_pf", "Plasmodium falciparum 3D7"))
         st.frame_set_criterion(_signal_peptide("c_pv", "Plasmodium vivax P01"))

@@ -26,6 +26,7 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.platform.refusals import ProblemsRefusal, refuse_problems
 from strategist.services.strategies.obsolete_terms import obsolete_picks
+from strategist.services.strategies.organism_params import refreshed_reach
 from strategist.services.strategies.record_classes import takes_an_input_step
 from strategist.services.strategies.wdk_counts import count_bound_criterion
 
@@ -180,6 +181,11 @@ async def record_and_count_criterion(
         )
     state = ctx.deps.agent_state
     state.frame_set_criterion(criterion)
+    state.hold_orthology_reach(
+        await refreshed_reach(
+            ctx.deps.site_id, state.operational_spec_draft, state.orthology_reach
+        )
+    )
     alternatives = empty_binding_alternatives(count, infos, criterion)
     state.frame_record_count(criterion.id, count, alternatives)
     return count, alternatives

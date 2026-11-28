@@ -321,6 +321,7 @@ class Criterion(CamelModel):
     required_genomes_name: str = ""
     absence_of: str = ""
     weight: Weight = None
+    carried: bool = False
 
     @property
     def node_kind(self) -> Literal["leaf", "transform"]:

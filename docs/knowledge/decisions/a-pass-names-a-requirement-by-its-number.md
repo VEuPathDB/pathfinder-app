@@ -24,7 +24,8 @@ the strategy does not answer as asked: the number, and a `RequirementProblem`:
 - `stand_in_bound`: the nearest search is bound in its place.
 - `needs_the_analysis_workflow`: only the Lead's analysis tools write it.
 - `request_leaves_it_open`: the request gives no value a parameter needs, and the
-  pass asks for it.
+  pass asks for it. A named organism is a value the request states, so the
+  dispatch reads no such report on it (`requirement_reports._held_reports`).
 
 The Lead never reads a number. The dispatch sets `reported` on the `FrameResult`
 and the `EditDelta`: each report as a `ReportedRequirement` with the held words,

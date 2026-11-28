@@ -16722,6 +16722,10 @@ components:
           - type: integer
           - type: 'null'
           title: Weight
+        carried:
+          default: false
+          title: Carried
+          type: boolean
       required:
       - id
       - text

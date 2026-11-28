@@ -19,19 +19,33 @@ from veupathdb.domain.parameters import (
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ParameterInfo
 
+from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.expression_handles import (
     BuiltPattern,
     UnknownExpressionError,
     held_expressions,
     resolved_params,
 )
+from strategist.domain.strategy.genome_group_steps import spec_read_on_genomes
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OpenSlot,
     OperationalSpec,
 )
-from strategist.domain.strategy.question_options import SetValues
+from strategist.domain.strategy.operator_reading import with_operator
+from strategist.domain.strategy.organism_remedy import (
+    mapped_by_orthology,
+    orthology_transform,
+)
+from strategist.domain.strategy.question_options import (
+    MapByOrthology,
+    ReadGenomes,
+    SetOperator,
+    SetValues,
+    TypedOption,
+)
 from strategist.domain.strategy.readings import AcceptedReading
+from strategist.domain.strategy.spec_reconciliation import spec_without_steps
 from strategist.domain.strategy.spec_replay import criterion_restated
 
 _TEXT: ParamKind = "string"
@@ -217,3 +231,31 @@ def option_refusal(
     except (ValidationError, UnknownExpressionError) as refused:
         return str(refused)
     return None
+
+
+def spec_reshaped_by_card(
+    spec: OperationalSpec,
+    option: TypedOption,
+    sheets: Mapping[str, Sequence[ParameterInfo]],
+    requirements: Sequence[Constraint],
+) -> OperationalSpec:
+    match option.binding:
+        case SetOperator(criteria=criteria, operator=operator):
+            return with_operator(spec, criteria, operator)
+        case ReadGenomes(criterion_id=criterion, group=group):
+            return spec_read_on_genomes(spec, criterion, group)
+        case MapByOrthology(mapping=mapping, leave_out=True):
+            return spec_without_steps(spec, mapping.mapped)
+        case MapByOrthology(mapping=mapping) if mapping.transform_id in sheets:
+            by_id = {c.id: c for c in spec.criteria}
+            transform = orthology_transform(
+                mapping,
+                sheets[mapping.transform_id],
+                record_class=by_id[mapping.mapped[0]].record_class,
+                requirements=requirements,
+                chosen_by="card",
+                basis=option.id,
+            )
+            return mapped_by_orthology(spec, mapping, transform)
+        case _:
+            return spec

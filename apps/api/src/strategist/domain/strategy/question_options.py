@@ -8,6 +8,7 @@ from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 
 from strategist.domain.strategy.genome_group import GenomeGroup
+from strategist.domain.strategy.organism_remedy import OrthologyMapping
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.words import words_of
 
@@ -47,6 +48,14 @@ class SetOrganism(CamelModel):
     kind: Literal["set_organism"] = "set_organism"
     constraint_id: str
     organism: str = Field(min_length=1)
+
+
+class MapByOrthology(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["map_by_orthology"] = "map_by_orthology"
+    mapping: OrthologyMapping
+    leave_out: bool = False
 
 
 class SaveComputedGroups(CamelModel):
@@ -103,6 +112,7 @@ OptionBinding = Annotated[
     | Withdraw
     | Keep
     | SetOrganism
+    | MapByOrthology
     | SaveComputedGroups
     | SetOperator
     | ReadGenomes
@@ -136,10 +146,17 @@ class TypedOption(CamelModel):
                 | ReadGenomes(criterion_id=criterion_id)
             ):
                 return criterion_id not in left_out
-            case Withdraw() | Keep() | SetOrganism() | SetOperator():
+            case Withdraw() | Keep() | SetOrganism() | MapByOrthology() | SetOperator():
                 return True
             case SaveComputedGroups() | PickTail() | PickClass():
                 return False
+
+    def mapping_carried(self) -> OrthologyMapping | None:
+        match self.binding:
+            case MapByOrthology(mapping=mapping, leave_out=False):
+                return mapping
+            case _:
+                return None
 
     def values_bound(self) -> SetValues | None:
         match self.binding:
@@ -182,6 +199,8 @@ def binding_key(option: TypedOption) -> tuple[str, ...]:
             return (option.binding.kind, key)
         case SetOperator(criteria=criteria, operator=operator):
             return (option.binding.kind, *sorted(criteria), operator.value)
+        case MapByOrthology(mapping=mapping, leave_out=leave_out):
+            return (option.binding.kind, mapping.model_dump_json(), str(leave_out))
         case ReadGenomes(criterion_id=criterion_id, group=group):
             return (option.binding.kind, criterion_id, group.reading)
         case SetOrganism() | SaveComputedGroups() | PickTail() | PickClass():

@@ -151,18 +151,6 @@ def test_frame_instructions_say_another_sites_experiment_never_binds() -> None:
     ) in _normalized(_FRAME_INSTRUCTIONS)
 
 
-def test_frame_offers_the_orthologs_when_two_organisms_cannot_intersect() -> None:
-    # Gene ids of two species never match, so the refused INTERSECT is answered
-    # with the transform that carries one set into the other organism.
-    assert (
-        "An INTERSECT of genes of two organisms is refused by `set_structure`: "
-        "gene ids of two species never match. Do not re-scope the request to one "
-        'organism: set disposition="needs_user" and ask whether to carry one set '
-        'to its orthologs in the other organism, with dimension "organism" and '
-        "that transform as the recommended value."
-    ) in _normalized(_FRAME_INSTRUCTIONS)
-
-
 def test_frame_instructions_keep_the_organism_a_value() -> None:
     assert (
         "The organism the request names is a value of each search's organism "

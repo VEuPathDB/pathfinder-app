@@ -3,10 +3,13 @@ search scoped to an organism the site's tree holds under that taxon."""
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 import pytest
 from pydantic_ai import ModelRetry
 from veupathdb.domain.parameters import MultiPickValue
 from veupathdb.domain.strategy import CombineOp
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone.frame_structure import set_structure
@@ -15,6 +18,7 @@ from strategist.domain.strategy.operational_spec import (
     Criterion,
     StructureNode,
 )
+from strategist.services.strategies import organism_params
 from strategist.tests._support.organism_reads import (
     serve_organism_reads,
     serve_organism_trees,
@@ -79,8 +83,15 @@ async def test_a_taxon_and_an_organism_under_it_intersect(
 
 @pytest.mark.asyncio
 async def test_a_taxon_and_an_organism_outside_it_are_refused(
-    trees_read: list[dict[str, str]],
+    trees_read: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    async def _no_sheet(
+        *, site_id: str, search_names: Collection[str]
+    ) -> dict[str, list[ParameterInfo]]:
+        del site_id, search_names
+        return {}
+
+    monkeypatch.setattr(organism_params, "published_parameters_of_searches", _no_sheet)
     state, tree = _both("Plasmodium", _TG)
 
     with pytest.raises(ModelRetry) as refused:

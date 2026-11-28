@@ -35,6 +35,10 @@ from strategist.domain.strategy.operational_spec import (
     SpecStructure,
     structure_criteria,
 )
+from strategist.domain.strategy.organism_remedy import (
+    OrthologyReach,
+    carried_by_orthology,
+)
 from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.site_set_reads import site_set_names
@@ -241,6 +245,7 @@ class AgentToolState:
     # turn shares it, so one configuration is read once.
     turn_counts: TurnCounts = field(default_factory=TurnCounts)
     offered_readings: list[ReadValues] = field(default_factory=list)
+    orthology_reach: OrthologyReach = field(default_factory=OrthologyReach)
 
     def record_read(self, search_name: str, infos: Iterable[ParameterInfo]) -> None:
         self.infos_read_this_pass[search_name] = list(infos)
@@ -321,10 +326,19 @@ class AgentToolState:
         spec.criteria = [c for c in spec.criteria if c.id != criterion.id]
         spec.criteria.append(kept.model_copy(deep=True))
         self.open_sheets.pop(criterion.id, None)
-        self._judge_the_choices()
+        self._derive_the_draft()
 
-    def _judge_the_choices(self) -> None:
-        spec = self.operational_spec_draft
+    def hold_orthology_reach(self, reach: OrthologyReach) -> None:
+        self.orthology_reach = reach
+        self._derive_the_draft()
+
+    def _derive_the_draft(self) -> None:
+        spec = carried_by_orthology(
+            self.operational_spec_draft,
+            self.orthology_reach,
+            self.stated_requirements,
+        )
+        self.operational_spec_draft = spec
         for c in spec.criteria:
             c.resolved_params = choices_judged(spec, c.id, c.resolved_params)
 
@@ -359,6 +373,7 @@ class AgentToolState:
 
     def frame_set_structure(self, structure: SpecStructure) -> None:
         self.operational_spec_draft.structure = structure
+        self._derive_the_draft()
 
     @property
     def held_criteria(self) -> frozenset[str]:
@@ -397,7 +412,7 @@ class AgentToolState:
             )
         )
         self.open_sheets.pop(criterion_id, None)
-        self._judge_the_choices()
+        self._derive_the_draft()
         return True
 
     def drop_criteria_for_steps(self, step_ids: Collection[str]) -> None:
@@ -409,7 +424,7 @@ class AgentToolState:
         self.operational_spec_draft = spec_without_steps(
             self.operational_spec_draft, step_ids
         )
-        self._judge_the_choices()
+        self._derive_the_draft()
 
     def resolved_params_for(self, search_name: str) -> dict[str, ParamValue]:
         """Params the draft spec has already bound on ``search_name``.

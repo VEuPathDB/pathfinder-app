@@ -9,7 +9,7 @@ from veupathdb.domain.parameters import MultiPickValue, ParamValue
 from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKRecordType, WDKSearch
 
-from strategist.ai.tools.standalone import _frame_organisms, frame_structure
+from strategist.ai.tools.standalone import frame_structure
 from strategist.domain.strategy.organism_scope import SiteTaxa
 from strategist.services.strategies import (
     data_marks,
@@ -152,7 +152,6 @@ def serve_organism_trees(
         return SiteTaxa(under=taxa)
 
     monkeypatch.setattr(organism_params, "organism_taxa", _taxa)
-    monkeypatch.setattr(_frame_organisms, "organism_taxa", _taxa)
     return read
 
 

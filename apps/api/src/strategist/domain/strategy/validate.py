@@ -6,13 +6,22 @@ from dataclasses import dataclass
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 
-from strategist.domain.strategy.organism_remedy import remedy_for, scope_text
+from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.organism_remedy import (
+    OrthologyReach,
+    orthology_offers,
+    remedy_for,
+    scope_text,
+)
 from strategist.domain.strategy.organism_scope import (
     NAMES_ONLY,
     SelectedOrganisms,
     SiteTaxa,
+    dataset_organisms_of,
+    organism_params_of,
     output_organisms,
 )
+from strategist.domain.strategy.orthology import stated_steps
 
 
 def cross_organism_refusal(
@@ -73,6 +82,21 @@ def first_cross_organism_refusal(
         if refusal is not None:
             return refusal
     return None
+
+
+def unoffered_refusal(stated: OperationalSpec, reach: OrthologyReach) -> str | None:
+    steps = stated_steps(stated)
+    if steps is None:
+        return None
+    refusal = first_cross_organism_refusal(
+        steps,
+        organism_params_of(stated.criteria),
+        dataset_organisms_of(stated.criteria),
+        taxa=reach.taxa,
+    )
+    if reach.serves_the_transform and orthology_offers(stated, reach.taxa):
+        return None
+    return refusal
 
 
 def _nodes(node: StrategyStepNode) -> Iterator[StrategyStepNode]:

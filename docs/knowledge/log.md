@@ -2,6 +2,26 @@
 
 ## 2026-11-28
 
+* **An experiment side reaches its sibling strain through orthology.** The draft is
+  derived at every write: when an INTERSECT input runs on an experiment of a strain the
+  other inputs do not run on, of the same species (`species_of`), and no parameter moves
+  it, the draft puts that input under the site's orthology transform, marked `carried`;
+  a carried transform the draft no longer needs leaves it
+  (`organism_remedy.carried_by_orthology`, applied in `AgentToolState`). The site's
+  organism tree and transform sheet are read once per change that joins two organisms by
+  name (`organism_params.refreshed_reach`). The transform's reason, the facts line of its
+  step, says the genes come from the experiment's strain.
+* **An INTERSECT of two species asks which side to map.** An experiment of another species
+  is asked on the card with its orthology mapping recommended or the experiment left out;
+  two inputs of two organisms are asked which way to map (`orthology_questions`). The
+  picked mapping is built from the card's sheet, and the build waits on the answer. A site
+  that serves no orthology transform refuses the tree as before. FRAME's instructions no
+  longer ask the model to offer the transform.
+* **A named organism is never left open by the request.** A `request_leaves_it_open`
+  report on an organism requirement that holds a site entry is read as nothing, in every
+  reader of the reports.
+* **A hydrated criterion has a sheet.** `site_set_params_dropped` refuses a criterion whose
+  search no sheet was read for, since its caller refuses an unread sheet first.
 * **A choice among named entries is judged over the whole spec.** A value is chosen when
   the request names two or more entries of its parameter's vocabulary, the value among
   them, and the spec binds fewer of them than the request names; otherwise it keeps the

@@ -210,10 +210,6 @@ Procedure:
      with the same synteny value. The source is the whole subtree whose genes the request
      keeps, so one round trip covers it. Without the INTERSECT the way back returns
      paralogs the source never held.
-   - An INTERSECT of genes of two organisms is refused by `set_structure`: gene ids of two
-     species never match. Do not re-scope the request to one organism: set
-     disposition="needs_user" and ask whether to carry one set to its orthologs in the
-     other organism, with dimension "organism" and that transform as the recommended value.
 4. `drop_criterion(criterion_id, reason)` for any property whose WDK search is
    unrealizable or unavailable - pass the SAME `criterion_id` you gave `set_criterion`.
    This removes it from the spec so it no longer blocks the build; re-call `set_structure`

@@ -13,19 +13,18 @@ from veupathdb_mcp.catalog import list_organisms
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.tools.standalone._frame_organisms import (
-    stated_cross_organism_refusal,
-)
 from strategist.domain.strategy.named_combine import (
     named_combine_breach,
     unstated_operator_move,
 )
 from strategist.domain.strategy.operational_spec import (
+    OperationalSpec,
     SpecStructure,
     StructureNode,
     criteria_under,
     structure_criteria,
 )
+from strategist.domain.strategy.organism_remedy import carried_by_orthology
 from strategist.domain.strategy.organism_scope import (
     universe_key,
 )
@@ -45,6 +44,8 @@ from strategist.domain.strategy.spec_fold import (
     fold_organism_universe,
     intersected_leaves,
 )
+from strategist.domain.strategy.validate import unoffered_refusal
+from strategist.services.strategies.organism_params import refreshed_reach
 from strategist.services.strategies.organism_universe import universe_counts
 from strategist.services.strategies.record_classes import (
     tree_record_class_refusal,
@@ -155,32 +156,39 @@ def _refuse_a_tree_of_another_orthology_shape(
         raise ModelRetry(msg)
 
 
-async def _refuse_a_tree_the_site_cannot_run(
-    site_id: str, state: AgentToolState, proposed: SpecStructure
-) -> None:
-    """A copy restates a subtree the tree holds, a round trip keeps the source,
-    and an INTERSECT joins genes of one organism."""
-    stated = state.operational_spec_draft.model_copy(update={"structure": proposed})
-    refusal = copy_refusal(proposed.root) or round_trip_refusal(stated)
-    if refusal is None:
-        steps = stated_steps(stated)
-        refusal = (
-            None
-            if steps is None
-            else await stated_cross_organism_refusal(site_id, stated, steps)
-        )
+def _refuse_a_tree_that_restates_wrongly(stated: OperationalSpec) -> None:
+    """A copy restates a subtree the tree holds, and a round trip keeps the source."""
+    structure = stated.structure
+    refusal = (
+        None if structure is None else copy_refusal(structure.root)
+    ) or round_trip_refusal(stated)
     if refusal is not None:
         msg = f"The structure is refused: {refusal} Nothing was recorded."
         raise ModelRetry(msg)
 
 
+async def _carried_to_one_organism(
+    ctx: RunContext[AgentDeps], stated: OperationalSpec
+) -> OperationalSpec:
+    state = ctx.deps.agent_state
+    state.orthology_reach = await refreshed_reach(
+        ctx.deps.site_id, stated, state.orthology_reach
+    )
+    carried = carried_by_orthology(
+        stated, state.orthology_reach, state.stated_requirements
+    )
+    refusal = unoffered_refusal(carried, state.orthology_reach)
+    if refusal is not None:
+        msg = f"The structure is refused: {refusal} Nothing was recorded."
+        raise ModelRetry(msg)
+    return carried
+
+
 async def _refuse_a_tree_of_another_record_class(
-    ctx: RunContext[AgentDeps], proposed: SpecStructure
+    ctx: RunContext[AgentDeps], stated: OperationalSpec
 ) -> None:
     """A combine joins inputs of one record class, and a transform runs only on
     an input of a record class WDK says it takes."""
-    draft = ctx.deps.agent_state.operational_spec_draft
-    stated = draft.model_copy(update={"structure": proposed})
     steps = stated_steps(stated)
     if steps is None:
         return
@@ -279,9 +287,12 @@ async def set_structure(
     _refuse_a_tree_that_moves_a_combine_to_an_unstated_operator(state, proposed)
     _refuse_a_node_the_role_contradicts(state, proposed)
     _refuse_a_tree_that_leaves_out_an_analysis(state, proposed)
-    await _refuse_a_tree_the_site_cannot_run(ctx.deps.site_id, state, proposed)
+    stated = state.operational_spec_draft.model_copy(update={"structure": proposed})
+    _refuse_a_tree_that_restates_wrongly(stated)
     _refuse_a_tree_of_another_orthology_shape(state, proposed)
-    await _refuse_a_tree_of_another_record_class(ctx, proposed)
+    await _refuse_a_tree_of_another_record_class(
+        ctx, await _carried_to_one_organism(ctx, stated)
+    )
     deduped = fold_duplicate_inputs(
         state.operational_spec_draft, proposed, live_step_ids=live
     )

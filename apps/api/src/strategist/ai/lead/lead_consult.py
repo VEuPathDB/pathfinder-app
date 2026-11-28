@@ -28,6 +28,7 @@ from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.card_answers import (
     option_refusal,
     spec_bound_by_card,
+    spec_reshaped_by_card,
     spec_with_reading,
 )
 from strategist.domain.strategy.constraints import (
@@ -35,11 +36,10 @@ from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,
 )
-from strategist.domain.strategy.genome_group_steps import spec_read_on_genomes
-from strategist.domain.strategy.operator_reading import with_operator
 from strategist.domain.strategy.organism_picks import organism_restatements
 from strategist.domain.strategy.question_options import (
     Keep,
+    MapByOrthology,
     PickClass,
     PickTail,
     ReadGenomes,
@@ -170,12 +170,12 @@ def _apply(
             domain.withdraw(c for c in domain.requirements if c.id == withdrawn)
         case SaveComputedGroups(handle=handle, save=True):
             state.turn_markers.saves_asked.append(handle)
-        case SetOperator(criteria=criteria, operator=operator) if spec is not None:
-            domain.operational_spec = with_operator(spec, criteria, operator)
+        case SetOperator() | ReadGenomes() | MapByOrthology() if spec is not None:
+            domain.operational_spec = spec_reshaped_by_card(
+                spec, option, sheets, domain.requirements
+            )
         case SetOrganism() as named:
             _name_the_organism(state, named, option.id, sheets)
-        case ReadGenomes(criterion_id=criterion, group=group) if spec is not None:
-            domain.operational_spec = spec_read_on_genomes(spec, criterion, group)
         case PickTail() as pick:
             domain.hold_tail_pick(option.label, pick)
         case (
@@ -184,6 +184,7 @@ def _apply(
             | Keep()
             | SaveComputedGroups()
             | SetOperator()
+            | MapByOrthology()
             | ReadGenomes()
             | PickClass()
         ):

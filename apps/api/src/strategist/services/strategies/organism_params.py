@@ -20,9 +20,24 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.domain.strategy.named_taxa import organism_trees
-from strategist.domain.strategy.organism_scope import NAMES_ONLY, SiteTaxa
+from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.organism_remedy import (
+    ORTHOLOGY_TRANSFORM,
+    OrthologyReach,
+    without_carried,
+)
+from strategist.domain.strategy.organism_scope import (
+    NAMES_ONLY,
+    SiteTaxa,
+    dataset_organisms_of,
+    organism_params_of,
+)
+from strategist.domain.strategy.orthology import stated_steps
 from strategist.domain.strategy.validate import first_cross_organism_refusal
 from strategist.services.strategies.record_classes import search_record_types
+from strategist.services.strategies.sheet_params import (
+    published_parameters_of_searches,
+)
 
 logger = get_logger(__name__)
 
@@ -182,3 +197,21 @@ async def tree_taxa(
     if first_cross_organism_refusal(root, organism_params, dataset_organisms) is None:
         return NAMES_ONLY
     return await organism_taxa(site_id, organism_params)
+
+
+async def refreshed_reach(
+    site_id: str, spec: OperationalSpec, held: OrthologyReach
+) -> OrthologyReach:
+    bare = without_carried(spec)
+    steps = stated_steps(bare)
+    marks = organism_params_of(bare.criteria)
+    datasets = dataset_organisms_of(bare.criteria)
+    if steps is None or first_cross_organism_refusal(steps, marks, datasets) is None:
+        return held
+    sheets = await published_parameters_of_searches(
+        site_id=site_id, search_names=[ORTHOLOGY_TRANSFORM]
+    )
+    return OrthologyReach(
+        taxa=await organism_taxa(site_id, marks),
+        sheet=sheets.get(ORTHOLOGY_TRANSFORM, []),
+    )

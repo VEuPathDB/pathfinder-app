@@ -275,10 +275,19 @@ def site_set_params_dropped(
     bindable sheet names.
 
     A hidden or read-only parameter is set by the site, and a criterion that
-    states one offers the model a value it may not bind. A search the mapping
-    does not name keeps its values, because nothing says which of them the
-    site sets.
+    states one offers the model a value it may not bind. A criterion whose
+    search the mapping does not name is refused.
     """
+    unread = sorted(
+        {
+            c.search_name or c.id
+            for c in spec.criteria
+            if c.search_name not in sheet_params
+        }
+    )
+    if unread:
+        msg = f"no sheet was read for {', '.join(unread)}"
+        raise ValueError(msg)
     criteria = [_sheet_stated(criterion, sheet_params) for criterion in spec.criteria]
     return spec.model_copy(update={"criteria": criteria})
 

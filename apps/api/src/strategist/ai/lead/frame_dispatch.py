@@ -66,6 +66,7 @@ from strategist.domain.strategy.requirement_reports import (
 from strategist.domain.strategy.site_set_reads import searches_holding_values
 from strategist.domain.strategy.spec_diff import CriterionChange, diff_specs
 from strategist.services.strategies.data_marks import read_data_marks
+from strategist.services.strategies.organism_params import refreshed_reach
 from strategist.services.strategies.sheet_params import (
     published_parameters_of_searches,
 )
@@ -261,7 +262,7 @@ async def _run_frame(
 ) -> FrameResult | SubAgentApprovalWait:
     """Run FRAME and apply its result, on a fresh dispatch or a resumed one."""
     agent_deps = agent_deps_for(deps, call_id=parent_tool_call_id)
-    await _record_the_carried_site_set(agent_deps.agent_state, agent_deps.site_id)
+    await _record_what_the_draft_reads(agent_deps.agent_state, agent_deps.site_id)
     if not agent_deps.agent_state.operational_spec_draft.goal:
         agent_deps.agent_state.operational_spec_draft.goal = deps.state.user_prompt
     bound_before = _bound_count(agent_deps.agent_state.operational_spec_draft)
@@ -299,11 +300,14 @@ async def _run_frame(
     return await _accepted(deps, delta, agent_deps.agent_state)
 
 
-async def _record_the_carried_site_set(state: AgentToolState, site_id: str) -> None:
+async def _record_what_the_draft_reads(state: AgentToolState, site_id: str) -> None:
     carried = searches_holding_values(state.operational_spec_draft)
     read = await published_parameters_of_searches(site_id=site_id, search_names=carried)
     for search_name, infos in read.items():
         state.record_read(search_name, infos)
+    held = state.orthology_reach
+    spec = state.operational_spec_draft
+    state.hold_orthology_reach(await refreshed_reach(site_id, spec, held))
 
 
 def _another_site_route(deps: LeadDeps, delta: FrameResult) -> str:

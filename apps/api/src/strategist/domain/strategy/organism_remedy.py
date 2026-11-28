@@ -2,11 +2,39 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from typing import Literal
 
-from veupathdb.domain.strategy import StrategyStepNode, walk
+from pydantic import ConfigDict, Field
+from veupathdb.domain.parameters import MultiPickValue, from_wire, species_of
+from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
+from veupathdb.model import CamelModel
+from veupathdb_mcp.catalog import ParameterInfo
 
-from strategist.domain.strategy.organism_scope import output_organisms
+from strategist.domain.strategy.constraints import Constraint
+from strategist.domain.strategy.operational_spec import (
+    Criterion,
+    OperationalSpec,
+    RequirementLink,
+    SpecStructure,
+    StructureNode,
+    combine_nodes,
+    criteria_under,
+)
+from strategist.domain.strategy.organism_scope import (
+    SelectedOrganisms,
+    SiteTaxa,
+    dataset_organisms_of,
+    organism_params_of,
+    output_organisms,
+)
+from strategist.domain.strategy.orthology import projected_steps
+from strategist.domain.strategy.spec_reconciliation import spec_without_steps
+from strategist.domain.strategy.step_rationale import SearchRationale
+from strategist.domain.strategy.value_binding import bind_values
+
+ORTHOLOGY_TRANSFORM = "GenesByOrthologs"
+_PAIR = 2
 
 
 def scope_text(scope: set[str]) -> str:
@@ -43,7 +71,7 @@ def _transforms_above(
     return found
 
 
-def _experiments(
+def experiment_searches(
     side: StrategyStepNode, datasets: Mapping[str, frozenset[str]]
 ) -> list[str]:
     if output_organisms(side, {}, datasets) is None:
@@ -68,7 +96,7 @@ def _dataset_remedy(
 ) -> str | None:
     """The transform that maps a side whose datasets fix its organism, or None
     when a parameter states some of the organism of each side."""
-    sides = [_experiments(side, datasets) for side in combine.inputs()]
+    sides = [experiment_searches(side, datasets) for side in combine.inputs()]
     if all(sides):
         return (
             "Each side runs on an experiment, and no parameter changes its "
@@ -85,7 +113,7 @@ def _dataset_remedy(
             return (
                 f"The {', '.join(searches)} {runs} of {scope_text(own)}, and no "
                 f"parameter changes that organism. Map that side to "
-                f"{scope_text(other)} with a GenesByOrthologs transform."
+                f"{scope_text(other)} with a {ORTHOLOGY_TRANSFORM} transform."
             )
     return None
 
@@ -112,3 +140,212 @@ def remedy_for(
         f"Scope every seed to one organism: {scope_text(scopes[0])} or "
         f"{scope_text(scopes[1])}."
     )
+
+
+class OrthologyReach(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    taxa: SiteTaxa = Field(default_factory=SiteTaxa)
+    sheet: list[ParameterInfo] = Field(default_factory=list)
+
+    @property
+    def serves_the_transform(self) -> bool:
+        return any(info.organism_param for info in self.sheet)
+
+
+class OrthologyMapping(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    mapped: list[str]
+    searches: list[str] = Field(default_factory=list)
+    source: list[str]
+    target: list[str]
+
+    @property
+    def same_species(self) -> bool:
+        return len({species_of(o) for o in [*self.source, *self.target]}) == 1
+
+    @property
+    def transform_id(self) -> str:
+        return f"{'_'.join(self.mapped)}_orthologs"
+
+    def reason(self) -> str:
+        source, target = scope_text(set(self.source)), scope_text(set(self.target))
+        if not self.searches:
+            return f"The genes of {source} reach {target} through their orthologs."
+        return (
+            f"The {', '.join(self.searches)} search runs on an experiment of "
+            f"{source}, and no parameter changes that organism, so its genes reach "
+            f"{target} through their orthologs."
+        )
+
+
+def _meets(source: set[str], target: set[str], taxa: SiteTaxa) -> bool:
+    held = SelectedOrganisms(entries=frozenset(source), taxa=taxa)
+    aimed = SelectedOrganisms(entries=frozenset(target), taxa=taxa)
+    return bool(held.unplaced or aimed.unplaced) or held.meets(aimed)
+
+
+def _offer(
+    combine: StructureNode,
+    by_id: Mapping[str, Criterion],
+    marked: Mapping[str, str],
+    datasets: Mapping[str, frozenset[str]],
+    taxa: SiteTaxa,
+) -> list[OrthologyMapping]:
+    sides = [projected_steps(child, by_id) for child in combine.inputs]
+    scopes = [output_organisms(side, marked, datasets) for side in sides]
+    known = [scope for scope in scopes if scope is not None]
+    if len(known) != len(scopes):
+        return []
+    runs = [experiment_searches(side, datasets) for side in sides]
+    on_experiments = [index for index, searches in enumerate(runs) if searches]
+    if len(on_experiments) == 1:
+        [index] = on_experiments
+        movable = [index]
+    elif len(sides) == _PAIR:
+        movable = [0, 1]
+    else:
+        return []
+    found: list[OrthologyMapping] = []
+    for index in movable:
+        target = set[str]().union(*(s for at, s in enumerate(known) if at != index))
+        if _meets(known[index], target, taxa):
+            return []
+        found.append(
+            OrthologyMapping(
+                mapped=sorted(criteria_under(combine.inputs[index])),
+                searches=runs[index],
+                source=sorted(known[index]),
+                target=sorted(target),
+            )
+        )
+    return found
+
+
+def orthology_offers(
+    spec: OperationalSpec, taxa: SiteTaxa
+) -> list[list[OrthologyMapping]]:
+    if spec.structure is None:
+        return []
+    by_id = {c.id: c for c in spec.criteria}
+    marked = organism_params_of(spec.criteria)
+    datasets = dataset_organisms_of(spec.criteria)
+    offers = (
+        _offer(combine, by_id, marked, datasets, taxa)
+        for combine in combine_nodes(spec.structure.root)
+        if combine.operator is CombineOp.INTERSECT
+    )
+    return [offer for offer in offers if offer]
+
+
+def orthology_transform(
+    mapping: OrthologyMapping,
+    sheet: Sequence[ParameterInfo],
+    *,
+    record_class: str | None,
+    requirements: Sequence[Constraint],
+    chosen_by: Literal["chosen", "card"],
+    basis: str,
+) -> Criterion:
+    organism = next(info.name for info in sheet if info.organism_param)
+    defaults = {
+        info.name: from_wire(info.param_kind, info.default_value)
+        for info in sheet
+        if info.bindable and info.name != organism and info.default_value
+    }
+    reason = mapping.reason()
+    return Criterion(
+        id=mapping.transform_id,
+        text=(
+            f"{scope_text(set(mapping.target))} orthologs of the genes of "
+            f"{', '.join(mapping.searches) or scope_text(set(mapping.source))}"
+        ),
+        answers=[
+            RequirementLink(requirement=c.id, param=organism)
+            for c in requirements
+            if c.organism in mapping.target
+        ],
+        search_name=ORTHOLOGY_TRANSFORM,
+        record_class=record_class,
+        role="transform",
+        organism_param=organism,
+        resolved_params={
+            **bind_values(defaults, "default", sheet),
+            **bind_values(
+                {organism: MultiPickValue(values=mapping.target)},
+                chosen_by,
+                sheet,
+                basis,
+            ),
+        },
+        rationale=SearchRationale(
+            search_name=ORTHOLOGY_TRANSFORM,
+            basis="organism",
+            term=scope_text(set(mapping.target)),
+            reason=reason,
+            tool_call_id="",
+        ),
+        carried=chosen_by == "chosen",
+    )
+
+
+def _wrapped(
+    node: StructureNode, mapped: frozenset[str], transform_id: str
+) -> StructureNode:
+    if node.kind != "copy" and criteria_under(node) == mapped:
+        return StructureNode(kind="transform", criterion_id=transform_id, inputs=[node])
+    return node.model_copy(
+        update={"inputs": [_wrapped(c, mapped, transform_id) for c in node.inputs]}
+    )
+
+
+def mapped_by_orthology(
+    spec: OperationalSpec, mapping: OrthologyMapping, transform: Criterion
+) -> OperationalSpec:
+    if spec.structure is None:
+        return spec
+    root = _wrapped(spec.structure.root, frozenset(mapping.mapped), transform.id)
+    return spec.model_copy(
+        update={
+            "criteria": [
+                *(c for c in spec.criteria if c.id != transform.id),
+                transform,
+            ],
+            "structure": SpecStructure(root=root),
+        }
+    )
+
+
+def without_carried(spec: OperationalSpec) -> OperationalSpec:
+    return spec_without_steps(spec, [c.id for c in spec.criteria if c.carried])
+
+
+def carried_by_orthology(
+    spec: OperationalSpec, reach: OrthologyReach, requirements: Sequence[Constraint]
+) -> OperationalSpec:
+    if not reach.serves_the_transform:
+        return spec
+    carried = without_carried(spec)
+    for _ in range(len(carried.criteria)):
+        same = next(
+            (
+                offer[0]
+                for offer in orthology_offers(carried, reach.taxa)
+                if len(offer) == 1 and offer[0].same_species
+            ),
+            None,
+        )
+        if same is None:
+            break
+        by_id = {c.id: c for c in carried.criteria}
+        transform = orthology_transform(
+            same,
+            reach.sheet,
+            record_class=by_id[same.mapped[0]].record_class,
+            requirements=requirements,
+            chosen_by="chosen",
+            basis=same.reason(),
+        )
+        carried = mapped_by_orthology(carried, same, transform)
+    return carried

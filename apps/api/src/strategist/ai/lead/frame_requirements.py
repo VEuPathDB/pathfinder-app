@@ -21,6 +21,7 @@ from strategist.domain.strategy.expression_handles import held_readings
 from strategist.domain.strategy.linked_values import linked_by_none
 from strategist.domain.strategy.operator_questions import operator_questions
 from strategist.domain.strategy.organism_picks import organism_questions
+from strategist.domain.strategy.orthology_questions import orthology_questions
 from strategist.domain.strategy.questions import (
     OpenQuestion,
     unanswered_questions,
@@ -86,8 +87,9 @@ def questions_for_the_card(
 ) -> list[OpenQuestion]:
     """The pass's questions, with one per requirement whose search the site
     failed to run, a drop offer for each other one no search states, one per
-    combine the researcher's words read as another operator and one per organism
-    requirement no site entry settles, less those the researcher answered."""
+    combine the researcher's words read as another operator, one per organism
+    requirement no site entry settles and one per orthology mapping to another
+    species, less those the researcher answered."""
     domain = deps.state.domain
     refused = [
         (requirement, _display_name(domain, search))
@@ -127,6 +129,7 @@ def questions_for_the_card(
             ),
             *operators,
             *organism_questions(domain.requirements, domain.organism_picks),
+            *orthology_questions(spec, domain.data_marks.taxa),
         ],
         answered=[q.question for q in domain.answered_questions],
     )
