@@ -9,7 +9,7 @@ from veupathdb_mcp.catalog import ParameterInfo
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall
 from strategist.domain.strategy.operational_spec import BoundValue
-from strategist.domain.strategy.value_source import stated_by_labels, stated_source
+from strategist.domain.strategy.value_source import stated_source
 from strategist.services.strategies.dataset_sources import id_list, saved_dataset
 
 _IDS: TypeAdapter[list[str]] = TypeAdapter(list[str])
@@ -48,11 +48,11 @@ async def saved_id_lists(
 def with_typed_ids(
     bound: dict[str, BoundValue],
     typed: dict[str, list[str]],
-    request_texts: Sequence[str],
+    named: Sequence[str],
 ) -> dict[str, BoundValue]:
     labelled = dict(bound)
     for name, ids in typed.items():
         held = bound[name].model_copy(update={"label": ", ".join(ids)})
-        run = stated_by_labels(ids, (), request_texts)
-        labelled[name] = held.sourced(stated_source(run), held.basis) if run else held
+        stated = stated_source(", ".join(ids))
+        labelled[name] = held.sourced(stated) if set(ids) <= set(named) else held
     return labelled

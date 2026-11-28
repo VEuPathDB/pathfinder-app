@@ -103,7 +103,7 @@ async def the_cut(
     meets is refused before the export is planned."""
     thresholds = volcano_thresholds(analysis, cut)
     bases = await the_subset_basis(
-        binding.site_id, binding.dataset_id, analysis, said=said, thread=thread
+        binding.site_id, binding.dataset_id, analysis, thread=thread
     )
     plan = await _planned_export(binding, analysis, thresholds=thresholds)
     rescaled = (

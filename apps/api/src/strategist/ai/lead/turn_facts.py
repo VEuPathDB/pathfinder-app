@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import NamedTuple
 
 from veupathdb.domain.strategy import StrategyStep
 from veupathdb_mcp.catalog import SUBSET_QUERY
@@ -97,18 +96,13 @@ def _searches_under(steps: Mapping[str, StrategyStep], step_id: str) -> frozense
     return own.union(*(_searches_under(steps, i) for i in step.input_ids()))
 
 
-class _Stated(NamedTuple):
-    said: Sequence[str]
-    requirements: Sequence[Constraint]
-
-
 def _step_fact(
     step: StrategyStep,
     criteria: Mapping[str, Criterion],
     counts: Mapping[str, int | None],
     errors: Mapping[str, str],
     noun: str,
-    stated: _Stated,
+    requirements: Sequence[Constraint],
 ) -> StepFact:
     criterion = criteria.get(step.id)
     named = step.display_name or (
@@ -123,7 +117,7 @@ def _step_fact(
         also_considered=_considered(criterion),
         parameters=[]
         if criterion is None
-        else step_parameters(criterion, noun, stated.said, stated.requirements),
+        else step_parameters(criterion, noun, requirements),
         error=errors.get(step.id, ""),
         record_noun=noun,
     )
@@ -142,11 +136,11 @@ def _built_steps(
     spec: OperationalSpec | None,
     sync: SyncStateProtocol | None,
     outcome: BuildOutcome | None,
-    stated: _Stated,
+    requirements: Sequence[Constraint],
 ) -> list[StepFact]:
     """The steps under the strategy's root, each after the inputs it reads.
 
-    ``stated`` holds what the researcher's messages state of a value.
+    ``requirements`` are the thread's requirements a value may state.
     """
     root_id = None if graph is None else graph.primary_root_id()
     if graph is None or root_id is None:
@@ -166,7 +160,7 @@ def _built_steps(
             counts,
             errors,
             counted_noun(record_types[step.id]),
-            stated,
+            requirements,
         ).model_copy(update={"operator_source": _operator_source(step, graph, spec)})
         for step in graph.steps_in_tree_order(root_id)
     ]
@@ -190,7 +184,9 @@ def _counted_live(
     return with_readings(spec, readings)
 
 
-def _draft_steps(spec: OperationalSpec | None, stated: _Stated) -> list[StepFact]:
+def _draft_steps(
+    spec: OperationalSpec | None, requirements: Sequence[Constraint]
+) -> list[StepFact]:
     """The bound criteria of a spec nothing is built from yet."""
     if spec is None:
         return []
@@ -202,7 +198,7 @@ def _draft_steps(spec: OperationalSpec | None, stated: _Stated) -> list[StepFact
             count=c.result_count,
             reason=_reason(c),
             also_considered=_considered(c),
-            parameters=step_parameters(c, noun, stated.said, stated.requirements),
+            parameters=step_parameters(c, noun, requirements),
             record_noun=noun,
         )
         for c in spec.criteria
@@ -337,14 +333,14 @@ def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
     answered = _counted_live(domain.answered_spec, session.sync_state, readings)
     graph = session.get_graph(None)
     ledger = derive_ledger(state, deps.intent)
-    stated = _Stated(state.researcher_messages(), domain.requirements)
+    requirements = domain.requirements
     built = with_counts_before(
         _built_steps(
             graph,
             answered,
             session.sync_state,
             ledger.build.outcome,
-            stated,
+            requirements,
         ),
         markers,
     )
@@ -361,7 +357,7 @@ def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
     gaps = _gaps(deps)
     return TurnFacts(
         record_noun=noun,
-        steps=built or _draft_steps(spec, stated),
+        steps=built or _draft_steps(spec, requirements),
         draft=not built,
         root_count=built[-1].count if built else None,
         root_count_before=markers.root_count_before() if built else None,

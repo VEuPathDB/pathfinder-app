@@ -28,7 +28,6 @@ from strategist.domain.strategy.value_grounding import (
     stated_percentile,
     stated_significance,
 )
-from strategist.domain.strategy.value_source import stated_by_labels
 from strategist.services.strategies.record_classes import record_class_names
 
 LABEL_LIMIT = 120
@@ -107,14 +106,14 @@ def _record_type(stated: str, site: SiteWords, prior: _Prior) -> _Read | None:
             role = held
         case _:
             pass
-    shown = list(site.record_classes.values())
+    said = {part.strip().casefold() for part in stated.split(";")}
     match [
-        (segment, run)
+        (segment, label)
         for segment, label in site.record_classes.items()
-        if (run := stated_by_labels([label], shown, [stated]))
+        if label.casefold() in said
     ]:
-        case [(segment, run)]:
-            return run, RecordTypeValue(record_class=segment, role=role)
+        case [(segment, label)]:
+            return label, RecordTypeValue(record_class=segment, role=role)
         case _:
             return None
 

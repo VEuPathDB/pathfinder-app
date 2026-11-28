@@ -14,8 +14,6 @@ from strategist.ai.tools.standalone._frame_sources import (
     bound_values,
     card_values_of,
     on_the_sites_scale,
-    quotes_by_param,
-    stated_by_their_labels,
     stated_by_their_taxa,
     with_choices,
 )
@@ -29,10 +27,12 @@ from strategist.domain.strategy.named_taxa import (
 from strategist.domain.strategy.one_sided import with_open_ends_bound
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
+    Criterion,
     Measurement,
     RequirementLink,
 )
 from strategist.domain.strategy.organism_steps import UNMARKED_ORGANISM_PARAMS
+from strategist.domain.strategy.value_binding import bind_values
 from strategist.domain.strategy.value_choice import choices_judged
 from strategist.services.strategies.sheet_params import vocabularies_under
 
@@ -86,32 +86,40 @@ async def sourced_values(
     answers: list[RequirementLink],
 ) -> tuple[dict[str, BoundValue], list[Measurement], Problems]:
     """Each value with who set it, and the label the site gives each pick; a
-    value a message names by its labels or by its taxon is stated. ``infos``
-    is the published sheet, and each dependent vocabulary is read under the
-    bound parents."""
+    value equal to a requirement the call links it to is stated. ``infos`` is
+    the published sheet, and each dependent vocabulary is read under the bound
+    parents."""
     draft = state.operational_spec_draft
     read = await vocabularies_under(fetch_at, infos, values)
+    criterion = Criterion(
+        id=call.criterion_id,
+        text=call.text,
+        search_name=call.search_name,
+        answers=answers,
+        organism_param=next((i.name for i in infos if i.organism_param), None),
+        resolved_params=bind_values(values, "default", read),
+    )
+    requirements = state.stated_requirements
     bound = bound_values(
-        values,
+        criterion,
         infos=read,
         site_supplied=site_supplied,
-        request_texts=state.request_messages,
+        requirements=requirements,
         reason=reason,
         card_values=card_values_of(draft, call.criterion_id),
-        linked_quotes=quotes_by_param(answers, state.stated_requirements),
     )
     labels, unlabelled = await labelled_picks(fetch_at, infos, call, bound)
-    restated = stated_by_their_labels(bound, labels, infos, state.request_messages)
     trees = await _taxa_trees(site_id, definition)
-    named = stated_by_their_taxa(restated, trees, state.stated_requirements)
+    named = stated_by_their_taxa(bound, trees, requirements)
     chosen = with_choices(
-        named,
+        criterion.model_copy(update={"resolved_params": named}),
         infos=read,
-        request_texts=state.request_messages,
+        requirements=requirements,
         offered=state.offered_alternatives,
         reason=reason,
     )
-    return choices_judged(draft, call.criterion_id, chosen), labels, unlabelled
+    judged = criterion.model_copy(update={"resolved_params": chosen})
+    return choices_judged(draft, judged, requirements), labels, unlabelled
 
 
 __all__ = ["proposed_call", "sourced_values"]

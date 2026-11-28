@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import Literal
 
 from pydantic import ConfigDict
@@ -18,41 +17,15 @@ class StatedSource(CamelModel):
     taxon: NamedTaxon | None = None
 
 
-def inside(words: Sequence[str], phrase: Sequence[str]) -> bool:
-    size = len(words)
-    return any(
-        list(phrase[k : k + size]) == list(words) for k in range(len(phrase) - size + 1)
-    )
-
-
-class NamedEntry(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    value: str
-    words: tuple[str, ...]
-
-
-class SpecWords(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    terms: frozenset[str]
-    stated: tuple[tuple[str, ...], ...]
-
-    def account_for(self, entry: NamedEntry) -> bool:
-        return entry.value in self.terms or any(
-            inside(entry.words, said) for said in self.stated
-        )
-
-
 class NamedChoice(CamelModel):
     model_config = ConfigDict(frozen=True)
 
-    entries: tuple[NamedEntry, ...]
-    own: StatedSource | Literal["default"]
+    entries: tuple[str, ...]
+    own: StatedSource
     reason: str = ""
 
-    def judged_fields(self, spec: SpecWords) -> dict[str, object]:
-        if all(spec.account_for(entry) for entry in self.entries):
+    def judged_fields(self, stated: frozenset[str]) -> dict[str, object]:
+        if set(self.entries) <= stated:
             return sourced_fields(self.own, "")
         return sourced_fields("chosen", self.reason)
 

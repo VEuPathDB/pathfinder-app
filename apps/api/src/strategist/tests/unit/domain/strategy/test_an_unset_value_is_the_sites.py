@@ -1,11 +1,10 @@
 """A value that states nothing is the site's: a placeholder, the radio-off
-value and the sheet default are unset, and a one-word pick at its default is
-the site's unless the message names the parameter."""
+value and the sheet default are unset, and a value at its default that no
+requirement states is the site's."""
 
 from __future__ import annotations
 
 from veupathdb.domain.parameters import (
-    MultiPickValue,
     ParamValue,
     SinglePickValue,
     StringValue,
@@ -22,21 +21,6 @@ from strategist.domain.strategy.value_source import (
 )
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import client_search, suite_search
-
-# The researcher's message of the schizont turn on plasmodb.
-_ANY_DATASET = (
-    "how many are expressed in the schizont stage in any P. knowlesi expression "
-    "dataset? Go ahead and build that."
-)
-_ANY_OR_ALL = "Matches Any or All Selected Samples?"
-_KNOWLESI = (
-    "Plasmodium knowlesi strain H genes with a Plasmodium-specific domain that "
-    "have no ortholog in Homo sapiens."
-)
-_AT_LEAST_ONE = (
-    "Find Plasmodium falciparum 3D7 genes that have a signal peptide and at least "
-    "one transmembrane domain."
-)
 
 
 def _param(fixture: str, name: str) -> ParameterInfo:
@@ -58,20 +42,10 @@ def _unset(value: ParamValue, info: ParameterInfo) -> bool:
     return _read(value, info).unset
 
 
-def _source(
-    value: ParamValue,
-    info: ParameterInfo,
-    texts: list[str],
-) -> str:
+def _source(value: ParamValue, info: ParameterInfo) -> str:
     held = _read(value, info)
     return source_kind(
-        value_source(
-            value,
-            placeholder=held.placeholder,
-            unset=held.unset,
-            request_texts=texts,
-            display_name=held.display_name,
-        )
+        value_source(value, placeholder=held.placeholder, unset=held.unset)
     )
 
 
@@ -111,7 +85,7 @@ def test_a_term_the_vocabulary_offers_is_never_a_placeholder() -> None:
     )
 
     assert _unset(SinglePickValue(value="N/A"), status) is False
-    assert _source(SinglePickValue(value="N/A"), status, []) == "chosen"
+    assert _source(SinglePickValue(value="N/A"), status) == "chosen"
 
 
 def test_a_value_at_the_sheet_default_is_unset() -> None:
@@ -126,68 +100,12 @@ def test_a_value_at_the_sheet_default_is_unset() -> None:
 def test_the_radio_off_value_is_the_sites_even_under_an_empty_default() -> None:
     accession = _param("search_genes_by_interpro_domain", "domain_accession")
 
-    assert _source(StringValue(value="N/A"), accession, ["N/A"]) == "default"
+    assert _source(StringValue(value="N/A"), accession) == "default"
 
 
-def test_a_one_word_pick_at_its_default_is_the_sites_when_the_message_names_no_parameter() -> (
-    None
-):
-    any_or_all = _param("search_genes_by_rnaseq_gomez_diaz_percentile", "any_or_all")
-
-    assert (
-        any_or_all.display_name,
-        _source(SinglePickValue(value="any"), any_or_all, [_ANY_DATASET]),
-    ) == (_ANY_OR_ALL, "default")
-
-
-def test_a_one_word_pick_the_message_writes_beside_the_parameter_is_stated() -> None:
+def test_a_pick_at_its_default_that_no_requirement_states_is_the_sites() -> None:
     any_or_all = _param("search_genes_by_rnaseq_gomez_diaz_percentile", "any_or_all")
 
     assert [
-        _source(SinglePickValue(value="any"), any_or_all, [text])
-        for text in (
-            "expressed above 80 in any selected sample",
-            "keep genes expressed in any of the samples",
-        )
-    ] == ["stated", "stated"]
-
-
-def test_a_number_word_beside_the_parameter_states_its_default() -> None:
-    min_tm = _param("search_genes_by_transmembrane_domains", "min_tm")
-    start = _location("start_point")
-    one = StringValue(value="1")
-
-    assert [
-        _read(one, min_tm).at_default,
-        _source(one, min_tm, [_AT_LEAST_ONE]),
-        _source(one, min_tm, ["Find one set of P. falciparum 3D7 genes with a TM."]),
-        _source(one, start, ["Find genes at one end of chromosome 3."]),
-        _source(one, start, ["Start at one and stop at 5000 on chromosome 3."]),
-    ] == [True, "stated", "default", "default", "stated"]
-
-
-def test_a_one_word_pick_off_its_default_the_message_writes_is_stated() -> None:
-    any_or_all = _param("search_genes_by_rnaseq_gomez_diaz_percentile", "any_or_all")
-
-    assert (
-        _source(
-            SinglePickValue(value="all"),
-            any_or_all,
-            ["genes above 80 in all samples"],
-        )
-        == "stated"
-    )
-
-
-def test_a_pick_of_several_words_at_its_default_the_message_holds_is_stated() -> None:
-    organism = _param("search_genes_by_interpro_domain", "organism")
-
-    knowlesi = organism.model_copy(
-        update={"default_value": '["Plasmodium knowlesi strain H"]'}
-    )
-    value = MultiPickValue(values=["Plasmodium knowlesi strain H"])
-
-    assert (
-        _read(value, knowlesi).at_default,
-        _source(value, knowlesi, [_KNOWLESI]),
-    ) == (True, "stated")
+        _source(SinglePickValue(value=term), any_or_all) for term in ("any", "all")
+    ] == ["default", "chosen"]

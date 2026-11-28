@@ -170,7 +170,7 @@ def _sources(state: AgentToolState, names: set[str]) -> dict[tuple[str, str], st
     }
 
 
-async def test_the_radio_off_domain_arc_binds_what_the_site_and_the_message_set(
+async def test_the_radio_off_domain_arc_binds_what_the_site_sets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     state, calls = await _framed(monkeypatch, _DOMAIN_MESSAGE)
@@ -180,7 +180,7 @@ async def test_the_radio_off_domain_arc_binds_what_the_site_and_the_message_set(
         state, {"domain_accession", "excluded_species", "included_species"}
     ) == {
         ("specific_domain", "domain_accession"): "default",
-        ("no_human_ortholog", "excluded_species"): "stated",
+        ("no_human_ortholog", "excluded_species"): "chosen",
         ("no_human_ortholog", "included_species"): "default",
     }
 

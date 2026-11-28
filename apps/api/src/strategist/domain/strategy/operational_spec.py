@@ -29,7 +29,6 @@ from strategist.domain.strategy.readings import AcceptedReading, why_no_readings
 from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
 from strategist.domain.strategy.stated_source import (
     NamedChoice,
-    SpecWords,
     StatedSource,
     UnstatedSource,
     sourced_fields,
@@ -119,10 +118,10 @@ class BoundValue(CamelModel):
         """The value with who set it decided, and the words that decided it."""
         return self.model_copy(update={**sourced_fields(source, basis), "choice": None})
 
-    def judged(self, spec: SpecWords) -> BoundValue:
+    def judged(self, stated: frozenset[str]) -> BoundValue:
         if self.choice is None:
             return self
-        return self.model_copy(update=self.choice.judged_fields(spec))
+        return self.model_copy(update=self.choice.judged_fields(stated))
 
 
 class Measurement(CamelModel):

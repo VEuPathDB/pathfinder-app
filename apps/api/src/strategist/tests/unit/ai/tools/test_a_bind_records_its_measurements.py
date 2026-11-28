@@ -12,8 +12,15 @@ from veupathdb_mcp.catalog import ParameterInfo, ParamFetcher
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone import _frame_count, frame_spec
+from strategist.ai.tools.standalone._frame_answers import AnsweredRequirement
 from strategist.ai.tools.standalone._frame_measure import labelled_picks
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    UntypedValue,
+)
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
@@ -38,6 +45,14 @@ from strategist.tests.unit.ai.tools.test_frame_spec import (
 
 _PERCENTILE = suite_search("search_genes_by_rnaseq_gomez_diaz_percentile")
 _REQUEST = "genes expressed in asexual blood stages"
+_STAGES = Constraint(
+    kind=ConstraintKind.UNTYPED,
+    requested_value="asexual blood stages",
+    label="asexual blood stages",
+    quote="asexual blood stages",
+    source=ConstraintSource.USER_EXPLICIT,
+    value=UntypedValue(text="asexual blood stages"),
+)
 _PARAMS: dict[str, JsonValue] = {
     "profileset_generic": None,
     "samples_percentile_generic": ["asexual blood stages"],
@@ -79,7 +94,16 @@ def _serve(
 
 async def _bound(state: AgentToolState) -> tuple[Criterion, list[str]]:
     state.request_messages = [_REQUEST]
-    result = await bind(state, PERCENTILE_SEARCH, dict(_PARAMS), text=_REQUEST)
+    state.stated_requirements = [_STAGES]
+    result = await bind(
+        state,
+        PERCENTILE_SEARCH,
+        dict(_PARAMS),
+        text=_REQUEST,
+        answers=[
+            AnsweredRequirement(requirement="R1", param="samples_percentile_generic")
+        ],
+    )
     [criterion] = state.operational_spec_draft.criteria
     return criterion, result.measurements
 

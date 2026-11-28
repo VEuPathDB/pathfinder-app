@@ -109,7 +109,7 @@ async def test_a_float_for_a_number_string_records_its_shortest_decimal(
 
     [criterion] = state.operational_spec_draft.criteria
     held = criterion.resolved_params["MinPercentMinorAlleles"]
-    assert (held.value.to_wire(), held.source) == ("5", "stated")
+    assert held.value.to_wire() == "5"
 
 
 async def test_a_filter_written_as_text_is_refused_and_nothing_is_recorded(

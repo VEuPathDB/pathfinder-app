@@ -21,6 +21,21 @@
   against the list (`organism_reader.named_organisms`, `SiteOrganisms`). A card note binds an
   organism only when it is an entry, and a taxon pick is shown as the taxon an organism
   requirement states (`OrganismTree.named`).
+* **A value is stated by a typed requirement it equals.** A bound value is `stated` only when
+  a requirement FRAME links to its parameter has a typed value the value equals, compared by
+  the requirement check's own grounding (`value_source.stating_requirement`); a property or
+  untyped requirement states the value its link names. The word runs, label runs, one-letter
+  spellings, quote cuts and one-word default rules over the prose are gone, and so are their
+  helpers in `words.py` and `log2_scale.py`. An offered alternative is judged by the
+  requirements whose quotes share the reader's span (`decisions/an-assumed-value-is-recorded-not-narrated.md`).
+* **A loose text requirement is met through its link.** A text requirement the reader did not
+  type as exact is met by the parameter FRAME links; an exact one by the equal text. No word
+  of the phrase is read against the bound text (`decisions/a-text-cut-from-a-stated-phrase-is-chosen.md`).
+* **A typed EDA cut and typed ids state by equality.** A subset cut is stated by a count
+  requirement on its side whose number it equals (`Constraint.bounds`), a typed id list by the
+  gene ids the reader named, an analysis cut by a linked requirement its grounding meets, and a
+  card's record type by a label equal to the answer.
+
 * **An open organism is offered from the site's tree.** Words that name no entry are read
   as a taxon of the site's organism tree (`organism_params.site_organism_tree`) or as the
   entries that hold them in order, and the card offers only those organisms; one binds.

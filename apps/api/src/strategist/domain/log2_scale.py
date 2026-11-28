@@ -27,7 +27,6 @@ _FOLD_PHRASES = (
 # A fold written with three significant digits comes back from a log2 value
 # written at three decimals.
 _LOG2_DECIMALS = 3
-_MOST_DECIMALS = 15
 
 
 class StatedNumber(NamedTuple):
@@ -82,14 +81,6 @@ def on_scale(number: float, stated: Scale, site: Scale) -> float:
     return 2**number
 
 
-def _decimals(value: float) -> int:
-    """The fewest decimals that write the value exactly."""
-    return next(
-        (d for d in range(_MOST_DECIMALS) if round(value, d) == value),
-        _MOST_DECIMALS,
-    )
-
-
 def _on_the_other_scale(display_name: str, texts: Sequence[str]) -> list[StatedNumber]:
     site = scale_of(display_name)
     return [
@@ -111,37 +102,6 @@ def in_the_sites_scale(
     )
 
 
-def stated_on_the_other_scale(
-    value: float, display_name: str, texts: Sequence[str]
-) -> str:
-    """The words of a message that state this value on the other scale: a log2
-    0.585 is stated by "1.5-fold", which it gives back at the decimals the fold
-    is written with. Empty when no message states it so."""
-    site = scale_of(display_name)
-    if site is None:
-        return ""
-    return next(
-        (
-            s.words
-            for s in _on_the_other_scale(display_name, texts)
-            if round(on_scale(value, site, s.scale), _decimals(s.number)) == s.number
-        ),
-        "",
-    )
-
-
-def without_the_other_scale(text: str, display_name: str) -> str:
-    """The text with each number it writes on the other scale blanked, so a
-    fold's number never states a log2 value, nor a log2 number a fold."""
-    for stated in reversed(_on_the_other_scale(display_name, [text])):
-        text = (
-            text[: stated.start]
-            + " " * (stated.end - stated.start)
-            + text[stated.end :]
-        )
-    return text
-
-
 def fold_label(display_name: str, value: str) -> str:
     """The fold a numeric value of a log2 parameter stands for, else nothing."""
     if scale_of(display_name) != "log2":
@@ -161,6 +121,4 @@ __all__ = [
     "on_scale",
     "scale_of",
     "stated_numbers",
-    "stated_on_the_other_scale",
-    "without_the_other_scale",
 ]

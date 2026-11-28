@@ -199,7 +199,7 @@ def test_a_phrase_the_linked_parameter_holds_grounds_the_text(
     ("phrase", "exact", "bound"),
     [
         ("cysteine-rich protein", True, "cysteine-rich protein kinase"),
-        ("surface antigen", False, "variant erythrocyte antigen"),
+        ("cysteine-rich protein", True, "cysteine rich protein"),
     ],
 )
 def test_a_phrase_the_parameter_does_not_hold_fails_the_text(
@@ -209,6 +209,17 @@ def test_a_phrase_the_parameter_does_not_hold_fails_the_text(
 
     assert grounded.status is ConstraintStatus.SUBSTITUTED
     assert grounded_check(grounded).status == "fail"
+
+
+def test_a_loose_phrase_is_met_by_the_parameter_frame_links() -> None:
+    grounded = _text(
+        "surface antigen", exact=False, bound="variant erythrocyte antigen"
+    )
+
+    assert (grounded.status, grounded.realized_param) == (
+        ConstraintStatus.GROUNDED,
+        "text_expression",
+    )
 
 
 def test_a_text_linked_with_no_parameter_has_no_value_to_compare() -> None:

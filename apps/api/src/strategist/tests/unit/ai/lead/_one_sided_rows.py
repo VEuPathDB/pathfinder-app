@@ -89,7 +89,6 @@ def step_lines(
     rows = step_parameters(
         criterion,
         "gene",
-        [],
         list(links.values()) if held is None else held,
     )
     return StepFact(step_id="c1", display_name="A", parameters=rows).lines()[1:]

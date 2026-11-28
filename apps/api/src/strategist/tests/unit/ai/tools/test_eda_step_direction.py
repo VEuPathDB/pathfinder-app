@@ -13,6 +13,7 @@ from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.eda_step_doubles import (
     DE_GENES,
+    GENE_FILTER_REQUIREMENT,
     GENE_FILTER_STATED,
     de_analysis,
     de_study,
@@ -52,10 +53,12 @@ def session() -> StrategySession:
 
 @pytest.fixture
 def lead_ctx(session: StrategySession) -> RunContext[LeadDeps]:
-    return lead_run_context(
+    ctx = lead_run_context(
         user_prompt=f"genes higher at 24 hours. {GENE_FILTER_STATED}",
         strategy_session=session,
     )
+    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT]
+    return ctx
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, commit: object) -> None:

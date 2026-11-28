@@ -76,9 +76,8 @@ Count, ortholog, text and property are compared only through links
   `isSyntenic` parameter (`yes` for syntenic orthologs, `no` for any ortholog);
   a stated synteny that no linking transform sets is not verified;
 - a text phrase against the linked parameter's value: equal, without enclosing
-  quotes and case, for an exact phrase, and every word of the phrase among the
-  value's words otherwise. Both sides are the site's value and the researcher's
-  phrase, never model prose;
+  quotes and case, for an exact phrase; a loose phrase is met through FRAME's
+  link, and no word of it is read against the value;
 - a property is answered by its linking step, shown "answered by step" and the
   step's title.
 

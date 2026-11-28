@@ -91,7 +91,7 @@ def test_a_range_stating_both_sides_adds_nothing() -> None:
         }
     )
 
-    [row] = step_parameters(linked, "gene", [], [low, high])
+    [row] = step_parameters(linked, "gene", [low, high])
 
     assert row.notes == []
 
@@ -129,7 +129,7 @@ def test_a_range_holding_one_end_says_the_other_is_open() -> None:
         update={"answers": [RequirementLink(requirement=held.id, param="period")]}
     )
 
-    [row] = step_parameters(linked, "gene", [], [held])
+    [row] = step_parameters(linked, "gene", [held])
 
     assert row.notes == [
         (
@@ -158,7 +158,7 @@ def test_a_linked_range_names_its_own_end_and_no_other_default() -> None:
         update={"answers": [RequirementLink(requirement=held.id, param="percent_max")]}
     )
 
-    [range_row, _] = step_parameters(linked, "gene", [], [held])
+    [range_row, _] = step_parameters(linked, "gene", [held])
 
     assert range_row.notes == [
         (

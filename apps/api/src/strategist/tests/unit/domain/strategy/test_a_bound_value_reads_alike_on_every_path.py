@@ -41,7 +41,6 @@ _GO_TERMS = [
         None,
     ],
 ]
-_MESSAGE = "Aspergillus nidulans genes annotated with lipase activity."
 
 
 def _sheet(search: WDKSearch) -> list[ParameterInfo]:
@@ -123,14 +122,16 @@ def _sheet_fields(
 def _origins(
     values: dict[str, ParamValue], sheet: Sequence[ParameterInfo]
 ) -> dict[str, dict[str, BoundValue]]:
+    empty = Criterion(id="c_one", text="the criterion", search_name="S")
     bound = bound_values(
-        values,
+        empty.model_copy(
+            update={"resolved_params": bind_values(values, "default", sheet)}
+        ),
         infos=list(sheet),
         site_supplied=set(),
-        request_texts=[_MESSAGE],
+        requirements=[],
         reason="the model's reason",
     )
-    empty = Criterion(id="c_one", text="the criterion", search_name="S")
     hydrated = sheet_marked(
         empty.model_copy(update={"resolved_params": bind_values(values, "held", ())}),
         sheet,

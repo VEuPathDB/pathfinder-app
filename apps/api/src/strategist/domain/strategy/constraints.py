@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from enum import StrEnum
 from hashlib import sha256
@@ -188,6 +189,19 @@ class CountValue(CamelModel):
             case "=":
                 return number == self.value
 
+    def alike(self, number: float) -> bool:
+        match self.op:
+            case ">":
+                beside = self.value + 1
+            case "<":
+                beside = self.value - 1
+            case _:
+                beside = self.value
+        whole = self.value.is_integer()
+        return math.isclose(number, self.value) or (
+            whole and math.isclose(number, beside)
+        )
+
     @property
     def side(self) -> RangeSide | None:
         match self.op:
@@ -218,6 +232,9 @@ class TextValue(CamelModel):
     kind: Literal[ConstraintKind.TEXT] = ConstraintKind.TEXT
     phrase: _Phrase
     exact: bool = False
+
+    def equals(self, text: str) -> bool:
+        return text.strip().strip('"').casefold() == self.phrase.casefold()
 
 
 class PropertyValue(CamelModel):
@@ -294,6 +311,13 @@ class Constraint(CamelModel):
                 return bounded.side
             case _:
                 return None
+
+    def bounds(self, side: RangeSide, number: float) -> bool:
+        match self.value:
+            case CountValue() as count:
+                return count.side in (side, None) and count.alike(number)
+            case _:
+                return False
 
     @model_validator(mode="after")
     def _a_value_is_of_the_requirement_s_kind(self) -> Constraint:

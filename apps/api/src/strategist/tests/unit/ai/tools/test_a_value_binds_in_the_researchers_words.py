@@ -1,6 +1,6 @@
 """set_criterion binds a value on the scale its parameter names, and records a
-value as stated when the researcher's words hold it: as an ordinal, on the
-other scale, by the label the site gives it, or by the taxon of its organisms."""
+value as stated when it equals the requirement the call links it to, or when a
+message names the taxon of its organisms."""
 
 from __future__ import annotations
 
@@ -12,7 +12,16 @@ from veupathdb_mcp.catalog import ParamFetcher
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone import _frame_count, frame_spec
-from strategist.domain.strategy.constraints import Constraint
+from strategist.ai.tools.standalone._frame_answers import AnsweredRequirement
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    FoldChangeValue,
+    OrganismValue,
+    PercentileValue,
+    RequirementValue,
+)
 from strategist.domain.strategy.named_taxa import NamedTaxon
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.tests._support.recorded_counts import percentile_count, serve_counts
@@ -66,13 +75,37 @@ async def _bound(
     params: dict[str, JsonValue],
     said: str,
     stated: list[Constraint] | None = None,
+    *,
+    linked: tuple[Constraint, str] | None = None,
 ) -> dict[str, BoundValue]:
     state = AgentToolState()
     state.request_messages = [said]
-    state.stated_requirements = stated or []
-    await bind(state, search.url_segment, params, text=said)
+    state.stated_requirements = [
+        *(() if linked is None else (linked[0],)),
+        *(stated or []),
+    ]
+    await bind(
+        state,
+        search.url_segment,
+        params,
+        text=said,
+        answers=None
+        if linked is None
+        else [AnsweredRequirement(requirement="R1", param=linked[1])],
+    )
     [criterion] = state.operational_spec_draft.criteria
     return criterion.resolved_params
+
+
+def _asked(kind: ConstraintKind, value: RequirementValue, quote: str) -> Constraint:
+    return Constraint(
+        kind=kind,
+        requested_value=quote,
+        label=quote,
+        quote=quote,
+        source=ConstraintSource.USER_EXPLICIT,
+        value=value,
+    )
 
 
 @pytest.mark.asyncio
@@ -92,13 +125,21 @@ async def test_a_95th_percentile_the_researcher_wrote_is_stated(
             "protein_coding_only": None,
         },
         _TIGHTEN,
+        linked=(
+            _asked(
+                ConstraintKind.PERCENTILE,
+                PercentileValue(end="top", share=5),
+                "the 95th percentile",
+            ),
+            "min_expression_percentile",
+        ),
     )
 
     held = bound["min_expression_percentile"]
     assert (to_wire(held.value), held.source, held.basis) == (
         "95",
         "stated",
-        "95th",
+        "the 95th percentile",
     )
 
 
@@ -121,6 +162,14 @@ async def test_a_log2_number_binds_a_fold_parameter_at_its_fold(
             "protein_coding_only": None,
         },
         _LOG2_ASK,
+        linked=(
+            _asked(
+                ConstraintKind.FOLD_CHANGE,
+                FoldChangeValue(cut=1, scale="log2", direction="up"),
+                "log2 fold change of 1",
+            ),
+            "fold_change",
+        ),
     )
 
     held = bound["fold_change"]
@@ -132,12 +181,24 @@ async def test_a_log2_number_binds_a_fold_parameter_at_its_fold(
 
 
 @pytest.mark.asyncio
-async def test_an_organism_the_researcher_named_without_its_rank_word_is_stated(
+async def test_an_organism_equal_to_its_linked_requirement_is_stated(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _serve(monkeypatch, _TAXON)
 
-    bound = await _bound(_TAXON, {"organism": ["Babesia microti strain RI"]}, _BABESIA)
+    bound = await _bound(
+        _TAXON,
+        {"organism": ["Babesia microti strain RI"]},
+        _BABESIA,
+        linked=(
+            _asked(
+                ConstraintKind.ORGANISM,
+                OrganismValue(organism="Babesia microti strain RI"),
+                "Babesia microti RI",
+            ),
+            "organism",
+        ),
+    )
 
     held = bound["organism"]
     assert (held.source, held.basis) == ("stated", "Babesia microti RI")

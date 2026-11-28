@@ -14,7 +14,14 @@ from veupathdb.wdk import (
 from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.agents.state import AgentToolState, SearchOverview
+from strategist.ai.tools.standalone._frame_answers import AnsweredRequirement
 from strategist.ai.tools.standalone._frame_result import SetCriterionResult
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    UntypedValue,
+)
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.tests.unit.ai.tools.test_frame_spec import (
     KINASE_PARAMS,
@@ -310,6 +317,14 @@ _STATED: Proposals = {
     "comp_samples": [{"field": "Sample type", "value": ["b"]}],
 }
 _REQUEST = "top 10 percent of trophozoite expression in the 17-30h window"
+_WINDOW = Constraint(
+    kind=ConstraintKind.UNTYPED,
+    requested_value="the 17-30h window",
+    label="the 17-30h window",
+    quote="17-30h",
+    source=ConstraintSource.USER_EXPLICIT,
+    value=UntypedValue(text="the 17-30h window"),
+)
 
 
 def _derisi_params(_context: dict[str, str]) -> list[ParameterInfo]:
@@ -334,8 +349,20 @@ class TestTheToolRecordsWhoSetEachValue:
         serve_search(monkeypatch, _derisi_params)
 
     async def _bound(self, params: Proposals) -> dict[str, BoundValue]:
-        state = AgentToolState(request_messages=[_REQUEST])
-        await bind(state, _DERISI, params, text="trophozoite expression")
+        state = AgentToolState(
+            request_messages=[_REQUEST], stated_requirements=[_WINDOW]
+        )
+        await bind(
+            state,
+            _DERISI,
+            params,
+            text="trophozoite expression",
+            answers=[
+                AnsweredRequirement(
+                    requirement="R1", param="samples_percentile_generic"
+                )
+            ],
+        )
         [criterion] = state.operational_spec_draft.criteria
         return criterion.resolved_params
 

@@ -4,21 +4,16 @@ from __future__ import annotations
 
 from veupathdb.domain.parameters import StringValue
 
-from strategist.ai.tools.standalone._frame_sources import bound_values
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import client_search
+from strategist.tests._support.sheet_sources import sourced_on_sheet
 
 
 def _bind(value: str) -> tuple[str, bool]:
     infos = sheet_of(client_search("search_genes_by_location").parameters or [])
-    bound = bound_values(
-        {"sequenceId": StringValue(value=value)},
-        infos=infos,
-        site_supplied=set(),
-        request_texts=["genes on chromosome 17"],
-        reason="",
-    )["sequenceId"]
-    return bound.source, bound.placeholder
+    bound = sourced_on_sheet({"sequenceId": StringValue(value=value)}, infos)
+    held = bound["sequenceId"]
+    return held.source, held.placeholder
 
 
 def test_the_sites_example_prompt_is_a_placeholder_default() -> None:

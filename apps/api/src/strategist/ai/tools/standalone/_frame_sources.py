@@ -24,25 +24,22 @@ from strategist.domain.strategy.expression_handles import stated_text
 from strategist.domain.strategy.named_taxa import OrganismTree
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
-    Measurement,
+    Criterion,
     OpenSlot,
     OperationalSpec,
-    RequirementLink,
 )
 from strategist.domain.strategy.stated_source import StatedSource
 from strategist.domain.strategy.step_rationale import SearchRationale
-from strategist.domain.strategy.value_binding import bind_values, pick_terms
+from strategist.domain.strategy.value_binding import pick_terms
 from strategist.domain.strategy.value_choice import with_choice
 from strategist.domain.strategy.value_source import (
-    cut_from,
     stated_source,
-    stated_words,
+    stating_requirement,
     value_source,
 )
 from strategist.services.strategies.parameter_rules import rules_of
 
 _NO_CARD: Mapping[str, BoundValue] = MappingProxyType({})
-_NO_QUOTES: Mapping[str, Sequence[str]] = MappingProxyType({})
 _TEXT: ParamKind = "string"
 
 
@@ -50,54 +47,36 @@ def _set_by_site(info: ParameterInfo | None) -> bool:
     return info is not None and rules_of(info).source == "site"
 
 
-def quotes_by_param(
-    links: Sequence[RequirementLink], requirements: Sequence[Constraint]
-) -> dict[str, list[str]]:
-    quotes = {c.id: c.quote for c in requirements if c.quote}
-    by_param: dict[str, list[str]] = {}
-    for link in links:
-        if link.param is not None and link.requirement in quotes:
-            by_param.setdefault(link.param, []).append(quotes[link.requirement])
-    return by_param
-
-
 def bound_values(
-    values: dict[str, ParamValue],
+    criterion: Criterion,
     *,
     infos: list[ParameterInfo],
     site_supplied: set[str],
-    request_texts: list[str],
+    requirements: Sequence[Constraint],
     reason: str,
     card_values: Mapping[str, BoundValue] = _NO_CARD,
-    linked_quotes: Mapping[str, Sequence[str]] = _NO_QUOTES,
 ) -> dict[str, BoundValue]:
-    """Each resolved value read on the published sheet, with who set it. A value
-    the site supplied or only the site sets is the default; a text whose words
-    no quote linked to its parameter writes is chosen."""
+    """Each value the criterion binds, read on the published sheet, with who
+    set it. A value the site supplied or only the site sets is the default."""
     card_held = {name: held.value for name, held in card_values.items()}
     by_name = {info.name: info for info in infos}
     bound: dict[str, BoundValue] = {}
-    for name, held in bind_values(values, "default", infos).items():
-        unset = held.unset or name in site_supplied
-        info = by_name.get(name)
+    for name, held in criterion.resolved_params.items():
         source = (
             "default"
-            if _set_by_site(info)
+            if _set_by_site(by_name.get(name))
             else value_source(
                 held.value,
                 placeholder=held.placeholder,
-                unset=unset,
-                request_texts=request_texts,
+                unset=held.unset or name in site_supplied,
+                stated_by=stating_requirement(criterion, name, requirements),
                 card_value=card_held.get(name),
-                display_name=held.display_name,
             )
         )
         match source:
-            case StatedSource() if not cut_from(
-                held.value, linked_quotes.get(name, ()), request_texts
-            ):
+            case StatedSource():
                 bound[name] = held.sourced(source)
-            case StatedSource() | "chosen":
+            case "chosen":
                 bound[name] = held.sourced("chosen", reason)
             case "card":
                 bound[name] = held.sourced("card", card_values[name].basis)
@@ -154,45 +133,6 @@ def on_the_sites_scale(
     return call.with_values(converted), corrections
 
 
-def _vocabulary_holding(labels: list[str], infos: list[ParameterInfo]) -> list[str]:
-    """The labels of the first vocabulary that holds every one of these, else
-    none."""
-    for info in infos:
-        held = [option.display for option in info.vocabulary()]
-        if set(labels) <= set(held):
-            return held
-    return []
-
-
-def stated_by_their_labels(
-    bound: dict[str, BoundValue],
-    labels: Sequence[Measurement],
-    infos: list[ParameterInfo],
-    request_texts: list[str],
-) -> dict[str, BoundValue]:
-    """The values with each one a request message names by the labels the site
-    gives it recorded as stated, with those words as its basis. A value only
-    the site sets is never stated."""
-    by_name = {info.name: info for info in infos}
-    restated = dict(bound)
-    for name, held in bound.items():
-        named = [m.label for m in labels if m.param == name and m.label]
-        info = by_name.get(name)
-        if held.source == "stated" or not named or _set_by_site(info):
-            continue
-        run = stated_words(
-            held.value,
-            request_texts,
-            display_name=held.display_name,
-            at_default=held.source == "default",
-            labels=named,
-            vocabulary=_vocabulary_holding(named, infos),
-        )
-        if run:
-            restated[name] = held.sourced(stated_source(run), held.basis)
-    return restated
-
-
 def stated_by_their_taxa(
     bound: dict[str, BoundValue],
     trees: Mapping[str, OrganismTree],
@@ -209,24 +149,30 @@ def stated_by_their_taxa(
         named = tree.named(pick_terms(held.value), requirements)
         if named is not None:
             taxon, words = named
-            restated[name] = held.sourced(stated_source(words, taxon), held.basis)
+            restated[name] = held.sourced(stated_source(words, taxon))
     return restated
 
 
 def with_choices(
-    bound: dict[str, BoundValue],
+    criterion: Criterion,
     *,
     infos: list[ParameterInfo],
-    request_texts: list[str],
+    requirements: Sequence[Constraint],
     offered: Sequence[str],
     reason: str,
 ) -> dict[str, BoundValue]:
     by_name = {info.name: info for info in infos}
     return {
         name: held
-        if (info := by_name.get(name)) is None or _set_by_site(info)
-        else with_choice(held, info.vocabulary(), request_texts, offered, reason)
-        for name, held in bound.items()
+        if _set_by_site(by_name.get(name))
+        else with_choice(
+            held,
+            stating_requirement(criterion, name, requirements),
+            requirements,
+            offered,
+            reason,
+        )
+        for name, held in criterion.resolved_params.items()
     }
 
 

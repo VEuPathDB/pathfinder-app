@@ -27764,22 +27764,13 @@
         "properties": {
           "entries": {
             "items": {
-              "$ref": "#/components/schemas/NamedEntry"
+              "type": "string"
             },
             "title": "Entries",
             "type": "array"
           },
           "own": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StatedSource"
-              },
-              {
-                "const": "default",
-                "type": "string"
-              }
-            ],
-            "title": "Own"
+            "$ref": "#/components/schemas/StatedSource"
           },
           "reason": {
             "default": "",
@@ -27834,29 +27825,8 @@
         "title": "NamedControls",
         "type": "object"
       },
-      "NamedEntry": {
-        "properties": {
-          "value": {
-            "title": "Value",
-            "type": "string"
-          },
-          "words": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Words",
-            "type": "array"
-          }
-        },
-        "required": [
-          "value",
-          "words"
-        ],
-        "title": "NamedEntry",
-        "type": "object"
-      },
       "NamedTaxon": {
-        "description": "A taxon a message names, by the name the site gives it, and the count\nof organisms under it.",
+        "description": "A taxon a requirement states, by the name the site gives it, and the count\nof organisms under it.",
         "properties": {
           "name": {
             "title": "Name",

@@ -358,7 +358,7 @@ async def _bind_the_search(
         reason=chosen_reason(why, chosen),
         answers=stated.answers,
     )
-    bound = with_typed_ids({**bound, **kept}, typed, state.request_messages)
+    bound = with_typed_ids({**bound, **kept}, typed, state.named_gene_ids)
     accepted, unread_reading = offered_reading(state, criterion_id, reading, bound)
     binding_stage(call, chosen.problems.plus(unlabelled).plus(unread_reading))
     open_params = open_slots(

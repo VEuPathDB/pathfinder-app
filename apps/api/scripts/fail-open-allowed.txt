@@ -40,7 +40,6 @@ domain/log2_scale.py:fold_label:ValueError:return'' text that is no number has n
 domain/strategy/linked_values.py:LinkedParam.number:ValueError:returnNone a wire value that is no number is not compared as a number
 domain/strategy/one_sided.py:_default_end:ValidationError:returnNone a default that is no range gives no end, so no end is bound or claimed
 domain/strategy/one_sided.py:_scalar_number:ValueError:returnNone text that is no number is not a numeric default
-domain/strategy/value_source.py:_number_of:ValueError:returnNone text that is no number is read as words (unit domain/test_a_stored_value_has_a_display_form.py (related))
 services/audit/held_organisms.py:HeldOrganisms.of:(httpx.TransportError,VEuPathDBError,TimeoutError):log unread organisms stay None, so the genomes argument is not narrowed to a list it did not read
 services/audit/job.py:_carry:SignInNeededError:return a run that needs a sign-in is halted with SIGN_IN_NEEDED before return (integration/jobs/test_audit_run_halts_and_resumes.py)
 services/audit/job.py:_defer:AlreadyEnqueued:return the queueing lock holds a job for this run already, and that job runs (integration/jobs/test_audit_run_halts_and_resumes.py (resume path))

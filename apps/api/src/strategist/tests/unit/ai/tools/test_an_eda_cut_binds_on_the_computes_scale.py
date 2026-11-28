@@ -17,6 +17,7 @@ from strategist.services.eda.compute import retained_summary
 from strategist.services.eda.export import exported_analysis
 from strategist.tests._support.eda_step_doubles import (
     DE_GENES,
+    GENE_FILTER_REQUIREMENT,
     GENE_FILTER_STATED,
     de_analysis,
     de_study,
@@ -61,6 +62,7 @@ async def _exported_cut(
     )
     ctx = lead_run_context(user_prompt=said, strategy_session=session)
     ctx.deps.state.domain.original_request = GENE_FILTER_STATED
+    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT]
 
     answer = await eda_step.create_eda_step(
         ctx,

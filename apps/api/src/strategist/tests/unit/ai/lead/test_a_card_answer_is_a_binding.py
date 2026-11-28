@@ -26,7 +26,6 @@ from strategist.ai.lead.lead_consult import (
 from strategist.ai.lead.recorded_cards import card_questions, the_card_asked
 from strategist.ai.lead.sub_agent_dispatch import minted_spec
 from strategist.ai.lead.sub_agent_tools import LeadDeps
-from strategist.ai.tools.standalone._frame_sources import bound_values
 from strategist.domain.strategy.constraints import (
     ConstraintKind,
     WithdrawnLifecycle,
@@ -45,6 +44,7 @@ from strategist.domain.strategy.questions import OpenQuestion, SlotQuestion
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import suite_search
 from strategist.tests._support.run_context import run_context_for
+from strategist.tests._support.sheet_sources import sourced_on_sheet
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
@@ -287,13 +287,8 @@ class TestAnAnswerAppliesItsBinding:
         assert spec is not None
         troph = next(c for c in spec.criteria if c.id == "c_troph")
 
-        rebound = bound_values(
-            {_FLOOR: StringValue(value="1")},
-            infos=[],
-            site_supplied=set(),
-            request_texts=["Also require that they are expressed in trophozoites."],
-            reason="",
-            card_values=troph.set_by("card"),
+        rebound = sourced_on_sheet(
+            {_FLOOR: StringValue(value="1")}, [], card_values=troph.set_by("card")
         )
 
         assert rebound[_FLOOR] == BoundValue(

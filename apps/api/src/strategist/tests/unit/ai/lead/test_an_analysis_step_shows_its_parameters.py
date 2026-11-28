@@ -1,8 +1,10 @@
 """An analysis step's row carries the compute's groups, variable and cuts,
-each with who set it, the way a search step's row carries its values."""
+each with who set it, the way a search step's row carries its values: a cut
+equal to a requirement the step links is stated."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import uuid4
 
 from strategist.ai.lead.sub_agent_tools import LeadDeps
@@ -12,7 +14,18 @@ from strategist.domain.strategy.analysis_binding import (
     CutTallies,
     SubsetBasis,
 )
-from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    FoldChangeValue,
+    RequirementValue,
+    SignificanceValue,
+)
+from strategist.domain.strategy.operational_spec import (
+    OperationalSpec,
+    RequirementLink,
+)
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.turn_facts import ParameterFact
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -32,7 +45,21 @@ from strategist.tests.unit.domain.strategy._analysis import (
 _NOT_MEASURED = "its count at another value is not measured"
 
 
-def _deps(prompt: str, bound: AnalysisBinding | None = None) -> LeadDeps:
+def _asked(kind: ConstraintKind, value: RequirementValue) -> Constraint:
+    return Constraint(
+        kind=kind,
+        requested_value=kind.value,
+        label=kind.value,
+        source=ConstraintSource.USER_EXPLICIT,
+        value=value,
+    )
+
+
+def _deps(
+    prompt: str,
+    bound: AnalysisBinding | None = None,
+    asked: Sequence[Constraint] = (),
+) -> LeadDeps:
     graph = StrategyGraph(graph_id="g1", name="24h", site_id="plasmodb")
     graph.record_type = "transcript"
     graph.steps = classed_steps(exported_step())
@@ -40,12 +67,16 @@ def _deps(prompt: str, bound: AnalysisBinding | None = None) -> LeadDeps:
     session = StrategySession(site_id="plasmodb")
     session.graph = graph
     session.sync_state = WDKSyncState(step_counts={EXPORTED: 201})
+    linked = analysed(bound=bound).model_copy(
+        update={"answers": [RequirementLink(requirement=c.id) for c in asked]}
+    )
     state = pipeline_state(
         "plasmodb",
         user_prompt=prompt,
         user_message_id=uuid4(),
-        domain=domain_answering(OperationalSpec(criteria=[analysed(bound=bound)])),
+        domain=domain_answering(OperationalSpec(criteria=[linked])),
     )
+    state.domain.requirements = list(asked)
     return lead_deps(state, strategy_session=session)
 
 
@@ -56,10 +87,18 @@ def test_the_analysis_step_row_carries_the_compute_values() -> None:
 
     assert step.parameters == [
         ParameterFact(
-            name="group_a", display_name="Reference group", value="18h", source="stated"
+            name="group_a",
+            display_name="Reference group",
+            value="18h",
+            source="chosen",
+            notes=[_NOT_MEASURED],
         ),
         ParameterFact(
-            name="group_b", display_name="Compared group", value="24h", source="stated"
+            name="group_b",
+            display_name="Compared group",
+            value="24h",
+            source="chosen",
+            notes=[_NOT_MEASURED],
         ),
         ParameterFact(
             name="method",
@@ -100,20 +139,30 @@ def test_the_analysis_step_row_carries_the_compute_values() -> None:
     ]
 
 
-def test_a_cut_the_researcher_wrote_is_stated() -> None:
-    [step] = turn_facts(
-        _deps("Genes up at 24h over 18h, log2 fold change 1, p below 0.05, DESeq.")
-    ).steps
+def test_a_cut_equal_to_a_linked_requirement_is_stated() -> None:
+    asked = [
+        _asked(
+            ConstraintKind.FOLD_CHANGE,
+            FoldChangeValue(cut=1, scale="log2", direction="up"),
+        ),
+        _asked(ConstraintKind.STATISTICAL_THRESHOLD, SignificanceValue(at_most=0.05)),
+    ]
+    [step] = turn_facts(_deps("Genes up at 24h over 18h.", asked=asked)).steps
 
     assert {p.name: p.source for p in step.parameters} == {
-        "group_a": "stated",
-        "group_b": "stated",
-        "method": "stated",
+        "group_a": "chosen",
+        "group_b": "chosen",
+        "method": "chosen",
         "value_variable": "chosen",
         "effect_direction": "chosen",
         "effect_size_threshold": "stated",
         "significance_threshold": "stated",
     }
+
+
+_ONE_AND_A_HALF_FOLD = _asked(
+    ConstraintKind.FOLD_CHANGE, FoldChangeValue(cut=1.5, direction="up")
+)
 
 
 def _threshold_row(prompt: str, threshold: float) -> ParameterFact:
@@ -123,7 +172,7 @@ def _threshold_row(prompt: str, threshold: float) -> ParameterFact:
             "effect_size_threshold": threshold,
         }
     )
-    [step] = turn_facts(_deps(prompt, labelled)).steps
+    [step] = turn_facts(_deps(prompt, labelled, [_ONE_AND_A_HALF_FOLD])).steps
     [row] = [p for p in step.parameters if p.name == "effect_size_threshold"]
     return row
 

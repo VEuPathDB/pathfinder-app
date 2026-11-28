@@ -105,7 +105,7 @@ def test_two_species_entries_name_no_taxon() -> None:
         _stated("Babesia microti strain RI", entry=True),
     ]
 
-    assert _TREE.named(BABESIA_LEAVES, stated) is None
+    assert [_TREE.named(BABESIA_LEAVES, stated)] == [None]
 
 
 def test_a_pick_of_part_of_the_genus_names_no_taxon() -> None:

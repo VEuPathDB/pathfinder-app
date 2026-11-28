@@ -33,14 +33,9 @@ from strategist.domain.eda_parts import (
     EdaFilterSheetEntry,
 )
 from strategist.domain.strategy.analysis_binding import SubsetBasis
-from strategist.domain.strategy.operational_spec import ValueSource
+from strategist.domain.strategy.constraints import Constraint, RangeSide
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.value_source import (
-    source_kind,
-    stated_words,
-    value_source,
-)
 from strategist.services.eda.catalog import get_study_detail_for_dataset
 from strategist.services.eda.compute import VolcanoThresholds, analysis_comparison
 from strategist.services.eda.cut_offer import counted_noun, study_tail_edges
@@ -137,21 +132,13 @@ def _cut_bounds(
             ]
 
 
-def _bound_source(
-    value: ParamValue, name: str, said: Sequence[str], picks: Sequence[str]
-) -> tuple[ValueSource, str]:
-    picked = next((p for p in picks if stated_words(value, [p], display_name=name)), "")
-    source = source_kind(
-        value_source(
-            value,
-            placeholder=False,
-            unset=False,
-            request_texts=said,
-            card_value=value if picked else None,
-            display_name=name,
-        )
-    )
-    return source, picked
+def _stated(side: _Side, value: ParamValue, requirements: Sequence[Constraint]) -> bool:
+    end: RangeSide = "lower" if side == "min" else "upper"
+    match value:
+        case NumberValue(value=float() as number):
+            return any(c.bounds(end, number) for c in requirements)
+        case _:
+            return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,8 +181,7 @@ def _range_basis(
     cut: EdaNumberRangeFilter | EdaDateRangeFilter,
     shown: str,
     entries: Sequence[EdaFilterSheetEntry],
-    said: Sequence[str],
-    picks: Sequence[str],
+    requirements: Sequence[Constraint],
 ) -> SubsetBasis | UnstatedCut | None:
     entry = next(
         (
@@ -206,18 +192,12 @@ def _range_basis(
         None,
     )
     name = cut.variable_id if entry is None else entry.display_name
-    sources = [
-        (side, *_bound_source(b, name, said, picks))
-        for side, b in _cut_bounds(cut, entry)
-    ]
-    if not sources:
+    bounds = _cut_bounds(cut, entry)
+    if not bounds:
         return None
-    chosen = {side for side, source, _picked in sources if source == "chosen"}
+    chosen = {side for side, b in bounds if not _stated(side, b, requirements)}
     if chosen:
         return _unstated(cut, shown, name, chosen)
-    picked = next((p for _side, source, p in sources if source == "card"), "")
-    if picked:
-        return SubsetBasis(filter=shown, basis="card", picked=picked)
     return SubsetBasis(filter=shown, basis="stated")
 
 
@@ -225,14 +205,13 @@ def _filter_basis(
     each: EdaFilter,
     shown: str,
     entries: Sequence[EdaFilterSheetEntry],
-    said: Sequence[str],
-    picks: Sequence[str],
+    requirements: Sequence[Constraint],
 ) -> SubsetBasis | UnstatedCut | None:
     match each:
         case EdaLongitudeRangeFilter():
             return None
         case EdaNumberRangeFilter() | EdaDateRangeFilter():
-            return _range_basis(each, shown, entries, said, picks)
+            return _range_basis(each, shown, entries, requirements)
         case _:
             return SubsetBasis(filter=shown, basis="study")
 
@@ -241,13 +220,12 @@ def subset_basis(
     filters: Sequence[EdaFilter],
     study: EdaStudyDetail,
     *,
-    said: Sequence[str],
-    picks: Sequence[str],
+    requirements: Sequence[Constraint],
 ) -> list[SubsetBasis | UnstatedCut]:
     entries = sheet_entries(study)
     shown = filter_summaries(filters, display_names=display_names(study))
     bases = [
-        _filter_basis(each, summary, entries, said, picks)
+        _filter_basis(each, summary, entries, requirements)
         for each, summary in zip(filters, shown, strict=True)
     ]
     return [basis for basis in bases if basis is not None]
@@ -326,14 +304,12 @@ async def the_subset_basis(
     dataset_id: str,
     analysis: EdaAnalysisDetail,
     *,
-    said: Sequence[str],
     thread: ThreadRequirements,
 ) -> list[SubsetBasis]:
     _entry, study = await get_study_detail_for_dataset(site_id, dataset_id)
     held = subset_basis(
         analysis.descriptor.subset.descriptor,
         study,
-        said=said,
-        picks=thread.card_picks,
+        requirements=thread.requirements,
     )
     return [await _resolved(site_id, dataset_id, study, each, thread) for each in held]

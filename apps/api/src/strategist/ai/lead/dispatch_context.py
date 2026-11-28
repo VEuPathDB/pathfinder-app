@@ -21,6 +21,7 @@ from strategist.ai.graph.runtime import AgentDeps, one_toolset
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.edit_messages import EditMessage
+from strategist.ai.lead.intent import named_ids
 from strategist.ai.lead.retrieval_toolset import recording_retrievals
 from strategist.ai.lead.sub_agent_stream import SubAgentApprovalWait, SubAgentResume
 from strategist.ai.lead.sub_agent_tools import (
@@ -161,6 +162,7 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
             created_gene_sets=deps.created_gene_sets,
             request_messages=state.researcher_messages(),
             offered_alternatives=list(state.domain.offered_alternatives),
+            named_gene_ids=[] if deps.intent is None else named_ids(deps.intent),
             turn_counts=deps.turn_counts,
             offered_readings=offered_readings(state),
             refused_searches=state.turn_markers.refused_searches,

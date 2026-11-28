@@ -288,16 +288,14 @@ def ground_constraints(
             )
             for c in constraints
         ]
-    out: list[GroundedConstraint] = []
-    for c in constraints:
-        handler = _HANDLERS.get(c.kind)
-        if handler is None:
-            out.append(
-                GroundedConstraint(constraint=c, status=ConstraintStatus.GROUNDED)
-            )
-        else:
-            out.append(handler(c, realized))
-    return out
+    return [grounded(c, realized) for c in constraints]
+
+
+def grounded(c: Constraint, realized: RealizedSpec) -> GroundedConstraint:
+    handler = _HANDLERS.get(c.kind)
+    if handler is None:
+        return GroundedConstraint(constraint=c, status=ConstraintStatus.GROUNDED)
+    return handler(c, realized)
 
 
 def ground_against_spec(

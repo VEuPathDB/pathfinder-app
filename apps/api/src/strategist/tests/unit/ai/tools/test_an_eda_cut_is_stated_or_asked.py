@@ -4,8 +4,6 @@ from collections.abc import Sequence
 from typing import Any
 
 import pytest
-from assistant_core.graph.turn_state import ConsultOption, UserQuestionAnswer
-from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.eda import (
     EdaAnalysisDescriptor,
@@ -19,13 +17,17 @@ from veupathdb.eda import (
     EdaSubsetDescriptor,
 )
 
-from strategist.ai.lead.card_question import CardQuestion
-from strategist.ai.lead.lead_consult import apply_option_bindings
 from strategist.ai.lead.recorded_cards import the_card_asked
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_guard import UnstatedCut, subset_basis
 from strategist.domain.strategy.analysis_binding import SubsetBasis
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+    CountOp,
+    CountValue,
+)
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda import cut_offer
 from strategist.services.eda.authoring import SubsetPreview
@@ -50,7 +52,6 @@ _MUTABILITY = "VAR_47355ec9"
 _MIS_PLUS_RANK = "VAR_a16860c0"
 _PHENOTYPE = "VAR_9febbd7f"
 _SCORE = "VAR_score"
-_PICK = "Mean Phenotype Score at most -2"
 
 
 def _a1h1() -> EdaStudyDetail:
@@ -136,10 +137,20 @@ def _unstated(name: str, variable_id: str, at_most: float) -> UnstatedCut:
     )
 
 
+def _count(op: CountOp, value: float) -> Constraint:
+    return Constraint(
+        kind=ConstraintKind.COUNT,
+        requested_value=f"fitness {op} {value:g}",
+        label="fitness",
+        source=ConstraintSource.USER_EXPLICIT,
+        value=CountValue(feature="fitness", op=op, value=value),
+    )
+
+
 def test_an_unstated_rank_cut_is_held_for_the_card() -> None:
-    assert subset_basis(
-        [_rank_top_100()], _a1h1(), said=[_ESSENTIAL_ANYWHERE], picks=[]
-    ) == [_unstated("MIS Plus Rank", _MIS_PLUS_RANK, 100)]
+    assert subset_basis([_rank_top_100()], _a1h1(), requirements=[]) == [
+        _unstated("MIS Plus Rank", _MIS_PLUS_RANK, 100)
+    ]
 
 
 def test_a_class_the_study_declares_passes() -> None:
@@ -147,17 +158,14 @@ def test_a_class_the_study_declares_passes() -> None:
         entity_id=PHENOTYPE_ENTITY, variable_id=_PHENOTYPE, string_set=["Essential"]
     )
 
-    assert subset_basis(
-        [essential], _berghei(), said=[_ESSENTIAL_ANYWHERE], picks=[]
-    ) == [SubsetBasis(filter="Phenotype is one of Essential", basis="study")]
+    assert subset_basis([essential], _berghei(), requirements=[]) == [
+        SubsetBasis(filter="Phenotype is one of Essential", basis="study")
+    ]
 
 
-def test_a_cut_the_researcher_wrote_passes() -> None:
+def test_a_cut_equal_to_a_count_on_its_side_is_stated() -> None:
     assert subset_basis(
-        [_score_at_most(-1)],
-        _lytic(),
-        said=["Toxoplasma genes with a fitness below -1 in the lytic screen"],
-        picks=[],
+        [_score_at_most(-1)], _lytic(), requirements=[_count("<=", -1)]
     ) == [
         SubsetBasis(
             filter="Mean Phenotype Score is between -6.89 and -1.0", basis="stated"
@@ -165,57 +173,12 @@ def test_a_cut_the_researcher_wrote_passes() -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    "said",
-    ["Toxoplasma genes with a fitness below 1", "a fitness score from -6 - 1"],
-)
-def test_a_cut_written_without_its_minus_is_held_for_the_card(said: str) -> None:
-    assert subset_basis([_score_at_most(-1)], _lytic(), said=[said], picks=[]) == [
+@pytest.mark.parametrize("asked", [_count(">=", -1), _count("<=", 1)])
+def test_a_count_on_another_side_or_number_holds_the_cut_for_the_card(
+    asked: Constraint,
+) -> None:
+    assert subset_basis([_score_at_most(-1)], _lytic(), requirements=[asked]) == [
         _unstated("Mean Phenotype Score", _SCORE, -1)
-    ]
-
-
-def test_a_rank_span_written_with_a_dash_states_its_end() -> None:
-    assert subset_basis(
-        [_rank_top_100()], _a1h1(), said=["the genes ranked 1-100"], picks=[]
-    ) == [SubsetBasis(filter="MIS Plus Rank is between 1.0 and 100.0", basis="stated")]
-
-
-def test_a_cut_picked_on_a_card_passes(lead_ctx: RunContext[LeadDeps]) -> None:
-    state = lead_ctx.deps.state
-    prompt = "Which fitness cut reads as essential in the lytic screen?"
-    asked = CardQuestion(
-        id="own-1",
-        prompt=prompt,
-        options=[
-            ConsultOption(label=_PICK),
-            ConsultOption(label="Mean Phenotype Score at most -4"),
-        ],
-    )
-    answer = UserQuestionAnswer(
-        question_id="own-1", prompt=prompt, chosen_labels=[_PICK]
-    )
-    assert subset_basis(
-        [_score_at_most(-2)],
-        _lytic(),
-        said=state.researcher_messages(),
-        picks=state.domain.card_picks,
-    ) == [_unstated("Mean Phenotype Score", _SCORE, -2)]
-
-    apply_option_bindings(state, [answer], [asked], sheets={})
-
-    assert state.domain.card_picks == [_PICK]
-    assert subset_basis(
-        [_score_at_most(-2)],
-        _lytic(),
-        said=state.researcher_messages(),
-        picks=state.domain.card_picks,
-    ) == [
-        SubsetBasis(
-            filter="Mean Phenotype Score is between -6.89 and -2.0",
-            basis="card",
-            picked=_PICK,
-        )
     ]
 
 

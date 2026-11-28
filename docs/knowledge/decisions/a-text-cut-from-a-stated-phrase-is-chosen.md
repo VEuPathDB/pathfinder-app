@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A text cut from a stated phrase is chosen
-description: Who set a free-text value is decided against the quotes of the requirements its criterion links to that parameter. A text that writes other words than every linked quote is chosen; the quote it was cut from is never counted as a reading.
+description: Who set a free-text value is decided by the typed text requirement its criterion links to that parameter. A text unequal to a linked exact phrase is chosen; a loose phrase is met through FRAME's link; the quote is never counted as a reading.
 tags: [parameters, provenance, correctness]
 generated: { by: claude-code/opus-5.5, at: 2026-09-30T00:00:00Z }
 status: stable
@@ -11,25 +11,27 @@ status: stable
 
 ## Rule
 
-- `value_source.cut_from` reads the quotes of the requirements the criterion
-  links to the value's parameter (`Criterion.answers`, see
-  [a criterion links the requirement it answers](a-criterion-links-the-requirement-it-answers.md)).
-  A string value is cut when every such quote, compared word by word with the
-  case folded, writes other words than the value. Such a value is `chosen`,
-  never `stated`. Its readings are derived from the bound text alone
+- A text value is stated by a text requirement the criterion links to its
+  parameter (`Criterion.answers`, see
+  [a criterion links the requirement it answers](a-criterion-links-the-requirement-it-answers.md))
+  through the same comparison the requirement check makes
+  (`link_grounding.ground_text`): for a phrase the reader typed as exact, the
+  value with its quotes stripped equals the phrase with the case folded; for a
+  loose phrase, FRAME's link stands. Any other text is `chosen`, never
+  `stated`. Its readings are derived from the bound text alone
   ([an assumed value is recorded](an-assumed-value-is-recorded-not-narrated.md)):
   the phrase reading of an unquoted text, the words reading of a quoted one.
-- A value no quoted requirement links to its parameter keeps the source its
-  words gave it: no link, no cut.
-- A number is never cut: it states a quantity. A text a request message writes
-  between quotes, compared with the quotes stripped and the case folded, is the
-  researcher's whole term and is never cut, so `"GPI anchored"` stays stated
-  beside a linked quote "the exact phrase GPI anchored".
+- A text no requirement links to its parameter is `chosen`, or `default` when
+  it is unset.
 - Whether the value is unset is read when it binds, on the published sheet
   ([an assumed value is recorded](an-assumed-value-is-recorded-not-narrated.md)).
 
 ## Rejected
 
+- **The linked quotes compared word by word, and a message's quotes read.** A
+  text was once cut when every linked quote wrote other words, and kept when a
+  message wrote it between quotes. Both read the prose for what the reader had
+  already typed as a phrase and whether it is exact.
 - **The words of every requirement phrase, read for a cut.** The value a model
   wrote for each requirement was searched for the bound text after a word that
   is not filler. It read a model-written value, so a paraphrase decided who set

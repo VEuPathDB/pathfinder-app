@@ -21,6 +21,7 @@ from strategist.tests._support.eda_doubles import no_gene_study
 from strategist.tests._support.eda_step_doubles import (
     COUNTS_ENTITY,
     DE_GENES,
+    GENE_FILTER_REQUIREMENT,
     GENE_FILTER_STATED,
     SAMPLE_ONLY_RETRY,
     CountedSubset,
@@ -41,10 +42,12 @@ from strategist.tests._support.tool_returns import returned
 def lead_ctx() -> RunContext[LeadDeps]:
     session = StrategySession(site_id="vectorbase")
     session.add_graph(StrategyGraph("g1", "Test", "vectorbase"))
-    return lead_run_context(
+    ctx = lead_run_context(
         user_prompt=f"genes up at 24 h against 18 h and 36 h. {GENE_FILTER_STATED}",
         strategy_session=session,
     )
+    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT]
+    return ctx
 
 
 async def _no_commit(**kwargs: object) -> CommitResult:

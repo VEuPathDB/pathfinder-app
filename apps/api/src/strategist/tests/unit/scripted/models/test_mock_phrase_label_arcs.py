@@ -142,7 +142,7 @@ async def _framed(monkeypatch: pytest.MonkeyPatch) -> AgentToolState:
     return state
 
 
-async def test_the_muris_arc_keeps_the_phrase_reading_and_states_the_organism(
+async def test_the_muris_arc_keeps_the_phrase_reading_and_links_no_requirement(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     state = await _framed(monkeypatch)
@@ -150,8 +150,8 @@ async def test_the_muris_arc_keeps_the_phrase_reading_and_states_the_organism(
     [criterion] = state.operational_spec_draft.criteria
     sources = {name: held.source for name, held in criterion.resolved_params.items()}
     assert (sources["text_search_organism"], sources["text_expression"]) == (
-        "stated",
-        "stated",
+        "chosen",
+        "chosen",
     )
     [caveat] = phrase_caveats(state.operational_spec_draft)
     assert (caveat.value, caveat.words_count, caveat.phrase_count) == (

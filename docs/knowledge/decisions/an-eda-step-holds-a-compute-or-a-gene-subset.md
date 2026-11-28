@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An EDA step holds a compute or a gene subset
-description: A step exports genes, so a subset export (the agent's or the tab's) needs a study with one gene entity (the entity that carries VEUPATHDB_GENE_ID) and a filter on it that selects at least one distinct gene id; a compute export needs a comparison, the analysis's first complete differential expression, and an effect_direction needs both thresholds on a compared analysis; an analysis with no filter and no computation has no eda_analysis_spec and never reaches the graph. A subset's range cut is exported only when a researcher message states its bounds, a card answer picked them, or a picked tail rule gives them on that study; the card that asks is built by code from the study's own distributions; a set filter rests on the study's own class, and the pinned filter sheet carries the study's own description. A gene count is the distinct gene ids under the subset, never the gene entity's rows. Counting rows of the gene entity was rejected, because on a gene-by-sample counts entity a row is one gene in one sample. A top-N cut on a rank or a score that no one stated was rejected, because it reads a property the study does not define; so were options the model writes and a cutoff parsed from a study's description.
+description: A step exports genes, so a subset export (the agent's or the tab's) needs a study with one gene entity (the entity that carries VEUPATHDB_GENE_ID) and a filter on it that selects at least one distinct gene id; a compute export needs a comparison, the analysis's first complete differential expression, and an effect_direction needs both thresholds on a compared analysis; an analysis with no filter and no computation has no eda_analysis_spec and never reaches the graph. A subset's range cut is exported only when a count requirement the reader typed states its bounds, or a picked tail rule gives them on that study; the card that asks is built by code from the study's own distributions; a set filter rests on the study's own class, and the pinned filter sheet carries the study's own description. A gene count is the distinct gene ids under the subset, never the gene entity's rows. Counting rows of the gene entity was rejected, because on a gene-by-sample counts entity a row is one gene in one sample. A top-N cut on a rank or a score that no one stated was rejected, because it reads a property the study does not define; so were options the model writes and a cutoff parsed from a study's description.
 tags: [eda, export, strategy, agent]
 generated: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-11-12T00:00:00Z }
@@ -64,10 +64,11 @@ sample.
 - A subset's range cut is stated or asked. Before anything is planned,
   `ai/tools/standalone/_eda_step_guard.py::subset_basis` reads each filter of
   the analysis against the study's sheet. A `numberRange` or `dateRange` bound
-  at or past the variable's own end is open; every other bound must be stated
-  by a researcher message or by a label the researcher picked on a card, read
-  with the same `value_source` and `stated_words` that a search parameter is
-  read with (`domain.card_picks` holds every picked label). Otherwise
+  at or past the variable's own end is open; every other bound must equal the
+  number of a live count requirement on the same side
+  (`Constraint.bounds`, which reuses `CountValue.alike`, the comparison the
+  count check makes), or be met by a tail rule the researcher picked on a card.
+  Otherwise
   `create_eda_step` writes nothing and the guard builds the card itself
   (`services/eda/cut_offer.py`, `domain/eda_cut.py`), recorded in
   `domain.open_questions`, which `consult_user` asks as recorded. The Lead

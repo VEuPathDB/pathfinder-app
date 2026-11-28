@@ -87,7 +87,7 @@ def _answered(label: str) -> OperationalSpec:
 def _notes(criterion: Criterion) -> list[str]:
     return next(
         fact.notes
-        for fact in step_parameters(criterion, "gene", [], [])
+        for fact in step_parameters(criterion, "gene", [])
         if fact.name == "included_species"
     )
 

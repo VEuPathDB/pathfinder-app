@@ -38,7 +38,6 @@ from strategist.tests._support.eda_doubles import (
 from strategist.tests._support.eda_wire import PHENOTYPE_ENTITY
 from strategist.tests._support.tool_returns import returned
 
-_ESSENTIAL = "apicomplexan genes that are essential in any experiment"
 _LYTIC = "DS_lytic"
 _BLOOD = "DS_blood"
 _RANKED = "DS_ranked"
@@ -224,7 +223,6 @@ async def _basis(
         "plasmodb",
         analysis.study_id,
         analysis,
-        said=[_ESSENTIAL],
         thread=state.domain,
     )
 

@@ -13,8 +13,6 @@ from strategist.domain.log2_scale import (
     in_the_sites_scale,
     scale_of,
     stated_numbers,
-    stated_on_the_other_scale,
-    without_the_other_scale,
 )
 
 _LOG2 = "log2(Fold Change)"
@@ -85,36 +83,17 @@ def test_a_log2_number_binds_a_fold_parameter_at_its_fold() -> None:
     assert (stated.scale, stated.words) == ("log2", "log2 fold change of 1")
 
 
-def test_the_log2_of_a_stated_fold_is_stated_by_the_fold() -> None:
-    assert [
-        stated_on_the_other_scale(0.585, _LOG2, [_LOOSEN]),
-        stated_on_the_other_scale(1.5, _LOG2, [_LOOSEN]),
-    ] == ["1.5-fold", ""]
-
-
-def test_a_folds_number_is_blanked_for_a_log2_parameter() -> None:
-    assert without_the_other_scale(_LOOSEN, _LOG2).split() == [
-        "loosen",
-        "the",
-        "fold",
-        "change",
-        "to",
-    ]
-
-
 def test_a_fold_of_zero_is_no_fold_and_binds_nothing() -> None:
     assert (
         [s.number for s in stated_numbers("a 0-fold change, then 2-fold")],
         in_the_sites_scale(0, _LOG2, ["keep the 0-fold genes"]),
-        stated_on_the_other_scale(1.0, _LOG2, ["keep the 0-fold genes"]),
-    ) == ([2.0], None, "")
+    ) == ([2.0], None)
 
 
 def test_a_parameter_that_names_neither_scale_takes_the_number_as_written() -> None:
-    assert (
-        in_the_sites_scale(1.5, "Minimum score", ["loosen it to 1.5-fold"]),
-        stated_on_the_other_scale(1.5, "Minimum score", ["loosen it to 1.5-fold"]),
-    ) == (None, "")
+    assert [in_the_sites_scale(1.5, "Minimum score", ["loosen it to 1.5-fold"])] == [
+        None
+    ]
 
 
 @pytest.mark.parametrize(

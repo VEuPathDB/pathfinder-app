@@ -117,11 +117,10 @@ def _expression(name: str, bound: BoundValue) -> str:
 def step_parameters(
     criterion: Criterion,
     noun: str,
-    said: Sequence[str],
     requirements: Sequence[Constraint],
 ) -> list[ParameterFact]:
     if criterion.analysis is not None:
-        return analysis_parameters(criterion.analysis, said, noun)
+        return analysis_parameters(criterion, criterion.analysis, requirements, noun)
     open_ends = one_sided_notes(criterion, requirements)
     return [
         _parameter(criterion, name, bound, noun, open_ends.get(name, ()))

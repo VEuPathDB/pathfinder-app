@@ -30,8 +30,10 @@ _WHY = SearchChoice(
 )
 
 
-def _state(message: str = _MESSAGE) -> AgentToolState:
-    state = AgentToolState(request_messages=[message])
+def _state(
+    message: str = _MESSAGE, named: tuple[str, ...] = (TYPED_GENE_ID,)
+) -> AgentToolState:
+    state = AgentToolState(request_messages=[message], named_gene_ids=list(named))
     state.record_catalog_read(listing(["ByIdList"], record_type="sequence"))
     return state
 
@@ -105,12 +107,23 @@ async def test_a_listed_numeric_id_is_an_id_and_not_a_dataset(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     site = serve_orthomcl(monkeypatch)
-    state = _state("Look up the protein with the id 814630.")
+    state = _state("Look up the protein with the id 814630.", ("814630",))
 
     await _bind(state, {"source_ids": ["814630"]})
 
     assert site.datasets == [["814630"]]
     assert _bound(state)[1:] == ("stated", "814630", "814630")
+
+
+async def test_an_id_the_reader_did_not_name_is_the_models_choice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    serve_orthomcl(monkeypatch)
+    state = _state(named=())
+
+    await _bind(state, {"source_ids": [TYPED_GENE_ID]})
+
+    assert _bound(state)[1:] == ("chosen", _WHY.reason, TYPED_GENE_ID)
 
 
 async def test_a_re_call_with_the_same_ids_reuses_its_dataset(

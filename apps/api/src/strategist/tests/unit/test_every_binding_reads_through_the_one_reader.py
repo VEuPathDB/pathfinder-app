@@ -57,7 +57,7 @@ TOOLS: dict[str, frozenset[str]] = {
 
 BIND_VALUES = "strategist.domain.strategy.value_binding.bind_values"
 ALREADY_BOUND: dict[str, str] = {
-    "ai/tools/standalone/_frame_sources.py:bound_values": "read by the reader",
+    "ai/tools/standalone/_frame_values.py:sourced_values": "read by the reader",
     "domain/strategy/organism_remedy.py:orthology_transform": (
         "the published defaults and the organism a mapping carries to"
     ),

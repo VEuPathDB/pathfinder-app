@@ -27,7 +27,6 @@ from strategist.domain.strategy.organism_scope import selected_organisms
 from strategist.domain.strategy.phyletic_genomes import included_genomes
 from strategist.domain.strategy.realized_spec import RealizedSpec
 from strategist.domain.strategy.step_naming import criterion_title
-from strategist.domain.strategy.words import words_of
 
 _SYNTENIC = "isSyntenic"
 _NO_STEP = "no step of the strategy states it"
@@ -36,18 +35,6 @@ _UNITS_UNSTATED = (
     "each differs from the stated number by a power of ten and nothing typed states "
     "their units"
 )
-
-
-def _bounds_alike(asked: CountValue, number: float) -> bool:
-    match asked.op:
-        case ">":
-            beside = asked.value + 1
-        case "<":
-            beside = asked.value - 1
-        case _:
-            beside = asked.value
-    whole = asked.value.is_integer()
-    return math.isclose(number, asked.value) or (whole and math.isclose(number, beside))
 
 
 def _another_scale(asked: CountValue, number: float) -> bool:
@@ -88,9 +75,7 @@ def _count_readings(
     c: Constraint, asked: CountValue, realized: RealizedSpec
 ) -> list[_CountReading]:
     params = [
-        _CountReading(
-            p.name, p.wire, _bounds_alike(asked, n), f"{p.name} holds {p.wire}", n
-        )
+        _CountReading(p.name, p.wire, asked.alike(n), f"{p.name} holds {p.wire}", n)
         for p in linked_params(c, realized.criteria)
         if (n := p.number) is not None
     ]
@@ -226,9 +211,7 @@ def _synteny(
 
 
 def _states(asked: TextValue, bound: str) -> bool:
-    if asked.exact:
-        return bound.strip().strip('"').casefold() == asked.phrase.casefold()
-    return set(words_of(asked.phrase)) <= set(words_of(bound))
+    return not asked.exact or asked.equals(bound)
 
 
 def ground_text(c: Constraint, realized: RealizedSpec) -> GroundedConstraint:
@@ -244,8 +227,7 @@ def ground_text(c: Constraint, realized: RealizedSpec) -> GroundedConstraint:
         return not_verified(c, "no_value_to_compare", NO_LINK)
     off = next((p for p in params if not _states(asked, p.wire)), None)
     if off is not None:
-        how = "the phrase" if asked.exact else "every word of"
-        note = f"asked {how} '{asked.phrase}', {off.name} holds '{off.wire}'"
+        note = f"asked the phrase '{asked.phrase}', {off.name} holds '{off.wire}'"
         return _missed(c, off.name, off.wire, note)
     return _met(c, params[0].name, params[0].wire)
 

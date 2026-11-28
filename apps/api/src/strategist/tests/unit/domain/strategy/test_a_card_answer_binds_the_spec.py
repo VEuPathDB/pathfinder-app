@@ -280,7 +280,6 @@ class TestTheSourceOfACardValue:
                     NumberValue(value=1),
                     placeholder=False,
                     unset=False,
-                    request_texts=["cysteine proteases expressed in trophozoites"],
                     card_value=NumberValue(value=1),
                 )
             )
@@ -296,7 +295,6 @@ class TestTheSourceOfACardValue:
                     MultiPickValue(values=organisms),
                     placeholder=False,
                     unset=False,
-                    request_texts=["cysteine proteases"],
                     card_value=MultiPickValue(values=organisms[::-1]),
                 )
             )

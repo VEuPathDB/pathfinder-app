@@ -239,6 +239,7 @@ class AgentToolState:
     # whose words they hold is theirs.
     request_messages: list[str] = field(default_factory=list)
     offered_alternatives: list[str] = field(default_factory=list)
+    named_gene_ids: list[str] = field(default_factory=list)
     # The counts read for other readings of bound values. Every pass of the
     # turn shares it, so one configuration is read once.
     turn_counts: TurnCounts = field(default_factory=TurnCounts)
@@ -336,7 +337,7 @@ class AgentToolState:
             self.orthology_reach,
             self.stated_requirements,
         )
-        self.operational_spec_draft = spec_judged(spec)
+        self.operational_spec_draft = spec_judged(spec, self.stated_requirements)
 
     def frame_record_count(
         self,

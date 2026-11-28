@@ -10,10 +10,12 @@ from veupathdb.domain.parameters import NumberValue, ParamValue, StringValue
 from strategist.domain.eda_parts import EdaComparison
 from strategist.domain.log2_scale import fold_label
 from strategist.domain.strategy.analysis_binding import AnalysisBinding, CutTallies
-from strategist.domain.strategy.operational_spec import ValueSource
+from strategist.domain.strategy.constraints import Constraint
+from strategist.domain.strategy.operational_spec import Criterion, ValueSource
 from strategist.domain.strategy.value_binding import plain_value
 from strategist.domain.strategy.value_source import (
     source_kind,
+    stating_requirement,
     value_source,
 )
 from strategist.domain.turn_facts import ParameterFact
@@ -117,13 +119,15 @@ def _subset_source(binding: AnalysisBinding) -> ValueSource | None:
 
 
 def analysis_parameters(
-    binding: AnalysisBinding, said: Sequence[str], noun: str
+    criterion: Criterion,
+    binding: AnalysisBinding,
+    requirements: Sequence[Constraint],
+    noun: str,
 ) -> list[ParameterFact]:
-    """The compute's values, each stated when a researcher message holds it on
-    the scale the researcher wrote it. A value the researcher did not state
-    shows the counts the compute holds for it, where it holds any. A subset
-    whose every filter the researcher stated or picked on a card takes that
-    source."""
+    """The compute's values, each stated when it equals a requirement the
+    criterion links. A value the researcher did not state shows the counts the
+    compute holds for it, where it holds any. A subset whose every filter the
+    researcher stated or picked on a card takes that source."""
     facts: list[ParameterFact] = []
     for name, shown, value, label in _analysis_values(binding):
         based = _subset_source(binding) if name == "subset" else None
@@ -132,8 +136,7 @@ def analysis_parameters(
                 value,
                 placeholder=False,
                 unset=False,
-                request_texts=said,
-                display_name=shown,
+                stated_by=stating_requirement(criterion, name, requirements),
             )
         )
         written = plain_value(value)

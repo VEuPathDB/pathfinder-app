@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An assumed value is recorded, not narrated
-description: Every bound value records who set it (stated, chosen, default, card or held), decided by the tool from the messages, the sheet and the card; a chosen value is rendered as a non-blocking constraint instead of appearing once in the reply's prose.
+description: Every bound value records who set it (stated, chosen, default, card or held), decided by the tool from the typed requirements FRAME links, the sheet and the card; a chosen value is rendered as a non-blocking constraint instead of appearing once in the reply's prose.
 tags: [agents, frame, parameters, ledger]
 generated: { by: claude-code/opus-5, at: 2026-08-30T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-09-30T00:00:00Z }
@@ -11,23 +11,23 @@ status: stable
 # What was decided
 
 Every value a criterion binds is a `BoundValue` that carries who set it:
-`stated` when one of the researcher's messages holds every word of the whole
-value as one run (a number word up to twenty and an ordinal read as their
-digits, and every
-pick of a multi-pick and both bounds of a range must occur in the same
-message; a filter, a dataset or a step is never stated), or names every label
-the site gives the value (a vocabulary display, the organism a phyletic code
-names), whole or with one word after its first left out when no other entry of
-the vocabulary is named by the same words ("Homo sapiens" names "Homo sapiens
-REF"), a run matching with its punctuation left out ("C57BL/6J" names
-"C57BL6J"), `card` when an answered card set it, `default` when it is unset and
-no message states it, and `chosen` otherwise. A span the request reader read as
-alternatives, any one of which would do, that names the value and another entry
-of the parameter's vocabulary the binding leaves out ("an InterPro or Pfam
-search" for a database bound to Pfam alone) makes the value `chosen`, whatever
-its words or its default. `value_source.py` alone mints a stated
-source: `value_source` and `stated_source` return a `StatedSource`, and
-`BoundValue.sourced` refuses the bare "stated". A value is unset when it is a
+`stated` when a requirement the request reader typed, and that the criterion
+links to the value's parameter through FRAME's `answers`, has a typed value the
+value equals (`value_source.stating_requirement`, which grounds the requirement
+against that one link with `constraint_grounding.grounded`, so the comparison
+is the one the requirement check makes); a requirement of no typed kind
+(`property`, `untyped`) states the value its link names, since FRAME's link is
+the claim. `card` when an answered card set it, `default` when it is unset and
+no requirement states it, and `chosen` otherwise. No rule reads the
+researcher's prose for the value's words or labels. A typed gene id list
+(`_frame_datasets.with_typed_ids`) is stated when the reader named every id
+(`AgentToolState.named_gene_ids`). A stated value whose requirement's quote
+sits inside a span the request reader read as alternatives, beside the quote
+of another requirement, is `chosen` while the spec states fewer of those
+requirements than the span offers (`BoundValue.choice`, judged over the whole
+draft by `value_choice.choices_judged` and `spec_judged`). `value_source.py`
+alone mints a stated source: `value_source` and `stated_source` return a
+`StatedSource`, and `BoundValue.sourced` refuses the bare "stated". A value is unset when it is a
 site placeholder (the radio-off value `N/A`, an example text such as
 "(Example: chr22)") or equals the parameter's `initialDisplayValue` (or WDK
 supplied it). A placeholder is never stated.
@@ -59,13 +59,8 @@ value, where the published sheet holds `*reductase`.
 `sheet_params.vocabularies_under` takes only the dependent vocabularies from
 such a read into the published sheet, for a bind and for a step that hydration
 or replay reads under its own parents, and `get_parameter_options` sends no
-value of the parameter it reads, so the initial value it answers is the site's. A pick or a number at its initial value shown as one word ("any", "yes", "1") is
-stated only when a message writes it beside a word of the parameter's display
-name ("in any selected sample", "start at 1"), a number word read as its digits there too
-("at least one transmembrane domain" states plasmodb's `min_tm` of 1) and filler and "at"
-looked past, so "genes at one end of chromosome 3" states no `start_point` ("Start at");
-otherwise the site set it, so the
-"1" of "chromosome 1" leaves GenesByLocation's `start_point` at the site default.
+value of the parameter it reads, so the initial value it answers is the site's. A value at its initial value
+that no requirement states is the site's.
 An organism pick whose organisms are every leaf of a taxon a message names whole
 is stated (`_frame_sources.stated_by_their_taxa`, `named_taxa.OrganismTree`). A
 taxon is a parent entry of the organism tree or the genus its leaf labels begin
@@ -76,17 +71,10 @@ entry the message names at the same words, a species, names that entry and not
 the taxon. A parameter whose
 `site_set` is true (read-only, or hidden)
 has the source rule `site`: its value is `default` whatever a message holds.
-A stated or defaulted pick is `chosen` while a span of one request message that the request
-reader read as alternatives (`StatedRequest.alternatives`, kept on the thread as
-`offered_alternatives`) names two or more entries of its vocabulary, the pick among them, and
-the spec binds fewer of them than that span names. The message is the latest one that names
-the pick for a stated value, and the latest request message for a defaulted one
-(`BoundValue.choice`, judged over the whole draft by `value_choice.choices_judged`). Two
-sides of a comparison, a change from one value to another and a value named as context are
-no alternatives, so they leave the pick its own source. `set_criterion` decides the source from that data;
+`set_criterion` decides the source from that data;
 the model never declares it. A value read from a strategy that already exists
 (a hydrated spec, an outside change replayed) is `held`: the strategy holds it
-and nothing records who set it, so it is neither called stated nor a caveat. `basis` holds the matched words for a stated
+and nothing records who set it, so it is neither called stated nor a caveat. `basis` holds the quote of the requirement that states a stated
 value, the reason FRAME gave in `why` for a chosen one, and the option id for a
 card value. `Criterion.defaulted()` is derived from the sources, so no list of
 defaulted names is stored beside the values.
@@ -185,9 +173,8 @@ parameter's scale: `set_criterion` converts the proposal and says so in
 `corrections`, and `create_eda_step` converts the cut when the compute's
 `effectSizeLabel` names log2 and says so in `guidance`. A log2 value is
 written at three decimals, which gives back a fold written with three
-significant digits, so 1.5-fold binds at 0.585. That value is stated, its
-basis the researcher's words, and a fold's number never states the same
-number on the log2 scale. A log2 value shows the fold it stands for as its
+significant digits, so 1.5-fold binds at 0.585. That value is stated when a
+linked fold-change requirement agrees with it on the parameter's scale. A log2 value shows the fold it stands for as its
 label: "log2(Fold Change): 0.585 (1.5-fold)". A bind whose own count did not
 arrive takes the count the live strategy holds for its step, so its values
 read at that count ("12,318 genes; its other readings: not measured") and not
@@ -222,7 +209,7 @@ number it read.
 **The model declares its assumptions.** `set_criterion` used to take an
 `assumed` list, one entry per value the model chose. A value the model did not
 declare was silent, so the record held only what the model remembered to say.
-The source is now read from the messages, the sheet and the card.
+The source is now decided from the linked requirements, the sheet and the card.
 
 **A defaults-authorisation flag.** The item this closes was filed as "the user
 said pick something sensible and nothing hears it". Diagnosis found most of it
@@ -252,10 +239,12 @@ quotes (on giardiadb `"surface* protein*"` and `"surface protein"` both count
 21), and an unquoted phrase is already an OR of its words, so only a single
 word has a wildcard form; a phrase is compared with the site search instead.
 
-**Stating a value from three of its words.** A run of three words of a
-longer value once made the whole value stated, so a Boolean the model composed
-around a phrase of the request read as the researcher's, and skipped its
-measurement. The whole value is now required.
+**Reading the value in the researcher's prose.** A value was once stated when
+a message held its words as one run, its labels with a word left out or one
+letter off, or a one-word default beside a word of the parameter's name. Each
+rule broke on another wording and grew a special case for the next one, and
+the request reader already types every value it reads. A value is now stated
+only by a typed requirement FRAME links it to.
 
 **A hidden parameter with a vocabulary is a choice.** Taken from 0.2.0a32 and
 reversed with veupathdb-mcp 0.2.0b40. The website never shows a hidden
@@ -289,8 +278,9 @@ words than the vocabulary's, so a chosen half is shown with its source instead.
 `term_labels` in `domain/strategy/value_label.py`; `get_parameter_options` in
 `ai/tools/standalone/catalog_discovery.py`; `vocabularies_under` and
 `sheets_under_their_parents` in `services/strategies/sheet_params.py`;
-`stated_words` in
-`domain/strategy/value_source.py`; `ParameterRules.source`
+`stating_requirement` in
+`domain/strategy/value_source.py`; `grounded` in
+`domain/strategy/constraint_grounding.py`; `ParameterRules.source`
 and `text_query` in `services/strategies/parameter_rules.py`; `bound_values` in
 `ai/tools/standalone/_frame_sources.py`; `assumption_constraints` in
 `ai/lead/ledger_sections.py`; `AssumedValueCaveat` in `domain/value_caveats.py`;
@@ -300,16 +290,17 @@ and `text_query` in `services/strategies/parameter_rules.py`; `bound_values` in
 `services/strategies/parameter_rules.py`; the parameter's `site_set` in
 veupathdb-py `wdk/wdk_parameters.py`; `vocabulary_labels` in
 `services/strategies/value_labels.py`; `UnmeasuredValueCaveat` and
-`ChoiceCaveat` in `domain/value_caveats.py`; `stated_texts`, `stated_run` and `stated_by_labels` in
-`domain/strategy/value_source.py`; `in_the_sites_scale` and
-`stated_on_the_other_scale` in `domain/log2_scale.py`; `on_the_sites_scale`
-and `stated_by_their_labels` in `ai/tools/standalone/_frame_sources.py`;
+`ChoiceCaveat` in `domain/value_caveats.py`; `with_choice`,
+`choices_judged` and `spec_judged` in `domain/strategy/value_choice.py`;
+`in_the_sites_scale` in `domain/log2_scale.py`; `on_the_sites_scale` in
+`ai/tools/standalone/_frame_sources.py`;
 `Criterion.counted_at` in `domain/strategy/operational_spec.py`;
 `bound_count` and `record_and_count_criterion` in
 `ai/tools/standalone/_frame_count.py`; `measurement_clauses` in
 `domain/strategy/measurement_clauses.py`.
 Guarded by `tests/unit/domain/strategy/test_a_value_says_who_set_it.py`,
-`tests/unit/domain/strategy/test_a_value_is_stated_only_whole.py`,
+`tests/unit/domain/strategy/test_a_value_is_stated_by_a_linked_requirement.py`,
+`tests/unit/ai/lead/test_the_readers_alternatives_decide_a_choice.py`,
 `tests/unit/services/strategies/test_every_parameter_kind_is_measured_and_labelled.py`,
 `tests/unit/domain/test_a_pick_names_the_options_not_taken.py`,
 `tests/unit/ai/tools/test_a_hidden_parameter_is_never_a_choice.py`,
@@ -320,7 +311,6 @@ Guarded by `tests/unit/domain/strategy/test_a_value_says_who_set_it.py`,
 `tests/integration/ai/test_a_bind_is_measured_live.py`,
 `tests/unit/ai/tools/test_frame_spec_sheet.py`,
 `tests/unit/domain/test_a_log2_value_shows_its_fold.py`,
-`tests/unit/domain/strategy/test_a_value_is_stated_in_the_researchers_words.py`,
 `tests/unit/domain/strategy/test_an_unset_value_is_the_sites.py`,
 `tests/unit/domain/strategy/test_a_bound_value_is_built_with_its_sheet.py`,
 `tests/unit/ai/tools/test_a_bound_value_is_sourced_by_its_sheet.py`,

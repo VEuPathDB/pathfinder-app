@@ -176,12 +176,13 @@ def word_problems(
     state: AgentToolState,
 ) -> Problems:
     """An organism bind that leaves out the entry the request names or carries
-    the genes to, and an unquoted text term the request asks for as a phrase,
-    for every parameter.
+    the genes to, and an unquoted text term the reader typed as an exact
+    phrase, for every parameter.
 
     The live requirements decide the organism and the phrase. A dependent
-    organism parameter is checked once its parents are bound. A transform that carries the genes to an organism the bind leaves
-    out is named for that organism alone.
+    organism parameter is checked once its parents are bound. A transform that
+    carries the genes to an organism the bind leaves out is named for that
+    organism alone.
     """
     carried_to = state.carried_to(call.criterion_id)
     transform = takes_an_input_step(definition)

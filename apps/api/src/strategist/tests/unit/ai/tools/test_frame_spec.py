@@ -36,6 +36,7 @@ from strategist.ai.tools.standalone import (
     _frame_proposals,
     frame_spec,
 )
+from strategist.ai.tools.standalone._frame_answers import AnsweredRequirement
 from strategist.ai.tools.standalone._frame_rationale import SearchChoice
 from strategist.ai.tools.standalone._frame_result import SetCriterionResult
 from strategist.ai.tools.standalone.frame_drop import drop_criterion
@@ -252,6 +253,7 @@ async def bind(
     *,
     criterion_id: str = "c1",
     text: str = "kinases",
+    answers: list[AnsweredRequirement] | None = None,
 ) -> SetCriterionResult:
     """Bind after a listing that names the search, with a reason it backs.
 
@@ -267,6 +269,7 @@ async def bind(
             search_name=search_name,
             params=params,
             why=None if params is None else default_why(search_name, params),
+            answers=answers,
         ),
         SetCriterionResult,
     )
