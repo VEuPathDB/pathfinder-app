@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from assistant_core.capabilities.stable_instructions import StableInstructions
+from pydantic_ai import ModelRetry
 from pydantic_ai.capabilities.abstract import AbstractCapability
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
@@ -42,6 +44,8 @@ from strategist.tests.unit.services.strategies.test_a_turns_stale_copy_is_not_a_
 )
 
 __all__ = ["wdk"]
+
+_REFUSED = "refused after the commit"
 
 
 async def _framed(
@@ -151,16 +155,44 @@ async def test_the_call_that_committed_lands_the_sites_fold(wdk: HoldingWDK) -> 
         deps, _step, state = await _folded(wdk)
         ctx = run_context_for(lead_deps(state, strategy_session=deps.strategy_session))
         stale = _stated(state)
-        await TakeTheSitesFold().after_tool_execute(
+        landed = await TakeTheSitesFold().wrap_tool_execute(
             ctx,
             call=ToolCallPart(tool_name="edit_strategy", args={}),
             tool_def=ToolDefinition(name="edit_strategy"),
             args={},
-            result="done",
+            handler=_returns_done,
         )
 
-    assert stale != HeldValue(wire="rhoptry")
+    assert (stale != HeldValue(wire="rhoptry"), landed) == (True, "done")
     assert _stated(state) == HeldValue(wire="rhoptry")
+
+
+async def test_a_call_that_raises_after_its_commit_lands_the_sites_fold(
+    wdk: HoldingWDK,
+) -> None:
+    with turn_reads():
+        deps, _step, state = await _folded(wdk)
+        ctx = run_context_for(lead_deps(state, strategy_session=deps.strategy_session))
+        with pytest.raises(ModelRetry, match=_REFUSED):
+            await TakeTheSitesFold().wrap_tool_execute(
+                ctx,
+                call=ToolCallPart(tool_name="edit_strategy", args={}),
+                tool_def=ToolDefinition(name="edit_strategy"),
+                args={},
+                handler=_raises_after_the_commit,
+            )
+
+    assert _stated(state) == HeldValue(wire="rhoptry")
+
+
+async def _returns_done(args: dict[str, Any]) -> str:
+    del args
+    return "done"
+
+
+async def _raises_after_the_commit(args: dict[str, Any]) -> str:
+    del args
+    raise ModelRetry(_REFUSED)
 
 
 def test_the_fold_lands_before_the_pinned_sections_are_read_again() -> None:

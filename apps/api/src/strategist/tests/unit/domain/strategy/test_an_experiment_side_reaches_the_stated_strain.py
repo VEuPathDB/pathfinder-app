@@ -4,6 +4,7 @@ from veupathdb.domain.parameters import MultiPickValue, SinglePickValue
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.domain.strategy.build_blocker import CardWaits, build_blocker
+from strategist.domain.strategy.card_answers import spec_reshaped_by_card
 from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     RequirementLink,
@@ -15,7 +16,7 @@ from strategist.domain.strategy.organism_remedy import (
     OrthologyReach,
     carried_by_orthology,
 )
-from strategist.domain.strategy.organism_scope import NAMES_ONLY
+from strategist.domain.strategy.organism_scope import NAMES_ONLY, SiteTaxa
 from strategist.domain.strategy.orthology_questions import orthology_questions
 from strategist.domain.strategy.question_options import MapByOrthology
 from strategist.tests._support.orthology_mappings import (
@@ -68,7 +69,7 @@ def test_a_sibling_strain_carries_the_experiment_side_by_orthology() -> None:
     assert transform.answers == [
         RequirementLink(requirement="r_organism", param="organism")
     ]
-    assert orthology_questions(carried, NAMES_ONLY) == []
+    assert orthology_questions(carried, reach()) == []
 
 
 def test_carrying_twice_is_carrying_once() -> None:
@@ -117,7 +118,7 @@ def test_another_species_asks_on_a_card_that_holds_the_build() -> None:
         mapped=["c_stage"], searches=[LIVER], source=[PBANKA], target=[PF3D7]
     )
 
-    [question] = orthology_questions(spec, NAMES_ONLY)
+    [question] = orthology_questions(spec, reach())
 
     assert (
         spec.structure
@@ -138,7 +139,7 @@ def test_another_species_asks_on_a_card_that_holds_the_build() -> None:
 def test_two_organisms_of_two_parameters_ask_which_way_to_map() -> None:
     spec = intersected(signal_peptides("c_pf", PF3D7), signal_peptides("c_pv", PVP01))
 
-    [question] = orthology_questions(_carried(spec, PF3D7), NAMES_ONLY)
+    [question] = orthology_questions(_carried(spec, PF3D7), reach())
 
     assert question.question == (
         f"Gene ids of {PF3D7} and {PVP01} never match, so this INTERSECT finds "
@@ -163,4 +164,59 @@ def test_an_experiment_of_the_stated_organism_carries_nothing() -> None:
     spec = intersected(kinases(ME49), experiment(BRADYZOITE, ME49))
 
     assert _carried(spec, ME49) == spec
-    assert orthology_questions(spec, NAMES_ONLY) == []
+    assert orthology_questions(spec, reach()) == []
+
+
+def test_a_site_without_the_transform_offers_no_mapping() -> None:
+    spec = intersected(kinases(PF3D7), experiment(LIVER, PBANKA))
+
+    assert orthology_questions(spec, OrthologyReach(taxa=NAMES_ONLY)) == []
+
+
+def test_an_organism_no_read_tree_places_is_offered_no_mapping() -> None:
+    spec = intersected(kinases(PF3D7), experiment(LIVER, PBANKA))
+    unread = OrthologyReach(taxa=SiteTaxa(listed=frozenset()), sheet=reach().sheet)
+
+    assert orthology_questions(spec, unread) == []
+
+
+def test_an_uncarried_sibling_strain_is_asked_about_as_a_strain() -> None:
+    spec = intersected(kinases(GT1), experiment(BRADYZOITE, ME49))
+
+    [question] = orthology_questions(spec, reach())
+
+    assert question.question == (
+        f"The {BRADYZOITE} search runs on an experiment of {ME49}, a strain other "
+        f"than {GT1}. Map its genes to their {GT1} orthologs?"
+    )
+
+
+def test_a_mapping_reaches_only_a_subtree_that_is_its_side() -> None:
+    spec = intersected(kinases(PF3D7), experiment(LIVER, PBANKA))
+    side = OrthologyMapping(mapped=["c_stage"], source=[PBANKA], target=[PF3D7])
+    both = OrthologyMapping(
+        mapped=["c_kinase", "c_stage", "c_gone"], source=[PBANKA], target=[PF3D7]
+    )
+    regrouped = spec.model_copy(
+        update={"structure": SpecStructure(root=leaf("c_kinase"))}
+    )
+
+    assert (side.reaches(spec), both.reaches(spec), side.reaches(regrouped)) == (
+        True,
+        False,
+        False,
+    )
+
+
+def test_a_card_mapping_whose_side_left_the_plan_reshapes_nothing() -> None:
+    spec = intersected(kinases(PF3D7), experiment(LIVER, PBANKA))
+    regrouped = spec.model_copy(
+        update={"structure": SpecStructure(root=leaf("c_kinase"))}
+    )
+    [question] = orthology_questions(spec, reach())
+
+    reshaped = spec_reshaped_by_card(
+        regrouped, question.options[0], {"c_stage_orthologs": reach().sheet}, []
+    )
+
+    assert reshaped == regrouped

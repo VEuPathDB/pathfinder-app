@@ -199,8 +199,23 @@ def test_a_ready_plan_is_held_back_only_by_the_questions_that_bind() -> None:
 
 def test_an_organism_the_reader_asked_holds_the_build() -> None:
     assert build_blocker(_spec(), [_sets("c_kinase")], [_SPECIES]) == OrganismAsked(
-        quotes=[_SPECIES]
+        quotes=[_SPECIES], questions=[_sets("c_kinase")]
     )
+
+
+def test_an_asked_organism_holds_its_question_and_every_binding_one() -> None:
+    [organism] = organism_questions(
+        [_requirement()], [OrganismPick(quote=_SPECIES, offered=[])]
+    )
+    prose = AskedQuestion(question="Which life stage do you mean?").typed()
+    binding = _sets("c_kinase")
+
+    blocker = build_blocker(_spec(), [prose, binding, organism], [_SPECIES])
+
+    assert (blocker is not None and blocker.asked) == [
+        binding.question,
+        organism.question,
+    ]
 
 
 def test_an_open_slot_holds_the_build_on_the_researcher() -> None:

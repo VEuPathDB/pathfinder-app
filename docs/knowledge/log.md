@@ -2,6 +2,30 @@
 
 ## 2026-11-28
 
+* **An asked organism holds every binding question to the card.** When the build waits on
+  the researcher naming an organism, the questions the turn holds to the card are that
+  organism question and every question that binds into the plan, whichever reason ranks
+  first (`build_blocker.OrganismAsked.asked`).
+* **An edit pass that is not ready pushes nothing.** An edit pushes only when its pass ends
+  `spec_ready` and the build waits on no answer; a pass that ends `needs_research` returns
+  the plan unapplied (`edit_dispatch.run_edit`).
+* **One reach decides an orthology offer.** The card's orthology questions read the reach
+  the framing pass held (`StrategyDomainState.orthology_reach`, from
+  `organism_params.refreshed_reach`), the source that marks an organism no read tree
+  places as unplaced. A site that serves no orthology transform is offered no mapping, and
+  a mapping between two strains of one species is asked about as a strain.
+* **Each INTERSECT is judged on its own orthology offer.** A cross-organism INTERSECT is
+  refused unless that combine has an offer and the site serves the transform; an offer on
+  another combine excuses nothing (`validate.unoffered_refusal`).
+* **The site's fold lands after every Lead call.** `TakeTheSitesFold` folds the site's
+  values onto the turn's specs when a call returns and when it raises.
+* **A card mapping whose side left the plan binds nothing.** A picked orthology mapping
+  whose mapped criteria no subtree of the plan holds is refused in words on the card's
+  answer, and the spec is left as it is (`OrthologyMapping.reaches`).
+* **A read of a running audit is never held as answered.** The audit run and finding reads
+  are declared `ToolEffect.WATCHES`: an audit changes them while the run that reads them
+  goes on, so they are not in `READ_ONLY_TOOLS`.
+
 * **An experiment side reaches its sibling strain through orthology.** The draft is
   derived at every write: when an INTERSECT input runs on an experiment of a strain the
   other inputs do not run on, of the same species (`species_of`), and no parameter moves

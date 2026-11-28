@@ -170,7 +170,7 @@ async def run_edit(
         before, planned, sets_the_site=deps.state.domain.site_set.sets_the_site
     )
     asks = frame.disposition == "needs_user"
-    if deps.state.domain.waits_on_the_researcher(the_pass_asks=asks):
+    if frame.disposition != "spec_ready" or deps.state.domain.waits_on_the_researcher():
         # Nothing is pushed before the answer, so the delta carries no diff: a
         # row that read "changed" would state a change the strategy does not hold.
         asked = {q.prompt for q in frame.card_questions}

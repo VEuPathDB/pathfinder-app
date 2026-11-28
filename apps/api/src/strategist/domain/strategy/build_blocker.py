@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import ConfigDict, Discriminator, Field
 from veupathdb.model import CamelModel
 
+from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.questions import OpenQuestion
 
@@ -15,6 +16,7 @@ class OrganismAsked(CamelModel):
 
     kind: Literal["organism_asked"] = "organism_asked"
     quotes: list[str] = Field(min_length=1)
+    questions: list[OpenQuestion] = Field(default_factory=list)
 
     @property
     def waits_on_the_researcher(self) -> bool:
@@ -22,7 +24,7 @@ class OrganismAsked(CamelModel):
 
     @property
     def asked(self) -> list[str]:
-        return []
+        return [q.question for q in self.questions]
 
     def render(self) -> str:
         named = ", ".join(f'"{quote}"' for quote in self.quotes)
@@ -88,9 +90,16 @@ def build_blocker(
     open_questions: Sequence[OpenQuestion],
     organisms_asked: Sequence[str],
 ) -> BuildBlocker | None:
-    if organisms_asked:
-        return OrganismAsked(quotes=list(organisms_asked))
     waiting = questions_the_build_waits_on(spec, open_questions)
+    if organisms_asked:
+        return OrganismAsked(
+            quotes=list(organisms_asked),
+            questions=[
+                q
+                for q in open_questions
+                if q in waiting or q.dimension is ConstraintKind.ORGANISM
+            ],
+        )
     if waiting:
         return CardWaits(questions=waiting)
     if spec is None or not spec.ready_to_build:

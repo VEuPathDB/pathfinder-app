@@ -47,6 +47,7 @@ TURN_FIELDS = {
 
 DOMAIN_FIELDS = {
     "site_set",
+    "orthology_reach",
     "user_intent",
     "turn_markers",
     "lead_next_state",

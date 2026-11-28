@@ -13,6 +13,7 @@ from strategist.domain.strategy.build_blocker import (
     waits_on_an_answer,
 )
 from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.organism_remedy import OrthologyReach
 from strategist.domain.strategy.site_set_reads import SiteSetReads
 
 
@@ -24,6 +25,9 @@ class PlanState(ThreadRequirements):
     answered_spec: OperationalSpec | None = None
     answered_graph: StrategyAst | None = None
     site_set: SiteSetReads = Field(default_factory=SiteSetReads, exclude=True)
+    orthology_reach: OrthologyReach = Field(
+        default_factory=OrthologyReach, exclude=True
+    )
 
     def build_blocker(self) -> BuildBlocker | None:
         return build_blocker(

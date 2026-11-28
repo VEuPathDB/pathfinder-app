@@ -87,7 +87,9 @@ def _moved_to_gt1(deps: Any) -> None:
     )
 
 
-async def _the_recorded_edit(monkeypatch: pytest.MonkeyPatch) -> EditDelta:
+async def _the_recorded_edit(
+    monkeypatch: pytest.MonkeyPatch, disposition: str = "needs_user"
+) -> EditDelta:
     state = pipeline_state("toxodb", user_prompt=_REQUEST, domain=StrategyDomainState())
     intent = UserIntent(
         classification=IntentClassification.EDIT_STRATEGY, inferred_goal=_REQUEST
@@ -98,7 +100,7 @@ async def _the_recorded_edit(monkeypatch: pytest.MonkeyPatch) -> EditDelta:
         _moved_to_gt1(kwargs["deps"])
         return FrameResult.model_validate(
             {
-                "disposition": "needs_user",
+                "disposition": disposition,
                 "reported": _RETURN["reported"],
             }
         )
@@ -143,6 +145,18 @@ async def test_the_recorded_edit_states_nothing_was_applied(
         f'organism="{_GT1}"; the strategy runs organism="{_ME49}".'
     )
     assert [s for s in _strings(dumped) if _CLAIM in s] == []
+
+
+async def test_an_edit_pass_that_ends_needing_research_pushes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    delta = await _the_recorded_edit(monkeypatch, "needs_research")
+
+    assert (delta.disposition, delta.operations_applied, delta.summary) == (
+        "needs_user",
+        0,
+        _NOTHING,
+    )
 
 
 async def test_a_needs_user_build_pass_carries_none_of_frames_text(

@@ -21,12 +21,16 @@ from strategist.ai.lead.answer_requirements import (
 from strategist.ai.lead.answers_text import answers_text
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.card_reply import CardReply
-from strategist.ai.lead.card_sheets import card_sheets, picks_on_unread_sheets
+from strategist.ai.lead.card_sheets import (
+    card_sheets,
+    mappings_the_plan_left,
+    picks_on_unread_sheets,
+    picks_that_are_no_value,
+)
 from strategist.ai.lead.readings import picks_their_criteria_refuse, refused_picks
 from strategist.ai.lead.recorded_cards import answered_on_the_card, the_card_asked
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.card_answers import (
-    option_refusal,
     spec_bound_by_card,
     spec_reshaped_by_card,
     spec_with_reading,
@@ -257,31 +261,6 @@ def apply_option_bindings(
     domain.operational_spec = domain.follow_readings(entry, domain.operational_spec)
 
 
-def _picks_that_are_no_value(
-    state: PipelineState,
-    answers: Sequence[UserQuestionAnswer],
-    sheets: Mapping[str, Sequence[ParameterInfo]],
-) -> dict[str, str]:
-    domain = state.domain
-    spec = domain.operational_spec
-    if spec is None:
-        return {}
-    recorded = {q.question: q for q in domain.open_questions}
-    return {
-        option.label: why
-        for answer in answers
-        if (question := recorded.get(answer.prompt)) is not None
-        for option in question.options
-        if option.label in answer.chosen_labels
-        and (values := option.values_bound()) is not None
-        and (
-            why := option_refusal(
-                spec, values, sheets=sheets, expressions=domain.built_expressions
-            )
-        )
-    }
-
-
 def _without_picks(
     answers: Sequence[UserQuestionAnswer], labels: Collection[str]
 ) -> list[UserQuestionAnswer]:
@@ -366,10 +345,11 @@ async def consult_user(
     answers = answered_on_the_card(state.user_question_answers.get(card, []), shown)
     sheets, unread = await card_sheets(state, answers)
     unread_picks = picks_on_unread_sheets(state, answers, unread)
-    no_values = _picks_that_are_no_value(
+    no_values = picks_that_are_no_value(
         state, _without_picks(answers, unread_picks), sheets
     )
-    picked = _without_picks(answers, {*unread_picks, *no_values})
+    left = mappings_the_plan_left(state, answers)
+    picked = _without_picks(answers, {*unread_picks, *no_values, *left})
     refused = {
         **await picks_their_criteria_refuse(state, picked, sheets),
         **await refused_picks(state, picked),
@@ -381,6 +361,13 @@ async def consult_user(
                 "card offers values this parameter takes, or asks in free text"
             )
             for label, why in no_values.items()
+        },
+        **{
+            label: (
+                f"{label!r} binds nothing: {why}. Frame the request again so the "
+                "card asks about the plan as it stands"
+            )
+            for label, why in left.items()
         },
         **{
             label: f"the site refused {label!r}, so it binds nothing: {why}"
@@ -401,7 +388,7 @@ async def consult_user(
             *refusals.values(),
         ]
     )
-    answers = _without_picks(answers, {*unread_picks, *no_values, *refused})
+    answers = _without_picks(answers, {*unread_picks, *no_values, *left, *refused})
     if answers:
         # Their answers are new requirements, so one more frame is licensed.
         state.turn_markers.framed = False

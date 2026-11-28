@@ -233,6 +233,13 @@ def option_refusal(
     return None
 
 
+def mapping_refusal(spec: OperationalSpec, option: TypedOption) -> str | None:
+    mapping = option.mapping_carried()
+    if mapping is None or mapping.reaches(spec):
+        return None
+    return f"the plan no longer holds {', '.join(mapping.mapped)}, the side it maps"
+
+
 def spec_reshaped_by_card(
     spec: OperationalSpec,
     option: TypedOption,
@@ -246,7 +253,9 @@ def spec_reshaped_by_card(
             return spec_read_on_genomes(spec, criterion, group)
         case MapByOrthology(mapping=mapping, leave_out=True):
             return spec_without_steps(spec, mapping.mapped)
-        case MapByOrthology(mapping=mapping) if mapping.transform_id in sheets:
+        case MapByOrthology(mapping=mapping) if (
+            mapping.transform_id in sheets and mapping.reaches(spec)
+        ):
             by_id = {c.id: c for c in spec.criteria}
             transform = orthology_transform(
                 mapping,

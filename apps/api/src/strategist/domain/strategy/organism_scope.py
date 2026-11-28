@@ -4,7 +4,6 @@ marks as the organism, or from the dataset of a search that marks none."""
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
-from types import MappingProxyType
 
 from pydantic import BaseModel, ConfigDict, Field
 from veupathdb.domain.strategy import StrategyStepNode, extract_output_organisms
@@ -16,9 +15,7 @@ from strategist.domain.strategy.words import words_of
 class SiteTaxa(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    under: Mapping[str, frozenset[str]] = Field(
-        default_factory=lambda: MappingProxyType({})
-    )
+    under: Mapping[str, frozenset[str]] = Field(default_factory=dict)
     listed: frozenset[str] | None = None
 
     def below(self, entry: str) -> frozenset[str]:

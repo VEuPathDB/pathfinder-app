@@ -9,7 +9,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.organism_remedy import (
     OrthologyReach,
-    orthology_offers,
+    offers_by_combine,
     remedy_for,
     scope_text,
 )
@@ -84,19 +84,26 @@ def first_cross_organism_refusal(
     return None
 
 
+def _criteria_of(step: StrategyStepNode) -> frozenset[str]:
+    return frozenset(n.id for n in _nodes(step) if n.infer_kind() != "combine")
+
+
 def unoffered_refusal(stated: OperationalSpec, reach: OrthologyReach) -> str | None:
     steps = stated_steps(stated)
     if steps is None:
         return None
-    refusal = first_cross_organism_refusal(
-        steps,
-        organism_params_of(stated.criteria),
-        dataset_organisms_of(stated.criteria),
-        taxa=reach.taxa,
-    )
-    if reach.serves_the_transform and orthology_offers(stated, reach.taxa):
-        return None
-    return refusal
+    offers = offers_by_combine(stated, reach.taxa)
+    marks = organism_params_of(stated.criteria)
+    datasets = dataset_organisms_of(stated.criteria)
+    for node in _nodes(steps):
+        refusal = cross_organism_refusal(node, steps, marks, datasets, taxa=reach.taxa)
+        under = _criteria_of(node)
+        owner = min((c for c in offers if under <= c), key=len, default=under)
+        if refusal is not None and not (
+            reach.serves_the_transform and offers.get(owner)
+        ):
+            return refusal
+    return None
 
 
 def _nodes(node: StrategyStepNode) -> Iterator[StrategyStepNode]:

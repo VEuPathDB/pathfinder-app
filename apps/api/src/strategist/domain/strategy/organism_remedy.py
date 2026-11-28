@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Literal
 
 from pydantic import ConfigDict, Field
@@ -169,6 +169,18 @@ class OrthologyMapping(CamelModel):
     def transform_id(self) -> str:
         return f"{'_'.join(self.mapped)}_orthologs"
 
+    def reaches(self, spec: OperationalSpec) -> bool:
+        held = {c.id for c in spec.criteria}
+        mapped = frozenset(self.mapped)
+        return (
+            spec.structure is not None
+            and mapped <= held
+            and any(
+                node.kind != "copy" and criteria_under(node) == mapped
+                for node in _structure_nodes(spec.structure.root)
+            )
+        )
+
     def reason(self) -> str:
         source, target = scope_text(set(self.source)), scope_text(set(self.target))
         if not self.searches:
@@ -178,6 +190,12 @@ class OrthologyMapping(CamelModel):
             f"{source}, and no parameter changes that organism, so its genes reach "
             f"{target} through their orthologs."
         )
+
+
+def _structure_nodes(node: StructureNode) -> Iterator[StructureNode]:
+    yield node
+    for child in node.inputs:
+        yield from _structure_nodes(child)
 
 
 def _meets(source: set[str], target: set[str], taxa: SiteTaxa) -> bool:
@@ -223,20 +241,25 @@ def _offer(
     return found
 
 
-def orthology_offers(
+def offers_by_combine(
     spec: OperationalSpec, taxa: SiteTaxa
-) -> list[list[OrthologyMapping]]:
+) -> dict[frozenset[str], list[OrthologyMapping]]:
     if spec.structure is None:
-        return []
+        return {}
     by_id = {c.id: c for c in spec.criteria}
     marked = organism_params_of(spec.criteria)
     datasets = dataset_organisms_of(spec.criteria)
-    offers = (
-        _offer(combine, by_id, marked, datasets, taxa)
+    return {
+        criteria_under(combine): _offer(combine, by_id, marked, datasets, taxa)
         for combine in combine_nodes(spec.structure.root)
         if combine.operator is CombineOp.INTERSECT
-    )
-    return [offer for offer in offers if offer]
+    }
+
+
+def orthology_offers(
+    spec: OperationalSpec, taxa: SiteTaxa
+) -> list[list[OrthologyMapping]]:
+    return [offer for offer in offers_by_combine(spec, taxa).values() if offer]
 
 
 def orthology_transform(

@@ -129,7 +129,7 @@ def questions_for_the_card(
             ),
             *operators,
             *organism_questions(domain.requirements, domain.organism_picks),
-            *orthology_questions(spec, domain.data_marks.taxa),
+            *orthology_questions(spec, domain.orthology_reach),
         ],
         answered=[q.question for q in domain.answered_questions],
     )

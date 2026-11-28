@@ -376,6 +376,7 @@ def apply_agent_state(deps: LeadDeps, agent_deps: AgentDeps) -> None:
     deps.state.domain.site_set = deps.state.domain.site_set.with_reads(
         SiteSetReads.of(agent_deps.agent_state.infos_read_this_pass).by_search
     )
+    deps.state.domain.orthology_reach = agent_deps.agent_state.orthology_reach
     comparisons = agent_deps.agent_state.computed_comparisons
     deps.state.domain.computed_comparisons = dict(comparisons)
     deps.state.domain.record_statistics(held.fact() for held in comparisons.values())

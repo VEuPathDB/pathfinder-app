@@ -6,6 +6,7 @@ from assistant_core.graph.turn_state import UserQuestionAnswer
 from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.graph.state import PipelineState
+from strategist.domain.strategy.card_answers import mapping_refusal, option_refusal
 from strategist.domain.strategy.organism_remedy import ORTHOLOGY_TRANSFORM
 from strategist.domain.strategy.question_options import TypedOption
 from strategist.domain.unread import Unread
@@ -25,23 +26,17 @@ async def card_sheets(
     under the values that criterion holds, by criterion id; and the sheet of
     each other such criterion, which the site did not answer."""
     spec = state.domain.operational_spec
-    recorded = {q.question: q for q in state.domain.open_questions}
+    picked = picked_options(state, answers)
     bound = {
         values.criterion_id
-        for answer in answers
-        if (question := recorded.get(answer.prompt)) is not None
-        for option in question.options
-        if option.label in answer.chosen_labels
-        and (values := option.values_bound()) is not None
+        for option in picked
+        if (values := option.values_bound()) is not None
     }
     criteria = [] if spec is None else [c for c in spec.criteria if c.id in bound]
     carried = {
         mapping.transform_id: ORTHOLOGY_TRANSFORM
-        for answer in answers
-        if (question := recorded.get(answer.prompt)) is not None
-        for option in question.options
-        if option.label in answer.chosen_labels
-        and (mapping := option.mapping_carried()) is not None
+        for option in picked
+        if (mapping := option.mapping_carried()) is not None
     }
     searches = {c.search_name for c in criteria if c.search_name} | set(
         carried.values()
@@ -78,7 +73,6 @@ def picks_on_unread_sheets(
     answers: Sequence[UserQuestionAnswer],
     unread: Mapping[str, Unread],
 ) -> dict[str, str]:
-    recorded = {q.question: q for q in state.domain.open_questions}
     spec = state.domain.operational_spec
     searches = {} if spec is None else {c.id: c.search_name for c in spec.criteria}
     return {
@@ -86,10 +80,53 @@ def picks_on_unread_sheets(
             f"the sheet of {searches.get(key, ORTHOLOGY_TRANSFORM)} was not read, so "
             f"{option.label!r} binds nothing: {unread[key].reason}"
         )
+        for option in picked_options(state, answers)
+        if (key := _sheet_key(option)) is not None and key in unread
+    }
+
+
+def picked_options(
+    state: PipelineState, answers: Sequence[UserQuestionAnswer]
+) -> list[TypedOption]:
+    recorded = {q.question: q for q in state.domain.open_questions}
+    return [
+        option
         for answer in answers
         if (question := recorded.get(answer.prompt)) is not None
         for option in question.options
         if option.label in answer.chosen_labels
-        and (key := _sheet_key(option)) is not None
-        and key in unread
+    ]
+
+
+def picks_that_are_no_value(
+    state: PipelineState,
+    answers: Sequence[UserQuestionAnswer],
+    sheets: Mapping[str, Sequence[ParameterInfo]],
+) -> dict[str, str]:
+    domain = state.domain
+    spec = domain.operational_spec
+    if spec is None:
+        return {}
+    return {
+        option.label: why
+        for option in picked_options(state, answers)
+        if (values := option.values_bound()) is not None
+        and (
+            why := option_refusal(
+                spec, values, sheets=sheets, expressions=domain.built_expressions
+            )
+        )
+    }
+
+
+def mappings_the_plan_left(
+    state: PipelineState, answers: Sequence[UserQuestionAnswer]
+) -> dict[str, str]:
+    spec = state.domain.operational_spec
+    if spec is None:
+        return {}
+    return {
+        option.label: why
+        for option in picked_options(state, answers)
+        if (why := mapping_refusal(spec, option))
     }

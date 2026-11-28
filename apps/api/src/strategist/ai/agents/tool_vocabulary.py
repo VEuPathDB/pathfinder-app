@@ -26,6 +26,7 @@ __all__ = [
 
 class ToolEffect(StrEnum):
     READS = "reads"
+    WATCHES = "watches"
     WRITES = "writes"
     BUILDS = "builds"
 
@@ -96,10 +97,10 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
     "audit_selenoprotein_end": ToolEffect.READS,
     "audit_strain_model": ToolEffect.READS,
     "rate_with_interval": ToolEffect.READS,
-    "list_audit_runs": ToolEffect.READS,
-    "read_audit_run": ToolEffect.READS,
-    "list_audit_findings": ToolEffect.READS,
-    "read_audit_findings": ToolEffect.READS,
+    "list_audit_runs": ToolEffect.WATCHES,
+    "read_audit_run": ToolEffect.WATCHES,
+    "list_audit_findings": ToolEffect.WATCHES,
+    "read_audit_findings": ToolEffect.WATCHES,
     "plan_gene_model_audit": ToolEffect.READS,
     "frame_problem": ToolEffect.BUILDS,
     "build_strategy": ToolEffect.BUILDS,
