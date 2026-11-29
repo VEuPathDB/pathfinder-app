@@ -17,12 +17,7 @@
             "value": "SignalP-6.0"
           }
         },
-        "score": 0.7761,
-        "recall": 0.65,
-        "falsePositiveRate": 0.05,
         "estimatedSize": 479,
-        "positiveHits": 52,
-        "negativeHits": 2,
         "positive": {
           "recoveredIds": [
             "PF3D7_0100600",
@@ -161,7 +156,27 @@
           "intersectionCount": 2,
           "falsePositiveRate": 0.05
         },
-        "error": null
+        "error": null,
+        "metrics": {
+          "confusionMatrix": {
+            "truePositives": 52,
+            "falsePositives": 2,
+            "trueNegatives": 38,
+            "falseNegatives": 28
+          },
+          "sensitivity": 0.65,
+          "specificity": 0.95,
+          "precision": 0.963,
+          "f1Score": 0.7761,
+          "mcc": 0.5685,
+          "balancedAccuracy": 0.8,
+          "negativePredictiveValue": 0.5758,
+          "falsePositiveRate": 0.05,
+          "falseNegativeRate": 0.35,
+          "youdensJ": 0.6,
+          "totalPositives": 80,
+          "totalNegatives": 40
+        }
       },
       {
         "variantId": "v1",
@@ -178,12 +193,7 @@
             "value": "SignalP-5.0"
           }
         },
-        "score": 0.9211,
-        "recall": 0.875,
-        "falsePositiveRate": 0.05,
         "estimatedSize": 649,
-        "positiveHits": 70,
-        "negativeHits": 2,
         "positive": {
           "recoveredIds": [
             "PF3D7_0100600",
@@ -322,7 +332,27 @@
           "intersectionCount": 2,
           "falsePositiveRate": 0.05
         },
-        "error": null
+        "error": null,
+        "metrics": {
+          "confusionMatrix": {
+            "truePositives": 70,
+            "falsePositives": 2,
+            "trueNegatives": 38,
+            "falseNegatives": 10
+          },
+          "sensitivity": 0.875,
+          "specificity": 0.95,
+          "precision": 0.9722,
+          "f1Score": 0.9211,
+          "mcc": 0.7939,
+          "balancedAccuracy": 0.9125,
+          "negativePredictiveValue": 0.7917,
+          "falsePositiveRate": 0.05,
+          "falseNegativeRate": 0.125,
+          "youdensJ": 0.825,
+          "totalPositives": 80,
+          "totalNegatives": 40
+        }
       },
       {
         "variantId": "v2",
@@ -339,12 +369,7 @@
             "value": "SignalP-4.1"
           }
         },
-        "score": 0.9682,
-        "recall": 0.95,
-        "falsePositiveRate": 0.025,
         "estimatedSize": 572,
-        "positiveHits": 76,
-        "negativeHits": 1,
         "positive": {
           "recoveredIds": [
             "PF3D7_0100600",
@@ -483,9 +508,36 @@
           "intersectionCount": 1,
           "falsePositiveRate": 0.025
         },
-        "error": null
+        "error": null,
+        "metrics": {
+          "confusionMatrix": {
+            "truePositives": 76,
+            "falsePositives": 1,
+            "trueNegatives": 39,
+            "falseNegatives": 4
+          },
+          "sensitivity": 0.95,
+          "specificity": 0.975,
+          "precision": 0.987,
+          "f1Score": 0.9682,
+          "mcc": 0.9094,
+          "balancedAccuracy": 0.9625,
+          "negativePredictiveValue": 0.907,
+          "falsePositiveRate": 0.025,
+          "falseNegativeRate": 0.05,
+          "youdensJ": 0.925,
+          "totalPositives": 80,
+          "totalNegatives": 40
+        }
       }
     ],
+    "searchName": "GenesWithSignalPeptide",
+    "objective": "f1",
+    "controlSet": {
+      "id": "5f1c6a2e-0000-4000-8000-00000000c0de",
+      "name": "Signal peptide controls"
+    },
+    "rankedBy": "f1",
     "best": {
       "variantId": "v2",
       "status": "success",
@@ -501,12 +553,7 @@
           "value": "SignalP-4.1"
         }
       },
-      "score": 0.9682,
-      "recall": 0.95,
-      "falsePositiveRate": 0.025,
       "estimatedSize": 572,
-      "positiveHits": 76,
-      "negativeHits": 1,
       "positive": {
         "recoveredIds": [
           "PF3D7_0100600",
@@ -645,13 +692,27 @@
         "intersectionCount": 1,
         "falsePositiveRate": 0.025
       },
-      "error": null
-    },
-    "searchName": "GenesWithSignalPeptide",
-    "objective": "f1",
-    "controlSet": {
-      "id": "5f1c6a2e-0000-4000-8000-00000000c0de",
-      "name": "Signal peptide controls"
+      "error": null,
+      "metrics": {
+        "confusionMatrix": {
+          "truePositives": 76,
+          "falsePositives": 1,
+          "trueNegatives": 39,
+          "falseNegatives": 4
+        },
+        "sensitivity": 0.95,
+        "specificity": 0.975,
+        "precision": 0.987,
+        "f1Score": 0.9682,
+        "mcc": 0.9094,
+        "balancedAccuracy": 0.9625,
+        "negativePredictiveValue": 0.907,
+        "falsePositiveRate": 0.025,
+        "falseNegativeRate": 0.05,
+        "youdensJ": 0.925,
+        "totalPositives": 80,
+        "totalNegatives": 40
+      }
     }
   }
 }

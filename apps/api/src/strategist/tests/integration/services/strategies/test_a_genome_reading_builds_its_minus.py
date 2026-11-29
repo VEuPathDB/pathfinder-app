@@ -46,7 +46,7 @@ from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.options_reads import serve_options_reads
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.record_classes import list_every_search_under
-from strategist.tests._support.recorded_counts import wire
+from strategist.tests._support.recorded_counts import recorded_count, wire
 from strategist.tests._support.recorded_searches import serve_recorded, suite_search
 from strategist.tests._support.recording_wdk import Call, RecordingWDK
 from strategist.tests._support.wdk_write_stubs import (
@@ -73,7 +73,13 @@ _LEFT = "%hsap:N%"
 _RIGHT = "%hsap:N%pber:N%pfal:N%"
 _PAIR_NAME = "2 genomes in Plasmodium berghei ANKA and Plasmodium falciparum 3D7"
 _STRICT = "%hsap:N%pber:Y%pfal:Y%"
-_COUNTS = {_LEFT: 1832, _RIGHT: 1335, _STRICT: 484}
+_FREE = "%pber:Y%pfal:Y%"
+_COUNTS = {
+    _LEFT: recorded_count("report_ortholog_tgon_omitted"),
+    _RIGHT: recorded_count("report_ortholog_tgon_none"),
+    _STRICT: recorded_count("report_ortholog_tgon_all"),
+    _FREE: recorded_count("report_ortholog_tgon_no_exclusion"),
+}
 
 
 class _RecordingAPI(RecordingWDK):
@@ -278,6 +284,14 @@ async def test_an_answered_card_pushes_the_minus_with_no_model_in_between(
         f"All {_PAIR_NAME} (484 genes)",
     ]
     assert wire(draft.criteria[0].param_values, "profile_pattern") == _STRICT
+    assert [
+        (m.kind, m.count, m.reading)
+        for m in draft.criteria[0].measurements
+        if m.param == "excluded_species"
+    ] == [
+        ("vocabulary_label", None, "hsap"),
+        ("loosest_bound", 2408, "no species excluded"),
+    ]
 
     thread = pipeline_state()
     thread.domain.operational_spec = draft

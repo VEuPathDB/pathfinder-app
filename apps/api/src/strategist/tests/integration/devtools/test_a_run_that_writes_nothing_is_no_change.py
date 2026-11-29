@@ -50,7 +50,11 @@ async def test_an_undo_after_a_run_that_wrote_nothing_returns_to_the_write_befor
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     serve_recorded_plasmodb(
-        monkeypatch, [suite_search("search_genes_with_signal_peptide")]
+        monkeypatch,
+        [
+            suite_search("search_genes_with_signal_peptide"),
+            suite_search("search_genes_by_text"),
+        ],
     )
     conversation_id = uuid4()
     async with async_session_factory() as session:

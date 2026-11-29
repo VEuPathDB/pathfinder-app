@@ -138,8 +138,11 @@ async def test_the_recorded_search_yields_a_scored_grid(
     ]
     assert [v["variantId"] for v in result["variants"]] == ["v0", "v1"]
     assert [v["status"] for v in result["variants"]] == ["success", "success"]
-    assert result["best"]["score"] == 1.0
     assert result["objective"] == "f1"
+    assert result["rankedBy"] == "sensitivity"
+    assert result["best"]["variantId"] == "v0"
+    assert result["best"]["metrics"]["sensitivity"] == 1.0
+    assert result["best"]["metrics"]["f1Score"] == {"reason": "no negative controls"}
 
 
 async def test_the_budget_thins_the_organism_vocabulary(

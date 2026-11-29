@@ -14,6 +14,7 @@ from assistant_core.platform.db import async_session_factory
 from assistant_core.tasks.declaration import durable_impl
 from assistant_core.tasks.runner import run_durable_task
 from veupathdb.wdk import WDKEnumParam, WDKParameter, WDKSearchConfig, WDKStep
+from veupathdb_mcp.controls import PositiveControls
 
 from strategist.jobs.impls import optimize_params_impl, register_all_tools
 from strategist.jobs.impls.optimize_params_impl import (
@@ -22,7 +23,10 @@ from strategist.jobs.impls.optimize_params_impl import (
 from strategist.persistence.models import ControlSet, User
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.parameter_optimization import tunable
-from strategist.services.parameter_optimization.config import SweepVariantSpec
+from strategist.services.parameter_optimization.config import (
+    SweepVariantResult,
+    SweepVariantSpec,
+)
 
 
 async def _fake_attach_export(result_json: dict[str, Any], search_name: str) -> None:
@@ -59,6 +63,10 @@ async def _two_term_knob(
     ]
 
 
+_POSITIVES = ["PF3D7_1133400", "PF3D7_0102600"]
+_RETURNED = {"v0": {"PF3D7_1133400"}, "v1": {"PF3D7_1133400", "PF3D7_0102600"}}
+
+
 async def _fake_run_single_trial(
     variant: SweepVariantSpec,
     *,
@@ -77,12 +85,12 @@ async def _fake_run_single_trial(
         message=f"done {variant.id}",
         data={"phase": "end"},
     )
-    return {
-        "variantId": variant.id,
-        "status": "success",
-        "params": variant.params,
-        "score": 0.9,
-    }
+    return SweepVariantResult(
+        variant_id=variant.id,
+        status="success",
+        params=variant.params,
+        positive=PositiveControls.filed(_POSITIVES, _RETURNED[variant.id]),
+    ).model_dump(by_alias=True, mode="json")
 
 
 _CONTROL_SET_ID = UUID("7c0a51e2-0000-4000-8000-00000005beef")
@@ -99,7 +107,7 @@ async def _seed_user_chat(user_id: UUID, conversation_id: UUID) -> None:
                 name="Expression controls",
                 site_id="plasmodb",
                 record_type="transcript",
-                positive_ids=["PF3D7_1133400", "PF3D7_0102600"],
+                positive_ids=_POSITIVES,
                 negative_ids=[],
             )
         )
@@ -189,7 +197,9 @@ async def test_run_durable_task_wiring_optimize(
     assert len(variants) == 2
     assert {v["variantId"] for v in variants} == {"v0", "v1"}
     assert all(v["status"] == "success" for v in variants)
-    assert task.result["best"]["score"] == 0.9
+    assert task.result["rankedBy"] == "sensitivity"
+    assert task.result["best"]["variantId"] == "v1"
+    assert [v["metrics"]["sensitivity"] for v in variants] == [0.5, 1.0]
     assert task.result["controlSet"] == {
         "id": str(_CONTROL_SET_ID),
         "name": "Expression controls",
