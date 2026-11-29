@@ -12,6 +12,7 @@ from pydantic_ai.messages import ModelRequest
 from pydantic_ai.models import Model, ModelRequestParameters, infer_model
 
 from strategist.domain.provider_keys import KeyRefusal, ProviderKeyring
+from strategist.platform import model_keys
 from strategist.platform.config import get_settings
 from strategist.platform.errors import (
     DeploymentKeyRefusedError,
@@ -190,6 +191,7 @@ async def test_a_billing_error_inside_the_stream_refuses_the_deployment_key(
     warned = [
         event
         for record in caplog.records
+        if record.name == model_keys.__name__
         if (event := _Warned.model_validate(record.msg)).event == "model provider error"
     ]
     assert [(w.provider_type, w.provider_code) for w in warned] == [
@@ -267,6 +269,7 @@ async def test_an_anthropic_request_error_names_its_reason_in_the_log(
     warned = [
         event
         for record in caplog.records
+        if record.name == model_keys.__name__
         if (event := _Warned.model_validate(record.msg)).event == "model provider error"
     ]
     assert [w.provider_message for w in warned] == [
