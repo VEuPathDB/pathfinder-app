@@ -229,7 +229,7 @@ describe("SavedStrategiesPage", () => {
   });
 
   it("Use in a new conversation asks its chat to start from the saved strategy", async () => {
-    const fetchSpy = vi.fn();
+    const fetchSpy = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
     vi.stubGlobal("fetch", fetchSpy);
     renderPage([KINASES], { "101": 0 });
     await screen.findByTestId("saved-strategy-k1");
@@ -246,11 +246,9 @@ describe("SavedStrategiesPage", () => {
       content: 'Start the strategy from my saved strategy "Kinase sweep".',
     });
     expect(routerPushMock.mock.calls).toEqual([[chatUrl(conversationId)]]);
-    expect(
-      fetchSpy.mock.calls.filter(
-        ([, init]: [string, RequestInit | undefined]) => init?.method !== "GET",
-      ),
-    ).toEqual([]);
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method !== "GET")).toEqual(
+      [],
+    );
     vi.unstubAllGlobals();
   });
 
