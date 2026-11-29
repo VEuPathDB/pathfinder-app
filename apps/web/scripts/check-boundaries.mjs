@@ -142,8 +142,6 @@ function isAllowedFeatureImport(specifier, selfFeature) {
 // the target.
 const CROSS_FEATURE_EXCEPTIONS = new Map([
   ["conversation", new Set(["settings", "strategy", "saved"])],
-  // sidebar awaits pending strategy pushes before it switches conversations.
-  ["sidebar", new Set(["strategy"])],
 ]);
 
 /** Layers that may not import a higher layer, keyed by src/ subdirectory. */

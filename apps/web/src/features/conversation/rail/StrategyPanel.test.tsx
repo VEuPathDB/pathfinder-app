@@ -1,30 +1,18 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import type { Strategy } from "@strategist/shared";
 
-const pushMock = vi.fn();
+const fetchSpy = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock, replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/conversation/conv-1",
 }));
 
-vi.mock("@/state/strategy/useStepSnapshot", () => ({
-  useStepSnapshot: () => ({
-    step: null,
-    lifecycleState: "idle",
-    estimatedSize: 5,
-    validationErrors: null,
-    lastError: null,
-    isBusy: false,
-    isInvalid: false,
-    isFailed: false,
-  }),
-}));
-
-import { strategyCanvasUrl, strategyStepUrl } from "@/lib/routes";
+import { useSessionStore } from "@/state/useSessionStore";
 import { EVIDENCE_CARD } from "../content/parts/evidenceCardFixture";
 import { StrategyPanel } from "./StrategyPanel";
 import { railSourceFixture } from "./railSourceFixture";
@@ -44,6 +32,7 @@ const STRATEGY: Strategy = {
       recordType: "gene",
       parameters: {},
       isFiltered: false,
+      estimatedSize: 5,
     },
   ],
   rootStepId: "step_1",
@@ -112,7 +101,12 @@ describe("StrategyPanel headline", () => {
 describe("StrategyPanel (read-only rail)", () => {
   afterEach(() => {
     cleanup();
-    pushMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+  beforeEach(() => {
+    fetchSpy.mockClear();
+    vi.stubGlobal("fetch", fetchSpy);
+    useSessionStore.getState().setPendingUserSubmission(null);
   });
 
   it("shows empty state when no steps", () => {
@@ -127,7 +121,7 @@ describe("StrategyPanel (read-only rail)", () => {
     expect(screen.getByText(/No strategy built yet/i)).toBeTruthy();
   });
 
-  it("renders compact step list and Open button when steps exist", () => {
+  it("renders the compact step list and no editor link when steps exist", () => {
     render(
       <OwnerPanel
         check={null}
@@ -136,60 +130,67 @@ describe("StrategyPanel (read-only rail)", () => {
         conversationId="conv-1"
       />,
     );
-    expect(screen.getByTestId("compact-strategy-view")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open editor" })).toBeTruthy();
-  });
-
-  it("Open button navigates to /strategy", () => {
-    render(
-      <OwnerPanel
-        check={null}
-        strategy={STRATEGY}
-        siteId="plasmodb"
-        conversationId="conv-1"
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Open editor" }));
-    expect(pushMock).toHaveBeenCalledWith(strategyCanvasUrl("conv-1"));
-  });
-
-  it("Clicking a step row navigates to /strategy/step/:id", () => {
-    render(
-      <OwnerPanel
-        check={null}
-        strategy={STRATEGY}
-        siteId="plasmodb"
-        conversationId="conv-1"
-      />,
-    );
-    fireEvent.click(screen.getByTestId("compact-step-row-step_1"));
-    expect(pushMock).toHaveBeenCalledWith(strategyStepUrl("conv-1", "step_1"));
+    expect(screen.getByTestId("compact-strategy-view")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Open editor" })).toBeNull();
   });
 
   it("offers Insert saved strategy when there is nothing built yet", () => {
-    renderEmptyPanel();
+    renderPanel(null);
     expect(screen.getByTestId("rail-strategy-insert-saved")).toBeVisible();
   });
 
-  it("Insert saved strategy opens the picker", async () => {
-    renderEmptyPanel();
+  it("Insert saved strategy asks the chat to start from the picked one", async () => {
+    renderPanel(null);
     fireEvent.click(screen.getByTestId("rail-strategy-insert-saved"));
-    expect(await screen.findByTestId("insert-saved-dialog")).toBeVisible();
+    await userEvent.click(await screen.findByTestId("insert-saved-pick-11"));
+    await userEvent.click(screen.getByTestId("insert-saved-confirm"));
+    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
+      conversationId: "conv-1",
+      content: 'Start the strategy from my saved strategy "Alpha set".',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("Insert saved here asks the chat to combine the picked one with the step", async () => {
+    renderPanel(STRATEGY);
+    await userEvent.click(screen.getByTestId("compact-step-kebab-step_1"));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /Insert saved here/ }),
+    );
+    await userEvent.click(await screen.findByTestId("insert-saved-pick-11"));
+    await userEvent.click(screen.getByTestId("insert-saved-confirm"));
+    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
+      conversationId: "conv-1",
+      content: 'Combine my saved strategy "Alpha set" with the step "Genes by taxon".',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 
-function renderEmptyPanel(): void {
+const SAVED = {
+  id: "saved-a",
+  name: "Alpha set",
+  siteId: "plasmodb",
+  recordType: "transcript",
+  isSaved: true,
+  wdkStrategyId: 11,
+  stepCount: 2,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+};
+
+function renderPanel(strategy: Strategy | null): void {
   const qc = new QueryClient({
     defaultOptions: {
       queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
     },
   });
-  qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, []);
+  qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, [SAVED]);
   render(
     <QueryClientProvider client={qc}>
       <OwnerPanel
         check={null}
-        strategy={null}
+        strategy={strategy}
         siteId="plasmodb"
         conversationId="conv-1"
       />

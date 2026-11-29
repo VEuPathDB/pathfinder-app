@@ -19,7 +19,6 @@ Run once, on plasmodb, on a conversation that holds S2 and its evidence card. A 
 | 2 | Panel toggle `Strategy` (top right of the conversation) | Open | The panel shows the root count and the 3 steps without clipping |
 | 3 | Evidence card | Open the appendix below the reply, read `Evidence` | Every column of the step and requirement tables readable (wrapping allowed, no cut text) |
 | 4 | Appendix | Read the closed line, then open it | The closed line reads `Appendix · <n> sections · <count> genes` and, with caveats, `<n> caveats`. Open, the sections read `A. Strategy`, `B. Evidence` and on, in two columns from three sections, one heading size and one text size in every section |
-| 5 | Canvas | `Open` | Nodes, counts and the topbar fit; `Fit to view` fits the tree |
 
 ## L2 - Phone width - once
 
@@ -40,7 +39,6 @@ Run once, on plasmodb, on a conversation that holds S2 and its evidence card. A 
 | 5 | S13 approval card | Tab to `Approve`, Enter | `Approved` |
 | 6 | N7 proposal card | Tab into the comment box, type, Tab to `No`, Enter | `You said no.` |
 | 7 | Settings | Open with the nav rail button; Tab through the tabs; Escape | Each tab is reachable and has a visible focus ring; Escape closes (the tabs are plain buttons, not a tab list) |
-| 8 | Canvas | `r`, then `f` | Tidy layout, then fit to view |
 
 ## L4 - Dark mode - once
 
@@ -49,7 +47,7 @@ Strategist has no dark-mode switch and does not follow the operating system; its
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | The operating system in dark mode | Reload | The app stays light (by design; see [known limits](known-limits.md)) |
-| 2 | Browser console | Run `document.documentElement.dataset.theme = "dark"` | Thread, cards, canvas and Settings turn dark without a reload; text stays readable |
+| 2 | Browser console | Run `document.documentElement.dataset.theme = "dark"` | Thread, cards, the Strategy panel and Settings turn dark without a reload; text stays readable |
 | 3 | Same | Read the evidence card and the E3 volcano | `Nothing in the strategy answers it` and `No search on this site states it` readable in `Answered by`; volcano points and threshold lines visible |
 | 4 | Sidebar, light | Read the active row | Readable (the e2e suite holds its contrast to 4.5:1 on four sites) |
 

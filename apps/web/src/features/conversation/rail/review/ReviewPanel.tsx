@@ -5,7 +5,6 @@ import { ListChecks } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { useEntrance, usePrefersReducedMotion } from "@/lib/motion";
-import { useStepSnapshot } from "@/state/strategy/useStepSnapshot";
 
 import {
   cardIsSuperseded,
@@ -37,7 +36,7 @@ export function ReviewPanel({ source }: { source: RailSource }) {
     transition: { type: "spring", stiffness: 420, damping: 40 },
   });
   const root = strategy?.steps.find((step) => step.id === strategy.rootStepId) ?? null;
-  const rootSize = useStepSnapshot(root).estimatedSize;
+  const rootSize = root?.estimatedSize;
   const parts = messages.flatMap((m) => m.parts);
   const card = latestEvidenceCard(parts);
   const phase = runningPhase(parts);

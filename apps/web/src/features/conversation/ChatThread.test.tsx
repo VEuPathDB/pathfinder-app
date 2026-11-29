@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
 import { http } from "msw";
 import type { ReactNode } from "react";
@@ -107,6 +107,31 @@ describe("ChatThread", () => {
     expect(useSessionStore.getState().pendingUserSubmission).toBeNull();
   });
 
+  it("appends the same text again when it is submitted again", async () => {
+    renderSignedInThread("c1");
+    const submit = () =>
+      act(() => {
+        useSessionStore.getState().setPendingUserSubmission({
+          conversationId: "c1",
+          content: "Add the genes of my subset as a step of my strategy.",
+        });
+      });
+
+    submit();
+    await waitFor(() => {
+      expect(useSessionStore.getState().pendingUserSubmission).toBeNull();
+    });
+    submit();
+
+    await waitFor(() => {
+      expect(appended).toEqual([
+        "Add the genes of my subset as a step of my strategy.",
+        "Add the genes of my subset as a step of my strategy.",
+      ]);
+    });
+    expect(useSessionStore.getState().pendingUserSubmission).toBeNull();
+  });
+
   it("replaces the url with the conversation's chat url when a run starts", async () => {
     renderSignedInThread("c1");
     expect(window.location.pathname).toBe("/");
@@ -119,8 +144,8 @@ describe("ChatThread", () => {
   });
 
   it("keeps a deeper route of the same conversation when a run starts", async () => {
-    const strategyRoute = "/strategist/conversation/c1/strategy";
-    window.history.replaceState(null, "", strategyRoute);
+    const edaRoute = "/strategist/conversation/c1/eda";
+    window.history.replaceState(null, "", edaRoute);
     renderSignedInThread("c1");
 
     sendFromComposer("list kinases");
@@ -128,6 +153,6 @@ describe("ChatThread", () => {
     await waitFor(() => {
       expect(appended).toEqual(["list kinases"]);
     });
-    expect(window.location.pathname).toBe(strategyRoute);
+    expect(window.location.pathname).toBe(edaRoute);
   });
 });

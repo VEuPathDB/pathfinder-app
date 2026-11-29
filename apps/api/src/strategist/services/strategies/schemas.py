@@ -40,7 +40,7 @@ class StepFields(StepSettings):
     """Draft / ready / built / invalid, derived in one place.
 
     Replaces ``is_built``, which only answered "does WDK have a row for this".
-    It could not say a step is deliberately unfinished, so the canvas kept its
+    It could not say a step is deliberately unfinished, so the web kept its
     own notion and the push planner inferred a third.
     """
     is_filtered: bool = False

@@ -43,9 +43,9 @@ The tab (`apps/web/src/features/eda/EdaWorkbench.tsx`) holds:
   (`EdaAnalysisState.compute`, built by `description.py::compute_summary`);
 - the figure of that comparison, drawn at the cut the analysis stores, with the cut stated in
   words, and the retained and selected counts;
-- "Export as step", which names its `source`: `volcano` exports the cut the analysis stores,
-  read on the server when the export runs (`services/eda/steps.py::export_analysis_step`),
-  and `subset` exports the subset when no figure is drawn;
+- "Export as step", which sends one chat message that asks for the cut the analysis stores
+  when a figure is drawn, or for the subset's genes, as a step; the Lead's `eda_step` tool
+  places it ([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md));
 - one link, "Open in <site>", to the site's own page for the analysis,
   `<site>/app/workspace/analyses/<datasetId>/<analysisId>` (`services/eda/urls.py`), in a new
   tab. That page is where the subset, the comparison and the cut are edited.
@@ -53,8 +53,8 @@ The tab (`apps/web/src/features/eda/EdaWorkbench.tsx`) holds:
 The agent configures and runs the comparison from the request through the durable
 `run_eda_compute`, and `create_eda_step` exports it as a criterion
 ([an EDA analysis is a criterion of the spec](an-eda-analysis-is-a-criterion-of-the-spec.md)).
-The conversation PATCH takes three actions: `bind`, `export-step`, `unbind`. The routes that
-served only the editing cells are gone: `set-filters`, `run-compute`,
+The conversation PATCH takes two actions: `bind` and `unbind`. The routes that
+served only the editing cells are gone, and so is the `export-step` action: `set-filters`, `run-compute`,
 `GET /eda/studies/{datasetId}`, `POST /eda/count`, `POST /eda/distribution`, and the raw
 `descriptor` on `GET /conversations/{id}/eda`.
 

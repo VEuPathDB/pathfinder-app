@@ -120,12 +120,12 @@ test.describe("Chat builds", { tag: "@turn" }, () => {
   test("building executes via the structured route without chat pollution", async ({
     chatPage,
     apiClient,
-    graphPage,
+    railPage,
     siteId,
   }) => {
     await chatPage.startOn(siteId);
     await chatPage.sendAndSettle(buildMessage(siteId));
-    await graphPage.expectRailPanel();
+    await railPage.expectRailPanel();
 
     const conversationId = chatPage.lastStrategyId ?? "";
     const full = await readConversation(apiClient, conversationId);

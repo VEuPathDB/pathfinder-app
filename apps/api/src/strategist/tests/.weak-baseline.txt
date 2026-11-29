@@ -12,7 +12,7 @@ src/strategist/tests/integration/http/test_identity_mismatch.py::test_a_gene_set
 src/strategist/tests/integration/http/test_wdk_login_required.py::test_a_forged_token_is_refused
 src/strategist/tests/integration/http/test_wdk_login_required.py::test_a_gene_set_route_is_refused
 src/strategist/tests/integration/http/test_wdk_login_required.py::test_a_guest_token_is_refused
-src/strategist/tests/integration/http/test_wdk_login_required.py::test_a_strategy_operation_is_refused
+src/strategist/tests/integration/http/test_wdk_login_required.py::test_a_step_delete_is_refused
 src/strategist/tests/integration/http/test_wdk_login_required.py::test_chat_is_refused
 src/strategist/tests/integration/jobs/test_eda_compute_resume.py::test_the_resumed_turn_carries_the_compute_summary_into_the_prose
 src/strategist/tests/integration/jobs/test_procrastinate_app.py::test_procrastinate_app_opens_and_closes

@@ -5,7 +5,7 @@ import { afterEach, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { createTestQueryClient } from "./src/lib/query/testing";
 
-// Polyfills for libraries (cmdk, radix) that assume browser globals jsdom
+// Polyfills for libraries (radix) that assume browser globals jsdom
 // doesn't ship by default.
 class ResizeObserverPolyfill {
   observe() {}

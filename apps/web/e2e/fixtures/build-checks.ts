@@ -9,7 +9,7 @@ import { type Locator, type Page, expect } from "@playwright/test";
 import type { ApiClient } from "./api-client";
 import { type Layout, layoutOf } from "./arc-layouts";
 import { printed, siteCounts, type SiteCounts, storedNodes } from "./site-reads";
-import { GraphPage } from "../pages/graph.page";
+import { RailPage } from "../pages/rail.page";
 
 const LAYOUT_BUDGET_MS = 60_000;
 
@@ -62,7 +62,7 @@ export async function expectBuild(
 
   await expect(resultFigure(page, counts.root)).not.toHaveCount(0);
 
-  const graph = new GraphPage(page);
+  const graph = new RailPage(page);
   await graph.expectRailPanel();
   await expect(graph.railHeadline).toContainText(printed(counts.root));
   await expect(graph.railStepRows).toHaveCount(layout.steps);

@@ -4,8 +4,7 @@ thread onto every spec the turn holds, give a strategy that has no spec one
 derived from what it already is, and brief the turn on what moved since the
 thread last answered.
 
-The user can edit the strategy between turns, in the graph editor or on the
-site. WDK owns it, so only WDK can say what it holds now.
+The user can edit the strategy between turns on the site. WDK owns it, so only WDK can say what it holds now.
 """
 
 from __future__ import annotations
@@ -292,7 +291,7 @@ async def _class_every_step(context: Context) -> None:
 async def _stamp_the_analysis_kinds(context: Context) -> None:
     """Give each step that carries an analysis document and no kind its kind.
 
-    A strategy stored before kinds existed, or a step the canvas added, has
+    A strategy stored before kinds existed, or a step the site added, has
     none; the catalog says which plugin reads it, and the next write stores it.
     """
     graph = context.strategy_session.get_graph(None)
@@ -396,7 +395,7 @@ async def hydrate_spec_from_the_strategy(
 ) -> None:
     """Describe the live strategy as a spec when no framed spec describes it.
 
-    The graph editor, a saved-strategy import, a checkpoint flush and a step a
+    A site edit, a saved-strategy import, a checkpoint flush and a step a
     tool wrote this turn all leave a real strategy behind with nothing that
     says what it asks. The stored step
     also carries WDK's own parameters, and the criterion states only the ones

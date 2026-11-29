@@ -3,7 +3,7 @@ from uuid import UUID
 from assistant_core.platform.pydantic_base import CamelModel
 from fastapi import APIRouter
 
-from strategist.domain.strategy.operations import GraphOperation
+from strategist.domain.strategy.operations import DeleteStepOp
 from strategist.services.conversations.responses import ConversationResponse
 from strategist.services.conversations.service import ConversationService
 from strategist.transport.http.deps import AvailableSite, CurrentUser, DBSession
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/v1/conversations", tags=["conversations"])
 
 
 class ApplyOperationRequest(CamelModel):
-    op: GraphOperation
+    op: DeleteStepOp
 
 
 @router.post(
@@ -26,7 +26,7 @@ async def apply_operation_endpoint(
     session: DBSession,
     user_id: CurrentUser,
 ) -> ConversationResponse:
-    """Apply a single graph operation through the unified commit pipeline."""
+    """Delete one step through the unified commit pipeline."""
     return await ConversationService(session).apply_operation(
         strategyId,
         user_id,

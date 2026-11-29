@@ -190,7 +190,7 @@ async def apply_operations(
 
     `base_revision` is the `revision` from the most recent `get_strategy`.
     If the strategy changed since then -- typically because the researcher
-    edited a parameter in the UI -- nothing is applied and you are told the
+    edited it on the VEuPathDB website -- nothing is applied and you are told the
     current revision, so you can re-read and decide whether your edit still
     makes sense. Use `""` for a strategy that does not exist yet.
 

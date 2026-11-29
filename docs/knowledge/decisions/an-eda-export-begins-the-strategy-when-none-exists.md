@@ -10,23 +10,24 @@ status: stable
 
 # What was decided
 
-The EDA tab's "Export as step" and the `create_eda_step` tool both commit
-through `ConversationService.apply_operation`. That function refused every
+The EDA tab's "Export as step" sends a chat message, and the agent's
+`create_eda_step` writes the step through the turn's commit
+([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md)).
+That write once went through `ConversationService.apply_operation`, which refused every
 operation on a thread whose `conversation_strategies` row is absent or holds an
 empty AST, with 404 `STRATEGY_NOT_FOUND` "Strategy AST missing". A researcher
 whose first strategy comes from a study met that 404 on their first export.
 
 **An export on a thread with no strategy begins that strategy.** The EDA step
 is the root, and it reaches WDK on the same commit, exactly as the agent's
-first `create_step` does. Nothing in the EDA layer is special-cased:
-`export_analysis_step` is unchanged, and the change is one guard removed from
-`services/conversations/strategy_ops.py::apply_operation`.
+first `create_step` does. Nothing in the EDA layer is special-cased: the
+change is one guard removed from the commit.
 
 **An export beside an existing strategy is unchanged.** `_apply_add_leaf` with
 `AttachNewRoot` adds a second root, `primary_root_id()` keeps the existing
 subtree, and `commit.py` builds the pushed AST from the primary root with
 `include_detached=False`. The EDA step is persisted in `detached_roots` and is
-not pushed. The tab presents it as a draft with an attach affordance.
+not pushed.
 
 **The three copies of the load became one.** `strategist_spec`, `jobs/runtime`
 and `strategy_ops` each turned a `Conversation` plus a `ConversationStrategyView`

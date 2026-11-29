@@ -1,19 +1,18 @@
 /**
  * Helpers the strategy feature specs share: a build on a fresh conversation,
  * a one-step strategy stored through the api, the stored step a search runs
- * and its parameters, the canvas once it has settled, the steps a delete card
- * says go, and the count question the recap arc answers.
+ * and its parameters, the steps a delete card says go, and the count question
+ * the recap arc answers.
  */
 
 import type { ConversationResponse } from "@strategist/shared";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { prompt } from "./arcs";
 import type { ApiClient } from "./api-client";
 import { type AstNode, COMBINE_SEARCH_NAME } from "./ast";
 import { siteCounts } from "./site-reads";
 import type { ChatPage } from "../pages/chat.page";
-import type { GraphPage } from "../pages/graph.page";
 
 export const COUNT_QUESTION = "How many genes does this strategy return?";
 
@@ -165,25 +164,6 @@ export async function buildOn(
   return id;
 }
 
-/** Open the canvas and wait for its topbar to report the strategy saved. */
-export async function openCanvas(
-  graphPage: GraphPage,
-  conversationId: string,
-): Promise<void> {
-  await graphPage.goToStrategy(conversationId);
-  await graphPage.expectStrategyTopbar();
-  await expectCanvasSaved(graphPage);
-}
-
-/** The canvas topbar reports every edit saved. */
-export async function expectCanvasSaved(graphPage: GraphPage): Promise<void> {
-  await expect(graphPage.strategyPageSyncState).toHaveAttribute(
-    "data-sync-state",
-    "idle",
-    { timeout: 30_000 },
-  );
-}
-
 /** The words the recap arc's reply opens with. */
 export const RECAP_REPLY = /This conversation already carries/;
 
@@ -200,12 +180,4 @@ export async function expectCountAnswered(
     chatPage.assistantReply(RECAP_REPLY).and(chatPage.replyCounting(root)),
   ).not.toHaveCount(0);
   return root;
-}
-
-/** Record that the site refused or timed out a step save, so the report names the site. */
-export function noteSiteRefusedSave(step: string): void {
-  test.info().annotations.push({
-    type: "site-refused-save",
-    description: `The site refused or timed out the save of ${step}; the editor showed "Save failed".`,
-  });
 }

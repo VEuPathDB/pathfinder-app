@@ -1,5 +1,5 @@
 /**
- * UAT flows F1 to F12 (first run and navigation) and R2, R6 (resilience).
+ * UAT flows F1 to F12 (first run and navigation) and R6 (resilience).
  * Counts, names and ids are read from the site and the api at run time; only
  * the model is mocked.
  */
@@ -37,7 +37,7 @@ import {
   listConversations,
 } from "../fixtures/api-client";
 import type { AstNode } from "../fixtures/ast";
-import { LAYOUTS, TRANSMEMBRANE, layoutOf } from "../fixtures/arc-layouts";
+import { LAYOUTS, layoutOf } from "../fixtures/arc-layouts";
 import {
   expectBuild,
   openTrace,
@@ -46,7 +46,6 @@ import {
 } from "../fixtures/build-checks";
 import { availableSiteId } from "../fixtures/available-site";
 import {
-  printed,
   readConversation,
   readNodes,
   siteControlSets,
@@ -57,7 +56,6 @@ import {
 } from "../fixtures/site-reads";
 import { signInAsWdkAccount } from "../fixtures/website-login";
 import { ChatPage } from "../pages/chat.page";
-import type { GraphPage } from "../pages/graph.page";
 import { expectCurrentSite, gotoOnSite, openConversationId } from "../pages/navigation";
 import { SidebarPage } from "../pages/sidebar.page";
 
@@ -89,21 +87,6 @@ function resultPattern(genes: number): RegExp {
   return new RegExp(escapeRegExp(resultLine(genes)));
 }
 
-/** The one node running `searchName`. */
-function nodeBySearch(nodes: readonly AstNode[], searchName: string): AstNode {
-  const matches = nodes.filter((node) => node.searchName === searchName);
-  expect(matches, `exactly one ${searchName} step`).toHaveLength(1);
-  return matches[0] as AstNode;
-}
-
-/** A parameter's value as text, single or multi pick. */
-function paramText(node: AstNode, name: string): string {
-  const param = node.parameters?.[name];
-  if (param === undefined) return "";
-  if (param.values !== undefined) return param.values.map(String).join(",");
-  return String(param.value ?? "");
-}
-
 /** Every leaf's parameter set, keyed by its search. */
 function leafParameters(nodes: readonly AstNode[]): Record<string, unknown> {
   return Object.fromEntries(
@@ -124,17 +107,6 @@ async function buildOn(
   const id = chatPage.lastStrategyId;
   if (id === null) throw new Error("the conversation has no id");
   return id;
-}
-
-/** Open the canvas and wait for its topbar to settle. */
-async function openCanvas(graphPage: GraphPage, conversationId: string) {
-  await graphPage.goToStrategy(conversationId);
-  await graphPage.expectStrategyTopbar();
-  await expect(graphPage.strategyPageSyncState).toHaveAttribute(
-    "data-sync-state",
-    "idle",
-    { timeout: 30_000 },
-  );
 }
 
 /** A new, empty conversation on `siteId`, named `name`. */
@@ -487,14 +459,7 @@ test.describe("First run and navigation with the model", { tag: "@turn" }, () =>
     await expect.poll(() => rowIds(page)).toEqual([built, empty]);
   });
 
-  test("F6 - Rename", async ({
-    chatPage,
-    sidebarPage,
-    graphPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
+  test("F6 - Rename", async ({ chatPage, sidebarPage, apiClient, page, siteId }) => {
     const id = await buildOn(
       chatPage,
       siteId,
@@ -544,8 +509,6 @@ test.describe("First run and navigation with the model", { tag: "@turn" }, () =>
       .poll(async () => (await readConversation(apiClient, id)).name)
       .toBe(strategyName);
     await expect(sidebarPage.item(id)).toContainText(strategyName);
-    await openCanvas(graphPage, id);
-    await expect(graphPage.strategyPageNameInput).toHaveValue(strategyName);
   });
 
   test("F7 - Delete, dismiss and restore", async ({
@@ -913,47 +876,6 @@ test.describe("First run and navigation with the model", { tag: "@turn" }, () =>
     expect(bSets.map((set) => set.id)).not.toContain(geneSet.id);
 
     await other.close();
-  });
-
-  test("R2 - A VEuPathDB refusal shown where it happened", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
-    const id = await buildOn(
-      chatPage,
-      siteId,
-      prompt("intersect", S2_TEXT(siteOrganism(siteId))),
-    );
-    const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.intersect);
-    const tm = nodeBySearch(await readNodes(apiClient, id), TRANSMEMBRANE);
-    const valid = paramText(tm, "min_tm");
-
-    await openCanvas(graphPage, id);
-    await graphPage.clickNode(tm.id ?? "");
-    await graphPage.expectEditorSheetOpen();
-    const minimum = graphPage.editorSheet.locator('input[name="min_tm"]');
-    await minimum.clear();
-    await minimum.pressSequentially("abc");
-    // The number field takes no letters, so nothing reaches the site.
-    await expect(minimum).toHaveValue("");
-    await expect(graphPage.editorSyncState).not.toHaveAttribute(
-      "data-sync-state",
-      "error",
-    );
-    expect(
-      paramText(nodeBySearch(await readNodes(apiClient, id), TRANSMEMBRANE), "min_tm"),
-    ).toBe(valid);
-
-    await minimum.fill(valid);
-    await expect(graphPage.editorSyncState).toHaveText("All changes saved");
-    await expect(graphPage.editorFooter).toContainText(
-      printed(counts.byStep[tm.id ?? ""] ?? -1),
-    );
-    await expect(graphPage.strategyPageSyncState).toHaveText("Saved");
-    expect((await siteCounts(apiClient, id, siteId)).root).toBe(counts.root);
   });
 
   test("R6 - A network drop and a reload in the middle of a turn", async ({

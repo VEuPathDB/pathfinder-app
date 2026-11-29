@@ -2,33 +2,17 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactElement } from "react";
 import type { ConversationResponse } from "@strategist/shared/generated/types/ConversationResponse";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
-import { getStepRecordsQueryKey } from "@strategist/shared/generated/hooks/useGetStepRecords";
 
+import { useSessionStore } from "@/state/useSessionStore";
 import { InsertSavedDialog } from "./InsertSavedDialog";
-import { client } from "@/lib/api/client";
 
-vi.mock("@/lib/api/client", () => ({
-  client: vi.fn(() =>
-    Promise.resolve({
-      data: {
-        wdkStrategyId: 7,
-        insertedSavedWdkStrategyId: 11,
-        insertedSavedName: "Alpha set",
-        combineStepId: "combine-1",
-      },
-    }),
-  ),
-}));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-const mockClient = vi.mocked(client);
-const beginThread = vi.fn(() => Promise.resolve());
+const fetchSpy = vi.fn();
+const onOpenChange = vi.fn();
 
 function conv(over: Partial<ConversationResponse>): ConversationResponse {
   return {
@@ -50,33 +34,38 @@ const ELIGIBLE = [
   conv({ id: "u", name: "Unsaved", isSaved: false, wdkStrategyId: 33 }),
 ];
 
-function renderDialog(convs = ELIGIBLE, targetStepId = "step-x"): QueryClient {
+function renderDialog(targetStepName: string | null = "Genes by taxon"): void {
   const qc = new QueryClient({
     defaultOptions: {
       queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
     },
   });
-  qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, convs);
-  const ui: ReactElement = (
+  qc.setQueryData(
+    listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey,
+    ELIGIBLE,
+  );
+  render(
     <QueryClientProvider client={qc}>
       <InsertSavedDialog
         open
-        onOpenChange={vi.fn()}
+        onOpenChange={onOpenChange}
         conversationId="current"
         siteId="plasmodb"
-        targetStepId={targetStepId}
-        beginThread={beginThread}
+        targetStepName={targetStepName}
       />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
-  render(ui);
-  return qc;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 beforeEach(() => {
-  mockClient.mockClear();
-  beginThread.mockClear();
+  fetchSpy.mockClear();
+  onOpenChange.mockClear();
+  vi.stubGlobal("fetch", fetchSpy);
+  useSessionStore.getState().setPendingUserSubmission(null);
 });
 
 describe("InsertSavedDialog", () => {
@@ -100,52 +89,6 @@ describe("InsertSavedDialog", () => {
     expect(confirm).toBeEnabled();
   });
 
-  it("posts the picked strategy id, operator and target step on Insert", async () => {
-    renderDialog();
-    await screen.findByTestId("insert-saved-pick-22");
-
-    await userEvent.click(screen.getByTestId("insert-saved-pick-22"));
-    await userEvent.selectOptions(screen.getByLabelText("Operator"), "UNION");
-    await userEvent.click(screen.getByTestId("insert-saved-confirm"));
-
-    await waitFor(() => expect(mockClient).toHaveBeenCalledTimes(1));
-    expect(mockClient).toHaveBeenCalledWith({
-      method: "post",
-      url: "/api/v1/conversations/current/insert-saved",
-      params: { siteId: "plasmodb" },
-      data: {
-        targetStepId: "step-x",
-        savedWdkStrategyId: 22,
-        operator: "UNION",
-      },
-    });
-  });
-
-  it("marks the thread's step answers stale after the insert", async () => {
-    const qc = renderDialog();
-    const pageKey = [
-      ...getStepRecordsQueryKey("current", "step-x", {
-        siteId: "plasmodb",
-        offset: 0,
-        limit: 50,
-      }),
-      { wdkStepId: 22 },
-    ];
-    qc.setQueryData(pageKey, { records: [] });
-    await userEvent.click(await screen.findByTestId("insert-saved-pick-22"));
-    await userEvent.click(screen.getByTestId("insert-saved-confirm"));
-
-    await waitFor(() => {
-      expect(qc.getQueryState(pageKey)?.isInvalidated).toBe(true);
-    });
-  });
-
-  it("defaults the operator to INTERSECT", async () => {
-    renderDialog();
-    const operator = await screen.findByLabelText<HTMLSelectElement>("Operator");
-    expect(operator.value).toBe("INTERSECT");
-  });
-
   it("filters the pick list by name", async () => {
     renderDialog();
     await screen.findByTestId("insert-saved-pick-11");
@@ -161,37 +104,28 @@ describe("InsertSavedDialog", () => {
     ]);
   });
 
-  it("drops the operator picker when there is no step to combine with", async () => {
-    renderDialog(ELIGIBLE, "");
-    expect(await screen.findByTestId("insert-saved-pick-11")).toBeVisible();
-    expect(screen.queryByLabelText("Operator")).toBeNull();
-  });
-
-  it("posts an empty target and no operator when it becomes the root", async () => {
-    renderDialog(ELIGIBLE, "");
-    await screen.findByTestId("insert-saved-pick-11");
-
-    await userEvent.click(screen.getByTestId("insert-saved-pick-11"));
+  it("asks the chat to combine the picked strategy with the step, and writes nothing", async () => {
+    renderDialog("Genes by taxon");
+    await userEvent.click(await screen.findByTestId("insert-saved-pick-22"));
     await userEvent.click(screen.getByTestId("insert-saved-confirm"));
 
-    await waitFor(() => expect(mockClient).toHaveBeenCalledTimes(1));
-    expect(mockClient).toHaveBeenCalledWith({
-      method: "post",
-      url: "/api/v1/conversations/current/insert-saved",
-      params: { siteId: "plasmodb" },
-      data: { targetStepId: "", savedWdkStrategyId: 11 },
+    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
+      conversationId: "current",
+      content: 'Combine my saved strategy "Beta set" with the step "Genes by taxon".',
     });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("begins the thread before it posts the insert", async () => {
-    renderDialog(ELIGIBLE, "");
-
+  it("asks the chat to start the strategy from the picked one when nothing is built", async () => {
+    renderDialog(null);
     await userEvent.click(await screen.findByTestId("insert-saved-pick-11"));
     await userEvent.click(screen.getByTestId("insert-saved-confirm"));
 
-    await waitFor(() => expect(mockClient).toHaveBeenCalledTimes(1));
-    expect(beginThread.mock.invocationCallOrder[0]).toBeLessThan(
-      mockClient.mock.invocationCallOrder[0] ?? 0,
-    );
+    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
+      conversationId: "current",
+      content: 'Start the strategy from my saved strategy "Alpha set".',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

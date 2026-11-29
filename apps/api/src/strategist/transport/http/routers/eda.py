@@ -7,13 +7,11 @@ from uuid import UUID
 
 from assistant_core.conversation.authz import assert_owner
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.services.eda.binding import (
     bind_analysis,
     bound_conversation_analysis,
     bound_or_conflict,
-    mutated_analysis_state,
     read_analysis,
     read_analysis_state,
     unbind_conversation_analysis,
@@ -24,7 +22,6 @@ from strategist.services.eda.compute import (
     bound_volcano,
     stored_volcano_cut,
 )
-from strategist.services.eda.steps import export_analysis_step
 from strategist.transport.http.deps import (
     AvailableSite,
     CurrentUser,
@@ -36,7 +33,6 @@ from strategist.transport.http.schemas.eda import (
     ConversationEdaResponse,
     EdaAnalysisPatchResponse,
     EdaBindAction,
-    EdaExportStepAction,
     EdaStudyListResponse,
     EdaStudySummaryResponse,
     EdaUnbindAction,
@@ -142,13 +138,11 @@ async def patch_conversation_eda(
     session: DBSession,
     user_id: CurrentUser,
 ) -> EdaAnalysisPatchResponse:
-    """Bind a study, export the analysis as a step, or unbind."""
+    """Bind a study, or unbind."""
     await assert_owner(session, conversation_id, user_id)
     match body:
         case EdaBindAction():
             return await _bind(conversation_id, body)
-        case EdaExportStepAction():
-            return await _export_step(session, conversation_id, user_id, body)
         case EdaUnbindAction():
             return await _unbind(conversation_id)
 
@@ -163,31 +157,13 @@ async def _bind(
         conversation_id=conversation_id,
         display_name=body.purpose,
     )
-    return EdaAnalysisPatchResponse(analysis=state, step=None)
-
-
-async def _export_step(
-    session: AsyncSession,
-    conversation_id: UUID,
-    user_id: UUID,
-    body: EdaExportStepAction,
-) -> EdaAnalysisPatchResponse:
-    step = await export_analysis_step(
-        session=session,
-        conversation_id=conversation_id,
-        user_id=user_id,
-        reads_the_volcano=body.source == "volcano",
-    )
-    return EdaAnalysisPatchResponse(
-        analysis=await mutated_analysis_state(conversation_id=conversation_id),
-        step=step,
-    )
+    return EdaAnalysisPatchResponse(analysis=state)
 
 
 async def _unbind(conversation_id: UUID) -> EdaAnalysisPatchResponse:
     """Clear the binding. Unbinding an unbound thread is the same answer."""
     await unbind_conversation_analysis(conversation_id=conversation_id)
-    return EdaAnalysisPatchResponse(analysis=None, step=None)
+    return EdaAnalysisPatchResponse(analysis=None)
 
 
 # Every EDA route reads a VEuPathDB account, so the gate is on the composed

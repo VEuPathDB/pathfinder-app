@@ -53,7 +53,6 @@ __all__ = [
     "bound_or_conflict",
     "bump_after_subset_change",
     "bump_analysis_revision",
-    "mutated_analysis_state",
     "open_analysis_in",
     "open_analysis_or_conflict",
     "read_analysis",
@@ -298,10 +297,3 @@ async def read_analysis_state(
     Reading is not a mutation, so the counter does not move.
     """
     return await _state_of(bound, analysis, bound.revision)
-
-
-async def mutated_analysis_state(*, conversation_id: UUID) -> EdaAnalysisState:
-    """Count one mutation and report the state both surfaces re-render from."""
-    bound, analysis = await open_analysis_or_conflict(conversation_id=conversation_id)
-    revision = await bump_analysis_revision(conversation_id=conversation_id)
-    return await _state_of(bound, analysis, revision)

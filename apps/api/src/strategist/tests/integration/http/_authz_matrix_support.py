@@ -76,13 +76,6 @@ NOT_RESOURCE_SCOPED: dict[tuple[str, str, str], str] = {
         "/api/v1/product-events",
     ): "Langfuse product event: the id names the Langfuse session, and the "
     "route reads and writes no Strategist-owned resource.",
-    (
-        CONVERSATION.name,
-        "POST",
-        "/api/v1/sites/{siteId}/datasets",
-    ): "Dataset save: a strategy source's strategyId is a WDK strategy id, read "
-    "under the caller's own VEuPathDB login, so WDK owns that refusal; the "
-    "route reads and writes no Strategist-owned resource.",
 }
 
 
@@ -100,14 +93,6 @@ class OwnerContrastWaiver:
 
 # Routes whose owner request cannot run in this suite.
 NO_OWNER_CONTRAST: dict[tuple[str, str], OwnerContrastWaiver] = {
-    (
-        "POST",
-        "/api/v1/conversations/{conversation_id:uuid}/insert-saved",
-    ): OwnerContrastWaiver(
-        "The owner needs a saved WDK strategy id, which only a live WDK write "
-        "produces. WDK answers 404 for the placeholder id.",
-        non_owner_status=403,
-    ),
     (
         "POST",
         "/api/v1/gene-sets/{gene_set_id}/vdi-publication",

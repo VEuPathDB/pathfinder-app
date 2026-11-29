@@ -1,12 +1,5 @@
-"""User-driven insert of a saved WDK strategy as a combine input.
-
-This is the non-agent equivalent of the
-``ai.tools.standalone.strategy.insert_saved_strategy`` tool. The agent
-calls the tool inside an LLM turn; the HTTP endpoint calls this service
-directly when the user clicks "Insert saved here..." in the strategy rail.
-Both end up using the same building blocks (clone with fresh ids -> push
-to WDK -> record consumer reference).
-"""
+"""Insert of a saved WDK strategy as a combine input, and the clone every
+reuse of a saved strategy reads."""
 
 from __future__ import annotations
 
@@ -54,8 +47,6 @@ class InsertSavedResult:
     wdk_strategy_id: int
     inserted_saved_wdk_strategy_id: int
     inserted_saved_name: str
-    # The step the insert produced: the new combine, or the inserted root when
-    # the thread had no steps to combine with.
     combine_step_id: str
 
 
@@ -161,7 +152,7 @@ async def insert_saved_into_conversation(
             title="no active strategy",
             detail="cannot insert into a conversation with no strategy",
         )
-    if target_step_id and target_step_id not in graph.steps:
+    if target_step_id not in graph.steps:
         raise NotFoundError(
             code=ErrorCode.STEP_NOT_FOUND,
             title="step not found",
@@ -170,32 +161,18 @@ async def insert_saved_into_conversation(
                 f"(available: {sorted(graph.steps)[:20]})"
             ),
         )
-    if not target_step_id and graph.steps:
-        raise ValidationError(
-            title="target step required",
-            detail=(
-                "this strategy already has steps; name the step the saved "
-                "strategy combines with"
-            ),
-        )
 
     entry_ast = graph.to_strategy_ast()
     entry_labels = graph_labels(graph)
     cloned = await clone_saved_strategy(deps.site_id, saved_wdk_strategy_id)
-    if target_step_id:
-        new_full_root, combine_step_id = _build_new_root(
-            graph=graph,
-            target_step_id=target_step_id,
-            cloned_secondary=cloned.root,
-            operator=operator,
-            expanded_strategy_id=saved_wdk_strategy_id,
-            expanded_name=cloned.name,
-        )
-    else:
-        # A thread with no steps adopts the saved strategy as its own root:
-        # there is no step to combine with, so nothing is collapsed.
-        graph.record_type = cloned.record_type
-        new_full_root, combine_step_id = cloned.root, cloned.root.id
+    new_full_root, combine_step_id = _build_new_root(
+        graph=graph,
+        target_step_id=target_step_id,
+        cloned_secondary=cloned.root,
+        operator=operator,
+        expanded_strategy_id=saved_wdk_strategy_id,
+        expanded_name=cloned.name,
+    )
 
     saved_label = cloned.name
     try:

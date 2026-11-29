@@ -166,14 +166,20 @@ class TestARequestWithNoVEuPathDBSessionIsRefused:
         _assert_login_required(response)
         assert read == []
 
-    async def test_a_strategy_operation_is_refused(
+    async def test_a_step_delete_is_refused(
         self,
         signed_out: httpx.AsyncClient,
         owned: Owned,
     ) -> None:
         response = await signed_out.post(
             f"/api/v1/conversations/{owned.conversation_id}/operations?siteId=plasmodb",
-            json={"op": {"kind": "updateStrategyMeta", "name": "renamed"}},
+            json={
+                "op": {
+                    "kind": "deleteStep",
+                    "stepId": "root",
+                    "resolution": "delete-strategy",
+                }
+            },
         )
 
         _assert_login_required(response)

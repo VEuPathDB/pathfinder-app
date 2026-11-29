@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { Step } from "@strategist/shared";
 import { CompactDisconnectedSection } from "./CompactDisconnectedSection";
 
@@ -28,5 +28,24 @@ describe("CompactDisconnectedSection", () => {
     render(<CompactDisconnectedSection orphans={[ORPHAN]} />);
     expect(screen.getByText("1 disconnected")).toBeInTheDocument();
     expect(screen.getByTestId("compact-orphan-row-step_9")).toBeInTheDocument();
+  });
+
+  it("removes a disconnected group through the step that reads the rest", () => {
+    const removed = vi.fn();
+    const consumer: Step = {
+      ...ORPHAN,
+      id: "step_10",
+      kind: "transform",
+      searchName: "GenesByOrthologs",
+      primaryInputStepId: "step_9",
+    };
+    render(
+      <CompactDisconnectedSection
+        orphans={[ORPHAN, consumer]}
+        onRemoveOrphans={removed}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Remove all/ }));
+    expect(removed).toHaveBeenCalledWith(["step_10"]);
   });
 });

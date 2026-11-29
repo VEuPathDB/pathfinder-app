@@ -11,8 +11,6 @@ export function railSourceFixture(overrides: Partial<RailSource> = {}): RailSour
     owner: {
       conversationId: "conv-1",
       strategy: {
-        openEditor: () => undefined,
-        openStep: () => undefined,
         refresh: { run: () => undefined, pending: false },
         saveStep: () => undefined,
         insertSavedAt: () => undefined,

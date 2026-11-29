@@ -12,7 +12,7 @@ status: stable
 writes every link to a strategy on a site, and `live_result_list_url` reads the root from the
 sync state. These read it: the facts part of a reply (`Open results on <Site>`), the strategy
 link part, the build and edit tool results, the stopped-turn text, the evidence card, the link
-of a step's records and of a column tally, and the `wdkUrl` that the rail, the canvas and the
+of a column tally, and the `wdkUrl` that the rail and the
 saved list show. The site is the one the strategy lives on: the conversation's site, or the
 site of the step a tally reads.
 

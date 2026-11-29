@@ -8,7 +8,6 @@ import {
   computeChatResolution,
   routeKey,
   isEdaRoute,
-  isStrategyRoute,
   needsNewDraftId,
 } from "./ChatShell";
 
@@ -68,21 +67,6 @@ describe("ChatShell.computeChatResolution resumability", () => {
   });
 });
 
-describe("ChatShell.isStrategyRoute", () => {
-  it("returns false for the bare conversation route", () => {
-    expect(isStrategyRoute("/conversation/conv-1")).toBe(false);
-    expect(isStrategyRoute("/conversation")).toBe(false);
-  });
-
-  it("returns true for the strategy page route", () => {
-    expect(isStrategyRoute("/conversation/conv-1/strategy")).toBe(true);
-  });
-
-  it("returns true for the strategy step deep-link route", () => {
-    expect(isStrategyRoute("/conversation/conv-1/strategy/step/step_1")).toBe(true);
-  });
-});
-
 describe("ChatShell.isEdaRoute", () => {
   it("matches the conversation-scoped eda pane", () => {
     expect(isEdaRoute("/conversation/conv-1/eda")).toBe(true);
@@ -98,10 +82,6 @@ describe("ChatShell.isEdaRoute", () => {
 
   it("does not match a conversation whose id ends in eda", () => {
     expect(isEdaRoute("/conversation/conv-eda")).toBe(false);
-  });
-
-  it("does not match the strategy pane", () => {
-    expect(isEdaRoute("/conversation/conv-1/strategy")).toBe(false);
   });
 });
 
@@ -439,7 +419,7 @@ describe("ChatShell while another route owns the main pane", () => {
     vi.resetModules();
   });
 
-  it("keeps the half-typed message while the reader inspects a step", async () => {
+  it("keeps the half-typed message while the eda tab owns the pane", async () => {
     let pathname = "/conversation/abc";
     const search = new URLSearchParams();
     vi.doMock("next/navigation", () => ({
@@ -478,7 +458,7 @@ describe("ChatShell while another route owns the main pane", () => {
     fireEvent.change(composer(), { target: { value: "does this drop introns" } });
     expect(composer().value).toBe("does this drop introns");
 
-    pathname = "/conversation/abc/strategy/step/s1";
+    pathname = "/conversation/abc/eda";
     view.rerender(<ChatShell />);
     expect(screen.getByTestId("chat-pane")).not.toBeVisible();
 

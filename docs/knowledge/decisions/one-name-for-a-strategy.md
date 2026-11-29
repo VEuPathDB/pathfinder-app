@@ -53,7 +53,7 @@ description WDK holds another value for, in one `PATCH`. A stored description th
 such a sentence, with or without the snapshot note after it, is read back as not stated, so
 a strategy stored before this rule takes the sentence of the tree it holds at its next push.
 Writing the read-off sentence into `graph.description` was rejected: it froze the sentence
-of the first root, and every later edit left the site and the canvas on that root.
+of the first root, and every later edit left the site and the sidebar on that root.
 
 **A build does not name the strategy.** `build_strategy_from_spec` takes no name,
 and the building pass holds no rename tool, so neither the spec's hydrated
@@ -74,9 +74,9 @@ Every combine Strategist builds carries `combine_display_name(operator)`, the
 push sends it, an operator change renames a combine no researcher named, and a
 commit names any combine that carries no name of its own, so a combine pushed
 before the rule takes a name patch on the next edit. A name of the form
-"<OPERATOR> combine", which the canvas once gave the combines it created, is a
-generated name and is replaced the same way. The labels are the canvas
-labels; `packages/spec/operations_parity.json` `combine_labels` holds them and
+"<OPERATOR> combine", which an earlier release gave the combines it created, is a
+generated name and is replaced the same way.
+`packages/spec/operations_parity.json` `combine_labels` holds them and
 both suites assert them. A label an earlier release gave ("Minus (reversed)",
 "Colocated") is not a researcher's name either: `retired_combine_labels` holds
 them, and a stored combine that carries one is named by its operator again. The

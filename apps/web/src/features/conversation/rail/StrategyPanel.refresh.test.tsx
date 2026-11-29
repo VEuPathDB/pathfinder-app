@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { Strategy } from "@strategist/shared";
 
 const refreshStepCounts = vi.hoisted(() => vi.fn());
@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/vectorbase/conversation/conv-1",
 }));
 
-import { strategyQueryKey, useStrategyData } from "@/lib/api/strategy";
+import { strategyQueryKey, strategyQueryOptions } from "@/lib/api/strategy";
 import { StrategyPanel } from "./StrategyPanel";
 import { useOwnerRailSource } from "./useOwnerRailSource";
 
@@ -57,7 +57,7 @@ function Rail() {
   return (
     <OwnerPanel
       check={null}
-      strategy={useStrategyData(CONVERSATION)}
+      strategy={useQuery(strategyQueryOptions(CONVERSATION)).data ?? null}
       siteId={SITE}
       conversationId={CONVERSATION}
     />

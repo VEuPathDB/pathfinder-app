@@ -1,4 +1,4 @@
-"""Four names in ``@strategist/shared`` collide with ``wdk-client`` and mean
+"""Two names in ``@strategist/shared`` collide with ``wdk-client`` and mean
 something else. The browser is a client for Strategist, not for WDK.
 """
 
@@ -15,16 +15,12 @@ _TYPES_TS = (
 
 # What each name is in Strategist: an alias of a Strategist response type.
 _STRATEGIST_SOURCE = {
-    "Search": "SearchResponse",
-    "RecordType": "RecordTypeResponse",
     "Step": "StepResponse",
     "Strategy": "ConversationResponse",
 }
 
 # The field that would mark the wdk-client type of the same name.
 _WDK_MARKER = {
-    "Search": "paramNames",
-    "RecordType": "attributes",
     "Step": "searchConfig",
     "Strategy": "stepTree",
 }

@@ -27,9 +27,7 @@ from strategist.tests.unit.services.strategies.test_one_commit_path_writes_a_str
     replace_with,
 )
 
-_FIXTURES = (
-    Path(__file__).resolve().parents[7] / "web/src/features/strategy/graph/__fixtures__"
-)
+_FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "undo"
 _UNDO_PLANS = TypeAdapter(dict[str, StrategyAst])
 _FILTER = "matched_transcript_filter_array"
 

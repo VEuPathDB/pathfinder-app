@@ -120,7 +120,7 @@ feature has to be tested in, with no context that needs it.
 **Strategist's own bar imitating the website's header, or its bar under the
 website's.** A copy of the header drifts from the real one, and its sign-in and
 sign-out would be Strategist's again. Two stacked bars take height from the
-conversation and the canvas and show the account in two places.
+conversation and the sidebar and show the account in two places.
 
 **Local development by a pasted token or by the mock model alone.** A pasted
 token is a three-year credential copied by hand into each browser, and the mock

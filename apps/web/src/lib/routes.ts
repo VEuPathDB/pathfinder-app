@@ -38,14 +38,6 @@ export function edaTabUrl(conversationId: string): string {
   return `/conversation/${conversationId}/eda`;
 }
 
-export function strategyCanvasUrl(conversationId: string): string {
-  return `/conversation/${conversationId}/strategy`;
-}
-
-export function strategyStepUrl(conversationId: string, stepId: string): string {
-  return `${strategyCanvasUrl(conversationId)}/step/${stepId}`;
-}
-
 export function helpUrl(): string {
   return "/help";
 }

@@ -130,7 +130,7 @@ def _record_the_build(ctx: RunContext[LeadDeps], commit: CommitResult) -> None:
     """Take the exported step as this turn's build.
 
     A commit that did not sync left the step off VEuPathDB: it is a draft on
-    the canvas with no size, so the turn records no build and the ledger keeps
+    the thread with no size, so the turn records no build and the ledger keeps
     the last one that reached the site.
     """
     sync = commit.sync_result

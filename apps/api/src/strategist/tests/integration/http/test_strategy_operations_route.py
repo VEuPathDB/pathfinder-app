@@ -1,4 +1,4 @@
-"""The graph canvas's one-operation endpoint, on a thread with no strategy yet."""
+"""The step delete endpoint, on a thread with no strategy yet."""
 
 from __future__ import annotations
 
@@ -61,29 +61,6 @@ async def fresh_thread(
         yield client, conversation.id
 
 
-async def test_a_new_root_on_a_thread_with_no_strategy_begins_it(
-    fresh_thread: tuple[httpx.AsyncClient, UUID],
-    hermetic_wdk: list[Any],
-) -> None:
-    """The first leaf a thread receives becomes its root."""
-    client, conversation_id = fresh_thread
-    response = await client.post(
-        f"/api/v1/conversations/{conversation_id}/operations?siteId=plasmodb",
-        json={
-            "op": {
-                "kind": "addLeaf",
-                "step": {"id": "s1", "searchName": "GenesByTaxon"},
-                "attach": {"mode": "new-root"},
-            },
-        },
-    )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["rootStepId"] == "s1"
-    assert [step["searchName"] for step in body["steps"]] == ["GenesByTaxon"]
-    assert hermetic_wdk
-
-
 async def test_deleting_a_step_on_a_thread_with_no_strategy_names_the_step(
     fresh_thread: tuple[httpx.AsyncClient, UUID],
     hermetic_wdk: list[Any],
@@ -141,9 +118,9 @@ async def test_a_corrupt_stored_ast_is_refused_and_the_row_is_left_alone(
             f"/api/v1/conversations/{conversation.id}/operations?siteId=plasmodb",
             json={
                 "op": {
-                    "kind": "addLeaf",
-                    "step": {"id": "s1", "searchName": "GenesByTaxon"},
-                    "attach": {"mode": "new-root"},
+                    "kind": "deleteStep",
+                    "stepId": "s1",
+                    "resolution": "delete-subtree",
                 },
             },
         )

@@ -167,13 +167,12 @@ read by `from_wire` for the parameter's kind. A seed is not a model statement,
 so it is not read by `stated_reading`. A test reads every seed value of a
 recorded declaration through it and finds no refusal.
 
-# A dataset is saved through the site route
+# A dataset is saved before its id is the value
 
-A dataset is its WDK id. The step editor saves its source (an id list typed or
-read from a file, a basket or a strategy) through `POST /api/v1/sites/{siteId}/datasets`, which
-answers `{"datasetId"}`, and commits that id as the value. It saves a source
-only when it differs from the last one saved, and an empty id list saves
-nothing. `set_criterion` also takes a list of ids and saves it as an id list.
+A dataset is its WDK id. `set_criterion` takes a list of ids, saves it on the site as an id
+list and binds the id the site answers as the value. No route saves a dataset: the step
+editor that called one is gone
+([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md)).
 
 # Rejected
 
@@ -208,15 +207,11 @@ in veupathdb-py `domain/parameters/stated.py`; `ISODate` in
 `read_stated_parameters` and `read_stated_context` in `catalog/search_inspection.py`;
 `typed_values`, `typed_context_read` and
 the stated node types in `ai/tools/standalone/_stated_values.py`;
-`name_the_open_sheets` in `ai/tools/standalone/_frame_schema.py`; the dataset
-route in `transport/http/routers/sites/datasets.py`; `DatasetParam.tsx` in
-`apps/web/src/features/strategy/editor/widgets/`.
+`name_the_open_sheets` in `ai/tools/standalone/_frame_schema.py`.
 Guarded by `tests/unit/ai/tools/test_a_tool_reads_native_values.py`,
 `tests/unit/ai/tools/test_frame_reads_a_value_by_its_parameter.py`,
 `tests/unit/ai/tools/test_a_reading_reads_native_values.py`,
 `tests/unit/ai/tools/test_an_edit_reads_under_the_steps_own_values.py`,
 `tests/unit/ai/tools/test_a_dataset_parameter_takes_typed_ids.py`,
 `tests/unit/ai/capabilities/test_a_value_error_asks_for_no_wrapper.py`,
-`tests/unit/scripted/seeds/test_a_seed_value_reads_by_its_parameter.py`,
-`tests/unit/transport/test_a_list_of_ids_is_saved_as_a_dataset.py` and
-`tests/integration/http/test_a_dataset_is_saved_through_the_site_route.py`.
+and `tests/unit/scripted/seeds/test_a_seed_value_reads_by_its_parameter.py`.

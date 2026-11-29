@@ -1,6 +1,6 @@
 /**
- * A two-search build as the canvas draws it: both searches feed the one
- * combine, and every stored node is on the canvas.
+ * A two-search build as the rail lists it: both searches feed the one
+ * combine, and every stored node is a row of the rail.
  */
 
 import { test, expect } from "../fixtures/test";
@@ -9,12 +9,12 @@ import { COMBINE_SEARCH_NAME } from "../fixtures/ast";
 import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild } from "../fixtures/build-checks";
 import { readNodes, siteOrganism } from "../fixtures/site-reads";
-import { buildOn, combineWith, openCanvas } from "../fixtures/strategy-builds";
+import { buildOn, combineWith } from "../fixtures/strategy-builds";
 
 test.describe("Execution phase", { tag: "@turn" }, () => {
-  test("a UNION build feeds both searches into its combine and draws every node", async ({
+  test("a UNION build feeds both searches into its combine and lists every node", async ({
     chatPage,
-    graphPage,
+    railPage,
     apiClient,
     page,
     siteId,
@@ -39,11 +39,10 @@ test.describe("Execution phase", { tag: "@turn" }, () => {
       leafIds,
     );
 
-    await openCanvas(graphPage, id);
-    await graphPage.expectNodeCount(LAYOUTS.union.steps);
-    for (const node of nodes) await graphPage.expectNodeVisible(node.id ?? "");
-    await expect(graphPage.strategyPageStepCount).toHaveText(
-      `${LAYOUTS.union.steps} steps`,
-    );
+    await railPage.expectRailPanel();
+    await expect(railPage.railStepRows).toHaveCount(LAYOUTS.union.steps);
+    for (const node of nodes) {
+      await expect(railPage.railStepRow(node.id ?? "")).toBeVisible();
+    }
   });
 });

@@ -1,5 +1,16 @@
 # Log
 
+## 2026-11-29
+
+* **A strategy is edited in chat or on the site.** Strategist has no hand editor. The routes
+  only the editor called are gone: step counts, step records, the parameter specs, the
+  dependent refresh and the validation, the record-type and search listings, the dataset
+  save, the saved-strategy insert and the EDA `export-step` action. `POST
+  /conversations/{id}/operations` takes `deleteStep` and nothing else, and every other kind is
+  a 422; `DeleteEdgeOp` is gone because nothing builds it. Inserting a saved strategy and
+  exporting an EDA analysis send a chat message, so the model places the step
+  ([a strategy is edited in chat or on the site](decisions/a-strategy-is-edited-in-chat-or-on-the-site.md)).
+
 ## 2026-11-28
 
 * **A round trip grounds its ortholog requirement.** The transforms that answer an ortholog

@@ -481,7 +481,7 @@ test.describe("Verification flows", { tag: "@turn" }, () => {
 
   test("V5 - A no with a comment", async ({
     chatPage,
-    graphPage,
+    railPage,
     apiClient,
     page,
     siteId,
@@ -499,8 +499,8 @@ test.describe("Verification flows", { tag: "@turn" }, () => {
     });
     await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
-    await graphPage.showRailStrategy();
-    await expect(graphPage.railEmptyHeading).toBeVisible();
+    await railPage.showRailStrategy();
+    await expect(railPage.railEmptyHeading).toBeVisible();
   });
 
   test("V7 - Compare two variants of a search", async ({

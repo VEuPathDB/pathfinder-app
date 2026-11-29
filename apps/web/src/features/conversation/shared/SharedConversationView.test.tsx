@@ -320,7 +320,6 @@ describe("SharedConversationView", () => {
       "Private list",
     );
     expect(screen.queryByTestId("compact-step-private-s-text")).toBeNull();
-    expect(screen.queryByTestId("rail-strategy-open")).toBeNull();
     expect(screen.queryByTestId("rail-strategy-refresh")).toBeNull();
     expect(screen.queryByRole("link", { name: /^Open strategy on / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();

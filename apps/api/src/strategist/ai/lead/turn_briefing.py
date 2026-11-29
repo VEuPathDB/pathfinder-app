@@ -1,7 +1,7 @@
 """The briefing a turn opens with: what moved since the Lead last answered.
 
 The Lead's other pinned renders describe the thread as it stands now. This one
-describes the change, so an edit made in the graph editor, a task the worker
+describes the change, so an edit made on the site, a task the worker
 finished and an analysis changed on the site all reach the turn that follows
 them.
 """

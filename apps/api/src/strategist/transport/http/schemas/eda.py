@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
-from assistant_core.platform.types import JSONObject
 from pydantic import ConfigDict, Discriminator
 
 from strategist.domain.eda_parts import (
@@ -91,17 +90,6 @@ class EdaBindAction(CamelModel):
     purpose: str = "EDA analysis"
 
 
-class EdaExportStepAction(CamelModel):
-    """Export the analysis's genes as a step in the thread's strategy.
-
-    ``volcano`` exports the genes of the cut the analysis stores; ``subset``
-    exports the genes its filters keep.
-    """
-
-    action: Literal["export-step"]
-    source: Literal["volcano", "subset"]
-
-
 class EdaUnbindAction(CamelModel):
     """Clear the thread's binding. The upstream analysis is kept.
 
@@ -113,7 +101,7 @@ class EdaUnbindAction(CamelModel):
 
 
 ConversationEdaPatchRequest = Annotated[
-    EdaBindAction | EdaExportStepAction | EdaUnbindAction,
+    EdaBindAction | EdaUnbindAction,
     Discriminator("action"),
 ]
 
@@ -125,4 +113,3 @@ class EdaAnalysisPatchResponse(CamelModel):
     """
 
     analysis: EdaAnalysisState | None
-    step: JSONObject | None

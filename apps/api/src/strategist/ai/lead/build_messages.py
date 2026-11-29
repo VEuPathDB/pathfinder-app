@@ -28,12 +28,12 @@ def build_would_replace_the_strategy(step_count: int) -> str:
     """Why a build over an existing strategy is refused.
 
     A build materializes the spec into a new tree, so every WDK step id and
-    every value the researcher set on the canvas goes with the old one.
+    every value the researcher set on the site goes with the old one.
     """
     return (
         f"This conversation already has a strategy of {step_count} steps, and "
         f"build_strategy replaces it: every WDK step id changes and any value "
-        f"the researcher edited on the canvas is lost. Call edit_strategy to "
+        f"the researcher edited on the site is lost. Call edit_strategy to "
         f"change what this strategy asks, which patches only the steps the "
         f"request names. If the request really is to throw this strategy away "
         f"and start over, call clear_strategy, which asks the user to approve "

@@ -9,15 +9,6 @@ from veupathdb.domain.strategy import StrategyAst
 from strategist.transport.http.schemas.site_id import SiteId
 
 
-class StepCountsRequest(CamelModel):
-    site_id: SiteId
-    strategy_ast: StrategyAst
-
-
-class StepCountsResponse(CamelModel):
-    counts: dict[str, int | None]
-
-
 class OpenConversationRequest(CamelModel):
     conversation_id: UUID | None = Field(default=None)
     wdk_strategy_id: int | None = Field(default=None)

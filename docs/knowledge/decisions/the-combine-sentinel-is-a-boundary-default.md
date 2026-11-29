@@ -48,8 +48,8 @@ for a field that carries no information the inputs do not already carry.
 A combine that loses an input slot round-trips as a transform whose name is the
 placeholder, because the persisted AST states no kind. `runs_a_wdk_search`
 answers "no" for it, which is why a half-wired combine is skipped rather than
-validated against a search that does not exist. The canvas keeps that node so
-the researcher can rewire it, and `pushable_root_id` walks past it
+validated against a search that does not exist. The graph keeps that node so
+a later edit can rewire it, and `pushable_root_id` walks past it
 (WDK-STEP-004).
 
 A combine imported from WDK keeps the real boolean question name WDK gave it,

@@ -29,8 +29,7 @@ It holds:
   or a caveat names a pick of more than three values by its size
   (`measurement_clauses.shown_value`); the row shows it whole. An analysis row names its filters
   and its measured variable as the study does (`AnalysisBinding.shown_subset`,
-  `value_variable_name`, read by the export, or by the pre-turn for a step the graph editor or
-  the site added) and each chosen cut beside the count the compute holds at its other reading
+  `value_variable_name`, read by the export, or by the pre-turn for a step the site added) and each chosen cut beside the count the compute holds at its other reading
   (`CutTallies`). While nothing is built the bound criteria of the spec stand in as a draft,
   each with the count it bound at;
 - the root count, the titles of the steps the turn deleted, the strategy's last change and the

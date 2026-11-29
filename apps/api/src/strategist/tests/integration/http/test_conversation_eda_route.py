@@ -142,19 +142,6 @@ async def test_a_read_does_not_count_as_a_mutation(
     assert bound.revision == 0
 
 
-async def test_patching_an_unbound_thread_is_a_conflict(
-    thread: tuple[httpx.AsyncClient, UUID],
-) -> None:
-    """The thread exists, so the refusal is state, not absence."""
-    client, conversation_id = thread
-    response = await client.patch(
-        f"/api/v1/conversations/{conversation_id}/eda",
-        json={"action": "export-step", "source": "subset"},
-    )
-    assert response.status_code == 409
-    assert response.json()["code"] == "EDA_NO_OPEN_ANALYSIS"
-
-
 @pytest.mark.parametrize(
     "body",
     [
@@ -229,7 +216,7 @@ async def test_bind_creates_the_upstream_analysis_and_the_row(
     body = response.json()
     assert body["analysis"]["datasetId"] == DATASET
     assert body["analysis"]["revision"] == 1
-    assert set(body) == {"analysis", "step"}
+    assert set(body) == {"analysis"}
     repo = ConversationAnalysesRepository(session_factory=session_maker)
     bound = await repo.get(conversation_id=conversation_id)
     assert bound is not None

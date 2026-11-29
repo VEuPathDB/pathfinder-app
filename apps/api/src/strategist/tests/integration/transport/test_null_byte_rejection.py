@@ -57,8 +57,9 @@ _NULL_BYTE_BODY_CASES = [
         },
     ),
     (
-        "/api/v1/conversations/step-counts",
+        "/api/v1/conversations",
         {
+            "name": "Kinases",
             "siteId": "plasmodb",
             "strategyAst": {
                 "recordType": "gene" + chr(0),

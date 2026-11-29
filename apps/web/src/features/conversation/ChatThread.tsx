@@ -40,14 +40,14 @@ export function ChatThread({
 }) {
   const aui = useAui();
   const pendingSubmission = useSessionStore((s) => s.pendingUserSubmission);
-  const [firedContent, setFiredContent] = useState<string | null>(null);
+  const [fired, setFired] = useState<typeof pendingSubmission>(null);
   if (
     pendingSubmission !== null &&
     pendingSubmission.conversationId === conversationId &&
-    firedContent !== pendingSubmission.content
+    fired !== pendingSubmission
   ) {
     const content = pendingSubmission.content;
-    setFiredContent(content);
+    setFired(pendingSubmission);
     queueMicrotask(() => {
       useSessionStore.getState().setPendingUserSubmission(null);
       aui.thread().append(content);

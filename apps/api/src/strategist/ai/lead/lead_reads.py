@@ -22,8 +22,8 @@ async def get_live_strategy_state(
     """Read the strategy as it exists RIGHT NOW, bypassing the Ledger's cache.
 
     The Ledger's build counts describe the last build this conversation ran.
-    The user can change the strategy between turns (graph editor, VEuPathDB
-    web UI), which leaves those counts wrong. Call this before describing the
+    The user can change the strategy between turns on the VEuPathDB
+    website, which leaves those counts wrong. Call this before describing the
     strategy as it stands, and always when the Ledger shows a STALE marker or
     the user asks what the strategy does "now".
 

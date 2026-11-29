@@ -25,7 +25,7 @@ that turns the strategy the turn started from into the one the request asks for.
   with the resolution `operations/resolutions.py` computes.
 - An operation carries ONLY what the diff says moved. The update sends the
   moved parameters and nothing else, so a value the researcher set on the
-  canvas is not overwritten by the value the spec happens to state for another
+  site is not overwritten by the value the spec happens to state for another
   parameter of the same step. A restatement of the same search starts from the
   LIVE step's parameters, less the names the edit removed and plus the ones it
   moved; only a rebound search takes the spec's whole binding, because a
@@ -86,7 +86,7 @@ preserving 0 of 15 step ids.
 
 **Keep building, but carry criterion ids onto the nodes.** That makes a rebuild
 id-preserving, and it is still a rebuild: `_replace_graph_contents` clears the
-graph, so anything the researcher added on the canvas that the spec does not
+graph, so anything the researcher added on the site that the spec does not
 describe is gone, and every step is re-pushed whether it changed or not.
 
 **A `mode="edit"` flag on `frame_problem`.** Rejected: the precondition (a
@@ -94,8 +94,7 @@ non-empty entry spec), the revision guard and the diff gate all become
 conditionals inside one function, and the Lead can pick the wrong mode
 silently. A separate tool states the distinction in the tool list.
 
-**Let the model call `apply_operations` itself.** It already exists and the
-graph editor reaches the same pipeline over HTTP. Rejected because it asks the
+**Let the model call `apply_operations` itself.** It already exists. Rejected because it asks the
 model to author the operation algebra from a sentence; the diff already knows
 what changed, and the algebra is derived from it rather than typed.
 
@@ -191,10 +190,9 @@ any step is removed. The Lead's `delete_step` and the building pass's are one
 tool reading one set of rules, so no caller chooses how the tree is re-wired,
 and the surface a refusal is written for changes only the way out it names.
 `apply_operations` removes nothing: the operation union the model reads leaves
-`DeleteStepOp`, `DeleteEdgeOp`, `ReplaceStrategyOp` and `ReplaceSubtreeOp`
-out, and a batch that names any of them is refused whole. Each of the four
-removes steps: an edge delete because a collapse takes the combine and the
-step under its other slot, a strategy replacement because it keeps only the
+`DeleteStepOp`, `ReplaceStrategyOp` and `ReplaceSubtreeOp` out, and a batch
+that names any of them is refused whole. Each of the three removes steps: a
+step delete by its nature, a strategy replacement because it keeps only the
 tree it carries, and a subtree replacement because it drops the steps the new
 branch does not carry. Three model-driven surfaces take steps off a strategy.
 Two ask the researcher first: `delete_step` for one step, and
@@ -204,9 +202,9 @@ drop a criterion the spec states. The third, `create_eda_step` with a
 block the Lead reads names the one step the export supersedes, so the call
 carries the researcher's own instruction, and the spec guard bounds what can
 go. Whether that replacement should be gated like the other two is an open
-decision, not settled here. The graph canvas still sends an edge delete,
-through the HTTP route, and the commit path still replaces a strategy to
-restore one; both read the wider union. The
+decision, not settled here. The sidebar's Remove orphans sends a step delete
+through the HTTP route, which takes `deleteStep` and nothing else, and the
+commit path still replaces a strategy to restore one. The
 third path, a spec edit, removes a built step only as part of a change: a pass
 whose only change drops built criteria is refused before any write
 (`spec_diff.py::steps_only_removed`), nothing is applied, and the refusal names

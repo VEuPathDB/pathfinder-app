@@ -1,11 +1,9 @@
 "use client";
 
 import type { EdaViz } from "@strategist/shared";
-import type { EdaComparison } from "@strategist/shared/generated/types/EdaComparison";
 
-import type { VolcanoThresholds } from "@/lib/components/charts/types";
 import { VolcanoChart } from "@/lib/components/charts/VolcanoChart";
-import { higherIn } from "@/lib/eda/comparison";
+import { volcanoCutSentence } from "@/lib/eda/comparison";
 import { selectedGeneIds } from "@/lib/eda/volcanoSelection";
 import { useEdaStore } from "@/state/eda";
 
@@ -18,28 +16,6 @@ import {
 
 const CHART_HEIGHT = 260;
 
-function sideOf(
-  thresholds: VolcanoThresholds,
-  comparison: EdaComparison | null | undefined,
-): string {
-  switch (thresholds.direction) {
-    case "upAndDown":
-      return "Higher in either group";
-    case "upOnly":
-      return higherIn(comparison, "B");
-    case "downOnly":
-      return higherIn(comparison, "A");
-  }
-}
-
-/** The cut the analysis stores, in words. The site's volcano cell edits it. */
-function cutSentence(
-  thresholds: VolcanoThresholds,
-  comparison: EdaComparison | null | undefined,
-): string {
-  return `${sideOf(thresholds, comparison)}, |effect size| >= ${String(thresholds.effectSizeThreshold)}, p <= ${String(thresholds.significanceThreshold)}`;
-}
-
 export function VolcanoPanel({ payload }: { payload: EdaViz }) {
   const thresholds = useEdaStore((s) => s.volcanoThresholds);
   const points = payload.points;
@@ -50,7 +26,7 @@ export function VolcanoPanel({ payload }: { payload: EdaViz }) {
   return (
     <div className="space-y-3">
       <p data-testid="eda-volcano-cut" className="text-xs text-muted-foreground">
-        {cutSentence(thresholds, payload.comparison)}
+        {volcanoCutSentence(thresholds, payload.comparison)}
       </p>
       <div className="flex flex-col gap-3 lg:flex-row">
         <div className="min-w-0 flex-1">

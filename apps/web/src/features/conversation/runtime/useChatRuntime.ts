@@ -31,7 +31,6 @@ import { railMayOpenItself, useLeftSidebarDrawn } from "@/state/useDockLayout";
 import { useFirstMessageStore } from "@/state/useFirstMessageStore";
 import { useRightRailStore } from "@/state/useRightRailStore";
 import { useSessionStore } from "@/state/useSessionStore";
-import { useStrategyStore } from "@/state/strategy/store";
 
 import { conversationCursors } from "../api/assistantClient";
 import { beginConversation } from "../api/beginConversation";
@@ -161,7 +160,6 @@ export function useChatRuntime({
           break;
         case "data-graph-cleared":
           graphClearedSchema.parse(dataPart.data);
-          useStrategyStore.getState().clear();
           void refetchStrategy(queryClient, conversationId);
           break;
         case "data-turn-withdrawn": {

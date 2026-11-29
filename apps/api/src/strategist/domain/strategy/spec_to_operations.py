@@ -1,7 +1,7 @@
 """Turn a spec diff into operations over the strategy that already exists.
 
 A step the edit does not name is not rewritten, so its WDK id and any value the
-researcher set by hand survive the turn. An edit the operation algebra cannot
+researcher set on the site survive the turn. An edit the operation algebra cannot
 express is refused rather than approximated.
 """
 
@@ -278,7 +278,7 @@ def _change_op(
     """The operation that moves what the diff says moved, and nothing else.
 
     A value the edit does not name stays as the step holds it, so a value the
-    researcher set on the canvas survives an edit of another value.
+    researcher set on the site survives an edit of another value.
     """
     if not (change.rebound_search or change.removed_params or change.reweighted):
         return UpdateStepParamsOp(

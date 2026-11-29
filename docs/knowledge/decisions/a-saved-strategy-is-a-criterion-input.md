@@ -33,7 +33,7 @@ the workspace and the ledger all read one criterion shape.
 
 **The reference resolves when it binds, not when it builds.** The ref carries
 the saved strategy's steps, read from WDK and cloned with fresh ids by
-`clone_saved_strategy`, the same function the panel's "Insert saved here" runs.
+`clone_saved_strategy`, the same function the Lead's `insert_saved_strategy` runs.
 `build_step_tree` then splices that subtree in with no I/O of its own.
 
 **The saved subtree lands on the secondary input.** WDK marks the SECONDARY
@@ -50,12 +50,11 @@ the `ModelRetry` that names the listing, so `ready_to_build` is false whatever
 the model does next, and `drop_criterion` refuses that criterion by name. The
 frame ends `needs_user` with the listing's names in the question.
 
-**The two UI entry points reuse the one route.** `POST
-/conversations/{id}/insert-saved` accepts an empty `targetStepId`: with no step
-to combine with, the cloned saved strategy becomes the thread's root. The empty
-Strategy panel opens the same picker the step kebab opens, and the Saved
-strategies page's "Use in new chat" begins a thread and inserts through that
-route before navigating to it.
+**The UI entry points send a chat message.** The empty Strategy panel, the
+sidebar and the Saved strategies page each send one message that names the
+saved strategy, and the step it joins when the researcher picked one. FRAME binds
+it here, so the model places it
+([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md)).
 
 # What was rejected
 
@@ -79,9 +78,8 @@ a fallback: the measured turn dropped the saved input, built
 `GenesWithSignalPeptide` alone, reported 603 genes, and left that strategy
 active on the thread.
 
-**A second route for the root insert.** A `POST .../insert-saved-as-root` would
-duplicate the clone, the push and the consumer record. The existing route
-already knows the thread has no steps.
+**A route of its own for the insert.** It wrote a step the model did not
+place, and the spec did not state it until the next turn read it back.
 
 # What would falsify this
 

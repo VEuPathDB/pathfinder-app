@@ -4,7 +4,6 @@ Owns conversation read/write orchestration (repository + WDK sync + response
 shaping) so transport routers stay thin and never import persistence.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from uuid import UUID
 
@@ -19,15 +18,13 @@ from assistant_core.platform.logging import get_logger
 from assistant_core.platform.types import JSONObject
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import (
-    CombineOp,
     StrategyAst,
     walk,
 )
 from veupathdb.errors import ValidationError, VEuPathDBError
 from veupathdb.wdk import get_strategy_api
 
-from strategist.domain.strategy.operations import GraphOperation
-from strategist.domain.strategy.step_words import StampedKind
+from strategist.domain.strategy.operations import DeleteStepOp
 from strategist.persistence.repositories import (
     ConversationRepository,
     ConversationUpdate,
@@ -54,9 +51,6 @@ from strategist.services.conversations.update_input import (
     strategy_write_of,
 )
 from strategist.services.site_errors import site_words
-from strategist.services.strategies.insert_saved import (
-    InsertSavedResult,
-)
 from strategist.services.strategies.naming import rename_strategy_everywhere
 from strategist.services.strategies.plan_validation import validate_plan_or_raise
 from strategist.services.strategies.save_substrategy import (
@@ -289,8 +283,7 @@ class ConversationService:
         user_id: UUID,
         *,
         site_id: str,
-        op: GraphOperation,
-        analysis_kinds: Mapping[str, StampedKind] | None = None,
+        op: DeleteStepOp,
     ) -> ConversationResponse:
         return await strategy_ops.apply_operation(
             self._repo,
@@ -298,7 +291,6 @@ class ConversationService:
             user_id,
             site_id=site_id,
             op=op,
-            analysis_kinds=analysis_kinds,
         )
 
     async def refresh_counts(
@@ -341,28 +333,6 @@ class ConversationService:
     ) -> dict[int, int]:
         return await strategy_ops.count_saved_strategy_consumers(
             self._repo, user_id, site_id
-        )
-
-    async def insert_saved(
-        self,
-        conversation_id: UUID,
-        user_id: UUID,
-        *,
-        site_id: str,
-        target_step_id: str,
-        saved_wdk_strategy_id: int,
-        operator: CombineOp,
-    ) -> InsertSavedResult:
-        return await strategy_ops.insert_saved(
-            self._repo,
-            conversation_id,
-            user_id,
-            strategy_ops.InsertSavedParams(
-                site_id=site_id,
-                target_step_id=target_step_id,
-                saved_wdk_strategy_id=saved_wdk_strategy_id,
-                operator=operator,
-            ),
         )
 
     async def dismiss(self, conversation_id: UUID, user_id: UUID) -> None:

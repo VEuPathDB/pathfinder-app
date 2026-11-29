@@ -15,10 +15,7 @@ from veupathdb.domain.strategy import (
 
 from strategist.domain.refusal import Problems
 from strategist.domain.strategy.combine_naming import combine_name
-from strategist.domain.strategy.operations._delete import (
-    _apply_delete_edge,
-    _apply_delete_step,
-)
+from strategist.domain.strategy.operations._delete import _apply_delete_step
 from strategist.domain.strategy.operations._graph_edit import (
     ApplyError,
     ApplyResult,
@@ -34,7 +31,6 @@ from strategist.domain.strategy.operations.types import (
     AddLeafOp,
     AddTransformOp,
     AttachIntoSlot,
-    DeleteEdgeOp,
     DeleteStepOp,
     DuplicateStepOp,
     GraphOperation,
@@ -65,8 +61,6 @@ def _try_apply_structural(
         return add_result
     if isinstance(op, DeleteStepOp):
         return _apply_delete_step(graph, op)
-    if isinstance(op, DeleteEdgeOp):
-        return _apply_delete_edge(graph, op)
     if isinstance(op, ReplaceSubtreeOp):
         return _apply_replace_subtree(graph, op)
     if isinstance(op, ReplaceStrategyOp):

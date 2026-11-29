@@ -6,11 +6,6 @@ import type { ConversationResponse } from "@strategist/shared/generated/types/Co
 
 import type { ConversationItem } from "./conversationSidebarTypes";
 
-const navigateMock = vi.hoisted(() => vi.fn());
-vi.mock("@/features/strategy/hooks/useFlushBeforeNav", () => ({
-  useFlushBeforeNav: () => ({ navigate: navigateMock, pending: false }),
-}));
-
 import { chatUrl } from "@/lib/routes";
 import { ConversationListItem } from "./ConversationListItem";
 
@@ -90,13 +85,5 @@ describe("ConversationListItem chat link", () => {
 
     expect(chatUrl("c1")).toBe("/conversation/c1");
     expect(screen.getByRole("link")).toHaveAttribute("href", chatUrl("c1"));
-  });
-
-  it("navigates through the flush guard to the same route on a left click", async () => {
-    renderItem();
-
-    await userEvent.click(screen.getByRole("link"));
-
-    expect(navigateMock.mock.calls).toEqual([[chatUrl("c1")]]);
   });
 });

@@ -33,28 +33,6 @@ from strategist.services.strategies.schemas import StepResponse, step_response
 from strategist.services.strategies.sync_state import WDKSyncState
 
 
-class StepRecord(CamelModel):
-    """One gene a step answers, and the page where the site shows it."""
-
-    gene_id: str
-    organism: str | None
-    product: str | None
-    record_url: str
-
-
-class StepRecordsResponse(CamelModel):
-    """One page of the genes a pushed step answers on its site."""
-
-    step_id: str
-    wdk_step_id: int
-    total: int
-    offset: int
-    limit: int
-    record_type: str
-    step_url: str
-    records: list[StepRecord]
-
-
 class ConversationResponse(CamelModel):
     id: UUID
     name: str
@@ -102,7 +80,7 @@ def _compute_wdk_url(
 
 
 def derive_steps_from_strategy_ast(payload: StrategyAst | None) -> list[StepResponse]:
-    """Every step the canvas should draw, including ones not yet combined.
+    """Every step the strategy tree should draw, including ones not yet combined.
 
     Detached components are part of what the researcher is working on even
     though they are not in the pushed tree; leaving them out here makes them

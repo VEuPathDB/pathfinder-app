@@ -11,7 +11,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { insertSavedStrategy } from "@/lib/api/conversations";
 import type { ConversationResponse } from "@strategist/shared/generated/types/ConversationResponse";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { beginStrategy } from "@strategist/shared/generated/hooks/useBeginStrategy";
@@ -22,8 +21,9 @@ import { recordProductEvent } from "@/lib/api/productEvents";
 import { QueryBoundary } from "@/lib/components/QueryBoundary";
 import { chatRoot, chatUrl } from "@/lib/routes";
 import { countNoun } from "@/lib/utils/countNoun";
-import { useRightRailStore } from "@/state/useRightRailStore";
+import { useSessionStore } from "@/state/useSessionStore";
 import { DeleteSavedStrategyDialog } from "./DeleteSavedStrategyDialog";
+import { insertSavedMessage } from "./insertSavedMessage";
 
 interface SavedStrategiesPageProps {
   siteId: string;
@@ -128,16 +128,6 @@ function inUse(count: number): string {
     : `Used in ${String(count)} conversations`;
 }
 
-/** The reason an insert failed, plus the fate of the chat it opened for it. */
-async function discarded(conversationId: string, reason: string): Promise<string> {
-  try {
-    await deleteStrategy(conversationId);
-    return `${reason} The empty conversation it opened was removed.`;
-  } catch {
-    return `${reason} The empty conversation it opened is still in the sidebar.`;
-  }
-}
-
 function SavedRow({
   conv,
   siteId,
@@ -149,7 +139,7 @@ function SavedRow({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const openRailPanel = useRightRailStore((s) => s.openPanelId);
+  const submit = useSessionStore((s) => s.setPendingUserSubmission);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const del = useMutation({
     mutationFn: () => deleteStrategy(conv.id, { deleteFromWdk: true }),
@@ -172,32 +162,16 @@ function SavedRow({
     mutationFn: async () => {
       const conversationId = crypto.randomUUID();
       await beginStrategy(conversationId, { siteId, seedText: conv.name });
-      try {
-        await insertSavedStrategy({
-          conversationId,
-          siteId,
-          targetStepId: "",
-          savedWdkStrategyId: conv.wdkStrategyId ?? 0,
-        });
-      } catch (error) {
-        throw new Error(await discarded(conversationId, toUserMessage(error)));
-      }
       return conversationId;
     },
     onSuccess: (conversationId) => {
       void queryClient.invalidateQueries({
         queryKey: listStrategiesQueryOptions({ siteId }).queryKey,
       });
-      // The new thread has no messages yet, so the strategy panel is the only
-      // place the inserted steps are visible on arrival.
-      openRailPanel(conversationId, "strategy", {});
-      toast.success("Inserted into a new conversation", { description: conv.name });
+      submit({ conversationId, content: insertSavedMessage(conv.name, null) });
       router.push(chatUrl(conversationId));
     },
     onError: (error) => {
-      void queryClient.invalidateQueries({
-        queryKey: listStrategiesQueryOptions({ siteId }).queryKey,
-      });
       toast.error(`Could not use "${conv.name}" in a new conversation`, {
         description: toUserMessage(error),
       });
@@ -247,7 +221,7 @@ function SavedRow({
           {!useInNewChat.isPending && (
             <MessageSquarePlus className="h-4 w-4" aria-hidden />
           )}
-          {useInNewChat.isPending ? "Inserting..." : "Use in a new conversation"}
+          {useInNewChat.isPending ? "Opening..." : "Use in a new conversation"}
         </Button>
       )}
       {conv.wdkUrl != null && conv.wdkUrl !== "" && (

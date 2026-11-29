@@ -228,18 +228,6 @@ describe("patchConversationEda", () => {
     expect(result.analysis).toBe(null);
   });
 
-  it("sends the export's source and no cut", async () => {
-    let body: unknown = null;
-    server.use(
-      http.patch(`${BASE}/api/v1/conversations/conv-1/eda`, async ({ request }) => {
-        body = await request.json();
-        return HttpResponse.json({ analysis: null, step: { rootStepId: 132 } });
-      }),
-    );
-    await patchConversationEda("conv-1", { action: "export-step", source: "volcano" });
-    expect(body).toEqual({ action: "export-step", source: "volcano" });
-  });
-
   it("refuses an envelope that omits the analysis key", async () => {
     server.use(
       http.patch(`${BASE}/api/v1/conversations/conv-1/eda`, () =>

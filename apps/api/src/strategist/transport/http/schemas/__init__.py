@@ -1,7 +1,6 @@
 """Public HTTP schema exports."""
 
 from veupathdb.domain.strategy import StrategyAst
-from veupathdb_mcp.catalog import ValidationResponse
 
 from strategist.services.strategies.schemas import (
     StepResponse,
@@ -17,20 +16,10 @@ from .conversations import (
     PushConversationRequest,
     SaveSubstrategyRequest,
     SaveSubstrategyResponse,
-    StepCountsRequest,
-    StepCountsResponse,
     UpdateConversationRequest,
 )
 from .health import HealthResponse, SystemConfigResponse
-from .sites import (
-    DependentParamsRequest,
-    ParamSpecsRequest,
-    RecordTypeResponse,
-    SearchDetailsResponse,
-    SearchResponse,
-    SearchValidationRequest,
-    SiteResponse,
-)
+from .sites import SiteResponse
 from .steps import (
     RecordDetailRequest,
 )
@@ -42,25 +31,16 @@ __all__ = [
     "BeginConversationResponse",
     "ConversationDuplicateResponse",
     "CreateConversationRequest",
-    "DependentParamsRequest",
     "HealthResponse",
     "OpenConversationRequest",
     "OpenConversationResponse",
-    "ParamSpecsRequest",
     "PushConversationRequest",
     "RecordDetailRequest",
-    "RecordTypeResponse",
     "SaveSubstrategyRequest",
     "SaveSubstrategyResponse",
-    "SearchDetailsResponse",
-    "SearchResponse",
-    "SearchValidationRequest",
     "SiteResponse",
-    "StepCountsRequest",
-    "StepCountsResponse",
     "StepResponse",
     "StrategyAst",
     "SystemConfigResponse",
     "UpdateConversationRequest",
-    "ValidationResponse",
 ]

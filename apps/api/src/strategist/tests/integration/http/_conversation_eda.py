@@ -21,7 +21,6 @@ from strategist.persistence.repositories.conversation_analysis import (
     ConversationAnalysesRepository,
 )
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
-from strategist.services.strategies import commit
 from strategist.tests._support.eda_wire import (
     DE_ENTITY_SIZES,
     AnalysisStore,
@@ -91,16 +90,6 @@ def site_edited_wired(monkeypatch: pytest.MonkeyPatch) -> AnalysisStore:
         ),
     )
     return store
-
-
-@pytest.fixture
-def hermetic_wdk(monkeypatch: pytest.MonkeyPatch) -> None:
-    """WDK is not reached: the commit reports a push it never sent."""
-
-    async def no_push(**_kwargs: object) -> None:
-        return None
-
-    monkeypatch.setattr(commit, "_commit_the_tree", no_push)
 
 
 @pytest.fixture

@@ -33,23 +33,15 @@ GATED: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "/api/v1/audits/{run_id}/start"),
         # Conversations: the subroutes that act on the user's WDK strategies.
-        ("POST", "/api/v1/conversations/step-counts"),
         ("POST", "/api/v1/conversations/open"),
         ("POST", "/api/v1/conversations/{strategyId:uuid}/operations"),
         ("POST", "/api/v1/conversations/{strategyId:uuid}/refresh-counts"),
-        (
-            "GET",
-            "/api/v1/conversations/{conversation_id:uuid}/strategy/steps/{step_id}/records",
-        ),
         ("POST", "/api/v1/conversations/{strategyId:uuid}/fork"),
         ("POST", "/api/v1/shared/{token}/copy"),
         ("POST", "/api/v1/conversations/{conversation_id}/revert-to-message"),
         ("POST", "/api/v1/conversations/{conversation_id:uuid}/save-substrategy"),
-        ("POST", "/api/v1/conversations/{conversation_id:uuid}/insert-saved"),
         # The researcher's own strategies on one site.
         ("GET", "/api/v1/sites/{siteId}/strategies"),
-        # Saving a list of ids writes a dataset into the researcher's account.
-        ("POST", "/api/v1/sites/{siteId}/datasets"),
         # Publishing a set writes a dataset into the researcher's own account.
         ("POST", "/api/v1/gene-sets/{gene_set_id}/vdi-publication"),
         ("GET", "/api/v1/gene-sets/{gene_set_id}/vdi-publication"),
@@ -79,23 +71,6 @@ UNGATED_BUT_REACHES_WDK: dict[tuple[str, str], str] = {
         "/api/v1/user/data",
     ): "Same shape: the WDK purge is opt-in (deleteWdk) and best-effort, and "
     "the local purge must run either way.",
-    (
-        "GET",
-        "/api/v1/sites/{siteId}/record-types",
-    ): "User-independent catalog read.",
-    ("GET", "/api/v1/sites/{siteId}/searches"): "User-independent catalog read.",
-    (
-        "POST",
-        "/api/v1/sites/{siteId}/searches/{recordType}/{searchName}/validate",
-    ): "User-independent parameter metadata read.",
-    (
-        "POST",
-        "/api/v1/sites/{siteId}/searches/{recordType}/{searchName}/param-specs",
-    ): "User-independent parameter metadata read.",
-    (
-        "POST",
-        "/api/v1/sites/{siteId}/searches/{recordType}/{searchName}/refreshed-dependent-params",
-    ): "User-independent parameter metadata read.",
     (
         "GET",
         "/api/v1/veupathdb/auth/status",

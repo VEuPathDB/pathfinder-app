@@ -18,7 +18,6 @@ import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild, expectEvidence } from "../fixtures/build-checks";
 import { siteControlSets, siteOrganism } from "../fixtures/site-reads";
 import type { ChatPage } from "../pages/chat.page";
-import type { GraphPage } from "../pages/graph.page";
 import { gotoOnSite, openConversationId } from "../pages/navigation";
 
 const S1_TEXT = (organism: string) =>
@@ -56,37 +55,6 @@ async function unclipped(locator: Locator): Promise<boolean> {
   return locator.evaluate((el) => el.scrollWidth <= el.clientWidth);
 }
 
-/** Every canvas node lies inside the canvas pane. */
-async function nodesInsidePane(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const pane = document.querySelector(".react-flow");
-    if (pane === null) return false;
-    const box = pane.getBoundingClientRect();
-    const nodes = [...document.querySelectorAll("[data-testid^='rf-node-']")];
-    return (
-      nodes.length > 0 &&
-      nodes.every((node) => {
-        const r = node.getBoundingClientRect();
-        return (
-          r.left >= box.left - 1 &&
-          r.right <= box.right + 1 &&
-          r.top >= box.top - 1 &&
-          r.bottom <= box.bottom + 1
-        );
-      })
-    );
-  });
-}
-
-/** The canvas zoom factor, read from the viewport transform. */
-async function canvasScale(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const viewport = document.querySelector<HTMLElement>(".react-flow__viewport");
-    const match = /scale\(([\d.]+)\)/.exec(viewport?.style.transform ?? "");
-    return Number(match?.[1] ?? "0");
-  });
-}
-
 /** Press `key` until `target` holds the focus. */
 async function keyTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab") {
   for (let presses = 0; presses < KEY_WALK_LIMIT; presses += 1) {
@@ -106,18 +74,6 @@ async function attachName(api: ApiClient): Promise<string> {
   );
 }
 
-/** Open the canvas and wait for its topbar to settle. */
-async function openCanvas(graphPage: GraphPage, id: string) {
-  await graphPage.goToStrategy(id);
-  await graphPage.expectStrategyTopbar();
-  await expect(graphPage.strategyPageSyncState).toHaveAttribute(
-    "data-sync-state",
-    "idle",
-    { timeout: 30_000 },
-  );
-  await expect(graphPage.nodes).not.toHaveCount(0);
-}
-
 function bodyBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 }
@@ -126,7 +82,7 @@ test.describe("Layout and access", () => {
   test(
     "L1 - 1024 px wide",
     { tag: "@turn" },
-    async ({ chatPage, graphPage, apiClient, page, siteId }) => {
+    async ({ chatPage, railPage, apiClient, page, siteId }) => {
       await page.setViewportSize({ width: 1024, height: 768 });
       const id = await buildOn(
         chatPage,
@@ -139,8 +95,8 @@ test.describe("Layout and access", () => {
       await expect(chatPage.composer).toBeVisible();
       await expect(chatPage.sendButton).toBeVisible();
       await expect(page.getByTestId("spend-ring")).toBeVisible();
-      await expect(graphPage.railStepRows).toHaveCount(3);
-      expect(await unclipped(graphPage.railHeadline)).toBe(true);
+      await expect(railPage.railStepRows).toHaveCount(3);
+      expect(await unclipped(railPage.railHeadline)).toBe(true);
 
       const card = await expectEvidence(page, counts.root);
       const clipped = await card
@@ -152,16 +108,6 @@ test.describe("Layout and access", () => {
         );
       expect(clipped).toEqual([]);
 
-      await openCanvas(graphPage, id);
-      expect(await unclipped(graphPage.strategyPageTopbar)).toBe(true);
-      const zoomIn = graphPage.canvasControls.getByRole("button", { name: "Zoom in" });
-      const fitted = await canvasScale(page);
-      for (let presses = 0; presses < 4; presses += 1) await zoomIn.click();
-      await expect.poll(() => canvasScale(page)).toBeGreaterThan(fitted);
-      await graphPage.canvasControls
-        .getByRole("button", { name: "Fit to view" })
-        .click();
-      await expect.poll(() => nodesInsidePane(page)).toBe(true);
       expect(await noHorizontalScroll(page)).toBe(true);
     },
   );
@@ -199,7 +145,7 @@ test.describe("Layout and access", () => {
   test(
     "L3 - Keyboard only",
     { tag: "@turn" },
-    async ({ chatPage, graphPage, apiClient, page, siteId }) => {
+    async ({ chatPage, apiClient, page, siteId }) => {
       const keyboard = page.keyboard;
       await gotoOnSite(page, siteId, "conversation");
       await expect(chatPage.messageInput).toBeFocused({ timeout: 60_000 });
@@ -257,20 +203,6 @@ test.describe("Layout and access", () => {
         "You said no.",
       );
       await expectBuild(page, apiClient, id, siteId, LAYOUTS.intersect);
-
-      await openCanvas(graphPage, id);
-      const nodeCount = await graphPage.nodes.count();
-      await page.evaluate(() => {
-        if (document.activeElement instanceof HTMLElement)
-          document.activeElement.blur();
-      });
-      await keyboard.press("r");
-      await expect(graphPage.nodes).toHaveCount(nodeCount);
-      const tidy = await canvasScale(page);
-      for (let presses = 0; presses < 3; presses += 1) await keyboard.press("=");
-      await expect.poll(() => canvasScale(page)).toBeGreaterThan(tidy);
-      await keyboard.press("f");
-      await expect.poll(() => nodesInsidePane(page)).toBe(true);
 
       await page.goto(`conversation/${id}`);
       await expect(chatPage.messageInput).toBeFocused({ timeout: 60_000 });

@@ -7,7 +7,7 @@ import { createStore } from "./middleware";
 
 interface SessionState {
   selectedSite: string;
-  /** Text that the next-mounted ChatThread should auto-submit. */
+  /** Text the conversation's ChatThread sends as the researcher's next message. */
   pendingUserSubmission: { conversationId: string; content: string } | null;
   /** Bumped to force a ChatThread remount after revert. */
   chatResetCounter: number;

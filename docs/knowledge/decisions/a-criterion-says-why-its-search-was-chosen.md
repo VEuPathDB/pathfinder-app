@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A criterion says why its search was chosen
-description: FRAME passes a typed why (basis, term, one line of reason) on the binding call; set_criterion checks it against the catalog read it recorded and writes the searches that read answered beside the bound one, with their similarity and the call id. The record rides StepWords to the canvas, the step editor, the rail, the ledger and addedSearches, and the facts part beside the reply shows each step by its search. Prompting for verbosity, a free-text rationale with no alternatives, and a reason rendered in the reply only were rejected.
+description: FRAME passes a typed why (basis, term, one line of reason) on the binding call; set_criterion checks it against the catalog read it recorded and writes the searches that read answered beside the bound one, with their similarity and the call id. The record rides StepWords to the rail, the ledger and addedSearches, and the facts part beside the reply shows each step by its search. Prompting for verbosity, a free-text rationale with no alternatives, and a reason rendered in the reply only were rejected.
 tags: [frame, turn-contract, catalog, strategy-graph, naming]
 generated: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-27T00:00:00Z }
@@ -60,8 +60,6 @@ wherever the document is read, a re-import included.
 **One record, many readers.** `StepWords` carries `rationales` beside the
 criterion texts and the analysis kinds, and is the one value the commit, the
 build and the export pass to the graph. `StepResponse.rationale` serves it, the
-canvas node draws `why: <short>` under the subtitle with the reason and the
-names of the compared searches on hover, never their scores, the step editor's results section opens with it, the
 rail's criterion card shows it before anything is built, the Lead's ledger
 prints a `WHY` line, and `addedSearches` and the out-of-budget reply carry it.
 The case memory records the basis and the searches it was chosen over, never the
@@ -83,7 +81,7 @@ fluent and unverifiable.
 X" about a search it never saw. Only the tool holds the read, so only the tool
 writes the alternatives, and a list the model types would need the same check.
 
-**Rendering in the reply only.** The reason would be gone on the canvas, on
+**Rendering in the reply only.** The reason would be gone from the rail, on
 reload and on the next turn, and the contract would have no record to hold the
 prose to.
 

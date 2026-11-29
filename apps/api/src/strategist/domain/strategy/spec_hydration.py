@@ -1,6 +1,6 @@
 """Reconstruct an OperationalSpec from a strategy that already exists.
 
-The graph editor, a saved-strategy import and every thread whose checkpoint was
+A site edit, a saved-strategy import and every thread whose checkpoint was
 flushed own a strategy no spec describes. The persisted AST holds the searches
 and the bound parameter values, so the spec is derived rather than re-asked.
 """

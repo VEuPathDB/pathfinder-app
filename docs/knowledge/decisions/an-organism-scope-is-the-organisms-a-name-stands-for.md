@@ -94,8 +94,8 @@ INTERSECT with one of them would be refused.
 **A remedy that narrows the taxon.** "Scope every seed to one organism" asks the
 pass to change what the researcher asked for across the taxon.
 
-**The organisms of each criterion stored on the spec.** A step the site or the
-canvas adds has no such record, and the commit would read the tree for it anyway.
+**The organisms of each criterion stored on the spec.** A step the site adds has
+no such record, and the commit would read the tree for it anyway.
 
 **The primary input alone as the scope of a combine.** An INTERSECT of a UNION
 of four experiments on three organisms with an ortholog search on `Apicomplexa`

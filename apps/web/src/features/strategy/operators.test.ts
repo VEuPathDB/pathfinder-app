@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { combineOpEnum } from "@strategist/shared";
-import {
-  OFFERED_OPERATORS,
-  RETIRED_OPERATOR_LABELS,
-  isOperatorLabel,
-  operatorLabel,
-  operatorPatch,
-} from "./operators";
-import { DEFAULT_COLOCATION } from "./editor/schema/colocationSchema";
+import { RETIRED_OPERATOR_LABELS, isOperatorLabel, operatorLabel } from "./operators";
 
 import fixture from "../../../../../packages/spec/operations_parity.json";
 
@@ -36,30 +29,5 @@ describe("isOperatorLabel", () => {
 
   test("a name a researcher gave is not a label", () => {
     expect(isOperatorLabel("Kinases not in the apicoplast")).toBe(false);
-  });
-});
-
-describe("OFFERED_OPERATORS", () => {
-  test("offers the site's four set operators in the site's order, then Colocate", () => {
-    expect(OFFERED_OPERATORS).toEqual([
-      combineOpEnum.INTERSECT,
-      combineOpEnum.UNION,
-      combineOpEnum.MINUS,
-      combineOpEnum.RMINUS,
-      combineOpEnum.COLOCATE,
-    ]);
-  });
-});
-
-describe("operatorPatch", () => {
-  test("a set operator carries no colocation parameters", () => {
-    expect(operatorPatch(combineOpEnum.UNION)).toEqual({ operator: "UNION" });
-  });
-
-  test("Colocate carries the default colocation parameters", () => {
-    expect(operatorPatch(combineOpEnum.COLOCATE)).toEqual({
-      operator: "COLOCATE",
-      colocationParams: DEFAULT_COLOCATION,
-    });
   });
 });

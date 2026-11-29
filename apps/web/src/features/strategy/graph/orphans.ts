@@ -26,3 +26,10 @@ export function findOrphanSteps(steps: Step[], rootStepId: string | null): Step[
   }
   return steps.filter((s) => !reachable.has(s.id));
 }
+
+export function orphanRoots(orphans: Step[]): Step[] {
+  const read = new Set(
+    orphans.flatMap((step) => [step.primaryInputStepId, step.secondaryInputStepId]),
+  );
+  return orphans.filter((step) => !read.has(step.id));
+}

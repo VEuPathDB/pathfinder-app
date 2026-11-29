@@ -1,19 +1,12 @@
-"""Site listing, record types, and search catalog endpoints."""
+"""The site listing endpoint."""
 
-from typing import Annotated
-
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 from veupathdb_mcp import catalog
 
 from strategist.domain.audit.offered import offers_audits
 from strategist.platform.readiness import get_readiness
 from strategist.services.site_pages import sign_in_url, strategist_page_url
-from strategist.transport.http.deps import AvailableSite
-from strategist.transport.http.schemas import (
-    RecordTypeResponse,
-    SearchResponse,
-    SiteResponse,
-)
+from strategist.transport.http.schemas import SiteResponse
 
 router = APIRouter(prefix="/api/v1/sites", tags=["sites"])
 
@@ -50,59 +43,3 @@ async def list_sites() -> list[SiteResponse]:
             )
         )
     return responses
-
-
-@router.get("/{siteId}/record-types", response_model=list[RecordTypeResponse])
-async def get_record_types(siteId: AvailableSite) -> list[RecordTypeResponse]:
-    """Get record types available on a site."""
-    record_types = await catalog.get_record_types(siteId)
-    return [
-        RecordTypeResponse.model_validate(
-            {
-                "name": rt.name,
-                "displayName": rt.display_name,
-                "description": rt.description,
-            }
-        )
-        for rt in record_types
-    ]
-
-
-@router.get("/{siteId}/searches", response_model=list[SearchResponse])
-async def get_searches(
-    siteId: AvailableSite,
-    record_type: Annotated[str | None, Query(alias="recordType")] = None,
-) -> list[SearchResponse]:
-    """Get searches available on a site, optionally filtered by record type."""
-    if record_type:
-        searches = await catalog.list_searches(siteId, record_type)
-        return [
-            SearchResponse.model_validate(
-                {
-                    "name": s["name"],
-                    "displayName": s["displayName"],
-                    "recordType": record_type,
-                }
-            )
-            for s in searches
-        ]
-
-    record_types = await catalog.get_raw_record_types(siteId)
-    all_searches: list[SearchResponse] = []
-
-    for rt in record_types:
-        rt_name = rt.url_segment
-        if rt_name:
-            searches = await catalog.list_searches(siteId, rt_name)
-            all_searches.extend(
-                SearchResponse.model_validate(
-                    {
-                        "name": s["name"],
-                        "displayName": s["displayName"],
-                        "recordType": rt_name,
-                    }
-                )
-                for s in searches
-            )
-
-    return all_searches

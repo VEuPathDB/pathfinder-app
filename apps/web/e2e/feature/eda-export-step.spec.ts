@@ -1,8 +1,6 @@
 /**
- * Journey 3: the figure of the agent's compute exports a step the strategy
- * rail lists. The export and the conversation read are answered in the
- * browser: the first read answers only after the export, with the strategy
- * before it, and a later read returns the exported strategy.
+ * Journey 3: the tab's export asks the chat for the step. The button sends one
+ * message naming the volcano cut, opens the thread, and writes nothing itself.
  */
 
 import type { BrowserContext } from "@playwright/test";
@@ -13,9 +11,7 @@ import {
   COMPARED_ANALYSIS,
   EDA_RECORDING_MISSING,
   edaJson,
-  EXPORTED_SIZE,
-  EXPORTED_STEP,
-  exportedStrategy,
+  EXPORT_STEP_MESSAGE,
   NEEDS_QA_RECORDING,
   routeEdaReads,
   SITE_ID,
@@ -36,52 +32,22 @@ async function openConversation(context: BrowserContext): Promise<string> {
 
 test.describe("EDA export as a strategy step", () => {
   test.skip(EDA_RECORDING_MISSING, NEEDS_QA_RECORDING);
-  test("the figure of a compute exports a step the strategy rail lists", async ({
+  test("the figure of a compute asks the chat for the step", async ({
     page,
     context,
-    graphPage,
+    chatPage,
   }) => {
     const conversationId = await openConversation(context);
     await routeEdaReads(page);
 
-    let exported = false;
-    let answerExport = (): void => undefined;
-    const exportAnswered = new Promise<void>((resolve) => {
-      answerExport = resolve;
-    });
-    await page.route(`**/api/v1/conversations/${conversationId}`, async (route) => {
-      if (route.request().method() !== "GET") {
-        await route.continue();
-        return;
-      }
-      if (exported) {
-        await route.fulfill(edaJson(exportedStrategy(conversationId)));
-        return;
-      }
-      // The read that began before the export answers after it, with no step.
-      await exportAnswered;
-      await route.continue();
-    });
-
-    const actions: { action: string; thresholds?: unknown }[] = [];
+    const writes: string[] = [];
     await page.route(`**/api/v1/conversations/${conversationId}/eda`, async (route) => {
       if (route.request().method() === "GET") {
         await route.fulfill(edaJson({ analysis: COMPARED_ANALYSIS }));
         return;
       }
-      const body = route.request().postDataJSON() as {
-        action: string;
-        thresholds?: unknown;
-      };
-      actions.push(body);
-      exported = true;
-      await route.fulfill(
-        edaJson({
-          analysis: { ...COMPARED_ANALYSIS, revision: 3 },
-          step: exportedStrategy(conversationId),
-        }),
-      );
-      answerExport();
+      writes.push(route.request().method());
+      await route.abort();
     });
 
     await gotoOnSite(page, SITE_ID, `conversation/${conversationId}/eda`);
@@ -91,33 +57,12 @@ test.describe("EDA export as a strategy step", () => {
     await expect(exportButton).toBeEnabled({ timeout: 20_000 });
     await exportButton.click();
 
-    // The exported step is the only root, so it begins the strategy.
-    await expect(page.getByTestId("eda-export-began-strategy")).toContainText(
-      "This step is now the strategy's first step.",
-    );
-    await expect(
-      page.getByRole("link", { name: "Open the strategy canvas" }),
-    ).toHaveAttribute("href", `/strategist/conversation/${conversationId}/strategy`);
-    await expect(page.getByTestId("eda-export-step-name")).toHaveText(
-      `Exported: ${EXPORTED_STEP.displayName}`,
-    );
-    // The export names the volcano; the server writes the cut the analysis stores.
-    expect(actions).toEqual([{ action: "export-step", source: "volcano" }]);
-
-    await page
-      .locator(`[data-conversation-id="${conversationId}"]`)
-      .getByRole("link")
-      .click();
     await expect(page).toHaveURL(
       new RegExp(`/strategist/conversation/${conversationId}$`),
     );
-
-    await graphPage.expectRailPanel();
-    await expect(
-      page.getByTestId(`compact-step-row-${EXPORTED_STEP.id}`),
-    ).toContainText(EXPORTED_STEP.displayName);
-    await expect(
-      page.getByTestId(`compact-step-row-${EXPORTED_STEP.id}`),
-    ).toContainText(EXPORTED_SIZE);
+    await expect(chatPage.userMessage(EXPORT_STEP_MESSAGE)).toBeVisible({
+      timeout: 60_000,
+    });
+    expect(writes).toEqual([]);
   });
 });

@@ -23,12 +23,12 @@ _RETIRED = frozenset({"Minus (reversed)", "Colocated"})
 
 
 def combine_display_name(operator: CombineOp) -> str:
-    """The label the canvas shows for this operator."""
+    """The label a new combine takes for this operator."""
     return _LABELS[operator]
 
 
 _GENERATED = frozenset(f"{operator.value} combine".casefold() for operator in CombineOp)
-"""The names the canvas once gave a combine it created: "<OPERATOR> combine"."""
+"""The names an earlier release gave a combine it created: "<OPERATOR> combine"."""
 
 
 def given_by_a_researcher(name: str | None, search_name: str | None) -> bool:

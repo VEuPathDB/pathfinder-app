@@ -1,23 +1,23 @@
 "use client";
 
-import type { Strategy } from "@strategist/shared";
+import type { Step, Strategy } from "@strategist/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { beginConversation } from "@/features/conversation/api/beginConversation";
 import { InsertSavedDialog } from "@/features/saved/InsertSavedDialog";
-import { SaveSubstrategyDialog } from "@/features/strategy/editor/SaveSubstrategyDialog";
-import { useDeleteOperation } from "@/features/strategy/graph/hooks/useDeleteOperation";
+import { stepName } from "@/features/strategy/graph/utils/stepTitle";
 import { useRefreshStepCountsMutation } from "@/features/strategy/mutations/useRefreshStepCountsMutation";
+import { useRemoveStepsMutation } from "@/features/strategy/mutations/useRemoveStepsMutation";
 import { useSaveSubstrategyMutation } from "@/features/strategy/mutations/useSaveSubstrategyMutation";
-import { edaTabUrl, strategyCanvasUrl, strategyStepUrl } from "@/lib/routes";
+import { edaTabUrl } from "@/lib/routes";
 import { useEdaStore } from "@/state/eda";
 import { useConversationExists } from "@/state/useConversationExists";
 import { useRightRailStore } from "@/state/useRightRailStore";
 
 import { isActiveTask, tasksListOptions } from "../api/tasks";
 import type { RailSource, StrategyActions } from "./railSource";
+import { SaveSubstrategyDialog } from "./SaveSubstrategyDialog";
 
 const NO_PRIVATE_INPUTS: RailSource["privateInputs"] = {};
 
@@ -26,85 +26,70 @@ function useStrategyActions(
   strategy: Strategy | null,
   siteId: string,
 ): StrategyActions {
-  const router = useRouter();
   const [saveStepId, setSaveStepId] = useState<string | null>(null);
-  const [insertTargetId, setInsertTargetId] = useState<string | null>(null);
-  const [insertAsRoot, setInsertAsRoot] = useState(false);
+  const [insertTarget, setInsertTarget] = useState<string | null>(null);
+  const [insertOpen, setInsertOpen] = useState(false);
   const saveMutation = useSaveSubstrategyMutation({
     conversationId: strategy?.id ?? "",
     siteId,
     onSuccess: () => setSaveStepId(null),
   });
-  const deleteOperation = useDeleteOperation(strategy?.id ?? conversationId);
+  const removeSteps = useRemoveStepsMutation({ conversationId, siteId });
   const refreshCounts = useRefreshStepCountsMutation({
     conversationId: strategy?.id ?? "",
     siteId,
   });
-  const saveTargetStep =
-    saveStepId != null
-      ? (strategy?.steps.find((s) => s.id === saveStepId) ?? null)
-      : null;
+  const stepOf = (stepId: string | null): Step | null =>
+    stepId === null ? null : (strategy?.steps.find((s) => s.id === stepId) ?? null);
+  const saveTargetStep = stepOf(saveStepId);
+  const insertTargetStep = stepOf(insertTarget);
 
   return {
-    openEditor: () => {
-      if (strategy != null) router.push(strategyCanvasUrl(strategy.id));
-    },
-    openStep: (stepId) => {
-      if (strategy != null) router.push(strategyStepUrl(strategy.id, stepId));
-    },
     refresh: { run: () => refreshCounts.mutate(), pending: refreshCounts.isPending },
     saveStep: setSaveStepId,
-    insertSavedAt: setInsertTargetId,
-    insertSavedAsRoot: () => setInsertAsRoot(true),
-    removeSteps: (stepIds) =>
-      deleteOperation.requestDeleteMany(stepIds, { skipConfirm: true }),
+    insertSavedAt: (stepId) => {
+      setInsertTarget(stepId);
+      setInsertOpen(true);
+    },
+    insertSavedAsRoot: () => {
+      setInsertTarget(null);
+      setInsertOpen(true);
+    },
+    removeSteps: (stepIds) => removeSteps.mutate(stepIds),
     dialogs: (
       <>
-        {insertAsRoot && (
+        {insertOpen && (
           <InsertSavedDialog
             open
-            onOpenChange={(o) => {
-              if (!o) setInsertAsRoot(false);
-            }}
+            onOpenChange={setInsertOpen}
             conversationId={conversationId}
             siteId={siteId}
-            targetStepId=""
-            beginThread={() => beginConversation(conversationId, { siteId })}
+            targetStepName={
+              insertTargetStep === null ? null : stepName(insertTargetStep)
+            }
           />
         )}
         {strategy != null && (
-          <>
-            <SaveSubstrategyDialog
-              open={saveStepId != null}
-              onOpenChange={(o) => {
-                if (!o) setSaveStepId(null);
-              }}
-              defaultName={
-                saveTargetStep?.displayName ??
-                saveTargetStep?.searchName ??
-                "Saved strategy"
-              }
-              isSaving={saveMutation.isPending}
-              onConfirm={(input) => {
-                if (saveStepId == null) return;
-                saveMutation.mutate({
-                  stepId: saveStepId,
-                  name: input.name,
-                  description: input.description === "" ? null : input.description,
-                });
-              }}
-            />
-            <InsertSavedDialog
-              open={insertTargetId != null}
-              onOpenChange={(o) => {
-                if (!o) setInsertTargetId(null);
-              }}
-              conversationId={strategy.id}
-              siteId={siteId}
-              targetStepId={insertTargetId ?? ""}
-              beginThread={() => beginConversation(strategy.id, { siteId })}
-            />
-          </>
+          <SaveSubstrategyDialog
+            open={saveStepId != null}
+            onOpenChange={(o) => {
+              if (!o) setSaveStepId(null);
+            }}
+            defaultName={
+              saveTargetStep?.displayName ??
+              saveTargetStep?.searchName ??
+              "Saved strategy"
+            }
+            isSaving={saveMutation.isPending}
+            onConfirm={(input) => {
+              if (saveStepId == null) return;
+              saveMutation.mutate({
+                stepId: saveStepId,
+                name: input.name,
+                description: input.description === "" ? null : input.description,
+              });
+            }}
+          />
         )}
       </>
     ),

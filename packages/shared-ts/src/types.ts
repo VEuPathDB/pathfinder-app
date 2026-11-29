@@ -71,7 +71,6 @@ import type {
   ModelProvider,
   OpenConversationRequest,
   OpenConversationResponse,
-  ParamSpecResponse,
   DataNoticeContinue,
   DataStatementVersion,
   PrivacySettings,
@@ -84,11 +83,8 @@ import type {
   ReasoningEffort,
   RecalledMemoriesPayload,
   RecalledMemory,
-  RecordTypeResponse,
   ScratchpadUpdatedPayload,
-  SearchResponse,
   SiteResponse,
-  StepCountsResponse,
   StepResponse,
   LeadUsagePayload,
   StrategyAst,
@@ -122,37 +118,17 @@ import type {
   ToolSummaryPayload,
   TurnUsage,
   UpdateConversationRequest,
-  ValidationErrors,
-  ValidationResponse,
-  ValidationResult,
-  WDKVocabTerm,
-  WDKTreeBoxVocabNode,
-  WDKFilterOntologyTerm,
-  WDKDatasetParser,
 } from "./generated/types/index";
 import { dataStatementVersionEnum } from "./generated/types/index";
 
 export type ModelCatalogEntry = ModelCatalogEntryResponse;
-export type Search = SearchResponse;
-export type RecordType = RecordTypeResponse;
 export type {
   ConversationResponse,
   CreateConversationRequest,
   OpenConversationRequest,
   OpenConversationResponse,
-  StepCountsResponse,
   UpdateConversationRequest,
 };
-export type ParamSpec = ParamSpecResponse;
-export type {
-  WDKVocabTerm,
-  WDKTreeBoxVocabNode,
-  WDKFilterOntologyTerm,
-  WDKDatasetParser,
-};
-
-export type { ValidationErrors, ValidationResponse, ValidationResult };
-
 export type {
   VdiPublication,
   VdiPublicationRequest,

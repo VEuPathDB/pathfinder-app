@@ -61,13 +61,6 @@ interface EdaRecording {
     retainedPointIds: string[];
     points: VolcanoPoint[];
   };
-  exportedStep: {
-    id: string;
-    searchName: string;
-    displayName: string;
-    estimatedSize: number;
-  };
-  exportedStrategyName: string;
 }
 
 const ABSENT: EdaRecording = {
@@ -96,8 +89,6 @@ const ABSENT: EdaRecording = {
     retainedPointIds: [],
     points: [],
   },
-  exportedStep: { id: "", searchName: "", displayName: "", estimatedSize: 0 },
-  exportedStrategyName: "",
 };
 
 const RECORDED = existsSync(EDA_RECORDING_FILE);
@@ -138,7 +129,6 @@ export const VOLCANO_DROPPED =
   dropped === 1
     ? "1 point without a p-value was not plotted"
     : `${String(dropped)} points without a p-value were not plotted`;
-export const EXPORTED_SIZE = number(EDA.exportedStep.estimatedSize);
 
 export function analysisState(overrides: Record<string, unknown> = {}) {
   return {
@@ -189,6 +179,18 @@ export const VOLCANO_RESPONSE = {
   comparison: { groupA: EDA.compute.groupA, groupB: EDA.compute.groupB },
 };
 
+const VOLCANO_SIDE: Record<string, string> = {
+  upAndDown: "Higher in either group",
+  upOnly: `Higher in ${EDA.compute.groupB.join(", ")}`,
+  downOnly: `Higher in ${EDA.compute.groupA.join(", ")}`,
+};
+
+export const EXPORT_STEP_MESSAGE =
+  "Add the genes the volcano plot selects as a step of my strategy: " +
+  `${VOLCANO_SIDE[EDA.volcano.effectDirection] ?? ""}, ` +
+  `|effect size| >= ${String(EDA.volcano.effectSizeThreshold)}, ` +
+  `p <= ${String(EDA.volcano.significanceThreshold)}.`;
+
 export const SUBSET_PREVIEW = {
   datasetId: EDA.datasetId,
   analysisId: EDA.analysisId,
@@ -196,22 +198,6 @@ export const SUBSET_PREVIEW = {
   distribution: EDA.febrileDistribution,
   distributionNote: null,
 };
-
-export const EXPORTED_STEP = EDA.exportedStep;
-
-export function exportedStrategy(conversationId: string) {
-  return {
-    id: conversationId,
-    name: EDA.exportedStrategyName,
-    siteId: EDA.siteId,
-    recordType: "transcript",
-    rootStepId: EDA.exportedStep.id,
-    isSaved: false,
-    steps: [EDA.exportedStep],
-    createdAt: "2026-08-28T00:00:00Z",
-    updatedAt: "2026-08-28T00:00:00Z",
-  };
-}
 
 export function edaJson(body: unknown) {
   return { status: 200, contentType: "application/json", body: JSON.stringify(body) };

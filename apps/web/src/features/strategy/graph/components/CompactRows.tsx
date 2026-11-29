@@ -4,7 +4,6 @@ import { CompactRowKebab } from "@/features/strategy/graph/components/CompactRow
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
 import { operatorLabel } from "@/features/strategy/operators";
-import { useStepSnapshot } from "@/state/strategy/useStepSnapshot";
 import { cn } from "@/lib/utils/cn";
 
 const KIND_DOT: Record<string, string> = {
@@ -19,8 +18,6 @@ export interface StepRowProps extends RowActions {
 }
 
 export interface RowActions {
-  onStepClick?: (stepId: string) => void;
-  selectedStepId?: string | null;
   onSaveStep?: (stepId: string) => void;
   onInsertSavedAt?: (stepId: string) => void;
 }
@@ -39,19 +36,12 @@ export function PrivateListMark({ stepId }: { stepId: string }) {
 export function CompactStepRow({
   step,
   isPrivate = false,
-  onStepClick,
-  selectedStepId = null,
   onSaveStep,
   onInsertSavedAt,
 }: StepRowProps) {
   return (
     <div className="flex items-center gap-1">
-      <StepRowButton
-        step={step}
-        isPrivate={isPrivate}
-        selectedStepId={selectedStepId}
-        {...(onStepClick !== undefined && { onStepClick })}
-      />
+      <StepRowLabel step={step} isPrivate={isPrivate} />
       {(onSaveStep != null || onInsertSavedAt != null) && (
         <CompactRowKebab
           stepId={step.id}
@@ -63,15 +53,8 @@ export function CompactStepRow({
   );
 }
 
-function StepRowButton({
-  step,
-  isPrivate = false,
-  onStepClick,
-  selectedStepId = null,
-}: StepRowProps) {
-  const snapshot = useStepSnapshot(step.source);
-  const liveCount = snapshot.estimatedSize;
-  const isSelected = step.id === selectedStepId;
+function StepRowLabel({ step, isPrivate }: { step: CompactStep; isPrivate: boolean }) {
+  const liveCount = step.source.estimatedSize;
   const operator = step.kind === "combine" ? (step.operator ?? "") : "";
   // The inputs are listed directly beneath, so the row names the operation and
   // keeps the full expression for the tooltip.
@@ -81,15 +64,9 @@ function StepRowButton({
       ? step.displayName
       : combineOperatorLabel(operator, step.operandNames);
   return (
-    <button
-      type="button"
-      onClick={() => onStepClick?.(step.id)}
+    <div
       data-testid={`compact-step-row-${step.id}`}
-      aria-current={isSelected ? "true" : undefined}
-      className={cn(
-        isSelected && "bg-accent ring-1 ring-primary/50",
-        "flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm transition-colors hover:bg-accent",
-      )}
+      className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm"
     >
       {/* One fixed-width column so every label starts at the same x and the
           indentation is what reads as hierarchy. */}
@@ -115,7 +92,7 @@ function StepRowButton({
       <span className="text-xs tabular-nums text-muted-foreground">
         {typeof liveCount === "number" ? liveCount.toLocaleString() : "..."}
       </span>
-    </button>
+    </div>
   );
 }
 

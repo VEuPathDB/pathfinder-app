@@ -8,12 +8,7 @@ import { useSessionStore } from "@/state/useSessionStore";
 
 import { ChatView } from "./ChatView";
 
-const STRATEGY_PATH = /\/conversation\/[^/]+\/strategy(\/|$)/;
 const EDA_PATH = /\/conversation\/[^/]+\/eda(\/|$)/;
-
-export function isStrategyRoute(pathname: string): boolean {
-  return STRATEGY_PATH.test(pathname);
-}
 
 export function isEdaRoute(pathname: string): boolean {
   return EDA_PATH.test(pathname);
@@ -90,7 +85,7 @@ export function ChatShell() {
   // A route that owns the main pane takes the whole pane, so the thread is
   // hidden and costs no layout. It stays mounted: the composer text and a
   // running turn belong to the thread and outlive a visit to that route.
-  const covered = isStrategyRoute(pathname) || isEdaRoute(pathname);
+  const covered = isEdaRoute(pathname);
 
   return (
     <div

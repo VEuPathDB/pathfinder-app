@@ -11,7 +11,6 @@ import { expect } from "@playwright/test";
 import type {
   ConversationResponse,
   SiteResponse,
-  StepCountsResponse,
   StrategyAst,
 } from "@strategist/shared";
 
@@ -66,46 +65,43 @@ export interface SiteCounts {
 }
 
 /**
- * Run the stored tree on the site and read each step's count. The api runs it
- * in WDK, so the numbers are the site's, not the ones the build recorded. A
- * step the site did not count in one pass is asked again until it answers.
+ * Read each step's count from the site. The refresh reads the strategy the site
+ * holds, so the numbers are the site's, not the ones the build recorded. A root
+ * the site did not count in one pass is asked again until it answers.
  */
 export async function siteCounts(
   api: ApiClient,
   conversationId: string,
   siteId: string,
 ): Promise<SiteCounts> {
+  let steps: NonNullable<ConversationResponse["steps"]> = [];
   let rootId = "";
-  let counts: StepCountsResponse["counts"] = {};
   await expect
     .poll(
       async () => {
-        const astResp = await api.get(`api/v1/conversations/${conversationId}/ast`);
-        if (!astResp.ok()) {
-          return `ast ${astResp.status()}`;
-        }
-        const ast = (await astResp.json()) as StrategyAst;
-        rootId = ast.root.id ?? "";
-        const resp = await api.post("api/v1/conversations/step-counts", {
-          data: { siteId, strategyAst: { recordType: ast.recordType, root: ast.root } },
-          headers: CSRF_HEADERS,
-          timeout: 120_000,
-        });
+        const resp = await api.post(
+          `api/v1/conversations/${conversationId}/refresh-counts`,
+          { params: { siteId }, headers: CSRF_HEADERS, timeout: 120_000 },
+        );
         if (!resp.ok()) {
-          return `step-counts ${resp.status()} on record type "${ast.recordType}": ${await resp.text()}`;
+          return `refresh-counts ${resp.status()}: ${await resp.text()}`;
         }
-        counts = ((await resp.json()) as StepCountsResponse).counts;
-        return typeof counts[rootId] === "number"
-          ? "counted"
-          : `no count for ${rootId}`;
+        const answered = (await resp.json()) as ConversationResponse;
+        steps = answered.steps ?? [];
+        rootId = answered.rootStepId ?? "";
+        const root = steps.find((step) => step.id === rootId)?.estimatedSize;
+        return typeof root === "number" ? "counted" : `no count for ${rootId}`;
       },
       { timeout: 120_000, intervals: [2_000, 5_000, 10_000] },
     )
     .toBe("counted");
-  const root = counts[rootId];
+  const byStep = Object.fromEntries(
+    steps.map((step) => [step.id, step.estimatedSize ?? null]),
+  );
+  const root = byStep[rootId];
   if (typeof root !== "number")
     throw new Error(`the site answered no count for ${rootId}`);
-  return { root, byStep: counts };
+  return { root, byStep };
 }
 
 /** A count as the app prints it, `1,203`. */

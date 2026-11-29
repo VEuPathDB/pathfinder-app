@@ -9,10 +9,6 @@ import { buildStrategyTree } from "@/features/strategy/graph/utils/compactLayout
 
 interface CompactStrategyViewProps {
   strategy: Strategy | null;
-  /** Click handler for any step row. Receives the step id. */
-  onStepClick?: (stepId: string) => void;
-  /** Step id currently focused by the URL / editor sheet. */
-  selectedStepId?: string | null;
   /** Optional row-level actions surfaced via a kebab menu. */
   onSaveStep?: (stepId: string) => void;
   onInsertSavedAt?: (stepId: string) => void;
@@ -24,8 +20,6 @@ const NO_PRIVATE_STEPS: ReadonlySet<string> = new Set();
 
 export function CompactStrategyView({
   strategy,
-  onStepClick,
-  selectedStepId = null,
   onSaveStep,
   onInsertSavedAt,
   privateStepIds = NO_PRIVATE_STEPS,
@@ -72,8 +66,6 @@ export function CompactStrategyView({
               node={node}
               allSteps={strategy.steps}
               privateStepIds={privateStepIds}
-              selectedStepId={selectedStepId}
-              {...(onStepClick !== undefined && { onStepClick })}
               {...(onSaveStep !== undefined && { onSaveStep })}
               {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
             />
@@ -85,8 +77,6 @@ export function CompactStrategyView({
           orphans={orphans}
           privateStepIds={privateStepIds}
           {...(onRemoveOrphans !== undefined && { onRemoveOrphans })}
-          selectedStepId={selectedStepId}
-          {...(onStepClick !== undefined && { onStepClick })}
         />
       )}
     </div>

@@ -69,7 +69,13 @@ def _conversation_cases(owned: Owned) -> tuple[Case, ...]:
             "/api/v1/conversations/{strategyId:uuid}/operations",
             f"{base}/operations{site}",
             _CONV,
-            {"op": {"kind": "updateStrategyMeta", "name": "renamed by an intruder"}},
+            {
+                "op": {
+                    "kind": "deleteStep",
+                    "stepId": ROOT_STEP_ID,
+                    "resolution": "orphan-sibling",
+                },
+            },
         ),
         Case(
             "POST",
@@ -157,13 +163,6 @@ def _conversation_cases(owned: Owned) -> tuple[Case, ...]:
             f"{base}/save-substrategy{site}",
             _CONV,
             {"stepId": ROOT_STEP_ID, "name": "stolen subtree"},
-        ),
-        Case(
-            "POST",
-            "/api/v1/conversations/{conversation_id:uuid}/insert-saved",
-            f"{base}/insert-saved{site}",
-            _CONV,
-            {"targetStepId": ROOT_STEP_ID, "savedWdkStrategyId": 1},
         ),
         Case(
             "POST",

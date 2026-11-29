@@ -5,12 +5,12 @@
  */
 
 import type { Locator, Page } from "@playwright/test";
-import { siteShortName, type GeneSet, type Search } from "@strategist/shared";
+import { siteShortName, type GeneSet } from "@strategist/shared";
 
 import { test, expect } from "../fixtures/test";
 import { prompt } from "../fixtures/arcs";
 import { type ApiClient, listBody } from "../fixtures/api-client";
-import { type AstNode, COMBINE_SEARCH_NAME } from "../fixtures/ast";
+import type { AstNode } from "../fixtures/ast";
 import { LAYOUTS, ORTHOLOGS, layoutOf } from "../fixtures/arc-layouts";
 import {
   expectBuild,
@@ -28,7 +28,6 @@ import {
   resultLine,
 } from "../fixtures/site-reads";
 import type { ChatPage } from "../pages/chat.page";
-import type { GraphPage } from "../pages/graph.page";
 
 const S2_TEXT = (organism: string) =>
   `Find ${organism} genes with a predicted signal peptide and 2 to 99 transmembrane domains.`;
@@ -109,18 +108,6 @@ async function buildS2(
   return { id, counts };
 }
 
-/** Every search the stored tree runs is one the site itself lists. */
-async function expectOwnSearches(api: ApiClient, siteId: string, id: string) {
-  const resp = await api.get(`api/v1/sites/${siteId}/searches`);
-  expect(resp.status()).toBe(200);
-  const own = new Set(((await resp.json()) as Search[]).map((search) => search.name));
-  const leaves = (await readNodes(api, id))
-    .filter((node) => node.searchName !== COMBINE_SEARCH_NAME)
-    .map((node) => node.searchName ?? "");
-  expect(leaves).not.toEqual([]);
-  expect(leaves.filter((name) => !own.has(name))).toEqual([]);
-}
-
 /**
  * The `Find searches` rows count the searches on this site, named by its own
  * name, and count the other sites whose experiments follow for reference.
@@ -149,7 +136,6 @@ async function expectFindSearches(
 /** The transform a build left, carried to another organism without synteny. */
 async function expectOrthologs(
   chatPage: ChatPage,
-  graphPage: GraphPage,
   api: ApiClient,
   page: Page,
   siteId: string,
@@ -168,14 +154,6 @@ async function expectOrthologs(
   expect(genes.length).toBeGreaterThan(0);
   for (const gene of genes)
     expect(gene.startsWith(siteGeneIdPrefix(siteId))).toBe(false);
-
-  await graphPage.goToStrategy(id);
-  await graphPage.expectStrategyTopbar();
-  await graphPage.clickNode(transform.id ?? "");
-  await graphPage.expectEditorSheetOpen();
-  await expect(graphPage.editorSheet).toContainText("Syntenic Orthologs Only?");
-  await page.goto(`conversation/${id}`);
-  await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
 }
 
 test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
@@ -196,7 +174,6 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
       .toBeGreaterThan(0);
     const layout = layoutOf(await readNodes(apiClient, id));
     const counts = await expectBuild(page, apiClient, id, "vectorbase", layout);
-    await expectOwnSearches(apiClient, "vectorbase", id);
     const reply = chatPage.replyCounting(counts.root);
     await expect(reply).not.toHaveCount(0);
     await expectFindSearches(reply, "vectorbase", served);
@@ -223,22 +200,7 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
     );
     expect(saved?.geneIds.length).toBe(counts.root);
 
-    const elsewhere = await sendOn(
-      chatPage,
-      "plasmodb",
-      prompt("other-site-experiment", X1_TEXT),
-    );
-    // Whether PlasmoDB binds a search of its own is the model's call; the mock
-    // stack holds that no step runs a search PlasmoDB does not list.
-    const listed = await apiClient.get("api/v1/sites/plasmodb/searches");
-    expect(listed.status()).toBe(200);
-    const own = new Set(
-      ((await listed.json()) as Search[]).map((search) => search.name),
-    );
-    const bound = (await storedNodes(apiClient, elsewhere))
-      .filter((node) => node.searchName !== COMBINE_SEARCH_NAME)
-      .map((node) => node.searchName ?? "");
-    expect(bound.filter((name) => !own.has(name))).toEqual([]);
+    await sendOn(chatPage, "plasmodb", prompt("other-site-experiment", X1_TEXT));
     await expectFindSearches(chatPage.assistantMessages, "plasmodb", served);
 
     const plasmoSets = await geneSetsOn(apiClient, "plasmodb");
@@ -256,8 +218,7 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
   }) => {
     const served = await servedSites(apiClient);
     for (const siteId of comparedSites()) {
-      const { id, counts } = await buildS2(chatPage, apiClient, page, siteId);
-      await expectOwnSearches(apiClient, siteId, id);
+      const { counts } = await buildS2(chatPage, apiClient, page, siteId);
       const reply = chatPage.replyCounting(counts.root);
       await expectFindSearches(reply, siteId, served);
     }
@@ -265,7 +226,6 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
 
   test("X3 - Orthology on vectorbase and toxodb", async ({
     chatPage,
-    graphPage,
     apiClient,
     page,
   }) => {
@@ -275,26 +235,16 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
     expect(sites).toContain("vectorbase");
     for (const siteId of sites) {
       const { id } = await buildS2(chatPage, apiClient, page, siteId);
-      await expectOrthologs(chatPage, graphPage, apiClient, page, siteId, id);
+      await expectOrthologs(chatPage, apiClient, page, siteId, id);
     }
   });
 
-  test("X4 - Orthology on fungidb", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-  }) => {
+  test("X4 - Orthology on fungidb", async ({ chatPage, apiClient, page }) => {
     const { id } = await buildS2(chatPage, apiClient, page, "fungidb");
-    await expectOrthologs(chatPage, graphPage, apiClient, page, "fungidb", id);
+    await expectOrthologs(chatPage, apiClient, page, "fungidb", id);
   });
 
-  test("X5 - Across genera on the portal", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-  }) => {
+  test("X5 - Across genera on the portal", async ({ chatPage, apiClient, page }) => {
     const portal = "veupathdb";
     const { id, counts } = await buildS2(chatPage, apiClient, page, portal);
 
@@ -316,7 +266,7 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
 
     await page.goto(`conversation/${id}`);
     await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
-    await expectOrthologs(chatPage, graphPage, apiClient, page, portal, id);
+    await expectOrthologs(chatPage, apiClient, page, portal, id);
   });
 
   test("X6 - An organism the site's sheet does not reach", async ({

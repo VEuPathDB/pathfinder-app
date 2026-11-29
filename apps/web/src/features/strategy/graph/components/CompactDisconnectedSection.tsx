@@ -5,7 +5,9 @@ import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PrivateListMark } from "@/features/strategy/graph/components/CompactRows";
-import { inferStepKind } from "@/features/strategy/graph";
+import { inferStepKind } from "@/features/strategy/graph/kind";
+import { orphanRoots } from "@/features/strategy/graph/orphans";
+import { stepName } from "@/features/strategy/graph/utils/stepTitle";
 import { cn } from "@/lib/utils/cn";
 
 const KIND_DOT: Record<string, string> = {
@@ -18,16 +20,12 @@ interface DisconnectedSectionProps {
   orphans: Step[];
   privateStepIds?: ReadonlySet<string>;
   onRemoveOrphans?: (stepIds: string[]) => void;
-  onStepClick?: (stepId: string) => void;
-  selectedStepId?: string | null;
 }
 
 export function CompactDisconnectedSection({
   orphans,
   privateStepIds,
   onRemoveOrphans,
-  onStepClick,
-  selectedStepId = null,
 }: DisconnectedSectionProps) {
   return (
     <section
@@ -41,7 +39,7 @@ export function CompactDisconnectedSection({
             type="button"
             size="xs"
             variant="ghost"
-            onClick={() => onRemoveOrphans(orphans.map((step) => step.id))}
+            onClick={() => onRemoveOrphans(orphanRoots(orphans).map((step) => step.id))}
             className="h-6 gap-1 px-1.5 text-xs text-warning hover:text-warning"
           >
             <Trash2 className="size-3" aria-hidden /> Remove all
@@ -50,8 +48,8 @@ export function CompactDisconnectedSection({
       </header>
       {onRemoveOrphans !== undefined && (
         <p className="px-1 pb-1 text-xs text-muted-foreground">
-          These steps aren&apos;t connected and block save. Remove or wire them up in
-          the full editor.
+          These steps aren&apos;t connected and block save. Remove them, or ask
+          Strategist to connect them.
         </p>
       )}
       <ol className="flex flex-col gap-0.5">
@@ -60,8 +58,6 @@ export function CompactDisconnectedSection({
             key={step.id}
             step={step}
             isPrivate={privateStepIds?.has(step.id) ?? false}
-            isSelected={step.id === selectedStepId}
-            {...(onStepClick !== undefined && { onStepClick })}
           />
         ))}
       </ol>
@@ -72,37 +68,24 @@ export function CompactDisconnectedSection({
 interface OrphanRowProps {
   step: Step;
   isPrivate: boolean;
-  onStepClick?: (stepId: string) => void;
-  isSelected?: boolean;
 }
 
-function OrphanRow({
-  step,
-  isPrivate,
-  onStepClick,
-  isSelected = false,
-}: OrphanRowProps) {
+function OrphanRow({ step, isPrivate }: OrphanRowProps) {
   const kind = inferStepKind(step);
   const dot = KIND_DOT[kind] ?? "bg-muted";
-  const displayName = step.displayName ?? step.searchName ?? step.id;
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => onStepClick?.(step.id)}
+      <div
         data-testid={`compact-orphan-row-${step.id}`}
-        className={cn(
-          isSelected && "bg-accent ring-1 ring-primary/50",
-          "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-accent",
-        )}
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs"
       >
         <span
           aria-hidden
           className={cn("inline-block size-2 shrink-0 rounded-full", dot)}
         />
-        <span className="flex-1 truncate">{displayName}</span>
+        <span className="flex-1 truncate">{stepName(step)}</span>
         {isPrivate && <PrivateListMark stepId={step.id} />}
-      </button>
+      </div>
     </li>
   );
 }

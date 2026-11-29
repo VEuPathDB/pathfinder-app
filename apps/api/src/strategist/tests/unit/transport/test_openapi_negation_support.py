@@ -104,10 +104,7 @@ def test_the_served_spec_names_the_parameter_value_union() -> None:
         if method in _HTTP_METHODS
     )
 
-    assert {
-        "POST /api/v1/conversations",
-        "POST /api/v1/conversations/step-counts",
-    } <= labels
+    assert "POST /api/v1/conversations" in labels
     assert "GET /api/v1/sites" not in labels
     assert "GET /health" not in labels
     # Most of the surface keeps negative generation.

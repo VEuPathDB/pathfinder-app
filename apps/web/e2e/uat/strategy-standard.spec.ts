@@ -1,14 +1,13 @@
 /**
- * UAT flows S1 to S16: building strategies the standard way. Every count is
- * read from the site at run time and compared with the thread, the rail and
- * the canvas; only the model is mocked.
+ * UAT flows S1 to S15: building strategies the standard way. Every count is
+ * read from the site at run time and compared with the thread and the rail;
+ * only the model is mocked.
  */
 
 import type { Page } from "@playwright/test";
 
 import { test, expect } from "../fixtures/test";
 import { prompt } from "../fixtures/arcs";
-import { combineNode } from "../fixtures/ast";
 import {
   LAYOUTS,
   ORTHOLOGS,
@@ -30,16 +29,15 @@ import {
   readConversation,
   readNodes,
   siteControlSets,
-  siteCounts,
   siteGeneIdPrefix,
   siteOrganism,
 } from "../fixtures/site-reads";
 import {
   buildOn,
   cardRemovals,
+  combineWith,
   expectCountAnswered,
   nodeBySearch,
-  openCanvas,
   paramText,
 } from "../fixtures/strategy-builds";
 import { gotoOnSite } from "../pages/navigation";
@@ -107,7 +105,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     await chatPage.expectRootCount(counts.root);
   });
 
-  test("S3 - UNION", async ({ chatPage, graphPage, apiClient, page, siteId }) => {
+  test("S3 - UNION", async ({ chatPage, railPage, apiClient, page, siteId }) => {
     const id = await buildOn(
       chatPage,
       siteId,
@@ -121,11 +119,13 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
         counts.root,
       );
     }
-    await openCanvas(graphPage, id);
-    await expect(page.getByTestId("combine-operator-badge")).toHaveText("Union");
+    await railPage.expectRailPanel();
+    await expect(
+      railPage.railStepRow(combineWith(nodes, "UNION").id ?? ""),
+    ).toContainText("Union");
   });
 
-  test("S4 - MINUS", async ({ chatPage, graphPage, apiClient, page, siteId }) => {
+  test("S4 - MINUS", async ({ chatPage, railPage, apiClient, page, siteId }) => {
     const id = await buildOn(
       chatPage,
       siteId,
@@ -133,19 +133,16 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     );
 
     const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.minus);
-    const signal = nodeBySearch(await readNodes(apiClient, id), SIGNAL_PEPTIDE);
+    const nodes = await readNodes(apiClient, id);
+    const signal = nodeBySearch(nodes, SIGNAL_PEPTIDE);
     expect(counts.byStep[signal.id ?? ""]).toBeGreaterThanOrEqual(counts.root);
-    await openCanvas(graphPage, id);
-    await expect(page.getByTestId("combine-operator-badge")).toHaveText("Minus");
+    await railPage.expectRailPanel();
+    await expect(
+      railPage.railStepRow(combineWith(nodes, "MINUS").id ?? ""),
+    ).toContainText("Minus");
   });
 
-  test("S5 - Orthology transform", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
+  test("S5 - Orthology transform", async ({ chatPage, apiClient, page, siteId }) => {
     const organism = siteOrganism(siteId);
     const id = await buildOn(chatPage, siteId, prompt("intersect", S2_TEXT(organism)));
     await expectBuild(page, apiClient, id, siteId, LAYOUTS.intersect);
@@ -159,11 +156,6 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     expect(paramText(transform, "organism")).not.toBe("");
     expect(paramText(transform, "organism")).not.toContain(organism);
     await chatPage.expectRootCount(counts.root);
-
-    await openCanvas(graphPage, id);
-    await graphPage.clickNode(transform.id ?? "");
-    await graphPage.expectEditorSheetOpen();
-    await expect(graphPage.editorSheet).toContainText("Syntenic Orthologs Only?");
   });
 
   test("S6 - The round trip that keeps the source organism", async ({
@@ -211,9 +203,9 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
       expect(gene.startsWith(siteGeneIdPrefix(siteId))).toBe(true);
   });
 
-  test("S7 - A saved strategy used in another conversation", async ({
+  test("S7 - A saved strategy asked for in another conversation", async ({
     chatPage,
-    graphPage,
+    railPage,
     apiClient,
     page,
     siteId,
@@ -244,38 +236,36 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
       timeout: 30_000,
     });
 
+    const asked = `Start the strategy from my saved strategy "${name}".`;
     const use = row.getByRole("button", { name: "Use in a new conversation" });
     await use.click();
-    await expect(page.getByText("Inserted into a new conversation")).toBeVisible({
-      timeout: 60_000,
-    });
     await page.waitForURL(/\/conversation\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-    await graphPage.expectRailPanel();
-    await expect(graphPage.railPanel).toContainText(printed(counts.root));
+    await expect(chatPage.userMessage(asked)).toBeVisible({ timeout: 60_000 });
 
     await chatPage.newChat(siteId);
-    await graphPage.showRailStrategy();
-    await expect(graphPage.railEmptyHeading).toBeVisible();
+    await railPage.showRailStrategy();
+    await expect(railPage.railEmptyHeading).toBeVisible();
     await page.getByTestId("rail-strategy-insert-saved").click();
     const insert = page.getByTestId("insert-saved-dialog");
     await insert.getByRole("button").filter({ hasText: name }).click();
     await insert.getByTestId("insert-saved-confirm").click();
-    await expect(page.getByText("Saved strategy inserted")).toBeVisible({
-      timeout: 60_000,
-    });
+    await expect(insert).toHaveCount(0);
+    await expect(chatPage.userMessage(asked)).toBeVisible({ timeout: 60_000 });
 
-    await gotoOnSite(page, siteId, "saved");
-    await expect(savedRow(page, name)).toContainText("Used in 2 conversations", {
-      timeout: 30_000,
-    });
-    const remove = savedRow(page, name).getByRole("button", {
-      name: "Delete saved strategy",
-    });
-    await expect(remove).toBeDisabled();
-    await expect(remove).toHaveAttribute(
-      "title",
-      "Used in 2 conversations; remove it from them before deleting it.",
+    const leaf = ((await readConversation(apiClient, id)).steps ?? []).find(
+      (step) => step.searchName === SIGNAL_PEPTIDE,
     );
+    await page.goto(`conversation/${id}`);
+    await railPage.expectRailPanel();
+    await page.getByTestId(`compact-step-kebab-${leaf?.id ?? ""}`).click();
+    await page.getByRole("menuitem", { name: "Insert saved here..." }).click();
+    await insert.getByRole("button").filter({ hasText: name }).click();
+    await insert.getByTestId("insert-saved-confirm").click();
+    await expect(
+      chatPage.userMessage(
+        `Combine my saved strategy "${name}" with the step "${leaf?.displayName ?? ""}".`,
+      ),
+    ).toBeVisible({ timeout: 60_000 });
   });
 
   test("S8 - A strategy made on the site, opened in Strategist", async ({
@@ -336,13 +326,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     );
   });
 
-  test("S9 - Edit a parameter", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
+  test("S9 - Edit a parameter", async ({ chatPage, apiClient, page, siteId }) => {
     const id = await buildOn(
       chatPage,
       siteId,
@@ -374,26 +358,9 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     expect(signalAfter?.wdkStepId).toBe(signalBefore?.wdkStepId);
     await chatPage.expectRootCount(edited.root);
 
-    await openCanvas(graphPage, id);
-    const tm = nodeBySearch(await readNodes(apiClient, id), TRANSMEMBRANE);
-    await graphPage.clickNode(tm.id ?? "");
-    await graphPage.expectEditorSheetOpen();
-    const minimum = graphPage.editorSheet.locator('input[name="min_tm"]');
-    await minimum.fill(paramText(tmBefore, "min_tm"));
-    await graphPage.saveEditor();
-    await expect
-      .poll(async () =>
-        paramText(
-          nodeBySearch(await readNodes(apiClient, id), TRANSMEMBRANE),
-          "min_tm",
-        ),
-      )
-      .toBe(paramText(tmBefore, "min_tm"));
-
-    await page.goto(`conversation/${id}`);
-    await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
-    const handEdited = await expectCountAnswered(chatPage, apiClient, id, siteId);
-    expect(handEdited).not.toBe(edited.root);
+    expect(await expectCountAnswered(chatPage, apiClient, id, siteId)).toBe(
+      edited.root,
+    );
   });
 
   test("S10 - Add a step", async ({ chatPage, apiClient, page, siteId }) => {
@@ -424,13 +391,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     await chatPage.expectRootCount(counts.root);
   });
 
-  test("S11 - Delete a step", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
+  test("S11 - Delete a step", async ({ chatPage, apiClient, page, siteId }) => {
     const id = await buildOn(
       chatPage,
       siteId,
@@ -463,22 +424,6 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
       .filter((step) => !kept.has(step.id))
       .map((step) => step.displayName ?? "");
     expect(gone.sort()).toEqual(listed.sort());
-
-    const canvasId = await buildOn(
-      chatPage,
-      siteId,
-      prompt("intersect", S2_TEXT(siteOrganism(siteId))),
-    );
-    await expectBuild(page, apiClient, canvasId, siteId, LAYOUTS.intersect);
-    await openCanvas(graphPage, canvasId);
-    const tm = nodeBySearch(await readNodes(apiClient, canvasId), TRANSMEMBRANE);
-    await graphPage.deleteStep(tm.id ?? "");
-    await expect
-      .poll(async () => layoutOf(await readNodes(apiClient, canvasId)), {
-        timeout: 60_000,
-      })
-      .toEqual(LAYOUTS.single);
-    await expect(graphPage.strategyPageStepCount).toHaveText("1 step");
   });
 
   test("S12 - Replace a subtree", async ({ chatPage, apiClient, page, siteId }) => {
@@ -508,7 +453,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     await chatPage.expectRootCount(counts.root);
   });
 
-  test("S13 - Clear", async ({ chatPage, graphPage, apiClient, page, siteId }) => {
+  test("S13 - Clear", async ({ chatPage, railPage, apiClient, page, siteId }) => {
     const id = await buildOn(
       chatPage,
       siteId,
@@ -546,8 +491,8 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
       "Strategy cleared - user cleared the strategy",
       { timeout: 120_000 },
     );
-    await graphPage.showRailStrategy();
-    await expect(graphPage.railEmptyHeading).toBeVisible();
+    await railPage.showRailStrategy();
+    await expect(railPage.railEmptyHeading).toBeVisible();
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
   });
 
@@ -577,7 +522,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
 
   test("S15 - A question about one gene does not build", async ({
     chatPage,
-    graphPage,
+    railPage,
     apiClient,
     siteId,
   }) => {
@@ -590,41 +535,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     // The literature figure needs the research tool source, which the e2e stack does not start.
     await expect(chatPage.assistantMessages).toHaveCount(1);
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
-    await graphPage.showRailStrategy();
-    await expect(graphPage.railEmptyHeading).toBeVisible();
-  });
-
-  test("S16 - Change an operator on the canvas", async ({
-    chatPage,
-    graphPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
-    const id = await buildOn(
-      chatPage,
-      siteId,
-      prompt("intersect", S2_TEXT(siteOrganism(siteId))),
-    );
-    const built = await expectBuild(page, apiClient, id, siteId, LAYOUTS.intersect);
-    const combine = await combineNode(
-      await apiClient.get(`api/v1/conversations/${id}/ast`),
-    );
-
-    await openCanvas(graphPage, id);
-    await graphPage.changeOperator(combine.id ?? "", "UNION");
-    await expect(page.getByTestId("combine-operator-badge")).toHaveText("Union");
-    await expect(graphPage.strategyPageSyncState).toHaveAttribute(
-      "data-sync-state",
-      "idle",
-      { timeout: 30_000 },
-    );
-    const union = await siteCounts(apiClient, id, siteId);
-    expect(union.root).toBeGreaterThanOrEqual(built.root);
-    expect(layoutOf(await readNodes(apiClient, id))).toEqual(LAYOUTS.union);
-
-    await page.goto(`conversation/${id}`);
-    await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
-    expect(await expectCountAnswered(chatPage, apiClient, id, siteId)).toBe(union.root);
+    await railPage.showRailStrategy();
+    await expect(railPage.railEmptyHeading).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-"""Delete a step or an edge, and re-wire what the deletion leaves behind."""
+"""Delete a step, and re-wire what the deletion leaves behind."""
 
 from veupathdb.domain.strategy import StepKind, StrategyStep, subtree_ids
 
@@ -7,7 +7,6 @@ from strategist.domain.strategy.operations._graph_edit import (
     ApplyResult,
     _demote_to_single_input,
     _drop,
-    _require,
     _set_input_slot,
     _settle,
 )
@@ -15,8 +14,6 @@ from strategist.domain.strategy.operations.resolutions import (
     why_the_graph_refuses_the_delete,
 )
 from strategist.domain.strategy.operations.types import (
-    DeleteEdgeOp,
-    DeleteEdgeResolution,
     DeleteResolution,
     DeleteStepOp,
 )
@@ -159,30 +156,3 @@ def _promote_primary(
         description=f"Promoted primary of {target.id}",
         dropped_step_ids=sorted(to_delete),
     )
-
-
-def _apply_delete_edge(graph: StrategyGraph, op: DeleteEdgeOp) -> ApplyResult:
-    target = _require(graph, op.target_id)
-
-    if op.resolution == DeleteEdgeResolution.COLLAPSE:
-        return _apply_delete_step(
-            graph,
-            DeleteStepOp(
-                step_id=op.source_id,
-                resolution=DeleteResolution.COLLAPSE_COMBINE,
-            ),
-        )
-
-    wired = (
-        target.primary_input_id if op.slot == "primary" else target.secondary_input_id
-    )
-    if wired != op.source_id:
-        msg = (
-            f"{op.slot} input of {op.target_id!r} is not wired to {op.source_id!r}; "
-            f"the graph changed since this edge was drawn"
-        )
-        raise ApplyError(msg)
-
-    _demote_to_single_input(target, op.slot)
-    _settle(graph, op.target_id)
-    return ApplyResult(description=f"Detached edge {op.source_id} to {op.target_id}")

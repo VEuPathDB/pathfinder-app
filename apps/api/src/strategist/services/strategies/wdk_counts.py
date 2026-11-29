@@ -1,23 +1,14 @@
-"""Result counts from WDK: one bound criterion, and a whole plan.
+"""Result counts from WDK for one bound criterion, and the session bookkeeping
+around the counts a strategy holds."""
 
-The counting itself is the library's; this module holds the session
-bookkeeping around it and the name a plan count writes.
-"""
-
-import hashlib
-import json
 from collections.abc import Iterable, Iterator, Mapping
 
-from cachetools import LRUCache
 from veupathdb.domain.parameters import ParamValue
-from veupathdb.domain.strategy import StrategyAst, StrategyStep
-from veupathdb_mcp.wdk import compute_plan_step_counts, count_search_answer
+from veupathdb.domain.strategy import StrategyStep
+from veupathdb_mcp.wdk import count_search_answer
 
-from strategist.platform.identity import STEP_COUNTS_STRATEGY_NAME
 from strategist.services.strategies.slow_searches import timed
 from strategist.services.strategies.sync_state import WDKSyncState
-
-_STEP_COUNTS_CACHE: LRUCache[str, dict[str, int | None]] = LRUCache(maxsize=20)
 
 
 async def count_bound_criterion(
@@ -67,32 +58,3 @@ def invalidate_counts_for(
         for affected in _the_step_and_what_reads_it(steps, step_id):
             if affected in sync_state.step_counts:
                 sync_state.step_counts[affected] = None
-
-
-def plan_cache_key(site_id: str, payload: StrategyAst) -> str:
-    serialized = json.dumps(
-        payload.model_dump(by_alias=True, exclude_none=True, mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-    )
-    digest = hashlib.sha256(serialized.encode()).hexdigest()
-    return f"{site_id}:{digest}"
-
-
-async def compute_step_counts_for_plan(
-    payload: StrategyAst,
-    site_id: str,
-) -> dict[str, int | None]:
-    """Per-step result counts for a strategy plan, cached by plan hash."""
-    cache_key = plan_cache_key(site_id, payload)
-    cached: dict[str, int | None] | None = _STEP_COUNTS_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
-
-    counts = await compute_plan_step_counts(
-        payload,
-        site_id,
-        strategy_name=STEP_COUNTS_STRATEGY_NAME,
-    )
-    _STEP_COUNTS_CACHE[cache_key] = counts
-    return counts

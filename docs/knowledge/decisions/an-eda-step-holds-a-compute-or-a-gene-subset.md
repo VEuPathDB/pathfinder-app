@@ -26,12 +26,12 @@ sample.
   sentences from the same facts: `detail` for the researcher, with no tool
   name and no id, and `retry` for the model, which names `run_eda_compute`,
   `set_eda_filters` or the two thresholds and the gene entity's id.
-  `create_eda_step` raises the retry; the tab's export (`export_analysis_step`)
-  answers the detail as the 422 problem.
-- The tab offers the export for both kinds. "Export as step" sends the cut the
-  figure was drawn at, which is the cut the analysis stores, once the figure of
-  its comparison is read, and `thresholds: null` for an analysis that holds a
-  filter and no figure; a refused subset shows the 422 detail under the button.
+  `create_eda_step` raises the retry, and the Lead answers the researcher with
+  the detail.
+- The tab offers the export for both kinds. "Export as step" sends one chat
+  message that asks for the cut the analysis stores when its figure is drawn,
+  or for the subset's genes when it holds a filter and no figure
+  ([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md)).
   The tab edits neither the subset nor the comparison
   ([Strategist shows what the AI did](strategist-shows-what-the-ai-did-and-the-site-edits.md)).
 - The analysis's comparison is its first complete differential expression

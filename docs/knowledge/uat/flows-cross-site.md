@@ -35,7 +35,7 @@ Measured: toxodb `10 searches, experiments on plasmodb`; vectorbase `5 searches,
 |---|---|---|---|
 | 1 | vectorbase, the S2 conversation (343 genes) | Send `Carry these to their orthologs in Aedes aegypti LVP_AGWG.` | `GenesByOrthologs(INTERSECT(...))`, `organism=Aedes aegypti LVP_AGWG`, `isSyntenic=no`: 850 genes, `AAEL` ids |
 | 2 | toxodb, the S2 conversation (78 genes) | Send `Carry these to their orthologs in Neospora caninum Liverpool.` | Same layout, `isSyntenic=no`: 145 genes, `NCLIV_` ids |
-| 3 | Each | Step editor of the transform | `Syntenic Orthologs Only?` reads `no` |
+| 3 | Each | The site (`Open in <Site>`), the transform step | `Syntenic Orthologs Only?` reads `no` |
 
 Measured: both built `isSyntenic=yes`: vectorbase 235, toxodb 69 (FND-1, blocker). The vectorbase card read `0 of 8 sampled genes fit` beside `Supported` (FND-6). Pass 2 (2026-09-25, build 71): toxodb built the 78-gene seed and the transform with `isSyntenic` at its default, 145 genes. The eval case `uat-s5-toxodb` holds those values.
 

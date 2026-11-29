@@ -20,8 +20,7 @@ Every count below is genes (WDK `estimatedSize`), measured on build 71 on 2026-0
 | Figure `Strategy updated` | caption `<n> steps, <root count> genes` |
 | Figure `Evidence` | no verdict line; step table `Step`, `Recorded at the build`, `On the site at the check`, both columns equal; the requirement table; up to 8 sampled genes; link `Open in <Site>` |
 | Reply | names each step by the search it runs (`Predicted Signal Peptide`, `Transmembrane Domain Count`, `Transform by Orthology`) with the reason, and states the root count |
-| Right rail `Strategy` | opens by itself; footer `<n> steps`; `Open` goes to the canvas |
-| Canvas (`Open`) | topbar `<n> steps` and `Saved`; each search node shows `<count> genes`; combine badge `Intersect`, `Union`, `Minus`, `Right minus`, `Colocate` |
+| Right rail `Strategy` | opens by itself; footer `<n> steps`; the tree shows each step with `<count> genes`; a combine reads `Intersect`, `Union`, `Minus`, `Right minus` or `Colocate` |
 | The site (`Open in <Site>`) | the same tree and counts |
 
 Cleanup for every S flow: F7 step 4 (delete with `Also delete strategy from <site name>` ticked).
@@ -63,13 +62,13 @@ Keep this conversation for S5, S6, S9, S10, S11 (branch it with F8 before each, 
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | plasmodb, new conversation | Send `Find Plasmodium falciparum 3D7 genes that have a predicted signal peptide or 2 to 99 transmembrane domains.` | Layout `UNION(GenesWithSignalPeptide, GenesByTransmembraneDomains)`; 1,203 genes (479, 840); combine node title `Union`. Measured: 1,203, 140 s, $0.100 |
+| 1 | plasmodb, new conversation | Send `Find Plasmodium falciparum 3D7 genes that have a predicted signal peptide or 2 to 99 transmembrane domains.` | Layout `UNION(GenesWithSignalPeptide, GenesByTransmembraneDomains)`; 1,203 genes (479, 840); the combine reads `Union`. Measured: 1,203, 140 s, $0.100 |
 
 ## S4 - MINUS
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | plasmodb, new conversation | Send `Find Plasmodium falciparum 3D7 genes with a predicted signal peptide, excluding any gene with 2 to 99 transmembrane domains.` | Layout `MINUS(GenesWithSignalPeptide, GenesByTransmembraneDomains)`; 363 genes; combine title `Minus`. Measured: 363, 137 s, $0.098 |
+| 1 | plasmodb, new conversation | Send `Find Plasmodium falciparum 3D7 genes with a predicted signal peptide, excluding any gene with 2 to 99 transmembrane domains.` | Layout `MINUS(GenesWithSignalPeptide, GenesByTransmembraneDomains)`; 363 genes; the combine reads `Minus`. Measured: 363, 137 s, $0.098 |
 
 Keep this conversation for S9 and S11.
 
@@ -77,9 +76,9 @@ Keep this conversation for S9 and S11.
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | The S2 conversation | Send `Carry these to their orthologs in <Y>.` | Layout `GenesByOrthologs(INTERSECT(GenesWithSignalPeptide, GenesByTransmembraneDomains))` with `organism=<Y>` and `isSyntenic=no`; `4 steps`; root <S5> genes; the transform node is chevron-shaped |
+| 1 | The S2 conversation | Send `Carry these to their orthologs in <Y>.` | Layout `GenesByOrthologs(INTERSECT(GenesWithSignalPeptide, GenesByTransmembraneDomains))` with `organism=<Y>` and `isSyntenic=no`; `4 steps`; root <S5> genes |
 | 2 | Reply | Read | Says the records are `<Y>` genes; sampled genes are `<Y>` ids (plasmodb: `PVP01_...`) |
-| 3 | Step editor of the transform (`Edit step`) | Read `Syntenic Orthologs Only?` | `no` |
+| 3 | The site (`Open in <Site>`), the transform step | Read `Syntenic Orthologs Only?` | `no` |
 
 Today: plasmodb 142 (pass). toxodb and vectorbase build `isSyntenic=yes` (69 and 235 genes): FND-1, blocker. fungidb does not find the transform and asks whether to substitute an ortholog-pattern search: FND-9, blocker. The portal fails on a 500 from an unrelated search: FND-3, blocker.
 
@@ -95,10 +94,10 @@ Today: plasmodb 142 (pass). toxodb and vectorbase build `isSyntenic=yes` (69 and
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | The S2 conversation, canvas | Click the root node, `More actions`, `Save as reusable...` | Dialog `Save as reusable strategy`, field `Name`; save as `UAT saved S7` |
+| 1 | The S2 conversation, right rail `Strategy` | The root step's menu, `Save as reusable...` | Dialog `Save as reusable strategy`, field `Name`; save as `UAT saved S7` |
 | 2 | Nav rail `Saved strategies` | Read | h1 `Saved strategies`; row `UAT saved S7`, meta `3 steps`, `116 genes` (joined by a middle dot) |
-| 3 | Row | `Use in a new conversation` | Button reads `Inserting...`, toast `Inserted into a new conversation`, the new conversation opens with the Strategy panel showing the 3 steps, 116 genes |
-| 4 | A new empty conversation, right rail `Strategy` | `Insert saved strategy`, pick `UAT saved S7`, `Insert` | Toast `Saved strategy inserted`; the steps become the strategy's first steps |
+| 3 | Row | `Use in a new conversation` | A new conversation opens with one message naming `UAT saved S7`; the reply builds its 3 steps, 116 genes |
+| 4 | A new empty conversation, right rail `Strategy` | `Insert saved strategy`, pick `UAT saved S7`, `Insert` | One message naming `UAT saved S7` is sent; the reply builds its steps as the strategy's first steps |
 | 5 | Nav rail `Saved strategies` | Read the row | Badge `Used in 2 conversations` (CSS uppercase) |
 | 6 | Row | `Delete saved strategy` while other conversations use it | The row reads `Used in 2 conversations`; the delete button is disabled and its title reads `Used in 2 conversations; remove it from them before deleting it.`; the row stays |
 | 7 | Cleanup | Delete the two consuming conversations (F7 step 4), then `Delete saved strategy` | A dialog `Delete "UAT saved S7"?` reads `This also deletes the strategy on PlasmoDB, and Strategist cannot restore it.`; `Delete` gives toast `Saved strategy deleted` and the row leaves the list |
@@ -121,8 +120,8 @@ The app has no "import by signature" of a shared strategy link; this dialog is t
 |---|---|---|---|
 | 1 | The S4 conversation (363 genes) | Send `Change the transmembrane range to 1 to 99.` | Layout unchanged, `min_tm=1`: MINUS 191 genes (479, 1,628); the signal-peptide step keeps its WDK step id (evidence card link path ends with the same root step id as before) |
 | 2 | Reply | Read | Says the signal-peptide criterion was kept. Measured: 191, 128 s, $0.081 |
-| 3 | Canvas, the TM node, `Edit step` | Change `Minimum Number of Transmembrane Domains` back to `2`, `Save` | Footer `Saving...` then `All changes saved`; the MINUS reads 363 |
-| 4 | Composer | Send `How many genes does this strategy return now?` | 363: the answer reads the hand edit |
+| 3 | The site (`Open in <Site>`), the TM step, `Revise` | Change `Minimum Number of Transmembrane Domains` back to `2`, run it | The site's MINUS reads 363 |
+| 4 | Composer | Send `How many genes does this strategy return now?` | 363: the answer reads the edit made on the site |
 
 ## S10 - Add a step - plasmodb
 
@@ -137,7 +136,6 @@ Measured today: not added; six binds failed on `GenesByAntibodyArraypfal3D7_micr
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | The S4 conversation | Send `Remove the transmembrane-domain step.` | Card `Delete step 'Plasmodium falciparum 3D7 genes with 2 to 99 transmembrane domains' (GenesByTransmembraneDomains, 840 genes)?` naming the step it removes; `Approve` gives layout `GenesWithSignalPeptide`, 1 step, 479 genes. Measured: 479, $0.051 |
-| 2 | A fresh S2 conversation, canvas | Hover the TM node, `More actions`, `Delete step` | Dialog `Delete this step?` with the step name and the ways the combine can be resolved (no dialog when there is only one); after `Delete`: 1 step, 479 genes |
 
 ## S12 - Replace a subtree - plasmodb
 
@@ -166,12 +164,12 @@ Measured today: not added; six binds failed on `GenesByAntibodyArraypfal3D7_micr
 |---|---|---|---|
 | 1 | New conversation | Send `What does PF3D7_0708400 do?` | No `Strategy updated`, no Strategy panel steps; a figure `Sources` with literature links; the reply names heat shock protein 90. Measured: 31 s, $0.015 |
 
-## S16 - Change an operator on the canvas - plasmodb
+## S16 - Change an operator on the site - plasmodb
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | A fresh S2 conversation, canvas | Click the edge into the combine, `Change operator` (CSS), `Union` | The badge and the title read `Union`, 1,203 genes; topbar `Saved` |
-| 2 | Composer | Send `How many genes does this strategy return now?` | 1,203 |
+| 1 | A fresh S2 conversation, `Open in <Site>` | On the site, revise the combine to `Union` | The site reads 1,203 genes |
+| 2 | Composer | Send `How many genes does this strategy return now?` | 1,203; the Strategy panel's combine reads `Union` |
 
 ## S17 - A count per value of a column - vectorbase
 

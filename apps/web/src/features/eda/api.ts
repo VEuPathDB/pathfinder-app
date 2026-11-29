@@ -16,7 +16,7 @@ import { edaVizResponseSchema } from "@strategist/shared/generated/zod/edaVizRes
 
 import { requestJson } from "@/lib/api/http";
 
-/** The action union the conversation PATCH takes: bind, export-step, unbind. */
+/** The action union the conversation PATCH takes: bind, unbind. */
 export type EdaAnalysisPatch = PatchConversationEdaMutationRequest;
 
 /** A dataset id is unique within a site, so every EDA read names its site. */

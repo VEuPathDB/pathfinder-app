@@ -12,7 +12,7 @@ import type {} from "@redux-devtools/extension";
 
 const PERSIST_STORAGE_EPOCH = "20260625";
 /** Middleware mutator tuple for stores wrapped with devtools only. */
-export type DevtoolsMutators = [
+type DevtoolsMutators = [
   ["zustand/subscribeWithSelector", never],
   ["zustand/devtools", never],
 ];

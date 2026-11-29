@@ -12,7 +12,7 @@ const imports = (...specifiers) =>
 test("an exception row admits the whole tree of the target feature", () => {
   assert.deepEqual(
     rulesOf(
-      imports("@/features/strategy/graph/serialize"),
+      imports("@/features/strategy/graph/kind"),
       "features/conversation/rail/StrategyPanel.tsx",
     ),
     [],
@@ -36,7 +36,7 @@ test("an exception row admits one direction only", () => {
   assert.deepEqual(
     rulesOf(
       imports("@/features/conversation/ChatView"),
-      "features/strategy/graph/StrategyGraph.tsx",
+      "features/strategy/graph/components/CompactStrategyView.tsx",
     ),
     [1],
   );

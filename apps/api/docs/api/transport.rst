@@ -72,11 +72,6 @@ specific domain area.
    :undoc-members:
    :show-inheritance:
 
-.. automodule:: strategist.transport.http.routers.sites.params
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 .. automodule:: strategist.transport.http.routers.models
    :members:
    :undoc-members:
@@ -113,11 +108,6 @@ specific domain area.
    :show-inheritance:
 
 .. automodule:: strategist.transport.http.routers.conversations.crud
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.transport.http.routers.conversations.counts
    :members:
    :undoc-members:
    :show-inheritance:

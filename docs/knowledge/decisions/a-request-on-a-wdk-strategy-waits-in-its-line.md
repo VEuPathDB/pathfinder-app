@@ -40,14 +40,14 @@ without the thread's lock.
 **A write the strategy does not hold is a failed push.** `commit_tree` compares
 the tree the client's read-back answers with the tree it sent. A different tree raises
 `TreeNotHeldError` (409), so the edit is reported like a step-tree write the site refused:
-the canvas route refuses the edit and keeps the stored strategy, a build records the
+the operations route refuses the delete and keeps the stored strategy, a build records the
 failure on its root, and the tree is not recorded as the one the strategy holds, so the next
 edit sends it again. Nothing resends it in a loop. With every in-deployment request in the
 line, a different tree means a reader outside it, such as the researcher's own browser.
 
 # What was rejected
 
-**The refresh reads under the thread's strategy write lock.** The canvas holds that lock
+**The refresh reads under the thread's strategy write lock.** The operations route holds that lock
 across its write, but a turn's writes do not, and taking it in the refresh was already
 rejected because a turn sent after an edit waited about 30 s behind the gene read
 ([the refresh decision](the-strategy-gene-set-refreshes-in-a-job.md)).

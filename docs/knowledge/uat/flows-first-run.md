@@ -63,7 +63,7 @@ Needs the deployment operator (see `R1` in [resilience flows](flows-resilience.m
 | 2 | Inline input | Type `UAT rename F6`, Enter | The row reads `UAT rename F6`; after a reload it still does. |
 | 3 | Composer | Type `/rename`, pick it, enter `UAT rename F6 slash`, `Next` | Toast `Renamed to "UAT rename F6 slash".`; the row updates. |
 | 4 | Composer | `/rename` with an empty name | Toast `Name cannot be empty.` |
-| 5 | The S2 conversation, composer | Send `Rename this strategy to UAT signal peptide screen.` | Trace row `Rename strategy`; caption `UAT signal peptide screen - 116 genes`; the sidebar row, the canvas topbar and the strategy on the site all read the new name. Not measured |
+| 5 | The S2 conversation, composer | Send `Rename this strategy to UAT signal peptide screen.` | Trace row `Rename strategy`; caption `UAT signal peptide screen - 116 genes`; the sidebar row, the Strategy panel and the strategy on the site all read the new name. Not measured |
 
 ## F7 - Delete, dismiss and restore - core
 

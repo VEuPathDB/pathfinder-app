@@ -42,8 +42,6 @@ function strategy(overrides: Partial<Strategy> = {}): Strategy {
 describe("the rail panel links to the host site", () => {
   afterEach(cleanup);
 
-  // The panel is where a researcher looks first. Reaching WDK should not
-  // require opening the full editor.
   it("offers a link to the strategy on the host site", () => {
     render(
       <OwnerPanel
@@ -106,19 +104,6 @@ describe("the rail panel links to the host site", () => {
 
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noreferrer");
-  });
-
-  it("keeps the button that opens the full editor", () => {
-    render(
-      <OwnerPanel
-        check={null}
-        strategy={strategy()}
-        siteId="plasmodb"
-        conversationId="conv-1"
-      />,
-    );
-
-    expect(screen.getByTestId("rail-strategy-open")).toBeVisible();
   });
 
   it("offers no link before the strategy reaches WDK", () => {

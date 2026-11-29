@@ -1,8 +1,7 @@
 /**
  * The candidate drug-targets journey: a vague request asks first and builds
  * from the answers, a second build request leaves the strategy standing, a
- * step is added, the operator is flipped on the canvas, and a question about
- * the flip changes nothing.
+ * step is added, and a question about flipping its operator changes nothing.
  */
 
 import { test, expect } from "../fixtures/test";
@@ -15,17 +14,10 @@ import {
   readNodes,
   siteOrganism,
 } from "../fixtures/site-reads";
-import {
-  combineWith,
-  expectCanvasSaved,
-  nodeById,
-  openCanvas,
-} from "../fixtures/strategy-builds";
 
 test.describe("Candidate drug-targets journey", { tag: "@turn" }, () => {
-  test("vague request -> questions and a build -> second build -> add a step -> canvas flip -> impact", async ({
+  test("vague request -> questions and a build -> second build -> add a step -> impact", async ({
     chatPage,
-    graphPage,
     apiClient,
     page,
     siteId,
@@ -64,27 +56,14 @@ test.describe("Candidate drug-targets journey", { tag: "@turn" }, () => {
       })
       .toEqual(["INTERSECT"]);
 
-    const combineId = combineWith(await readNodes(apiClient, id), "INTERSECT").id ?? "";
-    await openCanvas(graphPage, id);
-    await graphPage.expectNodeVisible(combineId);
-    await graphPage.changeOperator(combineId, "UNION");
-    await expectCanvasSaved(graphPage);
-    await expect
-      .poll(async () => nodeById(await readNodes(apiClient, id), combineId).operator, {
-        timeout: 30_000,
-      })
-      .toBe("UNION");
-    await graphPage.strategyPageBackButton.click();
-    await graphPage.expectOnChatRoute(id);
-
-    const flipped = await readConversation(apiClient, id);
+    const before = await readConversation(apiClient, id);
     await chatPage.sendAndSettle(
       prompt("impact", "What is the impact of switching the combine to UNION?"),
     );
-    expect(layoutOf(await readNodes(apiClient, id)).operators).toEqual(["UNION"]);
+    expect(layoutOf(await readNodes(apiClient, id)).operators).toEqual(["INTERSECT"]);
     const asked = await readConversation(apiClient, id);
     expect((asked.steps ?? []).map((step) => step.wdkStepId)).toEqual(
-      (flipped.steps ?? []).map((step) => step.wdkStepId),
+      (before.steps ?? []).map((step) => step.wdkStepId),
     );
   });
 });

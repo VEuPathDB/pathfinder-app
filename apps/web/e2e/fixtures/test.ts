@@ -8,7 +8,7 @@ import {
 import { OwnedData } from "./owned-data";
 import { ChatPage } from "../pages/chat.page";
 import { SidebarPage } from "../pages/sidebar.page";
-import { GraphPage } from "../pages/graph.page";
+import { RailPage } from "../pages/rail.page";
 import { frameOnSite } from "../pages/navigation";
 import { SettingsPage } from "../pages/settings.page";
 import { accountToken, wdkTestToken } from "./wdk-account";
@@ -25,7 +25,7 @@ type TestFixtures = {
   _deleteOwned: void;
   chatPage: ChatPage;
   sidebarPage: SidebarPage;
-  graphPage: GraphPage;
+  railPage: RailPage;
   settingsPage: SettingsPage;
   apiClient: ApiClient;
 };
@@ -160,8 +160,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(new SidebarPage(page));
   },
 
-  graphPage: async ({ page }, use) => {
-    await use(new GraphPage(page));
+  railPage: async ({ page }, use) => {
+    await use(new RailPage(page));
   },
 
   settingsPage: async ({ page }, use) => {

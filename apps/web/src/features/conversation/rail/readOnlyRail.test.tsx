@@ -135,7 +135,6 @@ describe("a rail with no owner", () => {
     expect(screen.getByTestId("strategy-headline")).toHaveTextContent("12");
     expect(screen.getByTestId("compact-step-row-s-list")).toBeVisible();
     expect(screen.queryByTestId("rail-strategy-refresh")).toBeNull();
-    expect(screen.queryByTestId("rail-strategy-open")).toBeNull();
     expect(screen.queryByRole("link", { name: /^Open strategy on / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Step actions" })).toBeNull();
   });

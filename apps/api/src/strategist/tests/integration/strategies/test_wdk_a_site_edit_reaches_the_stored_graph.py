@@ -1,8 +1,8 @@
 """A value set on PlasmoDB itself is the value the stored graph holds next.
 
 The step is written on the site with the client, the way the site's own
-revise form writes it. The count refresh and the canvas commit both read it
-back before they store a count or plan an edit.
+revise form writes it. The count refresh reads it back before it stores a
+count.
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from veupathdb.domain.parameters import to_wire
 from veupathdb.domain.strategy import StrategyAst
 from veupathdb.wdk import WDKSearchConfig, get_strategy_api
 
-from strategist.domain.strategy.operations import UpdateStepMetaOp
 from strategist.persistence.models import (
     ConversationStrategy,
     PersistedStrategyGraph,
@@ -30,7 +29,6 @@ from strategist.persistence.models import (
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.conversations.strategy_ops import (
-    apply_operation,
     refresh_counts,
 )
 from strategist.services.strategies.context import StrategyMutationContext
@@ -129,11 +127,6 @@ async def built(
         veupathdb_auth_token_ctx.reset(reset)
 
 
-async def _site_value(built: _Built) -> str:
-    step = await get_strategy_api(_SITE).find_step(built.wdk_step_id)
-    return step.search_config.parameters[_EXPRESSION]
-
-
 async def test_the_refresh_stores_the_sites_value_beside_the_sites_count(
     built: _Built,
 ) -> None:
@@ -150,21 +143,3 @@ async def test_the_refresh_stores_the_sites_value_beside_the_sites_count(
     size = held.steps[str(built.wdk_step_id)].estimated_size
     assert to_wire(stored.root.parameters[_EXPRESSION]) == "protease"
     assert (stored.step_counts or {})[stored.root.id] == size
-
-
-async def test_a_canvas_rename_leaves_the_sites_value_on_the_site(
-    built: _Built,
-) -> None:
-    async with built.session_maker() as session:
-        await apply_operation(
-            ConversationRepository(session),
-            built.conv_id,
-            built.user_id,
-            site_id=_SITE,
-            op=UpdateStepMetaOp(step_id="leaf", display_name="proteases"),
-        )
-
-    stored = await built.stored()
-    assert await _site_value(built) == "protease"
-    assert to_wire(stored.root.parameters[_EXPRESSION]) == "protease"
-    assert stored.root.display_name == "proteases"

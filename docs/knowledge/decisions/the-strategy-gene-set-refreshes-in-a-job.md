@@ -69,8 +69,8 @@ An export of a set out of date says so in its notice.
 **Every thread without a set takes the import at its next write.** The rule is general:
 a thread that has a WDK strategy, links no set and has the latch off takes the automatic
 import in the refresh job after the next write that moves the root. That covers a build
-above the cap, a root of records that are not genes, a failed import, a strategy built on
-the canvas, a strategy imported from WDK and a fork, which starts with the latch off so
+above the cap, a root of records that are not genes, a failed import, a strategy edited on
+the site, a strategy imported from WDK and a fork, which starts with the latch off so
 that the branch imports its own set. Such a thread gains a set in the researcher's library
 once its root returns genes within the cap. A thread whose researcher deleted the set
 keeps the latch on and is never imported again.
@@ -87,14 +87,14 @@ so a rename made during the read names the set.
 root through one WDK standard report. On a vectorbase UNION root of 4456 genes
 that took 29.6 s for a rename, 28.9 s for an operator change and about 94 s
 (two WDK retries, then a failure) for an added step, while the edit itself
-reached WDK in under a second. The canvas stayed in "saving" for the whole read.
+reached WDK in under a second. The request stayed open for the whole read.
 
 **Skipping the read when the pushed tree is unchanged.** Correct as far as it
 goes, since a rename writes only a step name, but an operator change and an
 added step change the answer and would still wait 29 to 94 s.
 
 **The job takes the thread's lock.** The refresh would never run beside a turn,
-but a turn sent right after a canvas edit waits behind the refresh: on a
+but a turn sent right after an edit waits behind the refresh: on a
 vectorbase root of 4456 genes the job took 29.81 s and 31.25 s. The refresh
 writes only the gene set, and the answer revision already keeps a late job
 from writing an older answer. Its WDK strategy read is a write on the site; the

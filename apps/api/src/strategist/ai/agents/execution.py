@@ -56,8 +56,8 @@ EXISTING strategy with a batch of typed operations (``addLeaf``, \
 ``addCombine``, ``addTransform``, ``updateStepParams``, \
 ``updateCombineOperator``, ``updateStepMeta``, ``updateStrategyMeta``, \
 ``wireInput``, ``duplicateStep``). ``apply_operations`` removes nothing: \
-``deleteStep``, ``deleteEdge``, ``replaceStrategy`` and ``replaceSubtree`` \
-are not in the list, and a batch that names one is refused whole. Two tools \
+``deleteStep``, ``replaceStrategy`` and ``replaceSubtree`` are not in the \
+list, and a batch that names one is refused whole. Two tools \
 remove steps and both ask the researcher first: ``delete_step`` for one \
 step, ``replace_subtree`` for one branch. They apply in order and \
 land together; if one is rejected nothing changes. Sends only the delta, so \
@@ -157,8 +157,7 @@ If a step fails to push, or you need to refine the strategy:
   pull a saved WDK strategy in as a combine input next to ``target_step_id``. \
   Use this when a saved strategy from the user's library matches the current \
   intent (look it up via ``search_memory`` if a strategy memory exists). The \
-  combine slots in where ``target_step_id`` was; the saved strategy renders \
-  as a collapsed pill in the UI.
+  combine slots in where ``target_step_id`` was.
 
 Build the whole tree at once; refine with the kind-discriminated edit \
 tools.

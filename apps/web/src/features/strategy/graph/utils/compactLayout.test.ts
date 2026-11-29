@@ -195,9 +195,8 @@ describe("step numbers", () => {
 });
 
 describe("the wire step travels with each row", () => {
-  // useStepSnapshot reads the count, draft status and push error off the wire
-  // step. Copying fields one by one loses whichever field is forgotten, and
-  // Step's optional fields mean the compiler cannot see the loss.
+  // The row reads its count off the wire step. Copying fields one by one loses
+  // whichever field is forgotten, and Step's optional fields hide the loss.
   const steps = [
     makeStep({ id: "a", displayName: "A", estimatedSize: 373 }),
     makeStep({ id: "b", displayName: "B", estimatedSize: 356, status: "draft" }),

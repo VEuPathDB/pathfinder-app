@@ -72,7 +72,7 @@ A commit runs in this order:
 A saved or internal strategy is kept whole or not at all: on a refusal, a failed put or a
 departure after the put, the strategy or the steps it made are deleted.
 
-When the turn's read of what changed on the site fails, a canvas edit still commits, and
+When the turn's read of what changed on the site fails, a step delete still commits, and
 the commit's own read takes every value the site holds that the edit did not move onto the
 graph, so the graph and the site agree after it.
 

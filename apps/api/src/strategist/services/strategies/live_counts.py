@@ -1,6 +1,6 @@
 """Per-step counts read from WDK rather than from what a build recorded.
 
-WDK owns the strategy. The graph editor and the site itself both change it
+WDK owns the strategy. The site changes it
 without touching the counts a build wrote, so anything derived from those
 counts has to be checked against the server to mean anything.
 """

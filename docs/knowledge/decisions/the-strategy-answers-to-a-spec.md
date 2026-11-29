@@ -67,10 +67,10 @@ write lock before they act. The turn entry
 when the site moved it, and hands the turn that graph before
 `the_changes_written_outside` runs, so a site edit is an ordinary outside change
 the spec replay already handles; the lock is released before the model runs.
-The canvas commit (`strategy_ops.apply_operation`) reads it before it plans the
-edit, and the count refresh (`strategy_ops.refresh_counts`) takes the site's
+The step delete route (`strategy_ops.apply_operation`) reads it before it plans the
+delete, and the count refresh (`strategy_ops.refresh_counts`) takes the site's
 values from the same read that supplies the counts. None of them writes a spec.
-A site that does not answer writes nothing: the turn and the canvas edit go on
+A site that does not answer writes nothing: the turn and the delete go on
 over the stored graph, and the refresh refuses with 503.
 
 **The operator is FRAME's tree, held to the researcher's words.** The reading
@@ -135,7 +135,7 @@ attributable to anyone. One code path, no flag, no migration.
 **A fingerprint into the revision log.** Record
 `strategy_revision(graph)` beside the spec and read the answered tree back from
 `strategy_revisions`. A fingerprint is not the address of a tree: it leaves step
-ids out, so a step deleted on the canvas and re-added with the same search and
+ids out, so a step deleted on the site and re-added with the same search and
 values reads as no change at all. The row is also not guaranteed to exist - a
 swallowed persist, a duplicated conversation, a stopped turn that deletes rows,
 and every thread whose last write predates the log - and neither "oldest" nor
@@ -150,9 +150,11 @@ classification is one it confirms: the build that followed the recorded OR was
 verified against the same OR. The operator has to be checked against the
 researcher's words where the tree is built, not after it is built.
 
-**Recording hand-edited parameter names at the canvas commit.** It needs a
+**Recording hand-edited parameter names at a route commit.** It needs a
 column the API process writes and the worker clears, and it misses operators,
-searches and every other writer that is not the canvas.
+searches and every other writer that is not that route. Strategist now has no
+hand editor at all
+([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md)).
 
 **Copying live values into the spec every turn.** Withdrawn once already: the
 step holds the canonical form of the term the criterion states, so the copy read
@@ -168,7 +170,7 @@ Each blob gains one spec and one tree, which is small beside the searches the
 same state already holds.
 
 The graph owns the built shape, so a join a plan restated and never pushed is
-lost when the researcher also edits the canvas. A thread that recorded no
+lost when the researcher also edits the strategy on the site. A thread that recorded no
 answer keeps, for that one turn, a criterion whose step the researcher deleted
 before the upgrade; the edit that follows accounts for adding it back rather
 than doing it silently.

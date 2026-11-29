@@ -61,7 +61,7 @@ it; a duplicated step copies its source's kind and search with no catalog
 read. An edit mints no step that carries an analysis document: a bound
 analysis already has its step and a waiting one is the export's to write. A re-import stores the site's tree, so what
 the thread stored is lost and each kind is read again. A step with no kind (a
-tree stored before kinds existed, a step the canvas added) is stamped once at
+tree stored before kinds existed, a step the site added) is stamped once at
 the turn entry in `pre_turn`, and the next write stores it. Every catalog
 stamp on a graph goes through `services/eda/analysis_kinds.py::read_the_unread_kinds`:
 the turn entry, a build, the site read, every check before it reads the site, and
@@ -101,7 +101,7 @@ hold no names and no counts, so the pre-turn then reads the study and the
 compute once for each binding a spec holds that way
 (`ai/lead/analysis_readings.py::read_every_unread_analysis` over
 `services/eda/export.py::read_beside_the_document`, decided by
-`AnalysisBinding.unread`). An export the graph editor or the site added then
+`AnalysisBinding.unread`). An export the site added then
 holds the binding an export Strategist wrote holds; a read that fails leaves
 the document's binding, and the next turn reads it again. The binding
 names no analysis: an analysis holds one comparison beside any pass computes

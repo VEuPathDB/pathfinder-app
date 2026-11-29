@@ -8,7 +8,6 @@ from pydantic import BaseModel
 from strategist.transport.http.schemas.eda import (
     ConversationEdaResponse,
     EdaAnalysisPatchResponse,
-    EdaExportStepAction,
     EdaStudyListResponse,
     EdaStudySummaryResponse,
     EdaVizPointResponse,
@@ -48,12 +47,3 @@ def test_the_volcano_request_names_no_cut_and_no_dataset() -> None:
     """The cut and the dataset are the bound analysis's, so a client sends neither."""
     schema = EdaVizRequest.model_json_schema(by_alias=True)
     assert set(schema["properties"]) == {"chart"}
-
-
-def test_an_export_names_its_source_and_no_cut() -> None:
-    """A volcano export writes the cut the analysis stores."""
-    schema = EdaExportStepAction.model_json_schema(by_alias=True)
-    assert (set(schema["properties"]), schema["properties"]["source"]["enum"]) == (
-        {"action", "source"},
-        ["volcano", "subset"],
-    )

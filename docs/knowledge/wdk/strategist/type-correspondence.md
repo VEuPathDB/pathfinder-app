@@ -57,8 +57,8 @@ by flattening the tree into parent pointers everywhere except the WDK boundary
 | step tree | **no dedicated class.** In memory it is `TreeNode<Step>` from fgputil, built in [`Strategy`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/user/Strategy.java#L310-L335); the JSON is written by [`StepFormatter.formatAsStepTree`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Service/src/main/java/org/gusdb/wdk/service/formatter/StepFormatter.java#L129-L140) | [`StepTree`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkUser.ts#L145-L150) | `WDKStepTree` | **none, deliberately.** Flattened to `StepResponse.primaryInputStepId` / `secondaryInputStepId` |
 | step | [`Step`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/user/Step.java#L43-L52) | [`Step`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkUser.ts#L59-L79), extending `AnswerSpec` | `WDKStep` | **none, deliberately.** `Step = StepResponse` is Strategist's step, which may not exist in WDK at all |
 | search config | [`AnswerSpec`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/answer/spec/AnswerSpec.java#L30-L45), serialized by [`AnswerSpecServiceFormat.format`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Service/src/main/java/org/gusdb/wdk/service/request/answer/AnswerSpecServiceFormat.java#L100-L117) | [`SearchConfig`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L377-L385) | `WDKSearchConfig` | **none, deliberately.** Its parts arrive separately as `StepResponse.parameters` and `StepResponse.filters` |
-| search | [`Question`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/question/Question.java#L69-L78) | [`Question`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L252-L279) and [`QuestionWithParameters`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L280-L283) | `WDKSearch`, enveloped by `WDKSearchResponse` | `Search = SearchResponse` - **four fields, a listing entry, not the search document** |
-| record class | [`RecordClass`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/record/RecordClass.java#L94-L102) | [`RecordClass`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L28-L43) | `WDKRecordType` | `RecordType = RecordTypeResponse` - **three fields, a listing entry** |
+| search | [`Question`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/question/Question.java#L69-L78) | [`Question`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L252-L279) and [`QuestionWithParameters`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L280-L283) | `WDKSearch`, enveloped by `WDKSearchResponse` | none - Strategist serves no search listing |
+| record class | [`RecordClass`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/record/RecordClass.java#L94-L102) | [`RecordClass`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L28-L43) | `WDKRecordType` | none - Strategist serves no record-type listing |
 | answer | [`AnswerValue`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/answer/AnswerValue.java#L132-L145) | [`Answer`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L361-L376) | `WDKAnswer`, `WDKAnswerMeta`, `WDKRecordInstance` | **none, deliberately.** `RecordsResponse` / `RecordsMeta` / `RecordAttribute` are Strategist's own projection and drop `viewTotalCount` and `displayViewTotalCount` |
 | filter (applied) | [`Filter`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/filter/Filter.java#L17-L32) | element of [`FilterValueArray`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L386-L390) | `WDKFilterValue` | `StepFilter` |
 | filter (declared) | [`FilterDefinition`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Model/src/main/java/org/gusdb/wdk/model/filter/FilterDefinition.java#L120-L136), published by [`QuestionFormatter.getFiltersJson`](https://github.com/VEuPathDB/WDK/blob/e534d2e6a5119165e1742c7a9e07a371217ddda5/Service/src/main/java/org/gusdb/wdk/service/formatter/QuestionFormatter.java#L110-L118) | [`QuestionFilter`](https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkModel.ts#L245-L250) | **none.** `WDKSearch.filters` is `list[JSONObject]`, so this concept is parsed untyped | **none** |
@@ -68,13 +68,11 @@ by flattening the tree into parent pointers everywhere except the WDK boundary
 
 Two rows repay a second look.
 
-**`Search` and `RecordType` in `@strategist/shared` are listing entries, not
-documents.** `SearchResponse` is `{name, displayName, description, recordType}`
-and `RecordTypeResponse` is that minus `recordType`. Neither can express what
-WDK's `Question` carries - `paramNames`, `groups`, `allowedPrimaryInputRecordClassNames`,
-`defaultAttributes`. The full parameter picture reaches the browser through
-`ParamSpecResponse` instead, which is a normalized flat spec rather than a
-discriminated union (next section).
+**No search or record class reaches the browser.** The search and record-type
+listings, and the parameter specs, served the hand editor, which is gone
+([a strategy is edited in chat or on the site](../../decisions/a-strategy-is-edited-in-chat-or-on-the-site.md)).
+The model reads a search through the WDK tools, and the browser shows only the
+steps a strategy holds.
 
 **The declared-filter row is the one row whose Pydantic cell is a raw dict.**
 `WDKSearch.filters` is `list[JSONObject]`, so the three filters every transcript
@@ -124,23 +122,15 @@ formatter, never `AnswerParam.java`.
 different collapses, not an alignment - and neither ten is the number of
 parameter *types*, which is eleven.
 
-# The parameter spec has no discriminated union on the wire
+# The parameter spec does not reach the browser
 
 The value column above is faithful: eleven Pydantic models generate eleven
 TypeScript types, one per model, and `StepResponse.parameters` is an
 eleven-branch discriminated union over them.
 
-The **spec** column stops at the service layer. `ParamSpecResponse` requires only
-`name` and `type` and makes every kind-specific field optional, so `vocabulary`,
-`min`, `max`, `ontology`, `parsers` and `defaultIdList` all hang off one object
-with `type: string` rather than a discriminant. The browser cannot ask the type
-system which fields a `filter` parameter has; it reads `type` and knows by
-convention.
-
-That is a real gap and it is not recorded as a decision anywhere, which is why it
-is stated here rather than in [deliberate-divergences](deliberate-divergences.md).
-The eleven-way discriminated union already exists on the value side, so the
-machinery is not the obstacle.
+The **spec** column stops at the service layer. No route serves a parameter
+spec, so `ParamSpecResponse`, the tool server's flat spec with one optional
+field per kind, is read only by the model's tools.
 
 # What lives where, in one sentence each
 

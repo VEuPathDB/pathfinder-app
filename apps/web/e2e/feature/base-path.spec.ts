@@ -8,19 +8,19 @@ import { seedStrategy } from "../fixtures/strategy-builds";
 import { gotoOnSite, openConversationId } from "../pages/navigation";
 
 test.describe("The base path", () => {
-  test("a strategy deep link survives a reload under /strategist", async ({
+  test("a conversation deep link survives a reload under /strategist", async ({
     page,
     apiClient,
     siteId,
   }) => {
     const { conversationId } = await seedStrategy(apiClient, siteId);
 
-    await page.goto(`conversation/${conversationId}/strategy`);
-    await expect(page.getByTestId("canvas-topbar")).toBeVisible({ timeout: 60_000 });
+    await page.goto(`conversation/${conversationId}`);
+    await expect(page.getByTestId("message-composer")).toBeVisible({ timeout: 60_000 });
     await page.reload();
 
-    await expect(page.getByTestId("canvas-topbar")).toBeVisible({ timeout: 60_000 });
-    await expect(page).toHaveURL(`${BASE_URL}/conversation/${conversationId}/strategy`);
+    await expect(page.getByTestId("message-composer")).toBeVisible({ timeout: 60_000 });
+    await expect(page).toHaveURL(`${BASE_URL}/conversation/${conversationId}`);
   });
 
   test("the first turn on the draft route keeps the address under /strategist", async ({

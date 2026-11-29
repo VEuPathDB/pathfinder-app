@@ -87,7 +87,6 @@ test.describe("A shared conversation", () => {
         "All kinase transcripts",
       );
       await expect(page.getByText("Private list")).toHaveCount(1);
-      await expect(page.getByTestId("rail-strategy-open")).toHaveCount(0);
       await expect(page.getByTestId("rail-strategy-refresh")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Step actions" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: /^Open strategy on / })).toHaveCount(

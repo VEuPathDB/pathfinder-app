@@ -20,8 +20,6 @@ export function CompactTreeRow({
   node,
   allSteps,
   privateStepIds,
-  onStepClick,
-  selectedStepId = null,
   onSaveStep,
   onInsertSavedAt,
 }: TreeRowProps) {
@@ -34,8 +32,6 @@ export function CompactTreeRow({
       <CompactStepRow
         step={node.step}
         isPrivate={privateStepIds.has(node.step.id)}
-        selectedStepId={selectedStepId}
-        {...(onStepClick !== undefined && { onStepClick })}
         {...(onSaveStep !== undefined && { onSaveStep })}
         {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
       />
@@ -44,9 +40,7 @@ export function CompactTreeRow({
           node={node}
           allSteps={allSteps}
           privateStepIds={privateStepIds}
-          selectedStepId={selectedStepId}
           savedName={savedName}
-          {...(onStepClick !== undefined && { onStepClick })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
         />
@@ -59,8 +53,6 @@ function ChildList({
   node,
   allSteps,
   privateStepIds,
-  onStepClick,
-  selectedStepId = null,
   savedName,
   onSaveStep,
   onInsertSavedAt,
@@ -76,8 +68,6 @@ function ChildList({
           node={child}
           allSteps={allSteps}
           privateStepIds={privateStepIds}
-          selectedStepId={selectedStepId}
-          {...(onStepClick !== undefined && { onStepClick })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
         />

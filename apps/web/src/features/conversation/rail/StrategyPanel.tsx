@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { Bookmark, Check, CircleAlert, RefreshCw, Workflow } from "lucide-react";
 
 import { siteShortName, type EvidenceCard, type Strategy } from "@strategist/shared";
@@ -11,7 +10,6 @@ import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { countNoun } from "@/lib/utils/countNoun";
 import { countOf } from "@/lib/utils/countOf";
 import { cn } from "@/lib/utils/cn";
-import { useStepSnapshot } from "@/state/strategy/useStepSnapshot";
 
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
@@ -26,12 +24,7 @@ interface StrategyPanelProps {
   check: StrategyCheck | null;
 }
 
-const STEP_ROUTE_RE = /\/strategy\/step\/([^/?#]+)/;
-
 export function StrategyPanel({ source, check }: StrategyPanelProps) {
-  const pathname = usePathname() as string | null;
-  const selectedStepId =
-    pathname != null ? (pathname.match(STEP_ROUTE_RE)?.[1] ?? null) : null;
   const { strategy, siteId, owner } = source;
   const actions = owner?.strategy ?? null;
   const hasSteps = strategy != null && strategy.steps.length > 0;
@@ -67,30 +60,17 @@ export function StrategyPanel({ source, check }: StrategyPanelProps) {
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-4">
             <Headline strategy={strategy} />
             <CheckLine check={check} siteId={siteId} />
-            {actions !== null && (
+            {actions !== null && wdkUrl != null && wdkUrl !== "" && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={actions.openEditor}
-                  data-testid="rail-strategy-open"
-                  className="h-7 px-2.5 text-xs transition-transform active:scale-[0.98]"
-                >
-                  Open editor
-                </Button>
-                {wdkUrl != null && wdkUrl !== "" && (
-                  <OpenInSiteLink href={wdkUrl} siteId={siteId} opens="strategy" />
-                )}
+                <OpenInSiteLink href={wdkUrl} siteId={siteId} opens="strategy" />
               </div>
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
             <CompactStrategyView
               strategy={strategy}
-              selectedStepId={selectedStepId}
               privateStepIds={new Set(Object.keys(source.privateInputs))}
               {...(actions !== null && {
-                onStepClick: actions.openStep,
                 onSaveStep: actions.saveStep,
                 onInsertSavedAt: actions.insertSavedAt,
                 onRemoveOrphans: actions.removeSteps,
@@ -130,7 +110,7 @@ export function StrategyPanel({ source, check }: StrategyPanelProps) {
 
 function Headline({ strategy }: { strategy: Strategy }) {
   const root = strategy.steps.find((step) => step.id === strategy.rootStepId) ?? null;
-  const size = useStepSnapshot(root).estimatedSize;
+  const size = root?.estimatedSize;
   return (
     <p data-testid="strategy-headline" className="flex items-baseline gap-1.5">
       {typeof size === "number" ? (

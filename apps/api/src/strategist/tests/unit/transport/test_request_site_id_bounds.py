@@ -18,7 +18,6 @@ from strategist.transport.http.schemas.conversations import (
     CreateConversationRequest,
     OpenConversationRequest,
     PushConversationRequest,
-    StepCountsRequest,
 )
 from strategist.transport.http.schemas.gene_sets import GeneSetImportRequest
 
@@ -37,7 +36,6 @@ _AST = {"recordType": "transcript", "root": {"searchName": "GenesByTaxon"}}
             PushConversationRequest,
             {"name": "x", "siteId": _LONG, "strategyAst": _AST},
         ),
-        (StepCountsRequest, {"siteId": _LONG, "strategyAst": _AST}),
         (OpenConversationRequest, {"siteId": _LONG}),
         (BeginConversationRequest, {"siteId": _LONG}),
         (
@@ -74,7 +72,9 @@ def test_a_real_site_id_still_passes() -> None:
 
 def test_an_empty_site_id_is_refused() -> None:
     with pytest.raises(ValidationError):
-        StepCountsRequest.model_validate({"siteId": "", "strategyAst": _AST})
+        CreateConversationRequest.model_validate(
+            {"name": "x", "siteId": "", "strategyAst": _AST}
+        )
 
 
 def test_the_site_id_query_annotations_are_bounded() -> None:

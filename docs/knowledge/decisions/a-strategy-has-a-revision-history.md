@@ -44,8 +44,8 @@ the message. The two rules agree in practice, because a user message row
 predates the turn's strategy writes and an assistant message row postdates
 them. Every snapshot a turn writes carries the turn's assistant message id in
 the same insert (`writes_named_by` around the turn's graph run), so no snapshot
-of a turn exists unnamed; a write outside a turn, from the canvas, stays
-unnamed. An undo returns to the last snapshot before the change that reached the
+of a turn exists unnamed; a write outside a turn, from the step delete route,
+stays unnamed. An undo returns to the last snapshot before the change that reached the
 current tree (`before_the_last_change`): the change is the turn, or the write
 outside a turn, that wrote the oldest snapshot of the newest run holding that
 tree, so a turn's undo target is the last snapshot of the turn before it, never

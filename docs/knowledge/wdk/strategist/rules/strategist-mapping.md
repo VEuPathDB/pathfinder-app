@@ -76,10 +76,8 @@ halves are the client library's: the declaration is `WDKParameter` in
 
 The split has to hold in the direction that matters. A parameter *value* crosses
 every layer - it is in `StepResponse.parameters`, in agent tool arguments, in the
-persisted `StrategyAst` - while a parameter *declaration* is a transport concern:
-`apps/api/src/strategist/transport/http/routers/sites/params.py` serves it to the
-browser only after `veupathdb_mcp.catalog` has normalized it into
-`ParamSpecResponse`. On 2026-09-08 `openapi.json` held 308 schemas and not one of
+persisted `StrategyAst` - while a parameter *declaration* never reaches the browser:
+no route serves one, and the model's tools read it through `veupathdb_mcp.catalog`. On 2026-09-08 `openapi.json` held 308 schemas and not one of
 them was a `WDKParameter` member.
 
 A value shown to an agent (a work order, a tool result, a pinned line) is the stated
@@ -281,21 +279,19 @@ if a genuine WDK response model were exposed from `services/`. See
 [WDK-MAP-002](#wdk-map-002---a-parameters-declaration-and-its-value-are-separate-types-and-only-the-value-reaches-the-wire),
 which has the same gap for the same reason.
 
-### WDK-MAP-008 - `Strategy`, `Step`, `Search` and `RecordType` in `@strategist/shared` are Strategist types wearing WDK names
+### WDK-MAP-008 - `Strategy` and `Step` in `@strategist/shared` are Strategist types wearing WDK names
 
 - class: CONTRACT
 - upstream: https://github.com/VEuPathDB/web-monorepo/blob/63d1705463d553c0ac19ee577c1b09666597b903/packages/libs/wdk-client/src/Utils/WdkUser.ts#L59-L79
 - anchor: packages/shared-ts/src/types.ts:StrategyAst
 - status: ENFORCED by apps/api/src/strategist/tests/unit/test_shared_names_are_strategist_types.py::test_wdk_map_008_no_name_carries_the_wdk_shape
 
-Four names collide with `wdk-client` and none of them means the same thing.
+Two names collide with `wdk-client` and neither means the same thing.
 
 | `@strategist/shared` | is | `wdk-client`'s type of that name is |
 |---|---|---|
 | `Strategy` | a `ConversationResponse` with its steps inlined | a `StrategyDetails`: `stepTree` plus a `steps` map |
 | `Step` | a `StepResponse`, which may exist only in Strategist | a WDK step, which exists because WDK created it |
-| `Search` | four fields from a listing endpoint | a `Question`: `paramNames`, `groups`, allowed input record classes, default attributes |
-| `RecordType` | three fields from a listing endpoint | a `RecordClass`: attributes, tables, formats, searches |
 
 The collision is not accidental and not wrong - the browser is a client for
 Strategist, not for WDK ([deliberate-divergences](../deliberate-divergences.md)).
@@ -305,10 +301,10 @@ It is recorded as a rule because the failure mode is a reviewer reading
 says it is not.
 
 The named test reads `packages/shared-ts/src/types.ts` and asserts that each of
-the four names aliases its Strategist response (`ConversationResponse`,
-`StepResponse`, `SearchResponse`, `RecordTypeResponse`) and carries none of the
-field that marks the `wdk-client` type of that name (`stepTree`, `searchConfig`,
-`paramNames`, `attributes`). `check-boundaries.mjs` polices feature isolation, not
+the two names aliases its Strategist response (`ConversationResponse`,
+`StepResponse`) and carries none of the field that marks the `wdk-client` type
+of that name (`stepTree`, `searchConfig`). Strategist serves no search or
+record-type listing, so `Search` and `RecordType` are not among its names. `check-boundaries.mjs` polices feature isolation, not
 naming. The full four-column map, including every cell that is empty and why, is
 in [type-correspondence](../type-correspondence.md).
 

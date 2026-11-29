@@ -26,8 +26,8 @@ R1 and R4 need the deployment operator; agree a window before the run. Each flow
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | The S2 canvas, the transmembrane node, `Edit step` | Set `Minimum Number of Transmembrane Domains` to `abc`, `Save` | Either the editor refuses the value before sending, or the step shows the site's refusal: the node's red dot, `This step cannot run` with the site's message, footer `Save failed`, topbar `Failed - Retry` |
-| 2 | Same | Put `2` back, `Save` | `All changes saved`, 116 genes |
+| 1 | The S2 conversation, composer | Send `Set the minimum number of transmembrane domains to abc.` | The reply says the value is not a number and nothing is written; the Strategy panel still reads 116 genes |
+| 2 | The site (`Open in <Site>`), the transmembrane step, `Revise` | Set `Minimum Number of Transmembrane Domains` to `abc` | The site refuses the value on its own form |
 
 The site's refusal for that value, measured: HTTP 422 `{"level":"SEMANTIC","isValid":false,"errors":{"general":[],"byKey":{"min_tm":["'abc' must be a number"]}}}`.
 

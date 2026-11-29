@@ -11,7 +11,6 @@ import { AlertDialog, AlertDialogContent } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 
 const SCRIM = "bg-foreground/50";
@@ -37,19 +36,6 @@ describe("overlay scrims", () => {
       </AlertDialog>,
     );
     const overlay = document.querySelector('[data-slot="alert-dialog-overlay"]');
-    expect(overlay).toHaveClass(SCRIM);
-    expect(overlay?.className).not.toContain("bg-black");
-  });
-
-  it("uses the same scrim value for the sheet", () => {
-    render(
-      <Sheet open>
-        <SheetContent>
-          <SheetTitle>Title</SheetTitle>
-        </SheetContent>
-      </Sheet>,
-    );
-    const overlay = document.querySelector('[data-slot="sheet-overlay"]');
     expect(overlay).toHaveClass(SCRIM);
     expect(overlay?.className).not.toContain("bg-black");
   });
@@ -79,7 +65,6 @@ describe("every scrim in the app", () => {
     const files = new Set(found.map((line) => line.split(":")[0]));
     expect(files).toContain("components/ui/dialog.tsx");
     expect(files).toContain("components/ui/alert-dialog.tsx");
-    expect(files).toContain("components/ui/sheet.tsx");
     expect(found.filter((line) => !line.endsWith(SCRIM))).toEqual([]);
   });
 });

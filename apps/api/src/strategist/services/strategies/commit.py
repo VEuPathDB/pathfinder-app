@@ -131,7 +131,7 @@ def _the_tree_wdk_is_offered(
 ) -> StrategyAst | None:
     """The computable part of the tree, which is all WDK is offered.
 
-    A combine that lost an input stays on the canvas and in the persisted AST,
+    A combine that lost an input stays in the graph and in the persisted AST,
     but WDK refuses it, so the plan is built from the surviving branch.
     """
     pushable_id = (

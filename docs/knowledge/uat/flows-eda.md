@@ -53,7 +53,7 @@ Measured: exactly the numbers above, 146 s, $0.070 (through the worker). The evi
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | New conversation | Send `Open the PlasmoDB study 'Heat shock response in sensitive mutants (LRR5, DHC)' and compare the wild type samples with the DHC mutant samples by differential expression on the sense counts. Do not make a strategy step.` | The comparison runs (E2 steps 2 to 4); no `Strategy updated` |
-| 2 | Tab | `Export as step` | `This step is now the strategy's first step.` with `Open the strategy canvas`; `Exported: <step name>` |
+| 2 | Tab | `Export as step` | One message asking to add the comparison's genes as a step is sent; the reply adds it as the strategy's first step |
 | 3 | Right rail `Strategy` | Read | One step, 201 genes |
 
 ## E5 - The site's analysis page, and an edit made there - plasmodb

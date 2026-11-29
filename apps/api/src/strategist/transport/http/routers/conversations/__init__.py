@@ -7,10 +7,8 @@ from strategist.transport.http.deps import require_registered_wdk_identity
 from . import (
     account_reads,
     cancel,
-    counts,
     crud,
     events,
-    insert_saved,
     operations,
     ratings,
     revert,
@@ -18,7 +16,6 @@ from . import (
     scratchpad,
     share,
     sidebar,
-    step_records,
     wdk_import,
 )
 
@@ -26,11 +23,8 @@ from . import (
 # (strategies, steps) in the user's own VEuPathDB account. The routes that
 # reach WDK on only one of their paths carry the gate on the route itself.
 _WDK_BACKED = (
-    counts.router,
     operations.router,
-    step_records.router,
     wdk_import.router,
-    insert_saved.router,
 )
 
 router = APIRouter()

@@ -37,7 +37,7 @@ nothing matched it says so. The number changes that sentence and nothing else.
 `display_name`, which the push sends as WDK's `customName`. The researcher's
 words ride beside the tree: `StrategyGraph.words`, stored in the AST's
 `metadata` as `StepWords`, served as `StepResponse.criterionText`, drawn as the
-node subtitle and in the step editor header. A restated step keeps its name
+subtitle of the step in the sidebar tree. A restated step keeps its name
 unless its search changed, so a researcher's rename survives a value edit.
 
 **A re-import from WDK loses the words.** WDK stores no criterion text.

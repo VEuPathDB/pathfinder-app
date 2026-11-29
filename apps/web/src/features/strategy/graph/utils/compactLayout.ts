@@ -6,7 +6,7 @@
  */
 
 import type { Step, StepKind } from "@strategist/shared";
-import { inferStepKind } from "@/features/strategy/graph";
+import { inferStepKind } from "@/features/strategy/graph/kind";
 
 // Public types
 
@@ -24,10 +24,7 @@ export interface CompactStep {
   expandedName?: string | null;
   /** Names of a combine's two inputs, primary first. */
   operandNames?: [string, string];
-  /**
-   * The wire step this row was built from. The count, the draft status and the
-   * push error are read off it, so it travels whole rather than field by field.
-   */
+  /** The wire step this row was built from. The row reads its count off it. */
   source: Step;
 }
 

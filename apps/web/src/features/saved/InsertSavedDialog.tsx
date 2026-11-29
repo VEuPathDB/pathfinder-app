@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Bookmark } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,32 +13,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { insertSavedStrategy } from "@/lib/api/conversations";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
-import { refetchStrategy } from "@/lib/api/strategy";
-import type { InsertSavedRequest } from "@strategist/shared/generated/types/InsertSavedRequest";
-import { toUserMessage } from "@/lib/api/errors";
+import type { ConversationResponse } from "@strategist/shared/generated/types/ConversationResponse";
 import { QueryBoundary } from "@/lib/components/QueryBoundary";
 import { cn } from "@/lib/utils/cn";
-import { COMBINE_OP_LABELS } from "@strategist/shared";
+import { useSessionStore } from "@/state/useSessionStore";
 
-type Operator = NonNullable<InsertSavedRequest["operator"]>;
-
-const OPERATORS: readonly Operator[] = ["INTERSECT", "UNION", "MINUS", "RMINUS"];
-
-/** The operator a select reports, or the default when it names none. */
-function operatorOf(value: string): Operator {
-  return OPERATORS.find((op) => op === value) ?? "INTERSECT";
-}
+import { insertSavedMessage } from "./insertSavedMessage";
 
 interface InsertSavedDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   conversationId: string;
   siteId: string;
-  /** The step to combine with; empty when the strategy has no steps yet. */
-  targetStepId: string;
-  beginThread: () => Promise<unknown>;
+  targetStepName: string | null;
 }
 
 export function InsertSavedDialog(props: InsertSavedDialogProps) {
@@ -49,9 +36,9 @@ export function InsertSavedDialog(props: InsertSavedDialogProps) {
         <DialogHeader>
           <DialogTitle>Insert saved strategy</DialogTitle>
           <DialogDescription>
-            {props.targetStepId === ""
-              ? "Pick a saved strategy from your library. Its steps become this strategy's first steps, and you can keep building from there."
-              : "Pick a saved strategy from your library and choose how it should combine with the target step. The inserted strategy renders as a collapsed container in the strategy view."}
+            {props.targetStepName === null
+              ? "Pick a saved strategy from your library to start this strategy from."
+              : `Pick a saved strategy from your library to combine with "${props.targetStepName}".`}
           </DialogDescription>
         </DialogHeader>
         <QueryBoundary>
@@ -65,12 +52,11 @@ export function InsertSavedDialog(props: InsertSavedDialogProps) {
 function InsertSavedDialogBody({
   conversationId,
   siteId,
-  targetStepId,
-  beginThread,
+  targetStepName,
   onOpenChange,
 }: InsertSavedDialogProps) {
-  const queryClient = useQueryClient();
   const { data: convs } = useSuspenseQuery(listStrategiesQueryOptions({ siteId }));
+  const submit = useSessionStore((s) => s.setPendingUserSubmission);
   const saved = convs
     .filter(
       (c) => c.isSaved === true && c.wdkStrategyId != null && c.id !== conversationId,
@@ -78,38 +64,12 @@ function InsertSavedDialogBody({
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const [filter, setFilter] = useState("");
-  const [pickedId, setPickedId] = useState<number | null>(null);
-  const [operator, setOperator] = useState<Operator>("INTERSECT");
+  const [picked, setPicked] = useState<ConversationResponse | null>(null);
 
   const filtered =
     filter.trim() === ""
       ? saved
       : saved.filter((c) => c.name.toLowerCase().includes(filter.trim().toLowerCase()));
-
-  const isRoot = targetStepId === "";
-  const insert = useMutation({
-    mutationFn: async () => {
-      await beginThread();
-      return insertSavedStrategy({
-        conversationId,
-        siteId,
-        targetStepId,
-        savedWdkStrategyId: pickedId ?? 0,
-        operator: isRoot ? undefined : operator,
-      });
-    },
-    onSuccess: (data) => {
-      void refetchStrategy(queryClient, conversationId);
-      void queryClient.invalidateQueries({
-        queryKey: listStrategiesQueryOptions({ siteId }).queryKey,
-      });
-      toast.success("Saved strategy inserted", {
-        description: data.insertedSavedName,
-      });
-      onOpenChange(false);
-    },
-    onError: (e) => toast.error("Insert failed", { description: toUserMessage(e) }),
-  });
 
   return (
     <div className="space-y-3">
@@ -132,10 +92,10 @@ function InsertSavedDialogBody({
               <li key={c.id}>
                 <button
                   type="button"
-                  onClick={() => setPickedId(c.wdkStrategyId ?? null)}
+                  onClick={() => setPicked(c)}
                   className={cn(
                     "flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-muted/50",
-                    pickedId === c.wdkStrategyId && "bg-primary/10",
+                    picked?.id === c.id && "bg-primary/10",
                   )}
                   data-testid={`insert-saved-pick-${c.wdkStrategyId}`}
                 >
@@ -155,44 +115,24 @@ function InsertSavedDialogBody({
           </ul>
         )}
       </div>
-      {!isRoot && (
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="insert-saved-operator"
-            className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          >
-            Operator
-          </label>
-          <select
-            id="insert-saved-operator"
-            value={operator}
-            onChange={(e) => setOperator(operatorOf(e.target.value))}
-            className="h-8 flex-1 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
-            {OPERATORS.map((op) => (
-              <option key={op} value={op}>
-                {COMBINE_OP_LABELS[op]}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
       <DialogFooter>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => onOpenChange(false)}
-          disabled={insert.isPending}
-        >
+        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
           Cancel
         </Button>
         <Button
           type="button"
-          onClick={() => insert.mutate()}
-          disabled={pickedId == null || insert.isPending}
+          onClick={() => {
+            if (picked === null) return;
+            submit({
+              conversationId,
+              content: insertSavedMessage(picked.name, targetStepName),
+            });
+            onOpenChange(false);
+          }}
+          disabled={picked === null}
           data-testid="insert-saved-confirm"
         >
-          {insert.isPending ? "Sending..." : "Insert"}
+          Insert
         </Button>
       </DialogFooter>
     </div>

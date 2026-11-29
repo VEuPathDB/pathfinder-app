@@ -28,7 +28,7 @@ when the turn wrote none, calls
 name is outdated exactly when a seed step is gone or holds another wire value
 than its seed for a seed parameter (`name_outdated`). A step or a parameter
 added beside the seed does not outdate it. The check compares the stored seed
-with the stored strategy, so an edit made on the canvas between turns counts at
+with the stored strategy, so an edit made on the site between turns counts at
 the next turn end. The new name comes from the title model, given
 `title_text`: the organisms the catalog marks for the result, then the
 criterion text of each step left (its label when it has none). The turn's
@@ -102,8 +102,8 @@ with the same default `gene_boolean_filter_array`.
 
 - A group a researcher collapsed on the site opens again at the next name
   write Strategist sends for its combine.
-- A combine the researcher or the model adds by a graph operation (the canvas,
-  `apply_operations`) keeps the order it names.
+- A combine the model adds by a graph operation (`apply_operations`) keeps the
+  order it names.
 
 - A name a person gives a nested group on the site and then collapses is not
   read back, so the next write of that combine sends the generated name.
@@ -113,7 +113,7 @@ with the same default `gene_boolean_filter_array`.
 - A name stored before its seed or its step title was recorded reads as a
   person's and is never rewritten; the migration `2026_11_03_0001` drops the
   older step list rather than guess wire values for it.
-- A value written outside the spec (the canvas, BUILD's `update_leaf_params`)
+- A value written outside the spec (the site, BUILD's `update_leaf_params`)
   takes its label out of a step name, and the next spec pass that binds it puts
   the fresh label back.
 - A seed value that moves to an equal reading in another wire form ("01" to

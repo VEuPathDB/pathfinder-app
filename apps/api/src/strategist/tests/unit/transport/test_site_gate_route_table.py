@@ -23,24 +23,8 @@ from strategist.transport.http.routers.chat import require_available_chat_site
 
 GATED: frozenset[tuple[str, str]] = frozenset(
     {
-        # The catalog itself: these routes read what did not load.
-        ("GET", "/api/v1/sites/{siteId}/record-types"),
-        ("GET", "/api/v1/sites/{siteId}/searches"),
-        ("POST", "/api/v1/sites/{siteId}/searches/{recordType}/{searchName}/validate"),
-        (
-            "POST",
-            "/api/v1/sites/{siteId}/searches/{recordType}/{searchName}/param-specs",
-        ),
-        (
-            "POST",
-            (
-                "/api/v1/sites/{siteId}/searches/{recordType}/{searchName}"
-                "/refreshed-dependent-params"
-            ),
-        ),
         # The account listing reads the site the path names.
         ("GET", "/api/v1/sites/{siteId}/strategies"),
-        ("POST", "/api/v1/sites/{siteId}/datasets"),
         # EDA: the study set the request names lives on the site.
         ("GET", "/api/v1/eda/studies"),
         ("POST", "/api/v1/eda/viz"),
@@ -49,13 +33,7 @@ GATED: frozenset[tuple[str, str]] = frozenset(
         # Strategy writes: every one of them runs a step on the site.
         ("POST", "/api/v1/conversations/{strategyId:uuid}/operations"),
         ("POST", "/api/v1/conversations/{strategyId:uuid}/refresh-counts"),
-        ("POST", "/api/v1/conversations/{conversation_id:uuid}/insert-saved"),
         ("POST", "/api/v1/conversations/{conversation_id:uuid}/save-substrategy"),
-        # A step's genes are read on the site that runs it.
-        (
-            "GET",
-            "/api/v1/conversations/{conversation_id:uuid}/strategy/steps/{step_id}/records",
-        ),
     }
 )
 
@@ -87,7 +65,6 @@ BODY_SITE_UNGATED: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "/api/v1/conversations"),
         ("POST", "/api/v1/conversations/open"),
-        ("POST", "/api/v1/conversations/step-counts"),
         ("POST", "/api/v1/eval/build-gold"),
         ("POST", "/api/v1/eval/strategy-gene-ids"),
         ("POST", "/api/v1/gene-sets/import"),

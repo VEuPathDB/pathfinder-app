@@ -16,9 +16,6 @@ from veupathdb.wdk import StrategyAPI
 from veupathdb_mcp.wdk import WireStep
 
 from strategist.domain.modes import ThreadMode
-from strategist.domain.strategy.operations import (
-    GraphOperation,
-)
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
@@ -268,13 +265,6 @@ async def refresh(repo: Repo) -> None:
     conversation = repo.thread[0]
     await strategy_ops.refresh_counts(
         repo, conversation.id, conversation.user_id, site_id=SITE
-    )
-
-
-async def canvas(repo: Repo, op: GraphOperation) -> None:
-    conversation = repo.thread[0]
-    await strategy_ops.apply_operation(
-        repo, conversation.id, conversation.user_id, site_id=SITE, op=op
     )
 
 

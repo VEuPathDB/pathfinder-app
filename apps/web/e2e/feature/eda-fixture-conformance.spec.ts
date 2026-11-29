@@ -12,7 +12,6 @@
 import { test, expect } from "@playwright/test";
 import type { ZodType } from "zod";
 import { conversationEdaResponseSchema } from "@strategist/shared/generated/zod/conversationEdaResponseSchema";
-import { conversationResponseSchema } from "@strategist/shared/generated/zod/conversationResponseSchema";
 import { edaAnalysisPatchResponseSchema } from "@strategist/shared/generated/zod/edaAnalysisPatchResponseSchema";
 import { edaAnalysisStateSchema } from "@strategist/shared/generated/zod/edaAnalysisStateSchema";
 import { edaStudyListResponseSchema } from "@strategist/shared/generated/zod/edaStudyListResponseSchema";
@@ -24,7 +23,6 @@ import {
   analysisState,
   COMPARED_ANALYSIS,
   EDA_RECORDING_MISSING,
-  exportedStrategy,
   FILTERED_ANALYSIS,
   NEEDS_QA_RECORDING,
   STUDY_ROW,
@@ -32,8 +30,6 @@ import {
   VOLCANO_RESPONSE,
   VOLCANO_VIZ,
 } from "../fixtures/eda";
-
-const CONVERSATION_ID = "11111111-2222-4333-8444-555555555555";
 
 interface Case {
   name: string;
@@ -92,19 +88,6 @@ const CASES: Case[] = [
     name: "PATCH /conversations/{id}/eda, bind",
     schema: edaAnalysisPatchResponseSchema,
     payload: { analysis: analysisState(), step: null },
-  },
-  {
-    name: "PATCH /conversations/{id}/eda, export-step",
-    schema: edaAnalysisPatchResponseSchema,
-    payload: {
-      analysis: { ...COMPARED_ANALYSIS, revision: 3 },
-      step: exportedStrategy(CONVERSATION_ID),
-    },
-  },
-  {
-    name: "the exported strategy the tab parses back",
-    schema: conversationResponseSchema,
-    payload: exportedStrategy(CONVERSATION_ID),
   },
 ];
 

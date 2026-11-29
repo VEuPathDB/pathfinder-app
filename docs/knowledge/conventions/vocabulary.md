@@ -31,7 +31,7 @@ never read.
 | A memory about a saved gene set, one kind of memory | gene set memory | gene set note | all | Notes belong to one conversation and memories to every conversation; a memory kind called "notes" joins the two. |
 | One exchange between the researcher and the assistant | conversation | chat, thread, future session | all | The sidebar, the route and the API say conversation; thread is the runtime's word. |
 | One VEuPathDB site, such as PlasmoDB | site | database | all | Every route and the availability refusal say site. |
-| A VEuPathDB search strategy | strategy | pipeline, search tree, graph, plan AST, invalid plan | researcher | VEuPathDB's word; graph is the canvas code's word, and plan is the operational spec, which is a different thing. |
+| A VEuPathDB search strategy | strategy | pipeline, search tree, graph, plan AST, invalid plan | researcher | VEuPathDB's word; graph is the code's word, and plan is the operational spec, which is a different thing. |
 | One step of a strategy | step | node, leaf | researcher | VEuPathDB's word. The model's structure tools take `leaf` and node kinds, so the model's text keeps them. |
 | One search of the plan, before it is a step | search | criterion, criteria | researcher | The plan is shown as a plan of searches; criterion is the model's word for it. |
 | What the assistant does after a build to test it | check | verification, verify | researcher | The glossary shows the phase as Checking. |

@@ -308,19 +308,6 @@
 
 /* -- Keyframes -- */
 
-@keyframes sync-progress {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(400%);
-  }
-}
-
-.animate-sync-progress {
-  animation: sync-progress 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -424,36 +411,7 @@
   }
 }
 
-/* -- Step node syncing pulse (strategy graph) -- */
-
-@keyframes node-syncing-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 0 hsl(var(--primary) / 0),
-      var(--shadow-card);
-  }
-  50% {
-    box-shadow:
-      0 0 0 4px hsl(var(--primary) / 0.18),
-      var(--shadow-card);
-  }
-}
-
-.node-syncing-pulse {
-  animation: node-syncing-pulse 1.4s ease-in-out infinite;
-}
-
-/* -- React Flow -- */
-
-.react-flow__node {
-  transition: transform var(--duration-normal) var(--ease-default);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .react-flow__node {
-    transition: none;
-  }
   *,
   *::before,
   *::after {
@@ -463,16 +421,6 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-.react-flow__edge-path {
-  stroke: hsl(var(--primary));
-  stroke-width: 2;
-}
-
-.react-flow__edge.selected .react-flow__edge-path {
-  stroke: hsl(var(--accent));
-  stroke-width: 3;
 }
 
 /* -- Markdown content -- */

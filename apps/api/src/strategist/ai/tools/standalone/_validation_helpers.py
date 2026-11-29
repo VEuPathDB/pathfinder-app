@@ -73,12 +73,11 @@ A_REMOVAL_IN_A_BATCH = (
     "researcher first: delete_step takes one step out and chooses how the "
     "tree is re-wired around it, and replace_subtree builds one branch again "
     "and "
-    "refuses a branch that would drop a criterion the spec states. An edge "
-    "delete removes steps too, because a collapse takes the combine and the "
-    "step under its other slot, and a strategy replacement removes every step "
-    "the tree it carries does not hold. Send this batch without the "
-    "deleteStep, deleteEdge, replaceStrategy and replaceSubtree operations, "
-    "and call delete_step or replace_subtree for the change you want."
+    "refuses a branch that would drop a criterion the spec states. A "
+    "strategy replacement removes steps too: every step the tree it carries "
+    "does not hold. Send this batch without the deleteStep, replaceStrategy "
+    "and replaceSubtree operations, and call delete_step or replace_subtree "
+    "for the change you want."
 )
 
 

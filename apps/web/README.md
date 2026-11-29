@@ -40,34 +40,22 @@ src/
     settings/                   #   Settings modal (model, tiers, keys, privacy, data, memory, release)
     sidebar/                    #   Conversation sidebar and its subtree dialogs
     sites/                      #   Site selection and per-site theming
-    strategy/                   #   Strategy graph and step editing
-      graph/                    #     ReactFlow canvas; elkjs layout; serialize/deserialize
-      editor/                   #     Step editor: bodies, widgets, schema, patch building
-      operations/               #     The typed graph operation algebra and its wire form
-      mutations/                #     React Query mutations for every graph edit
-      parameters/               #     Parameter coercion and spec helpers
-      validation/               #     Save validation, formatting, zero-result advisor
-      services/ hooks/ page/
+    strategy/                   #   The rail's compact step list
+      graph/                    #     Compact tree, rows, step kind and names, orphans
+      mutations/                #     Save as reusable, refresh counts, remove steps
   lib/                          # Shared, not feature-specific
     api/                        #   http.ts (base request + Zod validation), client.ts,
                                 #     conversations.ts, strategy.ts, sites.ts, geneSets.ts,
                                 #     errors.ts, veupathdb-auth.ts
     query/                      #   React Query client, keys, hooks, invalidation, test helpers
     components/                 #   Shared shells (QueryBoundary, Modal, spinners, charts)
-    color/ config/ eda/ errors/ hooks/ markdown/ models/ parameters/ types/ utils/
+    color/ config/ eda/ errors/ hooks/ markdown/ models/ types/ utils/
   state/                        # Global state (Zustand stores)
     useSessionStore.ts          #   Chat session state
     useSettingsStore.ts         #   User preferences
     useRightRailStore.ts        #   Right rail selection
     useAuthGateStore.ts         #   Login gate
     eda.ts                      #   EDA analysis state
-    useStrategySelectors.ts     #   Strategy selector hooks
-    strategy/                   #   Composed strategy store
-      store.ts                  #     Store, plus the draft and meta state
-      historySlice.ts           #     History/undo-redo slice
-      lifecycleSlice.ts         #     Per-step lifecycle machine snapshots
-      stepMachine.ts            #     The XState machine one step runs
-      selectors.ts types.ts useStepSnapshot.ts
   styles/globals.css            # Tailwind imports and global styles
   typings/remark-gfm.d.ts       # Ambient type declarations
 ```
@@ -84,9 +72,7 @@ hooks, services and utilities. Cross-feature imports go through `lib/` or `state
 surprise. Do not hand-edit anything under `generated/`.
 
 **State management**: [Zustand](https://github.com/pmndrs/zustand) stores in `state/` hold global
-state. The strategy store in `state/strategy/store.ts` holds the draft and meta state directly and
-composes the history and lifecycle slices. Selector hooks live in `useStrategySelectors.ts`.
-Server state is React Query's, not Zustand's.
+state. Server state is React Query's, not Zustand's.
 
 **The thread is durable**: chat streams over SSE from a durable event log.
 `@ai-sdk/react`'s `useChat()` runs through `DurableChatTransport` from
@@ -98,10 +84,9 @@ renders them; `contentComponents.ts` merges the core, strategy and EDA maps into
 total over `KnownDataPartKind`, so a kind the backend adds without a renderer fails to compile.
 The default thread draws tool activity as a trace with flat figures and task rows.
 
-**Strategy graph**: graphs are drawn with [ReactFlow](https://reactflow.dev/) and laid out by
-[elkjs](https://github.com/kieler/elkjs). Serialization lives in `features/strategy/graph/`
-(`serialize.ts`, `deserialize.ts`), and every edit goes through the typed operation algebra in
-`features/strategy/operations/` before it reaches the API.
+**Strategy edits**: a strategy changes through the chat or on the VEuPathDB website. The rail
+lists its steps (`features/strategy/graph/`); a button that asks for an edit sends the
+researcher's message through `useSessionStore.setPendingUserSubmission`.
 
 **API validation at the network boundary**: responses are validated against Zod schemas on fetch
 (`lib/api/http.ts`). Contract drift is caught at the boundary, not deep in component logic.

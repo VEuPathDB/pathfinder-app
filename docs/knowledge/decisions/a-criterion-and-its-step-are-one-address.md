@@ -14,7 +14,7 @@ status: stable
 exists. Two paths hold it up:
 
 - `spec_from_ast` keys each reconstructed criterion on the node's own id, so a
-  thread the graph editor or a saved-strategy import produced addresses its own
+  thread a site edit or a saved-strategy import produced addresses its own
   steps.
 - `build_step_tree` mints every leaf and transform under its criterion's id
   (`node_for`), and a saved reference's cloned root under the id of the
@@ -34,7 +34,7 @@ to a branch term is submitted as its leaves
 is not evidence of a change, and nothing copies the step's value over the
 criterion's: a blanket copy replaced `organism=["Anopheles"]` with 41 leaf
 names, which then read as a change the next edit pushed. What keeps a value
-the researcher set on the canvas is the planner, not a copy: an edit sends only
+the researcher set on the site is the planner, not a copy: an edit sends only
 what the diff says moved (see
 [an edit is a delta](an-edit-is-a-delta-not-a-rebuild.md)).
 
@@ -42,7 +42,7 @@ What a value written OUTSIDE the thread means is settled separately: the thread
 records the spec the strategy answers to and the tree it held, and plays what
 moved since onto the spec, name by name, for the names the search's sheet shows
 (see [the strategy answers to a spec](the-strategy-answers-to-a-spec.md)). That
-is how a value the researcher sets on the canvas reaches the criterion without
+is how a value the researcher sets on the site reaches the criterion without
 a form ever being copied: the two trees are compared to each other, never a
 tree to a spec.
 

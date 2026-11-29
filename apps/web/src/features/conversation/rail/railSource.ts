@@ -5,8 +5,6 @@ import type { ReactNode } from "react";
 import type { EdaAnalysisSnapshot } from "@/state/eda";
 
 export interface StrategyActions {
-  openEditor: () => void;
-  openStep: (stepId: string) => void;
   refresh: { run: () => void; pending: boolean };
   saveStep: (stepId: string) => void;
   insertSavedAt: (stepId: string) => void;

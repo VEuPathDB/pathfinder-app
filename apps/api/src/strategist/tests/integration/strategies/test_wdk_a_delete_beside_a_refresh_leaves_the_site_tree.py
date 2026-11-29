@@ -11,7 +11,7 @@ from assistant_core.persistence.models import Conversation
 from assistant_core.platform.db import async_session_factory
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from veupathdb.auth_context import veupathdb_auth_token_ctx
-from veupathdb.domain.parameters import MultiPickValue, SinglePickValue, StringValue
+from veupathdb.domain.parameters import MultiPickValue, SinglePickValue
 from veupathdb.domain.strategy import (
     CombineOp,
     StrategyAst,
@@ -26,13 +26,7 @@ from veupathdb.wdk import (
 )
 from veupathdb_mcp.strategy_line import install_strategy_line
 
-from strategist.domain.strategy.operations import (
-    DeleteResolution,
-    DeleteStepOp,
-    GraphOperation,
-    UpdateCombineOperatorOp,
-    UpdateStepParamsOp,
-)
+from strategist.domain.strategy.operations import DeleteResolution, DeleteStepOp
 from strategist.persistence.models import PersistedStrategyGraph, User
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.config import get_settings
@@ -69,7 +63,7 @@ class _Thread:
         assert strategy.strategy_ast is not None
         return StrategyAst.model_validate(strategy.strategy_ast)
 
-    async def apply(self, op: GraphOperation) -> None:
+    async def apply(self, op: DeleteStepOp) -> None:
         async with self.session_maker() as session:
             await apply_operation(
                 ConversationRepository(session),
@@ -177,20 +171,6 @@ async def test_a_delete_beside_a_refresh_leaves_the_tree_the_thread_stores(
 ) -> None:
     built = await thread.stored()
     ids = _ids_by_search(built)
-    inner = next(
-        node.id
-        for node in walk(built.root)
-        if node.primary_input is not None and node.id != built.root.id
-    )
-    await thread.apply(
-        UpdateStepParamsOp(
-            step_id=ids["GenesByText"],
-            parameters={"text_expression": StringValue(value="protein kinase")},
-        )
-    )
-    await thread.apply(
-        UpdateCombineOperatorOp(step_id=inner, operator=CombineOp.INTERSECT)
-    )
 
     async def _delete() -> None:
         await asyncio.sleep(delete_after_seconds)

@@ -11,7 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ConversationItem } from "@/features/sidebar/components/conversationSidebarTypes";
-import { useFlushBeforeNav } from "@/features/strategy/hooks/useFlushBeforeNav";
 import { formatSidebarTime } from "@/features/sidebar/formatTime";
 import { DEFAULT_ASSISTANT_ID, assistantLabel } from "@/lib/assistants";
 import { chatUrl } from "@/lib/routes";
@@ -44,7 +43,6 @@ export function ConversationListItem({
   onToggleSaved,
   onDuplicate,
 }: ConversationListItemProps) {
-  const { navigate } = useFlushBeforeNav();
   const metaParts: string[] = [];
   if (item.assistantId !== DEFAULT_ASSISTANT_ID) {
     metaParts.push(assistantLabel(item.assistantId));
@@ -85,17 +83,7 @@ export function ConversationListItem({
         />
       ) : (
         <>
-          <Link
-            href={chatUrl(item.id)}
-            className="block"
-            onClick={(e) => {
-              if (isActive) return;
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              if (e.button !== 0) return;
-              e.preventDefault();
-              void navigate(chatUrl(item.id));
-            }}
-          >
+          <Link href={chatUrl(item.id)} className="block">
             <div className="truncate pr-6 text-sm font-medium" title={item.title}>
               {item.title}
             </div>

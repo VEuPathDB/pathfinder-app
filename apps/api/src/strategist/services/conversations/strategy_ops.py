@@ -5,7 +5,7 @@ conversation's ``PersistedStrategyGraph`` and run a strategy-session
 mutation, distinct from plain conversation CRUD.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -13,17 +13,15 @@ from assistant_core.conversation.authz import get_owned_conversation
 from assistant_core.persistence.models import Conversation
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.types import JSONObject
-from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import WDKStrategyDetails
 
 from strategist.domain.strategy.build_outcome import StepPushFailure
-from strategist.domain.strategy.operations import DeleteStepOp, GraphOperation
+from strategist.domain.strategy.operations import DeleteStepOp
 from strategist.domain.strategy.operations.resolutions import (
     why_the_graph_refuses_the_delete,
 )
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.step_words import StampedKind, StepWords
 from strategist.persistence.repositories import ConversationRepository
 from strategist.persistence.repositories.saved_strategy import (
     SavedStrategyRepository,
@@ -48,10 +46,6 @@ from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
-from strategist.services.strategies.insert_saved import (
-    InsertSavedResult,
-    insert_saved_into_conversation,
-)
 from strategist.services.strategies.live_counts import (
     read_the_live_strategy,
     take_the_sites_counts,
@@ -81,14 +75,6 @@ class SaveSubstrategyParams:
     step_id: str
     name: str
     description: str | None
-
-
-@dataclass(frozen=True)
-class InsertSavedParams:
-    site_id: str
-    target_step_id: str
-    saved_wdk_strategy_id: int
-    operator: CombineOp
 
 
 async def get_ast(
@@ -134,21 +120,16 @@ async def restore(
 
 
 def refuse_a_delete_the_graph_cannot_place(
-    graph: StrategyGraph | None, op: GraphOperation
+    graph: StrategyGraph | None, op: DeleteStepOp
 ) -> None:
     """Answer a delete no re-wiring performs, before the commit writes.
 
-    The canvas addresses the graph it read when it drew the menu, so a
-    resolution that does not fit the step it names is answered as a bad
+    A resolution that does not fit the step it names is answered as a bad
     request. The algebra states the rule; this states the status code.
     """
     if graph is None:
         return
-    match op:
-        case DeleteStepOp():
-            refusal = why_the_graph_refuses_the_delete(graph, op)
-        case _:
-            return
+    refusal = why_the_graph_refuses_the_delete(graph, op)
     if refusal is not None:
         raise ValidationError(
             title="the strategy cannot place this delete",
@@ -176,14 +157,9 @@ async def apply_operation(
     user_id: UUID,
     *,
     site_id: str,
-    op: GraphOperation,
-    analysis_kinds: Mapping[str, StampedKind] | None = None,
+    op: DeleteStepOp,
 ) -> ConversationResponse:
-    """Apply one operation under the thread's lock and return the thread.
-
-    ``analysis_kinds`` names the kind of an EDA step the operation writes,
-    when the caller exported it and so knows it.
-    """
+    """Delete one step under the thread's lock and return the thread."""
     # A thread the caller does not own takes no lock. The state is read again
     # inside the lock, because another writer may have moved it since.
     await get_owned_thread(repo, conversation_id, user_id)
@@ -210,7 +186,6 @@ async def apply_operation(
             strategy_session=session,
             conversation_id=conversation_id,
             locked_session=locked,
-            step_words=StepWords(analysis_kinds=dict(analysis_kinds or {})),
         )
         commit = await apply_and_commit(deps=ctx, op=op)
         refuse_a_push_the_site_turned_down(commit.failures)
@@ -360,39 +335,3 @@ async def list_saved_strategy_consumers(
         wdk_strategy_id,
         exclude_conversation_id=exclude_conversation_id,
     )
-
-
-async def insert_saved(
-    repo: ConversationRepository,
-    conversation_id: UUID,
-    user_id: UUID,
-    params: InsertSavedParams,
-) -> InsertSavedResult:
-    # The insert reads the stored tree, reads and clones a saved WDK strategy,
-    # and writes the whole tree back, so it holds the lock across all three.
-    await get_owned_thread(repo, conversation_id, user_id)
-    async with strategy_write_lock(conversation_id, async_session_factory) as locked:
-        await refuse_an_edit_on_a_busy_thread(locked, conversation_id)
-        conversation, strategy = await get_owned_thread(
-            ConversationRepository(locked), conversation_id, user_id
-        )
-        if params.target_step_id and not strategy.strategy_ast:
-            raise ValidationError(
-                title="conversation has no strategy",
-                detail="cannot insert into an empty conversation",
-            )
-        ctx = StrategyMutationContext(
-            site_id=params.site_id,
-            strategy_session=build_strategy_session(
-                site_id=params.site_id,
-                strategy_graph=persisted_graph(conversation, strategy),
-            ),
-            conversation_id=conversation_id,
-            locked_session=locked,
-        )
-        return await insert_saved_into_conversation(
-            deps=ctx,
-            target_step_id=params.target_step_id,
-            saved_wdk_strategy_id=params.saved_wdk_strategy_id,
-            operator=params.operator,
-        )

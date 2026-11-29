@@ -13,26 +13,15 @@ import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/u
 import { SavedStrategiesPage } from "./SavedStrategiesPage";
 import { deleteStrategy } from "@strategist/shared/generated/hooks/useDeleteStrategy";
 import { beginStrategy } from "@strategist/shared/generated/hooks/useBeginStrategy";
-import { insertSavedStrategy } from "@/lib/api/conversations";
 import { toast } from "sonner";
 import { chatRoot, chatUrl } from "@/lib/routes";
-import { useRightRailStore } from "@/state/useRightRailStore";
+import { useSessionStore } from "@/state/useSessionStore";
 
 vi.mock("@strategist/shared/generated/hooks/useDeleteStrategy", () => ({
   deleteStrategy: vi.fn(() => Promise.resolve({})),
 }));
 vi.mock("@strategist/shared/generated/hooks/useBeginStrategy", () => ({
   beginStrategy: vi.fn(() => Promise.resolve({})),
-}));
-vi.mock("@/lib/api/conversations", () => ({
-  insertSavedStrategy: vi.fn(() =>
-    Promise.resolve({
-      wdkStrategyId: 330659663,
-      insertedSavedWdkStrategyId: 101,
-      insertedSavedName: "Kinase sweep",
-      combineStepId: "step_aa2f81cc",
-    }),
-  ),
 }));
 const routerPushMock = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPushMock }) }));
@@ -42,7 +31,6 @@ vi.mock("@/lib/api/productEvents", () => ({ recordProductEvent }));
 
 const mockDelete = vi.mocked(deleteStrategy);
 const mockBegin = vi.mocked(beginStrategy);
-const mockInsert = vi.mocked(insertSavedStrategy);
 const mockToastError = vi.mocked(toast.error);
 
 function begunConversationId(): string {
@@ -90,10 +78,9 @@ afterEach(cleanup);
 beforeEach(() => {
   mockDelete.mockClear();
   mockBegin.mockClear();
-  mockInsert.mockClear();
+  useSessionStore.getState().setPendingUserSubmission(null);
   mockToastError.mockClear();
   routerPushMock.mockClear();
-  useRightRailStore.setState({ openPanel: null });
 });
 
 const KINASES = conv({
@@ -113,14 +100,6 @@ const PHOSPH = conv({
   stepCount: 1,
 });
 const DRAFT = conv({ id: "d1", name: "Unsaved draft", isSaved: false });
-const INSERT_REFUSAL =
-  "'Gametocyte combine block' was not inserted: the site refused the step 'Combine Gene results': bq_operator: Cannot be empty.";
-const INSERT_RESULT = {
-  wdkStrategyId: 330659663,
-  insertedSavedWdkStrategyId: 101,
-  insertedSavedName: "Kinase sweep",
-  combineStepId: "step_aa2f81cc",
-};
 
 describe("SavedStrategiesPage", () => {
   it("lists only saved strategies with their step count, size and record type", async () => {
@@ -249,109 +228,44 @@ describe("SavedStrategiesPage", () => {
     expect(mockDelete.mock.calls).toEqual([]);
   });
 
-  it("Use in a new conversation opens one that starts from the saved strategy", async () => {
+  it("Use in a new conversation asks its chat to start from the saved strategy", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
     renderPage([KINASES], { "101": 0 });
     await screen.findByTestId("saved-strategy-k1");
 
     await userEvent.click(screen.getByTestId("saved-strategy-use-k1"));
 
-    await waitFor(() => expect(mockInsert).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(routerPushMock).toHaveBeenCalledTimes(1));
     const conversationId = begunConversationId();
     expect(mockBegin.mock.calls).toEqual([
       [conversationId, { siteId: "plasmodb", seedText: "Kinase sweep" }],
     ]);
-    expect(mockInsert.mock.calls).toEqual([
-      [
-        {
-          conversationId,
-          siteId: "plasmodb",
-          targetStepId: "",
-          savedWdkStrategyId: 101,
-        },
-      ],
-    ]);
-    await waitFor(() =>
-      expect(routerPushMock.mock.calls).toEqual([[chatUrl(conversationId)]]),
-    );
-  });
-
-  it("removes the chat it opened when the insert is refused", async () => {
-    mockInsert.mockRejectedValueOnce(new Error(INSERT_REFUSAL));
-    renderPage([KINASES], { "101": 0 });
-    await screen.findByTestId("saved-strategy-k1");
-
-    await userEvent.click(screen.getByTestId("saved-strategy-use-k1"));
-
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    expect(mockDelete.mock.calls).toEqual([[begunConversationId()]]);
-    expect(routerPushMock.mock.calls).toEqual([]);
-  });
-
-  it("names the saved strategy, the reason and what it removed", async () => {
-    mockInsert.mockRejectedValueOnce(new Error(INSERT_REFUSAL));
-    renderPage([KINASES], { "101": 0 });
-    await screen.findByTestId("saved-strategy-k1");
-
-    await userEvent.click(screen.getByTestId("saved-strategy-use-k1"));
-
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    expect(mockToastError.mock.calls).toEqual([
-      [
-        'Could not use "Kinase sweep" in a new conversation',
-        {
-          description: `${INSERT_REFUSAL} The empty conversation it opened was removed.`,
-        },
-      ],
-    ]);
-  });
-
-  it("says the chat is still there when it cannot be removed", async () => {
-    mockInsert.mockRejectedValueOnce(new Error(INSERT_REFUSAL));
-    mockDelete.mockRejectedValueOnce(new Error("HTTP 500"));
-    renderPage([KINASES], { "101": 0 });
-    await screen.findByTestId("saved-strategy-k1");
-
-    await userEvent.click(screen.getByTestId("saved-strategy-use-k1"));
-
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    expect(mockToastError.mock.calls[0]?.[1]).toEqual({
-      description: `${INSERT_REFUSAL} The empty conversation it opened is still in the sidebar.`,
+    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
+      conversationId,
+      content: 'Start the strategy from my saved strategy "Kinase sweep".',
     });
+    expect(routerPushMock.mock.calls).toEqual([[chatUrl(conversationId)]]);
+    expect(
+      fetchSpy.mock.calls.filter(
+        ([, init]: [string, RequestInit | undefined]) => init?.method !== "GET",
+      ),
+    ).toEqual([]);
+    vi.unstubAllGlobals();
   });
 
-  it("reports the insert while it runs", async () => {
-    let finish: () => void = () => undefined;
-    mockInsert.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = () => resolve(INSERT_RESULT);
-        }),
-    );
+  it("names the saved strategy and the reason when the conversation cannot open", async () => {
+    mockBegin.mockRejectedValueOnce(new Error("HTTP 500"));
     renderPage([KINASES], { "101": 0 });
     await screen.findByTestId("saved-strategy-k1");
 
     await userEvent.click(screen.getByTestId("saved-strategy-use-k1"));
 
-    await waitFor(() => expect(mockInsert).toHaveBeenCalledTimes(1));
-    const button = screen.getByTestId("saved-strategy-use-k1");
-    expect(button).toHaveTextContent("Inserting...");
-    expect(button).toHaveAttribute("aria-busy", "true");
-
-    finish();
-    await waitFor(() =>
-      expect(routerPushMock.mock.calls).toEqual([[chatUrl(begunConversationId())]]),
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(mockToastError.mock.calls[0]?.[0]).toBe(
+      'Could not use "Kinase sweep" in a new conversation',
     );
-  });
-
-  it("opens the new conversation with its strategy on show", async () => {
-    renderPage([KINASES], { "101": 0 });
-    await screen.findByTestId("saved-strategy-k1");
-
-    await userEvent.click(screen.getByTestId("saved-strategy-use-k1"));
-
-    await waitFor(() =>
-      expect(useRightRailStore.getState().openPanel).toBe("strategy"),
-    );
-    expect(routerPushMock.mock.calls).toEqual([[chatUrl(begunConversationId())]]);
+    expect(useSessionStore.getState().pendingUserSubmission).toBeNull();
+    expect(routerPushMock.mock.calls).toEqual([]);
   });
 });

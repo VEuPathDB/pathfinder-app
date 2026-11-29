@@ -17,11 +17,6 @@ class DeleteResolution(StrEnum):
     DELETE_STRATEGY = "delete-strategy"
 
 
-class DeleteEdgeResolution(StrEnum):
-    DETACH = "detach"
-    COLLAPSE = "collapse"
-
-
 class AttachNewRoot(CamelModel):
     mode: Literal["new-root"] = "new-root"
 
@@ -62,21 +57,6 @@ class DeleteStepOp(CamelModel):
     kind: Literal["deleteStep"] = "deleteStep"
     step_id: str
     resolution: DeleteResolution
-
-
-class DeleteEdgeOp(CamelModel):
-    """Remove one wire, addressed by the edge the canvas actually shows.
-
-    ``delete_step`` addresses a node; the graph canvas addresses an edge.
-    Keeping both endpoints lets the apply step reject a request built from a
-    stale canvas rather than detaching whatever now occupies the slot.
-    """
-
-    kind: Literal["deleteEdge"] = "deleteEdge"
-    source_id: str
-    target_id: str
-    slot: Literal["primary", "secondary"]
-    resolution: DeleteEdgeResolution
 
 
 class ReplaceSubtreeOp(CamelModel):
@@ -140,7 +120,6 @@ GraphOperation = Annotated[
     | AddTransformOp
     | DuplicateStepOp
     | DeleteStepOp
-    | DeleteEdgeOp
     | ReplaceSubtreeOp
     | UpdateStepParamsOp
     | UpdateCombineOperatorOp
@@ -151,9 +130,9 @@ GraphOperation = Annotated[
     Discriminator("kind"),
 ]
 
-# Every operation a batch may carry. None of them removes a step, and the four
-# that would - deleteStep, deleteEdge, replaceStrategy and replaceSubtree - go
-# through a tool of their own, which decides what the removal leaves behind.
+# Every operation a batch may carry. None of them removes a step, and the three
+# that would - deleteStep, replaceStrategy and replaceSubtree - go through a
+# tool of their own, which decides what the removal leaves behind.
 EditableOperation = Annotated[
     AddLeafOp
     | AddCombineOp

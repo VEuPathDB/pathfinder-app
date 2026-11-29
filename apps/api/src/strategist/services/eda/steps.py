@@ -3,35 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from uuid import UUID
 
-from assistant_core.platform.types import JSONObject
-from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.eda import EdaAnalysisDetail, EdaNewAnalysis
 from veupathdb_mcp.catalog import COMPUTE_QUERY, SUBSET_QUERY
 
 from strategist.domain.strategy.analysis_binding import AnalysisBinding, AnalysisKind
-from strategist.domain.strategy.operations import AddLeafOp
-from strategist.domain.strategy.operations.types import AttachNewRoot
 from strategist.domain.strategy.step_words import StampedKind
-from strategist.services.conversations.service import ConversationService
-from strategist.services.eda.binding import open_analysis_or_conflict
-from strategist.services.eda.compute import (
-    VolcanoThresholds,
-    analysis_comparison,
-    stored_volcano_cut,
-)
+from strategist.services.eda.compute import VolcanoThresholds, analysis_comparison
 from strategist.services.eda.dataset_searches import dataset_subset_search
 from strategist.services.eda.direction import direction_sentence
 from strategist.services.eda.export import (
     ExportReading,
     analysis_binding,
     eda_step_request,
-    read_the_export,
 )
-from strategist.services.eda.gene_subset import refuse_a_subset_that_selects_no_genes
 from strategist.services.strategies.user_dataset_searches import (
     user_dataset_export_search,
 )
@@ -135,47 +122,3 @@ async def on_the_sites_own_search(site_id: str, plan: EdaStepPlan) -> EdaStepPla
     if search_name is None:
         return plan
     return replace(plan, node=plan.node.model_copy(update={"search_name": search_name}))
-
-
-async def export_analysis_step(
-    *,
-    session: AsyncSession,
-    conversation_id: UUID,
-    user_id: UUID,
-    reads_the_volcano: bool,
-) -> JSONObject:
-    """Add the thread's open analysis to its strategy, and read it back.
-
-    A volcano export writes the cut the analysis stores, so an edit the site
-    made is the one exported. The answer is the refreshed strategy the strategy
-    routes already return. A subset export clears the agent's gene check.
-    """
-    binding, analysis = await open_analysis_or_conflict(conversation_id=conversation_id)
-    thresholds = stored_volcano_cut(analysis) if reads_the_volcano else None
-    if thresholds is None:
-        await refuse_a_subset_that_selects_no_genes(
-            binding.site_id, dataset_id=binding.dataset_id, analysis=analysis
-        )
-    reading = await read_the_export(
-        binding.site_id,
-        dataset_id=binding.dataset_id,
-        analysis=analysis,
-        thresholds=thresholds,
-    )
-    plan = await on_the_sites_own_search(
-        binding.site_id,
-        eda_step_node(
-            analysis,
-            dataset_id=binding.dataset_id,
-            thresholds=thresholds,
-            reading=reading,
-        ),
-    )
-    refreshed = await ConversationService(session).apply_operation(
-        conversation_id,
-        user_id,
-        site_id=binding.site_id,
-        op=AddLeafOp(step=plan.node, attach=AttachNewRoot()),
-        analysis_kinds={plan.node.id: plan.stamped},
-    )
-    return refreshed.model_dump(by_alias=True, mode="json")

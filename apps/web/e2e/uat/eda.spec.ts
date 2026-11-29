@@ -33,14 +33,8 @@ import {
   selectionSentence,
 } from "../fixtures/eda-reads";
 import { layoutOf } from "../fixtures/arc-layouts";
-import {
-  printed,
-  readConversation,
-  siteCounts,
-  storedNodes,
-} from "../fixtures/site-reads";
+import { printed, readConversation, storedNodes } from "../fixtures/site-reads";
 import type { ChatPage } from "../pages/chat.page";
-import type { GraphPage } from "../pages/graph.page";
 
 /** A comparison is one durable compute plus the turns around it. */
 const COMPARISON_BUDGET_MS = 420_000;
@@ -174,23 +168,6 @@ async function expectNoStudyButton(page: Page) {
 async function backToThread(page: Page, chatPage: ChatPage) {
   await page.getByRole("link", { name: "Back to conversation" }).click();
   await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
-}
-
-/** The rail lists the one exported step, at the count the site answers. */
-async function expectOneExportedStep(
-  graphPage: GraphPage,
-  api: ApiClient,
-  conversationId: string,
-  siteId: string,
-  stepName: string,
-): Promise<number> {
-  const counts = await siteCounts(api, conversationId, siteId);
-  await graphPage.expectRailPanel();
-  await expect(graphPage.railHeadline).toContainText(printed(counts.root));
-  await expect(graphPage.railStepRows).toHaveCount(1);
-  await expect(graphPage.railStepRows).toContainText(stepName);
-  await expect(graphPage.railPanel).toContainText(printed(counts.root));
-  return counts.root;
 }
 
 /** The tab's header, subset and comparison cells for an analysis with no comparison. */
@@ -397,9 +374,8 @@ test.describe("Studies", () => {
       await expect(tab.locator("input, select, textarea")).toHaveCount(0);
     });
 
-    test("E4 - Export as a step from the tab", async ({
+    test("E4 - Export as a step from the tab asks the chat", async ({
       chatPage,
-      graphPage,
       apiClient,
       page,
       siteId,
@@ -418,31 +394,19 @@ test.describe("Studies", () => {
       const exportButton = tab.getByRole("button", { name: "Export as step" });
       await expect(exportButton).toBeEnabled({ timeout: 60_000 });
       await exportButton.click();
-      const began = tab.getByTestId("eda-export-began-strategy");
-      await expect(began).toContainText("This step is now the strategy's first step.", {
-        timeout: 120_000,
+      await expect(page).toHaveURL(new RegExp(`/conversation/${id}$`), {
+        timeout: 60_000,
       });
       await expect(
-        began.getByRole("link", { name: "Open the strategy canvas" }),
-      ).toHaveAttribute("href", `${BASE_PATH}/conversation/${id}/strategy`);
-      await expect(tab.getByTestId("eda-export-step-name")).toHaveText(
-        `Exported: ${exportedStepName(viz)}`,
-      );
-
-      await backToThread(page, chatPage);
-      const root = await expectOneExportedStep(
-        graphPage,
-        apiClient,
-        id,
-        siteId,
-        exportedStepName(viz),
-      );
-      expect(root).toBe(viz.retainedPoints);
+        chatPage.userMessage(
+          `Add the genes the volcano plot selects as a step of my strategy: ${cutSentence(viz)}.`,
+        ),
+      ).toBeVisible({ timeout: 60_000 });
     });
 
     test("E8 - A study another site publishes", async ({
       chatPage,
-      graphPage,
+      railPage,
       apiClient,
       page,
       siteId,
@@ -469,8 +433,8 @@ test.describe("Studies", () => {
       await expect(page.getByTestId("data-eda-analysis-state")).toHaveCount(0);
       expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
       expect(await readAnalysis(apiClient, id)).toBeNull();
-      await graphPage.showRailStrategy();
-      await expect(graphPage.railEmptyHeading).toBeVisible();
+      await railPage.showRailStrategy();
+      await expect(railPage.railEmptyHeading).toBeVisible();
     });
   });
 });

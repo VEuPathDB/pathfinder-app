@@ -71,35 +71,6 @@ class TestABatchNeverRemovesAStep:
         assert "delete_step" in str(caught.value)
         assert committed == []
 
-    async def test_a_batch_that_carries_an_edge_delete_is_refused(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """A collapse takes the combine and the sibling's parent with it."""
-        graph = graph_with(combine("step_c1", leaf("step_k1"), leaf("step_k2")))
-        committed: list[list[GraphOperation]] = []
-        _, commit = context_and_commit(graph, committed)
-        pin_apply(monkeypatch, commit)
-
-        with pytest.raises(ValidationError) as caught:
-            Tool(apply_operations).function_schema.validator.validate_python(
-                {
-                    "base_revision": revision_of(graph),
-                    "operations": [
-                        {
-                            "kind": "deleteEdge",
-                            "sourceId": "step_k2",
-                            "targetId": "step_c1",
-                            "slot": "secondary",
-                            "resolution": "collapse",
-                        }
-                    ],
-                }
-            )
-
-        assert "delete_step" in str(caught.value)
-        assert committed == []
-        assert sorted(graph.steps) == ["step_c1", "step_k1", "step_k2"]
-
     async def test_a_batch_that_replaces_the_strategy_is_refused(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -221,8 +192,7 @@ def test_the_building_pass_is_never_pointed_at_a_batch_to_delete() -> None:
     delete is reported to the Lead rather than retried as a batch."""
     text = "\n".join(pinned_instructions(build_execution_agent()))
     excluded = (
-        "``deleteStep``, ``deleteEdge``, ``replaceStrategy`` and "
-        "``replaceSubtree`` are not in the list"
+        "``deleteStep``, ``replaceStrategy`` and ``replaceSubtree`` are not in the list"
     )
     offered = text.split(excluded)[0]
 
