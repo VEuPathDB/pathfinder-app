@@ -14,9 +14,11 @@ import pytest
 from fastapi import FastAPI
 from procrastinate.testing import InMemoryConnector
 
+from strategist.ai.lead import approval_reader
 from strategist.ai.lead.card_contract import CARD_TOOLS
 from strategist.tests._support.qa_recording import needs_suite_recordings
 from strategist.tests._support.read_text import as_read
+from strategist.tests._support.scripted import approving
 from strategist.tests.integration.chat._helpers import run_one_chat_turn
 from strategist.tests.integration.http.conftest import client_for
 
@@ -54,7 +56,9 @@ async def test_a_remember_request_stores_and_builds_nothing(
     app: FastAPI,
     authed_user_id: UUID,
     in_memory_jobs: InMemoryConnector,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(approval_reader, "scripted", approving("Yes, go ahead."))
     conversation_id = uuid4()
     asked = await run_one_chat_turn(
         app=app,

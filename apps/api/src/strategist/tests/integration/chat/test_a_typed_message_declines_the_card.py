@@ -24,7 +24,8 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import FunctionModel
 
 from strategist.ai.graph import _lead_model
-from strategist.tests._support.scripted import scripted_with
+from strategist.ai.lead import approval_reader
+from strategist.tests._support.scripted import approving, scripted_with
 from strategist.tests._support.scripted_reading import read_as
 from strategist.tests.integration.chat._helpers import (
     chat_post_body,
@@ -179,6 +180,7 @@ async def test_a_typed_yes_runs_the_card(
     in_memory_jobs: InMemoryConnector,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(approval_reader, "scripted", approving("Yes, go ahead."))
     seen: list[list[tuple[str, Any]]] = []
     read_as(monkeypatch, "edit_strategy")
     monkeypatch.setattr(
@@ -217,6 +219,7 @@ async def test_a_preference_is_stored_only_after_the_researchers_yes(
     app_memory_store: object,
     memory_turned_on: None,
 ) -> None:
+    monkeypatch.setattr(approval_reader, "scripted", approving("Yes, go ahead."))
     del app_memory_store, memory_turned_on
     seen: list[list[tuple[str, Any]]] = []
     read_as(monkeypatch, "memory_request")
