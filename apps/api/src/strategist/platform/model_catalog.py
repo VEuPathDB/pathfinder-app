@@ -41,6 +41,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             name="GPT-6 Luna",
             description="Cheapest OpenAI model - 1.05M context",
             rank="small",
+            is_provider_default=True,
             supports_reasoning=True,
             supports_images=True,
             supports_documents=True,
@@ -48,26 +49,45 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=0.10,
             cached_input_price=0.01,
             output_price=0.50,
+            meter=CatalogMeter(
+                cache_write_price=0.0,
+                long_prompt=LongPromptPrices(
+                    above_tokens=272_000,
+                    input_price=0.20,
+                    cached_input_price=0.02,
+                    cache_write_price=0.0,
+                    output_price=0.75,
+                ),
+            ),
         ),
         ModelEntry.entry(
-            id="openai:gpt-5.6-luna",
+            id="openai:gpt-6.1-terra",
             deployment_may_pay=True,
-            name="GPT-5.6 Luna",
-            description="Proven GPT-5.6 - 1.05M context",
+            name="GPT-6.1 Terra",
+            description="Fast, efficient OpenAI reasoning model - 1.05M context",
             rank="standard",
-            is_provider_default=True,
             supports_reasoning=True,
             supports_images=True,
             supports_documents=True,
             context_size=1_050_000,
-            input_price=0.20,
-            cached_input_price=0.02,
-            output_price=1.20,
+            input_price=1.00,
+            cached_input_price=0.05,
+            output_price=5.00,
+            meter=CatalogMeter(
+                cache_write_price=0.0,
+                long_prompt=LongPromptPrices(
+                    above_tokens=272_000,
+                    input_price=2.00,
+                    cached_input_price=0.10,
+                    cache_write_price=0.0,
+                    output_price=7.50,
+                ),
+            ),
         ),
         ModelEntry.entry(
-            id="openai:gpt-6.1-sol",
+            id="openai:gpt-6.2-sol",
             deployment_may_pay=True,
-            name="GPT-6.1 Sol",
+            name="GPT-6.2 Sol",
             description="OpenAI flagship reasoning - 1.05M context",
             rank="flagship",
             supports_reasoning=True,
@@ -77,34 +97,40 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=2.00,
             cached_input_price=0.10,
             output_price=10.00,
+            meter=CatalogMeter(
+                cache_write_price=0.0,
+                long_prompt=LongPromptPrices(
+                    above_tokens=272_000,
+                    input_price=4.00,
+                    cached_input_price=0.20,
+                    cache_write_price=0.0,
+                    output_price=15.00,
+                ),
+            ),
         ),
         ModelEntry.entry(
-            id="openai:gpt-6.1-terra",
-            deployment_may_pay=True,
-            name="GPT-6.1 Terra",
-            description="Fast, efficient OpenAI reasoning model - 1.05M context",
-            rank="unranked",
-            supports_reasoning=True,
-            supports_images=True,
-            supports_documents=True,
-            context_size=1_050_000,
-            input_price=1.00,
-            cached_input_price=0.05,
-            output_price=5.00,
-        ),
-        ModelEntry.entry(
-            id="openai:gpt-6-astra",
-            name="GPT-6 Astra",
+            id="openai:gpt-6.2-astra",
+            deployment_may_pay=False,
+            name="GPT-6.2 Astra",
             description="OpenAI's deepest reasoning model - 1.05M context",
             rank="unranked",
-            deployment_may_pay=False,
             supports_reasoning=True,
             supports_images=True,
             supports_documents=True,
             context_size=1_050_000,
-            input_price=10.00,
-            cached_input_price=1.00,
-            output_price=50.00,
+            input_price=8.00,
+            cached_input_price=0.40,
+            output_price=40.00,
+            meter=CatalogMeter(
+                cache_write_price=0.0,
+                long_prompt=LongPromptPrices(
+                    above_tokens=272_000,
+                    input_price=16.00,
+                    cached_input_price=0.80,
+                    cache_write_price=0.0,
+                    output_price=60.00,
+                ),
+            ),
         ),
         ModelEntry.entry(
             id="anthropic:claude-opus-5-5",
@@ -235,10 +261,10 @@ EXPLORE_MODELS: Final[Mapping[KeyableProvider, Mapping[TierName, str]]] = (
         {
             "openai": MappingProxyType(
                 {
-                    "fast": "openai:gpt-5.6-luna",
-                    "default": "openai:gpt-5.6-luna",
+                    "fast": "openai:gpt-6-luna",
+                    "default": "openai:gpt-6-luna",
                     "balanced": "openai:gpt-6.1-terra",
-                    "quality": "openai:gpt-6.1-sol",
+                    "quality": "openai:gpt-6.2-sol",
                 }
             ),
             "anthropic": MappingProxyType(
@@ -264,7 +290,7 @@ for _by_tier in EXPLORE_MODELS.values():
     require_catalogued(_by_tier, _CLOUD_MODELS)
 
 # The day the prices above were last checked against each provider's page.
-PRICES_AS_OF: Final = date(2026, 11, 7)
+PRICES_AS_OF: Final = date(2026, 11, 30)
 
 
 class _OllamaYamlItem(BaseModel):

@@ -19,7 +19,7 @@ status: draft
 | D4 | `curl -s <mcp-url>/health` and `curl -s <research-url>/health` | `{"status":"healthy","server":"veupathdb-wdk-mcp","version":"<v>"}` and `{"status":"healthy","server":"veupathdb-research-mcp","version":"<v>"}`, `<v>` equal to the `ai-wdk-mcp` tag in `docker-compose.yml` (`v0.2.0a28` in this checkout). The local containers answered `0.2.0a27` on 2026-09-24: a stale local image, which the same check catches on a deployment |
 | D5 | `curl -s <api-url>/api/v1/sites` | 14 rows, each `available: true`, `unavailableReason: null`; the five UAT sites among them |
 | D6 | `curl -s <api-url>/health/config` | `llmConfigured: true`, `providers.openai: true` |
-| D7 | `curl -s <api-url>/api/v1/models` | The three OpenAI models `enabled: true`; `GPT-5.6 Luna` with `supportsImages` and `supportsDocuments` true |
+| D7 | `curl -s <api-url>/api/v1/models` | GPT-6 Luna, GPT-6.1 Terra and GPT-6.2 Sol `enabled: true`; `GPT-6 Luna` with `supportsImages` and `supportsDocuments` true |
 | D8 | `curl -s https://<host>/<project>/service/` for the five sites | `buildNumber` recorded in [the index](index.md); 71 when these documents were written |
 | D9 | `curl -s -X POST <api-url>/api/v1/gene-sets/import -H 'Content-Type: application/json' -d '{}'` (no `X-Requested-With`, no bearer) | 403 `{"detail":"Missing required X-Requested-With header"}` |
 | D10 | `curl -s <api-url>/api/v1/conversations?siteId=plasmodb` with no credential | 401 `Not authenticated` |

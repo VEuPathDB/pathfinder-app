@@ -26,7 +26,7 @@ from strategist.platform.model_catalog import get_model_catalog
 from strategist.platform.stage_sites import qa_sites_file
 from strategist.tests._support.models import OPENAI_FLAGSHIP
 
-LUNA = "openai:gpt-5.6-luna"
+LUNA = "openai:gpt-6-luna"
 _TOKEN = "qa-token-sentinel-4567"
 _QA = str(qa_sites_file())
 _PIN_REFUSAL = f"injection_judge ({OPENAI_FLAGSHIP})"

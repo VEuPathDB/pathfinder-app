@@ -49,7 +49,7 @@ async def test_both_readers_ask_for_strict_native_output() -> None:
         await read_message(
             ReaderInput(conversation="", strategy="", message="kinases"),
             model=FunctionModel(seen),
-            model_id="openai:gpt-5.6-luna",
+            model_id="openai:gpt-6-luna",
             meter=SpendMeter(),
             ask=_undecided,
         )

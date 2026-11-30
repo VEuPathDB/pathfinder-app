@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   ANTHROPIC_SMALL,
-  DEFAULT_MODEL,
+  OPENAI_STANDARD,
   OPENAI_FLAGSHIP,
   OPENAI_SMALL,
 } from "@/lib/models/__fixtures__/models";
@@ -24,15 +24,13 @@ function readBody(init: RequestInit | undefined): Record<string, unknown> {
   return JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
 }
 
-const TERRA = "openai:gpt-6.1-terra";
-
 const BALANCED = {
   roles: {
-    lead: { modelId: DEFAULT_MODEL.id, reasoningEffort: "medium" },
-    frame: { modelId: DEFAULT_MODEL.id, reasoningEffort: "medium" },
+    lead: { modelId: OPENAI_STANDARD.id, reasoningEffort: "medium" },
+    frame: { modelId: OPENAI_STANDARD.id, reasoningEffort: "medium" },
     execution: { modelId: OPENAI_SMALL.id, reasoningEffort: "medium" },
     verification: { modelId: OPENAI_SMALL.id, reasoningEffort: "high" },
-    explore: { modelId: TERRA, reasoningEffort: "medium" },
+    explore: { modelId: OPENAI_STANDARD.id, reasoningEffort: "medium" },
   },
 };
 
@@ -44,7 +42,7 @@ const TIERS = {
 const RETIRED = "openai:gpt-6-sol";
 
 const CATALOG: ModelListResponse = {
-  models: [OPENAI_SMALL, DEFAULT_MODEL, OPENAI_FLAGSHIP].map((model) => ({
+  models: [OPENAI_SMALL, OPENAI_STANDARD, OPENAI_FLAGSHIP].map((model) => ({
     id: model.id,
     name: model.name,
     modelName: model.modelName,
@@ -105,7 +103,7 @@ describe("the phase picks a turn carries", () => {
       "strategist-settings-20260625",
       JSON.stringify({
         state: {
-          phaseModels: { lead: RETIRED, frame: DEFAULT_MODEL.id },
+          phaseModels: { lead: RETIRED, frame: OPENAI_STANDARD.id },
           phaseReasoning: { lead: "high", frame: "medium" },
         },
         version: 0,
@@ -132,11 +130,11 @@ describe("the phase picks a turn carries", () => {
     });
 
     expect([chat[0]?.["phaseModels"], chat[0]?.["phaseReasoning"]]).toEqual([
-      { frame: DEFAULT_MODEL.id },
+      { frame: OPENAI_STANDARD.id },
       { frame: "medium" },
     ]);
     expect(useSettingsStore.getState().phaseModels).toEqual({
-      frame: DEFAULT_MODEL.id,
+      frame: OPENAI_STANDARD.id,
     });
   });
 
@@ -174,8 +172,8 @@ describe("the phase picks a turn carries", () => {
       JSON.stringify({
         state: {
           phaseModels: {
-            lead: DEFAULT_MODEL.id,
-            frame: DEFAULT_MODEL.id,
+            lead: OPENAI_STANDARD.id,
+            frame: OPENAI_STANDARD.id,
             verification: OPENAI_SMALL.id,
           },
           phaseReasoning: { lead: "medium", frame: "medium", verification: "high" },
@@ -197,11 +195,11 @@ describe("the phase picks a turn carries", () => {
     });
 
     expect(chat[0]?.["phaseModels"]).toEqual({
-      lead: DEFAULT_MODEL.id,
-      frame: DEFAULT_MODEL.id,
+      lead: OPENAI_STANDARD.id,
+      frame: OPENAI_STANDARD.id,
       verification: OPENAI_SMALL.id,
-      explore: TERRA,
+      explore: OPENAI_STANDARD.id,
     });
-    expect(useSettingsStore.getState().phaseModels.explore).toBe(TERRA);
+    expect(useSettingsStore.getState().phaseModels.explore).toBe(OPENAI_STANDARD.id);
   });
 });

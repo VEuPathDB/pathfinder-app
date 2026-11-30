@@ -18,7 +18,7 @@ from strategist.domain.provider_keys import ProviderKeyring
 from strategist.jobs.turn_metrics import metered_turn
 from strategist.platform.model_keys import attach_keyring
 
-_LEAD = "openai:gpt-5.6-luna"
+_LEAD = "openai:gpt-6.1-terra"
 _FRAME = "anthropic:claude-opus-5-5"
 _HELPER = "openai:gpt-6-luna"
 

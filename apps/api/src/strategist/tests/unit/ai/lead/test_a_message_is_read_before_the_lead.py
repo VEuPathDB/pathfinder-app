@@ -149,7 +149,7 @@ async def test_a_settled_decision_reads_the_message_and_the_model_states_the_req
     meter = SpendMeter()
 
     reading, stated = await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=meter, ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=meter, ask=ask
     )
 
     assert (reading.effect, reading.wants, reading.read_by) == (
@@ -180,7 +180,7 @@ async def test_an_unsure_decision_leaves_effect_and_wants_to_the_model() -> None
     model, script = _request_model(STATED, {"effect": "change", "wants": "status"})
 
     reading, _ = await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert (
@@ -199,7 +199,7 @@ async def test_with_no_decision_the_model_reads_the_whole_message() -> None:
     )
 
     reading, _ = await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert (reading.effect, reading.read_by) == ("change", "model")
@@ -213,7 +213,7 @@ async def test_an_open_question_is_asked_about_and_otherwise_never_answered() ->
     model, _ = _request_model(STATED)
 
     reading, _ = await read_message(
-        opened, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        opened, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert reading.answers_open is True
@@ -240,7 +240,7 @@ async def test_a_quote_the_message_does_not_hold_is_asked_once_more_then_dropped
     model, script = _request_model(wrong, wrong)
 
     _, stated = await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert stated.requirements == []
@@ -266,7 +266,7 @@ async def test_a_corrected_quote_is_kept() -> None:
     model, _ = _request_model(wrong, STATED)
 
     _, stated = await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert [r.quote for r in stated.requirements] == ["chromosome 12"]
@@ -281,7 +281,7 @@ async def test_both_views_carry_the_latest_message(latest_first: int) -> None:
     model, _ = _request_model(STATED)
 
     await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     view = ask.asked[latest_first].input
@@ -303,7 +303,7 @@ async def test_the_files_of_the_message_reach_every_model_call() -> None:
         with_file,
         files=[gene_list],
         model=model,
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=SpendMeter(),
         ask=ask,
     )
@@ -322,7 +322,7 @@ async def test_only_the_extraction_reads_the_numbered_held_requirements() -> Non
     model, script = _request_model(STATED)
 
     await read_message(
-        HELD, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        HELD, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     listed = "## The requirements the conversation holds\nR1: organism: Mus musculus\nR2: count: chromosome 17"
@@ -345,7 +345,7 @@ async def test_a_withdrawal_names_a_held_number_or_is_dropped() -> None:
     model, _ = _request_model(taking_back)
 
     _, stated = await read_message(
-        HELD, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        HELD, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert [(w.quote, w.requirement) for w in stated.withdrawn] == [
@@ -358,7 +358,7 @@ async def test_a_thread_that_holds_nothing_lists_no_requirements() -> None:
     model, script = _request_model(STATED)
 
     await read_message(
-        READ, model=model, model_id="openai:gpt-5.6-luna", meter=SpendMeter(), ask=ask
+        READ, model=model, model_id="openai:gpt-6-luna", meter=SpendMeter(), ask=ask
     )
 
     assert "## The requirements the conversation holds" not in script.prompts[0]
@@ -389,7 +389,7 @@ async def test_only_the_extraction_reads_the_record_classes_the_site_lists() -> 
     await read_message(
         ORTHOMCL,
         model=model,
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=SpendMeter(),
         ask=ask,
     )
@@ -415,7 +415,7 @@ async def test_a_record_class_the_site_does_not_list_is_untyped() -> None:
     _, request = await read_message(
         ORTHOMCL,
         model=model,
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=SpendMeter(),
         ask=ask,
     )
@@ -440,7 +440,7 @@ async def test_a_reading_the_provider_filters_is_declined() -> None:
         await read_message(
             READ,
             model=FunctionModel(_filtered),
-            model_id="openai:gpt-5.6-luna",
+            model_id="openai:gpt-6-luna",
             meter=SpendMeter(),
             ask=_Decisions(None, None),
         )
@@ -456,7 +456,7 @@ async def test_only_the_extraction_reads_the_organisms_the_site_lists() -> None:
     await read_message(
         listing,
         model=model,
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=SpendMeter(),
         ask=ask,
     )

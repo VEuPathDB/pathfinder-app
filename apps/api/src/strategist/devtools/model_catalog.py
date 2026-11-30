@@ -182,7 +182,7 @@ async def _request_page(
 
 
 def _version(model_name: str) -> tuple[str, tuple[int, ...]] | None:
-    """``gpt-5.6-luna`` -> ``("gpt", (5, 6))``; None for a name with no version."""
+    """``gpt-6.1-terra`` -> ``("gpt", (6, 1))``; None for a name with no version."""
     match = _FAMILY.match(model_name)
     if match is None:
         return None

@@ -12,7 +12,7 @@ import {
 import { picksFilledFromTier } from "@/lib/models/tierFill";
 import {
   ANTHROPIC_SMALL,
-  DEFAULT_MODEL,
+  OPENAI_STANDARD,
   OPENAI_FLAGSHIP,
   OPENAI_SMALL,
 } from "@/lib/models/__fixtures__/models";
@@ -35,7 +35,7 @@ const strategist = (
   },
 });
 
-const STANDARD = cfg(DEFAULT_MODEL.id, "medium");
+const STANDARD = cfg(OPENAI_STANDARD.id, "medium");
 const SMALL = cfg(OPENAI_SMALL.id, "medium");
 const SMALL_LOW = cfg(OPENAI_SMALL.id, "low");
 const FLAGSHIP = cfg(OPENAI_FLAGSHIP.id, "high");
@@ -169,7 +169,7 @@ describe("applyTierPreset", () => {
       models: {
         lead: OPENAI_FLAGSHIP.id,
         frame: OPENAI_FLAGSHIP.id,
-        verification: DEFAULT_MODEL.id,
+        verification: OPENAI_STANDARD.id,
         explore: OPENAI_FLAGSHIP.id,
       },
       reasoning: {
@@ -183,7 +183,7 @@ describe("applyTierPreset", () => {
 
   it("sets the one role of a one-agent assistant", () => {
     expect(applyTierPreset(PRESETS.helper.openai.quality)).toEqual({
-      models: { lead: DEFAULT_MODEL.id },
+      models: { lead: OPENAI_STANDARD.id },
       reasoning: { lead: "medium" },
     });
   });
@@ -240,7 +240,7 @@ describe("deriveActiveTier", () => {
     const models = {
       lead: OPENAI_FLAGSHIP.id,
       frame: OPENAI_FLAGSHIP.id,
-      verification: DEFAULT_MODEL.id,
+      verification: OPENAI_STANDARD.id,
       explore: OPENAI_FLAGSHIP.id,
     };
     const reasoning = {
@@ -259,7 +259,7 @@ describe("deriveActiveTier", () => {
       models: {
         lead: OPENAI_FLAGSHIP.id,
         frame: OPENAI_FLAGSHIP.id,
-        verification: DEFAULT_MODEL.id,
+        verification: OPENAI_STANDARD.id,
       },
       reasoning: {
         lead: "high" as const,
@@ -365,7 +365,7 @@ describe("deriveActiveTier", () => {
   it("fills a role no pin names from the deployment tier", () => {
     // The planning roles are unpinned, so the deployment tier decides whether
     // the pinned checking role completes the quality preset.
-    const models = { verification: DEFAULT_MODEL.id };
+    const models = { verification: OPENAI_STANDARD.id };
     const reasoning = { verification: "medium" as const };
     expect(
       deriveActiveTier(PRESETS, "strategist", "openai", models, reasoning, "quality"),

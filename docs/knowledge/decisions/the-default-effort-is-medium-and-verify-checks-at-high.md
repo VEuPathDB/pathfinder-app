@@ -10,7 +10,7 @@ status: stable
 # What was decided
 
 The default tier runs every role on the provider's default model,
-`openai:gpt-5.6-luna`, at medium, and VERIFY at high. VERIFY checks at high in
+`openai:gpt-6-luna`, at medium, and VERIFY at high. VERIFY checks at high in
 every tier, on the model the tier gives BUILD (`platform/tiers.py`,
 `_VERIFY_EFFORT`). BUILD runs no model; its role runs only `recover_failed_steps`,
 on the tier's model, and Settings offers no pick for it. The effort a researcher
@@ -25,9 +25,7 @@ Max passed 15 of 19, the same count as medium, and took 10,426 seconds against
 one case max fixed passes on a repeat at medium, and max failed one case medium
 passed. VERIFY holds each claim of a turn to the reads that turn made, and the
 medium cases were measured with VERIFY at high. The benchmark ran VERIFY on
-`openai:gpt-6-luna`; the default runs it on `openai:gpt-5.6-luna`, the model the
-Lead and FRAME plan on, for about 1.2 cents more per conversation at the
-benchmark's usage.
+`openai:gpt-6-luna`, the model the default now runs every role on.
 
 # What was rejected
 

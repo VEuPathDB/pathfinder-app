@@ -36,7 +36,7 @@ from strategist.platform.pinned_model import pinned_model
 from strategist.platform.stage_sites import qa_sites_file
 from strategist.tests._support.models import OPENAI_FLAGSHIP
 
-LUNA = "openai:gpt-5.6-luna"
+LUNA = "openai:gpt-6-luna"
 _TOKEN = "qa-token-sentinel-0123"
 _QA = str(qa_sites_file())
 _EVERY_ROLE = {

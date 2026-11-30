@@ -155,7 +155,7 @@ def test_render_diff_flags_divergence(tmp_path: Path) -> None:
 def test_render_llm_names_each_retry(tmp_path: Path) -> None:
     (tmp_path / "llm").mkdir()
     request = {
-        "model": "openai:gpt-5.6-luna",
+        "model": "openai:gpt-6-luna",
         "messages": [
             {
                 "parts": [

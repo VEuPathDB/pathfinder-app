@@ -32,16 +32,16 @@ def _table(provider: ModelProvider, entries: tuple[ModelEntry, ...]) -> Table:
 _DECIDED: dict[ModelProvider, Table] = {
     "openai": {
         "quality": (
-            ("openai:gpt-6.1-sol", "high"),
-            ("openai:gpt-5.6-luna", "medium"),
+            ("openai:gpt-6.2-sol", "high"),
+            ("openai:gpt-6.1-terra", "medium"),
         ),
         "balanced": (
-            ("openai:gpt-5.6-luna", "medium"),
+            ("openai:gpt-6.1-terra", "medium"),
             ("openai:gpt-6-luna", "medium"),
         ),
         "default": (
-            ("openai:gpt-5.6-luna", "medium"),
-            ("openai:gpt-5.6-luna", "medium"),
+            ("openai:gpt-6-luna", "medium"),
+            ("openai:gpt-6-luna", "medium"),
         ),
         "fast": (("openai:gpt-6-luna", "low"), ("openai:gpt-6-luna", "low")),
     },

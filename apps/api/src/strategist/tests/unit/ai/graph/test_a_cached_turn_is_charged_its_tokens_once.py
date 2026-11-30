@@ -18,7 +18,7 @@ from strategist.ai.graph.state import PipelineState
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.database import detached_session
 
-_LUNA = "openai:gpt-5.6-luna"
+_LUNA = "openai:gpt-6-luna"
 
 _CALLS = (
     (30_603, 30_388, 0, 179),
@@ -39,7 +39,7 @@ def _request(
             cache_read_tokens=cache_read,
             output_tokens=output_tokens,
         ),
-        model_name="gpt-5.6-luna",
+        model_name="gpt-6-luna",
         provider_name="openai",
         provider_url="https://api.openai.com/v1/",
     )
@@ -92,10 +92,10 @@ async def test_cache_tokens_inside_the_input_are_not_charged_again(
         await _charge_token_delta(context, state, capture, usage, lambda _: None, _LUNA)
 
     assert charges == [
-        (30_782, Decimal("0.0078548")),
-        (34_103, Decimal("0.0085762")),
-        (34_302, Decimal("0.00101914")),
-        (34_691, Decimal("0.00108287")),
+        (30_782, Decimal("0.000111")),
+        (34_103, Decimal("0.0001199")),
+        (34_302, Decimal("0.00043072")),
+        (34_691, Decimal("0.00048306")),
     ]
     assert capture.charged_tokens == 133_878
-    assert capture.charged_cost == Decimal("0.01853301")
+    assert capture.charged_cost == Decimal("0.00114468")

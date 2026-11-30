@@ -129,7 +129,7 @@
       "subAgent": "frame_problem",
       "phase": "frame",
       "state": "started",
-      "modelId": "openai:gpt-5.6-luna",
+      "modelId": "openai:gpt-6-luna",
       "summary": "frame the heat shock question"
     }
   },
@@ -183,7 +183,7 @@
       "subAgent": "frame_problem",
       "phase": "frame",
       "state": "completed",
-      "modelId": "openai:gpt-5.6-luna",
+      "modelId": "openai:gpt-6-luna",
       "summary": "frame the heat shock question",
       "succeeded": true,
       "tokens": 12300,
@@ -358,7 +358,7 @@
     "type": "data-lead-usage",
     "id": "lu_1",
     "data": {
-      "modelId": "openai:gpt-5.6-luna",
+      "modelId": "openai:gpt-6-luna",
       "tokens": 41800,
       "costUsd": "0.0131"
     }

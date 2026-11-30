@@ -83,9 +83,15 @@ def test_served_models_of_a_catalog_family_are_reported() -> None:
 
     assert drift.not_in_catalog == [
         "gpt-6-astra",
+        "gpt-6-astra-healthcare",
         "gpt-6-sol",
         "gpt-6.1-sol",
+        "gpt-6.1-sol-healthcare",
         "gpt-6.1-terra",
+        "gpt-6.2-astra",
+        "gpt-6.2-astra-healthcare",
+        "gpt-6.2-sol",
+        "gpt-6.2-sol-healthcare",
     ]
 
 

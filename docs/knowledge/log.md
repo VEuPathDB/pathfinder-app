@@ -2,6 +2,11 @@
 
 ## 2026-11-30
 
+* **The OpenAI lineup moves to the GPT-6 series.** GPT-6 Luna is the default and the small
+  entry, GPT-6.1 Terra the standard entry, GPT-6.2 Sol the flagship, and GPT-6.2 Astra runs
+  only on a researcher's own key; GPT-5.6 Luna, GPT-6.1 Sol and GPT-6 Astra leave the catalog.
+  Each OpenAI entry carries its own prices, and a prompt above 272K input tokens is metered at
+  the long-context prices.
 * **A message the injection screening refuses offers Edit, not Try again.** The refusal
   carries its own code (`INPUT_REJECTED`) and one sentence; the web reads the code
   (`isInputRejected`) and the failure notice opens the editor on the refused message,

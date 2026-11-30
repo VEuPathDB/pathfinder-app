@@ -130,7 +130,7 @@ async def test_a_cancelled_model_reading_still_leaves_its_spend() -> None:
     await read_message(
         ReaderInput(conversation="", strategy="", message="kinases"),
         model=FunctionModel(slow),
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=meter,
         ask=settled,
     )
@@ -157,7 +157,7 @@ async def test_a_failed_request_reading_ends_its_decision_before_it_returns() ->
         await read_message(
             ReaderInput(conversation="", strategy="", message="kinases"),
             model=FunctionModel(refused),
-            model_id="openai:gpt-5.6-luna",
+            model_id="openai:gpt-6-luna",
             meter=SpendMeter(),
             ask=unanswered,
         )

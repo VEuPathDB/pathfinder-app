@@ -429,7 +429,7 @@ async def test_the_reviewer_runs_on_the_settings_it_is_given() -> None:
 def test_the_review_settings_carry_the_review_roles_effort(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    config = PhaseTierConfig(model_id="openai:gpt-5.6-luna", reasoning_effort="high")
+    config = PhaseTierConfig(model_id="openai:gpt-6-luna", reasoning_effort="high")
     asked: list[tuple[str, str]] = []
 
     def role_config(assistant_id: str, role: str) -> PhaseTierConfig:
@@ -438,9 +438,9 @@ def test_the_review_settings_carry_the_review_roles_effort(
 
     monkeypatch.setattr(review, "deployment_role_config", role_config)
 
-    settings = review_settings("openai:gpt-5.6-luna")
+    settings = review_settings("openai:gpt-6-luna")
 
-    assert settings == build_model_settings("openai:gpt-5.6-luna", thinking="high")
+    assert settings == build_model_settings("openai:gpt-6-luna", thinking="high")
     assert asked == [("audit", "audit_review")]
 
 

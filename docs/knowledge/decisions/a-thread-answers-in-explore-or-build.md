@@ -104,11 +104,11 @@ the turn returned; see
 
 **The explore role.** `explore` is a role in every tier and a stage on the Settings picker
 ("Exploring"). `EXPLORE_MODELS` (`platform/model_catalog.py`) maps each provider and tier to
-its explore model: on OpenAI GPT-5.6 Luna for fast and default, GPT-6.1 Terra for balanced,
-GPT-6.1 Sol for quality; on Anthropic Haiku 5.5 for fast and default, Sonnet 5.5 for balanced
+its explore model: on OpenAI GPT-6 Luna for fast and default, GPT-6.1 Terra for balanced,
+GPT-6.2 Sol for quality; on Anthropic Haiku 5.5 for fast and default, Sonnet 5.5 for balanced
 and quality; on Google Gemini 3.5 Flash-Lite for fast and default, 3.8 Flash for balanced,
 Gemini 4 Argon for quality. Every one of them is a model the deployment may pay for, and a
-researcher's own key runs the same ones; GPT-6 Astra, Opus 5.5 and Fable 5.1 run Explore only
+researcher's own key runs the same ones; GPT-6.2 Astra, Opus 5.5 and Fable 5.1 run Explore only
 when a researcher picks one. The effort is the tier's thinker effort. The map is typed by
 `KeyableProvider` and `TierName`, and every model is checked against the catalog at import.
 There is no fallback for a provider or a tier the map lacks: a new one fails at import until it

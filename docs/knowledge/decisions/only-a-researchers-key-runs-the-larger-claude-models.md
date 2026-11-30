@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Only a researcher's key runs the larger Claude models, and the catalog prices the Claude models the meter charges
-description: The Anthropic lineup is Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.1. The deployment's key runs Haiku 5.5 and Sonnet 5.5; a researcher's live Anthropic key runs all four, and GPT-6 Astra runs only on a researcher's OpenAI key. Each catalog entry says whether the deployment may pay for it, the flag fails closed, and the server refuses a turn that names a model nobody may pay for before any provider call. The Claude entries carry their own prices, which the runtime meters per request in place of its price snapshot. Swapping the model silently, billing the deployment, a per-provider rule, and metering every entry at catalog prices were rejected.
+description: The Anthropic lineup is Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.1. The deployment's key runs Haiku 5.5 and Sonnet 5.5; a researcher's live Anthropic key runs all four, and GPT-6.2 Astra runs only on a researcher's OpenAI key. Each catalog entry says whether the deployment may pay for it, the flag fails closed, and the server refuses a turn that names a model nobody may pay for before any provider call. The Claude entries carry their own prices, which the runtime meters per request in place of its price snapshot. Swapping the model silently, billing the deployment, a per-provider rule, and metering every entry at catalog prices were rejected.
 tags: [models, quota, pricing, security, settings]
 generated: { by: claude-code/opus-5-5, at: 2026-10-08T00:00:00Z }
 verified: { by: claude-code/opus-5-5, at: 2026-10-08T00:00:00Z }
@@ -20,9 +20,9 @@ PNG and one PDF on each, and read the PDF's word back
 ([An attachment is a file part the model can read](an-attachment-is-a-file-part-the-model-can-read.md)).
 
 **Who may pay.** `ModelEntry.deployment_may_pay` is `False` unless the entry says
-otherwise. Every Google entry, every OpenAI entry but GPT-6 Astra, Haiku 5.5,
+otherwise. Every Google entry, every OpenAI entry but GPT-6.2 Astra, Haiku 5.5,
 Sonnet 5.5, the mock and each local model say `True`; Opus 5.5, Fable 5.1 and
-GPT-6 Astra do not. A model id the catalog does
+GPT-6.2 Astra do not. A model id the catalog does
 not hold is not one the deployment pays for
 (`model_catalog.deployment_may_pay`). `validate_lineup` (`model_entry.py`) holds one default and
 one small entry per provider both in its whole lineup and in the part the
@@ -76,10 +76,11 @@ Haiku, the long-prompt prices), and `install_catalog_prices` installs every
 metered entry into the runtime (`assistant_core.pricing.install_model_prices`)
 in the api, the worker and the chat debugger at start. The runtime prices each
 request from it, so a long-prompt price holds per request and not per run, and
-the spend meter, the quota rows and `/api/v1/models` read one number. An entry
-with no `meter` (every OpenAI and Google entry) is metered by the snapshot,
-which carries those providers' long-prompt tiers and dated price changes.
-`PRICES_AS_OF` is 2026-10-08.
+the spend meter, the quota rows and `/api/v1/models` read one number. Each
+OpenAI entry carries a `meter` too: no cache-write charge, and its long-context
+prices for a request above 272,000 input tokens. An entry with no `meter`
+(every Google entry) is metered by the snapshot, which carries that provider's
+long-prompt tiers and dated price changes. `PRICES_AS_OF` is 2026-11-30.
 
 **The request surface.** The packaged pydantic-ai profile (2.54) knows that
 Sonnet 5.5 and Opus 5.5 are never forced to a tool, and does not know Haiku 5.5:
@@ -99,8 +100,8 @@ on it.
   Anthropic model and not another.
 - **A flag that defaults to the deployment paying.** A model added later would
   be billed to the deployment by omission.
-- **Metering every entry at catalog prices.** The snapshot carries the OpenAI
-  and Google long-prompt tiers and a scheduled Gemini price change, which three
+- **Metering every entry at catalog prices.** The snapshot carries the Google
+  long-prompt tiers and a scheduled Gemini price change, which three
   headline prices per entry cannot express.
 - **Pricing a run from its summed tokens.** A run of several requests passes
   100,000 input tokens long before any one prompt does, and would be charged

@@ -298,7 +298,7 @@ async def test_a_used_budget_stops_before_the_synthesis(
 
 
 def test_the_mock_deployment_synthesizes_on_the_synthesis_script() -> None:
-    model = review.synthesis_model("openai:gpt-5.6-luna")
+    model = review.synthesis_model("openai:gpt-6-luna")
 
     assert model.model_name == MOCK_SYNTHESIS_MODEL_ID
 

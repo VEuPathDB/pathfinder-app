@@ -28,10 +28,10 @@ docker compose exec -T api .venv/bin/python -m strategist.devtools.chat run \
   --capture-wdk \
   --quiet \
   --run-dir /data/pf-runs/obp/turn1 \
-  --model lead=openai:gpt-5.6-luna \
-  --model frame=openai:gpt-5.6-luna \
-  --model execution=openai:gpt-5.6-luna \
-  --model verification=openai:gpt-5.6-luna
+  --model lead=openai:gpt-6-luna \
+  --model frame=openai:gpt-6-luna \
+  --model execution=openai:gpt-6-luna \
+  --model verification=openai:gpt-6-luna
 ```
 
 stdout is a clean compact trace + a final summary line with the run-dir path.
@@ -110,7 +110,7 @@ DATABASE_URL=postgresql+asyncpg://postgres:postgres@$(ipconfig getifaddr en0):54
 ## Checking the roles before a run (`roles`)
 
 ```bash
-... chat roles --model-all openai:gpt-5.6-luna --wdk-token-env PF_QA_TOKEN
+... chat roles --model-all openai:gpt-6-luna --wdk-token-env PF_QA_TOKEN
 ```
 
 It prints one line per role, `role: model`, as the code resolves it with

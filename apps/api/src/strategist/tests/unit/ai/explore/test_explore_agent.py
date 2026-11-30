@@ -126,7 +126,7 @@ def test_the_mock_reads_explore_as_its_own_role() -> None:
 @pytest.mark.usefixtures("_cloud_provider")
 @pytest.mark.parametrize(
     ("tier", "model_id"),
-    [("default", "openai:gpt-5.6-luna"), ("balanced", TERRA)],
+    [("default", "openai:gpt-6-luna"), ("balanced", TERRA)],
 )
 def test_explore_runs_on_the_deployment_tier_s_model(
     monkeypatch: pytest.MonkeyPatch, tier: str, model_id: str

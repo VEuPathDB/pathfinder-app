@@ -33,9 +33,9 @@ def test_the_default_tier_runs_build_and_explore_on_the_default_model() -> None:
     assert {
         role: (cfg.model_id, cfg.reasoning_effort) for role, cfg in preset.roles.items()
     } == {
-        "lead": ("openai:gpt-5.6-luna", "medium"),
-        "frame": ("openai:gpt-5.6-luna", "medium"),
-        "execution": ("openai:gpt-5.6-luna", "medium"),
-        "verification": ("openai:gpt-5.6-luna", "high"),
-        "explore": ("openai:gpt-5.6-luna", "medium"),
+        "lead": ("openai:gpt-6-luna", "medium"),
+        "frame": ("openai:gpt-6-luna", "medium"),
+        "execution": ("openai:gpt-6-luna", "medium"),
+        "verification": ("openai:gpt-6-luna", "high"),
+        "explore": ("openai:gpt-6-luna", "medium"),
     }

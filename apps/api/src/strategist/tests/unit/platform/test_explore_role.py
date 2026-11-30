@@ -22,8 +22,8 @@ from strategist.platform.tiers import (
 )
 
 BALANCED_BEFORE = {
-    "lead": "openai:gpt-5.6-luna",
-    "frame": "openai:gpt-5.6-luna",
+    "lead": "openai:gpt-6.1-terra",
+    "frame": "openai:gpt-6.1-terra",
     "execution": "openai:gpt-6-luna",
     "verification": "openai:gpt-6-luna",
 }
@@ -31,10 +31,10 @@ BALANCED_BEFORE = {
 
 _EXPLORES_ON = {
     "openai": {
-        "fast": "openai:gpt-5.6-luna",
-        "default": "openai:gpt-5.6-luna",
+        "fast": "openai:gpt-6-luna",
+        "default": "openai:gpt-6-luna",
         "balanced": "openai:gpt-6.1-terra",
-        "quality": "openai:gpt-6.1-sol",
+        "quality": "openai:gpt-6.2-sol",
     },
     "anthropic": {
         "fast": "anthropic:claude-haiku-5-5",

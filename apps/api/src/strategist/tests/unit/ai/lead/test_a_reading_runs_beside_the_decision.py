@@ -49,7 +49,7 @@ async def test_the_model_reading_starts_before_the_decision_answers() -> None:
     reading, _ = await read_message(
         READ,
         model=FunctionModel(_recorded),
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=SpendMeter(),
         ask=ask,
     )
@@ -83,7 +83,7 @@ async def test_a_reading_the_decision_settles_first_is_metered_before_the_return
     reading, _ = await read_message(
         READ,
         model=FunctionModel(_unanswered),
-        model_id="openai:gpt-5.6-luna",
+        model_id="openai:gpt-6-luna",
         meter=meter,
         ask=ask,
     )

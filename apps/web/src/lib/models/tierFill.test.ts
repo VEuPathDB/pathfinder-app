@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TierPreset } from "@strategist/shared/generated/types/TierPreset";
 import { picksFilledFromTier } from "./tierFill";
-import { DEFAULT_MODEL, OPENAI_FLAGSHIP, OPENAI_SMALL } from "./__fixtures__/models";
-
-const TERRA = "openai:gpt-6.1-terra";
+import { OPENAI_STANDARD, OPENAI_FLAGSHIP, OPENAI_SMALL } from "./__fixtures__/models";
 
 const preset = (thinker: string, explore: string): TierPreset => ({
   roles: {
@@ -15,13 +13,13 @@ const preset = (thinker: string, explore: string): TierPreset => ({
   },
 });
 
-const BALANCED = preset(DEFAULT_MODEL.id, TERRA);
+const BALANCED = preset(OPENAI_STANDARD.id, OPENAI_STANDARD.id);
 const QUALITY = preset(OPENAI_FLAGSHIP.id, OPENAI_FLAGSHIP.id);
 
 const savedBalanced = {
   models: {
-    lead: DEFAULT_MODEL.id,
-    frame: DEFAULT_MODEL.id,
+    lead: OPENAI_STANDARD.id,
+    frame: OPENAI_STANDARD.id,
     verification: OPENAI_SMALL.id,
   },
   reasoning: {
@@ -35,7 +33,10 @@ describe("picksFilledFromTier", () => {
   it("gives a role the saved tier predates that tier's model", () => {
     const filled = picksFilledFromTier([QUALITY, BALANCED], savedBalanced);
 
-    expect(filled.models).toEqual({ ...savedBalanced.models, explore: TERRA });
+    expect(filled.models).toEqual({
+      ...savedBalanced.models,
+      explore: OPENAI_STANDARD.id,
+    });
     expect(filled.reasoning).toEqual({ ...savedBalanced.reasoning, explore: "medium" });
   });
 

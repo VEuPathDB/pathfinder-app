@@ -107,7 +107,7 @@ def test_an_unranked_entry_is_never_the_provider_default() -> None:
 
 def test_the_default_model_is_the_openai_default_entry() -> None:
     assert provider_default("openai").id == DEFAULT_MODEL_ID
-    assert DEFAULT_MODEL_ID == "openai:gpt-5.6-luna"
+    assert DEFAULT_MODEL_ID == "openai:gpt-6-luna"
 
 
 def test_the_lineup_names_the_decided_ids_and_ranks() -> None:
@@ -115,16 +115,15 @@ def test_the_lineup_names_the_decided_ids_and_ranks() -> None:
 
     assert lineup == {
         "openai:gpt-6-luna": "small",
-        "openai:gpt-5.6-luna": "standard",
+        "openai:gpt-6.1-terra": "standard",
+        "openai:gpt-6.2-sol": "flagship",
+        "openai:gpt-6.2-astra": "unranked",
         "anthropic:claude-opus-5-5": "flagship",
         "anthropic:claude-sonnet-5-5": "standard",
         "anthropic:claude-haiku-5-5": "small",
         "google:gemini-3.8-flash": "standard",
         "google:gemini-3.5-flash-lite": "small",
         "anthropic:claude-fable-5-1": "unranked",
-        "openai:gpt-6.1-sol": "flagship",
-        "openai:gpt-6.1-terra": "unranked",
-        "openai:gpt-6-astra": "unranked",
         "google:gemini-4-argon": "flagship",
     }
 
@@ -133,17 +132,16 @@ def test_the_lineup_names_the_decided_ids_and_ranks() -> None:
     ("model_id", "prices"),
     [
         ("openai:gpt-6-luna", (0.10, 0.01, 0.50)),
-        ("openai:gpt-5.6-luna", (0.20, 0.02, 1.20)),
+        ("openai:gpt-6.1-terra", (1.00, 0.05, 5.00)),
+        ("openai:gpt-6.2-sol", (2.00, 0.10, 10.00)),
+        ("openai:gpt-6.2-astra", (8.00, 0.40, 40.00)),
         ("anthropic:claude-opus-5-5", (4.00, 0.20, 20.00)),
         ("anthropic:claude-sonnet-5-5", (2.00, 0.10, 10.00)),
         ("anthropic:claude-haiku-5-5", (0.10, 0.01, 0.50)),
         ("google:gemini-3.8-flash", (0.75, 0.075, 3.75)),
         ("google:gemini-3.5-flash-lite", (0.30, 0.03, 2.50)),
         ("anthropic:claude-fable-5-1", (10.00, 0.25, 50.00)),
-        ("openai:gpt-6.1-sol", (2.00, 0.10, 10.00)),
-        ("openai:gpt-6.1-terra", (1.00, 0.05, 5.00)),
         ("google:gemini-4-argon", (2.00, 0.10, 10.00)),
-        ("openai:gpt-6-astra", (10.00, 1.00, 50.00)),
     ],
 )
 def test_an_entry_records_the_price_its_provider_publishes(
@@ -257,16 +255,15 @@ def test_only_a_researchers_key_pays_for_opus_fable_and_astra() -> None:
 
     assert paid == {
         "openai:gpt-6-luna": True,
-        "openai:gpt-5.6-luna": True,
+        "openai:gpt-6.1-terra": True,
+        "openai:gpt-6.2-sol": True,
+        "openai:gpt-6.2-astra": False,
         "anthropic:claude-opus-5-5": False,
         "anthropic:claude-sonnet-5-5": True,
         "anthropic:claude-haiku-5-5": True,
         "google:gemini-3.8-flash": True,
         "google:gemini-3.5-flash-lite": True,
         "anthropic:claude-fable-5-1": False,
-        "openai:gpt-6.1-sol": True,
-        "openai:gpt-6.1-terra": True,
-        "openai:gpt-6-astra": False,
         "google:gemini-4-argon": True,
     }
 
@@ -328,7 +325,12 @@ def test_a_haiku_prompt_over_100k_tokens_pays_the_long_prompt_prices() -> None:
 
 @pytest.mark.parametrize(
     ("model_name", "cost"),
-    [("gpt-6.1-terra", Decimal("0.615")), ("gpt-6.1-sol", Decimal("1.23"))],
+    [
+        ("gpt-6-luna", Decimal("0.0615")),
+        ("gpt-6.1-terra", Decimal("0.615")),
+        ("gpt-6.2-sol", Decimal("1.23")),
+        ("gpt-6.2-astra", Decimal("4.92")),
+    ],
 )
 def test_an_openai_prompt_over_272k_tokens_pays_the_long_prompt_prices(
     model_name: str, cost: Decimal
@@ -345,12 +347,34 @@ def test_an_openai_prompt_over_272k_tokens_pays_the_long_prompt_prices(
 
 
 @pytest.mark.parametrize(
+    ("input_tokens", "cost"),
+    [
+        (272_000, Decimal("0.0282")),
+        (272_001, Decimal("0.0559002")),
+    ],
+)
+def test_a_luna_prompt_pays_the_long_prompt_prices_only_above_272k_tokens(
+    input_tokens: int, cost: Decimal
+) -> None:
+    assert (
+        cost_for_run(
+            usage=RunUsage(input_tokens=input_tokens, output_tokens=2_000),
+            model_name="gpt-6-luna",
+            provider_name="openai",
+            provider_url="https://api.openai.com/v1",
+        )
+        == cost
+    )
+
+
+@pytest.mark.parametrize(
     ("model_id", "window"),
     [
-        ("openai:gpt-6.1-sol", 1_050_000),
+        ("openai:gpt-6-luna", 1_050_000),
         ("openai:gpt-6.1-terra", 1_050_000),
+        ("openai:gpt-6.2-sol", 1_050_000),
+        ("openai:gpt-6.2-astra", 1_050_000),
         ("google:gemini-4-argon", 1_048_576),
-        ("openai:gpt-6-astra", 1_050_000),
     ],
 )
 def test_a_new_entry_holds_its_published_window(model_id: str, window: int) -> None:
