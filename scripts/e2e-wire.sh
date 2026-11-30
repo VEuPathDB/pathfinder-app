@@ -93,7 +93,7 @@ wire_command() {
 record() {
   need_account
   read_tests "$@"
-  local staging scratch report status=0
+  local status=0
   staging="$(mktemp -d)"
   scratch="$(mktemp -d)"
   report="$(mktemp -d)/report.json"

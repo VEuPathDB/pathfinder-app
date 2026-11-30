@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -120,6 +127,32 @@ test("a wire command runs its command in the wdk-wire service", () => {
   const service = words.indexOf("wdk-wire");
   assert.deepEqual(words.slice(service - 2, service), ["-v", "/a:/b"]);
   assert.deepEqual(words.slice(service + 1), ["python", "-m", "wire", "merge", "/b"]);
+});
+
+test("a record run removes its temporary directories when it ends", () => {
+  const temp = mkdtempSync(join(tmpdir(), "record-temp-"));
+  const wire = mkdtempSync(join(tmpdir(), "record-wire-"));
+  const functions = readFileSync("scripts/e2e-wire.sh", "utf8").split('\ncase "${1:-}" in')[0];
+  const script = `${functions}
+WIRE=${wire}
+need_account() { :; }
+read_tests() { :; }
+compose() { :; }
+wait_for_stack() { :; }
+start_replay() { :; }
+suite() { :; }
+wire_command() { :; }
+node() { [ "$1" = scripts/passed-tests.mjs ] && echo e2e/a.spec.ts:3; return 0; }
+record --test a.spec.ts:3
+`;
+
+  execFileSync("bash", ["-c", script], {
+    env: { ...process.env, TMPDIR: temp },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  assert.deepEqual(readdirSync(temp), []);
 });
 
 test("a record run replays only the specs whose every test passed", async () => {

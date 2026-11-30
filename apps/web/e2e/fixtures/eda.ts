@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { type Locator, type Page, expect } from "@playwright/test";
+import type { EdaOwnDatasetListResponse } from "@strategist/shared/generated/types/EdaOwnDatasetListResponse";
 
 import { ChatPage } from "../pages/chat.page";
 
@@ -203,6 +204,11 @@ export function edaJson(body: unknown) {
   return { status: 200, contentType: "application/json", body: JSON.stringify(body) };
 }
 
+const NO_OWN_DATASETS: EdaOwnDatasetListResponse = {
+  datasets: [],
+  uploadUrl: "https://qa.plasmodb.org/plasmo.qa/app/workspace/datasets",
+};
+
 export async function routeEdaReads(page: Page): Promise<void> {
   if (EDA_LIVE) return;
   await page.route("**/api/v1/eda/studies?*", (route) =>
@@ -210,6 +216,9 @@ export async function routeEdaReads(page: Page): Promise<void> {
   );
   await page.route("**/api/v1/eda/viz?*", (route) =>
     route.fulfill(edaJson(VOLCANO_RESPONSE)),
+  );
+  await page.route("**/api/v1/eda/datasets?*", (route) =>
+    route.fulfill(edaJson(NO_OWN_DATASETS)),
   );
 }
 

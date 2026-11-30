@@ -109,6 +109,14 @@ async function loggedRefusals(api: ApiClient, conversationId: string): Promise<s
     .join("\n");
 }
 
+async function expectLoggedRefusal(
+  api: ApiClient,
+  conversationId: string,
+  refusal: string,
+): Promise<void> {
+  await expect.poll(() => loggedRefusals(api, conversationId)).toContain(refusal);
+}
+
 /** The contract's one correction is on the thread, as a "Final result" corrected row. */
 async function expectCorrection(page: Page): Promise<void> {
   await expect(
@@ -326,7 +334,9 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     await expect(refused.getByTestId("trace-row-summary")).toHaveText(
       /^reply: String should have at least 20 characters \(got '.*'\)\. Nothing was recorded\.$/,
     );
-    expect(await loggedRefusals(apiClient, id)).toContain(
+    await expectLoggedRefusal(
+      apiClient,
+      id,
       "String should have at least 20 characters",
     );
     await expect(chatPage.assistantReply(/One value decides the steps/)).toHaveCount(1);
@@ -414,7 +424,7 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     await expect(refused.getByTestId("trace-row-summary")).toHaveText(
       /^This study is on .+; its genes are not .+ genes\./,
     );
-    expect(await loggedRefusals(apiClient, id)).toContain("Nothing was opened.");
+    await expectLoggedRefusal(apiClient, id, "Nothing was opened.");
     await expect(page.getByTestId("data-eda-analysis-state")).toHaveCount(0);
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
   });
@@ -440,7 +450,9 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     await expect(carousel.getByTestId("consult-slide")).toContainText(OPEN_QUESTION);
     await openTraces(chatPage);
     await expectCorrection(page);
-    expect(await loggedRefusals(apiClient, id)).toContain(
+    await expectLoggedRefusal(
+      apiClient,
+      id,
       `The spec leaves "${OPEN_QUESTION}" open. Ask it on the question card (consult_user) with its options; a question in prose is refused.`,
     );
     await expect(chatPage.assistantReply(/I recommend/)).toHaveCount(0);
