@@ -142,6 +142,14 @@ class Settings(RuntimeSettings, VEuPathDBSettings, McpSettings, EmbeddingSetting
         FORMER_INTERNAL_STRATEGY_NAME_PREFIXES
     )
     veupathdb_user_agent: str = VEUPATHDB_USER_AGENT
+    slow_count_seconds: float = Field(
+        default=10.0,
+        gt=0,
+        description=(
+            "A count of a search that takes this long marks the search slow for an "
+            "hour, and a slow search's other readings are not counted."
+        ),
+    )
     site_preload_timeout_seconds: int = Field(
         default=30,
         ge=1,

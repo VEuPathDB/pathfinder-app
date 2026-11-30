@@ -1,5 +1,5 @@
 import type { APIRequestContext, APIResponse, BrowserContext } from "@playwright/test";
-import { request } from "@playwright/test";
+import { request, test } from "@playwright/test";
 import { DATA_STATEMENT_VERSION } from "@strategist/shared";
 
 /** The header the api's CSRF check requires on every cookie-authenticated write. */
@@ -264,4 +264,16 @@ export async function clearUserData(
         ),
     );
   }
+}
+
+const fakeWdkIdsMade = new Map<string, number>();
+
+export function fakeWdkStrategyId(): number {
+  const { testId } = test.info();
+  const made = (fakeWdkIdsMade.get(testId) ?? 0) + 1;
+  fakeWdkIdsMade.set(testId, made);
+  let hash = 0;
+  for (const character of testId)
+    hash = (hash * 31 + character.charCodeAt(0)) % 100_000;
+  return 1_900_000_000 + hash * 100 + made;
 }

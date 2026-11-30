@@ -2,6 +2,15 @@
 
 ## 2026-11-30
 
+* **An e2e replay no longer depends on order or on time.** veupathdb-py 0.9.0b26 and
+  veupathdb-mcp 0.9.0b32 are taken: replay keys a step id as the request that created it,
+  answers a read every user is answered alike from any recording of it, and no longer
+  breaks an EDA permissions body; a control run names its strategy by its steps, not a
+  random id. `slow_count_seconds` (`SLOW_COUNT_SECONDS`, 10 s) is a setting, and the e2e
+  stack sets it to a day, because the slow mark follows how long a count waited on the
+  live site ([a slow search is counted once](decisions/a-slow-search-is-counted-once.md)).
+  The dismissed and saved strategy specs take a fake WDK strategy id from the test's own
+  id (`fakeWdkStrategyId`), not the clock.
 * **The e2e tier is back to the portal and six component sites.** QA portal and QA FungiDB
   answer again, so `e2e-sites.yaml` lists them, the default site is the portal again and
   the `servesSite` skips are gone

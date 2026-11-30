@@ -96,3 +96,12 @@ def test_the_e2e_catalogs_live_in_a_volume_of_their_own() -> None:
     volumes: dict[str, Any] = compose_file(_E2E)["volumes"]
 
     assert volumes["catalogs_cache"] == {"name": "strategist-e2e-catalogs"}
+
+
+def test_the_e2e_stack_marks_no_search_slow() -> None:
+    services = _services(_E2E)
+
+    assert {
+        name: services[name]["environment"]["SLOW_COUNT_SECONDS"]
+        for name in ("api", "worker")
+    } == {"api": "86400", "worker": "86400"}

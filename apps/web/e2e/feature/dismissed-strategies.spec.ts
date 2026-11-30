@@ -2,7 +2,7 @@ import { test, expect } from "../fixtures/test";
 import type { Page } from "@playwright/test";
 import type { ChatPage } from "../pages/chat.page";
 import type { SidebarPage } from "../pages/sidebar.page";
-import type { ApiClient } from "../fixtures/api-client";
+import { type ApiClient, fakeWdkStrategyId } from "../fixtures/api-client";
 import { openConversationId } from "../pages/navigation";
 
 /**
@@ -33,7 +33,7 @@ async function makeWdkLinked(
 
   const strategyId = await openConversationId(page);
 
-  const uniqueWdkId = Math.floor(Date.now() / 1000) + Math.floor(Math.random() * 10000);
+  const uniqueWdkId = fakeWdkStrategyId();
   const patchResp = await apiClient.patch(`api/v1/conversations/${strategyId}`, {
     data: { wdkStrategyId: uniqueWdkId },
   });

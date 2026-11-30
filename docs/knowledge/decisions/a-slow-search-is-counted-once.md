@@ -13,7 +13,7 @@ status: stable
 **A count that takes ten seconds marks its search slow.** `slow_searches.timed`
 wraps the bind's own count (`wdk_counts.count_bound_criterion`) and every
 measured reading (`measurements.TurnCounts`). A count that takes
-`SLOW_COUNT_SECONDS` or more, or that is cancelled after that long, records
+`slow_count_seconds` (`SLOW_COUNT_SECONDS`, 10 s) or more, or that is cancelled after that long, records
 `(site, search)` in a process cache for `SLOW_MARK_SECONDS` (an hour). The mark is
 shared by every researcher on the process, because the cost on the site belongs to
 the search; it lapses, so a slowdown that passes, or a slow count one request
@@ -57,3 +57,7 @@ running it.
 - **A longer measurement budget for slow searches.** Every reading of a slow
   search is another slow search on the site; a longer budget only lets more of
   them finish.
+
+The e2e stack sets `SLOW_COUNT_SECONDS` to a day, so no search is marked slow there: the mark
+follows how long a count waited on the live site, which a replay never reproduces, and a test
+recorded while a search was marked would send readings in replay that its recording lacks.

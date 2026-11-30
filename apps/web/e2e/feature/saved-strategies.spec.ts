@@ -7,7 +7,7 @@ import type { Request } from "@playwright/test";
 import { type ConversationResponse, siteShortName } from "@strategist/shared";
 
 import { test, expect } from "../fixtures/test";
-import type { ApiClient } from "../fixtures/api-client";
+import { type ApiClient, fakeWdkStrategyId } from "../fixtures/api-client";
 import { SIGNAL_PEPTIDE } from "../fixtures/arc-layouts";
 import { siteOrganism } from "../fixtures/site-reads";
 import { gotoOnSite } from "../pages/navigation";
@@ -36,7 +36,7 @@ async function makeSaved(
   });
   expect(created.status()).toBe(201);
   const id = ((await created.json()) as ConversationResponse).id;
-  const uniqueWdkId = Math.floor(Date.now() / 1000) + Math.floor(Math.random() * 10000);
+  const uniqueWdkId = fakeWdkStrategyId();
   const patched = await api.patch(`api/v1/conversations/${id}`, {
     data: { isSaved: true, wdkStrategyId: uniqueWdkId },
   });

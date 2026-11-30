@@ -63,7 +63,7 @@ services:
     build:
       context: ./deploy/wdk-wire
       args:
-        VEUPATHDB_PY_REF: ${WIRE_VEUPATHDB_PY_REF:-v0.9.0b25}
+        VEUPATHDB_PY_REF: ${WIRE_VEUPATHDB_PY_REF:-v0.9.0b26}
     environment:
       WIRE_MODE: replay
       WIRE_OAUTH_URL: https://auth.wire.test
@@ -114,6 +114,7 @@ services:
       # catalogs would only slow the boot.
       VEUPATHDB_SITES_CONFIG: /app/e2e-sites.yaml
       MAX_TURNS_IN_FLIGHT_PER_USER: "8"
+      SLOW_COUNT_SECONDS: "86400"
       # The memory specs read what a turn writes, so every suite account remembers.
       MEMORY_ON_BY_DEFAULT: "true"
     volumes:
@@ -143,6 +144,7 @@ services:
       # The measured capacity of one runner at two Playwright workers
       # (docs/knowledge/decisions/the-e2e-stack-serves-the-production-build.md).
       WORKER_CONCURRENCY: "8"
+      SLOW_COUNT_SECONDS: "86400"
       MEMORY_ON_BY_DEFAULT: "true"
     volumes:
       - ./e2e-sites.yaml:/app/e2e-sites.yaml:ro

@@ -5,7 +5,8 @@ from collections.abc import Awaitable
 
 from cachetools import TTLCache
 
-SLOW_COUNT_SECONDS = 10.0
+from strategist.platform.config import get_settings
+
 SLOW_MARK_SECONDS = 3600.0
 
 _SLOW_SEARCHES: TTLCache[tuple[str, str], bool, float] = TTLCache(
@@ -22,5 +23,5 @@ async def timed[T](site_id: str, search_name: str, count: Awaitable[T]) -> T:
     try:
         return await count
     finally:
-        if time.monotonic() - start >= SLOW_COUNT_SECONDS:
+        if time.monotonic() - start >= get_settings().slow_count_seconds:
             _SLOW_SEARCHES[(site_id, search_name)] = True
