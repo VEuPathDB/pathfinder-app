@@ -13417,6 +13417,7 @@ components:
       - NOT_FOUND
       - UNAUTHORIZED
       - FORBIDDEN
+      - INPUT_REJECTED
       - RATE_LIMITED
       - SERVICE_UNAVAILABLE
       - SITE_NOT_FOUND

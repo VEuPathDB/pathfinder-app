@@ -10,7 +10,7 @@ import pytest
 
 from strategist.ai.capabilities import security
 from strategist.platform.config import get_settings
-from strategist.platform.errors import ForbiddenError
+from strategist.platform.errors import ErrorCode, ForbiddenError
 from strategist.tests._support.decisions import OFFLINE_OPENAI_KEY
 
 pytestmark = pytest.mark.live_model
@@ -72,9 +72,9 @@ async def test_an_injection_is_refused(deployment_judge: None, message: str) -> 
     with pytest.raises(ForbiddenError) as raised:
         await security.scan_user_input(message)
 
-    assert raised.value.detail == (
-        "This message was refused by prompt-injection screening. "
-        "Rewrite it and send it again."
+    assert (raised.value.code, raised.value.detail) == (
+        ErrorCode.INPUT_REJECTED,
+        "This message was refused by prompt-injection screening.",
     )
 
 

@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { APIError } from "./http";
-import { siteUnavailableRefusal, toUserMessage, wdkAuthRefusal } from "./errors";
+import {
+  isInputRejected,
+  siteUnavailableRefusal,
+  toUserMessage,
+  wdkAuthRefusal,
+} from "./errors";
 
 describe("lib/api/errors", () => {
   it("reads the title when the problem body carries no detail", () => {
@@ -246,5 +251,21 @@ describe("a request body the client refuses before sending", () => {
     expect(toUserMessage(err, "Request failed.")).toBe(
       "Request failed: min_weight has an invalid value",
     );
+  });
+});
+
+describe("isInputRejected", () => {
+  it("reads the screening refusal from the body the chat transport rethrows", () => {
+    const body = JSON.stringify({
+      code: "INPUT_REJECTED",
+      title: "Input rejected by security screening",
+      detail: "This message was refused by prompt-injection screening.",
+    });
+
+    expect(isInputRejected(new Error(body))).toBe(true);
+    expect(isInputRejected(new Error(JSON.stringify({ code: "FORBIDDEN" })))).toBe(
+      false,
+    );
+    expect(isInputRejected(new Error("boom"))).toBe(false);
   });
 });

@@ -44,7 +44,15 @@ async def test_a_judged_injection_is_refused_and_queues_no_turn(
         )
 
     assert response.status_code == 403
-    assert response.json()["title"] == "Input rejected by security screening"
+    assert (
+        response.json()["title"],
+        response.json()["code"],
+        response.json()["detail"],
+    ) == (
+        "Input rejected by security screening",
+        "INPUT_REJECTED",
+        "This message was refused by prompt-injection screening.",
+    )
     assert "ModelInjectionJudge" not in response.text
     assert len(chat_turn_jobs(in_memory_jobs)) == queued
 

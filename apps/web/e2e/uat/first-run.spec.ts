@@ -705,15 +705,15 @@ test.describe("First run and navigation with the model", { tag: "@turn" }, () =>
 
     await chatPage.newChat(siteId);
     const stoppedId = chatPage.lastStrategyId;
+    await chatPage.send(buildText);
+    // The composer ignores a Stop inside the double-click guard window of Send.
+    await expect(status).toHaveText(/Planning/, { timeout: 60_000 });
     const cancelRequest = page.waitForRequest(
       (r) =>
         r.method() === "POST" &&
         /\/api\/v1\/conversations\/[^/]+\/cancel$/.test(r.url()),
       { timeout: 60_000 },
     );
-    await chatPage.send(buildText);
-    // The composer ignores a Stop inside the double-click guard window of Send.
-    await expect(status).toHaveText(/Planning/, { timeout: 60_000 });
     await chatPage.stopStreaming();
     const cancelled = await (await cancelRequest).response();
     expect(cancelled?.status()).toBe(204);

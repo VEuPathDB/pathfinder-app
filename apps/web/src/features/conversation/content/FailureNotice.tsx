@@ -1,5 +1,5 @@
 import { ActionBarPrimitive } from "@assistant-ui/react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, Pencil, RefreshCw } from "lucide-react";
 
 /** The failure notice, shown live from the error chunk and after a reload from
  * the `data-turn-failed` or `data-turn-withdrawn` part. */
@@ -7,10 +7,12 @@ export function FailureNotice({
   detail,
   heading = "Response failed",
   retry = true,
+  onEdit,
 }: {
   detail: string;
   heading?: string;
   retry?: boolean;
+  onEdit?: () => void;
 }) {
   return (
     <div
@@ -31,6 +33,16 @@ export function FailureNotice({
               Try again
             </button>
           </ActionBarPrimitive.Reload>
+        )}
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="mt-2 inline-flex items-center gap-1.5 px-0 py-1 text-xs font-medium text-destructive underline-offset-2 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+          >
+            <Pencil className="size-3" aria-hidden />
+            Edit message
+          </button>
         )}
       </div>
     </div>

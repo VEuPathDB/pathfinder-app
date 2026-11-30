@@ -2,6 +2,13 @@
 
 ## 2026-11-30
 
+* **A message the injection screening refuses offers Edit, not Try again.** The refusal
+  carries its own code (`INPUT_REJECTED`) and one sentence; the web reads the code
+  (`isInputRejected`) and the failure notice opens the editor on the refused message,
+  since sending the same words again would be refused again.
+* **E2E specs wait as long as a live site takes.** A record run gives each test 15
+  minutes (replay keeps 3), the fork wait takes 2 minutes, and F10 waits for the cancel
+  request only after Planning shows.
 * **An e2e replay no longer depends on order or on time.** veupathdb-py 0.9.0b26 and
   veupathdb-mcp 0.9.0b32 are taken: replay keys a step id as the request that created it,
   answers a read every user is answered alike from any recording of it, and no longer

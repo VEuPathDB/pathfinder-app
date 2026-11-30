@@ -4,6 +4,7 @@ import {
   ActionBarPrimitive,
   ComposerPrimitive,
   MessagePrimitive,
+  useAui,
   useAuiState,
   type DataMessagePartComponent,
   type ReasoningMessagePartComponent,
@@ -23,7 +24,7 @@ import { motion } from "motion/react";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { toUserMessage } from "@/lib/api/errors";
+import { isInputRejected, toUserMessage } from "@/lib/api/errors";
 import { modelMarkdownComponents } from "@/lib/markdown/modelImage";
 import { useEntrance } from "@/lib/motion";
 
@@ -256,10 +257,32 @@ export function selectAssistantErrorDetail(m: FailureCarrier): string | null {
   return toUserMessage(new Error(raw.data), ASSISTANT_ERROR_DEFAULT);
 }
 
+export function selectInputRejected(m: Pick<FailureCarrier, "status">): boolean {
+  if (m.status?.type !== "incomplete") return false;
+  const raw = rawErrorSchema.safeParse(m.status.error);
+  return raw.success && isInputRejected(new Error(raw.data));
+}
+
 function AssistantErrorCard() {
+  const aui = useAui();
   const detail = useAuiState((s) => selectAssistantErrorDetail(s.message));
+  const rejected = useAuiState((s) => selectInputRejected(s.message));
+  const index = useAuiState((s) => s.message.index);
   if (typeof detail !== "string") return null;
-  return <FailureNotice detail={detail} />;
+  if (!rejected) return <FailureNotice detail={detail} />;
+  return (
+    <FailureNotice
+      detail={detail}
+      retry={false}
+      onEdit={() =>
+        aui
+          .thread()
+          .message({ index: index - 1 })
+          .composer()
+          .beginEdit()
+      }
+    />
+  );
 }
 
 function selectAssistantStopped(m: ThreadMessage): boolean {

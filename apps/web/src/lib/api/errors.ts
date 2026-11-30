@@ -105,6 +105,14 @@ export function wdkAuthRefusal(err: unknown): WdkAuthRefusal | null {
   return problem.success ? problem.data : null;
 }
 
+const inputRejectedSchema = z.object({ code: z.literal("INPUT_REJECTED") });
+
+export function isInputRejected(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const body = err instanceof APIError ? err.data : parseJson(err.message);
+  return inputRejectedSchema.safeParse(body).success;
+}
+
 const siteUnavailableSchema = z.object({
   code: z.literal("SITE_UNAVAILABLE"),
   detail: z.string().min(1),

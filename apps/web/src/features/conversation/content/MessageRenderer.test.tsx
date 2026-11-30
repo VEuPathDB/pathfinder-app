@@ -7,7 +7,11 @@ import { render, screen } from "@testing-library/react";
 import { dataPartRenderers } from "./dataPartRegistry";
 import type { ReasoningMessagePartProps } from "@assistant-ui/react";
 
-import { ReasoningPart, selectAssistantErrorDetail } from "./MessageRenderer";
+import {
+  ReasoningPart,
+  selectAssistantErrorDetail,
+  selectInputRejected,
+} from "./MessageRenderer";
 import { USER_QUESTION_ANSWERS_PART_TYPE } from "../rail/consultActions";
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
 
@@ -196,5 +200,31 @@ describe("ReasoningPart", () => {
     };
     const { container } = render(<ReasoningPart {...streaming} />);
     expect(container.innerHTML).not.toBe("");
+  });
+});
+
+describe("selectInputRejected", () => {
+  const rejected = JSON.stringify({
+    code: "INPUT_REJECTED",
+    detail: "This message was refused by prompt-injection screening.",
+  });
+
+  it("names a message the screening refused", () => {
+    expect(
+      selectInputRejected({
+        status: { type: "incomplete", reason: "error", error: rejected },
+      }),
+    ).toBe(true);
+  });
+
+  it("does not name another failure or a finished turn", () => {
+    expect(
+      selectInputRejected({
+        status: { type: "incomplete", reason: "error", error: "boom" },
+      }),
+    ).toBe(false);
+    expect(selectInputRejected({ status: { type: "complete", reason: "stop" } })).toBe(
+      false,
+    );
   });
 });

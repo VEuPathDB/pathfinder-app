@@ -22,7 +22,11 @@ from pydantic_ai.models import Model
 
 from strategist.ai.scripted import scripted
 from strategist.platform.config import get_settings
-from strategist.platform.errors import ForbiddenError, ScreeningUnavailableError
+from strategist.platform.errors import (
+    ErrorCode,
+    ForbiddenError,
+    ScreeningUnavailableError,
+)
 from strategist.platform.model_keys import deployment_model, is_mock_deployment
 from strategist.platform.pinned_model import pinned_model
 
@@ -44,7 +48,7 @@ UNSCREENED = (
 )
 
 _REJECTION_TITLE = "Input rejected by security screening"
-_REJECTION_DETAIL = "This message was refused by prompt-injection screening. Rewrite it and send it again."
+_REJECTION_DETAIL = "This message was refused by prompt-injection screening."
 
 
 def _judge_model(model_id: str) -> Model:
@@ -134,6 +138,7 @@ async def scan_user_input(text: str) -> None:
         await _scanner().scan(text)
     except ScreeningRejectionError as refused:
         raise ForbiddenError(
+            code=ErrorCode.INPUT_REJECTED,
             title=_REJECTION_TITLE,
             detail=_REJECTION_DETAIL,
         ) from refused

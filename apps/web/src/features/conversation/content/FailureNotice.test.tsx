@@ -3,7 +3,7 @@
  */
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import type * as AssistantUi from "@assistant-ui/react";
 
@@ -51,5 +51,14 @@ describe("FailureNotice", () => {
       .getByRole("button", { name: "Try again" })
       .className.split(/\s+/);
     expect(tokens.filter((t) => t === "border" || t.startsWith("border-"))).toEqual([]);
+  });
+
+  it("offers an edit of the message, and no retry, when it is given one", () => {
+    const edit = vi.fn();
+    render(<FailureNotice detail={DETAIL} retry={false} onEdit={edit} />);
+
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit message" }));
+    expect(edit).toHaveBeenCalledTimes(1);
   });
 });

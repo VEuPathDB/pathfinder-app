@@ -55,7 +55,7 @@ export default defineConfig<SiteOption>({
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
   metadata: { wdkReplay: stalenessLines(readManifest(), new Date()).join("\n") },
-  timeout: 180_000,
+  timeout: wireMode() === "record" ? 900_000 : 180_000,
   expect: { timeout: 15_000 },
   retries: isCI ? 1 : 0,
   forbidOnly: isCI,

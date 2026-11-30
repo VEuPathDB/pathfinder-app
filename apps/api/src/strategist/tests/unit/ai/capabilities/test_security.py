@@ -71,7 +71,7 @@ class TestTheScriptedJudge:
             await security.scan_user_input(_INJECTED)
 
         assert raised.value.status == 403
-        assert raised.value.code == ErrorCode.FORBIDDEN
+        assert raised.value.code == ErrorCode.INPUT_REJECTED
         assert raised.value.title == "Input rejected by security screening"
 
     async def test_a_product_sentence_passes(

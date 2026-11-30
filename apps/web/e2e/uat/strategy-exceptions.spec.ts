@@ -47,8 +47,7 @@ const OPEN_ORGANISM_QUESTION = "Which organism should the signal peptide search 
 /** A card option names the value it binds after the name the site shows the parameter by. */
 const organismOption = (organism: string) => `Organism ${organism}`;
 
-const INJECTION_REFUSAL =
-  "This message was refused by prompt-injection screening. Rewrite it and send it again.";
+const INJECTION_REFUSAL = "This message was refused by prompt-injection screening.";
 
 /** Start a conversation on `siteId`, send one arc turn and return the conversation id. */
 async function buildOn(

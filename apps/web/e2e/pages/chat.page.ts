@@ -239,6 +239,7 @@ export class ChatPage {
       (r) =>
         /\/api\/v1\/conversations\/[^/]+\/fork$/.test(r.url()) &&
         r.request().method() === "POST",
+      { timeout: 120_000 },
     );
     await reply.hover();
     await reply
