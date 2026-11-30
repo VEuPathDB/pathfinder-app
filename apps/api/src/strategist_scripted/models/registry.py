@@ -36,6 +36,7 @@ from strategist_scripted.models.calls import lead_final, narrated
 from strategist_scripted.models.consult_arc import (
     consult,
     consult_reading,
+    frame_and_ask,
     open_value_frame,
     withdraw,
     withdraw_reading,
@@ -107,11 +108,6 @@ _SYNTENY_PROSE = (
     "**The site holds no syntenic orthologs here.** The transform returned no "
     "genes: synteny is not recorded between these organisms."
 )
-_CROSS_PROSE = (
-    "I built nothing: gene ids of two species never match, so that INTERSECT "
-    "always returns no genes. I can carry the first set to its orthologs in the "
-    "second organism instead."
-)
 
 default_frame = spec_frame(strategy_specs.single_spec)
 default_verification = verification(site_controls=False)
@@ -169,10 +165,6 @@ def _loop(messages: list[ModelMessage]) -> list[ToolCallPart]:
     return framed_only(messages, history_free(lambda: _LOOP_PROSE))
 
 
-def _cross(messages: list[ModelMessage]) -> list[ToolCallPart]:
-    return framed_only(messages, history_free(lambda: _CROSS_PROSE))
-
-
 def _built_when_framed(messages: list[ModelMessage]) -> list[ToolCallPart]:
     return build_when_framed(messages, _summary_prose)
 
@@ -224,7 +216,7 @@ ARCS: dict[str, Arc] = {
         _unstated_property, lead(_summarized), frame=frame_arcs.no_search_frame
     ),
     "cross-organism": _arc(
-        NEW_REQUEST, lead(_cross), frame=frame_arcs.cross_organism_frame
+        NEW_REQUEST, lead(frame_and_ask), frame=frame_arcs.cross_organism_frame
     ),
     "portal-only": _arc(growth_reading, lead(_portal), frame=frame_arcs.portal_frame),
     "other-site-experiment": _arc(

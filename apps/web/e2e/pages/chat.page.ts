@@ -169,7 +169,7 @@ export class ChatPage {
   }
 
   async stopStreaming() {
-    await this.stopButton.click();
+    await this.stopButton.click({ timeout: 2_000 });
   }
 
   get assistantMessages(): Locator {

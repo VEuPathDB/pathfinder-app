@@ -9,6 +9,7 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type Request,
 } from "@playwright/test";
 import {
   type GeneSet,
@@ -706,17 +707,22 @@ test.describe("First run and navigation with the model", { tag: "@turn" }, () =>
     await chatPage.newChat(siteId);
     const stoppedId = chatPage.lastStrategyId;
     await chatPage.send(buildText);
-    // The composer ignores a Stop inside the double-click guard window of Send.
     await expect(status).toHaveText(/Planning/, { timeout: 60_000 });
-    const cancelRequest = page.waitForRequest(
-      (r) =>
-        r.method() === "POST" &&
-        /\/api\/v1\/conversations\/[^/]+\/cancel$/.test(r.url()),
-      { timeout: 60_000 },
-    );
-    await chatPage.stopStreaming();
-    const cancelled = await (await cancelRequest).response();
-    expect(cancelled?.status()).toBe(204);
+    const cancels: Request[] = [];
+    await expect(async () => {
+      const [cancel] = await Promise.all([
+        page.waitForRequest(
+          (r) =>
+            r.method() === "POST" &&
+            /\/api\/v1\/conversations\/[^/]+\/cancel$/.test(r.url()),
+          { timeout: 1_000 },
+        ),
+        chatPage.stopStreaming(),
+      ]);
+      cancels.push(cancel);
+    }).toPass({ timeout: 30_000 });
+    expect(cancels).toHaveLength(1);
+    expect((await cancels[0]?.response())?.status()).toBe(204);
     await chatPage.expectIdle();
     const stopped = chatPage.assistantMessages.filter({
       has: page.getByTestId("stopped-notice"),

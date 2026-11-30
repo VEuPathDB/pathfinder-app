@@ -121,8 +121,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         testInfo.status === testInfo.expectedStatus,
       );
       if (report !== "") {
+        const why =
+          wireMode() === "record"
+            ? "Record this test again on cedar"
+            : "The app sends something new: record this test on cedar";
         throw new Error(
-          `${report}\n  The app sends something new: record this test on cedar:\n` +
+          `${report}\n  ${why}:\n` +
             `  scripts/e2e-wire.sh record --test '${file}:${testInfo.line}'`,
         );
       }

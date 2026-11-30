@@ -259,7 +259,9 @@ def portal_frame(messages: list[ModelMessage]) -> ToolCallPart:
 
 
 def cross_organism_frame(messages: list[ModelMessage]) -> ToolCallPart:
-    """Bind one search on two organisms under an INTERSECT, which is refused."""
+    """Bind one search on two organisms under an INTERSECT. The card asks which
+    side maps by orthology, and a site that serves no orthology transform refuses
+    the INTERSECT."""
     refused = refusal_of(messages, "set_structure")
     if refused is not None:
         return _unbound()

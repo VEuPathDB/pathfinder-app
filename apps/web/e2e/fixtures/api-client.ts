@@ -90,6 +90,8 @@ interface SnapshotChunk {
   delta?: string;
   data?: { totalTokens?: number; costUsd?: string };
   message?: { id?: string; role: string; parts?: { type: string; text?: string }[] };
+  toolName?: string;
+  input?: { questions?: { options?: { label: string }[] }[] };
 }
 
 /** A turn's whole-turn totals, as the durable event log recorded them. */
@@ -196,6 +198,27 @@ export async function fetchConversationMessages(
   }
   flush();
   return messages;
+}
+
+/** The option labels of each question on the newest card the thread parked. */
+export async function fetchParkedCardOptions(
+  api: APIRequestContext,
+  conversationId: string,
+): Promise<string[][]> {
+  const resp = await api.get(`api/v1/conversations/${conversationId}/events/snapshot`);
+  if (!resp.ok()) {
+    throw new Error(`events snapshot failed: ${resp.status()}`);
+  }
+  const { chunks } = (await resp.json()) as { chunks: SnapshotChunk[] };
+  const card = chunks
+    .filter(
+      (chunk) =>
+        chunk.type === "tool-input-available" && chunk.toolName === "consult_user",
+    )
+    .at(-1);
+  return (card?.input?.questions ?? []).map((question) =>
+    (question.options ?? []).map((option) => option.label),
+  );
 }
 
 /** The gene-set list of every site the suite serves, and the unscoped one. */

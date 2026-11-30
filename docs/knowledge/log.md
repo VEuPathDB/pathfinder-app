@@ -2,6 +2,10 @@
 
 ## 2026-11-30
 
+* **The scripted cross-organism arc asks the mapping direction on the card.** Its Lead frames
+  and parks `consult_user` with the card the pass left, as the product does for a two-input
+  INTERSECT on a site that serves the orthology transform; the refusal is kept for a site
+  that serves none. FND-4 asserts the card and its two mapping options.
 * **An Explore turn waits for one off-topic question, not the message reader.** In Auto the
   route node starts the route decision, a Decisions check of the reader's `off_topic` flag
   and the full reader together; Explore waits for the first two and cancels the reader, and

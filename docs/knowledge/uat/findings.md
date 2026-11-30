@@ -103,6 +103,8 @@ Fixed in a16: `set_structure` refuses the INTERSECT with `cross_organism_refusal
 
 Pass 2: not re-driven live; the unit and integration suites that pin the refusal pass.
 
+Since each INTERSECT is judged on its own orthology offer (`validate.unoffered_refusal`), `set_structure` refuses a two-input cross-organism INTERSECT only on a site that serves no orthology transform. On a site that serves one, the structure is set and the card asks which side maps to the other organism's orthologs (`orthology_questions`); no step is written before the answer. The e2e test FND-4 asserts that card.
+
 **What I did.** On plasmodb sent "Intersect the Plasmodium falciparum 3D7 genes that have a predicted signal peptide with the Plasmodium vivax P01 genes that have a predicted signal peptide." Run dir `N3-crossorg/t1`.
 
 **What I got.** FRAME bound both searches (479 and 593 genes) and the structure `INTERSECT`. The build created three WDK steps, then failed the strategy with "Cannot INTERSECT steps with different organism scopes (Plasmodium falciparum 3D7 vs Plasmodium vivax P01). Gene IDs from different species never match, so this always returns 0 results. Scope every seed to one organism: Plasmodium falciparum 3D7 or Plasmodium vivax P01." That sentence is shown only in the Progress panel's `Building` tab. The thread shows `Strategy updated` with `3 steps, count not available` and an evidence card `Not supported` whose three steps read `-`. The first reply offered the orthology route; the contract refused it (a build nothing verified) and the second reply dropped the offer.

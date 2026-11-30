@@ -47,6 +47,8 @@ proxy answers, so `validate_oauth_token` verifies the token unchanged. The proxy
 and starts empty at any worker count, and the data notice is continued per test. A
 request with no registered token reads the shared `stack` recordings.
 
+**A test ends when its turns end.** Before a test deletes its conversations and its recording closes, the fixture tails each conversation's events until the api answers 204, nothing in flight (`fixtures/turns-settled.ts`), so a write a turn makes after the test's last assertion is in the recording and in every replay.
+
 **A request with no recording fails its test.** The proxy answers 418 with `X-Wire-Miss: 1`,
 and `end` returns the misses and every recorded write the app did not send; the fixture
 fails the test with them and names the record command, even when the page absorbed the

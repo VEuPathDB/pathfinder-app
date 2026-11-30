@@ -9,6 +9,7 @@ from strategist.tests.unit.scripted.models._mock_pins import framed_pins, memory
 from strategist.tests.unit.scripted.models._mock_questions import (
     ORGANISM_LABEL,
     asking_frame,
+    direction_frame,
 )
 from strategist.tests.unit.scripted.models._mock_turns import (
     BUILT_ROOT_WDK_ID,
@@ -175,6 +176,21 @@ def test_a_value_the_frame_leaves_open_is_asked_on_the_card(site_id: str) -> Non
                 for i, o in enumerate(SHEET_ORGANISMS[site_id])
             ],
         )
+    ]
+
+
+def test_the_cross_organism_intersect_asks_the_mapping_direction_on_the_card() -> None:
+    framed = direction_frame("plasmodb")
+    scene = Scene(answers={"frame_problem": framed})
+
+    calls = play("lead", "plasmodb", "Do it [[arc:cross-organism]]", scene=scene)
+    [card] = args_of(calls, "consult_user")
+
+    assert names(calls) == [*FRAMED[:1], "consult_user", *BUILD]
+    assert card["questions"] == framed["cardQuestions"]
+    assert [o["label"] for q in card["questions"] for o in q["options"]] == [
+        "Map the Plasmodium falciparum 3D7 genes to Plasmodium vivax P01 orthologs",
+        "Map the Plasmodium vivax P01 genes to Plasmodium falciparum 3D7 orthologs",
     ]
 
 

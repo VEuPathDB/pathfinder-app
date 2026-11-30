@@ -9,7 +9,11 @@ import type { EdaStudyListResponse } from "@strategist/shared/generated/types/Ed
 
 import { test, expect } from "../fixtures/test";
 import { type ArcName, prompt } from "../fixtures/arcs";
-import { type ApiClient, fetchConversationMessages } from "../fixtures/api-client";
+import {
+  type ApiClient,
+  fetchConversationMessages,
+  fetchParkedCardOptions,
+} from "../fixtures/api-client";
 import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild, expectEvidence, openTrace } from "../fixtures/build-checks";
 import {
@@ -343,7 +347,7 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
   });
 
-  test("FND-4 - a cross-organism INTERSECT is refused before any step", async ({
+  test("FND-4 - a cross-organism INTERSECT asks which side maps before any step", async ({
     chatPage,
     apiClient,
     page,
@@ -358,12 +362,31 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
       ),
     );
 
+    const carousel = chatPage.dockedCard.getByTestId("consult-carousel");
+    await expect(carousel).toHaveCount(1);
+    await expect(carousel.getByTestId("consult-place")).toHaveText("1 of 1");
+    const parked = await fetchParkedCardOptions(apiClient, id);
+    expect(parked).toEqual([
+      [
+        expect.stringContaining(`Map the ${siteOrganism(siteId)} genes to `),
+        expect.stringContaining(` genes to ${siteOrganism(siteId)} orthologs`),
+      ],
+    ]);
+    const offered = await carousel
+      .getByTestId("consult-slide")
+      .locator('[data-testid^="consult-option-"]')
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getAttribute("aria-label") ?? ""),
+      );
+    expect([offered]).toEqual(parked);
     await openTraces(chatPage);
-    const refused = correctedRows(page, "Arrange the steps");
-    await expect(refused).toHaveCount(1);
-    await expect(refused.getByTestId("trace-row-summary")).toHaveText(
-      /^The structure is refused: Cannot INTERSECT steps with different organism scopes/,
-    );
+    await expect(
+      page
+        .getByTestId("trace-row")
+        .filter({ hasText: "Arrange the steps" })
+        .getByTestId("trace-row-summary"),
+    ).toHaveText("Structure set: 2 searches");
+    await expect(correctedRows(page, "Final result")).toHaveCount(0);
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
   });
 

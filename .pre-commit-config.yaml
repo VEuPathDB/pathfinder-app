@@ -79,6 +79,13 @@ repos:
         pass_filenames: false
         files: ^apps/web/(scripts/wire-recordings|e2e/fixtures/wire-recordings).*
         stages: [manual]
+      - id: turns-settled-web
+        name: the wait for a test's turns (web)
+        entry: bash -c "cd apps/web && node --test scripts/turns-settled.test.mjs"
+        language: system
+        pass_filenames: false
+        files: ^apps/web/(scripts/turns-settled|e2e/fixtures/turns-settled).*
+        stages: [manual]
       - id: e2e-start-web
         name: the e2e suite starts only on replay (web)
         entry: bash -c "cd apps/web && node --test scripts/e2e-start.test.mjs"

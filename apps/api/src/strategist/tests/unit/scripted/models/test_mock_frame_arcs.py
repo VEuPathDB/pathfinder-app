@@ -230,7 +230,27 @@ def test_the_round_trip_maps_back_to_the_site_organism() -> None:
     }
 
 
-def test_the_cross_organism_intersect_ends_on_its_refusal() -> None:
+def test_the_cross_organism_intersect_is_set_and_left_to_the_card() -> None:
+    calls = play("frame", "plasmodb", "[[arc:cross-organism]]", work_order=_ORDER)
+
+    assert names(calls) == [
+        "search_memory",
+        "search_for_searches",
+        "list_searches",
+        *_bind(2),
+        "set_structure",
+        "final_result",
+    ]
+    assert calls[-1].args_as_dict()["disposition"] == "spec_ready"
+    organisms = [
+        a["params"]["organism"]
+        for a in args_of(calls, "set_criterion")
+        if "params" in a
+    ]
+    assert organisms == [["Plasmodium falciparum 3D7"], ["Plasmodium vivax P01"]]
+
+
+def test_a_site_that_serves_no_orthology_transform_ends_on_the_refusal() -> None:
     calls = play(
         "frame",
         "plasmodb",
@@ -248,12 +268,6 @@ def test_the_cross_organism_intersect_ends_on_its_refusal() -> None:
         "final_result",
     ]
     assert calls[-1].args_as_dict()["disposition"] == "needs_research"
-    organisms = [
-        a["params"]["organism"]
-        for a in args_of(calls, "set_criterion")
-        if "params" in a
-    ]
-    assert organisms == [["Plasmodium falciparum 3D7"], ["Plasmodium vivax P01"]]
 
 
 def test_the_portal_only_proposal_ends_on_its_refusal() -> None:

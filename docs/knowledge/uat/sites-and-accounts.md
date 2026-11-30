@@ -70,13 +70,15 @@ The UD flows and `tests/integration/strategies/test_wdk_user_dataset_searches.py
 | Site | Name | VDI type | VDI id | Contents |
 |---|---|---|---|---|
 | plasmodb | `strategist-uat-genelist` | `genelist` | `8c888994pI014` | 20 P. falciparum 3D7 gene ids, `PF3D7_0100100` onwards |
-| plasmodb | `strategist-uat-deseq` | `rnaseqrc` | `sF88g1cwo00gw` | One unstranded counts table, 200 genes, samples `ctrl_1` to `ctrl_3` (`control`) and `treat_1` to `treat_3` (`treated`); 40 genes raised in `treated` (16 of them 64-fold, the rest 8-fold), none lowered |
+| plasmodb | `strategist-uat-deseq` | `rnaseqrc` | `Ek88YMZAlM0ls` | One unstranded counts table, 200 genes, samples `ctrl_1` to `ctrl_3` (`control`) and `treat_1` to `treat_3` (`treated`); 40 genes raised in `treated` (16 of them 64-fold, the rest 8-fold), none lowered |
 | plasmodb | `strategist-uat-phenotype` | `phenotype` | `gE88NE99Ih08s` | `gene`, `fitness_score` for the same 200 genes; 30 of them from -6 to -3 |
 | vectorbase | `strategist-uat-genelist` | `genelist` | `gh88UM9hgV08t` | 20 A. gambiae PEST gene ids, `AGAP000002` onwards |
 | vectorbase | `strategist-uat-deseq` | `rnaseqrc` | `Jl881kcgpQ0gQ` | As on plasmodb, over 200 A. gambiae PEST genes |
 | vectorbase | `strategist-uat-phenotype` | `phenotype` | `AN88MN9AI508w` | As on plasmodb, over the same 200 genes |
 
 The EDA study of an installed `rnaseqrc` or `phenotype` upload is `EDAUD_<VDI id>`.
+
+On QA build 72 VDI did not reinstall an `rnaseqrc` or `phenotype` upload made on build 71: each reports `failed-installation` with "dataset install directory already exists: build-71/...". A new upload installs. The plasmodb `strategist-uat-deseq` was uploaded again on 2026-11-30 (`Ek88YMZAlM0ls`, dependency `PlasmoDB-72_Pfalciparum3D7_Genome`) and the failed one deleted; the vectorbase `strategist-uat-deseq` and both `strategist-uat-phenotype` uploads still carry that state.
 
 Three more plasmodb uploads of the same account hold what the client library's VDI recordings and Strategist's own-dataset tests read; keep them too:
 

@@ -12,6 +12,7 @@ import {
   geneSetListUrls,
   listBody,
 } from "./api-client";
+import { untilNoTurnRuns } from "./turns-settled";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
@@ -157,6 +158,7 @@ export class OwnedData {
 
   async deleteAll(req: APIRequestContext, baseURL: string): Promise<void> {
     await Promise.allSettled(this.pending);
+    await untilNoTurnRuns(req, baseURL, this.conversations);
     const rows: OwnedRow[] = [];
     for (const path of ["/api/v1/conversations", "/api/v1/conversations/dismissed"]) {
       const listed = await listBody<OwnedRow>(await req.get(`${baseURL}${path}`), path);

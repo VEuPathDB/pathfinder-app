@@ -466,6 +466,10 @@ jobs:
         working-directory: apps/web
         run: node --test scripts/wire-recordings.test.mjs
 
+      - name: Check the wait for a test's turns
+        working-directory: apps/web
+        run: node --test scripts/turns-settled.test.mjs
+
       - name: Check the e2e suite starts only on replay
         working-directory: apps/web
         run: node --test scripts/e2e-start.test.mjs
