@@ -5,6 +5,7 @@ import pytest
 import yaml
 
 from strategist.platform.paths import REPO_ROOT
+from strategist.tests._support.compose_files import compose_file
 
 _E2E = "docker-compose.e2e.yml"
 _RECORD = "docker-compose.e2e-wire-record.yml"
@@ -12,9 +13,7 @@ _WIRE = "http://wdk-wire:8080"
 
 
 def _services(relative: str) -> dict[str, Any]:
-    text = (REPO_ROOT / relative).read_text()
-    plain = text.replace(" !override", "").replace(" !reset", "")
-    services: dict[str, Any] = yaml.safe_load(plain)["services"]
+    services: dict[str, Any] = compose_file(relative)["services"]
     return services
 
 
@@ -94,9 +93,6 @@ def test_the_e2e_database_starts_empty_on_its_own_storage() -> None:
 
 
 def test_the_e2e_catalogs_live_in_a_volume_of_their_own() -> None:
-    text = (REPO_ROOT / _E2E).read_text()
-    volumes: dict[str, Any] = yaml.safe_load(
-        text.replace(" !override", "").replace(" !reset", "")
-    )["volumes"]
+    volumes: dict[str, Any] = compose_file(_E2E)["volumes"]
 
     assert volumes["catalogs_cache"] == {"name": "strategist-e2e-catalogs"}

@@ -41,14 +41,16 @@ test("a token inside a gzipped body fails naming the file", () => {
   assert.deepEqual(recordingOffences(root, {}), ["bodies/cd/cdef.gz: a token"]);
 });
 
-test("a password field fails", () => {
-  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "{\\"password\\": \\"x\\"}"}\n' });
-  assert.deepEqual(recordingOffences(root, {}), ["stack.jsonl: a password field"]);
+test("the word password fails", () => {
+  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "passwd=1&Password=x"}\n' });
+  assert.deepEqual(recordingOffences(root, {}), ["stack.jsonl: the word password"]);
 });
 
-test("a form password field fails", () => {
-  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "email=a&password=x"}\n' });
-  assert.deepEqual(recordingOffences(root, {}), ["stack.jsonl: a password field"]);
+test("the account password fails URL-encoded", () => {
+  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "pw=a%2Bb%20c"}\n' });
+  assert.deepEqual(recordingOffences(root, { password: "a+b c" }), [
+    "stack.jsonl: the account password",
+  ]);
 });
 
 test("the account password fails", () => {
@@ -61,7 +63,7 @@ test("the account password fails", () => {
 test("a site link that names a password page passes", () => {
   const root = tree({
     ...CLEAN,
-    "stack.jsonl": '{"changePasswordUrl": "https://auth.example.org/changePassword.html"}\n',
+    "stack.jsonl": '{"changePasswordUrl": "https://auth.example.org/eupathdb-changePassword.html"}\n',
   });
   assert.deepEqual(recordingOffences(root, {}), []);
 });

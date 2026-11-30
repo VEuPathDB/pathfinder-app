@@ -6,6 +6,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from strategist.platform.paths import REPO_ROOT
+from strategist.tests._support.compose_files import compose_file
 
 _SCRIPTED = "strategist_scripted"
 _SCRIPTED_SOURCE = PurePosixPath("apps/api/src/strategist_scripted")
@@ -56,7 +57,7 @@ def _runtime_ships_scripted(dockerfile: str | None = None) -> bool:
 
 
 def _yaml(relative: str) -> Any:
-    return yaml.safe_load((REPO_ROOT / relative).read_text().replace(" !override", ""))
+    return yaml.safe_load((REPO_ROOT / relative).read_text())
 
 
 def test_the_last_stage_is_the_runtime_stage() -> None:
@@ -86,7 +87,7 @@ def test_a_broad_runtime_copy_is_caught(broad: str) -> None:
 
 
 def test_the_e2e_compose_builds_the_e2e_stage() -> None:
-    services = _yaml("docker-compose.e2e.yml")["services"]
+    services = compose_file("docker-compose.e2e.yml")["services"]
 
     assert [services[name]["build"]["target"] for name in ("api", "worker")] == [
         "e2e",

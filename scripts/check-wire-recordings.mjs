@@ -13,7 +13,9 @@ export const CAP_BYTES = 40 * 1024 * 1024;
 export const ALWAYS_FENCED = ["api.openai.com"];
 
 const TOKEN = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\./;
-const PASSWORD_FIELD = /(?:"password"\s*:|\\"password\\"\s*:|(?:^|[?&\s])password=)/i;
+const PASSWORD = /password/i;
+// The site's own links to its password page, the one use of the word WDK serves.
+const SITE_PASSWORD_LINKS = /changePasswordUrl|changePassword\.html/g;
 const MEGABYTE = 1024 * 1024;
 
 function files(dir) {
@@ -38,16 +40,21 @@ function readable(path) {
   return (path.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8");
 }
 
+function passwordPattern(password) {
+  const forms = [password, encodeURIComponent(password), JSON.stringify(password).slice(1, -1)];
+  return new RegExp([...new Set(forms)].map(escaped).join("|"));
+}
+
 export function recordingOffences(root, { email = "", userId = "", password = "" }) {
   const checks = [
     ["a token", TOKEN],
-    ["a password field", PASSWORD_FIELD],
-    ...(password ? [["the account password", new RegExp(escaped(password))]] : []),
+    ["the word password", PASSWORD],
+    ...(password ? [["the account password", passwordPattern(password)]] : []),
     ...(email ? [["the account email", emailPattern(email)]] : []),
     ...(userId ? [["the account user id", new RegExp(`(?<!\\d)${escaped(userId)}(?!\\d)`)]] : []),
   ];
   return files(root).flatMap((path) => {
-    const text = readable(path);
+    const text = readable(path).replace(SITE_PASSWORD_LINKS, "");
     const name = relative(root, path);
     return checks.filter(([, pattern]) => pattern.test(text)).map(([what]) => `${name}: ${what}`);
   });
