@@ -17,6 +17,10 @@
   `athc`, and spans 10,111 Plasmodium groups, past the group cloud's cap, so a genus
   comparison reads Plasmodium in two halves. Every recording these read was recorded again,
   and the tests read whole genera from the recorded taxonomy.
+* **The e2e recordings are the build 72 set.** 172 tests recorded on the portal and six
+  component sites at QA build 72 with veupathdb-py 0.9.0b25, with the stack recording:
+  183 of 189 pass against QA and 149 of those replay clean; the misses left are listed in
+  the backlog item.
 * **The OrthoMCL eval cases are restated on release 9.** Nine expected expressions are
   rebuilt from the recorded taxonomy by each case's own rule and every count was measured
   again on 2026-11-30; the group lookup names `OG9r1_0000005`. QA OrthoMCL reports build

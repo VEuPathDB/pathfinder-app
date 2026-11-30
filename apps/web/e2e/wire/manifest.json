@@ -1,15 +1,15 @@
 {
-  "cassettes": 160,
+  "cassettes": 172,
   "hosts": {
-    "qa.plasmodb.org": {
+    "qa.veupathdb.org": {
       "builds": {
-        "71": 160
+        "72": 173
       },
-      "oldest": "2026-11-29T22:26:04.091864Z",
-      "newest": "2026-11-29T23:56:03.192817Z"
+      "oldest": "2026-11-30T10:52:32.240771Z",
+      "newest": "2026-11-30T12:37:44.454817Z"
     }
   },
   "libraries": {
-    "veupathdb-py": "0.9.0b22"
+    "veupathdb-py": "0.9.0b25"
   }
 }
