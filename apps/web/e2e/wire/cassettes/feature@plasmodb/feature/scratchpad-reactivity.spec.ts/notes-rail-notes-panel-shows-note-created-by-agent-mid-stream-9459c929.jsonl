@@ -1,0 +1,2 @@
+{"cassette":"feature@plasmodb/feature/scratchpad-reactivity.spec.ts/notes-rail-notes-panel-shows-note-created-by-agent-mid-stream-9459c929","recorded_at":"2026-11-29T23:43:17.715523Z","builds":{"qa.plasmodb.org":71}}
+{"seq":0,"host":"qa.plasmodb.org","method":"GET","path":"/plasmo.qa/app","query":[],"body":null,"body_base64":false,"credential":"registered","epoch":0,"status":200,"content_type":"text/html;charset=ISO-8859-1","set_cookies":["JSESSIONID"],"response":"5880af5745e4678283c019889e1569cbafc6d6d84f578a0845324bb0fc3ebf26","ms":139.5}

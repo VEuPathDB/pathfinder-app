@@ -1,0 +1,2 @@
+{"cassette":"turns@plasmodb/uat/faults.spec.ts/fault-arcs-fnd-12-an-organism-another-site-holds-is-routed-to-the-portal-2cd8afbb","recorded_at":"2026-11-29T22:46:39.582043Z","builds":{"qa.plasmodb.org":71}}
+{"seq":0,"host":"qa.plasmodb.org","method":"GET","path":"/plasmo.qa/app","query":[],"body":null,"body_base64":false,"credential":"registered","epoch":0,"status":200,"content_type":"text/html;charset=ISO-8859-1","set_cookies":["JSESSIONID"],"response":"5880af5745e4678283c019889e1569cbafc6d6d84f578a0845324bb0fc3ebf26","ms":140.7}

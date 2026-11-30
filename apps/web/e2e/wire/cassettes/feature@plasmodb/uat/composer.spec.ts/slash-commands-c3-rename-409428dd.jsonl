@@ -1,0 +1,2 @@
+{"cassette":"feature@plasmodb/uat/composer.spec.ts/slash-commands-c3-rename-409428dd","recorded_at":"2026-11-29T23:44:58.363447Z","builds":{"qa.plasmodb.org":71}}
+{"seq":0,"host":"qa.plasmodb.org","method":"GET","path":"/plasmo.qa/app","query":[],"body":null,"body_base64":false,"credential":"registered","epoch":0,"status":200,"content_type":"text/html;charset=ISO-8859-1","set_cookies":["JSESSIONID"],"response":"5880af5745e4678283c019889e1569cbafc6d6d84f578a0845324bb0fc3ebf26","ms":144.6}

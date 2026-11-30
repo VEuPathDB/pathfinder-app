@@ -1,0 +1,2 @@
+{"cassette":"sites/feature/sidebar-contrast.spec.ts/the-active-conversation-row-meets-the-contrast-ratio-on-veupathdb-1d0502d3","recorded_at":"2026-11-29T23:47:43.934440Z","builds":{"qa.plasmodb.org":71}}
+{"seq":0,"host":"qa.plasmodb.org","method":"GET","path":"/plasmo.qa/app","query":[],"body":null,"body_base64":false,"credential":"registered","epoch":0,"status":200,"content_type":"text/html;charset=ISO-8859-1","set_cookies":["JSESSIONID"],"response":"5880af5745e4678283c019889e1569cbafc6d6d84f578a0845324bb0fc3ebf26","ms":143.7}
