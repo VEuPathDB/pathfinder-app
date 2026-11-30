@@ -145,8 +145,8 @@ def _read(spec: OperationalSpec, group: GenomeGroup) -> OperationalSpec:
     return spec_read_on_genomes(spec, _ID, group)
 
 
-def test_the_recorded_tree_holds_the_group_of_61() -> None:
-    assert len(_PLASMODIUM) == 61
+def test_the_recorded_tree_holds_the_group_of_63() -> None:
+    assert len(_PLASMODIUM) == 63
 
 
 def test_all_leaves_the_binding_and_the_step_count_and_settles() -> None:

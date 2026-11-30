@@ -1,5 +1,29 @@
 # Log
 
+## 2026-11-30
+
+* **The e2e tier is back to the portal and six component sites.** QA portal and QA FungiDB
+  answer again, so `e2e-sites.yaml` lists them, the default site is the portal again and
+  the `servesSite` skips are gone
+  ([tests run against the QA sites](decisions/tests-run-against-the-qa-sites.md)). The e2e
+  fixture waits `WIRE_CONTROL_TIMEOUT_MS` (60 s) for a test's begin and end, because
+  writing a large recording takes longer than an action.
+* **QA moved to build 72 and OrthoMCL to release 9.** veupathdb-py 0.9.0b25 and
+  veupathdb-mcp 0.9.0b31 are taken. 0.9.0b23 redacts each recorded test with its own
+  credentials, so a record run's writes no longer slow down as it goes; 0.9.0b24 keeps a
+  record type's search list per login, so a combine reads the same requests in every
+  test; 0.9.0b30 reads a release 9 group id (`OG9r1_0000001`). Release 9 holds 888 genomes
+  (Plasmodium 63, Cryptosporidium 19, APIC 142), retires `osat` and `atha` for `osnp` and
+  `athc`, and spans 10,111 Plasmodium groups, past the group cloud's cap, so a genus
+  comparison reads Plasmodium in two halves. Every recording these read was recorded again,
+  and the tests read whole genera from the recorded taxonomy.
+* **The OrthoMCL eval cases are restated on release 9.** Nine expected expressions are
+  rebuilt from the recorded taxonomy by each case's own rule and every count was measured
+  again on 2026-11-30; the group lookup names `OG9r1_0000005`. QA OrthoMCL reports build
+  8.2 for the release 9 data, so the cases keep that label. On QA every Pfam domain of
+  `GroupsByPFamIdOrKeyword` returns 0 groups, so the kinase case fails there until the
+  site loads them; its count stays the release 8 count.
+
 ## 2026-11-29
 
 * **A strategy is edited in chat or on the site.** Strategist has no hand editor. The routes

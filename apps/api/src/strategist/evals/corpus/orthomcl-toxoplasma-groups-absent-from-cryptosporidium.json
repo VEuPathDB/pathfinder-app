@@ -17,13 +17,13 @@
     "replyMentions": [],
     "replyOmits": [],
     "rootCount": {
-      "count": 6110,
+      "count": 6220,
       "build": "8.2",
-      "measuredOn": "2026-10-21"
+      "measuredOn": "2026-11-30"
     },
     "expressions": {
       "GroupsByPhyleticPattern": [
-        "tgar+tgca+tgco+tgfo+tggd+tggt+tgma+tgon+tgop+tgee+tgru+tgta+tgtg+tgva+tgve>=1T AND cand+cbov+choi+chot+chom+chod+cmel+cmtu+cmur+cpia+cpib+cpar+crya+cser+cspi+cscp+ctyz+cubi=0T"
+        "tgar+tgca+tgco+tgfo+tggd+tggt+tgma+tgon+tgop+tgee+tgru+tgta+tgtg+tgva+tgve>=1T AND cand+cbov+choi+chot+chom+chod+cmel+cmtu+cmur+cpia+cpib+cpar+crya+cser+cspi+cscp+ctyz+cubi+cxia=0T"
       ]
     }
   },

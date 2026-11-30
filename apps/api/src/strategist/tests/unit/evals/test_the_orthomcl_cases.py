@@ -45,7 +45,7 @@ def test_the_measured_counts_and_card_checks_are_pinned() -> None:
         count("orthomcl-in-3d7-missing-from-two-falciparum-strains"),
         count("orthomcl-more-proteins-in-one-genome-than-another"),
         count("orthomcl-one-protein-in-each-cryptosporidium-genome"),
-    ) == (304, 3896, 1736)
+    ) == (310, 3969, 1761)
     assert _CASES[
         "orthomcl-singletons-counted-by-organism"
     ].expected.reply_mentions == ["Brachionus plicatilis"]

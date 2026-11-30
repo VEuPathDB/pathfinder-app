@@ -50,7 +50,6 @@ def test_the_file_in_force_drives_the_router_and_is_undone_after(
 ) -> None:
     subset = REPO_ROOT / "e2e-sites.yaml"
     monkeypatch.setenv(SITES_CONFIG_VARIABLE, str(subset))
-    monkeypatch.setenv("STRATEGIST_SITE", "plasmodb")
     get_settings.cache_clear()
     reset_site_router()
     before = _router_hosts()

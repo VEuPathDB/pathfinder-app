@@ -22,13 +22,9 @@ from strategist.evals.run_directory import (
 from strategist.evals.scoring import score_case
 from strategist.evals.store import load_case
 
-_RUN = (
-    Path(__file__).resolve().parents[2]
-    / "fixtures"
-    / "evals"
-    / "run_directory"
-    / "orthomcl-one-protein-in-each-cryptosporidium-genome"
-)
+_CASE = "orthomcl-one-protein-in-each-cryptosporidium-genome"
+_EVALS = Path(__file__).resolve().parents[2] / "fixtures" / "evals"
+_RUN = _EVALS / "run_directory" / _CASE
 _CRYPTO = [
     "cand",
     "cbov",
@@ -49,6 +45,10 @@ _CRYPTO = [
     "ctyz",
     "cubi",
 ]
+
+
+def _recorded_case() -> EvalCase:
+    return load_case(_CASE, directory=_EVALS / "release8_cases")
 
 
 def _crypto_tree() -> PhyleticTree:
@@ -90,7 +90,7 @@ def test_the_baseline_run_is_observed_from_its_files() -> None:
 
 
 def test_the_baseline_expression_grades_equal_to_the_measured_one() -> None:
-    case = load_case("orthomcl-one-protein-in-each-cryptosporidium-genome")
+    case = _recorded_case()
 
     score = score_case(case, observed_from_run_directory(_RUN), _crypto_tree())
 
@@ -225,7 +225,7 @@ def test_a_question_the_run_ended_on_is_observed_with_its_options(
 
 
 def test_a_case_stating_what_no_run_directory_holds_is_refused() -> None:
-    case = load_case("orthomcl-one-protein-in-each-cryptosporidium-genome")
+    case = _recorded_case()
     stated = case.model_copy(
         update={
             "expected": case.expected.model_copy(
@@ -281,7 +281,7 @@ def _counted(case: EvalCase, count: int) -> EvalCase:
 
 
 def test_a_root_count_off_on_the_recorded_build_fails_the_run(tmp_path: Path) -> None:
-    case = load_case("orthomcl-one-protein-in-each-cryptosporidium-genome")
+    case = _recorded_case()
     _part(tmp_path / "turn-1", _Edit(size=0, passed=True))
 
     counted = score_run_directory(_counted(case, 1), tmp_path, _crypto_tree(), "8.2")
@@ -303,7 +303,7 @@ def test_a_root_count_off_on_the_recorded_build_fails_the_run(tmp_path: Path) ->
 def test_a_root_count_on_a_newer_build_drifts_as_the_database_path_judges(
     tmp_path: Path,
 ) -> None:
-    case = load_case("orthomcl-one-protein-in-each-cryptosporidium-genome")
+    case = _recorded_case()
     for size in (1800, 2000):
         _part(tmp_path / str(size) / "turn-1", _Edit(size=size, passed=True))
 

@@ -20,6 +20,10 @@ from veupathdb.wdk import (
 )
 from veupathdb_mcp.testing import ORTHOMCL_COUNTS
 
+from strategist.tests._support.ortho_taxonomy import (
+    labelled_genomes,
+    recorded_ortho_taxonomy,
+)
 from strategist.tests._support.qa_recording import client_recording, qa_recording
 
 SITE = "orthomcl"
@@ -27,26 +31,7 @@ ORTHOMCL_RECORD_TYPES = ["group", "sequence", "helper"]
 LADDER = "orthomcl_protein_count_ladder.json"
 CLADE_ONLY = "orthomcl_clade_only_counts.json"
 EVERY_SPECIES = "orthomcl_every_species_counts.json"
-CRYPTOSPORIDIUM = [
-    "cand",
-    "cbov",
-    "choi",
-    "chot",
-    "chom",
-    "chod",
-    "cmel",
-    "cmtu",
-    "cmur",
-    "cpia",
-    "cpib",
-    "cpar",
-    "crya",
-    "cser",
-    "cspi",
-    "cscp",
-    "ctyz",
-    "cubi",
-]
+CRYPTOSPORIDIUM = labelled_genomes(recorded_ortho_taxonomy(), "Cryptosporidium ")
 _UNAVAILABLE = "Service Unavailable"
 
 

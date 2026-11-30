@@ -27,7 +27,7 @@ def test_the_push_sent_the_leaves_of_the_bound_parent() -> None:
     )
 
 
-async def test_the_site_holding_the_leaves_the_push_sent_passes() -> None:
+async def test_the_site_holding_the_leaves_of_the_bound_parent_passes() -> None:
     check = await bound_values(site_step())
 
     assert check == SiteCheck(

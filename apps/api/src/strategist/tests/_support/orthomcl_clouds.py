@@ -29,6 +29,7 @@ from strategist.tests._support.orthomcl_counts import ORTHOMCL_RECORD_TYPES, SIT
 from strategist.tests._support.qa_recording import client_recording, qa_recording
 
 TAXON_PARAM = "taxon_type_ahead"
+PLAS_HALVES = ("r05_plas_half1", "r05_plas_half2")
 _UNREAD_SEARCH = "The search details are not part of this recording."
 
 type Codes = frozenset[str]
@@ -100,6 +101,18 @@ def cloud_counts(name: str) -> Counter[str]:
     return Counter({tag.word: tag.count for tag in tags})
 
 
+def plas_cloud() -> Counter[str]:
+    return sum(
+        (cloud_counts(f"{half}_groupcloud") for half in PLAS_HALVES), Counter[str]()
+    )
+
+
+def _plas_halves() -> dict[Codes, str]:
+    return {
+        frozenset(cloud_counts(f"{half}_abbrevcloud")): half for half in PLAS_HALVES
+    }
+
+
 def _total(name: str) -> int:
     return WDKAnswer.model_validate(_recorded(name)).meta.records_returned()
 
@@ -128,24 +141,27 @@ class GenusClouds:
     def _covered(self, codes: tuple[str, ...]) -> Codes:
         return frozenset(self.tree.genomes_under(list(codes)))
 
+    def _named(self) -> dict[Codes, str]:
+        return {self.tox: "r01a_tox", self.plas: "r01b_plas"} | _plas_halves()
+
     def groups(self, expression: str) -> int:
         [unit] = PhyleticExpression.parse(expression).units()
         covered = self._covered(unit.codes)
         if unit.taxa:
             assert (unit.op, unit.count) == (">=", 1), expression
-            name = {self.tox: "r01a_tox_ge1", self.plas: "r01b_plas_ge1"}[covered]
-            return _total(name)
+            return _total(f"{self._named()[covered]}_ge1")
         assert (covered, unit.op) == (self.plas, ">="), expression
-        plas = cloud_counts("r04_plas_groupcloud")
-        return sum(count >= unit.count for count in plas.values())
+        return sum(count >= unit.count for count in plas_cloud().values())
+
+    def _read(self, codes: Codes) -> str:
+        return ({self.tox: "r03_tox", self.plas: "r04_plas"} | _plas_halves())[codes]
 
     def cloud(self, codes: Codes) -> JsonValue:
-        name = {self.tox: "r03_tox_groupcloud", self.plas: "r04_plas_groupcloud"}
-        return _recorded(name[codes])
+        return _recorded(f"{self._read(codes)}_groupcloud")
 
     def records(self, codes: Codes) -> int:
-        name = {self.tox: "r03_tox_abbrevcloud", self.plas: "r04_plas_abbrevcloud"}
-        return cloud_counts(name[codes]).total()
+        assert codes != self.plas, sorted(codes)
+        return cloud_counts(f"{self._read(codes)}_abbrevcloud").total()
 
     async def group_report(self, request: httpx.Request) -> httpx.Response:
         expression = _SentReport.model_validate_json(request.content).parameter(

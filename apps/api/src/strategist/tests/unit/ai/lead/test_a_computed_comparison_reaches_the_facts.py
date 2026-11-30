@@ -34,13 +34,13 @@ async def test_the_facts_show_the_groups_and_the_breakdown() -> None:
         rows["both held"],
         rows["both held share"],
         rows["residual groups"],
-    ) == ("7,364", "1,884", "25.6%", "1,969")
+    ) == ("7,475", "1,921", "25.7%", "1,970")
 
 
 _HELD_BY = (
-    "Of the 7,364 selected groups, 5,480 (74.4%) are held by the left set only "
-    "(Toxoplasma gondii, 15 genomes), 1,884 (25.6%) by both sets and 0 (0%) by the "
-    "right set only (23 species, 61 genomes)."
+    "Of the 7,475 selected groups, 5,554 (74.3%) are held by the left set only "
+    "(Toxoplasma gondii, 15 genomes), 1,921 (25.7%) by both sets and 0 (0%) by the "
+    "right set only (23 species, 63 genomes)."
 )
 
 
@@ -129,32 +129,32 @@ async def test_the_lead_reads_the_route_and_the_leading_species() -> None:
     }
     assert {name: shown[name] for name in names} == {
         "route": "computed snapshot",
-        "leftOnly": "5,480",
+        "leftOnly": "5,554",
         "rightOnly": "0",
-        "ties": "371",
+        "ties": "380",
         "right.leadingSpecies": "Plasmodium falciparum",
         "right.leadingSpeciesGenomes": "20",
-        "right.leadingSpeciesShare": "32.8%",
-        "right.genomes": "61",
+        "right.leadingSpeciesShare": "31.7%",
+        "right.genomes": "63",
         "left.leadingSpeciesShare": "100%",
         "probeRequests": "17",
-        "computeRequests": "6",
-        "bothHeldShare": "25.6%",
-        "leftOnlyShare": "74.4%",
+        "computeRequests": "10",
+        "bothHeldShare": "25.7%",
+        "leftOnlyShare": "74.3%",
         "rightOnlyShare": "0%",
-        "residualGroupsShare": "26.7%",
+        "residualGroupsShare": "26.4%",
     }
     assert [s.statements[1:] for s in deps.state.domain.statistics] == [
         [
             (
-                "ties counts the 371 groups whose two sides are equal among every "
+                "ties counts the 380 groups whose two sides are equal among every "
                 "group either set holds, selected or not; it is no part of the "
                 "selected groups."
             ),
             "Every genome of the left set is Toxoplasma gondii (15 genomes).",
             (
-                "Plasmodium falciparum is 20 of the 61 genomes of the right set "
-                f"(32.8%), the most of its {species} species."
+                "Plasmodium falciparum is 20 of the 63 genomes of the right set "
+                f"(31.7%), the most of its {species} species."
             ),
         ]
     ]

@@ -70,22 +70,22 @@ async def _finalized(deps: LeadDeps) -> StrategyDomainState:
 
 async def _saved(
     deps: LeadDeps,
-    handle: str,
+    computed: ComputedComparison,
     monkeypatch: pytest.MonkeyPatch,
 ) -> list[list[str]]:
     agent = agent_deps_for(deps, call_id="call_save")
-    with served_group_list(monkeypatch, counted=7364) as site:
+    with served_group_list(monkeypatch, counted=computed.groups) as site:
         await set_criterion(
             run_context_for(agent, "call_save"),
             criterion_id="c_more_in_toxo",
             text=_QUESTION,
             role="seed",
-            computed_groups=handle,
+            computed_groups=computed.handle,
         )
     [criterion] = agent.agent_state.operational_spec_draft.criteria
     assert (criterion.search_name, criterion.result_count) == (
         "GroupsByNameList",
-        7364,
+        computed.groups,
     )
     return site.uploaded
 
@@ -110,17 +110,17 @@ async def test_a_save_approved_in_the_next_turn_reads_the_held_ids(
         sheets={},
     )
 
-    uploaded = await _saved(later, computed.handle, monkeypatch)
+    uploaded = await _saved(later, computed, monkeypatch)
 
     [shown] = card_questions([card])
     assert (shown.prompt, [o.label for o in shown.options]) == (
-        "Save these 7,364 groups as a step?",
+        "Save these 7,475 groups as a step?",
         ["Save them as a step", "Keep the counts only"],
     )
     assert "groups:" not in shown.model_dump_json()
     assert (sorted(kept.computed_comparisons), [len(ids) for ids in uploaded]) == (
         [computed.handle],
-        [7364],
+        [7475],
     )
 
 
@@ -129,7 +129,7 @@ async def test_the_card_of_a_framing_pass_offers_to_save_unsaved_groups() -> Non
 
     asked = questions_for_the_card(deps, FrameResult(), [])
 
-    assert [q.question for q in asked] == ["Save these 7,364 groups as a step?"]
+    assert [q.question for q in asked] == ["Save these 7,475 groups as a step?"]
 
 
 async def test_a_save_is_refused_when_the_turn_asked_for_none(
@@ -139,7 +139,7 @@ async def test_a_save_is_refused_when_the_turn_asked_for_none(
     agent = agent_deps_for(deps, call_id="call_save")
 
     with (
-        served_group_list(monkeypatch, counted=7364) as site,
+        served_group_list(monkeypatch, counted=computed.groups) as site,
         pytest.raises(ModelRetry) as refused,
     ):
         await set_criterion(
@@ -164,9 +164,9 @@ async def test_a_second_framing_pass_of_a_request_saves_the_first_ones_ids(
 ) -> None:
     deps, computed = await _framed(user_intent(IntentClassification.NEW_STRATEGY))
 
-    uploaded = await _saved(deps, computed.handle, monkeypatch)
+    uploaded = await _saved(deps, computed, monkeypatch)
 
-    assert [len(ids) for ids in uploaded] == [7364]
+    assert [len(ids) for ids in uploaded] == [7475]
 
 
 async def test_a_comparison_no_card_names_is_dropped_at_the_turn_end() -> None:

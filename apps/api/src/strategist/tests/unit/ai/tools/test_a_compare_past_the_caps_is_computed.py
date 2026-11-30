@@ -27,26 +27,30 @@ async def test_the_genus_mean_is_computed_and_held_by_handle() -> None:
     computed = returned(result, ComputedComparison)
     assert (computed.route, computed.groups, computed.both_held) == (
         "computed",
-        7364,
-        1884,
+        7475,
+        1921,
     )
-    assert (computed.left_only, computed.right_only, computed.ties) == (5480, 0, 371)
-    assert (computed.residual_groups, computed.probe_requests) == (1969, 17)
-    assert computed.compute_requests == 6
+    assert (computed.left_only, computed.right_only, computed.ties) == (5554, 0, 380)
+    assert (computed.residual_groups, computed.probe_requests) == (1970, 17)
+    assert computed.compute_requests == 10
     held = state.computed_comparisons[computed.handle]
     assert (computed.handle, len(held.answer.group_ids)) == (
         comparison_handle(held.answer.group_ids),
-        7364,
+        7475,
     )
     assert site.sent[17:] == [
         "groups",
         "groups",
+        "groups",
+        "groups",
+        "cloud",
+        "records",
         "cloud",
         "records",
         "cloud",
         "records",
     ]
-    assert summary_of(result).data["summary"] == "7,364 groups, computed snapshot"
+    assert summary_of(result).data["summary"] == "7,475 groups, computed snapshot"
 
 
 async def test_the_answer_names_each_set_and_its_leading_species() -> None:
@@ -56,8 +60,8 @@ async def test_the_answer_names_each_set_and_its_leading_species() -> None:
         )
 
     left, right = returned(result, ComputedComparison).sets
-    assert (left.genomes, left.groups, left.proteins) == (15, 8014, 140798)
-    assert (right.genomes, right.groups, right.proteins) == (61, 9396, 333932)
+    assert (left.genomes, left.groups, left.proteins) == (15, 8140, 140798)
+    assert (right.genomes, right.groups, right.proteins) == (63, 10111, 348495)
     assert (right.species[0].species, right.species[0].genomes) == (
         "Plasmodium falciparum",
         20,

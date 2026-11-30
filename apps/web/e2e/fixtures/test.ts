@@ -12,7 +12,14 @@ import { RailPage } from "../pages/rail.page";
 import { frameOnSite } from "../pages/navigation";
 import { SettingsPage } from "../pages/settings.page";
 import { wdkTestToken } from "./wdk-account";
-import { beginTest, endTest, holdTestToken, testToken, wireMode } from "./wire";
+import {
+  beginTest,
+  endTest,
+  holdTestToken,
+  testToken,
+  WIRE_CONTROL_TIMEOUT_MS,
+  wireMode,
+} from "./wire";
 import { cassetteId } from "./wire-recordings";
 import { BASE_PATH } from "@/lib/basePath";
 import * as fs from "node:fs";
@@ -120,7 +127,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         );
       }
     },
-    { auto: true, timeout: 60_000 },
+    { auto: true, timeout: WIRE_CONTROL_TIMEOUT_MS },
   ],
 
   _owned: async ({}, use) => {

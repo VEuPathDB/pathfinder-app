@@ -1,7 +1,7 @@
 {
   "name": "orthomcl-group-id-lookup",
   "turns": [
-    "Show me ortholog group OG8_0000003."
+    "Show me ortholog group OG9r1_0000005."
   ],
   "siteId": "orthomcl",
   "assistantId": "strategist",
@@ -19,7 +19,7 @@
     "rootCount": {
       "count": 1,
       "build": "8.2",
-      "measuredOn": "2026-10-21"
+      "measuredOn": "2026-11-30"
     }
   },
   "provenance": {

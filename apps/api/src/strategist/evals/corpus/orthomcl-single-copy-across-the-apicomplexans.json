@@ -19,11 +19,11 @@
     "rootCount": {
       "count": 2,
       "build": "8.2",
-      "measuredOn": "2026-10-21"
+      "measuredOn": "2026-11-30"
     },
     "expressions": {
       "GroupsByPhyleticPattern": [
-        "APIC=139T AND APIC=139"
+        "APIC=142T AND APIC=142"
       ]
     }
   },

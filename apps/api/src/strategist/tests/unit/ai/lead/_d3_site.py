@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 from pydantic import TypeAdapter
-from veupathdb.domain.parameters import ParameterCanonicalizer, ParamValue
+from veupathdb.domain.parameters import ParameterCanonicalizer, ParamValue, wire_map
 from veupathdb.domain.strategy import StepKind, StrategyAst, StrategyStep, walk
 from veupathdb.wdk import StrategyAPI, WDKSearch, WDKStrategyDetails
-from veupathdb_mcp.catalog import adapt_param_specs_from_search
+from veupathdb_mcp.catalog import adapt_param_specs_from_search, as_tree_leaves
 from veupathdb_mcp.wdk import WireStep
 
 from strategist.ai.lead.verify_checks import _bound_values, _judged
@@ -38,9 +38,14 @@ def bound() -> dict[str, ParamValue]:
     return _PARAMS.validate_python(D3["boundParameters"])
 
 
+def held_leaves() -> dict[str, str]:
+    organism = {"organism": bound()["organism"]}
+    return wire_map(as_tree_leaves(SEARCH.parameters or [], organism))
+
+
 def site_step(**wire: str) -> dict[str, Any]:
     step: dict[str, Any] = json.loads(json.dumps(D3["siteStep"]))
-    step["searchConfig"]["parameters"].update(wire)
+    step["searchConfig"]["parameters"].update(held_leaves(), **wire)
     return step
 
 

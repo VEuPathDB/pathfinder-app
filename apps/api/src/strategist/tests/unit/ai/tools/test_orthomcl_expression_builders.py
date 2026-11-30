@@ -98,19 +98,19 @@ async def test_a_comparison_reads_the_largest_count_and_counts_the_recorded_grou
     built = returned(result, BuiltExpression)
     assert (built.handle, built.groups, len(replay.sent)) == (
         expression_handle(replay.sent[-1]),
-        3896,
+        3969,
         9,
     )
     assert state.built_expressions[built.handle].expression == replay.sent[-1]
     assert sorted(built.codes) == ["pfal", "tgon"]
-    assert summary_of(result).data["summary"] == "3,896 groups"
+    assert summary_of(result).data["summary"] == "3,969 groups"
 
 
 async def test_presence_only_in_a_clade_is_one_count_read() -> None:
     with replayed_counts(CLADE_ONLY) as replay:
         built, expression = await _built(_ONLY_IN_APIC)
 
-    assert built.groups == 54039
+    assert built.groups == 54556
     assert replay.sent == [expression]
     assert "APIC" in PhyleticExpression.parse(expression).codes()
 
@@ -121,7 +121,7 @@ async def test_presence_in_every_species_counts_each_species_at_half_its_genomes
     with replayed_counts(EVERY_SPECIES) as replay:
         built, expression = await _built(_EVERY_CRYPTOSPORIDIUM_SPECIES)
 
-    assert built.groups == 2505
+    assert built.groups == 2521
     assert replay.sent == [expression]
     assert sorted(built.codes) == sorted(CRYPTOSPORIDIUM)
 
@@ -250,7 +250,7 @@ async def test_frame_reads_the_built_expression_as_its_tool_result() -> None:
     assert answer.tool_name == "build_phyletic_expression"
     assert (built.handle, built.groups, len(replay.sent)) == (
         expression_handle(replay.sent[0]),
-        54039,
+        54556,
         1,
     )
     assert replay.sent[0] not in answer.model_response_str()

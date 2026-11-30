@@ -41,7 +41,7 @@ def test_a_list_of_several_species_is_named_when_it_covers_no_group() -> None:
 
     assert _read(text) == (
         "no genome in any of 3 species (17 genomes: Cryptosporidium andersoni, "
-        "Cryptosporidium bovis, Toxoplasma gondii) and at least 1 of the 61 genomes "
+        "Cryptosporidium bovis, Toxoplasma gondii) and at least 1 of the 63 genomes "
         "of Plasmodium"
     )
 
@@ -51,7 +51,7 @@ def test_each_of_a_genus_and_more_names_both() -> None:
     text = " AND ".join(f"{'+'.join(one.genomes)}>=1T" for one in species)
 
     assert _read(text) == (
-        "at least 1 genome in each of 24 species (76 genomes: the 23 species of "
+        "at least 1 genome in each of 24 species (78 genomes: the 23 species of "
         "Plasmodium, Toxoplasma gondii)"
     )
 
@@ -60,7 +60,7 @@ def test_two_whole_groups_are_both_named_with_their_total() -> None:
     both = "+".join([*_PLASMODIUM, *_CRYPTOSPORIDIUM])
 
     assert _read(f"{both}>=2T AND {'+'.join(_TOXOPLASMA)}=0T") == (
-        "at least 2 of the 79 genomes of Plasmodium, Cryptosporidium and none of the "
+        "at least 2 of the 82 genomes of Plasmodium, Cryptosporidium and none of the "
         "15 genomes of Toxoplasma gondii"
     )
 
@@ -69,7 +69,7 @@ def test_genomes_outside_one_group_list_each_piece_with_its_size() -> None:
     held = "+".join([*_PLASMODIUM, "tgon", "tgve", _CRYPTOSPORIDIUM[0]])
 
     assert _read(f"{held}>=2T AND {'+'.join(_CRYPTOSPORIDIUM[1:])}=0T").startswith(
-        "at least 2 of these 64 (Plasmodium (all 61), Cryptosporidium andersoni "
+        "at least 2 of these 66 (Plasmodium (all 63), Cryptosporidium andersoni "
         "isolate 30847, 2 of the 15 genomes of Toxoplasma gondii: ME49, VEG) and "
     )
 
@@ -77,22 +77,23 @@ def test_genomes_outside_one_group_list_each_piece_with_its_size() -> None:
 @pytest.mark.parametrize(
     ("unit", "words"),
     [
-        ("{g}<=1T", "exactly 1 of the 61 genomes of Plasmodium"),
-        ("{g}<2T", "exactly 1 of the 61 genomes of Plasmodium"),
-        ("{g}<5T", "1 to 4 of the 61 genomes of Plasmodium"),
-        ("{g}<=5T", "1 to 5 of the 61 genomes of Plasmodium"),
-        ("{g}>5T", "more than 5 of the 61 genomes of Plasmodium"),
-        ("{g}=5T", "exactly 5 of the 61 genomes of Plasmodium"),
-        ("{g}>=61T", "all of the 61 genomes of Plasmodium"),
-        ("{g}=61T", "all of the 61 genomes of Plasmodium"),
-        ("{g}=0", "no protein in the 61 genomes of Plasmodium"),
-        ("{g}<=1", "exactly 1 protein in the 61 genomes of Plasmodium"),
-        ("{g}>=2", "at least 2 proteins in the 61 genomes of Plasmodium"),
-        ("{g}<=0T", "at most 0 of the 61 genomes of Plasmodium"),
+        ("{g}<=1T", "exactly 1 of the 63 genomes of Plasmodium"),
+        ("{g}<2T", "exactly 1 of the 63 genomes of Plasmodium"),
+        ("{g}<5T", "1 to 4 of the 63 genomes of Plasmodium"),
+        ("{g}<=5T", "1 to 5 of the 63 genomes of Plasmodium"),
+        ("{g}>5T", "more than 5 of the 63 genomes of Plasmodium"),
+        ("{g}=5T", "exactly 5 of the 63 genomes of Plasmodium"),
+        ("{g}>={n}T", "all of the 63 genomes of Plasmodium"),
+        ("{g}={n}T", "all of the 63 genomes of Plasmodium"),
+        ("{g}=0", "no protein in the 63 genomes of Plasmodium"),
+        ("{g}<=1", "exactly 1 protein in the 63 genomes of Plasmodium"),
+        ("{g}>=2", "at least 2 proteins in the 63 genomes of Plasmodium"),
+        ("{g}<=0T", "at most 0 of the 63 genomes of Plasmodium"),
     ],
 )
 def test_each_operator_reads_as_the_site_counts_it(unit: str, words: str) -> None:
-    text = f"{unit.format(g='+'.join(_PLASMODIUM))} AND {'+'.join(_TOXOPLASMA)}=0T"
+    plasmodium = unit.format(g="+".join(_PLASMODIUM), n=len(_PLASMODIUM))
+    text = f"{plasmodium} AND {'+'.join(_TOXOPLASMA)}=0T"
 
     assert _read(text) == f"{words} and none of the 15 genomes of Toxoplasma gondii"
 
@@ -109,7 +110,7 @@ def test_each_operator_reads_as_the_site_counts_it(unit: str, words: str) -> Non
 def test_one_genome_reads_by_its_label(unit: str, words: str) -> None:
     text = f"{unit} AND {'+'.join(_PLASMODIUM)}=0T"
 
-    assert _read(text) == f"{words} and none of the 61 genomes of Plasmodium"
+    assert _read(text) == f"{words} and none of the 63 genomes of Plasmodium"
 
 
 def test_a_genome_short_of_its_species_stays_out_of_the_species_fold() -> None:
@@ -125,8 +126,10 @@ def test_a_genome_short_of_its_species_stays_out_of_the_species_fold() -> None:
 def test_a_count_as_large_as_the_list_is_all_only_when_it_requires_all() -> None:
     plasmodium = "+".join(_PLASMODIUM)
 
-    assert _read(f"{plasmodium}<=61T AND {'+'.join(_TOXOPLASMA)}=0T").startswith(
-        "1 to 61 of the 61 genomes of Plasmodium and "
+    every = len(_PLASMODIUM)
+
+    assert _read(f"{plasmodium}<={every}T AND {'+'.join(_TOXOPLASMA)}=0T").startswith(
+        "1 to 63 of the 63 genomes of Plasmodium and "
     )
 
 

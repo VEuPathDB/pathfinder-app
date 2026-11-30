@@ -1,7 +1,7 @@
 ---
 type: Backlog
 title: The e2e tier runs on replayed recordings
-description: The first recordings are committed; a search count binds a different organism in replay than when recorded, so 60 recorded tests fail on replay, 22 tests do not pass against QA, and the portal and fungidb are out of the e2e set.
+description: The committed recordings are the five-site build 71 set; the suite is recorded again on the portal and six component sites at QA build 72 with veupathdb-py 0.9.0b25, then the replay misses and the tests that fail against QA are worked, then E2E_ENABLED.
 tags: [testing, e2e, ci, qa, recording]
 generated: { by: claude-code/opus-5.5, at: 2026-11-23T00:00:00Z }
 status: proposed
@@ -20,26 +20,18 @@ cedar (`WIRE_UPSTREAM`).
 
 **The work that remains:**
 
-- **A recorded count is sent with another organism in replay.** 47 of the 60 recorded tests
-  that fail on replay send a `GenesWithSignalPeptide` (and `GenesByTransmembraneDomains`)
-  standard report whose `organism` is the whole tree where the recording holds the site
-  organism. Two replays of two recordings passed 128 and 101 tests, so the binding depends
-  on the run, which is a bug in the app or the scripted model, not in the wire. Find what
-  decides it, fix it, and record again.
-- **The other replay misses:** a VDI dataset read, a strategy read and delete whose id the
-  recording minted, a step name, `signalp_version`, and four deletes or binds answered 500
-  or 503 in replay.
-- **22 tests do not pass against QA**, so nothing records them:
-  - E2 (and the EDA tests after it): QA answers 500 on the standard report of the
-    comparison's step.
-  - FND-4: the structure of a cross-organism INTERSECT is accepted, and the reply refuses
-    it later. With the values QA serves, `cross_organism_refusal` refuses it, so the turn
-    hands the guard another scope; read the turn's spec.
-  - X1 to X3, F2, N9 and the organism-universe test on the named sites; M1, A6, N8, S10,
-    S13, S14, UD1, V4, V5, V7 and the attachment reader test.
-- Put the portal and fungidb back in `e2e-sites.yaml` when their QA sites answer, rebuild
-  the catalogs and record the whole suite again, since the default site changes what
-  every spec reads; the specs that skip on `servesSite` then run.
+- Record the whole suite again (`scripts/e2e-wire.sh record --all`) on the portal and the
+  six component sites at QA build 72, with the pins the stack now takes (veupathdb-py
+  0.9.0b25, veupathdb-mcp 0.9.0b31), and commit that set. The committed set was recorded on
+  five sites at build 71 with 0.9.0b22, and a record run of 0.9.0b22 or 0.9.0b23 left the
+  stack recording unwritten.
+- Read the replay misses of that set. Before 0.9.0b24 a combine read the search list only
+  once per process, so 47 of 61 replay failures were that one read; what remains after it
+  is not measured yet.
+- The tests that failed against QA on the last full record run (0.9.0b23): E2 (QA answers
+  500 on the comparison step's standard report), FND-4, F10, L5, S6, UD1, the UNION build,
+  the branch of a branch, X5 (no response in 15 s), and V4, X1, X4 and the organism-universe
+  test, which timed out writing their recordings before the 60 s control timeout.
 - Set `E2E_ENABLED` to `true` once the suite passes on replay alone, and read the first
   runs.
 - Lift the five api tests that skip on the two states QA does not hold on request, a

@@ -30,7 +30,7 @@ def test_a_set_equal_to_one_clade_is_named_by_it() -> None:
 def test_a_set_spanning_two_clades_names_both() -> None:
     genomes = [*_under("OOMY"), *_under("COCC")]
 
-    assert genome_set_name(_TREE, genomes) == "84 genomes in Coccidia and Oomycota"
+    assert genome_set_name(_TREE, genomes) == "85 genomes in Coccidia and Oomycota"
 
 
 def test_a_clade_and_a_genome_name_each() -> None:
@@ -45,7 +45,7 @@ def test_a_set_of_many_clades_names_the_clades_that_span_it() -> None:
     genomes = ["tgon", "ncan", "pfal", "pber"]
 
     assert genome_set_name(_TREE, genomes) == (
-        "4 genomes (2 of the 56 in Coccidia, 2 of the 80 in Aconoidasida)"
+        "4 genomes (2 of the 57 in Coccidia, 2 of the 82 in Aconoidasida)"
     )
 
 

@@ -13,11 +13,10 @@ An automated test reaches the VEuPathDB QA sites (`qa.<site>.org/<project>.qa/se
 never production. One file names them, `deploy/sites/qa.yml`, the file the estate's qa
 stage reads.
 
-- **The e2e stack** reads `e2e-sites.yaml`: the five component sites the suite drives
-  (plasmodb, the default, toxodb, cryptodb, tritrypdb and vectorbase), each entry copied
-  from `deploy/sites/qa.yml`. The subset is kept because the boot warms every catalog the
-  list names and a record run needs a catalog snapshot of each. The portal and fungidb
-  are out while their QA sites do not answer, and a spec that names one of them skips.
+- **The e2e stack** reads `e2e-sites.yaml`: the portal and the six component sites the
+  suite drives, each entry copied from `deploy/sites/qa.yml`. The subset is kept because
+  the boot warms every catalog the list names and a record run needs a catalog snapshot
+  of each; no spec opens the other seven.
   `docker-compose.e2e.yml` mounts it as `VEUPATHDB_SITES_CONFIG` for the api and the
   worker.
 - **Every pytest run**: the root conftest sets `VEUPATHDB_SITES_CONFIG` to

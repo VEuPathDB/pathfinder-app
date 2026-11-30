@@ -30,17 +30,16 @@ def test_every_listed_site_ships_seeds() -> None:
 
 
 @pytest.mark.usefixtures("restored_sites_file")
-def test_a_deployment_that_serves_fewer_sites_seeds_only_those(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("STRATEGIST_SITE", "plasmodb")
+def test_a_deployment_that_serves_fewer_sites_seeds_only_those() -> None:
     use_sites_file(str(REPO_ROOT / "e2e-sites.yaml"))
 
     assert seed_databases() == [
+        "veupathdb",
         "plasmodb",
         "toxodb",
         "cryptodb",
         "tritrypdb",
+        "fungidb",
         "vectorbase",
     ]
 

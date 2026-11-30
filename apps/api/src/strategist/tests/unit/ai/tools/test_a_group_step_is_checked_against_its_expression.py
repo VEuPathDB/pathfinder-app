@@ -49,8 +49,9 @@ def failed_fits(fits: list[ExpressionFit]) -> list[SiteCheck]:
     return [c for c in expression_fit_checks(fits) if c.status == "fail"]
 
 
-_SINGLE_COPY = "APIC=139T AND APIC=139"
-_RECORDED_GROUPS = ["OG8_0003303", "OG8_0031041"]
+_APICOMPLEXAN = len(recorded_ortho_taxonomy().genomes_under(["APIC"]))
+_SINGLE_COPY = f"APIC={_APICOMPLEXAN}T AND APIC={_APICOMPLEXAN}"
+_RECORDED_GROUPS = ["OG9r1_0005954", "OG9r1_0035286"]
 
 
 class _TaxonRow(BaseModel):
@@ -196,7 +197,7 @@ async def test_a_group_with_two_proteins_in_one_genome_fails_single_copy(
     tree = recorded_ortho_taxonomy()
     _serve(
         monkeypatch,
-        _Site(_with_one_genome_doubled(_recorded_answer(), "OG8_0031041", tree)),
+        _Site(_with_one_genome_doubled(_recorded_answer(), "OG9r1_0035286", tree)),
     )
     ctx = _bound(_SINGLE_COPY)
 
@@ -204,11 +205,11 @@ async def test_a_group_with_two_proteins_in_one_genome_fails_single_copy(
 
     fit = answer.expression_fit
     assert fit is not None
-    assert (fit.sampled, fit.held, fit.failing) == (2, 1, ["OG8_0031041"])
+    assert (fit.sampled, fit.held, fit.failing) == (2, 1, ["OG9r1_0035286"])
     assert [c.evidence for c in failed_fits([fit])] == [
         (
             f"1 of 2 sampled groups of step {_STEP} does not meet its phyletic "
-            "expression on the site's per-genome counts: OG8_0031041"
+            "expression on the site's per-genome counts: OG9r1_0035286"
         )
     ]
 
@@ -219,7 +220,7 @@ def test_the_evidence_card_holds_the_failing_fit_and_its_gap() -> None:
         expression=_SINGLE_COPY,
         sampled=2,
         held=1,
-        failing=["OG8_0031041"],
+        failing=["OG9r1_0035286"],
     )
     sources = CardSources(
         check_id="call_verify",
@@ -284,13 +285,15 @@ async def test_an_empty_step_the_site_cannot_match_is_a_gap(
 ) -> None:
     _serve(monkeypatch, _Site(_empty_answer()))
 
-    answer = await results.read_step_columns(_bound("APIC>140T").deps, _STEP)
+    beyond = f"APIC>{_APICOMPLEXAN + 1}T"
+
+    answer = await results.read_step_columns(_bound(beyond).deps, _STEP)
 
     assert answer.expression_fit is not None
     assert answer.expression_fit.sentence == (
         f"step {_STEP} holds no group, and its phyletic expression matches none as "
-        "the site reads it: APIC>140T over 139 genomes is true of every group or of "
-        "none, so it states no constraint."
+        f"the site reads it: {beyond} over {_APICOMPLEXAN} genomes is true of every "
+        "group or of none, so it states no constraint."
     )
 
 
@@ -352,14 +355,14 @@ def test_a_fit_holds_only_while_its_step_binds_its_expression() -> None:
         ],
         bindings,
     ) == [fit]
-    assert live_fits([fit], {_STEP: "APIC=139T AND APIC=1"}) == []
+    assert live_fits([fit], {_STEP: f"APIC={_APICOMPLEXAN}T AND APIC=1"}) == []
 
 
 def test_a_step_keeps_its_latest_fit() -> None:
     markers = TurnMarkers()
     first = ExpressionFit(wdk_step_id=_STEP, expression=_SINGLE_COPY, sampled=2, held=2)
     other = first.model_copy(update={"wdk_step_id": _STEP + 1})
-    latest = first.model_copy(update={"held": 1, "failing": ["OG8_0031041"]})
+    latest = first.model_copy(update={"held": 1, "failing": ["OG9r1_0035286"]})
 
     for fit in (first, other, latest):
         markers.record_expression_fit(fit)
@@ -374,7 +377,7 @@ def test_a_fit_counts_each_sampled_group_once() -> None:
             expression=_SINGLE_COPY,
             sampled=2,
             held=2,
-            failing=["OG8_0031041"],
+            failing=["OG9r1_0035286"],
         )
 
 

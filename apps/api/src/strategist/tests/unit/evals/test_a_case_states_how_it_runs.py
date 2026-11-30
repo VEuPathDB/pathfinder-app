@@ -448,7 +448,7 @@ def test_the_every_species_case_holds_the_reading_that_is_built() -> None:
     assert writings[0].count(">=1T") == 23
     assert writings[0].endswith("=0T")
     assert case.expected.root_count is not None
-    assert case.expected.root_count.count == 797
+    assert case.expected.root_count.count == 832
     assert case.gates.answers == []
 
 

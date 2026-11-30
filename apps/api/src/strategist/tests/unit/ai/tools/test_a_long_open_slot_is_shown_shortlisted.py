@@ -58,12 +58,12 @@ async def test_a_long_slot_reaches_frame_shortlisted_and_the_card_whole(
 
     [shown] = result.open_slots
     wanted = shortlist([VocabOption(value=v, display=v) for v in organisms], _TEXT)
-    assert len(organisms) == 279
-    assert organisms.index(_PF3D7) == 214
+    assert len(organisms) == 283
+    assert organisms.index(_PF3D7) == 216
     assert shown.options == [option.value for option in wanted]
     assert shown.options[0] == _PF3D7
     assert len(shown.options) < len(organisms)
-    assert "279 values" in shown.question
+    assert "283 values" in shown.question
     [held] = state.operational_spec_draft.criteria[0].open_params
     assert held.options == organisms
-    assert "279 values" not in held.question
+    assert "283 values" not in held.question

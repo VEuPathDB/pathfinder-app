@@ -185,6 +185,20 @@ test("a production host in any scanned file is named with its line", () => {
   ]);
 });
 
+test("a recording is held to where it was sent, not to what the site answered", () => {
+  const recording = (url) =>
+    JSON.stringify({
+      provenance: { site: "plasmodb", url },
+      body: { description: `<a href="https://${host("orthomcl")}/">OrthoMCL</a>` },
+    });
+  const path = "apps/api/src/strategist/tests/fixtures/wdk/one.json";
+
+  assert.deepEqual(offencesIn(files({ [path]: recording("https://qa.plasmodb.org/plasmo.qa/service/x") })), []);
+  assert.deepEqual(offencesIn(files({ [path]: recording(`https://${host("plasmodb")}/plasmo/service/x`) })), [
+    `${path} (provenance): names the production host ${host("plasmodb")}`,
+  ]);
+});
+
 test("the site list is read by id and field", () => {
   const entries = siteEntries(LIST);
 

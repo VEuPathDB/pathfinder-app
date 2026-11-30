@@ -63,7 +63,7 @@ services:
     build:
       context: ./deploy/wdk-wire
       args:
-        VEUPATHDB_PY_REF: ${WIRE_VEUPATHDB_PY_REF:-v0.9.0b22}
+        VEUPATHDB_PY_REF: ${WIRE_VEUPATHDB_PY_REF:-v0.9.0b25}
     environment:
       WIRE_MODE: replay
       WIRE_OAUTH_URL: https://auth.wire.test
@@ -113,7 +113,6 @@ services:
       # The suite drives only the sites this file lists; warming the other
       # catalogs would only slow the boot.
       VEUPATHDB_SITES_CONFIG: /app/e2e-sites.yaml
-      STRATEGIST_SITE: plasmodb
       MAX_TURNS_IN_FLIGHT_PER_USER: "8"
       # The memory specs read what a turn writes, so every suite account remembers.
       MEMORY_ON_BY_DEFAULT: "true"
@@ -141,7 +140,6 @@ services:
       EMBEDDING_BACKEND: fake
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/strategist_test
       VEUPATHDB_SITES_CONFIG: /app/e2e-sites.yaml
-      STRATEGIST_SITE: plasmodb
       # The measured capacity of one runner at two Playwright workers
       # (docs/knowledge/decisions/the-e2e-stack-serves-the-production-build.md).
       WORKER_CONCURRENCY: "8"

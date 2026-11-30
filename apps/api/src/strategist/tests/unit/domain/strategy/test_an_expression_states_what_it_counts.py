@@ -24,16 +24,25 @@ _TOXOPLASMA = labelled_genomes(_TREE, "Toxoplasma ")
 _CRYPTOSPORIDIUM = labelled_genomes(_TREE, "Cryptosporidium ")
 _FALCIPARUM = labelled_genomes(_TREE, "Plasmodium falciparum ")
 
-_EACH_SPECIES = (
-    "padl>=1T AND pber>=1T AND pbil>=1T AND pblg>=1T AND pbbi>=1T AND pcha+pccb>=1T "
-    "AND pcoa>=1T AND pcyn+pcym>=1T AND pfal+pfag+pfsg+pfac+pfad+pfga+pfgb+pfgn+pfhb"
-    "+pfai+pfke+pfkh+pfkt+pfml+pfnc+pfng+pfnf+pfsd+pfsn+pftg>=1T AND pfra>=1T AND "
-    "pgab+pgas>=1T AND pgal>=1T AND pinu>=1T AND pkah+pkno+pknp>=1T AND pmal>=1T AND "
-    "pova+powp>=1T AND ppra>=1T AND prei+preg>=1T AND prel>=1T AND pvbd+pvce+pvld+"
-    "pvcr+pvpc+pvvc+pvin>=1T AND pvlk>=1T AND pvip+pvpv+pvpw+pviv>=1T AND pyoe+pyxn+"
-    "pyyx+pyoy>=1T AND tgar+tgca+tgco+tgfo+tggd+tggt+tgma+tgon+tgop+tgee+tgru+tgta+"
-    "tgtg+tgva+tgve=0T"
-)
+_GENUS = "+".join(_PLASMODIUM)
+_GONDII = "+".join(_TOXOPLASMA)
+_CRYPTO = "+".join(_CRYPTOSPORIDIUM)
+_APICOMPLEXAN = len(_TREE.genomes_under(["APIC"]))
+
+
+def _per_species(floors: dict[str, int]) -> str:
+    return " AND ".join(
+        [
+            *(
+                f"{'+'.join(one.genomes)}>={floors.get(one.species, 1)}T"
+                for one in _TREE.species_groups(_PLASMODIUM)
+            ),
+            f"{_GONDII}=0T",
+        ]
+    )
+
+
+_EACH_SPECIES = _per_species({})
 _MORE_IN_ONE_GENOME = " OR ".join(f"pfal={n} AND tgon>={n + 1}" for n in range(112))
 
 
@@ -57,7 +66,7 @@ def _one_genome_per_species() -> dict[str, int]:
 
 def test_one_genome_per_species_reads_as_that_and_not_as_every_genome() -> None:
     assert _read(_EACH_SPECIES) == (
-        "at least 1 genome in each of the 23 species of Plasmodium (61 genomes) "
+        "at least 1 genome in each of the 23 species of Plasmodium (63 genomes) "
         "and none of the 15 genomes of Toxoplasma gondii"
     )
     profile = _one_genome_per_species()
@@ -101,12 +110,13 @@ def test_parentheses_the_site_drops_read_the_same() -> None:
 
 
 def test_stepped_bands_read_band_by_band() -> None:
-    [written] = _corpus_writings(
-        "orthomcl-expanded-in-toxoplasma-over-plasmodium-in-bands"
+    written = " OR ".join(
+        f"({_GENUS}>={low} AND {_GENUS}<{low + 61} AND {_GONDII}>={floor})"
+        for low, floor in ((122, 60), (183, 90), (244, 120), (305, 150))
     )
 
     assert _read(written) == (
-        "4 bands of the proteins in the 61 genomes of Plasmodium, each with a floor "
+        "4 bands of the proteins in the 63 genomes of Plasmodium, each with a floor "
         "on the proteins in the 15 genomes of Toxoplasma gondii: 122 to 182 with at "
         "least 60; 183 to 243 with at least 90; 244 to 304 with at least 120; 305 to "
         "365 with at least 150"
@@ -120,7 +130,7 @@ def test_a_gap_in_the_steps_lists_the_bands_and_not_a_range() -> None:
     )
 
     assert _read(text) == (
-        "3 bands of the proteins in the 61 genomes of Plasmodium, each with a floor "
+        "3 bands of the proteins in the 63 genomes of Plasmodium, each with a floor "
         "on the proteins in the 15 genomes of Toxoplasma gondii: exactly 1 with at "
         "least 3; exactly 2 with at least 4; exactly 4 with at least 6"
     )
@@ -176,7 +186,7 @@ def test_counts_of_two_kinds_list_the_bands_and_not_a_lead() -> None:
     )
 
     assert _read(text).startswith(
-        "3 bands of the genomes in the 61 genomes of Plasmodium, each with a floor on "
+        "3 bands of the genomes in the 63 genomes of Plasmodium, each with a floor on "
         "the proteins in the 15 genomes of Toxoplasma gondii: exactly 1 with at least 2"
     )
 
@@ -201,8 +211,8 @@ def test_two_sides_that_are_both_bounded_are_no_comparison() -> None:
     text = f"{plasmodium}=1 AND {toxoplasma}=2 OR {plasmodium}=2 AND {toxoplasma}=3"
 
     assert _read(text) == (
-        "(exactly 1 protein in the 61 genomes of Plasmodium and exactly 2 proteins in "
-        "the 15 genomes of Toxoplasma gondii) or (exactly 2 proteins in the 61 genomes "
+        "(exactly 1 protein in the 63 genomes of Plasmodium and exactly 2 proteins in "
+        "the 15 genomes of Toxoplasma gondii) or (exactly 2 proteins in the 63 genomes "
         "of Plasmodium and exactly 3 proteins in the 15 genomes of Toxoplasma gondii)"
     )
 
@@ -212,23 +222,23 @@ def test_terms_over_other_sets_are_no_comparison() -> None:
     text = f"{plasmodium}=1 AND {toxoplasma}>=2 OR {plasmodium}=2 AND tgon>=3"
 
     assert " with at least " not in _read(text)
-    assert _read(text).startswith("(exactly 1 protein in the 61 genomes of Plasmodium")
+    assert _read(text).startswith("(exactly 1 protein in the 63 genomes of Plasmodium")
 
 
 def test_a_share_of_a_genus_states_the_share() -> None:
-    [text] = _corpus_writings("orthomcl-most-plasmodium-genomes-no-toxoplasma")
+    text = f"{_GENUS}>=55T AND {_GONDII}=0T"
 
     assert _read(text) == (
-        "at least 55 of the 61 genomes of Plasmodium and none of the 15 genomes of "
+        "at least 55 of the 63 genomes of Plasmodium and none of the 15 genomes of "
         "Toxoplasma gondii"
     )
 
 
 def test_presence_in_a_genus_reads_as_one_genome_of_it() -> None:
-    [text] = _corpus_writings("orthomcl-plasmodium-and-cryptosporidium-not-toxoplasma")
+    text = f"{_GENUS}>=1T AND {_CRYPTO}>=1T AND {_GONDII}=0T"
 
     assert _read(text) == (
-        "at least 1 of the 61 genomes of Plasmodium and at least 1 of the 18 genomes "
+        "at least 1 of the 63 genomes of Plasmodium and at least 1 of the 19 genomes "
         "of Cryptosporidium and none of the 15 genomes of Toxoplasma gondii"
     )
     assert (_holds(text, {"padl": 1, "cand": 1}), _holds(text, {"padl": 1})) == (
@@ -238,10 +248,11 @@ def test_presence_in_a_genus_reads_as_one_genome_of_it() -> None:
 
 
 def test_every_genome_of_a_genus_reads_as_all_of_it() -> None:
-    [text] = _corpus_writings("orthomcl-one-protein-in-each-cryptosporidium-genome")
+    size = len(_CRYPTOSPORIDIUM)
+    text = f"{_CRYPTO}={size}T AND {_CRYPTO}={size}"
 
     assert _read(text) == (
-        "all of the 18 genomes of Cryptosporidium and exactly 18 proteins in the 18 "
+        "all of the 19 genomes of Cryptosporidium and exactly 19 proteins in the 19 "
         "genomes of Cryptosporidium"
     )
     every = dict.fromkeys(_CRYPTOSPORIDIUM, 1)
@@ -252,32 +263,31 @@ def test_every_genome_of_a_genus_reads_as_all_of_it() -> None:
 
 
 def test_a_clade_of_the_tree_reads_by_its_own_name() -> None:
-    [text] = _corpus_writings("orthomcl-one-protein-in-every-apicomplexan-genome")
+    text = f"APIC={_APICOMPLEXAN}T AND APIC={_APICOMPLEXAN}"
 
     assert _read(text) == (
-        "all of the 139 genomes of Apicomplexa and exactly 139 proteins in the 139 "
+        "all of the 142 genomes of Apicomplexa and exactly 142 proteins in the 142 "
         "genomes of Apicomplexa"
     )
 
 
 def test_absence_and_presence_of_whole_groups_read_by_their_names() -> None:
-    [text] = _corpus_writings("orthomcl-toxoplasma-groups-absent-from-cryptosporidium")
+    text = f"{_GONDII}>=1T AND {_CRYPTO}=0T"
 
     assert _read(text) == (
-        "at least 1 of the 15 genomes of Toxoplasma gondii and none of the 18 genomes "
+        "at least 1 of the 15 genomes of Toxoplasma gondii and none of the 19 genomes "
         "of Cryptosporidium"
     )
 
 
-_SHARES_BY_SPECIES = (
-    "padl>=1T AND pber>=1T AND pbil>=1T AND pblg>=1T AND pbbi>=1T AND "
-    "pcha+pccb>=1T AND pcoa>=1T AND pcyn+pcym>=1T AND "
-    "pfal+pfag+pfsg+pfac+pfad+pfga+pfgb+pfgn+pfhb+pfai+pfke+pfkh+pfkt+pfml+pfnc+pfng+pfnf+pfsd+pfsn+pftg>=10T "
-    "AND pfra>=1T AND pgab+pgas>=1T AND pgal>=1T AND pinu>=1T AND "
-    "pkah+pkno+pknp>=2T AND pmal>=1T AND pova+powp>=1T AND ppra>=1T AND "
-    "prei+preg>=1T AND prel>=1T AND pvbd+pvce+pvld+pvcr+pvpc+pvvc+pvin>=4T AND "
-    "pvlk>=1T AND pvip+pvpv+pvpw+pviv>=2T AND pyoe+pyxn+pyyx+pyoy>=2T AND "
-    "tgar+tgca+tgco+tgfo+tggd+tggt+tgma+tgon+tgop+tgee+tgru+tgta+tgtg+tgva+tgve=0T"
+_SHARES_BY_SPECIES = _per_species(
+    {
+        "Plasmodium falciparum": 10,
+        "Plasmodium knowlesi": 2,
+        "Plasmodium vinckei": 4,
+        "Plasmodium vivax": 2,
+        "Plasmodium yoelii": 2,
+    }
 )
 
 
@@ -285,22 +295,13 @@ def test_a_species_reading_with_shares_keeps_each_species_own_share() -> None:
     reading = _read(_SHARES_BY_SPECIES)
 
     assert reading.startswith(
-        "at least 1 genome in each of 18 species (23 genomes: Plasmodium adleri, "
+        "at least 1 genome in each of 18 species (25 genomes: Plasmodium adleri, "
     )
     assert reading.endswith(
         "Plasmodium vivax-like) and at least 10 of the 20 genomes of Plasmodium "
         "falciparum and at least 2 genomes in each of 3 species (11 genomes: Plasmodium "
         "knowlesi, Plasmodium vivax, Plasmodium yoelii) and at least 4 of the 7 genomes "
         "of Plasmodium vinckei and none of the 15 genomes of Toxoplasma gondii"
-    )
-
-
-def test_one_genome_per_species_reads_as_one_genome_per_species() -> None:
-    [text] = _corpus_writings("orthomcl-all-plasmodium-every-species-reading")
-
-    assert _read(text) == (
-        "at least 1 genome in each of the 23 species of Plasmodium (61 genomes) "
-        "and none of the 15 genomes of Toxoplasma gondii"
     )
 
 
@@ -339,7 +340,7 @@ def test_genomes_short_of_a_genus_are_not_read_as_the_genus() -> None:
 
     reading = _read(text)
 
-    assert reading.startswith("at least 1 genome in each of 22 species (57 genomes: ")
+    assert reading.startswith("at least 1 genome in each of 22 species (59 genomes: ")
     assert "species of Plasmodium" not in reading
 
 

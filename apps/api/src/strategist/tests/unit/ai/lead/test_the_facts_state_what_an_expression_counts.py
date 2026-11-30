@@ -56,6 +56,6 @@ def test_the_row_states_the_share_of_the_genus() -> None:
     [row] = [p for p in step.parameters if p.name == _PARAM]
 
     assert row.value == (
-        "at least 55 of the 61 genomes of Plasmodium and none of the 15 genomes of "
+        "at least 55 of the 63 genomes of Plasmodium and none of the 15 genomes of "
         "Toxoplasma gondii"
     )

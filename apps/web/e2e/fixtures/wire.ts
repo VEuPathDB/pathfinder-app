@@ -15,6 +15,7 @@ export type WireOutcome = {
 const WIRE_URL = process.env["WIRE_URL"] ?? "http://127.0.0.1:8181";
 const SIGNING_KEY = "WIRE_SIGNING_KEY";
 const MANIFEST = path.resolve("e2e/wire/manifest.json");
+export const WIRE_CONTROL_TIMEOUT_MS = 60_000;
 
 export function wireMode(): WireMode {
   const mode = process.env["E2E_WIRE"] ?? "replay";
@@ -33,6 +34,7 @@ async function wire(
   try {
     const response = await client.fetch(`${WIRE_URL}/__wire/${route}`, {
       method,
+      timeout: WIRE_CONTROL_TIMEOUT_MS,
       ...(body === undefined ? {} : { data: body }),
     });
     const answered = (await response.json()) as Partial<WireOutcome>;

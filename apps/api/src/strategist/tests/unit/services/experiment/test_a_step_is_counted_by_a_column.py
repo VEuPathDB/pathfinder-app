@@ -26,6 +26,7 @@ from strategist.tests._support.step_tally_site import (
 )
 
 _LISTED = "The step_columns tool lists the columns this step can be counted by."
+_PROTEINS = singleton_counts().total
 
 
 def _singletons(
@@ -53,25 +54,25 @@ async def test_the_proteins_of_a_step_are_counted_per_genome_by_their_word_cloud
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     server = ToolServer()
-    site = _singletons(monkeypatch, step_count=523795, server=server)
+    site = _singletons(monkeypatch, step_count=_PROTEINS, server=server)
 
     tally = await run_step_tally(
         counted_step("sequence", "FromGroups", "protein", STEP_URL), "abbreviation", 200
     )
 
     assert (site.reports, server.counted) == ([(STEP, "abbreviation-wordCloud")], [])
-    assert (tally.total, tally.distinct, len(tally.rows)) == (523795, 840, 200)
+    assert (tally.total, tally.distinct, len(tally.rows)) == (527673, 871, 200)
     assert [(row.value, row.count) for row in tally.rows[:10]] == [
-        ("bpli", 18260),
-        ("osat", 9365),
+        ("bpli", 18269),
         ("tvag", 9301),
-        ("bpfe", 7194),
-        ("ppat", 7066),
-        ("tetr", 6730),
-        ("gthe", 6254),
-        ("asic", 6205),
-        ("cvel", 5827),
-        ("sarc", 5773),
+        ("bpfe", 7196),
+        ("ppat", 7056),
+        ("tetr", 6669),
+        ("gthe", 6307),
+        ("asic", 6200),
+        ("sarc", 5838),
+        ("cvel", 5825),
+        ("rvar", 5361),
     ]
     assert tally.rows[0].label.startswith("Brachionus plicatilis")
     assert tally.title == "Proteins by Taxon Code"
@@ -81,24 +82,24 @@ async def test_the_proteins_of_a_step_are_counted_per_genome_by_their_word_cloud
         "Taxon Code",
     )
     assert tally.id == tally_id("orthomcl", f"step {STEP}", "abbreviation", None)
-    assert {row.value: row.count for row in tally.fact().rows}["bpli"] == 18260
+    assert {row.value: row.count for row in tally.fact().rows}["bpli"] == 18269
 
 
 async def test_a_word_cloud_count_keeps_the_top_values_asked_for(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _singletons(monkeypatch, step_count=523795)
+    _singletons(monkeypatch, step_count=_PROTEINS)
 
     tally = await run_step_tally(
         counted_step("sequence", "FromGroups", "protein"), "abbreviation", 3
     )
 
     assert [(row.value, row.count) for row in tally.rows] == [
-        ("bpli", 18260),
-        ("osat", 9365),
+        ("bpli", 18269),
         ("tvag", 9301),
+        ("bpfe", 7196),
     ]
-    assert tally.distinct == 840
+    assert tally.distinct == 871
 
 
 async def test_the_listed_columns_count_a_genome_code_column_by_its_word_cloud(
@@ -143,7 +144,7 @@ async def test_the_listed_columns_count_a_genome_code_column_by_its_word_cloud(
 async def test_word_counts_that_are_not_the_steps_records_are_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _singletons(monkeypatch, step_count=523796)
+    _singletons(monkeypatch, step_count=_PROTEINS + 1)
 
     with pytest.raises(ColumnTallyRefusedError) as refused:
         await run_step_tally(
@@ -151,16 +152,16 @@ async def test_word_counts_that_are_not_the_steps_records_are_refused(
         )
 
     message = str(refused.value)
-    assert "523,796 protein records" in message
-    assert "sum to 523,795" in message
-    assert message.startswith("abbreviation (Taxon Code) cannot count the 523,796")
+    assert "527,674 protein records" in message
+    assert "sum to 527,673" in message
+    assert message.startswith("abbreviation (Taxon Code) cannot count the 527,674")
 
 
 async def test_a_column_with_no_count_is_refused_with_the_columns_that_have_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     server = _no_count("length")
-    site = _singletons(monkeypatch, step_count=523795, server=server)
+    site = _singletons(monkeypatch, step_count=_PROTEINS, server=server)
 
     with pytest.raises(ColumnTallyRefusedError) as refused:
         await run_step_tally(
@@ -178,7 +179,7 @@ async def test_a_column_with_no_count_is_refused_with_the_columns_that_have_one(
 async def test_a_column_refused_in_this_pass_is_not_offered_again(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _singletons(monkeypatch, step_count=523795, server=_no_count("length"))
+    _singletons(monkeypatch, step_count=_PROTEINS, server=_no_count("length"))
 
     with pytest.raises(ColumnTallyRefusedError) as refused:
         await run_step_tally(
@@ -200,7 +201,7 @@ async def test_a_word_cloud_column_that_holds_no_genome_codes_is_refused_unread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     server = ToolServer()
-    site = _singletons(monkeypatch, step_count=523795, server=server)
+    site = _singletons(monkeypatch, step_count=_PROTEINS, server=server)
 
     with pytest.raises(ColumnTallyRefusedError) as refused:
         await run_step_tally(
@@ -250,7 +251,7 @@ async def test_a_word_cloud_at_the_sites_cap_is_refused_by_name(
         monkeypatch,
         TallySite(
             sequence_record_type(),
-            step_count=523795,
+            step_count=_PROTEINS,
             words={"tags": [{"word": "Too many words", "count": 1}]},
         ),
         ToolServer(),

@@ -17,13 +17,13 @@
     "replyMentions": [],
     "replyOmits": [],
     "rootCount": {
-      "count": 1088,
+      "count": 1133,
       "build": "8.2",
-      "measuredOn": "2026-10-21"
+      "measuredOn": "2026-11-30"
     },
     "expressions": {
       "GroupsByPhyleticPattern": [
-        "padl+pber+pbil+pblg+pbbi+pcha+pccb+pcoa+pcyn+pcym+pfal+pfag+pfsg+pfac+pfad+pfga+pfgb+pfgn+pfhb+pfai+pfke+pfkh+pfkt+pfml+pfnc+pfng+pfnf+pfsd+pfsn+pftg+pfra+pgab+pgas+pgal+pinu+pkah+pkno+pknp+pmal+pova+powp+ppra+prei+preg+prel+pvbd+pvce+pvld+pvcr+pvpc+pvvc+pvin+pvlk+pvip+pvpv+pvpw+pviv+pyoe+pyxn+pyyx+pyoy>=55T AND tgar+tgca+tgco+tgfo+tggd+tggt+tgma+tgon+tgop+tgee+tgru+tgta+tgtg+tgva+tgve=0T"
+        "padl+pber+pbil+pblg+pbbi+pcha+pccb+pcoa+pcyn+pcym+pfal+pfag+pfsg+pfac+pfad+pfga+pfgb+pfgn+pfhb+pfai+pfke+pfkh+pfkt+pfml+pfnc+pfng+pfnf+pfsd+pfsn+pftg+pfra+pgab+pgas+pgal+pinu+pkah+pkno+pknp+pmal+pova+pocp+povp+powp+ppra+prei+preg+prel+pvbd+pvce+pvld+pvcr+pvpc+pvvc+pvin+pvlk+pvip+pvpv+pvpw+pviv+pyoe+pyxn+pyyx+pyoy>=57T AND tgar+tgca+tgco+tgfo+tggd+tggt+tgma+tgon+tgop+tgee+tgru+tgta+tgtg+tgva+tgve=0T"
       ]
     }
   },

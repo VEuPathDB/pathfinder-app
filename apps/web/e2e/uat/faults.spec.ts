@@ -9,12 +9,7 @@ import type { EdaStudyListResponse } from "@strategist/shared/generated/types/Ed
 
 import { test, expect } from "../fixtures/test";
 import { type ArcName, prompt } from "../fixtures/arcs";
-import {
-  type ApiClient,
-  fetchConversationMessages,
-  servesSite,
-  UNSERVED_SITE,
-} from "../fixtures/api-client";
+import { type ApiClient, fetchConversationMessages } from "../fixtures/api-client";
 import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild, expectEvidence, openTrace } from "../fixtures/build-checks";
 import {
@@ -368,7 +363,6 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     page,
     siteId,
   }) => {
-    test.skip(!servesSite("veupathdb"), UNSERVED_SITE);
     const other = siteId === "toxodb" ? "plasmodb" : "toxodb";
     const id = await sendOn(
       chatPage,

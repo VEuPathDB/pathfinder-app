@@ -140,9 +140,30 @@ function e2eSites(text) {
   return listed === null ? [] : listed[1].split(",").map((site) => site.trim());
 }
 
+const FIXTURE_STORE = "apps/api/src/strategist/tests/fixtures/";
+
+function recordedProvenance(path, text) {
+  if (!path.startsWith(FIXTURE_STORE) || !path.endsWith(".json")) return null;
+  try {
+    const parsed = JSON.parse(text);
+    const isRecording =
+      parsed !== null && typeof parsed === "object" && "provenance" in parsed && "body" in parsed;
+    return isRecording ? JSON.stringify(parsed.provenance) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function offencesIn(texts) {
   const offences = [];
   for (const [path, text] of texts) {
+    const provenance = recordedProvenance(path, text);
+    if (provenance !== null) {
+      for (const { host } of productionHosts(provenance)) {
+        offences.push(`${path} (provenance): names the production host ${host}`);
+      }
+      continue;
+    }
     for (const { line, host } of productionHosts(text)) {
       offences.push(`${path}:${line}: names the production host ${host}`);
     }
