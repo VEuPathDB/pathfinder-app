@@ -10,7 +10,7 @@ from langgraph.types import Command
 from veupathdb_mcp.catalog import DecisionsTransport
 
 from strategist.ai.capabilities.decisions_spend import (
-    decisions_spend_to,
+    spend_charged_on_exit,
     the_deployment_decides,
 )
 from strategist.ai.capabilities.metering import SpendMeter, charge_spend
@@ -128,13 +128,18 @@ async def route_turn_node(
     writer = get_stream_writer()
     meter = SpendMeter()
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
-    with decisions_spend_to(meter.absorb):
+
+    async def charge() -> None:
+        await charge_spend(
+            runtime.context.db_session_factory,
+            user_id=state.user_id,
+            spent=meter.spent,
+        )
+
+    async with spend_charged_on_exit(meter.absorb, charge):
         route, read = await _routed(state, handed, runtime, meter)
     handed.turn_markers.read_ahead = read
     emit_chunk(writer, turn_route_event(route))
-    await charge_spend(
-        runtime.context.db_session_factory, user_id=state.user_id, spent=meter.spent
-    )
     totals = turn_with_spend(state, meter, writer)
     return Command(
         goto=_AGENT_OF[route],

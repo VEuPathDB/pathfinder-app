@@ -352,3 +352,29 @@ async def test_the_flags_decision_is_charged_to_the_key_that_pays(
     )
     assert (len(wire.sent), turn.charged, reader.calls) == (1, [decided], 0)
     assert update_of(command)["turn_total_tokens"] == _FLAG_TOKENS
+
+
+async def test_a_turn_stopped_while_it_is_routed_still_charges_what_the_reader_spent(
+    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags, reader: _Reader
+) -> None:
+    reader.blocks = True
+
+    async def never_decided(request: DecisionRequest) -> DecisionResponse | None:
+        del request
+        await asyncio.Event().wait()
+        return None
+
+    _routing(monkeypatch, never_decided)
+    routing = asyncio.create_task(
+        route_turn_node(_state("auto", "Find the exported kinases"), _runtime())
+    )
+    async with asyncio.timeout(_SLOW_ANSWER_SECONDS):
+        await reader.started.wait()
+    routing.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await routing
+
+    assert (reader.ended, [s.tokens for s in turn.charged]) == (
+        ["cancelled"],
+        [_READER_TOKENS],
+    )
