@@ -12,6 +12,9 @@ services:
       WIRE_OAUTH_URL: ""
       WIRE_UPSTREAM: ${WIRE_UPSTREAM:-}
       HTTPS_PROXY: ${WIRE_UPSTREAM:-}
+      # The proxy signs the test account in again for each recorded test.
+      WDK_TEST_EMAIL: ${WDK_TEST_EMAIL:-}
+      WDK_TEST_PASSWORD: ${WDK_TEST_PASSWORD:-}
     volumes:
       - ${WIRE_DIR:?the record overlay runs only through scripts/e2e-wire.sh}:/wire/recordings:rw
     extra_hosts: !reset []

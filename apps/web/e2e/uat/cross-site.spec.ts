@@ -9,7 +9,12 @@ import { siteShortName, type GeneSet } from "@strategist/shared";
 
 import { test, expect } from "../fixtures/test";
 import { prompt } from "../fixtures/arcs";
-import { type ApiClient, listBody } from "../fixtures/api-client";
+import {
+  type ApiClient,
+  listBody,
+  servesSite,
+  UNSERVED_SITE,
+} from "../fixtures/api-client";
 import type { AstNode } from "../fixtures/ast";
 import { LAYOUTS, ORTHOLOGS, layoutOf } from "../fixtures/arc-layouts";
 import {
@@ -240,12 +245,14 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
   });
 
   test("X4 - Orthology on fungidb", async ({ chatPage, apiClient, page }) => {
+    test.skip(!servesSite("fungidb"), UNSERVED_SITE);
     const { id } = await buildS2(chatPage, apiClient, page, "fungidb");
     await expectOrthologs(chatPage, apiClient, page, "fungidb", id);
   });
 
   test("X5 - Across genera on the portal", async ({ chatPage, apiClient, page }) => {
     const portal = "veupathdb";
+    test.skip(!servesSite(portal), UNSERVED_SITE);
     const { id, counts } = await buildS2(chatPage, apiClient, page, portal);
 
     const branch = await chatPage.branchFromAssistantReply(
@@ -274,6 +281,7 @@ test.describe("Cross-site and orthology", { tag: "@named-site" }, () => {
     apiClient,
     page,
   }) => {
+    test.skip(!servesSite("veupathdb"), UNSERVED_SITE);
     const cases = [
       { siteId: "vectorbase", target: siteOrganism("plasmodb") },
       { siteId: "plasmodb", target: siteOrganism("toxodb") },

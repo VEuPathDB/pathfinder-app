@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -40,9 +41,29 @@ test("a token inside a gzipped body fails naming the file", () => {
   assert.deepEqual(recordingOffences(root, {}), ["bodies/cd/cdef.gz: a token"]);
 });
 
-test("the word password fails", () => {
-  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "Password=x"}\n' });
-  assert.deepEqual(recordingOffences(root, {}), ["stack.jsonl: the word password"]);
+test("a password field fails", () => {
+  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "{\\"password\\": \\"x\\"}"}\n' });
+  assert.deepEqual(recordingOffences(root, {}), ["stack.jsonl: a password field"]);
+});
+
+test("a form password field fails", () => {
+  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "email=a&password=x"}\n' });
+  assert.deepEqual(recordingOffences(root, {}), ["stack.jsonl: a password field"]);
+});
+
+test("the account password fails", () => {
+  const root = tree({ ...CLEAN, "stack.jsonl": '{"body": "s3cret-Value"}\n' });
+  assert.deepEqual(recordingOffences(root, { password: "s3cret-Value" }), [
+    "stack.jsonl: the account password",
+  ]);
+});
+
+test("a site link that names a password page passes", () => {
+  const root = tree({
+    ...CLEAN,
+    "stack.jsonl": '{"changePasswordUrl": "https://auth.example.org/changePassword.html"}\n',
+  });
+  assert.deepEqual(recordingOffences(root, {}), []);
 });
 
 test("the account email and user id fail when the shell names them", () => {
@@ -80,4 +101,52 @@ test("every QA host of e2e-sites.yaml is fenced", () => {
     "docker-compose.e2e.yml fences no qa.toxodb.org",
   ]);
   assert.deepEqual(fenceOffences(SITES, `${overlay}  - "qa.toxodb.org:127.0.0.1"\n`), []);
+});
+
+test("a wire command runs its command in the wdk-wire service", () => {
+  const bin = mkdtempSync(join(tmpdir(), "fake-docker-"));
+  writeFileSync(join(bin, "docker"), '#!/bin/sh\nprintf "%s\\n" "$@"\n');
+  chmodSync(join(bin, "docker"), 0o755);
+  const functions = readFileSync("scripts/e2e-wire.sh", "utf8").split('\ncase "${1:-}" in')[0];
+  const script = `${functions}\nwire_command -v /a:/b -- python -m wire merge /b\n`;
+
+  const words = execFileSync("bash", ["-c", script], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    encoding: "utf8",
+  }).split("\n").filter(Boolean);
+
+  const service = words.indexOf("wdk-wire");
+  assert.deepEqual(words.slice(service - 2, service), ["-v", "/a:/b"]);
+  assert.deepEqual(words.slice(service + 1), ["python", "-m", "wire", "merge", "/b"]);
+});
+
+test("a record run replays only the specs whose every test passed", async () => {
+  const { passedLocations } = await import("./passed-tests.mjs");
+  const spec = (file, line, ...statuses) => ({
+    file,
+    line,
+    tests: statuses.map((status) => ({ status })),
+  });
+  const report = {
+    config: { rootDir: "/repo/apps/web/e2e" },
+    suites: [
+      {
+        specs: [spec("a.spec.ts", 3, "expected")],
+        suites: [
+          {
+            specs: [
+              spec("b.spec.ts", 7, "expected", "unexpected"),
+              spec("b.spec.ts", 9, "skipped"),
+              spec("b.spec.ts", 12, "expected", "expected"),
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  assert.deepEqual(passedLocations(report, "/repo/apps/web"), [
+    "e2e/a.spec.ts:3",
+    "e2e/b.spec.ts:12",
+  ]);
 });

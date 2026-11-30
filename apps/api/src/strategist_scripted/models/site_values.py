@@ -135,9 +135,12 @@ def _seed_leaves(site_id: str, organism: str) -> tuple[SeedLeaf, ...]:
 
 def _portal_organisms(site_id: str) -> tuple[str, ...]:
     """The organisms the portal's seeds run on, the most run first, without the
-    site's own. The portal holds each of them."""
+    site's own. The portal holds each of them, and a deployment that serves no
+    portal has none."""
     sites = load_sites_config(get_settings().veupathdb_sites_config).sites
-    portal = next(site for site, config in sites.items() if config.is_portal)
+    portal = next((site for site, config in sites.items() if config.is_portal), None)
+    if portal is None:
+        return ()
     own = _organism_of(site_id)
     return tuple(o for o in _organisms_ranked(portal) if o != own)
 

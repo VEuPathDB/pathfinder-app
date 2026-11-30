@@ -63,7 +63,7 @@ services:
     build:
       context: ./deploy/wdk-wire
       args:
-        VEUPATHDB_PY_REF: ${WIRE_VEUPATHDB_PY_REF:-v0.9.0b21}
+        VEUPATHDB_PY_REF: ${WIRE_VEUPATHDB_PY_REF:-v0.9.0b22}
     environment:
       WIRE_MODE: replay
       WIRE_OAUTH_URL: https://auth.wire.test
@@ -113,6 +113,7 @@ services:
       # The suite drives only the sites this file lists; warming the other
       # catalogs would only slow the boot.
       VEUPATHDB_SITES_CONFIG: /app/e2e-sites.yaml
+      STRATEGIST_SITE: plasmodb
       MAX_TURNS_IN_FLIGHT_PER_USER: "8"
       # The memory specs read what a turn writes, so every suite account remembers.
       MEMORY_ON_BY_DEFAULT: "true"
@@ -140,6 +141,7 @@ services:
       EMBEDDING_BACKEND: fake
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/strategist_test
       VEUPATHDB_SITES_CONFIG: /app/e2e-sites.yaml
+      STRATEGIST_SITE: plasmodb
       # The measured capacity of one runner at two Playwright workers
       # (docs/knowledge/decisions/the-e2e-stack-serves-the-production-build.md).
       WORKER_CONCURRENCY: "8"
@@ -167,8 +169,16 @@ services:
   db:
     environment:
       POSTGRES_DB: strategist_test
+    # A data directory of its own, so the database POSTGRES_DB names is made
+    # on every start and the dev volume is never read.
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data
     ports: !override
       - "5433:5432"
 
 volumes:
   wire_ca:
+  # The snapshots catalogs-init unpacks, apart from the dev stack's cache.
+  catalogs_cache:
+    name: strategist-e2e-catalogs

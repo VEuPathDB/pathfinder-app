@@ -25,8 +25,9 @@ _E2E_SITES = Path(__file__).resolve().parents[7] / "e2e-sites.yaml"
 
 @pytest.fixture
 def served_sites(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """The deployment serves the sites of `e2e-sites.yaml`, the portal and six component sites, not giardiadb."""
+    """The deployment serves the sites of `e2e-sites.yaml`, five component sites, not giardiadb."""
     monkeypatch.setenv("VEUPATHDB_SITES_CONFIG", str(_E2E_SITES))
+    monkeypatch.setenv("STRATEGIST_SITE", "plasmodb")
     get_settings.cache_clear()
     reset_site_router()
     yield

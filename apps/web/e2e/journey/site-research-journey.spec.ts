@@ -6,7 +6,7 @@
 
 import { test, expect } from "../fixtures/a11y";
 import { prompt } from "../fixtures/arcs";
-import { listConversations } from "../fixtures/api-client";
+import { listConversations, servesSite, UNSERVED_SITE } from "../fixtures/api-client";
 import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild } from "../fixtures/build-checks";
 import { readConversation, siteOrganism } from "../fixtures/site-reads";
@@ -131,6 +131,7 @@ for (const journey of JOURNEYS) {
         page,
         apiClient,
       }) => {
+        test.skip(!servesSite(journey.siteId), UNSERVED_SITE);
         await chatPage.startOn(journey.siteId);
         const id = chatPage.lastStrategyId ?? "";
 

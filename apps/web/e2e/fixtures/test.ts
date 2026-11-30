@@ -11,7 +11,7 @@ import { SidebarPage } from "../pages/sidebar.page";
 import { RailPage } from "../pages/rail.page";
 import { frameOnSite } from "../pages/navigation";
 import { SettingsPage } from "../pages/settings.page";
-import { accountToken, wdkTestToken } from "./wdk-account";
+import { wdkTestToken } from "./wdk-account";
 import { beginTest, endTest, holdTestToken, testToken, wireMode } from "./wire";
 import { cassetteId } from "./wire-recordings";
 import { BASE_PATH } from "@/lib/basePath";
@@ -102,8 +102,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         file,
         testInfo.titlePath.slice(1),
       );
-      await beginTest(cassette);
-      holdTestToken(wireMode() === "replay" ? testToken(cassette) : accountToken());
+      const signedIn = await beginTest(cassette);
+      holdTestToken(wireMode() === "replay" ? testToken(cassette) : signedIn);
       try {
         await use(cassette);
       } finally {

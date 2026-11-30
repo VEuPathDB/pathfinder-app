@@ -54,7 +54,7 @@ only shape [the capacity measurement](../decisions/the-e2e-stack-serves-the-prod
 ran with no failure and no flake. `e2e-merge-report` merges the shards' blob
 reports into one HTML report and fails when a shard failed. CI sets
 `E2E_SITES=plasmodb,vectorbase`, so every turn-driving test runs once per site.
-The stack reads `e2e-sites.yaml`: the portal and six component sites copied
+The stack reads `e2e-sites.yaml`: five component sites copied
 from the QA sites file `deploy/sites/qa.yml`, never a production host
 ([tests run against the QA sites](../decisions/tests-run-against-the-qa-sites.md)).
 The stack reaches VEuPathDB only through the wdk-wire proxy, which replays

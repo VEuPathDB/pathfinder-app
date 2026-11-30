@@ -5,7 +5,7 @@
  */
 
 import type { Locator, Page } from "@playwright/test";
-import { siteShortName, type SiteResponse } from "@strategist/shared";
+import { siteShortName } from "@strategist/shared";
 
 import { BASE_PATH } from "@/lib/basePath";
 
@@ -421,13 +421,8 @@ test.describe("Studies", () => {
       await chatPage.sendAndSettle(prompt("eda-other-site", question));
       const id = conversationOf(chatPage);
 
-      const sites = await apiClient.get("api/v1/sites");
-      expect(sites.status()).toBe(200);
-      const others = ((await sites.json()) as SiteResponse[])
-        .filter((site) => site.id !== siteId)
-        .map((site) => site.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
       await expect(
-        chatPage.assistantReply(new RegExp(`\\b(${others.join("|")})\\b`)),
+        chatPage.assistantMessages.filter({ hasText: elsewhere?.notHere ?? "" }),
       ).not.toHaveCount(0);
 
       await expect(page.getByTestId("data-eda-analysis-state")).toHaveCount(0);

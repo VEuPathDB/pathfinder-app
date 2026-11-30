@@ -5,7 +5,7 @@
 #   record --test <spec:line> ...  record the named tests against QA
 #   record --all                   record the whole suite
 #   refresh                        re-send every recording to QA
-# record and refresh read WDK_TEST_EMAIL and WDK_TEST_PASSWORD from the shell.
+# catalogs, record and refresh read WDK_TEST_EMAIL and WDK_TEST_PASSWORD from the shell.
 # catalogs, record and refresh reach QA from inside the VEuPathDB network, or
 # through the HTTP proxy WIRE_UPSTREAM names, as the wdk-wire container sees it.
 # Outside the network, a record run also takes WDK_TEST_TOKEN from the shell.
@@ -81,31 +81,47 @@ read_tests() {
   fi
 }
 
+# wire_command <docker run options> -- <command>: runs the command in a wdk-wire container.
 wire_command() {
-  local mounts=("$@")
+  local options=()
+  while [ "$1" != "--" ]; do options+=("$1"); shift; done
+  shift
   compose "${RECORD_FILES[@]}" run --rm --no-deps -T \
-    -e WDK_TEST_EMAIL -e WDK_TEST_PASSWORD "${mounts[@]}" wdk-wire
+    -e WDK_TEST_EMAIL -e WDK_TEST_PASSWORD "${options[@]}" wdk-wire "$@"
 }
 
 record() {
   need_account
   read_tests "$@"
-  local staging scratch status=0
+  local staging scratch report status=0
   staging="$(mktemp -d)"
   scratch="$(mktemp -d)"
-  trap 'rm -rf "$staging" "$scratch"' EXIT
+  report="$(mktemp -d)/report.json"
+  trap 'rm -rf "$staging" "$scratch" "$(dirname "$report")"' EXIT
 
   WIRE_DIR="$staging" compose "${RECORD_FILES[@]}" up -d --build --force-recreate "${SERVICES[@]}"
   wait_for_stack
-  suite record ${TESTS[@]+"${TESTS[@]}"} || status=$?
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$report" suite record --reporter=list,json \
+    ${TESTS[@]+"${TESTS[@]}"} || status=$?
   node apps/web/scripts/redact-traces.mjs apps/web/test-results apps/web/playwright-report
 
+  # The self-check replays only the specs the record run kept.
+  local passed=()
+  while IFS= read -r location; do passed+=("$location"); done \
+    < <(node scripts/passed-tests.mjs "$report" "$ROOT/apps/web")
+  if [ "${#passed[@]}" -eq 0 ]; then
+    echo "no test passed; nothing to merge" >&2
+    return 1
+  fi
+
   cp -R "$WIRE/." "$scratch/"
-  WIRE_DIR="$staging" wire_command -v "$staging:/staging:ro" -v "$scratch:/scratch" \
+  WIRE_DIR="$staging" wire_command -v "$staging:/staging:ro" -v "$scratch:/scratch" -- \
     python -m veupathdb.testing.wire merge /staging /scratch
 
+  # The merged set is written even when its self-check fails, so a long run is
+  # never lost; the failures name the specs that need another look.
   start_replay "$scratch"
-  suite replay ${TESTS[@]+"${TESTS[@]}"}
+  suite replay "${passed[@]}" || status=$?
 
   rm -rf "${WIRE:?}"
   cp -R "$scratch/." "$WIRE/"
@@ -122,6 +138,7 @@ build_catalogs() {
   built="$(mktemp -d)"
   local -x WIRE_DIR
   WIRE_DIR="$(mktemp -d)"
+  catalog_stack down -v
   catalog_stack up -d --build db api
   local loaded=""
   for _ in $(seq 1 "$READY_TRIES"); do
@@ -154,7 +171,7 @@ refresh() {
   reports="$(mktemp -d)"
   compose "${REPLAY_FILES[@]}" down
   WIRE_DIR="$ROOT/$WIRE" compose "${RECORD_FILES[@]}" build wdk-wire
-  WIRE_DIR="$ROOT/$WIRE" wire_command -v "$reports:/reports" \
+  WIRE_DIR="$ROOT/$WIRE" wire_command -v "$reports:/reports" -- \
     python -m veupathdb.testing.wire refresh /wire/recordings \
     --sites /wire/sites.yaml --report /reports/refresh-report.md || status=$?
   cp "$reports/refresh-report.md" "$ROOT/refresh-report.md"
@@ -168,7 +185,7 @@ refresh() {
 
 case "${1:-}" in
   replay) shift; replay "$@" ;;
-  catalogs) compose "${REPLAY_FILES[@]}" down; build_catalogs ;;
+  catalogs) need_account; compose "${REPLAY_FILES[@]}" down; build_catalogs ;;
   record) shift; record "$@" ;;
   refresh) shift; refresh "$@" ;;
   *) echo "usage: scripts/e2e-wire.sh replay|catalogs|record (--test <spec:line> | --all)|refresh" >&2; exit 2 ;;

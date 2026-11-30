@@ -80,8 +80,16 @@ export function testToken(cassette: string): string {
   );
 }
 
-export async function beginTest(cassette: string): Promise<void> {
-  await wire("POST", "begin", { cassette });
+/** Opens a test's recording; a recording proxy answers with the test's own sign-in. */
+export async function beginTest(cassette: string): Promise<string> {
+  const begun = (await wire("POST", "begin", { cassette })) as { token?: string };
+  const token = begun.token ?? "";
+  if (wireMode() === "record" && token === "") {
+    throw new Error(
+      "the recording proxy signed no test in: it needs veupathdb-py 0.9.0b22",
+    );
+  }
+  return token;
 }
 
 function reportOf(answered: unknown): string {

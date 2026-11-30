@@ -9,7 +9,12 @@ import type { EdaStudyListResponse } from "@strategist/shared/generated/types/Ed
 
 import { test, expect } from "../fixtures/test";
 import { type ArcName, prompt } from "../fixtures/arcs";
-import { type ApiClient, fetchConversationMessages } from "../fixtures/api-client";
+import {
+  type ApiClient,
+  fetchConversationMessages,
+  servesSite,
+  UNSERVED_SITE,
+} from "../fixtures/api-client";
 import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild, expectEvidence, openTrace } from "../fixtures/build-checks";
 import {
@@ -290,7 +295,7 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     const refused = correctedRows(page, "Optimize parameters");
     await expect(refused).toHaveCount(1);
     await expect(refused.getByTestId("trace-row-summary")).toHaveText(
-      "1 validation error: control_set_id: Field required",
+      "control_set_id: Field required. Nothing was recorded.",
     );
 
     await approval.getByTestId("tool-approval-deny").click();
@@ -324,7 +329,7 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     const refused = correctedRows(page, "Ask you");
     await expect(refused).toHaveCount(1);
     await expect(refused.getByTestId("trace-row-summary")).toHaveText(
-      "1 validation error: reply: String should have at least 20 characters",
+      /^reply: String should have at least 20 characters \(got '.*'\)\. Nothing was recorded\.$/,
     );
     expect(await loggedRefusals(apiClient, id)).toContain(
       "String should have at least 20 characters",
@@ -363,6 +368,7 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     page,
     siteId,
   }) => {
+    test.skip(!servesSite("veupathdb"), UNSERVED_SITE);
     const other = siteId === "toxodb" ? "plasmodb" : "toxodb";
     const id = await sendOn(
       chatPage,

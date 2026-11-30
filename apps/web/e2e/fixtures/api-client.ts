@@ -34,16 +34,21 @@ export async function continuePastDataNotice(
   });
 }
 
-/** The sites `e2e-sites.yaml` serves: the portal and the six component sites. */
+/** The sites `e2e-sites.yaml` serves: the five component sites QA answers for. */
 export const E2E_SITE_IDS = [
-  "veupathdb",
   "plasmodb",
   "toxodb",
   "cryptodb",
   "tritrypdb",
-  "fungidb",
   "vectorbase",
 ] as const;
+
+/** Whether `e2e-sites.yaml` serves the site, so a recording of it can exist. */
+export function servesSite(siteId: string): boolean {
+  return E2E_SITE_IDS.some((served) => served === siteId);
+}
+
+export const UNSERVED_SITE = "e2e-sites.yaml does not serve this site";
 
 /** One row of a conversations list. */
 export interface ConversationRow {

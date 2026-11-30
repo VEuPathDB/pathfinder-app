@@ -262,7 +262,7 @@ the production build here as it does in CI: no development overlay over the
 controls a spec clicks, and no per-route compile to grow the server's heap.
 
 Every automated test reaches the VEuPathDB QA sites, never production. The e2e
-stack reads `e2e-sites.yaml`, the portal and six component sites copied from
+stack reads `e2e-sites.yaml`, five component sites copied from
 `deploy/sites/qa.yml`; every pytest run reads `deploy/sites/qa.yml` unless
 `VEUPATHDB_SITES_CONFIG` names another file; and
 `node scripts/check-test-sites.mjs` refuses a production or beta host anywhere in

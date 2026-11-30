@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 
+import { servesSite, UNSERVED_SITE } from "../fixtures/api-client";
 import { test, expect } from "../fixtures/test";
 import { expectCurrentSite, frameOnSite } from "../pages/navigation";
 
@@ -20,6 +21,7 @@ for (const siteId of ["veupathdb", "fungidb", "toxodb"]) {
       tag: "@named-site",
     },
     async ({ page, chatPage, sidebarPage }) => {
+      test.skip(!servesSite(siteId), UNSERVED_SITE);
       await frameOnSite(page, siteId);
       await chatPage.goto();
       await expectCurrentSite(page, siteId);

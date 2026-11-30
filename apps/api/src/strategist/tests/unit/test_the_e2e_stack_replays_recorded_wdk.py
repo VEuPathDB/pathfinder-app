@@ -70,7 +70,33 @@ def test_the_record_overlay_reaches_qa_through_the_callers_upstream() -> None:
     ) == ("${WIRE_UPSTREAM:-}", "${WIRE_UPSTREAM:-}")
 
 
+def test_the_record_overlay_hands_the_recording_proxy_the_account() -> None:
+    wire = _services(_RECORD)["wdk-wire"]
+
+    assert (
+        wire["environment"]["WDK_TEST_EMAIL"],
+        wire["environment"]["WDK_TEST_PASSWORD"],
+    ) == ("${WDK_TEST_EMAIL:-}", "${WDK_TEST_PASSWORD:-}")
+
+
 def test_a_replaying_wdk_wire_names_no_upstream() -> None:
     wire = _services(_E2E)["wdk-wire"]
 
     assert {"WIRE_UPSTREAM", "HTTPS_PROXY"}.isdisjoint(wire["environment"])
+
+
+def test_the_e2e_database_starts_empty_on_its_own_storage() -> None:
+    text = (REPO_ROOT / _E2E).read_text()
+    db = _services(_E2E)["db"]
+
+    assert "    volumes: !reset []\n" in text
+    assert (db["volumes"], db["tmpfs"]) == ([], ["/var/lib/postgresql/data"])
+
+
+def test_the_e2e_catalogs_live_in_a_volume_of_their_own() -> None:
+    text = (REPO_ROOT / _E2E).read_text()
+    volumes: dict[str, Any] = yaml.safe_load(
+        text.replace(" !override", "").replace(" !reset", "")
+    )["volumes"]
+
+    assert volumes["catalogs_cache"] == {"name": "strategist-e2e-catalogs"}

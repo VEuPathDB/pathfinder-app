@@ -13,7 +13,7 @@ export const CAP_BYTES = 40 * 1024 * 1024;
 export const ALWAYS_FENCED = ["api.openai.com"];
 
 const TOKEN = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\./;
-const PASSWORD = /password/i;
+const PASSWORD_FIELD = /(?:"password"\s*:|\\"password\\"\s*:|(?:^|[?&\s])password=)/i;
 const MEGABYTE = 1024 * 1024;
 
 function files(dir) {
@@ -38,10 +38,11 @@ function readable(path) {
   return (path.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8");
 }
 
-export function recordingOffences(root, { email = "", userId = "" }) {
+export function recordingOffences(root, { email = "", userId = "", password = "" }) {
   const checks = [
     ["a token", TOKEN],
-    ["the word password", PASSWORD],
+    ["a password field", PASSWORD_FIELD],
+    ...(password ? [["the account password", new RegExp(escaped(password))]] : []),
     ...(email ? [["the account email", emailPattern(email)]] : []),
     ...(userId ? [["the account user id", new RegExp(`(?<!\\d)${escaped(userId)}(?!\\d)`)]] : []),
   ];
@@ -72,6 +73,7 @@ if (invokedDirectly) {
   const account = {
     email: process.env.WDK_TEST_EMAIL ?? "",
     userId: process.env.WIRE_REAL_USER_ID ?? "",
+    password: process.env.WDK_TEST_PASSWORD ?? "",
   };
   const offences = [
     ...recordingOffences(wire, account),

@@ -10,6 +10,24 @@
   a 422; `DeleteEdgeOp` is gone because nothing builds it. Inserting a saved strategy and
   exporting an EDA analysis send a chat message, so the model places the step
   ([a strategy is edited in chat or on the site](decisions/a-strategy-is-edited-in-chat-or-on-the-site.md)).
+* **The e2e tier records on five component sites.** `e2e-sites.yaml` lists plasmodb (the
+  default), toxodb, cryptodb, tritrypdb and vectorbase, because the QA portal and QA
+  FungiDB do not answer and a record run needs a catalog snapshot of every listed site. A
+  spec that names the portal or fungidb skips (`servesSite` in the e2e fixtures)
+  ([tests run against the QA sites](decisions/tests-run-against-the-qa-sites.md)).
+* **The first e2e recordings are committed.** 160 tests recorded on QA PlasmoDB build 71.
+  The recording proxy signs the test account in again for each test (veupathdb-py
+  0.9.0b22), so a test's recording holds what a new login sends, as replay makes each test
+  a new user; the record run replays only the specs it kept and writes the merged set even
+  when that self-check fails; the e2e catalogs live in a volume of their own; the
+  recordings check refuses a password field or the account password, not the word; and
+  the scripted model serves a deployment with no portal
+  ([E2E replays recorded WDK](decisions/e2e-replays-recorded-wdk.md)).
+* **The e2e database starts empty on every start.** Its data directory is a tmpfs, so
+  the database `POSTGRES_DB` names is made each time and the dev volume is never read. The
+  merge and refresh steps of `scripts/e2e-wire.sh` run their command in the wdk-wire
+  service (`wire_command <options> -- <command>`)
+  ([E2E replays recorded WDK](decisions/e2e-replays-recorded-wdk.md)).
 
 ## 2026-11-28
 

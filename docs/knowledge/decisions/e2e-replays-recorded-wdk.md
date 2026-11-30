@@ -58,12 +58,12 @@ the VEuPathDB network QA answers every service call with a 307 to the pre-releas
 host outside it sets `WIRE_UPSTREAM` to an HTTP proxy on a machine inside it (cedar, through an
 ssh tunnel) and exports `WDK_TEST_TOKEN`, because the suite's own sign-in is sent from the
 host; `wdk-wire` and the refresh reach QA through that proxy.
-`catalogs` builds the 7 catalog snapshots through the e2e api image and a recording
+`catalogs` builds the catalog snapshot of every site in `e2e-sites.yaml` through the e2e api image and a recording
 `wdk-wire` that writes to a directory it then deletes; a record run needs them first,
 because a catalog the api builds during the record run would be recorded.
-`record` (`--test <spec:line>`, or `--all` for the first set) runs the named tests with one worker as the registered account, keeps only the
+`record` (`--test <spec:line>`, or `--all` for the first set) runs the named tests with one worker as the registered account, signed in again for each test by the recording proxy so a test records what a new login sends, keeps only the
 tests that passed, replays them as a self-check, then merges them into the tree. `refresh`
-re-sends every recording to QA with the minted ids mapped, rebuilds the 7 catalog snapshots
+re-sends every recording to QA with the minted ids mapped, rebuilds the catalog snapshot of every site in `e2e-sites.yaml`
 through the e2e api image, runs the gate and the replay suite, and writes
 `refresh-report.md` for the commit or PR. Both writers redact the account, its token and
 every cookie, and refuse to write a recording in which any of them is still found.
