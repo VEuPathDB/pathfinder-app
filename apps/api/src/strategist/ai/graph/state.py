@@ -28,7 +28,7 @@ from strategist.ai.graph.stored_requirement_keys import (
 )
 from strategist.ai.graph.stored_verdicts import Stored
 from strategist.ai.graph.turn_records import TurnMarkers, ZeroResultStep
-from strategist.ai.lead.intent import REQUEST_INTENTS, UNRECORDED_INTENTS, UserIntent
+from strategist.ai.lead.intent import REQUEST_INTENTS, UserIntent
 from strategist.ai.lead.proposal import DeclinedProposal
 from strategist.domain.caveats import Caveat, Gap
 from strategist.domain.clipped import list_clipped_to, text_clipped_to
@@ -296,8 +296,6 @@ class StrategyDomainState(PlanState):
 
     def record_intent(self, intent: UserIntent, *, request_text: str) -> None:
         """Take what this turn states and withdraws, and the request."""
-        if intent.classification in UNRECORDED_INTENTS:
-            return
         self.record(
             intent, [request_text, self.original_request, *self.request_messages]
         )

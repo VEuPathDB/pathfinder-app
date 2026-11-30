@@ -12,6 +12,7 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.separation import TooFewControls
 
 from strategist.ai.agents.state import CreatedGeneSet
+from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.stored_verdicts import StoredList
 from strategist.domain.column_fit import ColumnFit
 from strategist.domain.column_reach import StepReach
@@ -21,6 +22,7 @@ from strategist.domain.evidence import ControlTestEvidence
 from strategist.domain.expression_fit import ExpressionFit
 from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
+from strategist.domain.modes import TurnRoute
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import OrthologFact, SourceFact
 from strategist.domain.records_read import SampleReads
@@ -200,6 +202,7 @@ class TurnMarkers(CamelModel):
     # these and never a question asked later under the same message.
     questions_at_arrival: list[str] = Field(default_factory=list)
     intent_classified: bool = False
+    read_ahead: ReadAhead | None = None
     framed: bool = False
     built: bool = False
     # A write this turn made outside a build: a clear, or an export the site
@@ -388,6 +391,10 @@ class TurnMarkers(CamelModel):
             else None
         )
         return self.at_arrival.counts.get(replaced or step_id)
+
+    def read_ahead_for(self, route: TurnRoute) -> ReadAhead | None:
+        read = self.read_ahead
+        return read if read is not None and read.route == route else None
 
     def count_before(self, step_id: str, now: int | None) -> int | None:
         """The count the step held when the message arrived, when this turn's

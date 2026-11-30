@@ -2,6 +2,16 @@
 
 ## 2026-11-30
 
+* **An Explore turn waits for one off-topic question, not the message reader.** In Auto the
+  route node starts the route decision, a Decisions check of the reader's `off_topic` flag
+  and the full reader together; Explore waits for the first two and cancels the reader, and
+  Build keeps the reading on the message's turn markers so the Lead reads the message once,
+  unless the site's own edits changed the strategy the reading saw: then the Lead reads again.
+  Explicit Explore asks only the check; explicit Build and a resumed turn read as before.
+* **Strategist no longer reads a message as an audit request.** The reader's `audit` flag and
+  the `gene_model_audit` classification are gone, with the Lead's one-sentence refusal and the
+  failed-check exception they carried; a question whether a gene model is right is a research
+  question like any other. Gene-model audits stay the separate audit assistant.
 * **The OpenAI lineup moves to the GPT-6 series.** GPT-6 Luna is the default and the small
   entry, GPT-6.1 Terra the standard entry, GPT-6.2 Sol the flagship, and GPT-6.2 Astra runs
   only on a researcher's own key; GPT-5.6 Luna, GPT-6.1 Sol and GPT-6 Astra leave the catalog.

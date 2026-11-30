@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from decimal import Decimal
+import asyncio
 from typing import Final, Literal
 
 from assistant_core.graph.emit import emit_chunk
-from assistant_core.platform.types import PaidBy
 from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
 from langgraph.types import Command
@@ -14,8 +13,12 @@ from strategist.ai.capabilities.decisions_spend import (
     decisions_spend_to,
     the_deployment_decides,
 )
-from strategist.ai.capabilities.metering import ModelSpend, SpendMeter, charge_spend
+from strategist.ai.capabilities.metering import SpendMeter, charge_spend
 from strategist.ai.graph._lead_capture import turn_with_spend
+from strategist.ai.graph._lead_model import lead_model_id
+from strategist.ai.graph._lead_reading import read_ahead, read_the_flags
+from strategist.ai.graph.read_ahead import ReadAhead
+from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.stream_events import turn_route_event
@@ -24,6 +27,7 @@ from strategist.ai.graph.turn_route import (
     decided_route,
     route_request_for,
 )
+from strategist.ai.lead.lead_agent import LEAD_MODEL
 from strategist.ai.scripted import scripted
 from strategist.domain.modes import (
     EXPLORE_PHASE,
@@ -62,13 +66,7 @@ async def _service(
     return ask_the_service if spent is None else None
 
 
-async def _picked_route(
-    state: PipelineState, runtime: Runtime[Context], meter: SpendMeter
-) -> TurnRoute:
-    if state.mode == "explore":
-        return "explore"
-    if state.mode == "build" or not state.user_prompt:
-        return "build"
+async def _decided_route(state: PipelineState, runtime: Runtime[Context]) -> TurnRoute:
     ask = (
         scripted().route(state.user_prompt)
         if is_mock_deployment()
@@ -76,15 +74,49 @@ async def _picked_route(
     )
     if ask is None:
         return "explore"
-
-    def spent(tokens: int, cost_usd: Decimal, paid_by: PaidBy) -> None:
-        meter.spent.append(
-            ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=paid_by)
-        )
-
     request = route_request_for(state, runtime.context.strategy_session)
-    with decisions_spend_to(spent):
-        return await decided_route(request, ask)
+    return await decided_route(request, ask)
+
+
+async def _read_beside_the_route(
+    state: PipelineState,
+    handed: PipelineState,
+    runtime: Runtime[Context],
+    meter: SpendMeter,
+) -> tuple[TurnRoute, ReadAhead | None]:
+    context = runtime.context
+    model_id = lead_model_id(
+        model_override=context.phase_models.get("lead"), compile_time=LEAD_MODEL
+    )
+    flags = asyncio.create_task(read_the_flags(handed, context))
+    reading = asyncio.create_task(
+        read_ahead(handed, context, model_id=model_id, meter=meter)
+    )
+    try:
+        route = await _decided_route(state, runtime)
+        if route == "explore":
+            return route, await flags
+        await asyncio.wait([reading])
+        return route, None if reading.exception() is not None else reading.result()
+    finally:
+        for task in (flags, reading):
+            task.cancel()
+        await asyncio.gather(flags, reading, return_exceptions=True)
+
+
+async def _routed(
+    state: PipelineState,
+    handed: PipelineState,
+    runtime: Runtime[Context],
+    meter: SpendMeter,
+) -> tuple[TurnRoute, ReadAhead | None]:
+    if not state.user_prompt:
+        return ("explore" if state.mode == "explore" else "build"), None
+    if state.mode == "build":
+        return "build", None
+    if state.mode == "explore":
+        return "explore", await read_the_flags(handed, runtime.context)
+    return await _read_beside_the_route(state, handed, runtime, meter)
 
 
 async def route_turn_node(
@@ -95,7 +127,10 @@ async def route_turn_node(
         return Command(goto=_AGENT_OF[parked], update={"mode": parked})
     writer = get_stream_writer()
     meter = SpendMeter()
-    route = await _picked_route(state, runtime, meter)
+    handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
+    with decisions_spend_to(meter.absorb):
+        route, read = await _routed(state, handed, runtime, meter)
+    handed.turn_markers.read_ahead = read
     emit_chunk(writer, turn_route_event(route))
     await charge_spend(
         runtime.context.db_session_factory, user_id=state.user_id, spent=meter.spent
@@ -106,6 +141,7 @@ async def route_turn_node(
         update={
             "mode": route,
             "pending_approval": None,
+            "domain": handed.domain,
             "turn_total_tokens": totals.turn_total_tokens,
             "turn_total_cost_usd": totals.turn_total_cost_usd,
         },

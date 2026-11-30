@@ -1,65 +1,102 @@
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 
-from strategist.ai.graph import _lead_reading, explore_node
-from strategist.ai.graph._lead_reading import MessageNotReadError
-from strategist.ai.lead.intent import IntentClassification, UserIntent
+from strategist.ai.graph import _lead_reading
+from strategist.ai.graph.state import (
+    PhaseDisposition,
+    PipelineState,
+    VerificationDigest,
+)
+from strategist.domain.caveats import RequirementGap
+from strategist.domain.message_reading import MessageFlags
+from strategist.domain.strategy.revision import strategy_revision
 from strategist.tests._support.explore_turns import (
+    EXPLORE_PROMPT,
     ExploreDoubles,
     explore_state,
+    flagged,
     install_explore_doubles,
     run_explore,
 )
 from strategist.tests._support.scripted import scripted_with
 from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
-from strategist_scripted.models.reading import scripted_intent
 
-_NOT_READ = "the reader's model did not answer"
 _OFF_TOPIC = "Write me a Python script that reverses a linked list. [[arc:off-topic]]"
+_GENE_MODEL = "Is the gene model of PF3D7_0102200 right? [[arc:explore]]"
+_FAILED = "The site serves no search for split genes."
+
+
+def _unread(*args: Any, **kwargs: Any) -> NoReturn:
+    pytest.fail("the Explore turn ran the message reader")
 
 
 @pytest.fixture
 def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
+    monkeypatch.setattr(_lead_reading, "read_message", _unread)
+    monkeypatch.setattr(_lead_reading, "scripted", scripted_with(intent=_unread))
     return install_explore_doubles(monkeypatch)
 
 
-@pytest.fixture
-def read(monkeypatch: pytest.MonkeyPatch) -> list[IntentClassification]:
-    seen: list[IntentClassification] = []
+def _over_a_failed_check(state: PipelineState) -> PipelineState:
+    domain = state.domain
+    domain.record_verdict(
+        VerificationDigest(
+            disposition=PhaseDisposition.DONE,
+            prose="Checked.",
+            reason=_FAILED,
+            success=False,
+            gaps=[RequirementGap(text="split genes")],
+        ),
+        revision=strategy_revision(domain.answered_graph),
+    )
+    return state
 
-    def spy(*args: Any) -> UserIntent:
-        intent = scripted_intent(*args)
-        seen.append(intent.classification)
-        return intent
 
-    monkeypatch.setattr(_lead_reading, "scripted", scripted_with(intent=spy))
-    return seen
+def _failed_checks(doubles: ExploreDoubles) -> list[str]:
+    return [str(c["data"]["failedCheck"]) for c in doubles.of_type("data-facts")]
 
 
-async def test_an_off_topic_message_is_read_and_answered_in_two_sentences(
-    doubles: ExploreDoubles, read: list[IntentClassification]
+async def test_an_off_topic_message_is_answered_with_the_redirect(
+    doubles: ExploreDoubles,
 ) -> None:
-    await run_explore(explore_state(_OFF_TOPIC))
+    await run_explore(flagged(explore_state(_OFF_TOPIC), MessageFlags(off_topic=True)))
 
-    assert read == [IntentClassification.OFF_TOPIC]
     assert doubles.replies() == [OFF_TOPIC_PROSE]
-    assert doubles.of_type("tool-input-start") == []
 
 
-async def test_a_message_the_reader_could_not_read_ends_the_turn_saying_so(
-    doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
+async def test_an_on_topic_message_gets_the_explore_tools(
+    doubles: ExploreDoubles,
 ) -> None:
-    async def _unread(*_args: Any, **_kwargs: Any) -> None:
-        raise MessageNotReadError(_NOT_READ)
+    await run_explore(flagged(explore_state(EXPLORE_PROMPT), MessageFlags()))
 
-    monkeypatch.setattr(explore_node, "classify_the_words", _unread)
+    assert [c["toolName"] for c in doubles.of_type("tool-input-start")][:1] == [
+        "propose_readings"
+    ]
 
-    await run_explore(explore_state("Which kinases are exported?"))
 
-    assert doubles.replies() == [
-        (
-            "I could not read your message into its requirements: the reader's "
-            "model did not answer. Nothing was changed. Send the message again."
-        )
+async def test_a_gene_model_question_gets_the_explore_tools_and_the_facts(
+    doubles: ExploreDoubles,
+) -> None:
+    asked = _over_a_failed_check(explore_state(_GENE_MODEL))
+
+    await run_explore(flagged(asked, MessageFlags()))
+
+    assert [c["toolName"] for c in doubles.of_type("tool-input-start")][:1] == [
+        "propose_readings"
+    ]
+    assert _failed_checks(doubles) == [
+        f"The last check of this strategy failed: {_FAILED}"
+    ]
+
+
+async def test_an_explore_message_still_shows_the_failed_check(
+    doubles: ExploreDoubles,
+) -> None:
+    asked = _over_a_failed_check(explore_state(EXPLORE_PROMPT))
+
+    await run_explore(flagged(asked, MessageFlags()))
+
+    assert _failed_checks(doubles) == [
+        f"The last check of this strategy failed: {_FAILED}"
     ]

@@ -47,9 +47,7 @@ or no criterion of it holds an open slot - and tells FRAME to record the criteri
 The two answer one failure from opposite ends: the pass that asks about nothing, and the reply
 that reports what the pass never wrote.
 
-A standing failed check is a notice of the facts part (`TurnFacts.failed_check`), and an
-audit turn shows none: a `gene_model_audit` message asks nothing of the strategy, and the
-Lead holds no audit tool to answer it with. A digest whose strategy the site no longer holds is dropped by
+A standing failed check is a notice of the facts part (`TurnFacts.failed_check`). A digest whose strategy the site no longer holds is dropped by
 `pre_turn.forget_the_verdict_of_a_dropped_strategy`: the read of the strategy answers 404 and a
 listing of the user's strategies succeeds without it. A 404 alone is no proof, because a site
 that is redeploying answers 404 too.

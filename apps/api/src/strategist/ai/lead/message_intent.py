@@ -3,6 +3,7 @@ from __future__ import annotations
 from strategist.ai.lead.intent import IntentClassification, NamedControls, UserIntent
 from strategist.domain.message_reading import (
     Effect,
+    MessageFlags,
     MessageReading,
     RequirementKind,
     StatedRequest,
@@ -44,9 +45,8 @@ def _effect(reading: MessageReading, request: StatedRequest) -> Effect:
     )
 
 
-def _classification(reading: MessageReading, effect: Effect) -> IntentClassification:
+def _classification(reading: MessageFlags, effect: Effect) -> IntentClassification:
     flagged = [
-        (reading.audit, IntentClassification.GENE_MODEL_AUDIT),
         (reading.remember, IntentClassification.MEMORY_REQUEST),
         (reading.context_only, IntentClassification.CONTEXT_STATEMENT),
         (reading.off_topic, IntentClassification.OFF_TOPIC),
@@ -96,4 +96,8 @@ def intent_of(reading: MessageReading, request: StatedRequest) -> UserIntent:
     )
 
 
-__all__ = ["intent_of"]
+def flagged_intent(flags: MessageFlags) -> UserIntent:
+    return UserIntent(classification=_classification(flags, "none"), inferred_goal="")
+
+
+__all__ = ["flagged_intent", "intent_of"]

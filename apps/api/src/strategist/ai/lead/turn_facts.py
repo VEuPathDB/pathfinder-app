@@ -16,7 +16,6 @@ from strategist.ai.lead.facts_reads import (
     saved_sets,
     with_counts_before,
 )
-from strategist.ai.lead.intent_gate import turn_is_an_audit
 from strategist.ai.lead.ledger import InvestigationLedger
 from strategist.ai.lead.ledger_sections import unexpressed_gaps
 from strategist.ai.lead.parameter_facts import step_parameters
@@ -308,7 +307,7 @@ def _failed_check(
     deps: LeadDeps, ledger: InvestigationLedger, gaps: Sequence[Gap]
 ) -> str:
     digest = ledger.verification.digest
-    if digest is None or digest.success or turn_is_an_audit(deps):
+    if digest is None or digest.success:
         return ""
     head = digest.reason[:_STATED_HEAD]
     if not head or any(head in gap.sentence for gap in gaps):

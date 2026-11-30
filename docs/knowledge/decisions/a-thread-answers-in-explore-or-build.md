@@ -84,10 +84,14 @@ research source's tools are served at run time and are not in that set. An Explo
 under the Lead's per-turn limits, `lead_usage_limits()` (requests, tool calls and tokens), and
 reuses the Lead's stop replies and its model usage part.
 
-A new Explore message is read by the same message reader as the Lead's
-(`ai/graph/_lead_reading.py::classify_the_words`, on the Explore model and metered to the turn),
-which records only its classification: Explore keeps no requirement and names no organism. A
-message read as `off_topic` keeps its tools and is pinned the instruction to answer in two
+A new Explore message is not read by the Lead's message reader. The route node asks one
+Decisions question, the reader's own `off_topic` flag from `message_reading.md`
+(`ai/graph/_lead_reading.py::read_the_flags`, metered to the turn on the key that pays), and
+keeps the answer on the message's turn markers; Explore takes it as the turn's classification
+and keeps no requirement and names no organism. A check the service does not answer flags
+nothing, as a flag the reader's Decisions view does not answer is false. A
+message read as `off_topic` keeps its tools
+(`test_an_off_topic_turn_keeps_its_catalog_read_and_the_redirect`) and is pinned the instruction to answer in two
 sentences with what Strategist does (`EXPLORE_OFF_TOPIC_REDIRECT`), as the Lead's is; a reply
 longer than the Lead's redirect cap (`OFF_TOPIC_REPLY_MAX_CHARS`) is refused once through the
 Lead's own correction (`turn_contract.py::correct_once`). An empty tool list under instructions

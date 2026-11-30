@@ -1,26 +1,11 @@
 from __future__ import annotations
 
-from uuid import uuid4
-
 from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.lead.intent import IntentClassification
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.caveats import RequirementGap
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.tests.unit.ai.lead._turn_contract_cases import reading_deps
-from strategist.tests.unit.ai.lead.conftest import (
-    lead_deps,
-    pipeline_state,
-    user_intent,
-)
-
-
-def _audit_turn() -> LeadDeps:
-    state = pipeline_state(user_prompt="Audit the two gene models.")
-    state.user_message_id = uuid4()
-    state.turn_markers.intent_classified = True
-    return lead_deps(state, intent=user_intent(IntentClassification.GENE_MODEL_AUDIT))
 
 
 def _over_a_failed_check(deps: LeadDeps) -> LeadDeps:
@@ -36,12 +21,6 @@ def _over_a_failed_check(deps: LeadDeps) -> LeadDeps:
         revision=strategy_revision(domain.answered_graph),
     )
     return deps
-
-
-def test_an_audit_turn_shows_no_failure_of_the_strategys_check() -> None:
-    deps = _over_a_failed_check(_audit_turn())
-
-    assert turn_facts(deps).failed_check == ""
 
 
 def test_a_strategy_turn_still_shows_the_failed_check() -> None:

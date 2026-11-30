@@ -14,12 +14,26 @@ the turn's resumption is resolved and before the Lead's first request. It reads 
 turn's new message, or on a turn that resumes a consult card the free-text notes of its
 answers, and nothing on a turn with no words (a durable result, a card click).
 
+In Auto the route node (`ai/graph/route_node.py`) starts this reading (`read_ahead`) at the
+same moment as the route decision and the off-topic check (`read_the_flags`). A route to
+Explore waits only for the decision and the check and cancels the reading, which charges
+what it spent before it stopped. A route to Build waits for the reading and keeps it on the
+message's turn markers (`TurnMarkers.read_ahead`) with the fingerprint of the reader input it
+read (`ReaderInput.fingerprint`, every field but the site's lists). That reading is made on the
+strategy the thread stored, before the Lead's pre-turn takes the site's own edits onto it, so
+`read_the_words` holds it only when the input the Lead builds after the pre-turn has the same
+fingerprint (`ReadAhead.holds_for`); a step added or removed on the site in between makes the
+Lead read the message again on the strategy as it now stands. A reading that failed for another
+cause than its output retries leaves none, and the Lead reads the message itself. In explicit
+Build the Lead reads as above; in explicit Explore the route node makes only the off-topic
+check.
+
 `ai/lead/message_reader.py::read_message` runs, in one wait:
 
 - Two Decisions views (`veupathdb_mcp.catalog.decide`, gpt-6-luna), the conversation first
   and the latest message first. Each asks `effect` (none, new, add, change, remove, undo),
   `wants` (12 values) and `edit_direction`; the first also asks the flags (disputes the
-  result, audit, remember, context only, off topic) and, only when the typed state holds an
+  result, remember, context only, off topic) and, only when the typed state holds an
   open question or a waiting card, whether the message answers it. Effect and wants are the
   views' averaged probabilities.
 - One extraction call on the Lead's model for the turn (`StatedRequest`): each requirement
@@ -38,7 +52,7 @@ biology, the literature and methods about it and the sites' data, strategies and
 literature question about a covered pathogen is in scope even when no site record answers it.
 
 `ai/lead/message_intent.py::intent_of` derives the `UserIntent` every consumer already
-reads: audit, remember, context only, off topic and answers-open name the classification
+reads: remember, context only, off topic and answers-open name the classification
 in that order, else the effect does; a withdrawal on a message whose effect is none is a
 removal. `ai/lead/held_intent.py::hold_the_intent` then completes organisms against the
 site's list, drops gene ids neither the message, the records shown last nor an attached

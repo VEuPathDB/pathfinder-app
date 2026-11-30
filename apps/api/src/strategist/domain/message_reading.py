@@ -65,17 +65,22 @@ type RequirementKind = Literal[
 type ReadBy = Literal["decisions", "model", "script"]
 
 
-class MessageReading(CamelModel):
+type Flag = Literal["disputes_result", "remember", "context_only", "off_topic"]
+
+
+class MessageFlags(CamelModel):
     model_config = ConfigDict(frozen=True)
 
-    effect: Effect
-    wants: Want
     answers_open: bool = False
     disputes_result: bool = False
-    audit: bool = False
     remember: bool = False
     context_only: bool = False
     off_topic: bool = False
+
+
+class MessageReading(MessageFlags):
+    effect: Effect
+    wants: Want
     edit_direction: EditDirection = "other"
     read_by: ReadBy
     effect_confidence: float = Field(default=1.0, ge=0, le=1)
@@ -295,6 +300,8 @@ class StatedRequest(CamelModel):
 
 __all__ = [
     "Effect",
+    "Flag",
+    "MessageFlags",
     "MessageReading",
     "ReadBy",
     "RequirementKind",

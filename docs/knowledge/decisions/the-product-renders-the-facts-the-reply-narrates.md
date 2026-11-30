@@ -49,8 +49,8 @@ It holds:
   change carried the records to another organism adds a `records_organism` caveat
   (`domain/organism_caveat.py::RecordsOrganismCaveat`) that names that organism and the seed's;
 - the gene sets and control sets this turn saved, the control results it measured, a stopped
-  check, and that the last check of the strategy failed (`failed_check`, shown on any turn but
-  an audit turn while that verdict stands), with its reason unless a gap of the facts already
+  check, and that the last check of the strategy failed (`failed_check`, shown on any turn
+  while that verdict stands), with its reason unless a gap of the facts already
   states it;
 - every record a read of the turn returned, as a `SourceFact` under the step whose listing gave
   it (`TurnMarkers.listed_from`, the WDK step a sample or a step read listed the gene from) with

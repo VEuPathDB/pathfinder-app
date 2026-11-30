@@ -113,15 +113,6 @@ def unmet_preconditions(deps: LeadDeps) -> frozenset[str]:
     return frozenset(unmet)
 
 
-def turn_is_an_audit(deps: LeadDeps) -> bool:
-    intent = deps.intent
-    return (
-        turn_is_classified(deps)
-        and intent is not None
-        and intent.classification is IntentClassification.GENE_MODEL_AUDIT
-    )
-
-
 def tools_the_turn_offers(deps: LeadDeps, names: Collection[str]) -> frozenset[str]:
     """Which of ``names`` this turn's state lets the Lead reach."""
     unmet = unmet_preconditions(deps)
@@ -162,7 +153,6 @@ __all__ = [
     "bare_assent_refusal",
     "tools_the_turn_offers",
     "turn_builds",
-    "turn_is_an_audit",
     "turn_is_off_topic",
     "unmet_preconditions",
     "withheld_tools_pin",

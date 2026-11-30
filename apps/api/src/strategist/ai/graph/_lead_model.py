@@ -33,6 +33,19 @@ class LeadModelContext:
     reasoning_effort: ReasoningEffort | None
 
 
+def lead_model_id(*, model_override: str | None, compile_time: str) -> str:
+    if is_mock_deployment():
+        return "mock:lead"
+    settings = get_settings()
+    return model_override or tier_model(
+        STRATEGIST_ASSISTANT_ID,
+        settings.default_provider,
+        settings.default_tier,
+        _LEAD_ROLE,
+        compile_time=compile_time,
+    )
+
+
 def resolve_lead_model_context(
     agent: LeadAgent,
     *,
@@ -41,22 +54,16 @@ def resolve_lead_model_context(
 ) -> LeadModelContext:
     """The agent override to run under, the model id it resolves to, and the
     effort it runs at."""
+    effective_model = lead_model_id(
+        model_override=model_override, compile_time=baked_model_id(agent)
+    )
     if is_mock_deployment():
         return LeadModelContext(
             override=agent.override(model=scripted().model()),
-            model_id="mock:lead",
+            model_id=effective_model,
             reasoning_effort=None,
         )
-
-    settings = get_settings()
     tier_cfg = deployment_role_config(STRATEGIST_ASSISTANT_ID, _LEAD_ROLE)
-    effective_model = model_override or tier_model(
-        STRATEGIST_ASSISTANT_ID,
-        settings.default_provider,
-        settings.default_tier,
-        _LEAD_ROLE,
-        compile_time=baked_model_id(agent),
-    )
     effort = reasoning_effort or (
         tier_cfg.reasoning_effort if tier_cfg is not None else None
     )
@@ -70,4 +77,4 @@ def resolve_lead_model_context(
     )
 
 
-__all__ = ["LeadModelContext", "resolve_lead_model_context"]
+__all__ = ["LeadModelContext", "lead_model_id", "resolve_lead_model_context"]

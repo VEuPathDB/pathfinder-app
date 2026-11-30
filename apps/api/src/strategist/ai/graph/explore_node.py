@@ -60,13 +60,12 @@ from strategist.ai.graph._lead_memory import (
     retrieve_memories,
 )
 from strategist.ai.graph._lead_model import LeadModelContext
-from strategist.ai.graph._lead_reading import MessageNotReadError, classify_the_words
+from strategist.ai.graph._lead_reading import hold_the_flags
 from strategist.ai.graph._lead_stops import (
     fallback_prose,
     guard_stop_of,
     loop_stop_prose,
     noting_a_provider_failure,
-    reader_stop_reply,
     run_stop_reply,
     strategy_change,
 )
@@ -201,21 +200,6 @@ async def _stream(stream: _Stream, run: _ExploreRun, writer: Any) -> CardHold:
     return hold
 
 
-async def _read_and_run(
-    state: PipelineState, run: _ExploreRun, stream: _Stream, *, fresh: bool
-) -> CardHold:
-    writer = get_stream_writer()
-    try:
-        if fresh:
-            await classify_the_words(
-                state, stream.deps, model_id=stream.model.model_id, meter=stream.meter
-            )
-    except MessageNotReadError as exc:
-        run.stop = reader_stop_reply(exc.refusal).prose
-        return CardHold(resumed=set())
-    return await _stream(stream, run, writer)
-
-
 def _reply_of(state: PipelineState, run: _ExploreRun) -> str | None:
     if isinstance(run.output, str) and run.output:
         return run.output
@@ -302,6 +286,7 @@ async def _run_explore_turn(
         state.domain.record_statistics(statistics_answered(turn.answered, answers))
     if fresh:
         state.domain.record_request_text(state.user_prompt)
+        hold_the_flags(deps)
     agent = build_explore_agent()
     model = resolve_explore_model_context(
         agent,
@@ -326,11 +311,10 @@ async def _run_explore_turn(
         spent=meter.spent,
     )
     async with spend_charged_on_exit(meter.absorb, charge):
-        hold = await _read_and_run(
-            state,
-            run,
+        hold = await _stream(
             _Stream(agent=agent, deps=deps, turn=turn, model=model, meter=meter),
-            fresh=fresh,
+            run,
+            writer,
         )
         reply = _show_the_reply(writer, deps, hold, _reply_of(state, run))
         _offer_the_build(writer, run.parked, proposals(deps))

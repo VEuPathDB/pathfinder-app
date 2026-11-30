@@ -15,7 +15,7 @@ ATTACHED = (
     "Attached gene-ID list from controls.csv: PF3D7_0709000, PF3D7_1133400"
 )
 _SHOWN = ("Afu2g18040", "NCU00776")
-_START = "Please start the gene-model audit run for these two genes."
+_START = "Are the gene models of these two genes right?"
 
 
 def _deps(prompt: str = ATTACHED) -> LeadDeps:
@@ -32,10 +32,10 @@ def _controls(*positives: str, negatives: tuple[str, ...] = ()) -> UserIntent:
     )
 
 
-def _audit_of(*gene_ids: str) -> UserIntent:
+def _question_of(*gene_ids: str) -> UserIntent:
     return UserIntent(
-        classification=IntentClassification.GENE_MODEL_AUDIT,
-        inferred_goal="Start the audit run for the two genes.",
+        classification=IntentClassification.FOLLOW_UP_QUESTION,
+        inferred_goal="Read the gene models of the two genes.",
         named_gene_ids=list(gene_ids),
     )
 
@@ -92,15 +92,15 @@ async def test_a_control_the_message_does_not_hold_is_dropped(
 async def test_ids_the_conversation_showed_last_are_held() -> None:
     deps = _shown_deps()
 
-    held = await hold_the_intent(deps, _audit_of("afu2g18040", *_SHOWN[1:]), _START)
+    held = await hold_the_intent(deps, _question_of("afu2g18040", *_SHOWN[1:]), _START)
 
-    assert held == _audit_of("afu2g18040", "NCU00776")
+    assert held == _question_of("afu2g18040", "NCU00776")
 
 
 async def test_an_id_neither_typed_nor_shown_is_dropped() -> None:
     deps = _shown_deps()
 
-    held = await hold_the_intent(deps, _audit_of(*_SHOWN, "PF3D7_0709000"), _START)
+    held = await hold_the_intent(deps, _question_of(*_SHOWN, "PF3D7_0709000"), _START)
 
     assert held.named_gene_ids == list(_SHOWN)
 

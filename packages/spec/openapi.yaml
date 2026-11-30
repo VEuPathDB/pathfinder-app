@@ -16271,7 +16271,6 @@ components:
       - off_topic
       - context_statement
       - memory_request
-      - gene_model_audit
       title: IntentClassification
       type: string
     InvestigationLedger:
@@ -16712,10 +16711,6 @@ components:
       type: object
     MessageReading:
       properties:
-        effect:
-          $ref: '#/components/schemas/Effect'
-        wants:
-          $ref: '#/components/schemas/Want'
         answersOpen:
           default: false
           title: Answersopen
@@ -16723,10 +16718,6 @@ components:
         disputesResult:
           default: false
           title: Disputesresult
-          type: boolean
-        audit:
-          default: false
-          title: Audit
           type: boolean
         remember:
           default: false
@@ -16740,6 +16731,10 @@ components:
           default: false
           title: Offtopic
           type: boolean
+        effect:
+          $ref: '#/components/schemas/Effect'
+        wants:
+          $ref: '#/components/schemas/Want'
         editDirection:
           $ref: '#/components/schemas/EditDirection'
           default: other

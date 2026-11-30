@@ -4,6 +4,7 @@ import pytest
 
 from strategist.ai.lead.intent import IntentClassification, NamedControls
 from strategist.ai.lead.message_intent import intent_of
+from strategist.ai.lead.message_reader import reading_guide
 from strategist.domain.message_reading import (
     Effect,
     MessageReading,
@@ -72,7 +73,6 @@ def test_an_effect_is_a_building_classification(
 @pytest.mark.parametrize(
     ("flag", "classification"),
     [
-        ("audit", IntentClassification.GENE_MODEL_AUDIT),
         ("remember", IntentClassification.MEMORY_REQUEST),
         ("context_only", IntentClassification.CONTEXT_STATEMENT),
         ("off_topic", IntentClassification.OFF_TOPIC),
@@ -87,13 +87,23 @@ def test_a_flag_names_the_classification_before_the_effect(
     assert intent.classification is classification
 
 
-def test_an_audit_flag_comes_before_every_other_flag() -> None:
-    reading = _reading(audit=True, remember=True, off_topic=True, answers_open=True)
+def test_a_remember_flag_comes_before_every_other_flag() -> None:
+    reading = _reading(remember=True, off_topic=True, answers_open=True)
 
     assert (
         intent_of(reading, StatedRequest()).classification
-        is IntentClassification.GENE_MODEL_AUDIT
+        is IntentClassification.MEMORY_REQUEST
     )
+
+
+def test_no_reading_or_classification_names_an_audit() -> None:
+    named = [
+        *reading_guide().flags,
+        *MessageReading.model_fields,
+        *(c.value for c in IntentClassification),
+    ]
+
+    assert [name for name in named if "audit" in name] == []
 
 
 def test_a_question_that_changes_nothing_is_a_follow_up() -> None:

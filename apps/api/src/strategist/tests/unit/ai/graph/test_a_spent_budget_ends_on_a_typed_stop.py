@@ -29,7 +29,6 @@ from strategist.domain.strategy.named_taxa import SiteOrganisms
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
-    ExploreDoubles,
     explore_state,
     install_explore_doubles,
     run_explore,
@@ -53,7 +52,6 @@ _READER_STOP = (
 )
 _READER_TOKENS = 700
 _SPENT = "Exceeded maximum output retries (1)"
-_EMPTY = "Received empty model response"
 
 
 _MISTYPED_CALLS = 4
@@ -161,42 +159,9 @@ def _reader_spends_then_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_lead_reading, "read_message", failing)
 
 
-async def test_an_explore_turn_the_reader_failed_names_it_and_charges_it(
-    monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles
-) -> None:
-    _reader_spends_then_fails(monkeypatch)
-
-    await run_explore(explore_state(EXPLORE_PROMPT))
-
-    assert doubles.replies() == [_READER_STOP]
-    assert [tokens for _, tokens in doubles.charges] == [_READER_TOKENS]
-
-
 def test_a_lead_turn_the_reader_failed_names_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _reader_spends_then_fails(monkeypatch)
 
     assert _lead_reply(monkeypatch) == _READER_STOP
-
-
-@pytest.fixture
-def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
-    return install_explore_doubles(monkeypatch)
-
-
-async def test_an_explore_turn_that_raises_still_charges_what_it_spent(
-    monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles
-) -> None:
-    _reader_spends_then_fails(monkeypatch)
-
-    async def broken(*_args: object, meter: SpendMeter, **_kwargs: object) -> None:
-        meter.absorb(_READER_TOKENS, Decimal("0.002"), PaidBy.DEPLOYMENT)
-        raise UnexpectedModelBehavior(_EMPTY)
-
-    monkeypatch.setattr(_lead_reading, "read_message", broken)
-
-    with pytest.raises(UnexpectedModelBehavior, match=_EMPTY):
-        await run_explore(explore_state(EXPLORE_PROMPT))
-
-    assert [tokens for _, tokens in doubles.charges] == [_READER_TOKENS]

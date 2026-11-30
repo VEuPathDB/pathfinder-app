@@ -9,11 +9,13 @@ from pydantic_ai.ui.vercel_ai.request_types import FileUIPart
 
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.graph._lead_capture import LeadRunCapture, absorb_outside_spend
+from strategist.ai.graph.read_ahead import ReadAhead
+from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import UserIntent
-from strategist.ai.lead.message_intent import intent_of
-from strategist.ai.lead.message_reader import ReaderInput, read_message
+from strategist.ai.lead.message_intent import flagged_intent, intent_of
+from strategist.ai.lead.message_reader import ReaderInput, read_flags, read_message
 from strategist.ai.lead.sub_agent_stops import (
     answer_refusal,
     spent_its_output_retries,
@@ -21,11 +23,14 @@ from strategist.ai.lead.sub_agent_stops import (
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.scripted import scripted
 from strategist.domain.exchanges import exchanges_text
+from strategist.domain.message_reading import Flag
 from strategist.domain.strategy.requirement_reports import numbered_requirements
-from strategist.domain.strategy.session import StrategyGraph
+from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.platform.model_keys import is_mock_deployment, keyed_model
 from strategist.services.strategies.organism_params import listed_organisms
 from strategist.services.strategies.record_classes import record_class_names
+
+_EXPLORE_FLAGS: tuple[Flag, ...] = ("off_topic",)
 
 
 class MessageNotReadError(Exception):
@@ -72,15 +77,13 @@ def _files(state: PipelineState) -> list[UserContent]:
 
 def _reader_input(
     state: PipelineState,
-    deps: LeadDeps,
+    session: StrategySession,
     words: str,
-    record_classes: dict[str, str],
-    organisms: list[str],
 ) -> ReaderInput:
-    strategy, steps = _strategy(deps.runtime.strategy_session.get_graph(None))
-    markers = deps.state.turn_markers
+    strategy, steps = _strategy(session.get_graph(None))
+    markers = state.turn_markers
     return ReaderInput(
-        conversation=exchanges_text(deps.state.domain.exchanges),
+        conversation=exchanges_text(state.domain.exchanges),
         strategy=strategy,
         steps=steps,
         message=words,
@@ -93,37 +96,31 @@ def _reader_input(
         or state.pending_approval is not None,
         held={
             number: f"{c.kind.value}: {c.requested_value}"
-            for number, c in numbered_requirements(
-                deps.state.domain.requirements
-            ).items()
+            for number, c in numbered_requirements(state.domain.requirements).items()
         },
-        record_classes=record_classes,
-        organisms=organisms,
     )
 
 
 async def _intent_of_words(
     state: PipelineState,
-    deps: LeadDeps,
-    words: str,
+    site_id: str,
+    read: ReaderInput,
     *,
     new_message: bool,
     model_id: str,
     meter: SpendMeter,
 ) -> UserIntent:
     if is_mock_deployment():
-        return scripted().intent(deps.state, words)
-    site_id = deps.runtime.site_id
-    read = _reader_input(
-        state,
-        deps,
-        words,
-        await record_class_names(site_id),
-        (await listed_organisms(site_id)).listed(),
+        return scripted().intent(state, read.message)
+    listed = read.model_copy(
+        update={
+            "record_classes": await record_class_names(site_id),
+            "organisms": (await listed_organisms(site_id)).listed(),
+        }
     )
     try:
         reading, request = await read_message(
-            read,
+            listed,
             files=_files(state) if new_message else [],
             model=keyed_model(model_id),
             model_id=model_id,
@@ -134,6 +131,12 @@ async def _intent_of_words(
             raise
         raise MessageNotReadError(answer_refusal(exc) or exc.message) from exc
     return intent_of(reading, request)
+
+
+def _intent_read_ahead(read: ReadAhead) -> UserIntent:
+    if read.intent is None:
+        raise MessageNotReadError(read.refusal)
+    return read.intent
 
 
 async def read_the_words(
@@ -147,10 +150,20 @@ async def read_the_words(
     words = _words(state, new_message=new_message)
     if words is None:
         return
+    read = _reader_input(deps.state, deps.runtime.strategy_session, words)
+    ahead = deps.state.turn_markers.read_ahead_for("build") if new_message else None
+    if ahead is not None and ahead.holds_for(read):
+        await hold_the_intent(deps, _intent_read_ahead(ahead), words)
+        return
     meter = SpendMeter()
     try:
         intent = await _intent_of_words(
-            state, deps, words, new_message=new_message, model_id=model_id, meter=meter
+            deps.state,
+            deps.runtime.site_id,
+            read,
+            new_message=new_message,
+            model_id=model_id,
+            meter=meter,
         )
     finally:
         for spend in meter.spent:
@@ -158,16 +171,47 @@ async def read_the_words(
     await hold_the_intent(deps, intent, words)
 
 
-async def classify_the_words(
-    state: PipelineState, deps: LeadDeps, *, model_id: str, meter: SpendMeter
-) -> None:
-    words = _words(state, new_message=True)
-    if words is None:
-        return
-    deps.intent = await _intent_of_words(
-        state, deps, words, new_message=True, model_id=model_id, meter=meter
+async def read_ahead(
+    state: PipelineState, context: Context, *, model_id: str, meter: SpendMeter
+) -> ReadAhead:
+    read = _reader_input(state, context.strategy_session, state.user_prompt)
+    fingerprint = read.fingerprint()
+    try:
+        intent = await _intent_of_words(
+            state,
+            context.site_id,
+            read,
+            new_message=True,
+            model_id=model_id,
+            meter=meter,
+        )
+    except MessageNotReadError as exc:
+        return ReadAhead(route="build", fingerprint=fingerprint, refusal=exc.refusal)
+    return ReadAhead(route="build", fingerprint=fingerprint, intent=intent)
+
+
+async def read_the_flags(state: PipelineState, context: Context) -> ReadAhead:
+    read = _reader_input(state, context.strategy_session, state.user_prompt)
+    intent = (
+        scripted().intent(state, read.message)
+        if is_mock_deployment()
+        else flagged_intent(await read_flags(read, _EXPLORE_FLAGS))
     )
-    state.turn_markers.intent_classified = True
+    return ReadAhead(route="explore", fingerprint=read.fingerprint(), intent=intent)
 
 
-__all__ = ["MessageNotReadError", "classify_the_words", "read_the_words"]
+def hold_the_flags(deps: LeadDeps) -> None:
+    read = deps.state.turn_markers.read_ahead_for("explore")
+    if read is None:
+        return
+    deps.intent = read.intent
+    deps.state.turn_markers.intent_classified = True
+
+
+__all__ = [
+    "MessageNotReadError",
+    "hold_the_flags",
+    "read_ahead",
+    "read_the_flags",
+    "read_the_words",
+]

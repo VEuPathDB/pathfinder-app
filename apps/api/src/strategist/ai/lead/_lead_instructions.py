@@ -132,8 +132,6 @@ from a site shows no facts, and its note writes freely.
   answer - is ``off_topic``. That turn calls no tool, and its whole reply is two sentences: what Strategist does, and \
   an invitation to put the question in those terms. A message that carries a real biological \
   question is in scope, so answer it and never redirect it.
-- **The strategy builder runs no gene-model audit.** A ``gene_model_audit`` message is answered \
-  in one sentence that says so. Offer no audit and no other way to run one.
 - **Building is a response to a request.** A turn with no imperative and no question about the \
   data, one that states what the researcher works on, is answered in prose. Say \
   what you understand, name the choices the question would turn on, and end the turn with a \

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from functools import cache
@@ -27,6 +28,8 @@ from strategist.ai.prompts.loader import load_reading_guide, load_request_guide
 from strategist.domain.caveats import EditDirection
 from strategist.domain.message_reading import (
     Effect,
+    Flag,
+    MessageFlags,
     MessageReading,
     StatedRequest,
     Want,
@@ -37,7 +40,12 @@ READING_CONFIDENCE = 0.6
 FLAG_PROBABILITY = 0.5
 _PURPOSE = "message reading"
 _BULLET = re.compile(r"^- `([a-z_]+)`: (.+)$")
-_FLAGS = ("disputes_result", "audit", "remember", "context_only", "off_topic")
+_FLAGS: tuple[Flag, ...] = (
+    "disputes_result",
+    "remember",
+    "context_only",
+    "off_topic",
+)
 _EDIT_DIRECTIONS: dict[str, str] = {
     "loosen": "the message asks the result to admit more records: a lower cut, a wider range, a requirement dropped",
     "tighten": "the message asks the result to admit fewer records",
@@ -63,6 +71,10 @@ class ReaderInput(CamelModel):
     held: dict[str, str] = Field(default_factory=dict)
     record_classes: dict[str, str] = Field(default_factory=dict)
     organisms: list[str] = Field(default_factory=list)
+
+    def fingerprint(self) -> str:
+        held = self.model_dump_json(exclude={"record_classes", "organisms"})
+        return hashlib.sha256(held.encode()).hexdigest()
 
 
 class ReadingGuide(CamelModel):
@@ -129,6 +141,20 @@ def _choices(defined: Mapping[str, str]) -> list[Choice]:
     return [Choice(value=name, description=text) for name, text in defined.items()]
 
 
+def _input(read: ReaderInput, *, latest_first: bool) -> str:
+    return f"{reading_guide().intro}\n\n{_context(read, latest_first=latest_first)}"
+
+
+def _flag_questions(names: Sequence[Flag]) -> list[ChoiceQuestion | PredicateQuestion]:
+    flags = reading_guide().flags
+    return [PredicateQuestion(name=name, instructions=flags[name]) for name in names]
+
+
+def _flagged(response: DecisionResponse, name: str) -> bool:
+    answer = response.predicate(name)
+    return answer is not None and answer.probability >= FLAG_PROBABILITY
+
+
 def _request(read: ReaderInput, *, latest_first: bool, flags: bool) -> DecisionRequest:
     guide = reading_guide()
     questions: list[ChoiceQuestion | PredicateQuestion] = [
@@ -149,10 +175,7 @@ def _request(read: ReaderInput, *, latest_first: bool, flags: bool) -> DecisionR
         ),
     ]
     if flags:
-        questions += [
-            PredicateQuestion(name=name, instructions=guide.flags[name])
-            for name in _FLAGS
-        ]
+        questions += _flag_questions(_FLAGS)
         if read.question_open:
             questions.append(
                 PredicateQuestion(
@@ -161,8 +184,7 @@ def _request(read: ReaderInput, *, latest_first: bool, flags: bool) -> DecisionR
                 )
             )
     return DecisionRequest(
-        input=f"{guide.intro}\n\n{_context(read, latest_first=latest_first)}",
-        questions=questions,
+        input=_input(read, latest_first=latest_first), questions=questions
     )
 
 
@@ -206,20 +228,12 @@ async def _decisions_reading(read: ReaderInput, ask: Decide) -> MessageReading |
     wants, wants_confidence = _averaged(
         wants_one, None if second is None else second.choice("wants")
     )
-    flag = {
-        name: (
-            p.probability >= FLAG_PROBABILITY
-            if (p := first.predicate(name)) is not None
-            else False
-        )
-        for name in (*_FLAGS, "answers_open")
-    }
+    flag = {name: _flagged(first, name) for name in (*_FLAGS, "answers_open")}
     return MessageReading(
         effect=_effect(effect),
         wants=_want(wants),
         answers_open=read.question_open and flag["answers_open"],
         disputes_result=flag["disputes_result"],
-        audit=flag["audit"],
         remember=flag["remember"],
         context_only=flag["context_only"],
         off_topic=flag["off_topic"],
@@ -230,12 +244,26 @@ async def _decisions_reading(read: ReaderInput, ask: Decide) -> MessageReading |
     )
 
 
+async def read_flags(
+    read: ReaderInput, names: Sequence[Flag], *, ask: Decide = decide_reading
+) -> MessageFlags:
+    response = await ask(
+        DecisionRequest(
+            input=_input(read, latest_first=False), questions=_flag_questions(names)
+        )
+    )
+    if response is None:
+        return MessageFlags()
+    return MessageFlags.model_validate(
+        {name: _flagged(response, name) for name in names}
+    )
+
+
 class _ModelReading(CamelModel):
     effect: Effect
     wants: Want
     answers_open: bool = False
     disputes_result: bool = False
-    audit: bool = False
     remember: bool = False
     context_only: bool = False
     off_topic: bool = False
@@ -337,4 +365,10 @@ async def read_message(
     ), stated
 
 
-__all__ = ["READING_CONFIDENCE", "ReaderInput", "read_message", "reading_guide"]
+__all__ = [
+    "READING_CONFIDENCE",
+    "ReaderInput",
+    "read_flags",
+    "read_message",
+    "reading_guide",
+]

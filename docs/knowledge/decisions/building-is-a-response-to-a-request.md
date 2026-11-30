@@ -41,12 +41,10 @@ earlier message unlocks nothing.
 builds: the five dispatch tools plus `open_eda_analysis`, `set_eda_filters`,
 `run_eda_compute`, `run_eda_dimensionality_reduction` and `create_eda_step`.
 
-**An audit request is no strategy request.** The Lead holds no audit tool; the
-audit is offered only through the audit assistant
+**Strategist reads no audit request.** The Lead holds no audit tool and the reader
+has no audit reading; a gene-model audit is offered only through the audit assistant
 ([audits are offered on the dev sites only](audits-are-offered-on-the-dev-sites-only.md)).
-A `gene_model_audit` message records no requirement, no withdrawal and no request
-text on the thread (`intent.UNRECORDED_INTENTS`), and its turn shows no failed
-check of the strategy (`intent_gate.turn_is_an_audit`).
+A question whether a gene model is right is a research question, read like any other.
 
 **The classification gate holds the records the conversation showed last.** A
 named gene id passes the gate when the message types it, when a file it attaches
