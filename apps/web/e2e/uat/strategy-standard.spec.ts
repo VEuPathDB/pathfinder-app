@@ -413,9 +413,8 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     );
     const listed = await cardRemovals(approval);
     const before = (await readConversation(apiClient, id)).steps ?? [];
-    await approval.getByTestId("tool-approval-approve").click();
+    await chatPage.approveCard();
     await expect(page.getByTestId("tool-approval-decision")).toContainText("Approved");
-    await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     await expectBuild(page, apiClient, id, siteId, LAYOUTS.single);
     const kept = new Set(
       ((await readConversation(apiClient, id)).steps ?? []).map((step) => step.id),
@@ -476,9 +475,8 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     await expect(page.getByTestId("turn-trace-summary")).toContainText([
       "Waiting for you",
     ]);
-    await approval.getByTestId("tool-approval-deny").click();
+    await chatPage.answerCard(() => approval.getByTestId("tool-approval-deny").click());
     await expect(page.getByTestId("tool-approval-decision")).toHaveText("Denied");
-    await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     expect(layoutOf(await readNodes(apiClient, id))).toEqual(LAYOUTS.single);
 
     await chatPage.messageInput.fill("/clear");
@@ -486,7 +484,7 @@ test.describe("Standard strategy flows", { tag: "@turn" }, () => {
     await expect(approval.getByTestId("approval-card-title")).toBeVisible({
       timeout: 120_000,
     });
-    await approval.getByTestId("tool-approval-approve").click();
+    await chatPage.approveCard();
     await expect(page.getByTestId("data-graph-cleared")).toContainText(
       "Strategy cleared - user cleared the strategy",
       { timeout: 120_000 },

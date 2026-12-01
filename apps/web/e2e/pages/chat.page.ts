@@ -133,17 +133,21 @@ export class ChatPage {
 
   /** Approve the card that is waiting, and wait out the turn it resumes. */
   async approveCard() {
-    const waiting = this.dockedCard
-      .getByTestId("approval-card")
-      .filter({ has: this.page.getByRole("button", { name: "Approve", exact: true }) });
+    const card = this.dockedCard.getByTestId("approval-card");
+    const approve = card.getByRole("button", { name: "Approve", exact: true });
+    await this.answerCard(() => approve.click());
+  }
+
+  async answerCard(answer: () => Promise<void>) {
     const answered = this.page.waitForResponse(
       (r) => /\/api\/v1\/chat$/.test(r.url()) && r.request().method() === "POST",
       { timeout: TURN_BUDGET_MS },
     );
-    await waiting.getByRole("button", { name: "Approve", exact: true }).click();
+    await answer();
     await (await answered).finished();
     await expect(this.sendButton).toBeVisible({ timeout: TURN_BUDGET_MS });
     await expect(this.messageInput).toBeEditable({ timeout: TURN_BUDGET_MS });
+    await expect.poll(this.conversationReads, { timeout: TURN_BUDGET_MS }).toBe(0);
     await this.openAppendices();
   }
 

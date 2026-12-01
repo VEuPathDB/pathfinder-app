@@ -305,9 +305,8 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
       "control_set_id: Field required. Nothing was recorded.",
     );
 
-    await approval.getByTestId("tool-approval-deny").click();
+    await chatPage.answerCard(() => approval.getByTestId("tool-approval-deny").click());
     await expect(page.getByTestId("tool-approval-decision")).toContainText("Denied");
-    await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     await expect(
       page.getByTestId("task-row").filter({ hasText: "Optimize parameters" }),
     ).toHaveCount(0);

@@ -320,9 +320,8 @@ test.describe("Strategy exception flows", { tag: "@turn" }, () => {
     expect(listed.length).toBeGreaterThan(1);
     for (const name of listed) expect(titles).toContain(name);
 
-    await approval.getByTestId("tool-approval-deny").click();
+    await chatPage.answerCard(() => approval.getByTestId("tool-approval-deny").click());
     await expect(page.getByTestId("tool-approval-decision")).toContainText("Denied");
-    await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     expect(layoutOf(await readNodes(apiClient, id))).toEqual(LAYOUTS.orthologs);
     expect(await stepIdentities(apiClient, id)).toEqual(before);
   });
@@ -415,9 +414,8 @@ test.describe("Strategy exception flows", { tag: "@turn" }, () => {
     await card
       .getByTestId("proposal-note")
       .fill("Not now: a kinase filter is too narrow for what I need.");
-    await card.getByTestId("proposal-no").click();
+    await chatPage.answerCard(() => card.getByTestId("proposal-no").click());
     await expect(card.getByTestId("proposal-decision")).toHaveText("You said no.");
-    await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     expect(await stepIdentities(apiClient, id)).toEqual(before);
 
     await chatPage.sendAndSettle(prompt("assent", "yes"));
@@ -536,9 +534,8 @@ test.describe("Strategy exception flows", { tag: "@turn" }, () => {
       await expect(
         offer.getByRole("button", { name: "Yes", exact: true }),
       ).toBeVisible();
-      await offer.getByTestId("proposal-no").click();
+      await chatPage.answerCard(() => offer.getByTestId("proposal-no").click());
       await expect(offer.getByTestId("proposal-decision")).toHaveText("You said no.");
-      await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
     }
     await expectNoStrategy(railPage, apiClient, id);
   });

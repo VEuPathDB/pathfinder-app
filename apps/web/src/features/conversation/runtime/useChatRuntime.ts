@@ -241,11 +241,15 @@ export function useChatRuntime({
   });
 
   const { reader } = useReaderModel(assistantId ?? DEFAULT_ASSISTANT_ID);
-  const runtime = useAISDKRuntime(chatApi, {
-    adapters: {
-      attachments: new ChatAttachmentAdapter(reader),
+  const reading = following && chatApi.status === "ready";
+  const runtime = useAISDKRuntime(
+    reading ? { ...chatApi, status: "submitted" } : chatApi,
+    {
+      adapters: {
+        attachments: new ChatAttachmentAdapter(reader),
+      },
     },
-  });
+  );
 
   return { runtime, chat: chatApi };
 }

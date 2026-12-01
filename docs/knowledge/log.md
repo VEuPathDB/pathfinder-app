@@ -2,6 +2,21 @@
 
 ## 2026-12-01
 
+* **A thread that has logged its last turn end answers its tail with 204.** A durable task
+  counts as in flight while it is pending, running or holds a result not yet delivered
+  (`result_ready`). A `resuming` row counts only through the open log of its completion
+  turn, so a tail asked for after that turn's `done` and before the worker marks the row
+  complete no longer waits for a `done` that never comes
+  (`services/conversations/turn_liveness.py`, assistant-core 0.9.0b9 `task_answer_is_due`).
+* **Every e2e run starts on a new database.** `scripts/e2e-wire.sh` recreates `db` with the
+  stack, so a row a failed teardown left behind never reaches the next run.
+* **A send waits while the thread follows a turn.** While `useChatRuntime` reads a turn
+  through the tail, the thread reports itself running, so the composer offers Stop and no
+  second request starts beside the follow. Two requests at once let the follow take the
+  SDK's active response, and an approval given during the next stream was written over and
+  never sent. The e2e `ChatPage.answerCard` waits out the turn a card's answer resumes;
+  `approveCard` and every Deny or No answer go through it.
+
 * **A tool's read budget starts at each send.** `read_in_time` takes the read as a function
   and runs it under veupathdb-py 0.9.0b29's `send_budget`, so each request of a sample, a
   column read, a count or a gene lookup has the tool's budget from its send, and time in the

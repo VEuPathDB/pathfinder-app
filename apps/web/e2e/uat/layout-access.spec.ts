@@ -198,7 +198,7 @@ test.describe("Layout and access", () => {
       await keyTo(page, proposal.getByTestId("proposal-note"), "Shift+Tab");
       await keyboard.type("Not now: too narrow for what I need.");
       await keyTo(page, proposal.getByTestId("proposal-no"), "Tab");
-      await keyboard.press("Enter");
+      await chatPage.answerCard(() => keyboard.press("Enter"));
       await expect(proposal.getByTestId("proposal-decision")).toHaveText(
         "You said no.",
       );
@@ -213,9 +213,8 @@ test.describe("Layout and access", () => {
       await expect(approve).toBeVisible({ timeout: 240_000 });
       await chatPage.messageInput.focus();
       await keyTo(page, approve, "Shift+Tab");
-      await keyboard.press("Enter");
+      await chatPage.answerCard(() => keyboard.press("Enter"));
       await expect(page.getByTestId("tool-approval-decision")).toHaveText("Approved");
-      await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
 
       await chatPage.messageInput.focus();
       const settingsButton = page.getByTestId("settings-button");

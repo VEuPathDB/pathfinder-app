@@ -150,7 +150,7 @@ async function runSeparation(chatPage: ChatPage, page: Page, siteId: string) {
       /I will measure your positive and negative controls against the site's searches\./,
     ),
   ).toHaveCount(1);
-  await approval.getByTestId("tool-approval-approve").click();
+  await chatPage.approveCard();
   await expect(page.getByTestId("tool-approval-decision")).toContainText("Approved");
   await expect(
     page.getByTestId("task-row").filter({ hasText: "Separate the controls" }),
@@ -368,7 +368,9 @@ test.describe("Verification flows", { tag: "@turn" }, () => {
     await approval.getByTestId("tool-approval-approve").click();
     await expect(page.getByTestId("tool-approval-decision")).toContainText("Approved");
     await expect(
-      page.getByTestId("task-row").filter({ hasText: "Optimize parameters" }),
+      page
+        .getByTestId("task-row")
+        .filter({ has: page.getByText("Optimize parameters", { exact: true }) }),
     ).toHaveCount(1, { timeout: 120_000 });
     const review = await openRail(page, "Review");
     await expect(
@@ -493,11 +495,10 @@ test.describe("Verification flows", { tag: "@turn" }, () => {
     await card
       .getByRole("textbox", { name: "Why not" })
       .fill("Too broad for a vaccine screen.");
-    await card.getByRole("button", { name: "No", exact: true }).click();
-    await expect(card.getByTestId("separation-decision")).toHaveText("You said no.", {
-      timeout: 90_000,
-    });
-    await expect(chatPage.sendButton).toBeVisible({ timeout: 240_000 });
+    await chatPage.answerCard(() =>
+      card.getByRole("button", { name: "No", exact: true }).click(),
+    );
+    await expect(card.getByTestId("separation-decision")).toHaveText("You said no.");
     expect((await readConversation(apiClient, id)).steps ?? []).toEqual([]);
     await railPage.showRailStrategy();
     await expect(railPage.railEmptyHeading).toBeVisible();
