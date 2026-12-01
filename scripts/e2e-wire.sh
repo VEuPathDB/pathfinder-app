@@ -104,6 +104,9 @@ record() {
   wait_for_stack
   PLAYWRIGHT_JSON_OUTPUT_NAME="$report" suite record --reporter=list,json \
     ${TESTS[@]+"${TESTS[@]}"} || status=$?
+  mkdir -p "$(dirname "$RECORD_LOGS")"
+  WIRE_DIR="$staging" compose "${RECORD_FILES[@]}" logs --no-color api worker wdk-wire \
+    > "$RECORD_LOGS" 2>&1 || echo "the record stack's logs were not kept" >&2
   node apps/web/scripts/redact-traces.mjs apps/web/test-results apps/web/playwright-report
 
   # The self-check replays only the specs the record run kept.
@@ -114,10 +117,6 @@ record() {
     echo "no test passed; nothing to merge" >&2
     return 1
   fi
-
-  mkdir -p "$(dirname "$RECORD_LOGS")"
-  WIRE_DIR="$staging" compose "${RECORD_FILES[@]}" logs --no-color api worker wdk-wire \
-    > "$RECORD_LOGS" 2>&1 || echo "the record stack's logs were not kept" >&2
 
   cp -R "$WIRE/." "$scratch/"
   WIRE_DIR="$staging" wire_command -v "$staging:/staging:ro" -v "$scratch:/scratch" -- \
