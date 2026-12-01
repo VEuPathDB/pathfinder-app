@@ -1,7 +1,8 @@
-import type { APIRequestContext, APIResponse } from "@playwright/test";
+import type { APIRequestContext, APIResponse, Page, Request } from "@playwright/test";
 
 const TAIL_TIMEOUT_MS = 180_000;
 const EVENT_ID = /^id: (\d+)$/gm;
+const CONVERSATION_READ = /\/api\/v1\/conversations\/[0-9a-f-]{36}$/;
 
 type Reads = Pick<APIRequestContext, "get">;
 
@@ -41,4 +42,18 @@ export async function untilNoTurnRuns(
   for (const conversationId of conversationIds) {
     await untilThreadSettles(req, baseURL, conversationId);
   }
+}
+
+export function conversationReadsInFlight(page: Pick<Page, "on">): () => number {
+  const inFlight = new Set<Request>();
+  page.on("request", (request) => {
+    if (
+      request.method() === "GET" &&
+      CONVERSATION_READ.test(new URL(request.url()).pathname)
+    )
+      inFlight.add(request);
+  });
+  page.on("requestfinished", (request) => inFlight.delete(request));
+  page.on("requestfailed", (request) => inFlight.delete(request));
+  return () => inFlight.size;
 }

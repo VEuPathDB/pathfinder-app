@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 
-import { untilNoTurnRuns } from "../e2e/fixtures/turns-settled.ts";
+import {
+  conversationReadsInFlight,
+  untilNoTurnRuns,
+} from "../e2e/fixtures/turns-settled.ts";
 
 const BASE = "http://web.test/strategist";
 
@@ -77,4 +81,39 @@ test("a tail the api refuses fails with its status", async () => {
   });
 
   await assert.rejects(untilNoTurnRuns(req, BASE, ["c1"]), /c1 answered 500: down/);
+});
+
+const THREAD = `${BASE}/api/v1/conversations/0b6f3c1e-5d2a-4f7b-9c8e-1a2b3c4d5e6f`;
+
+function sent(method, url) {
+  return { method: () => method, url: () => url };
+}
+
+test("a conversation read counts from its send until its answer", () => {
+  const page = new EventEmitter();
+  const inFlight = conversationReadsInFlight(page);
+  const read = sent("GET", THREAD);
+
+  page.emit("request", read);
+  page.emit("request", sent("GET", `${THREAD}/events?after=3`));
+  page.emit("request", sent("PATCH", THREAD));
+  page.emit("request", sent("GET", `${BASE}/api/v1/conversations`));
+  assert.equal(inFlight(), 1);
+
+  page.emit("requestfinished", read);
+  assert.equal(inFlight(), 0);
+});
+
+test("a conversation read that fails is no longer in flight", () => {
+  const page = new EventEmitter();
+  const inFlight = conversationReadsInFlight(page);
+  const first = sent("GET", THREAD);
+  const second = sent("GET", `${THREAD}?siteId=plasmodb`);
+
+  page.emit("request", first);
+  page.emit("request", second);
+  assert.equal(inFlight(), 2);
+
+  page.emit("requestfailed", first);
+  assert.equal(inFlight(), 1);
 });

@@ -2,6 +2,7 @@ import { type Locator, type Page, expect } from "@playwright/test";
 
 import { BASE_PATH } from "@/lib/basePath";
 
+import { conversationReadsInFlight } from "../fixtures/turns-settled";
 import { currentSiteId, gotoOnSite, waitForConversationRoute } from "./navigation";
 
 /**
@@ -22,8 +23,10 @@ export class ChatPage {
   readonly newChatButton: Locator;
   readonly refreshConversationsButton: Locator;
   readonly variantComparison: Locator;
+  private readonly conversationReads: () => number;
 
   constructor(private page: Page) {
+    this.conversationReads = conversationReadsInFlight(page);
     this.composer = page.getByTestId("message-composer");
     this.dockedCard = this.composer.getByTestId("docked-card");
     this.messageInput = page.getByTestId("message-input");
@@ -300,7 +303,8 @@ export class ChatPage {
   // Assertions
   /**
    * Wait until the turn ran and finished: it put a reply on the thread that
-   * was not there before, and the composer takes Send back and accepts input.
+   * was not there before, the composer takes Send back and accepts input, and
+   * the conversation reads the turn's end sent have answered.
    * An idle composer alone also describes a turn that never started.
    *
    * Measured turns reach 43 s when two run at once, and a third waits for a
@@ -316,6 +320,7 @@ export class ChatPage {
       .toBeGreaterThan(repliesBefore);
     await expect(this.sendButton).toBeVisible({ timeout });
     await expect(this.messageInput).toBeEditable({ timeout });
+    await expect.poll(this.conversationReads, { timeout }).toBe(0);
     this.repliesBeforeTurn = null;
     await this.openAppendices();
   }

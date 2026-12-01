@@ -27,8 +27,7 @@ async function makeWdkLinked(
   apiClient: ApiClient,
   message = "conversation for dismissed test",
 ): Promise<string> {
-  await chatPage.send(message);
-  await chatPage.expectAssistantMessage(/\[mock\]/);
+  await chatPage.sendTurn(message, /\[mock\]/);
   await sidebarPage.expectAtLeastOneConversation();
 
   const strategyId = await openConversationId(page);
