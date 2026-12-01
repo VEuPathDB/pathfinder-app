@@ -10,7 +10,7 @@ import pytest
 from assistant_core.conversation.event_writer import ChatEventWriter
 from assistant_core.conversation.ui_message_reducer import user_message_chunk
 from assistant_core.graph.stream_events import turn_status_event
-from assistant_core.persistence.models import Conversation
+from assistant_core.persistence.models import BackgroundTask, Conversation
 from assistant_core.platform import db
 from assistant_core.tasks.chat_turn import defer_chat_turn
 from sqlalchemy import text
@@ -72,11 +72,12 @@ async def _take_job(conversation_id: UUID) -> None:
 async def _tail(
     api_client: httpx.AsyncClient,
     conversation_id: UUID,
+    after: int = 0,
 ) -> httpx.Response:
     return await asyncio.wait_for(
         api_client.get(
             f"/api/v1/conversations/{conversation_id}/events",
-            params={"after": "0"},
+            params={"after": str(after)},
             timeout=_TAIL_CEILING_SECONDS,
         ),
         timeout=_TAIL_CEILING_SECONDS,
@@ -87,6 +88,7 @@ async def _tail_until_done(
     api_client: httpx.AsyncClient,
     writer: ChatEventWriter,
     monkeypatch: pytest.MonkeyPatch,
+    after: int = 0,
 ) -> httpx.Response:
     """Tail the thread, and terminate the turn once the tail has decided that
     the turn is in flight."""
@@ -108,7 +110,7 @@ async def _tail_until_done(
         await writer.write({"type": "done"})
 
     finisher = asyncio.create_task(_finish())
-    response = await _tail(api_client, writer.conversation_id)
+    response = await _tail(api_client, writer.conversation_id, after=after)
     await finisher
     return response
 
@@ -230,6 +232,70 @@ async def test_a_tail_on_a_finished_turn_answers_204(
     async with procrastinate_app.open_async():
         await _queue_turn_job(writer)
         response = await _tail(api_client, conversation.id)
+
+    await clear_workers()
+    assert response.status_code == 204
+
+
+async def _task_row(conversation: Conversation, status: str) -> None:
+    async with db.async_session_factory() as session:
+        session.add(
+            BackgroundTask(
+                id=uuid4(),
+                conversation_id=conversation.id,
+                user_id=conversation.user_id,
+                tool_name="optimize_search_parameters",
+                tool_call_id="call-sweep",
+                status=status,
+                args={},
+                estimated_duration_seconds=10,
+            ),
+        )
+        await session.commit()
+
+
+async def _closed_turn(conversation_id: UUID) -> tuple[ChatEventWriter, int]:
+    writer = await _open_turn(conversation_id)
+    return writer, await writer.write({"type": "done"})
+
+
+@pytest.mark.parametrize("status", ["pending", "running", "result_ready"])
+async def test_a_tail_streams_while_a_task_owes_the_thread_its_answer(
+    patch_app_db_engine: None,
+    api_client: httpx.AsyncClient,
+    conversation: Conversation,
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+) -> None:
+    """A parked call whose task has not delivered its answer keeps the thread in flight."""
+    del patch_app_db_engine
+    writer, end = await _closed_turn(conversation.id)
+    await _task_row(conversation, status)
+    await clear_workers()
+    await insert_worker_heartbeat(age_seconds=2)
+
+    response = await _tail_until_done(api_client, writer, monkeypatch, after=end)
+
+    await clear_workers()
+    assert (response.status_code, "[DONE]" in response.text) == (200, True)
+
+
+async def test_a_tail_after_the_completion_turn_logged_its_end_answers_204(
+    patch_app_db_engine: None,
+    api_client: httpx.AsyncClient,
+    conversation: Conversation,
+) -> None:
+    """A row still settling after its completion turn ended leaves nothing to tail."""
+    del patch_app_db_engine
+    writer, end = await _closed_turn(conversation.id)
+    await _task_row(conversation, "resuming")
+    await clear_workers()
+    await insert_worker_heartbeat(age_seconds=2)
+
+    async with procrastinate_app.open_async():
+        await _queue_turn_job(writer)
+        await _take_job(conversation.id)
+        response = await _tail(api_client, conversation.id, after=end)
 
     await clear_workers()
     assert response.status_code == 204

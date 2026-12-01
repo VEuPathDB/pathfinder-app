@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from assistant_core.conversation.event_stream import latest_event
-from assistant_core.tasks.service import has_active_task
+from assistant_core.tasks.service import task_answer_is_due
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,7 +46,7 @@ async def turn_is_in_flight(
         and await worker_is_alive(session)
     ):
         return True
-    return await has_active_task(session, conversation_id, user_id)
+    return await task_answer_is_due(session, conversation_id, user_id)
 
 
 async def _log_is_open(conversation_id: UUID) -> bool:
