@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 from unittest.mock import MagicMock
 
 import httpx
 import pytest
-from pydantic_ai import ToolFailed
 from pydantic_ai.capabilities.abstract import AbstractCapability
 from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
 from pydantic_ai.tools import ToolDefinition
@@ -18,7 +16,6 @@ from veupathdb.wdk import WDKStepTree
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.site_reads import (
     SiteReadFailures,
-    read_in_time,
     site_failure,
 )
 from strategist.ai.lead.lead_agent import build_lead_agent
@@ -186,20 +183,6 @@ def test_the_lead_carries_the_site_read_seam_over_its_reads() -> None:
         "get_live_strategy_state",
         "compare_search_variants",
     } <= seams[0].reads
-
-
-async def test_a_read_past_its_deadline_is_one_failed_call() -> None:
-    with pytest.raises(ToolFailed) as failed:
-        await read_in_time(
-            "get_sample_records", "step 42", asyncio.sleep(1), deadline=0.01
-        )
-
-    assert str(failed.value) == (
-        "get_sample_records got no answer from the site (no answer within 0.01 s "
-        "for step 42). Nothing was read and the strategy is unchanged. Say that "
-        "the site did not answer this read, and answer from what the turn already "
-        "holds."
-    )
 
 
 def test_a_connection_the_site_breaks_mid_body_is_a_site_failure() -> None:

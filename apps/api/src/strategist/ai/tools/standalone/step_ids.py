@@ -93,15 +93,17 @@ async def read_step_ids(
         read = await read_in_time(
             "read_step_ids",
             subject,
-            first_step_gene_ids(ctx.deps.site_id, wdk_step_id, limit=STEP_IDS_CAP),
-            deadline=LISTING_DEADLINE_SECONDS,
+            lambda: first_step_gene_ids(
+                ctx.deps.site_id, wdk_step_id, limit=STEP_IDS_CAP
+            ),
+            budget_seconds=LISTING_DEADLINE_SECONDS,
         )
     else:
         read = await read_in_time(
             "read_step_ids",
             subject,
-            _sampled_ids(ctx.deps, wdk_step_id, limit),
-            deadline=READ_DEADLINE_SECONDS,
+            lambda: _sampled_ids(ctx.deps, wdk_step_id, limit),
+            budget_seconds=READ_DEADLINE_SECONDS,
         )
     complete = len(read.gene_ids) >= read.total
     ctx.deps.turn_markers.record_listed_genes(wdk_step_id, read.gene_ids)

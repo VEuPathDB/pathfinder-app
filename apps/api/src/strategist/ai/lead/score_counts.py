@@ -30,10 +30,10 @@ async def record_score_counts(deps: LeadDeps) -> None:
         scores = await read_in_time(
             "the score count",
             f"step {wdk_step_id}",
-            count_weights(
+            lambda: count_weights(
                 session.site_id, wdk_step_id, step_class_of(graph.steps, root_id)
             ),
-            deadline=READ_DEADLINE_SECONDS,
+            budget_seconds=READ_DEADLINE_SECONDS,
         )
     except ToolFailed:
         return

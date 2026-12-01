@@ -171,13 +171,13 @@ async def _strategy_checks(judged: _Judged) -> list[SiteCheck]:
 async def _asked_twice[T](root: SiteStep, read: Callable[[], Awaitable[T]]) -> T:
     try:
         return await read_in_time(
-            "the organism count", root.named, read(), deadline=READ_DEADLINE_SECONDS
+            "the organism count", root.named, read, budget_seconds=READ_DEADLINE_SECONDS
         )
     except ToolFailed as failed:
         if answered_with_a_status(failed.__cause__):
             raise
     return await read_in_time(
-        "the organism count", root.named, read(), deadline=READ_DEADLINE_SECONDS
+        "the organism count", root.named, read, budget_seconds=READ_DEADLINE_SECONDS
     )
 
 

@@ -16,7 +16,7 @@ import pytest
 from assistant_core.platform.db import async_session_factory
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.errors import WDKError
-from veupathdb.wdk import build_wdk_step_tree
+from veupathdb.wdk import build_wdk_step_tree, get_wdk_client
 
 from strategist.ai.tools.standalone.strategy_rename import rename_strategy
 from strategist.domain.strategy.operations import UpdateStrategyMetaOp
@@ -30,6 +30,7 @@ from strategist.services.strategies.naming import (
 )
 from strategist.services.strategies.sync_state import ensure_sync_state
 from strategist.tests._support.run_context import lead_run_context
+from strategist.tests._support.site_sends import SITE, USER_ID, served_site
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     StubAPI,
     combine,
@@ -163,8 +164,10 @@ class TestARename:
     async def test_a_wdk_that_hangs_is_left_after_the_bound(
         self, api: StubAPI, sets: Sets, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        async def _hang(*_args: Any, **_kwargs: Any) -> None:
-            await asyncio.Event().wait()
+        async def _hang(strategy_id: int, **_kwargs: Any) -> None:
+            await get_wdk_client(SITE).patch(
+                f"/users/{USER_ID}/strategies/{strategy_id}", json={}
+            )
 
         monkeypatch.setattr(api, "update_strategy", _hang)
         monkeypatch.setattr(naming, "WDK_RENAME_SECONDS", 0.05)
@@ -172,7 +175,8 @@ class TestARename:
         monkeypatch.setattr(naming, "ConversationRepository", lambda _s: threads)
         _install_lock_only(monkeypatch)
 
-        stored = await asyncio.wait_for(_rename(threads), timeout=2)
+        with served_site(answers_in=60.0):
+            stored = await asyncio.wait_for(_rename(threads), timeout=2)
 
         assert (stored, threads.ast_name) == (_TITLE, _TITLE)
 

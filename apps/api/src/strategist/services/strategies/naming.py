@@ -6,7 +6,6 @@ gene set auto-import made for the thread carry copies of it.
 
 from __future__ import annotations
 
-import asyncio
 import re
 from dataclasses import dataclass
 from typing import Protocol
@@ -16,7 +15,7 @@ from assistant_core.persistence.models import Conversation
 from assistant_core.platform.db import DBSessionFactory
 from assistant_core.platform.logging import get_logger
 from veupathdb.domain.strategy import StrategyAst, StrategyStep
-from veupathdb.wdk import get_strategy_api
+from veupathdb.wdk import get_strategy_api, send_budget
 
 from strategist.domain.strategy.generated_name import NameSeed, name_seed
 from strategist.domain.strategy.revision import parse_strategy_ast
@@ -240,13 +239,14 @@ async def name_the_thread_as_the_graph(
 async def put_the_name_on_wdk(named: NamedThread) -> Unread | None:
     """Send the thread's name to the WDK strategy it holds; never raises.
 
-    The call is bounded. A name WDK did not take is reported: the read before
-    the next push finds the name WDK holds, and the push sends the thread's.
+    Each request is bounded from its send. A name WDK did not take is reported:
+    the read before the next push finds the name WDK holds, and the push sends
+    the thread's.
     """
     if named.wdk_strategy_id is None:
         return None
     try:
-        async with asyncio.timeout(WDK_RENAME_SECONDS):
+        with send_budget(WDK_RENAME_SECONDS):
             await get_strategy_api(named.site_id).update_strategy(
                 named.wdk_strategy_id, name=named.name
             )

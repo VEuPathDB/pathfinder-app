@@ -3,13 +3,13 @@ expression check a bound value passes, under the budget a count read has."""
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Mapping
 
 from veupathdb import get_logger
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import HeldValue, to_wire
 from veupathdb.errors import ValidationError, VEuPathDBError
+from veupathdb.wdk import send_budget
 from veupathdb_mcp.catalog import make_validation_callbacks, validate_parameters
 
 from strategist.domain.strategy.card_answers import option_value
@@ -34,7 +34,7 @@ async def site_spelling(
     held = site_values(criterion.param_values)
     stated = {param: option_value(criterion, param, sent)}
     try:
-        async with asyncio.timeout(CHECK_BUDGET_SECONDS):
+        with send_budget(CHECK_BUDGET_SECONDS):
             validated = await validate_parameters(
                 SearchContext(site_id, record_type, criterion.search_name),
                 stated=stated,

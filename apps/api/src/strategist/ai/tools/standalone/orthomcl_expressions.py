@@ -41,7 +41,7 @@ from strategist.domain.strategy.pattern_sets import (
     set_sizes,
 )
 
-PHYLETIC_EXPRESSION_MAX_CALL_SECONDS = 300
+PHYLETIC_EXPRESSION_SEND_SECONDS = 300
 _TOOL = "build_phyletic_expression"
 
 
@@ -236,8 +236,8 @@ async def build_phyletic_expression(
         built = await read_in_time(
             "build_phyletic_expression",
             "the phyletic expression's group counts",
-            _written(ctx, pattern),
-            deadline=PHYLETIC_EXPRESSION_MAX_CALL_SECONDS,
+            lambda: _written(ctx, pattern),
+            budget_seconds=PHYLETIC_EXPRESSION_SEND_SECONDS,
         )
     except ValidationError as exc:
         limit = exc.detail or exc.title

@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 from assistant_core.persistence.models import Conversation
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
+from veupathdb.wdk import get_wdk_client
 
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories.conversation_strategy import (
@@ -28,6 +29,7 @@ from strategist.persistence.repositories.conversation_update import (
 from strategist.services.conversations import turns
 from strategist.services.conversations.turns import name_conversation_if_unnamed
 from strategist.services.strategies import naming
+from strategist.tests._support.site_sends import SITE, USER_ID, served_site
 
 _WDK_ID = 330679883
 _TITLE = "Exported kinases in gametocytes"
@@ -85,9 +87,10 @@ class _HangingWDK:
         self._thread = thread
 
     async def update_strategy(self, strategy_id: int, name: str | None = None) -> None:
-        del strategy_id, name
         self._thread.locked_at_wdk.append(self._thread.locked)
-        await asyncio.Event().wait()
+        await get_wdk_client(SITE).patch(
+            f"/users/{USER_ID}/strategies/{strategy_id}", json={"name": name}
+        )
 
 
 def _install(monkeypatch: pytest.MonkeyPatch, thread: _Thread) -> None:
@@ -111,9 +114,11 @@ async def test_a_wdk_that_hangs_is_called_after_the_lock_and_left_at_the_bound(
     thread = _thread()
     _install(monkeypatch, thread)
 
-    written = await asyncio.wait_for(
-        name_conversation_if_unnamed(thread.conversation.id, title=_TITLE), timeout=2
-    )
+    with served_site(answers_in=60.0):
+        written = await asyncio.wait_for(
+            name_conversation_if_unnamed(thread.conversation.id, title=_TITLE),
+            timeout=2,
+        )
 
     assert (written, thread.conversation.name, thread.locked_at_wdk) == (
         True,

@@ -15,6 +15,7 @@ from veupathdb.wdk import (
     WDKRecordType,
     WDKSearch,
     WDKSearchResponse,
+    budget_of_the_send,
 )
 
 from strategist.ai.agents.state import AgentToolState
@@ -59,7 +60,7 @@ class ColumnSite:
         self, step_id: int, column_name: str, *, budget_seconds: float | None = None
     ) -> WDKColumnDistribution:
         self.asked.append(f"{step_id}/columns/{column_name}")
-        self.budgets.append(budget_seconds)
+        self.budgets.append(budget_of_the_send(budget_seconds))
         return self.columns.get(column_name, WDKColumnDistribution())
 
     async def run_step_report(self, step_id: int, report_name: str) -> JsonValue:

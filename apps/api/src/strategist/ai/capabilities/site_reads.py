@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -17,7 +16,7 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import AgentDepsT, RunContext, ToolDefinition
 from veupathdb.errors import DataParsingError, ExternalServiceError, WDKError
 from veupathdb.jbrowse import JBrowseError
-from veupathdb.wdk import WDKModel
+from veupathdb.wdk import WDKModel, send_budget
 
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.services.site_errors import site_status, site_words, unreached
@@ -127,14 +126,19 @@ def site_failure(error: BaseException) -> bool:
 
 
 async def read_in_time[T](
-    tool_name: str, subject: str, read: Awaitable[T], *, deadline: float
+    tool_name: str,
+    subject: str,
+    read: Callable[[], Awaitable[T]],
+    *,
+    budget_seconds: float,
 ) -> T:
     """The read's answer, or the failed call when the site breaks it off or
-    does not answer within ``deadline`` seconds."""
+    does not answer one of its requests within ``budget_seconds`` of its send."""
     try:
-        return await asyncio.wait_for(read, timeout=deadline)
+        with send_budget(budget_seconds):
+            return await read()
     except TimeoutError as exc:
-        said = f"no answer within {deadline} s for {subject}"
+        said = f"no answer within {budget_seconds} s for {subject}"
         raise site_read_failure(tool_name, said) from exc
     except (WDKError, ExternalServiceError, httpx.TransportError, OSError) as exc:
         if not site_failure(exc):

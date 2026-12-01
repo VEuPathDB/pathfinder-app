@@ -3,15 +3,16 @@ parameter no vocabulary offers, and a pick the site refuses binds nothing."""
 
 from __future__ import annotations
 
-import asyncio
 import time
 from collections.abc import Collection, Mapping
 
 import pytest
 from assistant_core.graph.turn_state import PendingApproval, UserQuestionAnswer
 from pydantic_ai import ModelRetry
+from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamKind, ParamValue, StringValue
 from veupathdb.errors import ValidationError, WDKError
+from veupathdb.wdk import get_wdk_client
 from veupathdb_mcp.catalog import ParameterInfo, ValidatedParams
 
 from strategist.ai.agents.frame_answer import hold_the_frame_answer
@@ -37,6 +38,7 @@ from strategist.domain.strategy.questions import SlotQuestion
 from strategist.domain.strategy.readings import Reading
 from strategist.services.strategies import reading_check
 from strategist.tests._support.run_context import run_context_for
+from strategist.tests._support.site_sends import served_site
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
@@ -382,14 +384,18 @@ async def test_a_reading_the_site_answered_too_slowly_reaches_the_card_as_writte
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def _slow(
-        _search: object,
+        search: SearchContext,
         *,
         stated: Mapping[str, ParamValue],
         callbacks: object,
         **_held: object,
     ) -> ValidatedParams:
         del callbacks
-        await asyncio.sleep(_SLOW_SECONDS)
+        await get_wdk_client(search.site_id).post(
+            f"/record-types/{search.record_type}/searches/{search.search_name}"
+            "/reports/standard",
+            json={},
+        )
         wire = stated[_EXPRESSION].to_wire()
         return ValidatedParams(
             params={
@@ -402,7 +408,8 @@ async def test_a_reading_the_site_answered_too_slowly_reaches_the_card_as_writte
     monkeypatch.setattr(reading_check, "CHECK_BUDGET_SECONDS", 0.01)
     started = time.monotonic()
 
-    held = await _held(_AS_WRITTEN, _criterion())
+    with served_site(answers_in=_SLOW_SECONDS):
+        held = await _held(_AS_WRITTEN, _criterion())
 
     assert held == FrameResult(disposition="needs_user", open_questions=[_AS_WRITTEN])
     assert time.monotonic() - started < _SLOW_SECONDS / 2

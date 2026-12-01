@@ -60,8 +60,8 @@ from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy.types import SyncStateProtocol
 
-# A read of a few rows or of one column answers in about a second; a site that
-# takes longer holds the whole check, which goes on without the read instead.
+# A request for a few rows or one column answers in about a second from its send;
+# a site that takes longer holds the whole check, which goes on without the read.
 READ_DEADLINE_SECONDS = 20.0
 _SERVER_ERROR = 500
 
@@ -169,8 +169,8 @@ async def get_sample_records(
     sample = await read_in_time(
         "get_sample_records",
         f"step {wdk_step_id}",
-        _sample(session, wdk_step_id, limit),
-        deadline=READ_DEADLINE_SECONDS,
+        lambda: _sample(session, wdk_step_id, limit),
+        budget_seconds=READ_DEADLINE_SECONDS,
     )
     markers.sample_answered(check_id)
     markers.record_sampled_genes(sample.gene_ids)
@@ -243,9 +243,7 @@ async def _column_bins(
     if bound.histogram is not None:
         report = await api.run_step_report(wdk_step_id, bound.histogram)
         return AttributeHistogram.model_validate(report).bins()
-    distribution = await api.get_column_distribution(
-        wdk_step_id, bound.column, budget_seconds=READ_DEADLINE_SECONDS
-    )
+    distribution = await api.get_column_distribution(wdk_step_id, bound.column)
     return by_value_bins(distribution)
 
 
@@ -304,13 +302,13 @@ async def _read_columns(
     read = await read_in_time(
         "read_step_columns",
         f"step {wdk_step_id}",
-        asyncio.gather(
+        lambda: asyncio.gather(
             *(
                 read_column_fit(site_id, wdk_step_id, target.criterion, b)
                 for b in bounds
             )
         ),
-        deadline=READ_DEADLINE_SECONDS,
+        budget_seconds=READ_DEADLINE_SECONDS,
     )
     fits = [
         *settled([(b, fit) for b, fit in zip(bounds, read, strict=True) if fit.shown]),
@@ -339,10 +337,10 @@ async def read_step_columns(deps: AgentDeps, wdk_step_id: int) -> StepColumns:
         else await read_in_time(
             "read_step_columns",
             f"step {wdk_step_id}",
-            read_expression_fit(
+            lambda: read_expression_fit(
                 deps.strategy_session.site_id, wdk_step_id, target.criterion
             ),
-            deadline=READ_DEADLINE_SECONDS,
+            budget_seconds=READ_DEADLINE_SECONDS,
         )
     )
     if fit is not None:

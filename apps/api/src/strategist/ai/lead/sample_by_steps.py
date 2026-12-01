@@ -159,13 +159,13 @@ async def _held(site_id: str, step: BuiltStep, gene_ids: list[str]) -> StepHolds
         return await read_in_time(
             "the steps that hold the sampled genes",
             f"step {step.wdk_step_id}",
-            ids_the_step_holds(
+            lambda: ids_the_step_holds(
                 site_id,
                 step.wdk_step_id,
                 gene_ids=gene_ids,
                 listed_at_most=STEP_IDS_CAP,
             ),
-            deadline=LISTING_DEADLINE_SECONDS,
+            budget_seconds=LISTING_DEADLINE_SECONDS,
         )
     except ToolFailed, ValidationError, DataParsingError:
         return StepHolds()

@@ -1,10 +1,10 @@
 ---
 type: Decision
 title: An expensive search waits in one line across the deployment
-description: A High Speed SNP search, or the count of a search this process marked slow, holds the tool server's Postgres advisory lock per site for as long as its request runs, so the api, the worker and the served tool server send one of them to a site at a time; a turn, a durable body and a served tool call each send one search per site at a time; a wait says "Waiting for <site>" on the turn or on the task. A per-process line, a refusal at the limit and Redis were rejected.
+description: A High Speed SNP search, or the count of a search this process marked slow, holds the tool server's Postgres advisory lock per site for as long as its request runs, so the api, the worker and the served tool server send one of them to a site at a time; a turn, a durable body and a served tool call each send one search per site at a time; a wait says "Waiting for <site>" on the turn or on the task; a tool's read budget bounds each request from its send. A per-process line, a refusal at the limit, a budget over a whole read and Redis were rejected.
 tags: [wdk, load, searches, postgres]
 generated: { by: claude-code/opus-5.5, at: 2026-10-09T00:00:00Z }
-verified: { by: claude-code/opus-5.5, at: 2026-10-09T00:00:00Z }
+verified: { by: claude-code/opus-5.5, at: 2026-12-01T00:00:00Z }
 status: stable
 ---
 
@@ -43,6 +43,17 @@ measures the same readings as one that does not. A turn cannot wait forever: eve
 request ahead of it in either line is bounded by the client's timeout and is not sent
 again.
 
+**A tool's read budget starts at each send.** `ai/capabilities/site_reads.read_in_time`
+runs a read under the client's `send_budget`, so each request the read sends has the
+tool's budget (`READ_DEADLINE_SECONDS` for a sample, a column or a count) from its send,
+and the time it waits in the turn's line, at the gate, in the site's slots, in the
+strategy line or for a write on the same login is not counted. A request past its budget
+is the failed call "no answer within N s"; a read whose requests the site all answered
+in time is never failed for the time it waited behind other requests. The same holds
+for the turn end's rename of the WDK strategy (`WDK_RENAME_SECONDS`) and for a reading's
+check against the site (`CHECK_BUDGET_SECONDS`); a write's retry backoff falls outside
+the bound.
+
 **What the researcher sees.** A turn that waits five seconds writes a
 `data-turn-status` part, "Waiting for <site name>" (the site list's `name`, such as
 PlasmoDB), and an empty one when the search starts; the status line shows the notice in
@@ -65,6 +76,9 @@ starts. `strategist_wdk_search_wait_seconds{site,kind}` counts every wait by lin
   on PlasmoDB QA took 26 to 33 seconds. Two concurrent reads of one QA strategy finished
   together in 1.2 to 1.5 seconds, and in 2.06 to 2.49 seconds once its search was marked.
   A High Speed SNP search still holds the line on every request.
+- **A budget over the whole read.** `asyncio.wait_for` around a read of many requests
+  counted the time each request waited in these lines, so a sample of a step whose site
+  answered every request it was sent failed before its second window was sent.
 - **A Strategist copy of the line.** The served tool server is a process of the same
   deployment and cannot import Strategist; one implementation in the tool server keeps
   the lock name and its behaviour the same in every process.

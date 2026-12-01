@@ -19,7 +19,7 @@ from veupathdb_mcp.wdk import GeneExpressionSummary, get_gene_expression_summary
 from strategist.ai.capabilities.site_reads import read_in_time
 from strategist.ai.graph.runtime import AgentDeps
 
-RESOLVE_MAX_CALL_SECONDS = 120
+RESOLVE_SEND_SECONDS = 120
 
 
 async def lookup_gene_records(
@@ -105,8 +105,8 @@ async def resolve_gene_ids_to_records(
         resolved = await read_in_time(
             "resolve_gene_ids_to_records",
             f"the records of {len(ids)} gene ids",
-            read_gene_ids(ctx.deps.site_id, ids),
-            deadline=RESOLVE_MAX_CALL_SECONDS,
+            lambda: read_gene_ids(ctx.deps.site_id, ids),
+            budget_seconds=RESOLVE_SEND_SECONDS,
         )
     except NoGeneRecordsError as exc:
         return with_summary(

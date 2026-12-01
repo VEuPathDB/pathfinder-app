@@ -2,6 +2,17 @@
 
 ## 2026-12-01
 
+* **A tool's read budget starts at each send.** `read_in_time` takes the read as a function
+  and runs it under veupathdb-py 0.9.0b29's `send_budget`, so each request of a sample, a
+  column read, a count or a gene lookup has the tool's budget from its send, and time in the
+  turn's line, at the gate, in the site's slots, in the strategy line or behind a write on
+  the same login no longer fails the read. A sample whose second window waited in the
+  turn's line past the budget now reads both windows. The column report no longer names its
+  own budget; the read's budget bounds it. The WDK rename at the turn end and a reading's
+  check against the site run under `send_budget` too, and the in-process budgets of the
+  gene lookup and the phyletic builder are `RESOLVE_SEND_SECONDS` and
+  `PHYLETIC_EXPRESSION_SEND_SECONDS`, each no larger than its served tool's whole call
+  (`decisions/an-expensive-search-waits-in-one-line-across-the-deployment.md`).
 * **A step the commit refuses is never answered as added.** The parameter check's refusal of a
   new step is that step's push error, as a refusal of a held step already was, and a combine
   not ready to build is named with its reason. `CommittedTree.not_on_the_site` is the one list

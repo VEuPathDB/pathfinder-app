@@ -146,15 +146,18 @@ async def test_a_code_the_taxonomy_lacks_is_sent_back_before_any_count() -> None
     assert replay.sent == []
 
 
-def test_the_builder_keeps_the_budget_the_served_tool_declares() -> None:
-    [served] = [
-        row.meta for row in TOOLS if row.fn.__name__ == "build_phyletic_expression"
+def test_one_send_of_the_builder_fits_in_the_served_tools_whole_call() -> None:
+    [whole_call] = [
+        meta[MAX_CALL_SECONDS_META_KEY]
+        for row in TOOLS
+        if row.fn.__name__ == "build_phyletic_expression"
+        and (meta := row.meta) is not None
     ]
 
-    assert served == {
-        MAX_CALL_SECONDS_META_KEY: orthomcl_expressions.PHYLETIC_EXPRESSION_MAX_CALL_SECONDS
-    }
-    assert orthomcl_expressions.PHYLETIC_EXPRESSION_MAX_CALL_SECONDS == 300
+    assert (
+        orthomcl_expressions.PHYLETIC_EXPRESSION_SEND_SECONDS,
+        whole_call >= orthomcl_expressions.PHYLETIC_EXPRESSION_SEND_SECONDS,
+    ) == (300, True)
 
 
 async def test_the_site_comes_from_the_turn_and_the_model_states_only_the_pattern() -> (
@@ -189,9 +192,7 @@ async def test_a_count_report_the_site_fails_is_a_failed_call_the_model_reads() 
 async def test_a_build_past_its_budget_is_a_failed_call_the_model_reads(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        orthomcl_expressions, "PHYLETIC_EXPRESSION_MAX_CALL_SECONDS", 0.01
-    )
+    monkeypatch.setattr(orthomcl_expressions, "PHYLETIC_EXPRESSION_SEND_SECONDS", 0.01)
 
     with (
         replayed_counts(LADDER, delay=1.0) as replay,

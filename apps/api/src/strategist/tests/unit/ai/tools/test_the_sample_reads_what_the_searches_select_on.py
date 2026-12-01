@@ -3,10 +3,7 @@ read from the catalog, so a gene's fit is judged from the site's own values."""
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
-from pydantic_ai import ToolFailed
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
@@ -177,48 +174,3 @@ async def test_the_root_sample_asks_for_the_leaves_attributes(
             "tm_count",
         ]
     ]
-
-
-async def test_a_sample_the_site_does_not_answer_in_time_fails_the_call(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The read is bounded; a failed call is not held as answered, and the
-    check goes on without the sample."""
-
-    async def selected(
-        site_id: str, record_type: str, graph: object, *, own_search: str | None
-    ) -> list[str]:
-        del site_id, record_type, graph, own_search
-        return []
-
-    async def never(
-        site_id: str,
-        step_id: int,
-        *,
-        limit: int,
-        attributes: list[str] | None,
-        record_type: str,
-        seed: str,
-    ) -> _sample_page.SampledRecords:
-        del site_id, limit, attributes, record_type, seed
-        await asyncio.sleep(60)
-        return _sample_page.SampledRecords(
-            _sample_page.StepSample(step_id=step_id, total_count=0), []
-        )
-
-    monkeypatch.setattr(results, "sample_attributes", selected)
-    monkeypatch.setattr(results, "sample_page", never)
-    monkeypatch.setattr(results, "READ_DEADLINE_SECONDS", 0.01)
-
-    with pytest.raises(ToolFailed) as failed:
-        await results.get_sample_records(
-            agent_run_context(strategy_session=_signal_peptide_and_transmembrane()),
-            42,
-        )
-
-    assert failed.value.message == (
-        "get_sample_records got no answer from the site (no answer within 0.01 s "
-        "for step 42). Nothing was read and the strategy is unchanged. Say that "
-        "the site did not answer this read, and answer from what the turn already "
-        "holds."
-    )

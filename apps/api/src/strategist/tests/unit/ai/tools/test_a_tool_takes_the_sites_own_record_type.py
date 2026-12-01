@@ -140,13 +140,18 @@ async def test_more_ids_than_one_call_reads_are_refused_before_any_read(
     assert refused.error == "Too many IDs (max 80). Reduce the list."
 
 
-def test_the_read_keeps_the_budget_the_served_tool_declares() -> None:
-    [served] = [
-        row.meta for row in TOOLS if row.fn.__name__ == "resolve_gene_ids_to_records"
+def test_one_send_of_the_read_fits_in_the_served_tools_whole_call() -> None:
+    [whole_call] = [
+        meta[MAX_CALL_SECONDS_META_KEY]
+        for row in TOOLS
+        if row.fn.__name__ == "resolve_gene_ids_to_records"
+        and (meta := row.meta) is not None
     ]
 
-    assert served == {MAX_CALL_SECONDS_META_KEY: gene.RESOLVE_MAX_CALL_SECONDS}
-    assert gene.RESOLVE_MAX_CALL_SECONDS == 120
+    assert (gene.RESOLVE_SEND_SECONDS, whole_call >= gene.RESOLVE_SEND_SECONDS) == (
+        120,
+        True,
+    )
 
 
 async def test_controls_on_orthomcl_are_read_as_proteins(
