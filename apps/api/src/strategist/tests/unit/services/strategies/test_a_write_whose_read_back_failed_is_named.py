@@ -47,7 +47,6 @@ async def test_the_build_outcome_names_the_read_back_that_failed() -> None:
 
     outcome = outcome_of(
         CommittedTree(pushed=["step_a", "step_b"], put=True),
-        {},
         sync_state,
         nodes=[],
         change=None,

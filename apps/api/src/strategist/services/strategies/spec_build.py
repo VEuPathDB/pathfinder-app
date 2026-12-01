@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import NamedTuple
 
 from veupathdb.domain.strategy import (
@@ -49,7 +48,7 @@ from strategist.services.strategies.graph_rollback import (
     graph_labels,
     restore_graph,
 )
-from strategist.services.strategies.naming import name_for_the_push
+from strategist.services.strategies.naming import name_the_push
 from strategist.services.strategies.organism_params import tree_organism_parameters
 from strategist.services.strategies.persist import (
     persist_strategy_ast_to_conversation,
@@ -65,21 +64,14 @@ from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_
 
 def outcome_of(
     committed: CommittedTree,
-    steps: Mapping[str, StrategyStep],
     sync_state: WDKSyncState,
     *,
     nodes: list[StrategyStep],
     change: OrganismChange | None,
 ) -> BuildOutcome:
-    drafts = [
-        StepPushFailure(
-            step_id=step_id, search_name=wdk_search_name(steps[step_id]), error=text
-        )
-        for step_id, text in committed.drafts.items()
-    ]
     outcome = BuildOutcome(
         pushed_step_ids=list(committed.pushed),
-        failed_steps=[*committed.failures, *drafts],
+        failed_steps=committed.not_on_the_site,
         skipped_step_ids=list(committed.skipped),
         wdk_strategy_id=_the_strategy_put(committed, sync_state),
         zero_step_ids=sorted(
@@ -295,7 +287,7 @@ async def build_strategy_from_spec(
             old=old,
             sync_state=sync_state,
             target=CommitTarget(
-                name=name_for_the_push(graph, deps.user_prompt),
+                name=await name_the_push(deps, graph, root.id),
                 description=strategy_description(graph, root.id),
             ),
         )
@@ -315,7 +307,6 @@ async def build_strategy_from_spec(
         graph.record_type = committed.record_type
     outcome = outcome_of(
         committed,
-        graph.steps,
         sync_state,
         nodes=nodes,
         change=organism_change(root, marks),

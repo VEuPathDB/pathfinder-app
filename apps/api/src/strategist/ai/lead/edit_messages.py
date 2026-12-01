@@ -327,8 +327,8 @@ def wdk_refused_the_written_step_message(
     which = ", ".join(steps) or "the step this edit writes"
     named = f", for {', '.join(params)}" if params else ""
     return (
-        f"VEuPathDB refused the values this edit writes on {which}{named}. It "
-        f'said: "{detail}". Nothing was applied: the strategy still holds every '
+        f"VEuPathDB does not accept the values this edit writes on {which}{named}: "
+        f'"{detail}". Nothing was applied: the strategy still holds every '
         f"step and every value it held before this edit, and the steps it "
         f"already held are not what VEuPathDB turned down. Dispatch "
         f"edit_strategy again and tell it to bind that criterion with values "

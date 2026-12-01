@@ -9,10 +9,9 @@ const MAX_LENGTH = 60;
 const SPACES =
   /[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/gu;
 
-/** The first message cut to a word boundary, or null when it holds no text. */
-function shortened(message: string): string | null {
+/** The message cut to a word boundary, or empty when it holds no text. */
+export function requestName(message: string): string {
   const text = message.replace(SPACES, " ").replace(/^ | $/g, "");
-  if (text === "") return null;
   const chars = Array.from(text);
   if (chars.length <= MAX_LENGTH) return text;
   const head = chars.slice(0, MAX_LENGTH + 1);
@@ -27,8 +26,8 @@ function shortened(message: string): string | null {
  */
 export function provisionalName(name: string, firstUserMessage: string | null): string {
   if (name.trim() !== "") return name;
-  const fromMessage = firstUserMessage === null ? null : shortened(firstUserMessage);
-  return fromMessage ?? DEFAULT_STREAM_NAME;
+  const fromMessage = firstUserMessage === null ? "" : requestName(firstUserMessage);
+  return fromMessage === "" ? DEFAULT_STREAM_NAME : fromMessage;
 }
 
 /** The text of the first user message, or null when no user message has text. */

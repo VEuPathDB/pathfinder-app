@@ -52,9 +52,9 @@ def _install(
     renames: _Renames,
     *,
     titled: bool,
-    offered: list[str | None] | None = None,
+    offered: list[str] | None = None,
 ) -> None:
-    async def _named(conversation_id: UUID, *, title: str | None) -> bool:
+    async def _named(conversation_id: UUID, *, title: str) -> bool:
         del conversation_id
         if offered is not None:
             offered.append(title)
@@ -121,15 +121,15 @@ async def test_a_turn_with_no_message_still_checks_its_edits(
     assert _titles(writer) == [_RENAMED]
 
 
-async def test_a_turn_with_no_title_still_puts_the_thread_name_back(
+async def test_a_turn_with_no_title_names_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    offered: list[str | None] = []
+    offered: list[str] = []
     _install(monkeypatch, _Renames(answer=None), titled=False, offered=offered)
 
     await _name(_Writer(), with_title=False)
 
-    assert offered == [None]
+    assert offered == []
 
 
 async def test_a_name_that_stands_writes_no_title(

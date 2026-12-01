@@ -17,6 +17,7 @@ from strategist.ai.tools.standalone import eda_step
 from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.services.strategies.commit_tree import CommittedTree
 from strategist.tests._support.run_context import run_context_for
+from strategist.tests._support.wdk_write_stubs import no_stored_thread
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
@@ -62,7 +63,7 @@ async def test_a_recovery_resync_carries_the_request(
         return CommittedTree(
             pushed=[],
             failures=[],
-            drafts={},
+            drafts=[],
             skipped=[],
             sync=None,
             record_type=None,
@@ -71,6 +72,7 @@ async def test_a_recovery_resync_carries_the_request(
         )
 
     monkeypatch.setattr(sub_agent_dispatch, "commit_tree", _commit)
+    no_stored_thread(monkeypatch)
     deps = lead_deps(
         pipeline_state(user_prompt=_REQUEST),
         strategy_session=session_with_one_step(name=""),

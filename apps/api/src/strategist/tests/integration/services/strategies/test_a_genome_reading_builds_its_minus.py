@@ -328,4 +328,4 @@ async def test_an_answered_card_pushes_the_minus_with_no_model_in_between(
         stored = await ConversationRepository(fresh).get_strategy(conversation_id)
     persisted = StrategyAst.model_validate(stored.strategy_ast)
     assert persisted.root.operator is CombineOp.MINUS
-    assert recording_api.pushes.pushed == ["Orthologs"]
+    assert recording_api.pushes.pushed == ["Orthologs in the listed genomes"]

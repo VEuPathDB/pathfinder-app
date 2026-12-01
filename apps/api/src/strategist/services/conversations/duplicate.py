@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from strategist.persistence.models import ConversationStrategy
 from strategist.persistence.repositories import ConversationRepository
 from strategist.services.conversations.thread_mode import copy_thread_mode
+from strategist.services.strategies.naming import name_after
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ async def duplicate_conversation(
         user_id=user_id,
         site_id=source.site_id,
         assistant_id=source.assistant_id,
-        name=f"Copy of {source.name}" if source.name else "Conversation (copy)",
+        name=name_after(source.name, "Copy of {}"),
     )
     # Carry the strategy over (topology + params). WDK step ids are dropped
     # so the copy re-syncs as its own fresh WDK strategy instead of sharing

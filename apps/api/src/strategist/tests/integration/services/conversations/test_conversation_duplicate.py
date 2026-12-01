@@ -88,3 +88,23 @@ async def test_duplicate_copies_strategy_dropping_wdk_ids(
 
         original = await repo.get_strategy(conv_id)
         assert original.wdk_strategy_id == 555
+
+
+async def test_a_copy_of_an_unnamed_thread_is_unnamed(
+    db_cleaner: None,
+    patch_app_db_engine: None,
+) -> None:
+    del db_cleaner, patch_app_db_engine
+    user_id = uuid4()
+    async with async_session_factory() as session:
+        session.add(User(id=user_id))
+        await session.flush()
+        source = await ConversationRepository(session).create(
+            user_id=user_id, site_id="plasmodb", assistant_id=STRATEGIST_ASSISTANT_ID
+        )
+        await session.commit()
+
+    async with async_session_factory() as session:
+        dup = await ConversationService(session).duplicate(source.id, user_id)
+
+    assert dup.name == ""

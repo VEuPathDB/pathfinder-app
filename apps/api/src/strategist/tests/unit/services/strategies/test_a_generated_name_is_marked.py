@@ -70,19 +70,6 @@ async def test_the_first_title_records_the_seed_it_names(
     assert threads.strategy.generated_name_seed == SEED
 
 
-async def test_putting_the_name_back_keeps_the_record(api: StubAPI, sets: Sets) -> None:
-    threads = thread_row(
-        name="Kinase Hunt", ast_name="New Conversation", generated_name_seed={}
-    )
-
-    await name_if_unnamed(threads, threads.conversation.id, title=_TITLE)
-
-    assert (threads.ast_name, threads.strategy.generated_name_seed) == (
-        "Kinase Hunt",
-        {},
-    )
-
-
 async def test_a_rename_by_a_person_clears_the_record(
     monkeypatch: pytest.MonkeyPatch, api: StubAPI, sets: Sets
 ) -> None:

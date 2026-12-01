@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from veupathdb.domain import SearchContext
+from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import (
     eda_backed_search,
     get_discovery_service,
@@ -10,18 +11,19 @@ from veupathdb_mcp.catalog import (
 _RECORD_TYPE = "transcript"
 
 
-async def _preset_dataset(site_id: str, search_name: str) -> str | None:
+async def _definition(site_id: str, search_name: str) -> WDKSearch:
     details = await get_discovery_service().get_search_details(
         SearchContext(site_id, _RECORD_TYPE, search_name)
     )
-    described = eda_backed_search(details.search_data)
-    return None if described is None else described.default_dataset_id
+    return details.search_data
 
 
-async def dataset_subset_search(site_id: str, dataset_id: str) -> str | None:
+async def dataset_subset_search(site_id: str, dataset_id: str) -> WDKSearch | None:
     for listed in await list_eda_backed(site_id):
         if listed.is_compute_backed or not listed.reads_the_spec:
             continue
-        if await _preset_dataset(site_id, listed.search_name) == dataset_id:
-            return listed.search_name
+        definition = await _definition(site_id, listed.search_name)
+        described = eda_backed_search(definition)
+        if described is not None and described.default_dataset_id == dataset_id:
+            return definition
     return None

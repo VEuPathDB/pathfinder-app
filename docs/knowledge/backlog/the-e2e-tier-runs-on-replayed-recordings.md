@@ -52,11 +52,11 @@ clean. The 23 that do not:
 - R6 (`uat/first-run.spec.ts:887`) and the drug-targets journey
   (`journey/plasmodium-drug-targets.spec.ts:19`): a test now waits for its turns before its
   recording closes (`fixtures/turns-settled.ts`), and both pass alone, but under four
-  workers a turn sends one strategy rename more or fewer than its recording. The rename
-  back to the thread's name follows `name_if_unnamed` (`services/strategies/naming.py`),
-  which compares the stored strategy name with the thread's, and a commit puts the spec's
-  name on WDK first (`services/strategies/_tree_write.py`); two homes decide the WDK name.
-  One home for it, then R6 is recorded again with the wait.
+  workers a turn sends one strategy rename more or fewer than its recording. Their
+  recordings were made while the turn end put the placeholder name back on WDK; every
+  push now sends the thread's name (`naming.name_the_push`) and the turn end writes WDK
+  only with a title, so both are recorded again with the wait, in the full re-record
+  that clears the placeholder from every cassette (`NAMES_CHECKED_FROM`).
 - A record run through the proxy on cedar needs a link that holds each request under the
   identity read's 10 second limit; the global setup's account read fails otherwise.
 - Set `E2E_ENABLED` to `true` once the suite passes on replay alone, and read the first

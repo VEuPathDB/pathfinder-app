@@ -15,7 +15,9 @@ import { gzipSync } from "node:zlib";
 
 import {
   CAP_BYTES,
+  NAMES_CHECKED_FROM,
   fenceOffences,
+  placeholderNameOffences,
   recordingOffences,
   sizeOffences,
 } from "./check-wire-recordings.mjs";
@@ -85,6 +87,49 @@ test("the account email and user id fail when the shell names them", () => {
     "stack.jsonl: the account email",
     "stack.jsonl: the account user id",
   ]);
+});
+
+function cassette(recordedAt, ...writes) {
+  const header = { cassette: "c", recorded_at: recordedAt };
+  const records = writes.map(([method, path, body], seq) => ({
+    seq,
+    method,
+    path,
+    body: JSON.stringify(body),
+    body_base64: false,
+  }));
+  return [header, ...records].map((line) => JSON.stringify(line)).join("\n") + "\n";
+}
+
+const STRATEGIES = "/plasmo.qa/service/users/900000001/strategies";
+
+test("a strategy write named after the thread placeholder fails", () => {
+  const root = tree({
+    ...CLEAN,
+    "cassettes/turns@plasmodb/a.spec.ts/one-1.jsonl": cassette(
+      "2026-12-02T10:00:00Z",
+      ["POST", STRATEGIES, { name: "find kinases", stepTree: { stepId: 1 } }],
+      ["PATCH", `${STRATEGIES}/214693390`, { name: "New Conversation (1)" }],
+      ["PATCH", `${STRATEGIES}/214693390/step-tree`, { name: "New Conversation" }],
+    ),
+  });
+  const offence = 'seq 1 names the strategy "New Conversation (1)"';
+  assert.deepEqual(placeholderNameOffences(root), [
+    `cassettes/turns@plasmodb/a.spec.ts/one-1.jsonl: ${offence}`,
+  ]);
+});
+
+test("a recording made before the rule is not read for the placeholder", () => {
+  const root = tree({
+    ...CLEAN,
+    "cassettes/turns@plasmodb/a.spec.ts/one-1.jsonl": cassette("2026-11-30T13:53:26Z", [
+      "POST",
+      STRATEGIES,
+      { name: "New Conversation" },
+    ]),
+  });
+  assert.deepEqual(placeholderNameOffences(root), []);
+  assert.equal(NAMES_CHECKED_FROM < "2026-12-02T10:00:00Z", true);
 });
 
 test("a tree over the cap fails naming its size", () => {

@@ -105,7 +105,7 @@ def departures_refused() -> Iterator[None]:
 
 
 def wdk_refused_the_edit(result: CommitResult) -> ToolErrorPayload | None:
-    """WDK's answer for every step of the edit that did not reach it.
+    """The answer for every step of the edit that did not reach VEuPathDB.
 
     A refusal of the values is a retry, because other values can pass. Any
     other answer is the tool's own, because a retry cannot mend it.
@@ -119,10 +119,11 @@ def wdk_refused_the_edit(result: CommitResult) -> ToolErrorPayload | None:
     step_ids = ", ".join(sorted(result.failed_step_ids))
     if all(failure.wdk_refused_the_values for failure in result.failures):
         msg = (
-            f"WDK_REJECTED: VEuPathDB refused the values written on {step_ids}, "
-            f"so those steps still run the search and values they held, and "
-            f"every other step of the strategy is untouched and was not "
-            f"refused. {answers}. Bind those criteria again with values "
+            f"WDK_REJECTED: VEuPathDB does not accept the values written on {step_ids}. "
+            f"A step VEuPathDB held still runs the search and values it held, "
+            f"a new step is not on VEuPathDB, and every other step of the "
+            f"strategy is untouched and was not refused. {answers}. Bind those "
+            f"criteria again with values "
             f"VEuPathDB accepts, or tell the user exactly what VEuPathDB "
             f"refused and stop. Do not offer to rebuild the strategy from "
             f"scratch, and do not drop the steps it holds."

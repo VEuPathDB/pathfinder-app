@@ -29,6 +29,7 @@ from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import ensure_sync_state
 from strategist.tests._support.scripted import scripted_with
 from strategist.tests._support.sub_agents import pinned_sub_agent
+from strategist.tests._support.wdk_write_stubs import no_stored_thread
 from strategist.tests.unit.ai.lead.conftest import (
     call_then_final_model,
     final_result_model,
@@ -70,7 +71,7 @@ def _committed() -> CommittedTree:
     return CommittedTree(
         pushed=[],
         failures=[],
-        drafts={},
+        drafts=[],
         skipped=[],
         sync=_sync_result(),
         record_type="transcript",
@@ -94,6 +95,7 @@ def quiet_sync(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(sub_agent_dispatch, "commit_tree", _sync)
     monkeypatch.setattr(answered_strategy, "sheet_params_for_searches", _sheets)
+    no_stored_thread(monkeypatch)
 
 
 def _renaming_toolset() -> FunctionToolset[AgentDeps]:
@@ -255,6 +257,7 @@ async def test_a_recovery_whose_resync_pushed_a_step_marks_the_turn(
 
     monkeypatch.setattr(sub_agent_dispatch, "commit_tree", _sync)
     monkeypatch.setattr(answered_strategy, "sheet_params_for_searches", _sheets)
+    no_stored_thread(monkeypatch)
     deps = _deps(session)
 
     await _recover(deps)

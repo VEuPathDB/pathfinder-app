@@ -108,7 +108,7 @@ def test_a_volcano_export_of_an_upload_runs_the_differential_expression_search()
         export_search_for(
             searches, _PLASMO_UPLOADS, "EDAUD_sF88g1cwo00gw", reads_a_volcano=True
         )
-        == "GenesByDESeqUserDataset"
+        == _searches("plasmodb")["GenesByDESeqUserDataset"]
     )
 
 
@@ -118,7 +118,7 @@ def test_a_subset_export_of_a_phenotype_upload_runs_the_phenotype_search() -> No
         export_search_for(
             searches, _PLASMO_UPLOADS, "EDAUD_gE88NE99Ih08s", reads_a_volcano=False
         )
-        == "GenesByPhenotypeUserDataset"
+        == _searches("plasmodb")["GenesByPhenotypeUserDataset"]
     )
 
 

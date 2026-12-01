@@ -127,7 +127,7 @@ def export_search_for(
     dataset_id: str,
     *,
     reads_a_volcano: bool,
-) -> str | None:
+) -> WDKSearch | None:
     """The user-dataset search an export of this study runs, or None for the generic one.
 
     The study must be the researcher's upload, and the search must read the
@@ -141,7 +141,7 @@ def export_search_for(
         if described is None or described.is_compute_backed != reads_a_volcano:
             continue
         if offers_for(search, [upload]):
-            return search.url_segment
+            return search
     return None
 
 
@@ -183,7 +183,7 @@ async def uploaded_gene_lists(site_id: str) -> list[UserDatasetOffer]:
 
 async def user_dataset_export_search(
     site_id: str, dataset_id: str, *, reads_a_volcano: bool
-) -> str | None:
+) -> WDKSearch | None:
     """The user-dataset search an export of this study runs on the site, if any.
 
     Only an upload's study carries the upload prefix, so no other study reads VDI.

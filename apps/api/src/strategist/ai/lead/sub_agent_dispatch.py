@@ -85,7 +85,7 @@ from strategist.services.strategies.auto_import import (
 )
 from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
 from strategist.services.strategies.data_marks import read_data_marks
-from strategist.services.strategies.naming import name_for_the_push
+from strategist.services.strategies.naming import name_the_push
 from strategist.services.strategies.spec_build import (
     build_strategy_from_spec,
     outcome_of,
@@ -343,7 +343,9 @@ async def _resync_outcome(agent_deps: AgentDeps, prior: BuildOutcome) -> BuildOu
             old=graph.to_strategy_ast(sync_state=sync_state),
             sync_state=sync_state,
             target=CommitTarget(
-                name=name_for_the_push(graph, agent_deps.user_prompt),
+                name=await name_the_push(
+                    agent_deps.to_strategy_context(), graph, root_id
+                ),
                 description=strategy_description(graph, root_id),
             ),
         )
@@ -361,7 +363,6 @@ async def _resync_outcome(agent_deps: AgentDeps, prior: BuildOutcome) -> BuildOu
         graph.record_type = committed.record_type
     fresh = outcome_of(
         committed,
-        graph.steps,
         sync_state,
         nodes=list(graph.steps.values()),
         change=_records_organism(graph, sync_state),

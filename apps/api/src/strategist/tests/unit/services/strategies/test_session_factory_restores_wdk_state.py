@@ -96,8 +96,8 @@ def test_an_unnamed_thread_keeps_the_stored_name() -> None:
     assert _named("", "Kinase hunt") == "Kinase hunt"
 
 
-def test_a_thread_and_a_strategy_with_no_name_take_the_default() -> None:
-    assert _named("", None) == "New Conversation"
+def test_a_thread_and_a_strategy_with_no_name_stay_unnamed() -> None:
+    assert _named("", None) == ""
 
 
 def test_wdk_validation_of_a_stored_step_survives_the_load() -> None:

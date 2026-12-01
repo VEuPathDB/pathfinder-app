@@ -167,10 +167,10 @@ class TestTheInventedSpecNeverReachesCreateStep:
 
         committed = await _build(_INVENTED_SPEC)
 
-        (refusal,) = committed.drafts.values()
-        assert committed.failures == []
-        assert "an analysis is opened on it" in refusal
-        assert "The step is built from the open analysis." in refusal
+        (refusal,) = committed.failures
+        assert committed.drafts == []
+        assert "an analysis is opened on it" in refusal.error
+        assert "The step is built from the open analysis." in refusal.error
 
     @pytest.mark.asyncio
     async def test_an_authored_spec_still_pushes(
@@ -180,7 +180,7 @@ class TestTheInventedSpecNeverReachesCreateStep:
 
         committed = await _build(_authored_spec())
 
-        assert (committed.failures, committed.drafts) == ([], {})
+        assert (committed.failures, committed.drafts) == ([], [])
         assert [c.kwargs["search_name"] for c in api.named("create_step")] == [
             _DESEQ_SEARCH
         ]

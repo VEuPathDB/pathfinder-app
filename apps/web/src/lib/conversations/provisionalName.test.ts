@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_STREAM_NAME } from "@strategist/shared";
 
-import { firstUserMessageText, provisionalName } from "./provisionalName";
+import { firstUserMessageText, provisionalName, requestName } from "./provisionalName";
 
 import parity from "../../../../../packages/spec/provisional_name_parity.json";
 
@@ -25,8 +25,8 @@ describe("provisionalName", () => {
     );
   });
 
-  it.each(parity.cases)("names $name as the api does", ({ prompt, expected }) => {
-    expect(provisionalName("", prompt)).toBe(expected);
+  it.each(parity.cases)("cuts $name as the api does", ({ prompt, expected }) => {
+    expect(requestName(prompt)).toBe(expected);
   });
 
   it("falls back to the default name when there is no message", () => {

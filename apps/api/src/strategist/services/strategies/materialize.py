@@ -24,6 +24,7 @@ from strategist.domain.strategy.revision import (
 from strategist.domain.strategy.strategy_description import strategy_description
 from strategist.persistence.models import PersistedStrategyGraph
 from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.strategies.naming import name_wdk_carries
 from strategist.services.strategies.session_factory import build_strategy_session
 from strategist.services.strategies.sync_state import ensure_sync_state
 
@@ -139,7 +140,8 @@ async def materialize_strategy_snapshot(
             old=None,
             sync_state=sync_state,
             target=CommitTarget(
-                name=name, description=strategy_description(graph, fresh.root.id)
+                name=name_wdk_carries(graph.name, "", graph.steps[fresh.root.id]),
+                description=strategy_description(graph, fresh.root.id),
             ),
         )
     except PlanDeparturesError as exc:
@@ -162,9 +164,7 @@ async def materialize_strategy_snapshot(
         logger.warning(
             "WDK refused a snapshot step; the thread keeps the plan only",
             conversation_id=str(conversation_id),
-            failed_step_ids=sorted(
-                [*committed.drafts, *(f.step_id for f in committed.failures)]
-            ),
+            failed_step_ids=sorted(committed.refused),
         )
     if committed.record_type is not None:
         graph.record_type = committed.record_type

@@ -9,9 +9,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import pytest
-from assistant_core.persistence.repositories.conversation import (
-    DEFAULT_CONVERSATION_NAME,
-)
 
 from strategist.domain.strategy.operations import ReplaceStrategyOp
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
@@ -87,7 +84,7 @@ async def test_the_first_push_carries_the_request_until_the_title_lands(
     session = StrategySession(site_id="plasmodb")
     session.graph = StrategyGraph(
         graph_id=str(threads.conversation.id),
-        name=DEFAULT_CONVERSATION_NAME,
+        name="",
         site_id="plasmodb",
     )
     session.graph.record_type = "transcript"
@@ -106,9 +103,9 @@ async def test_the_first_push_carries_the_request_until_the_title_lands(
     assert [c.kwargs["name"] for c in api.named("create_strategy")] == [_PROVISIONAL]
     assert (threads.conversation.name, threads.ast_name) == ("", _PROVISIONAL)
 
-    title_write = await name_if_unnamed(threads, threads.conversation.id, title=_TITLE)
-    assert title_write.named is not None
-    await naming.put_the_name_on_wdk(title_write.named)
+    named = await name_if_unnamed(threads, threads.conversation.id, title=_TITLE)
+    assert named is not None
+    await naming.put_the_name_on_wdk(named)
 
     assert (
         threads.conversation.name,

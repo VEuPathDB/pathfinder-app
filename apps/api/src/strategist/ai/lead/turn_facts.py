@@ -37,7 +37,7 @@ from strategist.domain.last_change import LastChange, change_since
 from strategist.domain.organism_caveat import RecordsOrganismCaveat
 from strategist.domain.read_facts import read_fact
 from strategist.domain.site_checks import SiteCheckGap
-from strategist.domain.strategy.build_outcome import BuildOutcome
+from strategist.domain.strategy.build_outcome import BuildOutcome, built_counts
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.expression_handles import held_readings
 from strategist.domain.strategy.operational_spec import (
@@ -144,12 +144,15 @@ def _built_steps(
     root_id = None if graph is None else graph.primary_root_id()
     if graph is None or root_id is None:
         return []
-    counts = {} if sync is None else dict(sync.step_counts)
-    errors = (
-        {}
-        if outcome is None
-        else {n.node_id: n.error for n in outcome.node_results if n.error}
-    )
+    counts = built_counts(None, sync).by_step
+    errors = {
+        **({} if sync is None else sync.wdk_push_errors),
+        **(
+            {}
+            if outcome is None
+            else {n.node_id: n.error for n in outcome.node_results if n.error}
+        ),
+    }
     criteria = {} if spec is None else {c.id: c for c in spec.criteria}
     record_types = _record_types(graph)
     return [

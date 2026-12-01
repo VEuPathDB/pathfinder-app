@@ -37,7 +37,10 @@ from strategist.tests._support.recording_wdk import (
     held_by_the_site,
     served,
 )
-from strategist.tests._support.wdk_write_stubs import serve_the_site
+from strategist.tests._support.wdk_write_stubs import (
+    no_stored_thread,
+    serve_the_site,
+)
 
 _SITE = "vectorbase"
 _STRATEGY = 900
@@ -118,6 +121,7 @@ def wdk(monkeypatch: pytest.MonkeyPatch) -> _StubAPI:
     api = _StubAPI(live=dict(_LIVE))
     monkeypatch.setitem(served, "site", api)
     serve_the_site(monkeypatch, api)
+    no_stored_thread(monkeypatch)
 
     async def _echo_parameters(*_args: Any, **kwargs: Any) -> ValidatedParams:
         params: dict[str, ParamValue] = dict(kwargs["stated"])

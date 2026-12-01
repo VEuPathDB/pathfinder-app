@@ -82,7 +82,7 @@ test.describe("Chat", () => {
 
     await page.reload();
     await expect(page.getByTestId("message-composer")).toBeVisible();
-    await expect(page.getByText("persistent message", { exact: true })).toBeVisible({
+    await expect(chatPage.userMessage("persistent message")).toBeVisible({
       timeout: 15_000,
     });
 

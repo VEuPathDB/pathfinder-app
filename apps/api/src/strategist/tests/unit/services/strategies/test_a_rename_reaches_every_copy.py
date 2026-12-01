@@ -25,7 +25,6 @@ from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.naming import (
     NamedThread,
-    TitleWrite,
     name_if_unnamed,
     rename_strategy_everywhere,
 )
@@ -220,13 +219,10 @@ class TestTheFirstTitle:
     ) -> None:
         threads = thread_row()
 
-        title_write = await name_if_unnamed(
-            threads, threads.conversation.id, title=_TITLE
-        )
+        named = await name_if_unnamed(threads, threads.conversation.id, title=_TITLE)
 
-        assert title_write == TitleWrite(
-            written=True,
-            named=NamedThread(name=_TITLE, site_id="plasmodb", wdk_strategy_id=WDK_ID),
+        assert named == NamedThread(
+            name=_TITLE, site_id="plasmodb", wdk_strategy_id=WDK_ID
         )
         assert (threads.conversation.name, threads.ast_name, api.calls) == (
             _TITLE,
@@ -234,56 +230,20 @@ class TestTheFirstTitle:
             [],
         )
 
-    async def test_a_named_thread_puts_its_name_back_on_a_stale_strategy(
-        self, api: StubAPI, sets: Sets
+    @pytest.mark.parametrize("ast_name", ["Kinase hunt", "New Conversation"])
+    async def test_a_named_thread_takes_no_title_and_writes_no_copy(
+        self, api: StubAPI, sets: Sets, ast_name: str
     ) -> None:
-        threads = thread_row(name="Kinase hunt", ast_name="New Conversation")
+        threads = thread_row(name="Kinase hunt", ast_name=ast_name)
 
-        title_write = await name_if_unnamed(
-            threads, threads.conversation.id, title=_TITLE
+        named = await name_if_unnamed(threads, threads.conversation.id, title=_TITLE)
+
+        assert (named, threads.conversation.name, threads.ast_name, api.calls) == (
+            None,
+            "Kinase hunt",
+            ast_name,
+            [],
         )
-
-        assert title_write == TitleWrite(
-            written=False,
-            named=NamedThread(
-                name="Kinase hunt", site_id="plasmodb", wdk_strategy_id=WDK_ID
-            ),
-        )
-        assert threads.ast_name == "Kinase hunt"
-
-    async def test_an_unnamed_thread_with_no_title_stays_unnamed(
-        self, api: StubAPI, sets: Sets
-    ) -> None:
-        threads = thread_row()
-
-        title_write = await name_if_unnamed(
-            threads, threads.conversation.id, title=None
-        )
-
-        assert (title_write, threads.conversation.name) == (
-            TitleWrite(written=False),
-            "",
-        )
-
-    async def test_a_named_thread_with_no_title_puts_its_name_back(
-        self, api: StubAPI, sets: Sets
-    ) -> None:
-        threads = thread_row(name="Kinase hunt", ast_name="New Conversation")
-
-        await name_if_unnamed(threads, threads.conversation.id, title=None)
-
-        assert threads.ast_name == "Kinase hunt"
-
-    async def test_a_named_thread_whose_strategy_agrees_writes_nothing(
-        self, api: StubAPI, sets: Sets
-    ) -> None:
-        threads = thread_row(name="Kinase hunt", ast_name="Kinase hunt")
-
-        title_write = await name_if_unnamed(
-            threads, threads.conversation.id, title=_TITLE
-        )
-
-        assert title_write == TitleWrite(written=False)
 
 
 async def test_a_graph_rename_renames_the_thread_and_the_push_names_wdk(

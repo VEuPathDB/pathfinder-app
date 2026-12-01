@@ -6,6 +6,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 
 import pytest
+from veupathdb.domain.parameters import SinglePickValue
 from veupathdb_mcp.catalog import COMPUTE_QUERY
 
 from strategist.domain.strategy.analysis_binding import AnalysisKind
@@ -43,7 +44,11 @@ async def test_a_volcano_export_of_an_upload_runs_the_deseq_user_dataset_search(
     routed = await on_the_sites_own_search("plasmodb", plan)
 
     assert routed.node.search_name == "GenesByDESeqUserDataset"
-    assert routed.node.parameters == plan.node.parameters
+    assert routed.node.parameters == {
+        "eda_dataset_id": SinglePickValue(value=UPLOAD_DATASET),
+        "eda_analysis_spec": plan.node.parameters["eda_analysis_spec"],
+    }
+    assert routed.binding.step_parameters == routed.node.parameters
     assert routed.stamped.search_name == "GenesByDESeqUserDataset"
     assert routed.stamped.kind is AnalysisKind.COMPUTE
     assert routed.binding.effect_size_threshold == 5.0

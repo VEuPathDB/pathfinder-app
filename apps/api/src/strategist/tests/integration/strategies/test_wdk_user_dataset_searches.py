@@ -198,10 +198,8 @@ async def test_the_generic_export_counts_the_genes_the_deseq_search_counts(
     searched = await count(site, offer.search_name, parameters)
 
     assert (exported, searched) == (_AT_THE_DEFAULT_CUT, _AT_THE_DEFAULT_CUT)
-    assert (
-        await user_dataset_export_search(site, offer.value, reads_a_volcano=True)
-        == offer.search_name
-    )
+    routed = await user_dataset_export_search(site, offer.value, reads_a_volcano=True)
+    assert [r.url_segment for r in [routed] if r is not None] == [offer.search_name]
 
 
 @pytest.mark.parametrize("site", _SITES)
@@ -246,7 +244,5 @@ async def test_the_phenotype_search_counts_the_genes_of_the_subset(
     exported = await count(site, SUBSET_QUERY, parameters)
 
     assert (searched, exported) == (_LOW_FITNESS[site], _LOW_FITNESS[site])
-    assert (
-        await user_dataset_export_search(site, offer.value, reads_a_volcano=False)
-        == offer.search_name
-    )
+    routed = await user_dataset_export_search(site, offer.value, reads_a_volcano=False)
+    assert [r.url_segment for r in [routed] if r is not None] == [offer.search_name]

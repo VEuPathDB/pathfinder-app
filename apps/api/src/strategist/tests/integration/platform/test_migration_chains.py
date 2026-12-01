@@ -28,7 +28,7 @@ from strategist.platform.migrations import include_object, upgrade_all
 from strategist.tests._support.worker_database import worker_scoped
 
 DATABASE_NAME = worker_scoped("strategist_test_three_chains")
-RUNTIME_HEAD = "2026_11_07_0006"
+RUNTIME_HEAD = "2026_12_01_0007"
 
 Difference = tuple[Any, ...] | list[tuple[Any, ...]]
 

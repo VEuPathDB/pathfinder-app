@@ -21,6 +21,7 @@ from strategist.services.strategies.graph_outcome import outcome_for_graph
 from strategist.services.strategies.spec_build import build_strategy_from_spec
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.analysis_catalog import serve_the_catalog
+from strategist.tests._support.wdk_write_stubs import no_stored_thread
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
 
@@ -118,7 +119,7 @@ async def test_a_resync_after_recovery_reads_the_organism_of_the_tree_it_left(
         return CommittedTree(
             pushed=[],
             failures=[],
-            drafts={},
+            drafts=[],
             skipped=[],
             sync=None,
             record_type="transcript",
@@ -127,6 +128,7 @@ async def test_a_resync_after_recovery_reads_the_organism_of_the_tree_it_left(
         )
 
     monkeypatch.setattr(sub_agent_dispatch, "commit_tree", _commit)
+    no_stored_thread(monkeypatch)
     session = StrategySession(site_id="plasmodb")
     session.graph = _graph(_TARGET)
     deps = lead_deps(pipeline_state(user_prompt="carry"), strategy_session=session)

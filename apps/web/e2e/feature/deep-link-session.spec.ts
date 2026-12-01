@@ -64,8 +64,15 @@ test.describe("A deep link opened on the website login alone", () => {
         const path = new URL(response.url()).pathname;
         requests.push(`${response.request().method()} ${response.status()} ${path}`);
       });
+      const quotaRead = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/strategist/api/v1/me/quota" &&
+          response.status() === 200,
+        { timeout: 30_000 },
+      );
       await addWebsiteLogin(context);
       await askStatusAgain(page);
+      await quotaRead;
 
       await expect(page.getByTestId("message-composer")).toBeVisible({
         timeout: 30_000,
@@ -73,7 +80,6 @@ test.describe("A deep link opened on the website login alone", () => {
       await expect(page.getByTestId("spend-ring")).toHaveAccessibleName(
         /^Monthly spend \d+% of allowance$/,
       );
-      expect(requests).toContain("GET 200 /strategist/api/v1/me/quota");
       expect(requests.filter((line) => line.includes(" 401 "))).toEqual([]);
     } finally {
       await api.delete(`api/v1/conversations/${conversationId}`);

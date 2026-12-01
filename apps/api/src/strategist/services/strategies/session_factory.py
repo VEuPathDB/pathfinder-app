@@ -4,9 +4,6 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from assistant_core.persistence.models import Conversation
-from assistant_core.persistence.repositories.conversation import (
-    DEFAULT_CONVERSATION_NAME,
-)
 from assistant_core.platform.types import JSONObject
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -120,11 +117,7 @@ def build_strategy_session(
     session = StrategySession(site_id)
     payload = strategy_graph.strategy_ast
     # The thread owns the name; the stored strategy carries a copy of it.
-    name = (
-        strategy_graph.name
-        or (payload.name if payload is not None else None)
-        or DEFAULT_CONVERSATION_NAME
-    )
+    name = strategy_graph.name or (payload.name if payload is not None else None) or ""
     graph = StrategyGraph(strategy_graph.id, name, site_id)
     if payload is not None:
         try:

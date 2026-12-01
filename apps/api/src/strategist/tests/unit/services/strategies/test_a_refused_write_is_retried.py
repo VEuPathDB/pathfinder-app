@@ -37,7 +37,7 @@ async def test_a_value_whose_put_was_refused_is_written_by_the_next_commit(
 
     held = env.wdk.steps[sync_state.wdk_step_ids["step_b"]]["searchConfig"]
     assert [f.step_id for f in first.failures] == ["step_b"]
-    assert (second.failures, second.drafts) == ([], {})
+    assert (second.failures, second.drafts) == ([], [])
     assert held["parameters"]["text_expression"] == "actin"
     assert sync_state.wdk_push_errors == {}
 

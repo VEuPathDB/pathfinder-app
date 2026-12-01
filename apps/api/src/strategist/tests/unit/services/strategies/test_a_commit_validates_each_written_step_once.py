@@ -10,16 +10,20 @@ from veupathdb.domain.strategy import (
     flatten_tree,
 )
 
+from strategist.domain.strategy.build_outcome import StepPushFailure
 from strategist.domain.strategy.operations import (
     AddLeafOp,
     AttachNewRoot,
+    DeleteStepOp,
     ReplaceStrategyOp,
     UpdateStepParamsOp,
 )
+from strategist.domain.strategy.operations.types import DeleteResolution
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import commit, organism_params
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.commit_tree import (
+    NOT_READY,
     CommitTarget,
     CommittedTree,
     commit_tree,
@@ -38,6 +42,7 @@ from strategist.tests._support.recorded_searches import (
 
 _SITE = "plasmodb"
 _BERGHEI = "Plasmodium berghei ANKA"
+_EMPTY_ORGANISM = "organism takes a value, not the empty value []."
 
 
 @pytest.fixture
@@ -117,7 +122,7 @@ async def test_an_edit_of_a_held_leaf_is_pushed_with_no_refusal(
     assert put.body["parameters"]["text_expression"] == "rhoptry"
 
 
-async def test_a_new_leaf_with_an_open_value_is_a_draft(
+async def test_a_new_leaf_the_parameter_check_refuses_reaches_the_caller(
     monkeypatch: pytest.MonkeyPatch, wdk: HoldingWDK
 ) -> None:
     serve_the_holding_wdk(monkeypatch, wdk)
@@ -151,9 +156,17 @@ async def test_a_new_leaf_with_an_open_value_is_a_draft(
         ops=[AddLeafOp(step=_taxon("step_t"), attach=AttachNewRoot())],
     )
 
-    assert result.failures == []
-    assert list(trees[0].drafts) == ["step_t"]
-    assert wdk.written("POST") == []
+    assert result.failures == [
+        StepPushFailure(
+            step_id="step_t",
+            search_name="GenesByTaxon",
+            error=_EMPTY_ORGANISM,
+            wdk_status=422,
+        )
+    ]
+    assert (trees[0].drafts, trees[0].put) == ([], False)
+    held = ensure_sync_state(deps.strategy_session).wdk_push_errors
+    assert (held, wdk.written("POST")) == ({"step_t": _EMPTY_ORGANISM}, [])
 
 
 async def test_every_refused_value_of_one_commit_is_returned(
@@ -196,7 +209,7 @@ async def test_every_refused_value_of_one_commit_is_returned(
     assert wdk.writes == []
 
 
-async def test_only_the_open_step_is_a_draft_and_its_sibling_is_pushed(
+async def test_only_the_refused_step_fails_and_its_sibling_is_pushed(
     monkeypatch: pytest.MonkeyPatch, wdk: HoldingWDK
 ) -> None:
     serve_the_holding_wdk(monkeypatch, wdk)
@@ -217,10 +230,57 @@ async def test_only_the_open_step_is_a_draft_and_its_sibling_is_pushed(
         target=CommitTarget(name="Two", description=""),
     )
 
-    assert (list(committed.drafts), committed.pushed, committed.skipped) == (
-        ["step_a"],
+    assert (committed.drafts, committed.pushed, committed.skipped) == (
+        [],
         ["step_b"],
         ["step_c"],
     )
-    assert (committed.failures, committed.sync) == ([], None)
+    assert [(f.step_id, f.error) for f in committed.not_on_the_site] == [
+        ("step_a", _EMPTY_ORGANISM)
+    ]
+    assert committed.sync is None
+    assert wdk.written("POST", "/strategies") == []
+
+
+async def test_a_combine_a_delete_leaves_half_wired_is_not_ready_and_reaches_the_caller(
+    monkeypatch: pytest.MonkeyPatch, wdk: HoldingWDK
+) -> None:
+    serve_the_holding_wdk(monkeypatch, wdk)
+    inner = StrategyStepNode(
+        id="step_p",
+        search_name="__combine__",
+        operator=CombineOp.UNION,
+        primary_input=_text("step_a", "kinase"),
+        secondary_input=_text("step_b", "rhoptry"),
+    )
+    middle = StrategyStepNode(
+        id="step_g",
+        search_name="__combine__",
+        operator=CombineOp.UNION,
+        primary_input=inner,
+        secondary_input=_text("step_y", "protease"),
+    )
+    root = StrategyStepNode(
+        id="step_r",
+        search_name="__combine__",
+        operator=CombineOp.UNION,
+        primary_input=middle,
+        secondary_input=_text("step_z", "export"),
+    )
+    deps = _thread()
+    graph = deps.strategy_session.graph
+    assert graph is not None
+    graph.steps = flatten_tree(root)
+    graph.recompute_roots()
+
+    result = await apply_operations_and_commit(
+        deps=deps,
+        ops=[
+            DeleteStepOp(step_id="step_a", resolution=DeleteResolution.ORPHAN_SIBLING)
+        ],
+    )
+
+    assert [(f.step_id, f.error) for f in result.failures] == [("step_g", NOT_READY)]
+    sync_state = ensure_sync_state(deps.strategy_session)
+    assert (sync_state.wdk_push_errors, result.sync_result) == ({}, None)
     assert wdk.written("POST", "/strategies") == []

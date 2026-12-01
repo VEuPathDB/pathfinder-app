@@ -4,10 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from veupathdb.domain.parameters import StringValue
+from veupathdb.domain.parameters import ParameterCanonicalizer, StringValue, wire_map
 from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.eda import EdaAnalysisDetail, EdaNewAnalysis
-from veupathdb_mcp.catalog import COMPUTE_QUERY, SUBSET_QUERY
+from veupathdb.wdk import WDKSearch
+from veupathdb_mcp.catalog import (
+    COMPUTE_QUERY,
+    SUBSET_QUERY,
+    adapt_param_specs_from_search,
+)
 
 from strategist.domain.strategy.analysis_binding import AnalysisBinding, AnalysisKind
 from strategist.domain.strategy.step_words import StampedKind
@@ -100,7 +105,7 @@ def eda_step_node(
     return EdaStepPlan(node=node, is_compute_backed=is_compute_backed, binding=binding)
 
 
-async def _own_search(site_id: str, plan: EdaStepPlan) -> str | None:
+async def _own_search(site_id: str, plan: EdaStepPlan) -> WDKSearch | None:
     dataset_id = plan.binding.dataset_id
     uploaded = await user_dataset_export_search(
         site_id, dataset_id, reads_a_volcano=plan.is_compute_backed
@@ -115,10 +120,17 @@ async def on_the_sites_own_search(site_id: str, plan: EdaStepPlan) -> EdaStepPla
 
     An upload runs the user-dataset search of its type, and a curated study's
     subset the search the site presets to that study. Each takes the same two
-    parameters and answers the same genes, and the site opens it where the
-    researcher edits the analysis.
+    parameters, each read as the kind that search declares, and answers the
+    same genes; the site opens it where the researcher edits the analysis.
     """
-    search_name = await _own_search(site_id, plan)
-    if search_name is None:
+    search = await _own_search(site_id, plan)
+    if search is None:
         return plan
-    return replace(plan, node=plan.node.model_copy(update={"search_name": search_name}))
+    parameters = ParameterCanonicalizer(adapt_param_specs_from_search(search)).held(
+        wire_map(plan.node.parameters)
+    )
+    node = plan.node.model_copy(
+        update={"search_name": search.url_segment, "parameters": parameters}
+    )
+    binding = plan.binding.model_copy(update={"step_parameters": dict(parameters)})
+    return replace(plan, node=node, binding=binding)

@@ -37,6 +37,7 @@ from strategist.services.eda.thread_surgery import (
     branch_thread_binding,
     delete_released_document,
 )
+from strategist.services.strategies.naming import name_after
 
 
 class ForkError(ValueError):
@@ -94,7 +95,7 @@ async def fork_conversation(
         source=source,
         from_message_id=from_message_id,
         user_id=user_id,
-        name=new_name or f"{source.name} (branch)",
+        name=new_name or name_after(source.name, "{} (branch)"),
         for_another_account=None,
     )
 
@@ -127,7 +128,7 @@ async def copy_conversation(
         source=source,
         from_message_id=last,
         user_id=user_id,
-        name=f"{source.name} (copy)",
+        name=name_after(source.name, "{} (copy)"),
         for_another_account=terms,
     )
 

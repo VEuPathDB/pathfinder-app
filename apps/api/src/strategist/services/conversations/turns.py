@@ -50,25 +50,23 @@ async def load_conversation(conversation_id: UUID) -> Conversation | None:
         return await ConversationRepository(session).get_by_id(conversation_id)
 
 
-async def name_conversation_if_unnamed(
-    conversation_id: UUID, *, title: str | None
-) -> bool:
+async def name_conversation_if_unnamed(conversation_id: UUID, *, title: str) -> bool:
     """Give the thread a generated title, keeping any name it already holds.
 
-    Reports whether the title was written. The strategy carries the name the
-    thread holds either way. The lock is waited on for a bounded time and is
-    released before the name goes to WDK.
+    Reports whether the title was written. The lock is waited on for a bounded
+    time and is released before the name goes to WDK.
     """
     async with asyncio.timeout(LOCK_WAIT_SECONDS):
         async with strategy_write_lock(
             conversation_id, async_session_factory
         ) as locked:
-            title_write = await name_if_unnamed(
+            named = await name_if_unnamed(
                 ConversationRepository(locked), conversation_id, title=title
             )
-    if title_write.named is not None:
-        await put_the_name_on_wdk(title_write.named)
-    return title_write.written
+    if named is None:
+        return False
+    await put_the_name_on_wdk(named)
+    return True
 
 
 async def _organisms(site_id: str, now: StrategyAst | None) -> set[str]:

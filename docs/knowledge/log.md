@@ -1,5 +1,25 @@
 # Log
 
+## 2026-12-01
+
+* **A step the commit refuses is never answered as added.** The parameter check's refusal of a
+  new step is that step's push error, as a refusal of a held step already was, and a combine
+  not ready to build is named with its reason. `CommittedTree.not_on_the_site` is the one list
+  of the steps a commit left off the site: `CommitResult.failures`, the build outcome and the
+  snapshot log read it, so `create_eda_step`, `apply_operations` and every other write tool
+  answer with the reason. The facts part shows a step's push error and no count for it.
+* **A strategy's WDK name has one home.** Every push reads the thread's name under the
+  strategy lock and sends `naming.name_wdk_carries`: the thread's name, else the request's,
+  else the root step's label; the stored AST and the graph take the same value, so a sidebar
+  rename during a turn reaches the turn's next push. An empty name is the one sign of an
+  unnamed thread: assistant-core 0.9.0b8 stores an empty name for a thread created with
+  none, so `/open` with no ids makes a thread its first turn titles, and a branch, copy or
+  duplicate of an unnamed thread is unnamed; the runtime's revision `2026_12_01_0007`
+  clears the placeholder names threads stored before. The turn end writes WDK only with a title, and
+  `name_for_the_push`, the turn end's put-back and the placeholder fallbacks are gone.
+  `check-wire-recordings` refuses a recorded strategy write named "New Conversation" in a
+  cassette recorded from `NAMES_CHECKED_FROM` on.
+
 ## 2026-11-30
 
 * **The scripted cross-organism arc asks the mapping direction on the card.** Its Lead frames

@@ -46,7 +46,7 @@ from strategist.services.strategies.graph_rollback import (
 )
 from strategist.services.strategies.live_counts import replace_counts_with_wdks
 from strategist.services.strategies.naming import (
-    name_for_the_push,
+    name_the_push,
     name_the_thread_as_the_graph,
 )
 from strategist.services.strategies.organism_params import (
@@ -69,7 +69,7 @@ class CommitResult:
     dropped_step_ids: list[str] = field(default_factory=list)
     sync_result: SyncResult | None = None
     failures: list[StepPushFailure] = field(default_factory=list)
-    """Steps WDK rejected, with the answer it gave. Reported, not raised.
+    """Steps that are not on VEuPathDB, each with the reason. Reported, not raised.
 
     The edit is applied in memory and written to Postgres before the push, so
     raising made the client roll back an edit the server had kept - and the
@@ -286,8 +286,8 @@ async def apply_operations_and_commit(
             graph=graph,
             old_ast=old_ast,
             wdk_ast=wdk_ast,
-            sync_state=sync_state,
             stated=_stated_by_the_ops(ops),
+            renamed=renamed,
         )
     except VEuPathDBError, ApplyError:
         # The push raises for a step VEuPathDB already holds, so the batch is
@@ -314,7 +314,7 @@ async def apply_operations_and_commit(
         description=result.description,
         dropped_step_ids=result.dropped_step_ids,
         sync_result=sync_result,
-        failures=[] if committed is None else committed.failures,
+        failures=[] if committed is None else committed.not_on_the_site,
     )
 
 
@@ -335,9 +335,10 @@ async def _commit_the_tree(
     graph: StrategyGraph,
     old_ast: StrategyAst | None,
     wdk_ast: StrategyAst | None,
-    sync_state: WDKSyncState,
     stated: dict[str, frozenset[str]],
+    renamed: bool,
 ) -> CommittedTree | None:
+    sync_state = ensure_sync_state(deps.strategy_session)
     committed = None
     if wdk_ast is None or not graph.steps:
         await drop_the_tree(
@@ -351,7 +352,7 @@ async def _commit_the_tree(
             old=old_ast,
             sync_state=sync_state,
             target=CommitTarget(
-                name=name_for_the_push(graph, deps.user_prompt),
+                name=await name_the_push(deps, graph, wdk_ast.root.id, renamed=renamed),
                 description=strategy_description(graph, wdk_ast.root.id),
                 stated=stated,
             ),

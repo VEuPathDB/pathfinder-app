@@ -7,7 +7,6 @@ ai/conversation/_turn_helpers.py:_extract_chunk:ValidationError:returnNone a cus
 ai/conversation/title_generator.py:title_model_id:LookupError:returnNone no model to title with gives the fallback title from the message (test_title_generator.py)
 ai/conversation/turn_stop.py:watch_for_cancel:Exception:return a failed cancel poll ends the watch and cancels nothing (test_a_failed_cancel_poll_stops_the_watcher.py::test_a_poll_that_fails_ends_the_watch_and_cancels_nothing)
 ai/conversation/turn_stop.py:watch_for_cancel:asyncio.CancelledError:return a watcher cancelled at turn end stops
-ai/conversation/turn_title.py:_keep_the_name:Exception:log best effort: the thread keeps its name; the next turn names it
 ai/conversation/turn_title.py:_write_title:Exception:returnFalse reports the title as not written, so no title chunk claims one
 ai/conversation/turn_title.py:_write_title:Exception:returnFalse#2 reports the title as not written
 ai/conversation/turn_title.py:_write_title:TimeoutError:returnFalse reports the title as not written; the next turn names the thread (test_turn_runner.py (happy path))

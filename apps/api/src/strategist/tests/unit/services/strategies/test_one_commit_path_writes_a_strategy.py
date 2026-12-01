@@ -49,6 +49,7 @@ from strategist.tests._support.holding_wdk import (
     serve_the_holding_wdk,
 )
 from strategist.tests._support.record_classes import list_every_search_under
+from strategist.tests._support.wdk_write_stubs import no_stored_thread
 
 _SITE = "plasmodb"
 _SORTED = [{"name": "wdk_weight", "direction": "DESC"}]
@@ -148,6 +149,7 @@ class Env:
         self.validate_calls = 0
         self.lost: list[str] = []
         serve_the_holding_wdk(monkeypatch, self.wdk)
+        no_stored_thread(monkeypatch)
 
         async def _echo(*_a: object, **kw: Any) -> ValidatedParams:
             params: dict[str, ParamValue] = {**kw["context"], **kw["stated"]}

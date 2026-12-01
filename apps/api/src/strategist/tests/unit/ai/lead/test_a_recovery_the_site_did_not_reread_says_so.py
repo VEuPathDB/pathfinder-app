@@ -9,6 +9,7 @@ from strategist.ai.lead import sub_agent_dispatch
 from strategist.ai.lead.dispatch_context import agent_deps_for
 from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.domain.unread import Unread
+from strategist.tests._support.wdk_write_stubs import no_stored_thread
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
@@ -27,6 +28,7 @@ async def test_a_recovery_whose_commit_failed_says_the_strategy_was_not_reread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(sub_agent_dispatch, "commit_tree", _unanswered)
+    no_stored_thread(monkeypatch)
     deps = lead_deps(
         pipeline_state("plasmodb"), strategy_session=session_with_one_step("plasmodb")
     )

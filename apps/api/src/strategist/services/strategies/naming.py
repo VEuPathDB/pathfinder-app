@@ -13,12 +13,9 @@ from typing import Protocol
 from uuid import UUID
 
 from assistant_core.persistence.models import Conversation
-from assistant_core.persistence.repositories.conversation import (
-    DEFAULT_CONVERSATION_NAME,
-)
 from assistant_core.platform.db import DBSessionFactory
 from assistant_core.platform.logging import get_logger
-from veupathdb.domain.strategy import StrategyAst
+from veupathdb.domain.strategy import StrategyAst, StrategyStep
 from veupathdb.wdk import get_strategy_api
 
 from strategist.domain.strategy.generated_name import NameSeed, name_seed
@@ -60,11 +57,12 @@ __all__ = [
     "WDK_RENAME_SECONDS",
     "NamedThread",
     "ThreadNames",
-    "TitleWrite",
-    "name_for_the_push",
+    "name_after",
     "name_if_unnamed",
+    "name_the_push",
     "name_the_thread",
     "name_the_thread_as_the_graph",
+    "name_wdk_carries",
     "placeholder_strategy_name",
     "provisional_strategy_name",
     "put_the_name_on_wdk",
@@ -99,13 +97,11 @@ def placeholder_strategy_name(wdk_strategy_id: int) -> str:
 
 
 def provisional_strategy_name(prompt: str) -> str:
-    """The request cut on a word at 60 code points, or the placeholder for none.
+    """The request cut on a word at 60 code points, or empty for no words.
 
     The web names an untitled thread in its sidebar by the same rule.
     """
     text = _SPACES.sub(" ", prompt).strip(" ")
-    if not text:
-        return DEFAULT_CONVERSATION_NAME
     if len(text) <= PROVISIONAL_NAME_LENGTH:
         return text
     head = text[: PROVISIONAL_NAME_LENGTH + 1]
@@ -114,14 +110,38 @@ def provisional_strategy_name(prompt: str) -> str:
     return f"{cut}..."
 
 
-def name_for_the_push(graph: StrategyGraph, user_prompt: str) -> str:
-    """The name a push sends. A graph with no name yet takes the request's.
+def name_after(source_name: str, form: str) -> str:
+    return form.format(source_name) if source_name else ""
 
-    The request's name is generated, so the thread's first title replaces it.
-    """
-    if graph.name in {"", DEFAULT_CONVERSATION_NAME}:
-        graph.name = provisional_strategy_name(user_prompt)
+
+def name_wdk_carries(thread_name: str, request: str, root: StrategyStep) -> str:
+    return thread_name or provisional_strategy_name(request) or root.display_label
+
+
+async def name_the_push(
+    deps: StrategyMutationContext,
+    graph: StrategyGraph,
+    root_id: str,
+    *,
+    renamed: bool = False,
+) -> str:
+    thread_name = graph.name if renamed else await _the_threads_name(deps, graph)
+    graph.name = name_wdk_carries(thread_name, deps.user_prompt, graph.steps[root_id])
     return graph.name
+
+
+async def _the_threads_name(deps: StrategyMutationContext, graph: StrategyGraph) -> str:
+    scope = strategy_write_scope(deps)
+    if scope is None or deps.conversation_id is None:
+        return graph.name
+    async with scope as session:
+        found = await ConversationRepository(session).get_with_strategy(
+            deps.conversation_id
+        )
+    if found is None:
+        return graph.name
+    conversation, _ = found
+    return conversation.name
 
 
 async def name_the_thread(
@@ -264,45 +284,24 @@ async def rename_strategy_everywhere(
     )
 
 
-@dataclass(frozen=True)
-class TitleWrite:
-    """Whether the title was written, and the name WDK is to carry."""
-
-    written: bool
-    named: NamedThread | None = None
-
-
 async def name_if_unnamed(
-    threads: ThreadNames, conversation_id: UUID, *, title: str | None
-) -> TitleWrite:
+    threads: ThreadNames, conversation_id: UUID, *, title: str
+) -> NamedThread | None:
     """Give an unnamed thread ``title`` on the thread and its local copies.
 
-    The title records the seed of the steps the strategy holds. A named thread whose
-    stored strategy carries another name takes the thread's name back onto its
-    strategy. The caller sends the name to WDK.
+    The title records the seed of the steps the strategy holds. Returns the
+    name to send to WDK, or None when the thread keeps its name.
     """
     found = await threads.get_with_strategy(conversation_id)
     if found is None:
-        return TitleWrite(written=False)
+        return None
     conversation, strategy = found
+    if conversation.name:
+        return None
     match parse_strategy_ast(strategy.strategy_ast):
         case Unread():
-            return TitleWrite(written=False)
+            return None
         case ast:
-            pass
-    if not conversation.name:
-        if title is None:
-            return TitleWrite(written=False)
-        named = await name_the_thread(
-            threads, conversation_id, title, generated_over=name_seed(ast)
-        )
-        return TitleWrite(written=True, named=named)
-    if ast is None or ast.name == conversation.name:
-        return TitleWrite(written=False)
-    named = await name_the_thread(
-        threads,
-        conversation_id,
-        conversation.name,
-        generated_over=strategy.generated_name_seed,
-    )
-    return TitleWrite(written=False, named=named)
+            return await name_the_thread(
+                threads, conversation_id, title, generated_over=name_seed(ast)
+            )

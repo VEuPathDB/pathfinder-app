@@ -235,7 +235,7 @@ class TestTheCombineReachesWDKAsACombine:
 
         committed = await _push(_cloned_nodes(_saved_strategy()))
 
-        assert (committed.failures, committed.drafts) == ([], {})
+        assert (committed.failures, committed.drafts) == ([], [])
         assert len(committed.pushed) == 3
 
     async def test_the_operator_reaches_the_combined_step_call(
@@ -264,7 +264,7 @@ class TestASingleStepSavedStrategy:
     ) -> None:
         committed = await _push(_cloned_nodes(_single_step_strategy()))
 
-        assert (committed.failures, committed.drafts) == ([], {})
+        assert (committed.failures, committed.drafts) == ([], [])
         assert len(committed.pushed) == 1
         assert api.created == [_SIGNAL]
         assert api.combined == []

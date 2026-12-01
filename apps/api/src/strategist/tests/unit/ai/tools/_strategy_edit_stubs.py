@@ -35,7 +35,10 @@ from strategist.tests._support.recording_wdk import (
     held_by_the_site,
     served,
 )
-from strategist.tests._support.wdk_write_stubs import keeps_every_value
+from strategist.tests._support.wdk_write_stubs import (
+    keeps_every_value,
+    no_stored_thread,
+)
 
 
 class StubAPI(RecordingWDK):
@@ -83,6 +86,7 @@ def install_stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
     for module in (commit, spec_build):
         monkeypatch.setattr(module, "persist_strategy_ast_to_conversation", _noop)
         monkeypatch.setattr(module, "defer_the_gene_set_refresh", _noop)
+    no_stored_thread(monkeypatch)
     pin_validator(monkeypatch, _echo_parameters)
     monkeypatch.setattr(commit_tree, "validate_parameters", keeps_every_value)
     list_every_search_under(monkeypatch, "transcript")

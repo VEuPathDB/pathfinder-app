@@ -1,5 +1,5 @@
 {
-  "_doc": "Shared FE/BE parity fixture for the provisional name of an untitled thread. The api's naming.provisional_strategy_name and the web's provisionalName return expected for each prompt. Both suites assert every case.",
+  "_doc": "Shared FE/BE parity fixture for the provisional name a request gives an untitled thread. The api's naming.provisional_strategy_name and the web's requestName return expected for each prompt; an empty expected means the request gives no name. Each side then falls back on its own: the web shows its display name, the api names the strategy after its root step. Both suites assert every case.",
   "cases": [
     {
       "name": "plain",
@@ -44,12 +44,12 @@
     {
       "name": "empty",
       "prompt": "",
-      "expected": "New Conversation"
+      "expected": ""
     },
     {
       "name": "spaces-only",
       "prompt": "\ufeff\u00a0\n\t",
-      "expected": "New Conversation"
+      "expected": ""
     }
   ]
 }

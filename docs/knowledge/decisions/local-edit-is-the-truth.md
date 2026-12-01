@@ -18,6 +18,8 @@ Memory, Postgres, WDK and the canvas told four different stories.
 
 A WDK rejection is that **step's** problem, not a failure of the operation. `CommitResult.failed_step_ids` is reported instead of raised, so the response is a 200 the client adopts. `StrategyAst.wdk_push_errors` makes the rejection durable across a reload, and `StepResponse.wdk_push_error` carries it per step.
 
+A step the commit refuses before it reaches WDK is reported the same way. The parameter check's refusal is that step's push error, new step or held one, and a combine that is not ready to build is named with its reason. `CommittedTree.not_on_the_site` is the one list of the steps a commit left off the site; `CommitResult.failures`, the build outcome and every tool that answers a write read it, so a refused step is never answered as added.
+
 # What was deleted
 
 Two pieces of machinery were dead once the raise went, and leaving them would have implied the old contract still existed:

@@ -11,12 +11,15 @@ export const OVERLAY = "docker-compose.e2e.yml";
 export const TEST_SITES = "e2e-sites.yaml";
 export const CAP_BYTES = 40 * 1024 * 1024;
 export const ALWAYS_FENCED = ["api.openai.com"];
+export const NAMES_CHECKED_FROM = "2026-12-01T00:00:00Z";
 
 const TOKEN = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\./;
 const PASSWORD = /password/i;
 // The site's own links to its password page, the one use of the word WDK serves.
 const SITE_PASSWORD_LINKS = /changePasswordUrl|changePassword\.html/g;
 const MEGABYTE = 1024 * 1024;
+const STRATEGY_WRITE = /\/users\/[^/]+\/strategies(?:\/\d+)?$/;
+const PLACEHOLDER = "New Conversation";
 
 function files(dir) {
   if (!existsSync(dir)) return [];
@@ -60,6 +63,28 @@ export function recordingOffences(root, { email = "", userId = "", password = ""
   });
 }
 
+function strategyName(record) {
+  const writes = record.method === "POST" || record.method === "PATCH";
+  if (!writes || !STRATEGY_WRITE.test(record.path ?? "") || record.body_base64) return null;
+  const name = JSON.parse(record.body ?? "null")?.name;
+  return typeof name === "string" ? name : null;
+}
+
+export function placeholderNameOffences(root, since = NAMES_CHECKED_FROM) {
+  return files(root)
+    .filter((path) => path.endsWith(".jsonl"))
+    .flatMap((path) => {
+      const lines = readable(path).trim().split("\n");
+      const [header, ...records] = lines.map((line) => JSON.parse(line));
+      if ((header.recorded_at ?? since) < since) return [];
+      const name = relative(root, path);
+      return records
+        .map((record) => [record.seq, strategyName(record)])
+        .filter(([, sent]) => sent?.startsWith(PLACEHOLDER))
+        .map(([seq, sent]) => `${name}: seq ${seq} names the strategy "${sent}"`);
+    });
+}
+
 export function sizeOffences(root) {
   const bytes = files(root).reduce((total, path) => total + statSync(path).size, 0);
   if (bytes <= CAP_BYTES) return [];
@@ -84,6 +109,7 @@ if (invokedDirectly) {
   };
   const offences = [
     ...recordingOffences(wire, account),
+    ...placeholderNameOffences(wire),
     ...sizeOffences(wire),
     ...fenceOffences(
       readFileSync(join(ROOT, TEST_SITES), "utf8"),

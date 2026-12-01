@@ -227,6 +227,6 @@ class TestValidationWritesTheClassOntoTheStep:
         }
         committed = await _commit(steps)
 
-        assert (committed.drafts, committed.failures) == ({}, [])
+        assert (committed.drafts, committed.failures) == ([], [])
         assert steps["leaf"].record_class == "transcript"
         assert steps["root"].record_class == "gene"

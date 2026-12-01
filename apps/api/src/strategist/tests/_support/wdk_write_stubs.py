@@ -19,11 +19,12 @@ from veupathdb.domain.strategy import (
 from veupathdb.wdk import StrategyAPI, WDKSearch
 from veupathdb_mcp.catalog import ValidatedParams
 
-from strategist.domain.strategy.session import StrategyGraph
+from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.strategy_description import strategy_description
 from strategist.services.strategies import (
     commit_tree,
     live_counts,
+    naming,
     stated_sides,
 )
 from strategist.services.strategies._tree_write import (
@@ -32,7 +33,8 @@ from strategist.services.strategies._tree_write import (
     put_the_tree,
 )
 from strategist.services.strategies.commit_tree import CommitTarget, CommittedTree
-from strategist.services.strategies.naming import name_for_the_push
+from strategist.services.strategies.context import StrategyMutationContext
+from strategist.services.strategies.naming import name_the_push
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import list_every_search_under
 from strategist.tests._support.recorded_searches import (
@@ -96,6 +98,15 @@ async def commit_against(
     return committed, sync_state
 
 
+def _no_scope(*_args: object) -> None:
+    return None
+
+
+def no_stored_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A push names the strategy from the graph, as for a thread never stored."""
+    monkeypatch.setattr(naming, "strategy_write_scope", _no_scope)
+
+
 async def put_the_graph(
     graph: StrategyGraph,
     sync_state: WDKSyncState,
@@ -113,7 +124,15 @@ async def put_the_graph(
         old=graph.to_strategy_ast(sync_state=sync_state),
         sync_state=sync_state,
         target=CommitTarget(
-            name=name_for_the_push(graph, user_prompt),
+            name=await name_the_push(
+                StrategyMutationContext(
+                    site_id=site_id,
+                    strategy_session=StrategySession(site_id),
+                    user_prompt=user_prompt,
+                ),
+                graph,
+                root_id,
+            ),
             description=strategy_description(graph, root_id),
         ),
     )

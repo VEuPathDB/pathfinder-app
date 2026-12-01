@@ -48,9 +48,7 @@ def _ctx(goal: str, interpreted: str) -> RunContext[LeadDeps]:
         ),
     )
     session = StrategySession(site_id="plasmodb")
-    session.graph = StrategyGraph(
-        graph_id="g1", name="New Conversation", site_id="plasmodb"
-    )
+    session.graph = StrategyGraph(graph_id="g1", name="", site_id="plasmodb")
     state = pipeline_state(
         user_prompt=goal, domain=StrategyDomainState(operational_spec=spec)
     )

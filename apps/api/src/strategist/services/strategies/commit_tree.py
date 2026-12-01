@@ -76,7 +76,7 @@ from strategist.services.strategies.wdk_counts import invalidate_counts_for
 
 logger = get_logger(__name__)
 
-_NOT_READY = "not ready to build yet"
+NOT_READY = "not ready to build: a combine takes two inputs and an operator"
 
 
 class CommitTarget(CamelModel):
@@ -95,7 +95,7 @@ class CommittedTree(BaseModel):
 
     pushed: list[str] = Field(default_factory=list)
     failures: list[StepPushFailure] = Field(default_factory=list)
-    drafts: dict[str, str] = Field(default_factory=dict)
+    drafts: list[StepPushFailure] = Field(default_factory=list)
     skipped: list[str] = Field(default_factory=list)
     sync: SyncResult | None = None
     record_type: str | None = None
@@ -104,8 +104,12 @@ class CommittedTree(BaseModel):
     not_read: bool = False
 
     @property
+    def not_on_the_site(self) -> list[StepPushFailure]:
+        return [*self.drafts, *self.failures]
+
+    @property
     def refused(self) -> dict[str, str]:
-        return {**self.drafts, **{f.step_id: f.error for f in self.failures}}
+        return {f.step_id: f.error for f in self.not_on_the_site}
 
 
 @dataclass
@@ -119,13 +123,13 @@ class _Commit:
     site: dict[str, StepSettings]
     pushed: list[str] = field(default_factory=list)
     failures: list[StepPushFailure] = field(default_factory=list)
-    drafts: dict[str, str] = field(default_factory=dict)
+    drafts: list[StepPushFailure] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     sent: dict[str, dict[str, ParamValue]] = field(default_factory=dict)
 
     @property
     def blocked(self) -> set[str]:
-        return {*self.drafts, *self.skipped, *(f.step_id for f in self.failures)}
+        return {*self.skipped, *(f.step_id for f in [*self.drafts, *self.failures])}
 
     def committed(
         self,
@@ -195,18 +199,16 @@ class _Commit:
             step, wdk_step_id=held, validation=None, has_open_params=False
         )
         if held is None and not status.is_pushable:
-            self.drafts[step.id] = _NOT_READY
+            self.drafts.append(
+                StepPushFailure(step.id, wdk_search_name(step), NOT_READY)
+            )
 
     def _refused(self, step: StrategyStep, exc: ValidationError) -> None:
-        detail = exc.detail or exc.title
-        if step.id not in self.sync_state.wdk_step_ids:
-            self.drafts[step.id] = detail
-            return
         self._fail(
             StepPushFailure(
                 step_id=step.id,
                 search_name=wdk_search_name(step),
-                error=detail,
+                error=exc.detail or exc.title,
                 wdk_status=exc.status,
             )
         )

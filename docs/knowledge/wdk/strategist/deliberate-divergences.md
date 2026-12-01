@@ -93,8 +93,9 @@ with a validation bundle (WDK-VALID-006, `veupathdb-py: docs/knowledge/wdk/rules
 reference client's model is that WDK is the store of record.
 
 **Strategist.** The edit is applied in memory and persisted first, then pushed.
-A push rejection comes back inside a 200 as `CommitResult.failed_step_ids`, is
-made durable as `StrategyAst.wdk_push_errors`, and reaches the browser as
+A push rejection, and a step the commit's own parameter check refuses, comes
+back inside a 200 as `CommitResult.failed_step_ids`, is made durable as
+`StrategyAst.wdk_push_errors`, and reaches the browser as
 `StepResponse.wdkPushError`.
 
 **Why.** Recorded in
