@@ -176,10 +176,12 @@ test("a wire command runs its command in the wdk-wire service", () => {
 
 test("a record run removes its temporary directories when it ends", () => {
   const temp = mkdtempSync(join(tmpdir(), "record-temp-"));
+  const logs = mkdtempSync(join(tmpdir(), "record-logs-"));
   const wire = mkdtempSync(join(tmpdir(), "record-wire-"));
   const functions = readFileSync("scripts/e2e-wire.sh", "utf8").split('\ncase "${1:-}" in')[0];
   const script = `${functions}
 WIRE=${wire}
+RECORD_LOGS=${logs}/record-stack.log
 need_account() { :; }
 read_tests() { :; }
 compose() { :; }
@@ -229,4 +231,33 @@ test("a record run replays only the specs whose every test passed", async () => 
     "e2e/a.spec.ts:3",
     "e2e/b.spec.ts:12",
   ]);
+});
+
+test("a record run keeps the record stack's logs before the self-check replaces it", () => {
+  const temp = mkdtempSync(join(tmpdir(), "record-temp-"));
+  const wire = mkdtempSync(join(tmpdir(), "record-wire-"));
+  const results = mkdtempSync(join(tmpdir(), "record-results-"));
+  const functions = readFileSync("scripts/e2e-wire.sh", "utf8").split('\ncase "${1:-}" in')[0];
+  const script = `${functions}
+WIRE=${wire}
+RECORD_LOGS=${results}/record-stack.log
+need_account() { :; }
+read_tests() { :; }
+compose() { [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = logs ] && echo "worker said hello"; return 0; }
+wait_for_stack() { :; }
+start_replay() { echo replaced >> ${results}/order; }
+suite() { :; }
+wire_command() { :; }
+node() { [ "$1" = scripts/passed-tests.mjs ] && echo e2e/a.spec.ts:3; return 0; }
+record --test a.spec.ts:3
+`;
+
+  execFileSync("bash", ["-c", script], {
+    env: { ...process.env, TMPDIR: temp },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  assert.equal(readFileSync(join(results, "record-stack.log"), "utf8"), "worker said hello\n");
+  assert.equal(readFileSync(join(results, "order"), "utf8"), "replaced\n");
 });

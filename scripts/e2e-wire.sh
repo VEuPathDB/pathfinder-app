@@ -18,6 +18,7 @@ ENV_FILE="${E2E_ENV_FILE:-.env.test}"
 WIRE="apps/web/e2e/wire"
 REPLAY_FILES=(-f docker-compose.yml -f docker-compose.e2e.yml)
 RECORD_FILES=("${REPLAY_FILES[@]}" -f docker-compose.e2e-wire-record.yml)
+RECORD_LOGS="${RECORD_LOGS:-apps/web/test-results/record-stack.log}"
 SERVICES=(wdk-wire api worker web)
 READY_TRIES=150
 
@@ -113,6 +114,9 @@ record() {
     echo "no test passed; nothing to merge" >&2
     return 1
   fi
+
+  mkdir -p "$(dirname "$RECORD_LOGS")"
+  compose "${RECORD_FILES[@]}" logs --no-color api worker wdk-wire > "$RECORD_LOGS" 2>&1
 
   cp -R "$WIRE/." "$scratch/"
   WIRE_DIR="$staging" wire_command -v "$staging:/staging:ro" -v "$scratch:/scratch" -- \
