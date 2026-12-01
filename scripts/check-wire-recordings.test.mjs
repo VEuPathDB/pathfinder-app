@@ -174,6 +174,22 @@ test("a wire command runs its command in the wdk-wire service", () => {
   assert.deepEqual(words.slice(service + 1), ["python", "-m", "wire", "merge", "/b"]);
 });
 
+test("a replay starts on a new database", () => {
+  const bin = mkdtempSync(join(tmpdir(), "fake-docker-"));
+  writeFileSync(join(bin, "docker"), '#!/bin/sh\nprintf "%s\\n" "$@"\n');
+  chmodSync(join(bin, "docker"), 0o755);
+  const functions = readFileSync("scripts/e2e-wire.sh", "utf8").split('\ncase "${1:-}" in')[0];
+  const script = `${functions}\nwait_for_stack() { :; }\nstart_replay ./wire\n`;
+
+  const words = execFileSync("bash", ["-c", script], {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    encoding: "utf8",
+  }).split("\n").filter(Boolean);
+
+  const recreated = words.slice(words.indexOf("--force-recreate") + 1);
+  assert.equal(recreated.includes("db"), true);
+});
+
 test("a record run removes its temporary directories when it ends", () => {
   const temp = mkdtempSync(join(tmpdir(), "record-temp-"));
   const logs = mkdtempSync(join(tmpdir(), "record-logs-"));

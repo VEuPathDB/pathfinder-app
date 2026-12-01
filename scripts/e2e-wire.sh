@@ -19,7 +19,7 @@ WIRE="apps/web/e2e/wire"
 REPLAY_FILES=(-f docker-compose.yml -f docker-compose.e2e.yml)
 RECORD_FILES=("${REPLAY_FILES[@]}" -f docker-compose.e2e-wire-record.yml)
 RECORD_LOGS="${RECORD_LOGS:-apps/web/test-results/record-stack.log}"
-SERVICES=(wdk-wire api worker web)
+SERVICES=(db wdk-wire api worker web)
 READY_TRIES=150
 
 compose() {
