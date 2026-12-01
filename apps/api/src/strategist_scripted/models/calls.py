@@ -22,14 +22,14 @@ def lead_final(
     *,
     questions: Sequence[str] = (),
 ) -> ToolCallPart:
-    """The Lead's final answer, as the turn contract reads it: what the arc
-    wrote and any question it asks."""
+    """The Lead's final answer, as the turn contract reads it: any question the
+    arc asks, then what it wrote, in the order the answer's schema names them."""
     asked = [{"question": question} for question in questions]
     return terminal_call(
         {
-            "prose": prose,
             "nextState": next_state,
             **({"askedQuestions": asked} if asked else {}),
+            "prose": prose,
         },
     )
 

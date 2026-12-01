@@ -38,6 +38,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from veupathdb.wdk import SiteInfo
 
 from strategist.ai.capabilities.metering import RunPricing, SpendMeter
+from strategist.ai.graph._facts_parts import FactsParts
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.sub_agent_stops import ToolRefusal, refusal_of
@@ -127,10 +128,13 @@ class LeadRunCapture:
     answered_call: ParkedCall | None = None
     # The researcher declined an offer card, so the turn writes no reply.
     offer_declined: bool = False
-    # The facts part is written once, before the first reply of the turn, and
-    # every reply of the turn is rendered from the same facts.
+    # The facts are settled once, when the run ends, and every reply written
+    # after that is rendered from them; a reply streamed before is rendered
+    # from the facts written beside it then.
     facts_shown: bool = False
     facts: TurnFacts = field(default_factory=TurnFacts)
+    facts_parts: FactsParts = field(default_factory=FactsParts)
+    shown_reply: LeadResponse | None = None
 
     def note_model_output(
         self,
@@ -282,9 +286,9 @@ def _emit_residual_prose(
     message_id: UUID,
 ) -> None:
     """Write the reply as one text part, each reference rendered from the facts
-    the turn showed."""
+    the turn showed, unless the run streamed it."""
     response = capture.response
-    if response is None or not response.prose:
+    if response is None or not response.prose or response is capture.shown_reply:
         return
     chunk_id = f"lead-prose-{message_id}-{uuid4()}"
     emit_chunk(writer, TextStartChunk(id=chunk_id))

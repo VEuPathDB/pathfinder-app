@@ -10,10 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatWriter
-from assistant_core.conversation.open_tool_calls import (
-    OpenToolCalls,
-    write_tool_call_errors,
-)
+from assistant_core.conversation.open_parts import OpenParts, close_open_parts
 from assistant_core.graph.approvals import approval_answer_events
 from assistant_core.graph.stream_events import (
     turn_failed_event,
@@ -73,15 +70,15 @@ class _DriveResult:
 
 @dataclass
 class _TrackingWriter:
-    """Writes through and remembers which tool calls are still open."""
+    """Writes through and remembers which parts are still open."""
 
     inner: ChatWriter
     conversation_id: UUID
     turn_id: UUID
-    open_calls: OpenToolCalls
+    open_parts: OpenParts
 
     async def write(self, chunk: dict[str, Any]) -> int:
-        self.open_calls.observe(chunk)
+        self.open_parts.observe(chunk)
         return await self.inner.write(chunk)
 
 
@@ -330,12 +327,12 @@ async def _drive_graph(
     writer: ChatWriter,
 ) -> _DriveResult:
     result = _DriveResult()
-    open_calls = OpenToolCalls()
+    open_parts = OpenParts()
     tracked = _TrackingWriter(
         inner=writer,
         conversation_id=writer.conversation_id,
         turn_id=writer.turn_id,
-        open_calls=open_calls,
+        open_parts=open_parts,
     )
     turn_message_id: UUID = graph_input["turn_message_id"]
     thread_config = {
@@ -378,11 +375,7 @@ async def _drive_graph(
     except asyncio.CancelledError:
         if cancel_event.is_set():
             result.cancelled = True
-            await write_tool_call_errors(
-                tracked,
-                open_calls.ids(),
-                "Stopped by the user.",
-            )
+            await close_open_parts(tracked, open_parts, "Stopped by the user.")
         else:
             raise
     except Exception as exc:
@@ -392,7 +385,7 @@ async def _drive_graph(
             error_type=type(exc).__name__,
         )
         error_text = turn_failure_text(exc, graph_ran=True)
-        await write_tool_call_errors(tracked, open_calls.ids(), error_text)
+        await close_open_parts(tracked, open_parts, error_text)
         for chunk in (
             ErrorChunk(error_text=error_text),
             turn_failed_event(error_text=error_text),

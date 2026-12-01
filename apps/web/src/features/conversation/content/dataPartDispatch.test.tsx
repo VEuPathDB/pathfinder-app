@@ -370,10 +370,14 @@ describe("message dispatch", () => {
       { type: "done" },
     ]);
 
-    const rebuilt = (messages[1]?.parts ?? []).filter(
-      (part): part is TextPart | DataPart =>
-        part.type === "text" || part.type.startsWith("data-"),
-    );
+    const rebuilt = (messages[1]?.parts ?? [])
+      .filter(
+        (part): part is TextPart | DataPart =>
+          part.type === "text" || part.type.startsWith("data-"),
+      )
+      .map((part) =>
+        part.type === "text" ? { type: "text" as const, text: part.text } : part,
+      );
 
     render(<Thread content={rebuilt} />);
 

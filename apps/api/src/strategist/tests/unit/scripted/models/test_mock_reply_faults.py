@@ -11,7 +11,6 @@ from strategist.ai.lead.turn_contract import (
     reconcile,
 )
 from strategist.ai.lead.turn_record import turn_record
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead._turn_contract_cases import (
     reading_deps,
 )
@@ -57,7 +56,7 @@ def test_an_open_value_asked_in_prose_is_refused_then_asked_on_the_card() -> Non
 
     calls = play("lead", _SITE, _token("consult", "open-value-in-prose"), scene=scene)
     wrong = _finals(calls)[0]
-    record = turn_record(run_context_for(reading_deps())).model_copy(
+    record = turn_record(reading_deps()).model_copy(
         update={"frame_open_questions": (ASKED_ORGANISM,)}
     )
 

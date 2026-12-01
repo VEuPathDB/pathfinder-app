@@ -39,7 +39,6 @@ from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.tally_facts import TallyFact, TallyRowFact
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.classed_strategy import classed_steps
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 
@@ -69,7 +68,7 @@ def _deps(session: StrategySession, *, site_id: str = "plasmodb") -> LeadDeps:
 
 
 def _rendered(deps: LeadDeps, prose: str) -> str:
-    return render_note(prose, turn_record(run_context_for(deps)).facts)
+    return render_note(prose, turn_record(deps).facts)
 
 
 # The portal narrowing: the text search held 2,160 genes, then 19 at 3D7.
@@ -176,7 +175,7 @@ def test_a_turn_that_wrote_nothing_shows_no_count_before() -> None:
 
 def test_how_the_count_moved_is_a_fact() -> None:
     deps = _tightened()
-    facts = turn_record(run_context_for(deps)).facts
+    facts = turn_record(deps).facts
 
     assert (facts.root_count_before, facts.root_count) == (209, 38)
 

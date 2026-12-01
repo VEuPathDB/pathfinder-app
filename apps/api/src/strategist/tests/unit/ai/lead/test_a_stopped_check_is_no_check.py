@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from uuid import uuid4
 
 import pytest
@@ -24,7 +23,6 @@ from strategist.ai.tools.toolsets import verification
 from strategist.domain.strategy.build_outcome import BuiltCounts
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategySession
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests._support.scripted import scripted_with
 from strategist.tests._support.sub_agents import pinned_sub_agent
 from strategist.tests.unit.ai.lead._budget_stop_turn import (
@@ -109,7 +107,7 @@ async def test_a_stopped_check_leaves_the_turn_unchecked(
     deps = lead_deps(state, strategy_session=session)
 
     await _dispatch(monkeypatch, deps, None)
-    record = turn_record(replace(run_context_for(deps), retries={}))
+    record = turn_record(deps)
 
     assert state.turn_verdict == _EARLIER
     assert state.checked_verdict is None

@@ -11,7 +11,6 @@ from strategist.ai.lead.turn_record import owes_a_check, turn_record
 from strategist.domain.eda_thread import OpenEdaAnalysis
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.questions import AskedQuestion
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead._turn_contract_cases import (
     AN_ESSAY,
     ASKING_REPLY,
@@ -35,13 +34,13 @@ from strategist.tests.unit.ai.lead._turn_contract_cases import (
 
 class TestTheRecordTheTurnLeft:
     def test_the_record_reads_the_build_and_its_counts(self) -> None:
-        record = turn_record(run_context_for(building_deps()))
+        record = turn_record(building_deps())
 
         assert record.changed_strategy is True
         assert record.facts.root_count == 132
 
     def test_the_record_names_the_criterion_waiting_for_its_analysis(self) -> None:
-        record = turn_record(run_context_for(eda_deps()))
+        record = turn_record(eda_deps())
 
         assert record.turn_builds is True
         assert record.eda_criterion_pending is not None
@@ -49,7 +48,7 @@ class TestTheRecordTheTurnLeft:
         assert record.eda_criterion_pending.needs_analysis_on == DATASET
 
     def test_the_record_carries_the_off_topic_verdict(self) -> None:
-        record = turn_record(run_context_for(off_topic_deps()))
+        record = turn_record(off_topic_deps())
 
         assert record.off_topic is True
 
@@ -94,7 +93,7 @@ class TestTheUnbuiltEdaCriterionRule:
     def test_a_turn_that_opened_no_analysis_is_a_mismatch(self) -> None:
         mismatches = reconcile(
             reply(EDA_PROSE),
-            turn_record(run_context_for(eda_deps())),
+            turn_record(eda_deps()),
         )
 
         assert [m.kind for m in mismatches] == ["unbuilt_eda_criterion"]
@@ -131,14 +130,14 @@ class TestTheUnbuiltEdaCriterionRule:
     def test_a_card_asked_once_the_workflow_started_stands(self) -> None:
         deps = eda_deps()
         deps.state.turn_markers.record_eda_dataset_opened(DATASET)
-        record = turn_record(run_context_for(deps))
+        record = turn_record(deps)
 
         on_a_card = record.model_copy(update={"ends_on_a_card": True})
 
         assert reconcile(reply(EDA_PROSE), on_a_card) == []
 
     def test_a_card_asked_before_any_analysis_opened_is_a_mismatch(self) -> None:
-        record = turn_record(run_context_for(eda_deps()))
+        record = turn_record(eda_deps())
 
         on_a_card = record.model_copy(update={"ends_on_a_card": True})
 
@@ -165,7 +164,7 @@ class TestTheUnrecordedQuestionRule:
     def test_an_open_value_asked_in_prose_is_the_question_card_s_rule(self) -> None:
         mismatches = reconcile(
             reply(ASKING_REPLY),
-            turn_record(run_context_for(open_frame_deps())),
+            turn_record(open_frame_deps()),
         )
 
         assert [m.kind for m in mismatches] == ["open_value_in_prose"]
@@ -211,7 +210,7 @@ class TestTheOffTopicEssayRule:
 
         mismatches = reconcile(
             reply(AN_ESSAY),
-            turn_record(run_context_for(off_topic_deps())),
+            turn_record(off_topic_deps()),
         )
 
         assert [m.kind for m in mismatches] == ["off_topic_essay"]

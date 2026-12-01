@@ -46,9 +46,9 @@ def _open_value_in_prose(intended: ToolCallPart) -> ToolCallPart | None:
     return scripted_call(
         ANSWER,
         {
-            "prose": " ".join(q.asked() for q in card.questions),
             "nextState": "await_user",
             "askedQuestions": [{"question": q.prompt} for q in card.questions],
+            "prose": " ".join(q.asked() for q in card.questions),
         },
     )
 

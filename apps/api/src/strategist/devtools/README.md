@@ -158,7 +158,7 @@ guessed it would ask.
 
 The required loop is:
 1. Run **one** turn.
-2. **Read** the assistant's final message and artifacts (`jq -r 'select(.type=="text-delta").delta' .../events.jsonl`, plus `summary.json`/`diagnosis.json`).
+2. **Read** the assistant's final message and artifacts (`transcript.md`, which leaves out a draft the run withdrew, plus `summary.json`/`diagnosis.json`; `events.jsonl` keeps every `text-delta`, and a withdrawn part's `text-end` carries `providerMetadata.strategist.withdrawn`).
 3. Compose the next turn as a genuine reply to that message.
 4. Run the next turn with `--conversation-id <same>`. Repeat.
 

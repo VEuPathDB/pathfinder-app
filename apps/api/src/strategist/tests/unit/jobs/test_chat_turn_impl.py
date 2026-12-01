@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Self
 from uuid import UUID, uuid4
 
 import pytest
@@ -286,6 +286,12 @@ class _RecordingWriter:
         self.conversation_id = conversation_id
         self.turn_id = turn_id
         self.chunks: list[dict[str, Any]] = []
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        return None
 
     async def write(self, chunk: dict[str, Any]) -> int:
         self.chunks.append(chunk)

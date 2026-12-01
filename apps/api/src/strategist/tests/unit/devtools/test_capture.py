@@ -266,6 +266,25 @@ class TestReplyCapture:
 
         assert cap.assistant_text() == "That step returned 0 genes."
 
+    def test_a_withdrawn_draft_is_not_the_reply(self, tmp_path: Path) -> None:
+        cap = RunCapture(
+            conversation_id=uuid4(), turn_id=uuid4(), run_dir=tmp_path, quiet=True
+        )
+        chunks: list[JSONObject] = [
+            {"type": "text-delta", "id": "draft", "delta": "Let me check. "},
+            {
+                "type": "text-end",
+                "id": "draft",
+                "providerMetadata": {"strategist": {"withdrawn": True}},
+            },
+            {"type": "text-delta", "id": "reply", "delta": "No overlap."},
+            {"type": "text-end", "id": "reply"},
+        ]
+        for chunk in chunks:
+            _write(cap, chunk)
+
+        assert cap.assistant_text() == "No overlap."
+
     def test_the_transcript_records_the_reply(self, tmp_path: Path) -> None:
         # The transcript listed only tool calls, so the one thing the
         # researcher actually read was missing from the run directory.

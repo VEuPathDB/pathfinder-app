@@ -2,6 +2,16 @@
 
 ## 2026-12-01
 
+* **Strategist takes assistant-core 0.9.0b10.** The event writer joins the deltas of one part
+  that arrive within 0.1 s into one row, and a stopped or failed turn closes the text and
+  reasoning parts it left open (`close_open_parts` in `ai/conversation/turn_runner.py`). The
+  worker and the chat debugger open the writer with `async with`, so the last held delta is
+  written however the turn ends.
+* **A reply streams as it is written.** Explore streams the model's text and the Lead the
+  `prose` of its answer call, each after the facts it is rendered from; a draft the run
+  discards is closed as withdrawn, and the Lead's answer call stays in the trace with its
+  prose held out of its rows
+  ([a reply streams](decisions/a-reply-streams-and-a-discarded-draft-is-withdrawn.md)).
 * **A thread that has logged its last turn end answers its tail with 204.** A durable task
   counts as in flight while it is pending, running or holds a result not yet delivered
   (`result_ready`). A `resuming` row counts only through the open log of its completion

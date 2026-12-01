@@ -111,14 +111,14 @@ def test_a_spec_ready_pass_with_a_question_asks_it_on_the_card() -> None:
 
 def _kinds(deps: LeadDeps, prose: str) -> list[str]:
     report = LeadResponse(prose=prose)
-    return [m.kind for m in reconcile(report, turn_record(run_context_for(deps)))]
+    return [m.kind for m in reconcile(report, turn_record(deps))]
 
 
 def test_n1_s_open_cutoff_asked_in_prose_is_refused() -> None:
     deps = _framed(asked=[_CUTOFF], at_arrival=[])
     report = LeadResponse(prose=_N1_PROSE)
 
-    found = reconcile(report, turn_record(run_context_for(deps)))
+    found = reconcile(report, turn_record(deps))
 
     assert [(m.kind, m.sentence) for m in found] == [
         ("open_value_in_prose", _OPEN_SENTENCE)

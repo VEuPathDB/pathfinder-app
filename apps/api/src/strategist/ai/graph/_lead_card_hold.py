@@ -1,5 +1,5 @@
-"""The card calls of a Lead run, held until the run ends and then written
-each after its reply rendered from the turn's facts; a denied card is dropped."""
+"""The card calls of a run, held until the run ends and then written each
+after its reply rendered from the turn's facts; a denied card is dropped."""
 
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.turn_facts import TurnFacts
 
-_TEXT = (TextStartChunk, TextDeltaChunk, TextEndChunk)
 _CallChunk = (
     ToolInputStartChunk
     | ToolInputDeltaChunk
@@ -89,8 +88,6 @@ class CardHold:
         ):
             self._dropped.update(self._cards)
             self._cards.clear()
-            return []
-        if isinstance(chunk, _TEXT):
             return []
         if isinstance(chunk, _CallChunk) and self._holds(chunk):
             self._cards[chunk.tool_call_id].append(chunk)

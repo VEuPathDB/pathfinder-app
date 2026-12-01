@@ -45,10 +45,11 @@ def separation_result_event(report: SeparationReport) -> DataChunk:
     )
 
 
-def facts_event(facts: TurnFacts) -> DataChunk:
+def facts_event(facts: TurnFacts, *, part_id: str) -> DataChunk:
     """Report the facts the turn shows beside its reply."""
     return DataChunk(
         type="data-facts",
+        id=part_id,
         data=facts.model_dump(by_alias=True, mode="json"),
     )
 
@@ -79,9 +80,10 @@ def ledger_update_event(*, ledger: InvestigationLedger) -> DataChunk:
     )
 
 
-def reply_links_event(links: ReplyLinks) -> DataChunk:
+def reply_links_event(links: ReplyLinks, *, part_id: str) -> DataChunk:
     return DataChunk(
         type="data-reply-links",
+        id=part_id,
         data=links.model_dump(by_alias=True, mode="json"),
     )
 

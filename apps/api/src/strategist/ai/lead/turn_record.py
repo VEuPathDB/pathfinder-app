@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
-from pydantic_ai import RunContext
 
 from strategist.ai.graph.turn_records import CreatedControlSet
 from strategist.ai.lead.derive import derive_ledger
@@ -100,9 +99,8 @@ def _frame_open_questions(deps: LeadDeps, frame: FrameSection) -> tuple[str, ...
     return tuple(slot.question or slot.param_name for slot in frame.open_slots())
 
 
-def turn_record(ctx: RunContext[LeadDeps]) -> TurnRecord:
+def turn_record(deps: LeadDeps) -> TurnRecord:
     """Everything the contract reads about the turn this reply answers."""
-    deps = ctx.deps
     markers = deps.state.turn_markers
     classified = turn_is_classified(deps)
     ledger = derive_ledger(deps.state, deps.intent)

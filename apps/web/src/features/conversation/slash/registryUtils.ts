@@ -2,6 +2,8 @@
 
 import type { UIMessage } from "ai";
 
+import { shownTexts } from "@/lib/conversations/withdrawnText";
+
 export function downloadTextFile(filename: string, text: string, mime: string) {
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -18,9 +20,7 @@ export function renderChatMarkdown(messages: UIMessage[]): string {
   const lines: string[] = ["# VEuPathDB Strategist conversation export", ""];
   for (const msg of messages) {
     lines.push(`## ${msg.role}`);
-    for (const part of msg.parts) {
-      if (part.type === "text") lines.push(part.text);
-    }
+    lines.push(...shownTexts(msg.parts));
     lines.push("", "---", "");
   }
   return lines.join("\n");

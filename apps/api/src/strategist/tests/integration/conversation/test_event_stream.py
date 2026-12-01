@@ -44,7 +44,7 @@ async def test_replay_returns_events_past_cursor(
     cursor = await writer.write({"type": "start"})
     held = await writer.write({"type": "text-start", "id": "a"})
     assert held == cursor
-    id2 = await writer.write({"type": "text-delta", "id": "a", "delta": "x"})
+    await writer.write({"type": "text-delta", "id": "a", "delta": "x"})
     id3 = await writer.write({"type": "text-end", "id": "a"})
 
     collected: list[tuple[int, dict[str, Any]]] = []
@@ -59,7 +59,7 @@ async def test_replay_returns_events_past_cursor(
                 break
 
     await asyncio.wait_for(consume(), timeout=5)
-    assert [e[0] for e in collected] == [id2 - 1, id2, id3]
+    assert [e[0] for e in collected] == [id3 - 2, id3 - 1, id3]
     assert [e[1]["type"] for e in collected] == ["text-start", "text-delta", "text-end"]
 
 

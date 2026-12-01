@@ -128,20 +128,30 @@ def _respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     return ModelResponse(parts=[STRATEGIST_SCRIPT.response_part(messages, info)])
 
 
+_PIECE = 16
+
+
+def _pieces(text: str) -> list[str]:
+    return [text[at : at + _PIECE] for at in range(0, len(text), _PIECE)] or [text]
+
+
 async def _stream(
     messages: list[ModelMessage], info: AgentInfo
 ) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
+    """The scripted part in pieces, as a provider streams it."""
     match STRATEGIST_SCRIPT.response_part(messages, info):
         case TextPart(content=text):
-            yield text
+            for piece in _pieces(text):
+                yield piece
         case call:
+            first, *rest = _pieces(call.args_as_json_str())
             yield {
                 0: DeltaToolCall(
-                    name=call.tool_name,
-                    json_args=call.args_as_json_str(),
-                    tool_call_id=call.tool_call_id,
+                    name=call.tool_name, json_args=first, tool_call_id=call.tool_call_id
                 )
             }
+            for piece in rest:
+                yield {0: DeltaToolCall(json_args=piece)}
 
 
 def get_mock_model() -> FunctionModel:

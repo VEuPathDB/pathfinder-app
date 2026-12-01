@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,161 +16,18 @@ import pytest
 from strategist.ai.conversation import turn_failure, turn_runner, turn_title
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.tests._support.chunk_log import reduce_chunks_to_messages
-
-_ERROR_TEXT = (
-    "The worker running this turn stopped before it finished. "
-    "Send the message again to retry."
+from strategist.tests.unit.ai.conversation._turn_drive import (
+    ERROR_TEXT,
+    HalfReplyGraph,
+    RaisingGraph,
+    RaisingGraphMidToolCall,
+    SlowGraph,
+    StubWriter,
+    ToolThenSleepGraph,
+    cancel_after,
+    drive,
+    stub_writer,
 )
-
-
-@dataclass
-class _StubWriter:
-    conversation_id: UUID
-    turn_id: UUID
-    chunks: list[dict[str, Any]] = field(default_factory=list)
-
-    async def write(self, chunk: dict[str, Any]) -> int:
-        self.chunks.append(chunk)
-        return len(self.chunks)
-
-
-@dataclass
-class _RuntimeCtx:
-    cancel_event: asyncio.Event
-
-
-class _SlowGraph:
-    """Yields one custom chunk after a long sleep, long enough to cancel mid-flight."""
-
-    def __init__(self, sleep_for: float = 5.0) -> None:
-        self.sleep_for = sleep_for
-        self.was_cancelled = False
-
-    def astream(
-        self,
-        graph_input: dict[str, Any],
-        config: dict[str, Any],
-        context: Any,
-        stream_mode: list[str],
-    ) -> AsyncIterator[tuple[str, Any]]:
-        del graph_input, config, context, stream_mode
-        return self._iter()
-
-    async def _iter(self) -> AsyncIterator[tuple[str, Any]]:
-        try:
-            await asyncio.sleep(self.sleep_for)
-        except asyncio.CancelledError:
-            self.was_cancelled = True
-            raise
-        yield ("custom", {"type": "data-noop"})
-
-
-class _ToolThenSleepGraph:
-    """Emits one open tool call, then sleeps long enough to be stopped."""
-
-    def __init__(self) -> None:
-        self.was_cancelled = False
-
-    def astream(
-        self,
-        graph_input: dict[str, Any],
-        config: dict[str, Any],
-        context: Any,
-        stream_mode: str,
-    ) -> AsyncIterator[dict[str, Any]]:
-        del graph_input, config, context, stream_mode
-        return self._iter()
-
-    async def _iter(self) -> AsyncIterator[dict[str, Any]]:
-        yield {
-            "chunk": {
-                "type": "tool-input-available",
-                "toolCallId": "call_open",
-                "toolName": "think",
-                "input": {},
-            },
-        }
-        try:
-            await asyncio.sleep(10.0)
-        except asyncio.CancelledError:
-            self.was_cancelled = True
-            raise
-
-
-class _RaisingGraph:
-    """Fails the way a driver fails: partway through the stream."""
-
-    def astream(
-        self,
-        graph_input: dict[str, Any],
-        config: dict[str, Any],
-        context: Any,
-        stream_mode: str,
-    ) -> AsyncIterator[Any]:
-        del graph_input, config, context, stream_mode
-        return self._iter()
-
-    async def _iter(self) -> AsyncIterator[Any]:
-        yield {"chunk": {"type": "text-delta", "id": "t", "delta": "Look"}}
-        raise RuntimeError(_ERROR_TEXT)
-
-
-class _RaisingGraphMidToolCall:
-    """Fails while a tool call is open, the way a killed tool call leaves it."""
-
-    def astream(
-        self,
-        graph_input: dict[str, Any],
-        config: dict[str, Any],
-        context: Any,
-        stream_mode: str,
-    ) -> AsyncIterator[Any]:
-        del graph_input, config, context, stream_mode
-        return self._iter()
-
-    async def _iter(self) -> AsyncIterator[Any]:
-        yield {
-            "chunk": {
-                "type": "tool-input-start",
-                "toolCallId": "call-1",
-                "toolName": "search_eda_studies",
-            },
-        }
-        yield {
-            "chunk": {
-                "type": "tool-input-available",
-                "toolCallId": "call-1",
-                "toolName": "search_eda_studies",
-                "input": {"limit": 5},
-            },
-        }
-        yield {
-            "chunk": {
-                "type": "tool-input-start",
-                "toolCallId": "call-2",
-                "toolName": "list_sites",
-            },
-        }
-        yield {"chunk": {"type": "tool-output-available", "toolCallId": "call-2"}}
-        raise RuntimeError(_ERROR_TEXT)
-
-
-def _body(conversation_id: UUID) -> ChatRequestBody:
-    return ChatRequestBody.model_validate(
-        {
-            "id": str(conversation_id),
-            "trigger": "submit-message",
-            "messages": [
-                {
-                    "id": str(uuid4()),
-                    "role": "user",
-                    "parts": [{"type": "text", "text": "hi"}],
-                },
-            ],
-            "conversationId": str(conversation_id),
-            "siteId": "plasmodb",
-        },
-    )
 
 
 @pytest.fixture(autouse=True)
@@ -182,38 +38,16 @@ def _no_cancel_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(turn_runner, "watch_for_cancel", _no_poll)
 
 
-async def _drive(
-    graph: Any,
-    writer: _StubWriter,
-    *,
-    cancel_event: asyncio.Event | None = None,
-) -> turn_runner._DriveResult:
-    return await turn_runner._drive_graph(
-        body=_body(writer.conversation_id),
-        graph_input={"turn_message_id": writer.turn_id, "user_id": uuid4()},
-        compiled_graph=graph,
-        runtime_context=_RuntimeCtx(cancel_event=cancel_event or asyncio.Event()),
-        writer=writer,
-    )
-
-
-def _writer() -> _StubWriter:
-    return _StubWriter(conversation_id=uuid4(), turn_id=uuid4())
-
-
-async def _cancel_after(cancel_event: asyncio.Event, delay: float) -> None:
-    await asyncio.sleep(delay)
-    cancel_event.set()
-
-
 @pytest.mark.asyncio
 async def test_drive_graph_cancels_mid_call_when_event_set() -> None:
     cancel_event = asyncio.Event()
-    graph = _SlowGraph(sleep_for=10.0)
-    trigger = asyncio.create_task(_cancel_after(cancel_event, 0.05))
-    drive = asyncio.create_task(_drive(graph, _writer(), cancel_event=cancel_event))
+    graph = SlowGraph(sleep_for=10.0)
+    trigger = asyncio.create_task(cancel_after(cancel_event, 0.05))
+    driving = asyncio.create_task(
+        drive(graph, stub_writer(), cancel_event=cancel_event)
+    )
 
-    result = await asyncio.wait_for(drive, timeout=2.0)
+    result = await asyncio.wait_for(driving, timeout=2.0)
     await trigger
 
     assert result.cancelled is True
@@ -223,11 +57,11 @@ async def test_drive_graph_cancels_mid_call_when_event_set() -> None:
 @pytest.mark.asyncio
 async def test_a_stop_closes_the_open_tool_call() -> None:
     cancel_event = asyncio.Event()
-    writer = _writer()
-    trigger = asyncio.create_task(_cancel_after(cancel_event, 0.1))
+    writer = stub_writer()
+    trigger = asyncio.create_task(cancel_after(cancel_event, 0.1))
 
     result = await asyncio.wait_for(
-        _drive(_ToolThenSleepGraph(), writer, cancel_event=cancel_event),
+        drive(ToolThenSleepGraph(), writer, cancel_event=cancel_event),
         timeout=2.0,
     )
     await trigger
@@ -244,9 +78,9 @@ async def test_a_stop_closes_the_open_tool_call() -> None:
 
 @pytest.mark.asyncio
 async def test_a_raising_graph_writes_the_failure_part_beside_the_error() -> None:
-    writer = _writer()
+    writer = stub_writer()
 
-    result = await _drive(_RaisingGraph(), writer)
+    result = await drive(RaisingGraph(), writer)
 
     assert result.encountered_error is True
     assert [chunk["type"] for chunk in writer.chunks] == [
@@ -259,9 +93,9 @@ async def test_a_raising_graph_writes_the_failure_part_beside_the_error() -> Non
 
 @pytest.mark.asyncio
 async def test_a_raising_graph_ends_the_tool_calls_it_left_open() -> None:
-    writer = _writer()
+    writer = stub_writer()
 
-    await _drive(_RaisingGraphMidToolCall(), writer)
+    await drive(RaisingGraphMidToolCall(), writer)
 
     assert [chunk["type"] for chunk in writer.chunks] == [
         "tool-input-start",
@@ -293,8 +127,8 @@ def test_the_log_of_a_failed_turn_reduces_to_a_visible_failure() -> None:
                 "delta": "Looking at PlasmoDB kinases",
             },
             {"type": "text-end", "id": "t"},
-            {"type": "error", "errorText": _ERROR_TEXT},
-            {"type": "data-turn-failed", "data": {"errorText": _ERROR_TEXT}},
+            {"type": "error", "errorText": ERROR_TEXT},
+            {"type": "data-turn-failed", "data": {"errorText": ERROR_TEXT}},
             {"type": "finish", "finishReason": "error"},
             {"type": "done"},
         ],
@@ -306,7 +140,7 @@ def test_the_log_of_a_failed_turn_reduces_to_a_visible_failure() -> None:
         "text",
         "data-turn-failed",
     ]
-    assert parts[2]["data"] == {"errorText": _ERROR_TEXT}
+    assert parts[2]["data"] == {"errorText": ERROR_TEXT}
 
 
 async def test_a_pending_title_is_awaited_and_written(
@@ -324,7 +158,7 @@ async def test_a_pending_title_is_awaited_and_written(
 
     monkeypatch.setattr(turn_title, "name_conversation_if_unnamed", _named)
     title_task = asyncio.create_task(_slow_title())
-    writer = _writer()
+    writer = stub_writer()
 
     await turn_title._write_title(title_task, writer.conversation_id, writer)
 
@@ -347,7 +181,7 @@ async def test_a_turn_that_fails_before_its_graph_ends_visibly(
     monkeypatch.setattr(
         turn_runner, "load_conversation", _conversation_that_cannot_load
     )
-    writer = _StubWriter(conversation_id=uuid4(), turn_id=uuid4())
+    writer = StubWriter(conversation_id=uuid4(), turn_id=uuid4())
     body = ChatRequestBody.model_validate(
         {
             "conversationId": str(writer.conversation_id),
@@ -402,7 +236,7 @@ async def test_a_title_the_store_did_not_take_is_logged_and_the_turn_goes_on(
         raise failure
 
     monkeypatch.setattr(turn_title, "name_conversation_if_unnamed", _fails)
-    writer = _writer()
+    writer = stub_writer()
 
     await turn_title._write_title(
         asyncio.create_task(_title()), writer.conversation_id, writer
@@ -433,10 +267,10 @@ class _WithdrawingGraph:
 
 
 async def test_a_turn_that_withdrew_its_prompt_names_no_thread_after_it() -> None:
-    writer = _writer()
+    writer = stub_writer()
     title_task = asyncio.create_task(asyncio.sleep(10, result="Anthrax toxin genes"))
 
-    result = await _drive(_WithdrawingGraph(), writer)
+    result = await drive(_WithdrawingGraph(), writer)
     kept = turn_runner.title_of_a_kept_prompt(title_task, result)
     await asyncio.sleep(0)
 
@@ -453,3 +287,35 @@ async def test_a_turn_that_kept_its_prompt_keeps_its_title() -> None:
 
     assert kept is title_task
     assert await title_task == "Kinases"
+
+
+@pytest.mark.asyncio
+async def test_a_stop_closes_the_reply_it_cut_short() -> None:
+    cancel_event = asyncio.Event()
+    writer = stub_writer()
+    trigger = asyncio.create_task(cancel_after(cancel_event, 0.1))
+
+    await asyncio.wait_for(
+        drive(HalfReplyGraph(fails=False), writer, cancel_event=cancel_event),
+        timeout=2.0,
+    )
+    await trigger
+
+    assert [c for c in writer.chunks if c["type"] == "text-end"] == [
+        {"type": "text-end", "id": "reply"}
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_failure_closes_the_reply_it_cut_short() -> None:
+    writer = stub_writer()
+
+    await drive(HalfReplyGraph(fails=True), writer)
+
+    assert [chunk["type"] for chunk in writer.chunks] == [
+        "text-start",
+        "text-delta",
+        "text-end",
+        "error",
+        "data-turn-failed",
+    ]

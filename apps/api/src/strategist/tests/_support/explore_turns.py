@@ -28,6 +28,7 @@ from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.message_intent import flagged_intent
 from strategist.domain.message_reading import MessageFlags
 from strategist.domain.modes import EXPLORE_PHASE
+from strategist.domain.withdrawn_text import ShownText
 from strategist.services.experiment import reading_count, variant_comparison
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.record_classes import recorded_searches
@@ -94,7 +95,16 @@ class ExploreDoubles:
         return [chunk for chunk in self.chunks() if chunk["type"] == kind]
 
     def replies(self) -> list[str]:
-        return [str(chunk["delta"]) for chunk in self.of_type("text-delta")]
+        """Each text part the turn shows, its deltas joined."""
+        shown = ShownText()
+        for chunk in self.chunks():
+            shown.read(
+                str(chunk["type"]),
+                str(chunk.get("id", "")),
+                str(chunk.get("delta", "")),
+                chunk.get("providerMetadata"),
+            )
+        return shown.texts()
 
     def types(self) -> list[str]:
         return [str(chunk["type"]) for chunk in self.chunks()]

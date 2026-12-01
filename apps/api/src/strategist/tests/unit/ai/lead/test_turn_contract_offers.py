@@ -8,7 +8,6 @@ from strategist.ai.lead.turn_contract import reconcile
 from strategist.ai.lead.turn_record import turn_record
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.questions import AskedQuestion
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead._turn_contract_cases import (
     building_deps,
     kinds,
@@ -68,7 +67,7 @@ class TestAReplyThatEndsOnAQuestion:
     ) -> None:
         mismatches = reconcile(
             reply(A_QUESTION_THEN_A_STATEMENT),
-            turn_record(run_context_for(open_frame_deps())),
+            turn_record(open_frame_deps()),
         )
 
         assert [m.kind for m in mismatches] == ["open_value_in_prose"]

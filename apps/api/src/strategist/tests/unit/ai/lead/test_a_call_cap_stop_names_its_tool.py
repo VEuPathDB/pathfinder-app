@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import replace
 
 import pytest
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
@@ -19,7 +18,6 @@ from strategist.ai.lead.phase_stop import PhaseStop, PhaseStopReason, stop_phras
 from strategist.ai.lead.sub_agent_stream import PhaseRun, stream_sub_agent
 from strategist.ai.lead.turn_contract import reconcile
 from strategist.ai.lead.turn_record import turn_record
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests._support.sub_agents import pinned_sub_agent
 from strategist.tests.unit.ai.lead._turn_contract_cases import (
     CLEAN_REPLY,
@@ -106,7 +104,7 @@ async def test_a_pass_stopped_on_a_cap_records_the_cap_and_its_tool() -> None:
 def test_a_cap_stop_is_a_fact_and_no_rule_of_the_note() -> None:
     deps = reading_deps()
     deps.last_phase_stop = A_CAP_STOP
-    record = turn_record(replace(run_context_for(deps), retries={}))
+    record = turn_record(deps)
 
     assert reconcile(reply(CLEAN_REPLY), record) == []
     assert "past its call budget for read_gene_record" in record.facts.stopped_check

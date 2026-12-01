@@ -36,9 +36,8 @@ async def test_writer_persists_and_notifies(
         await session.commit()
 
     writer = ChatEventWriter(conversation_id=conv_id, turn_id=turn_id)
-    event_id = await writer.write(
-        {"type": "text-delta", "id": "a", "delta": "hi"},
-    )
+    await writer.write({"type": "text-delta", "id": "a", "delta": "hi"})
+    event_id = await writer.flush()
     assert event_id > 0
 
     async with db.async_session_factory() as session:

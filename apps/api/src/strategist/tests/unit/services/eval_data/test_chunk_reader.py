@@ -9,12 +9,13 @@ from __future__ import annotations
 from assistant_core.conversation.ui_message_reducer import user_message_chunk
 from assistant_core.graph.stream_events import turn_withdrawn_event
 from assistant_core.platform.types import JSONObject
-from pydantic_ai.ui.vercel_ai.response_types import TextDeltaChunk
+from pydantic_ai.ui.vercel_ai.response_types import TextDeltaChunk, TextEndChunk
 
 from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
 from strategist.ai.graph.stream_events import facts_event, ledger_update_event
 from strategist.ai.lead.ledger_sections import VerificationSection
 from strategist.domain.turn_facts import SavedSetFact, StepFact, TurnFacts
+from strategist.domain.withdrawn_text import withdrawn_metadata
 from strategist.evals.redaction import EMAIL_PLACEHOLDER
 from strategist.services.eval_data.chunk_reader import (
     LoggedChunk,
@@ -72,6 +73,23 @@ def _ledger(
     )
     chunk = ledger_update_event(ledger=ledger_with(section))
     return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
+
+
+def test_a_withdrawn_draft_is_no_part_of_the_reply() -> None:
+    draft = TextDeltaChunk(id="explore-reply-1", delta="Let me check.")
+    withdrawn = TextEndChunk(
+        id="explore-reply-1", provider_metadata=withdrawn_metadata(None)
+    )
+    turns = read_turns(
+        _log(
+            _user("find kinases"),
+            draft.model_dump(by_alias=True, mode="json", exclude_none=True),
+            withdrawn.model_dump(by_alias=True, mode="json", exclude_none=True),
+            _delta("Built it."),
+        )
+    )
+
+    assert [t.reply for t in turns] == ["Built it."]
 
 
 def test_a_user_message_opens_a_turn() -> None:
@@ -189,7 +207,9 @@ def test_an_envelope_with_no_id_still_opens_a_turn() -> None:
 
 
 def _facts(facts: TurnFacts) -> JSONObject:
-    return facts_event(facts).model_dump(by_alias=True, mode="json", exclude_none=True)
+    return facts_event(facts, part_id="facts-1").model_dump(
+        by_alias=True, mode="json", exclude_none=True
+    )
 
 
 def test_the_facts_part_of_a_turn_is_read_beside_its_reply() -> None:

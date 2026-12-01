@@ -46,13 +46,14 @@ async def run_chat_turn(payload: dict[str, Any]) -> None:
     settings = get_settings()
     with turn_log_context(parsed):
         async with (
+            ChatEventWriter(
+                conversation_id=body.conversation_id,
+                turn_id=parsed.turn_id,
+            ) as event_writer,
             metered_turn(
                 assistant_id=spec.assistant_id,
                 model_id=prompt_reader_model(spec.assistant_id, body.phase_models),
-                writer=ChatEventWriter(
-                    conversation_id=body.conversation_id,
-                    turn_id=parsed.turn_id,
-                ),
+                writer=event_writer,
             ) as writer,
             attach_wdk_auth(parsed.veupathdb_auth_token),
             attach_user_id(parsed.user_id),

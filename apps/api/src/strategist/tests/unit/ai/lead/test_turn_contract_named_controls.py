@@ -14,7 +14,6 @@ from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_contract import reconcile
 from strategist.ai.lead.turn_record import turn_record
 from strategist.domain.strategy.questions import AskedQuestion
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead._turn_contract_cases import reply
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
@@ -46,7 +45,7 @@ def _mismatches(
     card: bool = False,
 ) -> list[tuple[str, str]]:
     report = reply(prose, questions=questions)
-    record = turn_record(run_context_for(deps))
+    record = turn_record(deps)
     if card:
         record = record.model_copy(update={"ends_on_a_card": True})
     return [(m.kind, m.sentence) for m in reconcile(report, record)]

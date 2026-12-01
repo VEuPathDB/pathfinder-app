@@ -103,7 +103,7 @@ def test_every_reply_is_a_note_with_no_number(
     report = LeadResponse.model_validate(calls[-1].args_as_dict())
     deps = building_deps() if _CHANGES & set(names(calls)) else reading_deps()
 
-    record = turn_record(run_context_for(deps))
+    record = turn_record(deps)
     mismatches = reconcile(report, record)
 
     assert written_numbers(report.prose) == []
@@ -117,7 +117,7 @@ def test_a_check_of_a_built_thread_meets_the_contract_as_a_read(site_id: str) ->
     calls = play("lead", site_id, "Test it [[arc:controls-test]]", scene=scene)
     report = LeadResponse.model_validate(calls[-1].args_as_dict())
 
-    mismatches = reconcile(report, turn_record(run_context_for(control_test_deps())))
+    mismatches = reconcile(report, turn_record(control_test_deps()))
 
     assert _TESTED not in report.prose
     assert not _WRITES & set(names(calls))
@@ -136,7 +136,7 @@ def test_a_refused_build_is_stated_in_plain_words(
     calls = play("lead", site_id, f"Do it [[arc:{arc}]]", scene=scene)
     report = LeadResponse.model_validate(calls[-1].args_as_dict())
     ctx = replace(run_context_for(_building()), retries={"build_strategy": 1})
-    record = turn_record(ctx)
+    record = turn_record(ctx.deps)
 
     mismatches = reconcile(report, record)
 

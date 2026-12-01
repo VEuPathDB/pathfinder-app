@@ -134,7 +134,7 @@ async def test_the_recorded_reply_over_the_read_is_refused_naming_the_transform(
         m.kind: m.sentence
         for m in reconcile(
             LeadResponse(prose=TURN_ONE_REPLY),
-            turn_record(ctx),
+            turn_record(ctx.deps),
         )
     }
 

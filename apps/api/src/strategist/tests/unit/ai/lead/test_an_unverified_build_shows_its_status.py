@@ -27,7 +27,7 @@ _SAYS_VERIFIED = [
 
 
 def _unverified_status(deps: LeadDeps) -> str:
-    return turn_record(run_context_for(deps)).facts.unverified
+    return turn_record(deps).facts.unverified
 
 
 def _card(reply: str) -> DeferredToolRequests:

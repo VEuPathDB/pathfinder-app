@@ -9,7 +9,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from itertools import count
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatEventWriter
@@ -35,6 +35,7 @@ from strategist.devtools.transcript import assumed_lines, facts_lines
 from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.uncarried_assumptions import uncarried_assumptions
 from strategist.domain.value_caveats import assumed_value_caveats
+from strategist.domain.withdrawn_text import ShownText
 
 RESULT_CLIP = 140
 # The model's terminal call. The reply it carries is the transcript's own
@@ -223,7 +224,7 @@ class RunCapture:
         self._tokens = 0
         self._cost = 0.0
         self._has_error = False
-        self._reply_parts: list[str] = []
+        self._reply = ShownText()
         self._facts: TurnFacts | None = None
         self._unshown_assumed: int | None = None
         self._terminal_error: str | None = None
@@ -255,7 +256,9 @@ class RunCapture:
             "tool-approval-request": self._on_approval,
             "data-background-task-started": self._on_durable_task,
             "error": self._on_error,
+            "text-start": self._on_text,
             "text-delta": self._on_text,
+            "text-end": self._on_text,
         }.get(env.type)
         if env.type == "start":
             self._pending = None
@@ -393,8 +396,7 @@ class RunCapture:
         self._terminal_error = env.error_text
 
     def _on_text(self, env: Chunk) -> None:
-        if env.delta:
-            self._reply_parts.append(env.delta)
+        self._reply.read(env.type, env.id, env.delta or "", env.provider_metadata)
 
     def assistant_text(self) -> str:
         """The reply the user actually saw, reassembled from text deltas.
@@ -403,7 +405,7 @@ class RunCapture:
         prose is not silent, and the ledger's structured fields cannot show
         that.
         """
-        return "".join(self._reply_parts)
+        return self._reply.text()
 
     def turn_facts(self) -> TurnFacts | None:
         """The facts part the turn showed beside its reply, or None."""
@@ -631,6 +633,12 @@ class LoggedCapture:
         self._log = ChatEventWriter(
             conversation_id=capture.conversation_id, turn_id=capture.turn_id
         )
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        await self._log.flush()
 
     async def write(self, chunk: dict[str, Any]) -> int:
         await self._capture.write(chunk)

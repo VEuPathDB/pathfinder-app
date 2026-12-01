@@ -8,9 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.ui.vercel_ai.response_types import (
     BaseChunk,
     FinishStepChunk,
-    TextDeltaChunk,
-    TextEndChunk,
-    TextStartChunk,
     ToolApprovalRequestChunk,
     ToolInputAvailableChunk,
     ToolInputStartChunk,
@@ -47,14 +44,6 @@ def _written(hold: CardHold, chunks: Sequence[BaseChunk]) -> list[str]:
     return _labels(written)
 
 
-def _reply(text_id: str) -> list[BaseChunk]:
-    return [
-        TextStartChunk(id=text_id),
-        TextDeltaChunk(id=text_id, delta="I can tighten both."),
-        TextEndChunk(id=text_id),
-    ]
-
-
 def _started(call_id: str, tool_name: str) -> ToolInputStartChunk:
     return ToolInputStartChunk(tool_call_id=call_id, tool_name=tool_name)
 
@@ -85,7 +74,6 @@ def _card(call_id: str) -> list[str]:
 
 def test_two_cards_of_one_response_are_written_each_after_its_reply() -> None:
     chunks = [
-        *_reply("t"),
         _started("A", "consult_user"),
         _started("B", PROPOSAL_TOOL),
         _available("A", "consult_user"),
@@ -102,9 +90,8 @@ def test_two_cards_of_one_response_are_written_each_after_its_reply() -> None:
     ]
 
 
-def test_a_denied_response_drops_its_reply_and_every_card() -> None:
+def test_a_denied_response_drops_every_card() -> None:
     chunks = [
-        *_reply("t0"),
         _started("A", "consult_user"),
         _started("B", PROPOSAL_TOOL),
         _available("A", "consult_user"),
@@ -114,7 +101,6 @@ def test_a_denied_response_drops_its_reply_and_every_card() -> None:
         FinishStepChunk(),
         ToolOutputDeniedChunk(tool_call_id="A"),
         ToolOutputDeniedChunk(tool_call_id="B"),
-        *_reply("t1"),
         _started("C", PROPOSAL_TOOL),
         _available("C", PROPOSAL_TOOL),
         _asked("C"),
@@ -130,7 +116,7 @@ def test_a_denied_response_drops_its_reply_and_every_card() -> None:
 
 def test_a_call_beside_a_card_is_written_at_once() -> None:
     hold = CardHold()
-    for chunk in [*_reply("t"), _started("C", PROPOSAL_TOOL)]:
+    for chunk in [_started("C", PROPOSAL_TOOL)]:
         assert hold.admit(chunk) == []
 
     beside = [
@@ -161,4 +147,4 @@ def test_a_resumed_run_writes_the_calls_it_re_announces_at_once() -> None:
         ["tool-input-available:A"],
         ["tool-output-available:A"],
     ]
-    assert _written(hold, [*_reply("t"), FinishStepChunk()]) == ["finish-step:"]
+    assert _written(hold, [FinishStepChunk()]) == ["finish-step:"]

@@ -17,7 +17,6 @@ from strategist.ai.lead.turn_record import turn_record
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.classed_strategy import classed_steps
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 from strategist.tests.unit.scripted.models._mock_turns import Scene, names, play
 
@@ -81,7 +80,7 @@ def test_the_count_arc_answers_with_a_note_beside_the_counts() -> None:
         scene=Scene(answers={"get_live_strategy_state": _LIVE}),
     )
     prose = str(calls[-1].args_as_dict()["prose"])
-    facts = turn_record(run_context_for(_toxo_turn())).facts
+    facts = turn_record(_toxo_turn()).facts
 
     assert names(calls) == [
         "get_live_strategy_state",

@@ -52,7 +52,7 @@ from strategist.ai.graph._lead_durable import (
     control_results_answered,
     statistics_answered,
 )
-from strategist.ai.graph._lead_facts import show_the_links
+from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_memory import (
     indexed,
     memory_index,
@@ -69,13 +69,17 @@ from strategist.ai.graph._lead_stops import (
     run_stop_reply,
     strategy_change,
 )
+from strategist.ai.graph._reply_stream import (
+    ExploreReplyGate,
+    ReplyStream,
+    admitted,
+)
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.stream_events import (
     BuildOfferPayload,
     build_offer_event,
-    facts_event,
     recalled_memories_event,
     turn_route_event,
 )
@@ -84,7 +88,6 @@ from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
-from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.platform.tiers import EXPLORE_ROLE
@@ -109,6 +112,9 @@ class _ExploreRun:
     parked: PendingApproval | PendingDurableCall | None = None
     stop: str = ""
     capture: LeadRunCapture = field(default_factory=LeadRunCapture)
+
+    def answered(self) -> str | None:
+        return self.output if isinstance(self.output, str) and self.output else None
 
 
 async def _recalled(
@@ -147,10 +153,17 @@ class _Stream:
     meter: SpendMeter
 
 
-async def _stream(stream: _Stream, run: _ExploreRun, writer: Any) -> CardHold:
+async def _stream(
+    stream: _Stream, run: _ExploreRun, writer: Any
+) -> tuple[CardHold, ReplyStream]:
     deps, turn = stream.deps, stream.turn
     guard = deps.tool_repetition_guard
     hold = CardHold(resumed={hint.tool_call_id for hint in turn.hints})
+    reply = ReplyStream(
+        show_facts=partial(preview_the_facts, writer, deps, run.capture),
+        name="explore-reply",
+    )
+    gate = ExploreReplyGate(reply=reply, accepted=run.answered)
     emitter = PhaseStreamEmitter(
         message_id=str(uuid4()),
         deferred_hints=list(turn.hints),
@@ -195,14 +208,15 @@ async def _stream(stream: _Stream, run: _ExploreRun, writer: Any) -> CardHold:
         ):
             if isinstance(chunk, ErrorChunk):
                 run.capture.run_error = chunk.error_text
-            for admitted in hold.admit(chunk):
-                emit_chunk(writer, admitted)
-    return hold
+            for written in admitted(gate, hold, chunk):
+                emit_chunk(writer, written)
+    return hold, reply
 
 
 def _reply_of(state: PipelineState, run: _ExploreRun) -> str | None:
-    if isinstance(run.output, str) and run.output:
-        return run.output
+    answered = run.answered()
+    if answered is not None:
+        return answered
     if run.parked is not None:
         return None
     return run.stop or fallback_prose(
@@ -220,22 +234,25 @@ def _text_chunks(text: str) -> list[BaseChunk]:
 
 
 def _show_the_reply(
-    writer: Any, deps: LeadDeps, hold: CardHold, output: str | None
+    writer: Any,
+    deps: LeadDeps,
+    run: _ExploreRun,
+    shown: tuple[CardHold, ReplyStream],
 ) -> str:
+    """Write what the stream left unwritten: the facts as settled, a reply it
+    did not show, and the held cards. Returns the reply text the turn shows."""
+    hold, reply = shown
+    output = _reply_of(deps.state, run)
     if not hold.holds_a_card() and not output:
         return ""
-    facts = turn_facts(deps)
-    deps.state.domain.record_shown(facts.shown_records())
-    if not facts.empty():
-        emit_chunk(writer, facts_event(facts))
-    show_the_links(writer, deps, facts)
-    shown = [
-        *(_text_chunks(render_note(output, facts)) if output else []),
-        *hold.release(facts, deps.state.domain.open_questions),
-    ]
-    for chunk in shown:
+    facts = show_the_facts(writer, deps, run.capture)
+    note = render_note(output, facts) if output else ""
+    cards = hold.release(facts, deps.state.domain.open_questions)
+    unshown = _text_chunks(note) if note and output != reply.shown else []
+    for chunk in [*unshown, *cards]:
         emit_chunk(writer, chunk)
-    return " ".join(c.delta for c in shown if isinstance(c, TextDeltaChunk))
+    said = [c.delta for c in cards if isinstance(c, TextDeltaChunk)]
+    return " ".join([note, *said] if note else said)
 
 
 def _offer_the_build(
@@ -311,12 +328,12 @@ async def _run_explore_turn(
         spent=meter.spent,
     )
     async with spend_charged_on_exit(meter.absorb, charge):
-        hold = await _stream(
+        shown = await _stream(
             _Stream(agent=agent, deps=deps, turn=turn, model=model, meter=meter),
             run,
             writer,
         )
-        reply = _show_the_reply(writer, deps, hold, _reply_of(state, run))
+        reply = _show_the_reply(writer, deps, run, shown)
         _offer_the_build(writer, run.parked, proposals(deps))
         if run.parked is not None and hands_over(run.parked):
             hand_over_reading(state.domain, run.parked)

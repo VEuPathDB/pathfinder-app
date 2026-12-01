@@ -102,3 +102,5 @@ services/strategies/sync.py:step_tree_is_current:StrategyCompilationError:return
 services/strategies/wdk_sync.py:lazy_fetch_wdk_detail:(VEuPathDBError,RuntimeError):log the thread shows the summary it holds and fetches again on the next open (integration test_a_saved_strategy_lists_its_count.py (success path))
 services/user_data.py:_purge_wdk_strategies._delete_one:(VEuPathDBError,OSError,RuntimeError):returnFalse a refused delete is reported as kept
 services/user_data.py:_purge_wdk_strategies:(VEuPathDBError,OSError,RuntimeError):continue an unreachable site keeps its strategies and the outcome reports them as kept
+ai/graph/_lead_reply_gate.py:_answer_so_far:ValidationError:returnNone arguments that do not yet hold the prose, or are no answer, stream nothing; the output validator still decides the answer (test_the_reply_streams_as_several_deltas_and_no_answer_call_is_written)
+ai/graph/_lead_reply_gate.py:_unspoken:ValidationError:return{} arguments that are no answer show no field in the trace, so no prose they hold is written; the error chunk names the refusal (test_a_refused_answer_call_shows_no_prose)

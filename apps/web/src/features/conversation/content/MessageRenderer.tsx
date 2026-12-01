@@ -16,6 +16,7 @@ import remarkGfm from "remark-gfm";
 import { Check, Copy, Pencil, X } from "lucide-react";
 
 import { BranchMessageAction } from "./BranchMessageAction";
+import { CopyReplyAction } from "./CopyReplyAction";
 import { EditComposerBranchOrRevert } from "./EditComposerSend";
 import { RateMessageActions } from "./RateMessageActions";
 import { TurnAppendix } from "../thread/TurnAppendix";
@@ -25,6 +26,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { isInputRejected, toUserMessage } from "@/lib/api/errors";
+import { isWithdrawnText } from "@/lib/conversations/withdrawnText";
 import { modelMarkdownComponents } from "@/lib/markdown/modelImage";
 import { useEntrance } from "@/lib/motion";
 
@@ -60,7 +62,10 @@ const markdownRemarkPlugins = [remarkGfm];
 
 const replyMarkdownComponents = { ...modelMarkdownComponents, a: VouchedLink };
 
-const Text: TextMessagePartComponent = () => {
+const Text: TextMessagePartComponent = ({ providerMetadata }) =>
+  isWithdrawnText(providerMetadata) ? null : <ReplyText />;
+
+function ReplyText() {
   const content = useAuiState((s) => s.message.content);
   return (
     <VouchedLinks value={vouchedLinksOf(content)}>
@@ -71,7 +76,7 @@ const Text: TextMessagePartComponent = () => {
       />
     </VouchedLinks>
   );
-};
+}
 
 const UserText: TextMessagePartComponent = ({ text }) => (
   <p className="whitespace-pre-wrap break-words">{text}</p>
@@ -313,11 +318,7 @@ export function AssistantMessage() {
         </MessageContent>
         <ActionBarPrimitive.Root asChild hideWhenRunning>
           <MessageActions className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-            <ActionBarPrimitive.Copy asChild>
-              <MessageAction tooltip="Copy response">
-                <Copy />
-              </MessageAction>
-            </ActionBarPrimitive.Copy>
+            <CopyReplyAction />
             {readOnly ? null : (
               <>
                 <ActionBarPrimitive.Reload asChild>

@@ -57,7 +57,7 @@ def _read(transforms: list[TransformReach]) -> LeadDeps:
 def test_a_reply_that_leaves_a_reached_count_unmade_is_refused() -> None:
     deps = _read([FROM_GROUPS])
 
-    mismatches = reconcile(reply(TURN_TWO_REPLY), turn_record(run_context_for(deps)))
+    mismatches = reconcile(reply(TURN_TWO_REPLY), turn_record(deps))
 
     assert [(m.kind, m.sentence) for m in mismatches] == [
         (

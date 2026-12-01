@@ -58,7 +58,7 @@ from strategist.ai.graph._lead_emit import (
     without_calls_of,
 )
 from strategist.ai.graph._lead_exchange import turn_exchange
-from strategist.ai.graph._lead_facts import show_the_facts
+from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_memory import (
     indexed,
     memory_index,
@@ -67,6 +67,7 @@ from strategist.ai.graph._lead_memory import (
 )
 from strategist.ai.graph._lead_model import resolve_lead_model_context
 from strategist.ai.graph._lead_reading import MessageNotReadError, read_the_words
+from strategist.ai.graph._lead_reply_gate import LeadReplyGate
 from strategist.ai.graph._lead_runs import LeadRuns
 from strategist.ai.graph._lead_site import (
     a_dead_site_changes_nothing,
@@ -85,6 +86,7 @@ from strategist.ai.graph._lead_turn import (
     resolve_turn_resumption,
     turn_ends_before_the_run,
 )
+from strategist.ai.graph._reply_stream import ReplyStream, admitted
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -98,7 +100,7 @@ from strategist.ai.graph.turn_status import (
     turn_step_status,
 )
 from strategist.ai.lead.derive import derive_ledger
-from strategist.ai.lead.lead_agent import LeadAgent
+from strategist.ai.lead.lead_agent import LEAD_ANSWER_TOOL, LeadAgent
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.recorded_cards import completed_hint
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
@@ -186,6 +188,15 @@ async def _drive_lead_stream(
     hints = _resume_hints(parked, state.domain.open_questions)
     emitter = _turn_emitter(state, message_id, hints)
     hold = CardHold(resumed={hint.tool_call_id for hint in hints})
+    gate = LeadReplyGate(
+        reply=ReplyStream(
+            show_facts=partial(preview_the_facts, writer, deps, capture),
+            name=f"lead-prose-{message_id}",
+        ),
+        deps=deps,
+        capture=capture,
+        answer_tool=LEAD_ANSWER_TOOL,
+    )
     deferred_results = resumption.results
     capture.parked_call_answered = deferred_results is not None
     resume_prompt = _run_prompt(state, resumption)
@@ -270,7 +281,12 @@ async def _drive_lead_stream(
                     )
                 ),
             ):
-                emit_each(writer, hold.admit(v6_chunk), sub_agent_tool_calls, capture)
+                emit_each(
+                    writer,
+                    admitted(gate, hold, v6_chunk),
+                    sub_agent_tool_calls,
+                    capture,
+                )
             release_the_cards(writer, hold, deps, capture, sub_agent_tool_calls)
     # The emitter re-raises the graph's control-flow signal and answers every
     # other exception of the run with an error chunk, so these two handlers see

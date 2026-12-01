@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from dataclasses import replace
 from typing import Any
 from uuid import uuid4
 
@@ -90,7 +89,7 @@ async def _verify_on(
 
 
 def _unverified(deps: LeadDeps) -> str:
-    return turn_record(replace(run_context_for(deps), retries={})).facts.unverified
+    return turn_record(deps).facts.unverified
 
 
 @pytest.mark.parametrize(

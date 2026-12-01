@@ -1,4 +1,5 @@
-"""A turn shows the reply the turn contract read and no other text of the Lead model."""
+"""A turn shows the reply the turn contract read and no other text of the Lead
+model; the call the Lead answers with is shown without its prose."""
 
 from __future__ import annotations
 
@@ -22,9 +23,13 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 
 from strategist.ai.graph._lead_capture import LeadRunCapture, _emit_residual_prose
 from strategist.ai.graph._lead_card_hold import CardHold
+from strategist.ai.graph._lead_reply_gate import LeadReplyGate
+from strategist.ai.graph._reply_stream import ReplyStream, admitted
+from strategist.ai.lead.lead_agent import LEAD_ANSWER_TOOL
 from strategist.ai.lead.proposal import PROPOSAL_TOOL
 from strategist.ai.lead.turn_contract import LeadResponse
 from strategist.domain.turn_facts import TurnFacts
+from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _COMMENTARY = {
     "pydantic_ai": {
@@ -57,7 +62,9 @@ def _final_result() -> list[BaseChunk]:
     return [
         StartStepChunk(),
         ToolInputStartChunk(tool_call_id=call_id, tool_name="final_result"),
-        ToolInputDeltaChunk(tool_call_id=call_id, input_text_delta='{"prose":"I'),
+        ToolInputDeltaChunk(
+            tool_call_id=call_id, input_text_delta='{"nextState":"await_user"'
+        ),
         ToolInputAvailableChunk(
             tool_call_id=call_id,
             tool_name="final_result",
@@ -68,9 +75,15 @@ def _final_result() -> list[BaseChunk]:
 
 
 def _through_hold(hold: CardHold, chunks: Sequence[BaseChunk]) -> list[BaseChunk]:
+    gate = LeadReplyGate(
+        reply=ReplyStream(show_facts=TurnFacts, name="lead-prose"),
+        deps=lead_deps(pipeline_state()),
+        capture=LeadRunCapture(),
+        answer_tool=LEAD_ANSWER_TOOL,
+    )
     written: list[BaseChunk] = []
     for chunk in chunks:
-        written.extend(hold.admit(chunk))
+        written.extend(admitted(gate, hold, chunk))
     written.extend(hold.release(TurnFacts(), []))
     return written
 
@@ -97,14 +110,15 @@ def test_a_think_block_before_final_result_writes_no_text() -> None:
 
     written = _through_hold(CardHold(), [*think, *_final_result()])
 
+    [shown] = [c for c in written if isinstance(c, ToolInputAvailableChunk)]
     assert _texts(written) == []
     assert _types(written) == [
         "start-step",
         "tool-input-start",
-        "tool-input-delta",
         "tool-input-available",
         "finish-step",
     ]
+    assert shown.input == {"nextState": "await_user", "askedQuestions": []}
 
 
 def test_commentary_words_before_final_result_write_no_text() -> None:

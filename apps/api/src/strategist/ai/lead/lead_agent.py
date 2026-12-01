@@ -11,7 +11,8 @@ from typing import Any
 from assistant_core.capabilities.allowed_tools import AllowedTools
 from assistant_core.capabilities.stable_instructions import StableInstructions
 from assistant_core.conversation.history import HISTORY_PROCESSORS
-from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool
+from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool, ToolOutput
+from pydantic_ai._output import DEFAULT_OUTPUT_TOOL_NAME
 from pydantic_ai.capabilities import HandleDeferredToolCalls, ProcessHistory
 from pydantic_ai.toolsets import AbstractToolset, AgentToolset, FunctionToolset
 
@@ -202,6 +203,8 @@ def build_lead_toolset() -> AbstractToolset[LeadDeps]:
 
 LeadAgent = Agent[LeadDeps, LeadResponse | DeferredToolRequests]
 
+LEAD_ANSWER_TOOL = DEFAULT_OUTPUT_TOOL_NAME
+
 
 LEAD_MODEL = DEFAULT_MODEL_ID
 
@@ -221,7 +224,10 @@ def build_lead_agent() -> LeadAgent:
     ]
     agent: LeadAgent = Agent(
         LEAD_MODEL,
-        output_type=[LeadResponse, DeferredToolRequests],
+        output_type=[
+            ToolOutput(LeadResponse, name=LEAD_ANSWER_TOOL),
+            DeferredToolRequests,
+        ],
         deps_type=LeadDeps,
         instructions=LEAD_INSTRUCTIONS,
         toolsets=toolsets,

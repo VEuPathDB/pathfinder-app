@@ -39,15 +39,10 @@ CONTRACT_HEADING = "This reply does not match what the turn did:"
 
 
 class LeadResponse(CamelModel):
-    """The Lead's final reply. ``prose`` is the note beside the facts the
-    product renders; ``next_state`` says whether the turn waits on the user."""
+    """The Lead's final reply. ``next_state`` says whether the turn waits on the
+    user; ``prose`` is the note beside the facts the product renders, written
+    last so it streams after the fields the contract reads first."""
 
-    prose: Annotated[str, text_clipped_to(PROSE_MAX_CHARS)] = Field(
-        description=(
-            f"User-facing reply for this turn. Plain markdown. {REPLY_NOTE} "
-            "Do NOT include sub-agent log noise - synthesize from the Ledger."
-        ),
-    )
     next_state: LeadTurnState = "await_user"
     asked_questions: Annotated[list[AskedQuestion], list_clipped_to(_ASKED_LIMIT)] = (
         Field(
@@ -59,6 +54,12 @@ class LeadResponse(CamelModel):
                 "turn has to ask again."
             ),
         )
+    )
+    prose: Annotated[str, text_clipped_to(PROSE_MAX_CHARS)] = Field(
+        description=(
+            f"User-facing reply for this turn. Plain markdown. {REPLY_NOTE} "
+            "Do NOT include sub-agent log noise - synthesize from the Ledger."
+        ),
     )
 
 
@@ -137,6 +138,8 @@ def _unmet_requirement(report: LeadResponse, record: TurnRecord) -> str | None:
 
 type _Rule = tuple[MismatchKind, Callable[[LeadResponse, TurnRecord], str | None]]
 
+_PROSE_RULES: frozenset[MismatchKind] = frozenset({"off_topic_essay"})
+
 _RULES: tuple[_Rule, ...] = (
     ("unbuilt_eda_criterion", _unbuilt_eda_criterion),
     ("open_value_in_prose", _open_value_in_prose),
@@ -147,13 +150,35 @@ _RULES: tuple[_Rule, ...] = (
 )
 
 
-def reconcile(report: LeadResponse, record: TurnRecord) -> list[Mismatch]:
+def reconcile(
+    report: LeadResponse,
+    record: TurnRecord,
+    *,
+    skipped: frozenset[MismatchKind] = frozenset(),
+) -> list[Mismatch]:
     """Every way this reply disagrees with the turn it answers, in rule order."""
     return [
         Mismatch(kind=kind, sentence=sentence)
         for kind, rule in _RULES
-        if (sentence := rule(report, record)) is not None
+        if kind not in skipped and (sentence := rule(report, record)) is not None
     ]
+
+
+def _problems(mismatches: Sequence[Mismatch]) -> Problems:
+    return Problems(
+        found=tuple(
+            Problem(key=RefusalKey(check=Check(m.kind)), sentence=m.sentence)
+            for m in mismatches
+        )
+    )
+
+
+def refuses_before_the_prose(deps: LeadDeps, report: LeadResponse) -> bool:
+    """Whether a rule that reads no prose refuses this reply now. The answer
+    charges no rule."""
+    found = reconcile(report, turn_record(deps), skipped=_PROSE_RULES)
+    ledger = deps.state.turn_markers.answer_ledger
+    return bool(ledger.charge(_problems(found), TURN_REFUSALS_PER_RULE).refused.found)
 
 
 def to_correct(
@@ -168,13 +193,7 @@ def correct_once(
     ctx: RunContext[LeadDeps], mismatches: Sequence[Mismatch]
 ) -> list[Mismatch]:
     markers = ctx.deps.state.turn_markers
-    found = Problems(
-        found=tuple(
-            Problem(key=RefusalKey(check=Check(m.kind)), sentence=m.sentence)
-            for m in mismatches
-        )
-    )
-    charge = markers.answer_ledger.charge(found, TURN_REFUSALS_PER_RULE)
+    charge = markers.answer_ledger.charge(_problems(mismatches), TURN_REFUSALS_PER_RULE)
     refused = set(charge.refused.keys())
     if refused and not last_answer(ctx):
         markers.answer_ledger = charge.ledger
@@ -195,7 +214,7 @@ def hold_the_turn_contract(
     """
     if not isinstance(output, LeadResponse):
         return output
-    mismatches = to_correct(ctx, output, turn_record(ctx))
+    mismatches = to_correct(ctx, output, turn_record(ctx.deps))
     if mismatches:
         raise ModelRetry(correction_for(mismatches))
     return output

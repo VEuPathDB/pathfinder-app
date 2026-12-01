@@ -20,6 +20,10 @@ class Chunk(BaseModel):
     message_id: str | None = Field(default=None, alias="messageId")
     error_text: str | None = Field(default=None, alias="errorText")
     delta: str | None = None
+    id: str = ""
+    provider_metadata: dict[str, dict[str, Any]] | None = Field(
+        default=None, alias="providerMetadata"
+    )
     tool_call_id: str | None = Field(default=None, alias="toolCallId")
     tool_name: str | None = Field(default=None, alias="toolName")
     approval_id: str | None = Field(default=None, alias="approvalId")

@@ -660,7 +660,7 @@ async def _exec_one(
             spec=spec,
             compiled_graph=graph,
             memory_store=store,
-            writer=LoggedCapture(capture),
+            writer=await stack.enter_async_context(LoggedCapture(capture)),
         )
 
 

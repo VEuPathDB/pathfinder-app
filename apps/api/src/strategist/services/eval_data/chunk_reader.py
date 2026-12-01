@@ -24,11 +24,12 @@ from strategist.domain.evidence import (
     VerificationReview,
 )
 from strategist.domain.turn_facts import TurnFacts
+from strategist.domain.withdrawn_text import ShownText
 from strategist.domain.written_links import unescaped_markdown
 from strategist.evals.extract import ExtractedTurn, ExtractedVerification
 from strategist.evals.redaction import redact_text
 
-TEXT_DELTA = "text-delta"
+_TEXT_KINDS = frozenset({"text-start", "text-delta", "text-end"})
 FACTS = "data-facts"
 LEDGER_UPDATE = "data-ledger-update"
 EVIDENCE_CARD = "data-evidence-card"
@@ -89,7 +90,9 @@ class ConversationChunk(CamelModel):
     model_config = ConfigDict(extra="ignore")
 
     type: str = ""
+    id: str | None = None
     delta: str = ""
+    provider_metadata: dict[str, dict[str, JsonValue]] | None = None
     message: ChunkMessage | None = None
     data: dict[str, JsonValue] | None = None
 
@@ -105,14 +108,15 @@ class LoggedChunk(BaseModel):
 def read_turns(rows: Sequence[LoggedChunk]) -> list[ExtractedTurn]:
     """The exchanges in the log, in order, redacted.
 
-    A user message opens a turn; the text deltas that follow are its reply and
-    the last facts part that follows is what it showed beside the reply. One id
+    A user message opens a turn; the text parts that follow, less any the turn
+    withdrew, are its reply, and the last facts part that follows is what it
+    showed beside the reply. One id
     names one message, so a repeated envelope keeps the first. A prompt the
     thread withdrew is no turn.
     """
     ids: list[str] = []
     requests: list[str] = []
-    replies: list[list[str]] = []
+    replies: list[ShownText] = []
     shown: list[TurnFacts | None] = []
     withdrawn: set[str] = set()
     for row in rows:
@@ -123,10 +127,12 @@ def read_turns(rows: Sequence[LoggedChunk]) -> list[ExtractedTurn]:
                 continue
             ids.append(message.id)
             requests.append(redact_text(message.text()))
-            replies.append([])
+            replies.append(ShownText())
             shown.append(None)
-        elif chunk.type == TEXT_DELTA and chunk.delta and replies:
-            replies[-1].append(chunk.delta)
+        elif chunk.type in _TEXT_KINDS and replies:
+            replies[-1].read(
+                chunk.type, chunk.id or "", chunk.delta, chunk.provider_metadata
+            )
         elif chunk.type == FACTS and chunk.data is not None and shown:
             shown[-1] = TurnFacts.model_validate(chunk.data).redacted(redact_text)
         elif chunk.type == TURN_WITHDRAWN and chunk.data is not None:
@@ -134,7 +140,7 @@ def read_turns(rows: Sequence[LoggedChunk]) -> list[ExtractedTurn]:
     return [
         ExtractedTurn(
             request=request,
-            reply=redact_text(unescaped_markdown("".join(reply))),
+            reply=redact_text(unescaped_markdown(reply.text())),
             facts=facts,
         )
         for message_id, request, reply, facts in zip(

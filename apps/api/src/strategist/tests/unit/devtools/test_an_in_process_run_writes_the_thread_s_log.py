@@ -92,5 +92,5 @@ async def test_each_chunk_reaches_the_capture_and_the_log(
         (conversation_id, turn_id, "start"),
         (conversation_id, turn_id, "text-delta"),
     ]
-    assert written == [_FIRST_LOG_ID, _FIRST_LOG_ID + 1]
+    assert written == [_FIRST_LOG_ID, _FIRST_LOG_ID]
     assert capture.assistant_text() == "hi"

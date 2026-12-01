@@ -141,7 +141,7 @@ def _unmet_deps() -> LeadDeps:
 
 
 def test_a_reply_that_ends_the_turn_complete_over_it_is_refused() -> None:
-    record = turn_record(run_context_for(_unmet_deps()))
+    record = turn_record(_unmet_deps())
 
     found = {
         m.kind: m.sentence
@@ -161,7 +161,7 @@ def test_a_reply_that_ends_the_turn_complete_over_it_is_refused() -> None:
 
 
 def test_a_reply_that_waits_on_the_researcher_over_it_stands() -> None:
-    record = turn_record(run_context_for(_unmet_deps()))
+    record = turn_record(_unmet_deps())
 
     found = [m.kind for m in reconcile(reply(TURN_ONE_REPLY), record)]
 

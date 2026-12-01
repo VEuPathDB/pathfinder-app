@@ -47,14 +47,18 @@
     "type": "tool-input-start"
   },
   {
-    "inputTextDelta": "{\"prose\":\"[mock] hi\",\"nextState\":\"await_user\"}",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
+    "id": "<REDACTED>",
+    "type": "text-start"
+  },
+  {
+    "delta": "[mock] hi",
+    "id": "<REDACTED>",
+    "type": "text-delta"
   },
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 57
+      "totalTokens": 59
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -66,15 +70,15 @@
       "costUsd": "0",
       "modelId": "mock:lead",
       "reasoningEffort": null,
-      "tokens": 57
+      "tokens": 59
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"
   },
   {
     "input": {
-      "nextState": "await_user",
-      "prose": "[mock] hi"
+      "askedQuestions": [],
+      "nextState": "await_user"
     },
     "toolCallId": "<REDACTED>",
     "toolName": "final_result",
@@ -84,6 +88,10 @@
     "output": "Final result processed.",
     "toolCallId": "<REDACTED>",
     "type": "tool-output-available"
+  },
+  {
+    "id": "<REDACTED>",
+    "type": "text-end"
   },
   {
     "messageMetadata": {
@@ -97,22 +105,9 @@
     "type": "finish-step"
   },
   {
-    "id": "<REDACTED>",
-    "type": "text-start"
-  },
-  {
-    "delta": "[mock] hi",
-    "id": "<REDACTED>",
-    "type": "text-delta"
-  },
-  {
-    "id": "<REDACTED>",
-    "type": "text-end"
-  },
-  {
     "data": {
       "costUsd": "0",
-      "totalTokens": 57
+      "totalTokens": 59
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -124,7 +119,7 @@
       "costUsd": "0",
       "modelId": "mock:lead",
       "reasoningEffort": null,
-      "tokens": 57
+      "tokens": 59
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"

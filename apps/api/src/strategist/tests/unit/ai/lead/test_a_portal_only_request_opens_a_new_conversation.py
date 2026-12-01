@@ -7,7 +7,8 @@ import pytest
 
 from strategist.ai.agents.frame import _FRAME_INSTRUCTIONS
 from strategist.ai.conversation._turn_helpers import _extract_chunk
-from strategist.ai.graph._lead_facts import show_the_links
+from strategist.ai.graph._lead_capture import LeadRunCapture
+from strategist.ai.graph._lead_facts import show_the_facts
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.lead import frame_dispatch
 from strategist.ai.lead._lead_instructions import LEAD_INSTRUCTIONS
@@ -18,7 +19,6 @@ from strategist.domain.pending_plan import PendingPlan
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.domain.strategy.questions import SlotQuestion
-from strategist.domain.turn_facts import TurnFacts
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 
@@ -159,9 +159,9 @@ async def test_the_reply_vouches_for_the_portal_link(
     )
     written: list[object] = []
 
-    show_the_links(written.append, deps, TurnFacts())
+    show_the_facts(written.append, deps, LeadRunCapture())
 
     chunks = [c for p in written if (c := _extract_chunk(p)) is not None]
-    assert [chunk["data"] for chunk in chunks] == [
+    assert [c["data"] for c in chunks if c["type"] == "data-reply-links"] == [
         {"links": ["https://qa.veupathdb.org/veupathdb.qa/app/strategist/conversation"]}
     ]

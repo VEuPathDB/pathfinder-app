@@ -29,7 +29,6 @@ from strategist.domain.strategy.questions import (
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.held_counts import session_holding
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
@@ -81,7 +80,7 @@ def reply(
 
 
 def kinds(deps: LeadDeps, report: LeadResponse) -> list[str]:
-    return [m.kind for m in reconcile(report, turn_record(run_context_for(deps)))]
+    return [m.kind for m in reconcile(report, turn_record(deps))]
 
 
 def reading_deps() -> LeadDeps:

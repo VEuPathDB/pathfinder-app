@@ -77,7 +77,9 @@ async def test_a_remember_request_stores_and_builds_nothing(
     chunks = asked + stored
 
     assert "tool-approval-request" in _types(asked)
-    assert "tool-output-available" in _types(stored)
+    assert [
+        c["data"]["status"] for c in stored if c["type"] == "data-tool-summary"
+    ] == ["ok"]
     assert "remember" in _tool_names(chunks)
     assert "frame_problem" not in _tool_names(chunks)
     assert "data-graph-snapshot" not in _types(chunks)
