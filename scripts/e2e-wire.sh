@@ -116,7 +116,8 @@ record() {
   fi
 
   mkdir -p "$(dirname "$RECORD_LOGS")"
-  compose "${RECORD_FILES[@]}" logs --no-color api worker wdk-wire > "$RECORD_LOGS" 2>&1
+  WIRE_DIR="$staging" compose "${RECORD_FILES[@]}" logs --no-color api worker wdk-wire \
+    > "$RECORD_LOGS" 2>&1 || echo "the record stack's logs were not kept" >&2
 
   cp -R "$WIRE/." "$scratch/"
   WIRE_DIR="$staging" wire_command -v "$staging:/staging:ro" -v "$scratch:/scratch" -- \

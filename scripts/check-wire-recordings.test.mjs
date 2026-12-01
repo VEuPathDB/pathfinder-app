@@ -243,7 +243,7 @@ WIRE=${wire}
 RECORD_LOGS=${results}/record-stack.log
 need_account() { :; }
 read_tests() { :; }
-compose() { [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = logs ] && echo "worker said hello"; return 0; }
+compose() { [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; if [ "$1" = logs ]; then [ -n "\${WIRE_DIR:-}" ] || return 1; echo "worker said hello"; fi; return 0; }
 wait_for_stack() { :; }
 start_replay() { echo replaced >> ${results}/order; }
 suite() { :; }
@@ -260,4 +260,32 @@ record --test a.spec.ts:3
 
   assert.equal(readFileSync(join(results, "record-stack.log"), "utf8"), "worker said hello\n");
   assert.equal(readFileSync(join(results, "order"), "utf8"), "replaced\n");
+});
+
+test("a record run merges its recordings when the stack's logs cannot be kept", () => {
+  const temp = mkdtempSync(join(tmpdir(), "record-temp-"));
+  const wire = mkdtempSync(join(tmpdir(), "record-wire-"));
+  const logs = mkdtempSync(join(tmpdir(), "record-logs-"));
+  const functions = readFileSync("scripts/e2e-wire.sh", "utf8").split('\ncase "${1:-}" in')[0];
+  const script = `${functions}
+WIRE=${wire}
+RECORD_LOGS=${logs}/record-stack.log
+need_account() { :; }
+read_tests() { :; }
+compose() { [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = -f ] && shift 2; [ "$1" = logs ] && return 1; return 0; }
+wait_for_stack() { :; }
+start_replay() { :; }
+suite() { :; }
+wire_command() { echo merged >> ${logs}/merge; }
+node() { [ "$1" = scripts/passed-tests.mjs ] && echo e2e/a.spec.ts:3; return 0; }
+record --test a.spec.ts:3
+`;
+
+  execFileSync("bash", ["-c", script], {
+    env: { ...process.env, TMPDIR: temp },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  assert.equal(readFileSync(join(logs, "merge"), "utf8"), "merged\n");
 });
