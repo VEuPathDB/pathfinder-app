@@ -96,7 +96,7 @@ test.describe("Layout and access", () => {
       await expect(chatPage.sendButton).toBeVisible();
       await expect(page.getByTestId("spend-ring")).toBeVisible();
       await expect(railPage.railStepRows).toHaveCount(3);
-      expect(await unclipped(railPage.railHeadline)).toBe(true);
+      await expect.poll(() => unclipped(railPage.railHeadline)).toBe(true);
 
       const card = await expectEvidence(page, counts.root);
       const clipped = await card
