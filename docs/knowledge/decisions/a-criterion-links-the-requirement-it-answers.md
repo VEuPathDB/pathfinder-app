@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A criterion links the requirement it answers
-description: FRAME writes on each criterion it binds the numbers of the held requirements the criterion answers, with the parameter that carries each value, and the tool maps each number to the requirement's id. A delete, the organism fold, the withdraw offer on a question and the gap rows read those links and do nothing without one. Word overlap between a criterion's text and a requirement's value, a link the model writes with no validation, and links held on the requirement instead of the criterion were rejected.
+description: FRAME writes on each criterion it binds the numbers of the held requirements the criterion answers, with the parameter that carries each value, and the tool maps each number to the requirement's id. A link follows the requirement that replaced the one it named, and FRAME's workspace shows each criterion's links. A delete, the organism fold, the withdraw offer on a question and the gap rows read those links and do nothing without one. Word overlap between a criterion's text and a requirement's value, a link the model writes with no validation, and links held on the requirement instead of the criterion were rejected.
 tags: [agents, frame, lead, requirements, verification]
 generated: { by: claude-code/opus-5.5, at: 2026-11-02T00:00:00Z }
 status: stable
@@ -23,6 +23,26 @@ empty list says the criterion answers no held requirement; a call that names no
 `answers` keeps the links the criterion holds. The links survive every rewrite
 that keeps the criterion's identity: a rebind, a card pick, a reading, a fold, the
 waiting EDA criterion and its export, and the step words a hydrated spec reads.
+FRAME's workspace prints under each criterion the numbers it answers and the
+parameter of each (`strategy_instructions.pinned_frame_workspace`), so a call that
+rebinds the criterion sees the links it keeps.
+
+A link follows the requirement that replaced the one it named. When the thread
+retires a requirement as `replaced(by=<new id>)`, every link of the planned spec
+that names it names the new id, with the same parameter (`PlanState._hold`,
+`requirement_lifecycle.followed_links`, `requirement_lifecycle.relinked`). The
+spec an accepted reading returns links its stand-in the same way
+(`ThreadRequirements.accept_reading`). A declined message that restores the old
+requirement takes the links back. A withdrawn requirement keeps its links. The
+answered spec keeps the links of what the strategy answered.
+
+The other direction holds too. When a FRAME pass moves a criterion's link on one
+parameter from a held requirement to another held one, and no criterion links the
+first any more, the thread retires the first as replaced by the second
+(`requirement_lifecycle.moved_links`, `ThreadRequirements.retire_moved_links`, run in
+`frame_dispatch.run_frame` before the card is asked). A value the reader added
+beside a held one of a many-valued kind, such as a second chromosome count, then
+replaces it when FRAME binds it in its place, and no card asks to drop the old one.
 
 Four paths read the links:
 
@@ -77,7 +97,11 @@ criterion, and a delete or a fold would have to find and edit them.
 # Anchors
 
 `domain/strategy/operational_spec.py`, `ai/tools/standalone/_frame_answers.py`,
-`ai/graph/thread_requirements.py`, `domain/strategy/spec_fold.py`,
+`ai/graph/thread_requirements.py`, `ai/graph/plan_state.py`,
+`domain/strategy/requirement_lifecycle.py`, `ai/agents/strategy_instructions.py`,
+`domain/strategy/spec_fold.py`,
 `domain/strategy/questions.py`, `domain/caveats.py`, `ai/lead/lead_consult.py`,
 `tests/unit/ai/tools/test_a_criterion_links_the_requirement_it_answers.py`,
+`tests/unit/ai/graph/test_a_link_follows_the_requirement_that_replaced_it.py`,
+`tests/unit/domain/strategy/test_a_link_follows_its_replacement.py`,
 `tests/unit/ai/lead/test_a_chosen_stand_in_retires_what_it_replaces.py`.

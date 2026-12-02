@@ -26180,6 +26180,29 @@
         "title": "RefusedTarget",
         "type": "object"
       },
+      "RemovalFact": {
+        "properties": {
+          "inputName": {
+            "title": "Inputname",
+            "type": "string"
+          },
+          "inputCount": {
+            "title": "Inputcount",
+            "type": "integer"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inputName",
+          "inputCount",
+          "removed"
+        ],
+        "title": "RemovalFact",
+        "type": "object"
+      },
       "ReplacedLifecycle": {
         "description": "A requirement another requirement took the place of.\n\n``by`` is the id of the requirement that replaced it.",
         "properties": {
@@ -28153,6 +28176,13 @@
               }
             ],
             "title": "Countbefore"
+          },
+          "removals": {
+            "items": {
+              "$ref": "#/components/schemas/RemovalFact"
+            },
+            "title": "Removals",
+            "type": "array"
           },
           "recordNoun": {
             "default": "gene",

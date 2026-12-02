@@ -20,9 +20,8 @@ from strategist.tests.unit.ai.tools.conftest import agent_run_context, summary_o
 
 _QUERY = "sporozoite RNA-Seq time course"
 _NOTE = (
-    "Experiments on other VEuPathDB sites. None can be bound on plasmodb. Read one "
-    "with read_experiment to name a condition, a stage or an organism in a search "
-    "on plasmodb."
+    "Experiments on other VEuPathDB sites. None can be bound on plasmodb. Each "
+    "one's condition, stage or organism can be named in a search on plasmodb."
 )
 
 

@@ -586,6 +586,43 @@ describe("DataFacts", () => {
     );
   });
 
+  it("shows what a combine removed from each input", () => {
+    render(
+      <DataFacts
+        data={{
+          steps: [
+            {
+              stepId: "step_join",
+              displayName: "Combine",
+              operator: "INTERSECT",
+              count: 53,
+              removals: [
+                {
+                  inputName: "Predicted Signal Peptide",
+                  inputCount: 680,
+                  removed: 627,
+                },
+                {
+                  inputName: "Orthology Phylogenetic Profile",
+                  inputCount: 1240,
+                  removed: 1187,
+                },
+              ],
+            },
+          ],
+          rootCount: 53,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getAllByTestId("facts-step-removal").map((row) => row.textContent),
+    ).toEqual([
+      "Removed 627 of the 680 genes in Predicted Signal Peptide",
+      "Removed 1,187 of the 1,240 genes in Orthology Phylogenetic Profile",
+    ]);
+  });
+
   it("shows the last change with the result's count before and after it", () => {
     render(
       <DataFacts

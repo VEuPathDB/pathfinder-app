@@ -104,6 +104,18 @@ function Step({ step }: { step: StepFact }): ReactElement {
           {withBefore(step.count, step.countBefore, step.recordNoun ?? "gene")}
         </span>
       </div>
+      {(step.removals ?? []).map((removal) => (
+        <div
+          key={removal.inputName}
+          data-testid="facts-step-removal"
+          className="text-xs text-muted-foreground"
+        >
+          {`Removed ${removal.removed.toLocaleString()} of the ${counted(
+            removal.inputCount,
+            step.recordNoun ?? "gene",
+          )} in ${removal.inputName}`}
+        </div>
+      ))}
       {(step.reason ?? "") === "" ? null : (
         <div data-testid="facts-step-reason" className="text-xs text-muted-foreground">
           {step.reason}

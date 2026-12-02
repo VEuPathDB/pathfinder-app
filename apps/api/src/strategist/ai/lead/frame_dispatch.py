@@ -228,6 +228,7 @@ async def run_frame(
         domain.data_marks = await read_data_marks(
             deps.runtime.site_id, [domain.operational_spec]
         )
+        domain.retire_moved_links(domain.spec_before_dispatch, domain.operational_spec)
         lacking = requirements_the_site_lacks(deps, result)
         asked = questions_for_the_card(deps, result, lacking)
         if domain.operational_spec is not None:

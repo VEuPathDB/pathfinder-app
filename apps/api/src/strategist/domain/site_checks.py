@@ -10,6 +10,7 @@ from veupathdb.domain.strategy.validation import StepValidation
 
 from strategist.domain.count_words import counted
 from strategist.domain.expression_fit import ExpressionFit
+from strategist.domain.strategy.combine_sides import Side, one_side_holding_the_result
 from strategist.domain.strategy.constraints import ConstraintKind, StoredKind
 from strategist.domain.tally_facts import TallyFact
 from strategist.domain.unread import Unread
@@ -254,11 +255,13 @@ class JoinedCounts(CamelModel):
             return 0, min(left, right)
         if self.operator is CombineOp.UNION:
             return max(left, right), left + right
-        if self.operator in _AT_MOST_LEFT:
-            return 0, left
-        if self.operator in _AT_MOST_RIGHT:
-            return 0, right
-        return None
+        match one_side_holding_the_result(self.operator):
+            case Side.LEFT:
+                return 0, left
+            case Side.RIGHT:
+                return 0, right
+            case None:
+                return None
 
     def holds(self) -> bool | None:
         if self.left is None or self.right is None or self.joined is None:
@@ -274,10 +277,6 @@ class JoinedCounts(CamelModel):
             f"{self.operator.value} '{self.title}' holds {self.joined:,} from "
             f"inputs of {self.left:,} and {self.right:,}"
         )
-
-
-_AT_MOST_LEFT = frozenset({CombineOp.MINUS, CombineOp.LONLY})
-_AT_MOST_RIGHT = frozenset({CombineOp.RMINUS, CombineOp.RONLY})
 
 
 def _combine_check(

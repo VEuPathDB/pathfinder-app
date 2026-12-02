@@ -16,6 +16,7 @@ from strategist.ai.lead.facts_reads import (
     saved_sets,
     with_counts_before,
 )
+from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.ledger import InvestigationLedger
 from strategist.ai.lead.ledger_sections import unexpressed_gaps
 from strategist.ai.lead.parameter_facts import step_parameters
@@ -33,11 +34,12 @@ from strategist.domain.caveats import (
 )
 from strategist.domain.control_result_facts import control_result_fact
 from strategist.domain.gene_homes import gene_record_class
-from strategist.domain.last_change import LastChange, change_since
 from strategist.domain.organism_caveat import RecordsOrganismCaveat
 from strategist.domain.read_facts import read_fact
+from strategist.domain.removal_facts import CountedInput, removals
 from strategist.domain.site_checks import SiteCheckGap
 from strategist.domain.strategy.build_outcome import BuildOutcome, built_counts
+from strategist.domain.strategy.combine_sides import Side
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.expression_handles import held_readings
 from strategist.domain.strategy.operational_spec import (
@@ -155,8 +157,9 @@ def _built_steps(
     }
     criteria = {} if spec is None else {c.id: c for c in spec.criteria}
     record_types = _record_types(graph)
-    return [
-        _step_fact(
+    ordered = graph.steps_in_tree_order(root_id)
+    facts = {
+        step.id: _step_fact(
             step,
             criteria,
             counts,
@@ -164,8 +167,30 @@ def _built_steps(
             counted_noun(record_types[step.id]),
             requirements,
         ).model_copy(update={"operator_source": _operator_source(step, graph, spec)})
-        for step in graph.steps_in_tree_order(root_id)
+        for step in ordered
+    }
+    return [
+        facts[step.id].model_copy(
+            update={
+                "removals": removals(
+                    step.operator,
+                    facts[step.id].count,
+                    {
+                        Side.LEFT: _counted_input(step.primary_input_id, facts),
+                        Side.RIGHT: _counted_input(step.secondary_input_id, facts),
+                    },
+                )
+            }
+        )
+        for step in ordered
     ]
+
+
+def _counted_input(
+    step_id: str | None, facts: Mapping[str, StepFact]
+) -> CountedInput | None:
+    read = facts.get(step_id or "")
+    return None if read is None else CountedInput(read.display_name, read.count)
 
 
 def _record_types(graph: StrategyGraph | None) -> dict[str, str | None]:
@@ -281,20 +306,6 @@ def _moved_against_the_edit(
     )
 
 
-def _last_change(deps: LeadDeps, graph: StrategyGraph | None) -> LastChange | None:
-    """The change the message found, or the one this turn made since. A turn
-    that recorded nothing at arrival states no change."""
-    found = deps.state.turn_markers.change_at_arrival
-    if found is None:
-        return None
-    sync = deps.runtime.strategy_session.sync_state
-    return change_since(
-        found.tree,
-        found.change,
-        None if graph is None else graph.to_strategy_ast(sync_state=sync),
-    )
-
-
 def _records_organism(deps: LeadDeps) -> list[RecordsOrganismCaveat]:
     outcome = deps.state.domain.last_build_outcome
     change = None if outcome is None else outcome.organism_change
@@ -363,7 +374,7 @@ def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
         draft=not built,
         root_count=built[-1].count if built else None,
         root_count_before=markers.root_count_before() if built else None,
-        last_change=_last_change(deps, graph),
+        last_change=the_last_change(deps),
         removed=[step.title for step in markers.deleted_steps],
         strategy_link=_strategy_link(deps.runtime.site_id, session.sync_state)
         if built

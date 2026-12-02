@@ -19,6 +19,7 @@ from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import ListedFact, SourceFact
+from strategist.domain.removal_facts import RemovalFact
 from strategist.domain.statistic_facts import StatisticFact
 from strategist.domain.strategy.operational_spec import ValueSource
 from strategist.domain.strategy.operator_reads import OperatorSource
@@ -107,6 +108,7 @@ class StepFact(CamelModel):
     error: str = ""
     # The count the step held before this turn's first edit of it.
     count_before: int | None = None
+    removals: list[RemovalFact] = Field(default_factory=list)
     record_noun: str = "gene"
 
     def lines(self) -> list[str]:
@@ -119,6 +121,7 @@ class StepFact(CamelModel):
             title = f"{title} ({_OPERATOR_SET_BY[self.operator_source]})"
         return [
             f"{title}: {_with_before(self.count, self.count_before, self.record_noun)}",
+            *(removal.line(self.record_noun) for removal in self.removals),
             *([self.reason] if self.reason else []),
             *(
                 [f"Also considered: {', '.join(self.also_considered)}"]
@@ -137,6 +140,10 @@ class StepFact(CamelModel):
                 "also_considered": [redact(name) for name in self.also_considered],
                 "parameters": [p.redacted(redact) for p in self.parameters],
                 "error": redact(self.error),
+                "removals": [
+                    r.model_copy(update={"input_name": redact(r.input_name)})
+                    for r in self.removals
+                ],
             }
         )
 

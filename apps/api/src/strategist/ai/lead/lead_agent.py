@@ -36,6 +36,7 @@ from strategist.ai.lead.frame_dispatch import frame_problem
 from strategist.ai.lead.guarantees import machine_guarantees_pin, registered_tools
 from strategist.ai.lead.intent_gate import withheld_tools_pin, withhold_by_turn_state
 from strategist.ai.lead.lead_adoption import adopt_separating_strategy
+from strategist.ai.lead.lead_catalog_reads import catalog_reads
 from strategist.ai.lead.lead_consult import consult_can_ask, consult_user
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_pins import (
@@ -160,6 +161,7 @@ def build_lead_toolset() -> AbstractToolset[LeadDeps]:
             Tool(list_record_columns),
             Tool(read_search_table),
             Tool(get_live_strategy_state),
+            *catalog_reads(),
             Tool(frame_problem),
             Tool(edit_strategy),
             Tool(build_strategy),

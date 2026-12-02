@@ -28,14 +28,16 @@ floor, nothing from the portal). Strategist appends them as
 
 ```json
 {"otherSites": {
-  "note": "Experiments on other VEuPathDB sites. None can be bound on plasmodb. Read one with read_experiment to name a condition, a stage or an organism in a search on plasmodb.",
+  "note": "Experiments on other VEuPathDB sites. None can be bound on plasmodb. Each one's condition, stage or organism can be named in a search on plasmodb.",
   "experiments": [{"site": "cryptodb", "datasetId": "DS_63b0de882c", "similarity": 0.52,
     "line": "cryptodb | Cryptosporidium parvum Iowa II | RNASeq | Transcriptome of 48 hours in vitro infection (Isaza et al.)"}]}}
 ```
 
 A dataset shown once in a FRAME pass (`AgentToolState.elsewhere`) is not shown
 again by a later call of the pass. An index that does not answer omits the
-entry and changes nothing else.
+entry and changes nothing else. The note names no tool: the Lead's `search_for_searches` receives it
+and holds no `read_experiment`, so FRAME's and Explore's own descriptions of
+`search_for_searches` say that `read_experiment` reads an entry.
 
 **Binding is impossible by construction, and the refusal says why.** The
 other-site entries never enter `CatalogRead.hits`, so they are never in the

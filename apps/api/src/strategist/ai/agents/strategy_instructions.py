@@ -5,6 +5,7 @@ ledger and the searches FRAME inspected."""
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from pydantic_ai.tools import RunContext
 from veupathdb.domain.strategy import StepValidationErrors, StrategyStep
@@ -24,7 +25,11 @@ from strategist.domain.strategy.genome_group_steps import (
     criterion_as_stated,
     reading_line,
 )
-from strategist.domain.strategy.requirement_reports import requirements_block
+from strategist.domain.strategy.operational_spec import Criterion, RequirementLink
+from strategist.domain.strategy.requirement_reports import (
+    numbered_requirements,
+    requirements_block,
+)
 from strategist.domain.strategy.types import SyncStateProtocol
 from strategist.services.eda.export import exported_analysis
 
@@ -112,8 +117,29 @@ def pinned_requirements(ctx: RunContext[AgentDeps]) -> str | None:
     return requirements_block(ctx.deps.agent_state.stated_requirements)
 
 
+def _link_text(number: str, link: RequirementLink) -> str:
+    if link.result_size:
+        return f"{number} on the result size"
+    cut = "" if link.statistic == "unspecified" else f" ({link.statistic})"
+    return f"{number} on {link.param or 'no one parameter'}{cut}"
+
+
+def _answers_line(criterion: Criterion, numbers: Mapping[str, str]) -> str | None:
+    shown = [
+        _link_text(numbers[link.requirement], link)
+        for link in criterion.answers
+        if link.requirement in numbers
+    ]
+    return f"answers: {', '.join(shown)}" if shown else None
+
+
 def pinned_frame_workspace(ctx: RunContext[AgentDeps]) -> str | None:
-    spec = ctx.deps.agent_state.operational_spec_draft
+    state = ctx.deps.agent_state
+    spec = state.operational_spec_draft
+    numbers = {
+        c.id: number
+        for number, c in numbered_requirements(state.stated_requirements).items()
+    }
     if not spec.criteria and not spec.dropped:
         return None
     lines = [
@@ -121,7 +147,8 @@ def pinned_frame_workspace(ctx: RunContext[AgentDeps]) -> str | None:
         (
             "Values shown here are already bound and are preserved unless the "
             "request changes them, except under a reading line, which says what "
-            "they are."
+            "they are. An answers line names the requirements a criterion "
+            "answers and the parameter that carries each."
         ),
     ]
     for c in spec.criteria:
@@ -130,7 +157,11 @@ def pinned_frame_workspace(ctx: RunContext[AgentDeps]) -> str | None:
         if slots:
             line += f" | open: {slots}"
         lines.append(line)
-        lines.extend(f"    {note}" for note in [reading_line(c)] if note)
+        lines.extend(
+            f"    {note}"
+            for note in [reading_line(c), _answers_line(c, numbers)]
+            if note
+        )
         lines.extend(
             f"    {name}={stated_text(name, value)}"
             for name, value in criterion_as_stated(c).param_values.items()

@@ -8,6 +8,7 @@ from pydantic import ConfigDict
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 
 from strategist.domain.evidence import GeneFit, SampledGene
+from strategist.domain.strategy.combine_sides import Side, one_side_holding_the_result
 
 type Holding = Literal["in", "out", "unread"]
 
@@ -21,8 +22,6 @@ _SET_OPERATORS = frozenset(
         CombineOp.RONLY,
     }
 )
-_PRIMARY_SUBTRACTED = frozenset({CombineOp.RMINUS, CombineOp.RONLY})
-_SECONDARY_SUBTRACTED = frozenset({CombineOp.MINUS, CombineOp.LONLY})
 
 
 class StepHolds(CamelModel):
@@ -139,8 +138,9 @@ def _facts(
             return None
         fact = facts[node.id].model_copy(update={"subtracted": subtracted})
         return fact.fits, [fact]
-    if node.operator not in _SET_OPERATORS:
+    if node.operator is None or node.operator not in _SET_OPERATORS:
         return None
+    kept = one_side_holding_the_result(node.operator)
     found = [
         part
         for part in (
@@ -148,13 +148,13 @@ def _facts(
                 primary,
                 linked,
                 facts,
-                subtracted=subtracted != (node.operator in _PRIMARY_SUBTRACTED),
+                subtracted=subtracted != (kept is Side.RIGHT),
             ),
             _facts(
                 secondary,
                 linked,
                 facts,
-                subtracted=subtracted != (node.operator in _SECONDARY_SUBTRACTED),
+                subtracted=subtracted != (kept is Side.LEFT),
             ),
         )
         if part is not None

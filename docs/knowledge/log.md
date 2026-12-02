@@ -1,5 +1,37 @@
 # Log
 
+## 2026-12-02
+
+* **The tester-facing backlog is empty.** Each of its six items was replayed three times on QA
+  on 0.9.1a25 and gpt-6-luna. A phrase in an OR search, a sample shown again and an
+  obsolete term the researcher allowed already held; a count a filter removed, a count
+  before an edit and a domain comparison hold with the changes below.
+* **A combine states what it removed.** Each step row of a combine whose result lies within an
+  input carries how many records it removed from that input, from the counts the site holds
+  (`StepFact.removals`). `domain/strategy/combine_sides.py` names those inputs for every
+  operator, and the zero-combine caveat, the combine-count check and the membership reading
+  read it there
+  ([the facts](decisions/the-product-renders-the-facts-the-reply-narrates.md)).
+* **The Lead reads the last change the facts show.** `get_live_strategy_state` returns the
+  strategy's last change with the result's count before and after it, from the same
+  `the_last_change` the facts part reads.
+* **A criterion link follows the requirement that replaced the one it named.** A message
+  that replaces a held requirement moves every link of the planned spec to the new one
+  (`PlanState._hold`, `requirement_lifecycle.followed_links`, `requirement_lifecycle.relinked`),
+  and FRAME's workspace prints the requirements each criterion answers by number, so a
+  one-value edit keeps its links and raises no drop card. A link FRAME moves from one held
+  requirement to another on the same parameter retires the first as replaced
+  (`requirement_lifecycle.moved_links`)
+  ([a criterion links the requirement it answers](decisions/a-criterion-links-the-requirement-it-answers.md)).
+* **The Lead reads the catalog for a comparison.** The Lead holds `search_for_searches`,
+  `get_search_overview` and `get_parameter_options` (`ai/lead/lead_catalog_reads.py`), thin
+  wrappers over the reads FRAME and Explore call, each described for the Lead. Asked how a
+  search by one parameter compares with a search by another, the Lead finds the second
+  search and reads the entry its vocabulary holds before it counts, instead of asking the
+  researcher for it ([a question a search answers](decisions/a-question-a-search-answers-is-a-build.md)).
+  The other-sites note of `search_for_searches` names no tool, since the Lead holds no
+  `read_experiment` ([another site informs](decisions/another-site-informs-and-never-binds.md)).
+
 ## 2026-12-01
 
 * **Strategist takes assistant-core 0.9.0b10.** The event writer joins the deltas of one part
@@ -1872,8 +1904,7 @@
   [the decision](decisions/a-required-genome-list-is-asked-from-its-counts.md).
 * **Removed from the backlog: an ortholog in a genus.** The card that a required genome list
   asks covers it.
-* **Added to the backlog: a count the steps imply is stated.** See
-  [the item](backlog/a-count-the-steps-imply-is-stated.md).
+* **Added to the backlog: a count the steps imply is stated.**
 * **The finding page's head states its certainty, source and request count.** The certainty
   is the one the findings table shows, and a finding with none shows no line. The source uses
   the table's words. The count adds the finding's stored site requests to those of its evidence

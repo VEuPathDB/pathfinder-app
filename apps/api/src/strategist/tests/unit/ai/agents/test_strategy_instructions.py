@@ -26,10 +26,16 @@ from strategist.ai.agents.strategy_instructions import (
     pinned_ledger,
 )
 from strategist.domain.strategy.analysis_binding import AnalysisKind
+from strategist.domain.strategy.constraints import (
+    Constraint,
+    ConstraintKind,
+    ConstraintSource,
+)
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OpenSlot,
     OperationalSpec,
+    RequirementLink,
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.step_words import StampedKind
@@ -116,6 +122,51 @@ def test_an_empty_draft_renders_nothing() -> None:
     empty = pinned_frame_workspace(_ctx(OperationalSpec(goal="g")))
     bound = pinned_frame_workspace(_ctx(_bound_spec()))
     assert (empty, bound is None) == (None, False)
+
+
+def _stated(kind: ConstraintKind, value: str) -> Constraint:
+    return Constraint(
+        kind=kind,
+        requested_value=value,
+        label=value,
+        source=ConstraintSource.USER_EXPLICIT,
+        quote=value,
+    )
+
+
+def test_workspace_names_the_requirements_each_criterion_answers() -> None:
+    mouse = _stated(ConstraintKind.ORGANISM, "Mus musculus C57BL/6J")
+    mhc = _stated(ConstraintKind.UNTYPED, "MHC class I protein complex")
+    chr19 = _stated(ConstraintKind.COUNT, "chromosome 19")
+    top = _stated(ConstraintKind.COUNT, "at most 50 genes")
+    spec = OperationalSpec(
+        criteria=[
+            Criterion(
+                id="c_chr17",
+                text="Mus musculus C57BL/6J genes on chromosome 17",
+                search_name="GenesByLocation",
+                answers=[
+                    RequirementLink(requirement=chr19.id, param="chromosomeOptional"),
+                    RequirementLink(requirement=mouse.id, param="organismSinglePick"),
+                    RequirementLink(requirement="retired", param="chromosomeOptional"),
+                    RequirementLink(requirement=top.id, result_size=True),
+                    RequirementLink(
+                        requirement=mhc.id, param="threshold", statistic="fdr"
+                    ),
+                ],
+            )
+        ]
+    )
+    ctx = _ctx(spec)
+    ctx.deps.agent_state.stated_requirements = [mouse, mhc, chr19, top]
+
+    rendered = pinned_frame_workspace(ctx)
+
+    assert rendered is not None
+    assert (
+        "    answers: R3 on chromosomeOptional, R1 on organismSinglePick, "
+        "R4 on the result size, R2 on threshold (fdr)"
+    ) in rendered.splitlines()
 
 
 def _ledger_ctx(ledger_summary: str) -> Any:

@@ -17,6 +17,7 @@ from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
     OperationalSpec,
+    RequirementLink,
 )
 from strategist.domain.strategy.questions import OpenQuestion, SlotQuestion
 from strategist.domain.strategy.readings import AcceptedReading, Reading
@@ -115,6 +116,27 @@ def test_a_reading_replaces_the_requirement_its_question_names_whatever_the_text
     assert spec.criteria[0].accepted_reading == _accepted([_PRESENT.id]).model_copy(
         update={"stand_in": stand_in.id}
     )
+
+
+def test_the_criterion_that_takes_a_reading_links_its_stand_in() -> None:
+    prompt = "Present in which Plasmodium genomes?"
+    thread = ThreadRequirements(
+        requirements=[_PRESENT, _STAGE],
+        open_questions=[_asked("c_plas", prompt, [_PRESENT.id])],
+    )
+    linked = _criterion("c_plas").model_copy(
+        update={
+            "answers": [RequirementLink(requirement=_PRESENT.id, param=_EXPRESSION)]
+        }
+    )
+
+    spec = thread.accept_reading(
+        OperationalSpec(criteria=[linked]), "c_plas", _accepted([_PRESENT.id])
+    )
+
+    assert spec.criteria[0].answers == [
+        RequirementLink(requirement=thread.requirements[-1].id, param=_EXPRESSION)
+    ]
 
 
 def test_a_reading_offered_on_two_criteria_stands_in_from_its_own_question() -> None:

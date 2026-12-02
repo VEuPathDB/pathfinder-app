@@ -11,6 +11,8 @@ from pydantic import ConfigDict
 from veupathdb.domain.strategy.graph_model import StrategyStep
 from veupathdb.domain.strategy.ops import CombineOp
 
+from strategist.domain.strategy.combine_sides import Side, one_side_holding_the_result
+
 
 class ZeroCombineCaveat(CamelModel):
     """A combine that holds no record while each input holds some.
@@ -56,12 +58,6 @@ class ZeroCombineCaveat(CamelModel):
         )
 
 
-# The operators whose empty answer over two inputs that hold records says how
-# the inputs stand: the left or the right input wholly inside the other.
-_LEFT_INSIDE = frozenset({CombineOp.MINUS, CombineOp.LONLY})
-_RIGHT_INSIDE = frozenset({CombineOp.RMINUS, CombineOp.RONLY})
-
-
 def _zero_combine(
     step: StrategyStep,
     steps: Mapping[str, StrategyStep],
@@ -78,9 +74,10 @@ def _zero_combine(
     if counts.get(step.id) != 0 or not counts.get(left) or not counts.get(right):
         return None
     named = {sid: (steps[sid].display_label, counts[sid] or 0) for sid in (left, right)}
-    if operator in _LEFT_INSIDE:
+    kept = one_side_holding_the_result(operator)
+    if kept is Side.LEFT:
         inside, outside, all_among = left, right, True
-    elif operator in _RIGHT_INSIDE:
+    elif kept is Side.RIGHT:
         inside, outside, all_among = right, left, True
     elif operator is CombineOp.INTERSECT:
         inside, outside = sorted((left, right), key=lambda sid: named[sid][1])

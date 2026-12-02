@@ -12,6 +12,7 @@ from pydantic import Field
 
 from strategist.ai.tools.standalone.graph_helpers import serialize_step
 from strategist.ai.tools.standalone.strategy_graph import ShownStep, shown_step
+from strategist.domain.last_change import LastChange
 from strategist.domain.strategy.build_outcome import citable_count
 from strategist.domain.strategy.session import StrategySession, strategy_root_id
 from strategist.services.strategies.live_counts import read_wdk_step_counts
@@ -32,6 +33,8 @@ class LiveStrategyState(CamelModel):
     """The step whose count is the strategy's count."""
 
     steps: list[ShownStep] = Field(default_factory=list)
+
+    last_change: LastChange | None = None
 
 
 async def read_live_state(

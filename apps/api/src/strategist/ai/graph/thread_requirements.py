@@ -40,6 +40,9 @@ from strategist.domain.strategy.reading_plan import OfferedReading, label_built_
 from strategist.domain.strategy.readings import AcceptedReading
 from strategist.domain.strategy.requirement_lifecycle import (
     RetiredRequirement,
+    followed_links,
+    moved_links,
+    relinked,
     reopened,
     restored,
     retire,
@@ -214,7 +217,7 @@ class ThreadRequirements(BaseModel):
         stated = identified(
             attributed(intent.explicit_constraints, messages), self._recorded()
         )
-        self._record(with_requirements(held, stated))
+        self._record(with_requirements(held, stated), self.retired_requirements)
         still_held = [c for c in self.requirements if c in held]
         added = [c for c in self.requirements if c not in held]
         self.withdraw(
@@ -226,13 +229,13 @@ class ThreadRequirements(BaseModel):
     def withdraw_this_messages_requirements(self) -> None:
         """Undo what this message asked for, once the researcher said no to it."""
         added = self.turn_markers.requirements_added
-        back, self.retired_requirements = restored(
+        back, retired = restored(
             self.retired_requirements,
             turn_id=self._turn_id(),
             dropped=[c.id for c in added],
         )
         kept = [c for c in self.requirements if c not in added]
-        self._record(with_requirements(kept, back))
+        self._record(with_requirements(kept, back), retired)
         self.turn_markers.requirements_added = []
 
     def record_requirements(
@@ -241,23 +244,32 @@ class ThreadRequirements(BaseModel):
         """Add each requirement the thread has not stated already, in place of
         a held one of the same single-valued kind, and return each as held."""
         held = identified(constraints, self._recorded())
-        self._record(with_requirements(self.requirements, held))
+        self._record(
+            with_requirements(self.requirements, held), self.retired_requirements
+        )
         return held
 
     def _recorded(self) -> list[Constraint]:
         return [*self.requirements, *(r.constraint for r in self.retired_requirements)]
 
-    def _record(self, recorded: RecordedRequirements) -> None:
-        self.requirements = recorded.live
+    def _record(
+        self, recorded: RecordedRequirements, retired: Sequence[RetiredRequirement]
+    ) -> None:
         displaced = {r.constraint.id for r in recorded.displaced}
-        self.retired_requirements = [
-            *(
-                r
-                for r in reopened(self.retired_requirements, recorded.live)
-                if r.constraint.id not in displaced
-            ),
-            *recorded.displaced,
-        ]
+        self._hold(
+            recorded.live,
+            [
+                *(
+                    r
+                    for r in reopened(retired, recorded.live)
+                    if r.constraint.id not in displaced
+                ),
+                *recorded.displaced,
+            ],
+        )
+
+    def _hold(self, live: list[Constraint], retired: list[RetiredRequirement]) -> None:
+        self.requirements, self.retired_requirements = live, retired
 
     def withdraw(
         self,
@@ -269,13 +281,15 @@ class ThreadRequirements(BaseModel):
         """Retire each of these held requirements on this message: replaced by
         the chosen ``stand_in``, else by a value of its kind the message
         ``stated``, else withdrawn."""
-        self.requirements, self.retired_requirements = retire(
-            self.requirements,
-            self.retired_requirements,
-            list(requirements),
-            turn_id=self._turn_id(),
-            stated=stated,
-            stand_in=stand_in,
+        self._hold(
+            *retire(
+                self.requirements,
+                self.retired_requirements,
+                list(requirements),
+                turn_id=self._turn_id(),
+                stated=stated,
+                stand_in=stand_in,
+            )
         )
 
     def accept_reading(
@@ -285,6 +299,7 @@ class ThreadRequirements(BaseModel):
         if question is None:
             return spec_with_reading(spec, criterion_id, accepted)
         dimension = question.dimension
+        before = list(self.retired_requirements)
         [stand_in] = self.record_requirements(
             [
                 Constraint(
@@ -309,7 +324,16 @@ class ThreadRequirements(BaseModel):
             stand_in=stand_in,
         )
         held = accepted.model_copy(update={"stand_in": stand_in.id})
-        return spec_with_reading(spec, criterion_id, held)
+        moved = followed_links(before, self.retired_requirements, self.requirements)
+        return relinked(spec_with_reading(spec, criterion_id, held), moved)
+
+    def retire_moved_links(
+        self, before: OperationalSpec | None, after: OperationalSpec | None
+    ) -> None:
+        live = {c.id: c for c in self.requirements}
+        for old, new in moved_links(before, after).items():
+            if old in live and new in live:
+                self.withdraw([live[old]], stand_in=live[new])
 
     def follow_readings(
         self, before: OperationalSpec | None, after: OperationalSpec | None

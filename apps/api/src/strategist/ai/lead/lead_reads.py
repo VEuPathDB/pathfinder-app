@@ -9,6 +9,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
 
 from strategist.ai.lead.derive import derive_ledger
+from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.live_state import LiveStrategyState, read_live_state
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone.graph_helpers import count_summary
@@ -31,11 +32,14 @@ async def get_live_strategy_state(
     An ``estimatedSize`` or ``rootCount`` of null is UNKNOWN, never zero.
     Describe a step from its ``parameters``, which are the values stored on
     it; its name can still describe the value it was built with.
+    ``lastChange`` is the most recent change and the result's count before
+    and after it.
     """
-    live = await read_live_state(
+    read = await read_live_state(
         ctx.deps.runtime.strategy_session,
         ctx.deps.runtime.site_id,
     )
+    live = read.model_copy(update={"last_change": the_last_change(ctx.deps)})
     if not live.step_count:
         return with_summary(live, "No strategy yet", ctx=ctx, status="empty")
     summary, status = count_summary(live.step_count, live.root_count, live.record_type)

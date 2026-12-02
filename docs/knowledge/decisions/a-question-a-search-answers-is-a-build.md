@@ -30,6 +30,13 @@ this turn's facts list, else those the latest facts part that showed records sho
 the catalog does not list is refused with what the catalog lookup finds for it, so a
 search is reported absent only when that lookup finds nothing.
 
+The Lead finds the search and the value of each side itself, with its own read-only
+catalog reads: `search_for_searches`, `get_search_overview` and `get_parameter_options`
+(`ai/lead/lead_catalog_reads.py`). Each calls the same read FRAME and Explore call,
+through `inner_context`, under a description written for the Lead. A count takes a
+vocabulary entry by its term, its label or its leading accession, so the Lead never asks
+the researcher for a value the site lists.
+
 # What was measured
 
 "Compare the number of annotated protein-coding genes across P. falciparum 3D7, T. gondii

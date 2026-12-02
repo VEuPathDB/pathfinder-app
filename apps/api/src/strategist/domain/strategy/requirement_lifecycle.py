@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 from pydantic import ConfigDict, Discriminator
@@ -16,6 +16,10 @@ from strategist.domain.strategy.constraints import (
     ReplacedLifecycle,
     StoredConstraint,
     WithdrawnLifecycle,
+)
+from strategist.domain.strategy.operational_spec import (
+    Criterion,
+    OperationalSpec,
 )
 
 RetiredLifecycle = Annotated[
@@ -41,6 +45,13 @@ class RetiredRequirement(CamelModel):
         if withdrawn and self.constraint.kind is ConstraintKind.COMBINATION:
             return []
         return [self.constraint.requested_value]
+
+    def replacement(self) -> str | None:
+        match self.lifecycle:
+            case ReplacedLifecycle(by=by):
+                return by
+            case WithdrawnLifecycle():
+                return None
 
     def grounded(self) -> GroundedConstraint:
         """The requirement as a check reads it: retired, so it never blocks."""
@@ -122,3 +133,74 @@ def restored(
         [r.constraint for r in retired if _taken_back(r)],
         [r for r in retired if not _taken_back(r)],
     )
+
+
+def followed_links(
+    before: Sequence[RetiredRequirement],
+    after: Sequence[RetiredRequirement],
+    live: Sequence[Constraint],
+) -> dict[str, str]:
+    live_ids = {c.id for c in live}
+    forward = {
+        r.constraint.id: by
+        for r in after
+        if r not in before and (by := r.replacement()) is not None
+    }
+    back = {
+        by: r.constraint.id
+        for r in before
+        if r not in after
+        and r.constraint.id in live_ids
+        and (by := r.replacement()) is not None
+        and by not in live_ids
+    }
+    return {old: _last(new, forward) for old, new in {**back, **forward}.items()}
+
+
+def _last(requirement: str, moved: Mapping[str, str]) -> str:
+    seen = {requirement}
+    while requirement in moved and moved[requirement] not in seen:
+        requirement = moved[requirement]
+        seen.add(requirement)
+    return requirement
+
+
+def _relinked_criterion(criterion: Criterion, moved: Mapping[str, str]) -> Criterion:
+    links = list(
+        dict.fromkeys(
+            link.model_copy(update={"requirement": moved[link.requirement]})
+            if link.requirement in moved
+            else link
+            for link in criterion.answers
+        )
+    )
+    if links == criterion.answers:
+        return criterion
+    return criterion.model_copy(update={"answers": links})
+
+
+def relinked(spec: OperationalSpec, moved: Mapping[str, str]) -> OperationalSpec:
+    criteria = [_relinked_criterion(c, moved) for c in spec.criteria]
+    if all(new is old for new, old in zip(criteria, spec.criteria, strict=True)):
+        return spec
+    return spec.model_copy(update={"criteria": criteria})
+
+
+def moved_links(
+    before: OperationalSpec | None, after: OperationalSpec | None
+) -> dict[str, str]:
+    if before is None or after is None:
+        return {}
+    was = {c.id: c for c in before.criteria}
+    still = {link.requirement for c in after.criteria for link in c.answers}
+    return {
+        old.requirement: new.requirement
+        for criterion in after.criteria
+        if criterion.id in was
+        for old in was[criterion.id].answers
+        for new in criterion.answers
+        if old.param is not None
+        and old.param == new.param
+        and old.requirement != new.requirement
+        and old.requirement not in still
+    }

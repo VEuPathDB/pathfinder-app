@@ -79,8 +79,8 @@ def with_other_sites(
     block = _OtherSites(
         note=(
             f"Experiments on other VEuPathDB sites. None can be bound on {site_id}. "
-            f"Read one with read_experiment to name a condition, a stage or an "
-            f"organism in a search on {site_id}."
+            f"Each one's condition, stage or organism can be named in a search on "
+            f"{site_id}."
         ),
         experiments=unseen,
     )
