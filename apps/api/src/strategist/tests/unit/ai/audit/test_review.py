@@ -423,7 +423,7 @@ async def test_the_reviewer_runs_on_the_settings_it_is_given() -> None:
     settings = ModelSettings(max_tokens=321)
     await _reviewed(FunctionModel(answer), settings=settings)
 
-    assert seen == [settings]
+    assert seen == [ModelSettings(max_tokens=321, max_retries=0)]
 
 
 def test_the_review_settings_carry_the_review_roles_effort(

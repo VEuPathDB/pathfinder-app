@@ -10,9 +10,12 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     FinishStepChunk,
     ToolApprovalRequestChunk,
     ToolInputAvailableChunk,
+    ToolInputDeltaChunk,
+    ToolInputErrorChunk,
     ToolInputStartChunk,
     ToolOutputAvailableChunk,
     ToolOutputDeniedChunk,
+    ToolOutputErrorChunk,
 )
 
 from strategist.ai.graph._lead_card_hold import CardHold
@@ -148,3 +151,31 @@ def test_a_resumed_run_writes_the_calls_it_re_announces_at_once() -> None:
         ["tool-output-available:A"],
     ]
     assert _written(hold, [FinishStepChunk()]) == ["finish-step:"]
+
+
+def _cut_off(call_id: str) -> list[BaseChunk]:
+    return [
+        _started(call_id, "consult_user"),
+        ToolInputDeltaChunk(tool_call_id=call_id, input_text_delta='{"reply": "Two re'),
+        ToolInputErrorChunk(
+            tool_call_id=call_id,
+            tool_name="consult_user",
+            input={},
+            error_text="Invalid JSON: EOF while parsing a string",
+        ),
+        ToolOutputErrorChunk(
+            tool_call_id=call_id,
+            error_text="Tool execution was interrupted by an error.",
+        ),
+    ]
+
+
+def test_a_refused_card_reaches_the_wire_whole() -> None:
+    labels = _written(CardHold(), _cut_off("A"))
+
+    assert [label.split(":")[0] for label in labels] == [
+        "tool-input-start",
+        "tool-input-delta",
+        "tool-input-error",
+        "tool-output-error",
+    ]

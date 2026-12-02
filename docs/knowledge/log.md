@@ -2,6 +2,15 @@
 
 ## 2026-12-02
 
+* **A failed model request is sent again, and a cut-off one ends the turn.** Every agent built
+  through `agent_capabilities` carries pydantic-ai 2.77's `RetryOnModelErrors` for an empty,
+  unusable or transient response (three attempts, the SDK's own retries replaced), and a stream
+  that ended before the provider's terminal event fails the run as a provider failure. A call the
+  output token limit cut off ends the turn on `CUT_OFF`; its call shows as a refused call in the
+  trace, never as a card. Validated arguments are not read onto the cards: the library keys them by
+  parameter name, so a card tool that takes one model would show its fields nested under it
+  ([a failed model request is sent again before anything of it is
+  shown](decisions/a-failed-model-request-is-sent-again-before-anything-is-shown.md)).
 * **Every paid call is priced once and charged through one writer.** `RunPricing`
   (`ai/capabilities/metering.py`) is the only caller of `assistant_core.cost.cost_for_run`
   and `charge_spend` the only writer of `quota.accumulate`; the Lead's delta and residual,

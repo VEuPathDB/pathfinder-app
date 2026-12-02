@@ -38,6 +38,11 @@ A reply is shown while the model writes it (`ai/graph/_reply_stream.py::ReplyStr
   a part that did not change is not written again. `[record:ID]` references are held until
   they close and rendered by `domain/reply_note.py::NoteStream`, whose output equals
   `render_note` of the whole note.
+- **A request sent again.** A model request the library sends again after an empty, unusable or
+  transient response is retried before its stream reaches the gates, so no draft of a replaced
+  attempt is shown; a stream cut off before its end fails the run, and its draft is withdrawn
+  on the error ([a failed model request is sent again before anything of it is
+  shown](a-failed-model-request-is-sent-again-before-anything-is-shown.md)).
 - A reply the stream did not show (a stop, a fallback, a card's reply, an answer the check
   replaced, a clipped prose) is written whole after the run, as before.
 

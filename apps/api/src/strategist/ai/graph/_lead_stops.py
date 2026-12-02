@@ -9,7 +9,11 @@ from typing import Any, Literal
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
 from assistant_core.errors import ModelDeclinedError
 from assistant_core.platform.logging import get_logger
-from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
+from pydantic_ai.exceptions import (
+    OutputTokenLimitExceeded,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
+)
 from pydantic_ai.messages import AgentStreamEvent, FunctionToolResultEvent
 from pydantic_ai.run import AgentRunResultEvent
 from pydantic_ai.usage import RunUsage, UsageLimits
@@ -267,6 +271,12 @@ def unwritten_reply(state: PipelineState, refusal: str = "") -> LeadResponse:
     )
 
 
+CUT_OFF = (
+    "I stopped this turn because the model reached the length it may write "
+    "before its answer was complete."
+)
+
+
 def tool_stop_reply(state: PipelineState, refusal: ToolRefusal) -> LeadResponse:
     said = _sentence(refusal.text or "its arguments did not match its schema")
     return stop_response(
@@ -314,6 +324,13 @@ def run_stop_reply(
                     limits,
                 ),
             )
+        case OutputTokenLimitExceeded():
+            logger.warning(
+                "the model reached its output limit before its answer was complete",
+                conversation_id=conversation_id,
+                error=str(exc),
+            )
+            return stop_response(f"{CUT_OFF} {_NEXT[strategy_change(state)]}")
         case UnexpectedModelBehavior() if spent_its_output_retries(exc):
             logger.warning(
                 "lead exhausted its output retries",

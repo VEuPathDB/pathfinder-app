@@ -43,6 +43,7 @@ from strategist.domain.refusal import (
 from strategist.platform.declined import DeclinedRequests
 from strategist.platform.durable_worker import DurableCallsRefused
 from strategist.platform.errors import AppError, ProviderKeyError
+from strategist.platform.model_attempts import WholeResponsesOnly, model_retries
 from strategist.platform.refusal_keys import (
     argument_problems,
     call_key,
@@ -416,6 +417,8 @@ def agent_capabilities(
     answered the same way where no worker consumes its job. A call a tool
     refuses as sent reads as corrected, never as a failure. An agent whose
     toolsets count refusals per key charges its shape errors to the same keys.
+    A model request that fails before any of it is shown is sent again, and a
+    stream cut off before its end fails the run.
     """
     charged: list[AgentCapability[Any]] = (
         [ChargedArgumentRefusals[Any]()] if _holds_keyed(toolsets) else []
@@ -425,6 +428,8 @@ def agent_capabilities(
         DeclinedRequests[AgentDepsT](),
         DurableCallsRefused[AgentDepsT](),
         ReasoningEffortOnSpan(),
+        model_retries(),
+        WholeResponsesOnly(),
         MarkRefusedCalls[AgentDepsT](),
         *charged,
         *carried,
