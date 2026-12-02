@@ -1,7 +1,7 @@
 ---
 type: Backlog
 title: Every model has a catalog price
-description: OpenAI and Google models have no price meter in the model catalog, so their cost comes from the bundled genai_prices snapshot; give each deployment model a meter with its provider's listed rates, including cache-write rates and long-context tiers.
+description: Google models have no price meter in the model catalog, so their cost comes from the bundled genai_prices snapshot; give each deployment model a meter with its provider's listed rates, including cache-write rates and long-context tiers.
 tags: [billing, models]
 generated: { by: claude-code/opus-5.5, at: 2026-10-26T00:00:00Z }
 status: proposed
@@ -11,7 +11,7 @@ status: proposed
 
 ## What happens
 
-The snapshot matches OpenAI's listed Luna rates today, including the cache-write rate of 1.25x input, so costs are correct; the dependence on a third-party snapshot is the risk.
+Every OpenAI and Anthropic entry carries a catalog meter. The Google entries do not, so the snapshot prices them, and its dated changes can disagree with the catalog's shown price. The dependence on a third-party snapshot is the risk.
 
 ## Done when
 

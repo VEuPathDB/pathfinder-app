@@ -92,10 +92,10 @@ async def test_cache_tokens_inside_the_input_are_not_charged_again(
         await _charge_token_delta(context, state, capture, usage, lambda _: None, _LUNA)
 
     assert charges == [
-        (30_782, Decimal("0.000111")),
-        (34_103, Decimal("0.0001199")),
-        (34_302, Decimal("0.00043072")),
-        (34_691, Decimal("0.00048306")),
+        (30_782, Decimal("0.0039095")),
+        (34_103, Decimal("0.0042789")),
+        (34_302, Decimal("0.00049747")),
+        (34_691, Decimal("0.000519935")),
     ]
     assert capture.charged_tokens == 133_878
-    assert capture.charged_cost == Decimal("0.00114468")
+    assert capture.charged_cost == Decimal("0.009205805")

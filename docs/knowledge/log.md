@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+* **An OpenAI cache write is metered at its price.** OpenAI bills a 30-minute cache write
+  at 1.25 times input, and the catalog's OpenAI meters charged it at nothing, so a turn's
+  metered spend was about half its bill. `ModelEntry` refuses a meter whose cache write
+  costs less than its input. A Decisions answer is priced at gpt-6-luna's cache rates, so
+  its cache writes are charged too.
 * **The tester-facing backlog is empty.** Each of its six items was replayed three times on QA
   on 0.9.1a25 and gpt-6-luna. A phrase in an OR search, a sample shown again and an
   obsolete term the researcher allowed already held; a count a filter removed, a count

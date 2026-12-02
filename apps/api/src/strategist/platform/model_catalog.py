@@ -50,12 +50,12 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             cached_input_price=0.01,
             output_price=0.50,
             meter=CatalogMeter(
-                cache_write_price=0.0,
+                cache_write_price=0.125,
                 long_prompt=LongPromptPrices(
                     above_tokens=272_000,
                     input_price=0.20,
                     cached_input_price=0.02,
-                    cache_write_price=0.0,
+                    cache_write_price=0.25,
                     output_price=0.75,
                 ),
             ),
@@ -74,12 +74,12 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             cached_input_price=0.05,
             output_price=5.00,
             meter=CatalogMeter(
-                cache_write_price=0.0,
+                cache_write_price=1.25,
                 long_prompt=LongPromptPrices(
                     above_tokens=272_000,
                     input_price=2.00,
                     cached_input_price=0.10,
-                    cache_write_price=0.0,
+                    cache_write_price=2.50,
                     output_price=7.50,
                 ),
             ),
@@ -98,12 +98,12 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             cached_input_price=0.10,
             output_price=10.00,
             meter=CatalogMeter(
-                cache_write_price=0.0,
+                cache_write_price=2.50,
                 long_prompt=LongPromptPrices(
                     above_tokens=272_000,
                     input_price=4.00,
                     cached_input_price=0.20,
-                    cache_write_price=0.0,
+                    cache_write_price=5.00,
                     output_price=15.00,
                 ),
             ),
@@ -122,12 +122,12 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             cached_input_price=0.40,
             output_price=40.00,
             meter=CatalogMeter(
-                cache_write_price=0.0,
+                cache_write_price=10.00,
                 long_prompt=LongPromptPrices(
                     above_tokens=272_000,
                     input_price=16.00,
                     cached_input_price=0.80,
-                    cache_write_price=0.0,
+                    cache_write_price=20.00,
                     output_price=60.00,
                 ),
             ),

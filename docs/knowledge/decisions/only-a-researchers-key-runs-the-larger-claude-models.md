@@ -77,8 +77,10 @@ metered entry into the runtime (`assistant_core.pricing.install_model_prices`)
 in the api, the worker and the chat debugger at start. The runtime prices each
 request from it, so a long-prompt price holds per request and not per run, and
 the spend meter, the quota rows and `/api/v1/models` read one number. Each
-OpenAI entry carries a `meter` too: no cache-write charge, and its long-context
-prices for a request above 272,000 input tokens. An entry with no `meter`
+OpenAI entry carries a `meter` too: a 30-minute cache write at 1.25 times its input
+price, and its long-context prices for a request above 272,000 input tokens. An entry's
+cache write never costs less than its uncached input (`ModelEntry`), since a write is
+input the provider bills. An entry with no `meter`
 (every Google entry) is metered by the snapshot, which carries that provider's
 long-prompt tiers and dated price changes. `PRICES_AS_OF` is 2026-11-30.
 

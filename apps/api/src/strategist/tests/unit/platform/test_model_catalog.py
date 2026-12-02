@@ -24,6 +24,8 @@ from strategist.platform.model_catalog import (
     provider_default,
 )
 from strategist.platform.model_entry import (
+    CatalogMeter,
+    LongPromptPrices,
     ModelEntry,
     validate_lineup,
 )
@@ -412,3 +414,54 @@ def test_a_model_the_catalog_does_not_hold_is_not_deployment_payable() -> None:
     assert deployment_may_pay("openai:not-in-the-catalog") is False
     assert deployment_may_pay("anthropic:claude-opus-5-5") is False
     assert deployment_may_pay("anthropic:claude-haiku-5-5") is True
+
+
+@pytest.mark.parametrize(
+    ("model_name", "cost"),
+    [
+        ("gpt-6-luna", Decimal("0.0125")),
+        ("gpt-6.1-terra", Decimal("0.125")),
+        ("gpt-6.2-sol", Decimal("0.25")),
+        ("gpt-6.2-astra", Decimal(1)),
+    ],
+)
+def test_an_openai_cache_write_pays_a_quarter_over_its_input_price(
+    model_name: str, cost: Decimal
+) -> None:
+    assert (
+        cost_for_run(
+            usage=RunUsage(input_tokens=100_000, cache_write_tokens=100_000),
+            model_name=model_name,
+            provider_name="openai",
+            provider_url="https://api.openai.com/v1",
+        )
+        == cost
+    )
+
+
+@pytest.mark.parametrize("long_prompt", [False, True])
+def test_a_meter_whose_cache_write_costs_less_than_input_is_refused(
+    long_prompt: bool,
+) -> None:
+    cheap = 0.05 if not long_prompt else 0.125
+    with pytest.raises(ValueError, match="cache write"):
+        ModelEntry.entry(
+            id="openai:gpt-test",
+            name="GPT test",
+            description="test entry",
+            rank="unranked",
+            context_size=1_050_000,
+            input_price=0.10,
+            cached_input_price=0.01,
+            output_price=0.50,
+            meter=CatalogMeter(
+                cache_write_price=cheap,
+                long_prompt=LongPromptPrices(
+                    above_tokens=272_000,
+                    input_price=0.20,
+                    cached_input_price=0.02,
+                    cache_write_price=0.05 if long_prompt else 0.25,
+                    output_price=0.75,
+                ),
+            ),
+        )

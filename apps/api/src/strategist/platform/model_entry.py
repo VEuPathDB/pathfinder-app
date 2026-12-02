@@ -104,6 +104,20 @@ class ModelEntry(CamelModel):
             raise ValueError(msg)
         return self
 
+    @model_validator(mode="after")
+    def _a_cache_write_costs_at_least_its_input(self) -> "ModelEntry":
+        meter = self.meter
+        if meter is None:
+            return self
+        tiers = [(meter.cache_write_price, self.input_price)]
+        if meter.long_prompt is not None:
+            long = meter.long_prompt
+            tiers.append((long.cache_write_price, long.input_price))
+        if any(write < read for write, read in tiers):
+            msg = f"{self.id}: a cache write costs less than its uncached input"
+            raise ValueError(msg)
+        return self
+
     @classmethod
     def entry(cls, **kwargs: Any) -> "ModelEntry":
         """Build an entry from keyword arguments, through the validator."""
