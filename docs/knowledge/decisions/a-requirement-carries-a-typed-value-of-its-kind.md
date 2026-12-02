@@ -10,8 +10,8 @@ status: stable
 # What was decided
 
 `Constraint` (`domain/strategy/constraints.py`) keeps its id, kind, source, quote,
-hard flag, label and `requested_value`, which is display only. It gains `value`,
-a `RequirementValue` or null. `RequirementValue` is a union discriminated by
+hard flag, label and `requested_value`, the words it is shown and recognised by,
+which no check reads as a value. It gains `value`, a `RequirementValue` or null. `RequirementValue` is a union discriminated by
 `kind`; the members are:
 
 | Member | Kind | Fields |
