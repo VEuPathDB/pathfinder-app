@@ -106,6 +106,11 @@ blocks
 Once a search is bound, a stated value no criterion links is offered for
 withdrawal on FRAME's card (`frame_requirements.requirements_no_search_states`).
 
+A range is two requirements, its lower and its upper bound, and both may carry the same
+words. So a requirement is the one the thread holds when its kind, its words and its side
+(`Constraint.side`) are the same (`stated_requirements.identified`), and the list a framing
+pass reads names the side ("R3 (count, lower bound)").
+
 # Why
 
 The grounding read the model's `requested_value`, and once its quote, with

@@ -46,11 +46,11 @@ def attributed(
 def identified(
     constraints: Iterable[Constraint], recorded: Sequence[Constraint]
 ) -> list[Constraint]:
-    by_value = {(c.kind, c.requested_value): c.id for c in recorded}
+    by_value = {(c.kind, c.requested_value, c.side): c.id for c in recorded}
     owned = set(by_value.values())
     found: list[Constraint] = []
     for constraint in constraints:
-        value = (constraint.kind, constraint.requested_value)
+        value = (constraint.kind, constraint.requested_value, constraint.side)
         held = by_value.get(value)
         if held is None and constraint.id in owned:
             held = new_requirement_id()

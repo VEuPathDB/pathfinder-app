@@ -135,9 +135,13 @@ def stated_numbers(requirements: Sequence[Constraint]) -> list[str]:
 
 
 def _kind_of(c: Constraint) -> str:
-    if c.source is ConstraintSource.USER_EXPLICIT:
-        return c.kind.value
-    return f"{c.kind.value}, assumed"
+    return ", ".join(
+        [
+            c.kind.value,
+            *([] if c.side is None else [f"{c.side} bound"]),
+            *([] if c.source is ConstraintSource.USER_EXPLICIT else ["assumed"]),
+        ]
+    )
 
 
 def requirements_block(requirements: Sequence[Constraint]) -> str | None:

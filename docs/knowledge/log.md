@@ -2,6 +2,11 @@
 
 ## 2026-12-02
 
+* **Both bounds of a range are held.** A stated range is two requirements with one side each.
+  `identified` matched a requirement by its kind and words alone, so the upper bound took the
+  id of the lower one and was dropped, and the build was refused on the value that met it. It
+  matches the side too, and FRAME's requirement list names the side
+  ([a requirement carries a typed value](decisions/a-requirement-carries-a-typed-value-of-its-kind.md)).
 * **A failed model request is sent again, and a cut-off one ends the turn.** Every agent built
   through `agent_capabilities` carries pydantic-ai 2.77's `RetryOnModelErrors` for an empty,
   unusable or transient response (three attempts, the SDK's own retries replaced), and a stream
