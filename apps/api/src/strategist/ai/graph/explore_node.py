@@ -32,8 +32,11 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 )
 from pydantic_ai.usage import RunUsage
 
-from strategist.ai.capabilities.decisions_spend import spend_charged_on_exit
-from strategist.ai.capabilities.metering import SpendMeter, charge_spend
+from strategist.ai.capabilities.metering import (
+    SpendMeter,
+    charge_spend,
+    spend_charged_on_exit,
+)
 from strategist.ai.explore.explore_agent import ExploreAgent, build_explore_agent
 from strategist.ai.explore.explore_model import resolve_explore_model_context
 from strategist.ai.explore.readings_card import proposal_counts, proposals

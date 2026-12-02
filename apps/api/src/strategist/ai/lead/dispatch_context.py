@@ -6,17 +6,13 @@ the two ways a dispatch ends before it returns a delta.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import NoReturn
 
 from assistant_core.capabilities.refused_calls import CallRefused
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import CallDeferred, ModelRetry
-from pydantic_ai.models import Model
-from pydantic_ai.usage import RunUsage
 
 from strategist.ai.agents.state import AgentToolState
-from strategist.ai.capabilities.metering import RunPricing
 from strategist.ai.graph.runtime import AgentDeps, one_toolset
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.derive import derive_ledger
@@ -27,7 +23,6 @@ from strategist.ai.lead.sub_agent_stream import SubAgentApprovalWait, SubAgentRe
 from strategist.ai.lead.sub_agent_tools import (
     LeadDeps,
     SubAgentDurablePark,
-    SubAgentRunUsage,
 )
 from strategist.domain.message_reading import StatedRequest
 from strategist.domain.refusal import Problems
@@ -42,7 +37,6 @@ from strategist.domain.strategy.spec_diff import SpecDiff, diff_specs
 from strategist.domain.strategy.spec_reconciliation import (
     spec_without_pending_analyses,
 )
-from strategist.platform.model_keys import turn_paid_by
 from strategist.platform.refusals import ProblemsRefusal
 
 
@@ -109,25 +103,7 @@ def offered_readings(state: PipelineState) -> list[ReadValues]:
     ]
 
 
-def _meter(deps: LeadDeps, call_id: str) -> Callable[[RunUsage, Model], None]:
-    def meter(usage: RunUsage, model: Model) -> None:
-        pricing = RunPricing.of(model)
-        deps.record_sub_agent_usage(
-            SubAgentRunUsage(
-                usage=usage,
-                model_name=pricing.model_name,
-                provider_name=pricing.provider_name,
-                provider_url=pricing.provider_url,
-                parent_tool_call_id=call_id,
-                paid_by=turn_paid_by(model.model_id),
-                billed=True,
-            )
-        )
-
-    return meter
-
-
-def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
+def agent_deps_for(deps: LeadDeps) -> AgentDeps:
     state = deps.state
     runtime = deps.runtime
     ledger = derive_ledger(state, deps.intent, phase_stop=deps.last_phase_stop)
@@ -179,7 +155,6 @@ def agent_deps_for(deps: LeadDeps, *, call_id: str) -> AgentDeps:
         db_session_factory=runtime.db_session_factory,
         user_prompt=state.request_the_thread_answers,
         intent=None if deps.intent is None else deps.intent.classification,
-        meter=_meter(deps, call_id),
     )
 
 
@@ -190,7 +165,7 @@ def inner_context(ctx: RunContext[LeadDeps]) -> RunContext[AgentDeps]:
     enforces are the outer ones.
     """
     return RunContext(
-        deps=agent_deps_for(ctx.deps, call_id=ctx.tool_call_id or ""),
+        deps=agent_deps_for(ctx.deps),
         model=ctx.model,
         usage=ctx.usage,
         usage_limits=ctx.usage_limits,

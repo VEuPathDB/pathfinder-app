@@ -78,13 +78,18 @@ refusal.
 
 **Usage.** Each `monthly_usage` row names its payer (runtime `0.3.0a17`). The
 spend ring beside Attach fills with the allowance spent, and its tooltip
-adds the own-key spend when the researcher holds a live key. Every model call of a turn is charged: the Lead
-and the sub-agents through the Lead's capture, the thread title and the notes
-compaction through `ai/capabilities/metering.py`, each on the row of the key
-its model ran on, a failed run included. The compaction also joins the turn's
-total, so the message row and the `data-turn-usage` chunk carry it; the title
-runs beside the graph and after the message row is written, so it reaches the
-rows and not the turn's total.
+adds the own-key spend when the researcher holds a live key. Every paid call is charged
+through one writer, `charge_spend` in `ai/capabilities/metering.py`, priced through one
+wrapper, `RunPricing`, each on the row of the key its model ran on, a failed run included:
+the Lead and the sub-agents through the Lead's capture, the thread title and the notes
+compaction through a `SpendMeter`, and the calls the deployment's key always pays for (the
+injection judge, each embeddings request of the runtime and of the catalog, the router's
+Decisions) through the spend scope open where they run, as paid by the deployment. The
+judgement of a message is charged to its sender in the api; a call inside a turn that no node
+counts is charged when the turn ends. The compaction and every call a node's scope collects
+also join the turn's total, so the message row and the `data-turn-usage` chunk carry them;
+the title runs beside the graph and after the message row is written, so it reaches the rows
+and not the turn's total.
 
 # What was rejected
 

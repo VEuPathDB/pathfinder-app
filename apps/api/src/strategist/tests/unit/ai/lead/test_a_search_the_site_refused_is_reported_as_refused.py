@@ -242,10 +242,10 @@ async def test_the_card_says_the_site_failed_and_offers_to_keep_it(
 
 def test_a_refusal_one_pass_saw_is_known_to_the_next_pass() -> None:
     deps = lead_deps(pipeline_state(user_prompt="genes with a diamond hit"))
-    first = agent_deps_for(deps, call_id="call_frame_1")
+    first = agent_deps_for(deps)
     first.agent_state.refused_searches[_DIAMOND] = _ANSWER
 
-    second = agent_deps_for(deps, call_id="call_frame_2")
+    second = agent_deps_for(deps)
     held = hold_the_reports_to_the_refusals(run_context_for(second), _pass(_refused()))
 
     assert (second.agent_state.refused_searches, held) == ({_DIAMOND: _ANSWER}, [])

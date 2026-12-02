@@ -28,7 +28,7 @@ def _stating(result: OrthologResult) -> PipelineState:
 def test_the_threads_carry_reaches_the_tool_state() -> None:
     state = _stating("orthologs")
 
-    tool_state = agent_deps_for(lead_deps(state), call_id="call_test").agent_state
+    tool_state = agent_deps_for(lead_deps(state)).agent_state
 
     assert tool_state.orthology_request == OrthologyRequest(
         shape="transform", target=_ME49
@@ -49,7 +49,7 @@ def test_a_transform_the_found_tree_holds_is_carried_nowhere() -> None:
         ),
     )
 
-    tool_state = agent_deps_for(lead_deps(state), call_id="call_test").agent_state
+    tool_state = agent_deps_for(lead_deps(state)).agent_state
 
     assert tool_state.carried_to("c_to") == ""
     assert tool_state.carried_to("c_to_me49") == _ME49
@@ -58,7 +58,7 @@ def test_a_transform_the_found_tree_holds_is_carried_nowhere() -> None:
 def test_a_kept_gene_carries_no_transform() -> None:
     state = _stating("source_genes")
 
-    tool_state = agent_deps_for(lead_deps(state), call_id="call_test").agent_state
+    tool_state = agent_deps_for(lead_deps(state)).agent_state
 
     assert tool_state.orthology_request == OrthologyRequest(
         shape="round_trip", target=_ME49

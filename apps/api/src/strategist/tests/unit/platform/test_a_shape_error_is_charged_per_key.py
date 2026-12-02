@@ -65,9 +65,7 @@ def _calls(*sent: dict[str, Any]) -> FunctionModel:
 
 
 def _deps() -> AgentDeps:
-    deps = agent_deps_for(
-        lead_deps(pipeline_state(user_prompt="download it")), call_id="call_test"
-    )
+    deps = agent_deps_for(lead_deps(pipeline_state(user_prompt="download it")))
     deps.db_session_factory = None
     return deps
 

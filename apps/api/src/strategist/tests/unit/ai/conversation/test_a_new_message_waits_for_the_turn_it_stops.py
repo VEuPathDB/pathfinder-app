@@ -5,16 +5,21 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from assistant_core import quota
 from assistant_core.errors import ConversationNotFoundError
+from assistant_core.platform.types import PaidBy
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from strategist.ai.capabilities.metering import ModelSpend, report_spend
 from strategist.ai.conversation import dispatcher
 from strategist.ai.conversation.request_body import ChatRequestBody
+from strategist.tests._support.database import detached_session
 from strategist.tests._support.second_assistant import build_helper_spec
 
 _SPEC = build_helper_spec()
@@ -151,3 +156,37 @@ async def test_a_thread_of_another_caller_is_refused_before_the_lock(
         )
 
     assert order == []
+
+
+async def test_the_judgement_of_the_message_is_charged_to_its_sender(
+    order: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    del order
+    rows: list[tuple[UUID, int, PaidBy]] = []
+
+    async def judged(text: str) -> None:
+        del text
+        report_spend(ModelSpend(120, Decimal("0.0001"), PaidBy.DEPLOYMENT))
+
+    async def accumulate(
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        tokens: int,
+        paid_by: PaidBy,
+        **_: object,
+    ) -> None:
+        del session
+        rows.append((user_id, tokens, paid_by))
+
+    monkeypatch.setattr(dispatcher, "scan_user_input", judged)
+    monkeypatch.setattr(dispatcher, "async_session_factory", detached_session)
+    monkeypatch.setattr(quota, "accumulate", accumulate)
+    sender = uuid4()
+
+    await dispatcher.dispatch(
+        body=_body(uuid4()), session=AsyncSession(), user_id=sender, spec=_SPEC
+    )
+
+    assert rows == [(sender, 120, PaidBy.DEPLOYMENT)]

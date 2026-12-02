@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from decimal import Decimal
+from functools import partial
 
 import pytest
 from assistant_core import quota
@@ -17,6 +18,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.usage import RunUsage
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from strategist.ai.capabilities.metering import RunPricing
 from strategist.ai.graph._lead_capture import (
     LeadRunCapture,
     _persist_residual_quota,
@@ -25,7 +27,12 @@ from strategist.ai.graph._lead_capture import (
 )
 from strategist.ai.graph._lead_events import handle_sub_agent_event
 from strategist.ai.lead.deltas import FrameResult
-from strategist.ai.lead.sub_agent_tools import SubAgentCallUsage, SubAgentRunUsage
+from strategist.ai.lead.sub_agent_progress import record_stopped_usage
+from strategist.ai.lead.sub_agent_tools import (
+    SubAgentCallUsage,
+    SubAgentRunUsage,
+)
+from strategist.platform.config import get_settings
 from strategist.tests._support.database import detached_session
 from strategist.tests._support.models import ANTHROPIC_SMALL
 from strategist.tests.unit.ai.lead.conftest import (
@@ -35,15 +42,12 @@ from strategist.tests.unit.ai.lead.conftest import (
 )
 
 _CALL_ID = "mock_frame_problem_cb4558c207"
-_PROVIDER, _, _MODEL = ANTHROPIC_SMALL.partition(":")
 
 
 def _pass(tokens: int) -> SubAgentRunUsage:
     return SubAgentRunUsage(
         usage=RunUsage(input_tokens=tokens, output_tokens=0),
-        model_name=_MODEL,
-        provider_name=_PROVIDER,
-        provider_url=None,
+        pricing=RunPricing.of_id(ANTHROPIC_SMALL),
         parent_tool_call_id=_CALL_ID,
         paid_by=PaidBy.DEPLOYMENT,
     )
@@ -66,9 +70,7 @@ def test_two_dispatches_keep_their_own_totals() -> None:
     capture = LeadRunCapture()
     verify = SubAgentRunUsage(
         usage=RunUsage(input_tokens=80, output_tokens=0),
-        model_name=_MODEL,
-        provider_name=_PROVIDER,
-        provider_url=None,
+        pricing=RunPricing.of_id(ANTHROPIC_SMALL),
         parent_tool_call_id="mock_verify_strategy_cbd25d3576",
         paid_by=PaidBy.DEPLOYMENT,
     )
@@ -148,51 +150,33 @@ def test_a_sub_agent_pass_reports_the_running_turn_total() -> None:
     assert Decimal(reported[1]) == 2 * Decimal(reported[0])
 
 
-async def test_a_pass_its_run_already_charged_counts_and_is_not_charged_again(
+async def test_a_stopped_pass_is_charged_once_at_its_price(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capture = LeadRunCapture()
     state = pipeline_state(user_prompt="q")
-    charged: list[int] = []
-
-    async def accumulate(session: AsyncSession, *, tokens: int, **_: object) -> None:
-        del session
-        charged.append(tokens)
-
-    monkeypatch.setattr(quota, "accumulate", accumulate)
-    absorb_sub_agent_usage(capture, replace(_pass(2441), billed=True))
-    absorb_sub_agent_usage(capture, _pass(80))
-
-    runtime = replace(lead_deps(state).runtime, db_session_factory=detached_session)
-    await _persist_residual_quota(runtime, state, capture)
-
-    assert capture.sub_agent_tokens == 2521
-    assert capture.residual_totals(state)[0] == 2521
-    assert charged == [80]
-    assert capture.billed_outside_the_lead == capture.spend_outside_the_lead()
-
-
-async def test_a_pass_charged_on_the_researchers_key_is_not_charged_again(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    capture = LeadRunCapture()
-    state = pipeline_state(user_prompt="q")
-    charged: list[tuple[PaidBy, int]] = []
+    charged: list[tuple[int, Decimal]] = []
 
     async def accumulate(
-        session: AsyncSession, *, tokens: int, paid_by: PaidBy, **_: object
+        session: AsyncSession, *, tokens: int, cost_usd: Decimal, **_: object
     ) -> None:
         del session
-        charged.append((paid_by, tokens))
+        charged.append((tokens, cost_usd))
 
     monkeypatch.setattr(quota, "accumulate", accumulate)
-    absorb_sub_agent_usage(
-        capture, replace(_pass(2441), billed=True, paid_by=PaidBy.USER)
+    monkeypatch.setattr(get_settings(), "strategist_chat_provider", "default")
+    deps = lead_deps(state, record_usage=partial(absorb_sub_agent_usage, capture))
+    deps.runtime = replace(
+        deps.runtime,
+        phase_models={"frame": ANTHROPIC_SMALL},
+        db_session_factory=detached_session,
     )
+    usage = RunUsage(input_tokens=2441)
+    record_stopped_usage(deps, "frame", _CALL_ID, usage)
 
-    runtime = replace(lead_deps(state).runtime, db_session_factory=detached_session)
-    await _persist_residual_quota(runtime, state, capture)
+    await _persist_residual_quota(deps.runtime, state, capture)
+    await _persist_residual_quota(deps.runtime, state, capture)
 
-    assert charged == []
-    assert (capture.own_key_sub_agent_tokens, capture.sub_agent_tokens) == (2441, 2441)
-    assert capture.billed_outside_the_lead == capture.spend_outside_the_lead()
+    price = RunPricing.of_id(ANTHROPIC_SMALL).cost(usage)
+    assert price > 0
+    assert charged == [(2441, price)]

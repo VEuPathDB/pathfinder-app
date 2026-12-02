@@ -127,7 +127,7 @@ def turn_deployment_refusals() -> dict[KeyableProvider, KeyRefusal]:
 
 
 def turn_paid_by(model_id: str) -> PaidBy:
-    """Who pays for a call to ``model_id`` in this turn."""
+    """Who pays for a call ``keyed_model`` resolves for ``model_id`` in this turn."""
     active = _current().keyring.active
     return PaidBy.USER if model_id.partition(":")[0] in active else PaidBy.DEPLOYMENT
 

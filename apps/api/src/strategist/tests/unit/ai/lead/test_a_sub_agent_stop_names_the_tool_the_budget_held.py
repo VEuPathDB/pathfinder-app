@@ -83,7 +83,7 @@ async def test_a_pass_stopped_on_one_tool_after_another_refused_names_the_first(
     ):
         await stream_sub_agent(
             run=PhaseRun("frame", frame_work_order("bind them", deps), 8),
-            agent_deps=agent_deps_for(deps, call_id="call_test"),
+            agent_deps=agent_deps_for(deps),
             parent_tool_call_id="call_frame_1",
             expected_output_type=FrameResult,
             deps=deps,

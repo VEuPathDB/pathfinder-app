@@ -256,7 +256,7 @@ async def _run_frame(
     resume: SubAgentResume | None = None,
 ) -> FrameResult | SubAgentApprovalWait:
     """Run FRAME and apply its result, on a fresh dispatch or a resumed one."""
-    agent_deps = agent_deps_for(deps, call_id=parent_tool_call_id)
+    agent_deps = agent_deps_for(deps)
     await _record_what_the_draft_reads(agent_deps.agent_state, agent_deps.site_id)
     if not agent_deps.agent_state.operational_spec_draft.goal:
         agent_deps.agent_state.operational_spec_draft.goal = deps.state.user_prompt

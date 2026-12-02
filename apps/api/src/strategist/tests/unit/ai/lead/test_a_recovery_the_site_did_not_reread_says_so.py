@@ -33,9 +33,7 @@ async def test_a_recovery_whose_commit_failed_says_the_strategy_was_not_reread(
         pipeline_state("plasmodb"), strategy_session=session_with_one_step("plasmodb")
     )
 
-    outcome = await sub_agent_dispatch._resync_outcome(
-        agent_deps_for(deps, call_id="call_recover"), _BUILT
-    )
+    outcome = await sub_agent_dispatch._resync_outcome(agent_deps_for(deps), _BUILT)
 
     assert (outcome.pushed_step_ids, outcome.not_read) == (
         ["step_a"],

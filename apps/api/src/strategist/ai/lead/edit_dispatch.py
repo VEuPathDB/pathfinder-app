@@ -309,7 +309,7 @@ async def _push_the_edit(
     current = strategy_revision(graph.to_strategy_ast())
     if current != base.revision:
         refuse_and_restore(deps, changed_revision_message(base.revision, current))
-    agent_deps = agent_deps_for(deps, call_id=base.call_id)
+    agent_deps = agent_deps_for(deps)
     try:
         commit = await apply_operations_and_commit(
             deps=agent_deps.to_strategy_context(), ops=ops

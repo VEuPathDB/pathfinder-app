@@ -104,7 +104,7 @@ async def test_an_operator_reading_is_held_after_a_build(
         frozenset({CombineOp.INTERSECT}),
         True,
     )
-    assert agent_deps_for(deps, call_id="call_next").agent_state.read_operators == (
+    assert agent_deps_for(deps).agent_state.read_operators == (
         frozenset({CombineOp.INTERSECT})
     )
 

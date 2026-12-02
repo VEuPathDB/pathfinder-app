@@ -38,6 +38,7 @@ from strategist.ai.capabilities.error_classification import (
     RETRY_DETAILS,
     RetryDetail,
 )
+from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.ai.capabilities.screened_sources import screened_sources
 from strategist.ai.scripted import scripted
 from strategist.domain.audit.verdicts import (
@@ -337,7 +338,10 @@ async def _synthesize(reviewer: _Reviewer) -> None:
 
 
 async def review_until_done(run: ReviewedRun, *, model_id: str, started: float) -> None:
-    async with screened_sources((RESEARCH_TOOL_SOURCE,)) as resolved:
+    async with (
+        spend_charged_to(async_session_factory, user_id=run.user_id),
+        screened_sources((RESEARCH_TOOL_SOURCE,)) as resolved,
+    ):
         sources = list(resolved.by_name.values())
         research = AuditRetrievalToolset(CombinedToolset(sources)) if sources else None
         try:

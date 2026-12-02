@@ -137,7 +137,6 @@ def _deps(session: StrategySession | None = None) -> AgentDeps:
             pipeline_state(user_prompt=f"save these genes as {SET_NAME}"),
             strategy_session=session,
         ),
-        call_id="call_test",
     )
 
 

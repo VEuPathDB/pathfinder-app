@@ -20,10 +20,14 @@ holds ([a thread answers in Explore or Build](a-thread-answers-in-explore-or-bui
 mock deployment asks no decision: its transport is `strategist_scripted.decisions.no_decision`.
 
 Each answer's usage (input tokens, cache reads, cache writes) is priced by
-`assistant_core.cost.cost_for_run` as gpt-6-luna with no output tokens, and reported to the
-sink `decisions_spend_to` holds. `lead_node` holds a sink that adds the spend to the turn's
-capture as spend outside the Lead, so the turn's usage rows charge it once, to the payer.
-A call outside a turn is sent and charged to no one.
+`RunPricing.of_id(DECISIONS_MODEL)` (`ai/capabilities/metering.py`) as gpt-6-luna with no
+output tokens, and handed to `report_spend` with the payer the request was sent under. The
+spend scope that holds it (`spend_to` in the same module) decides where it lands: the Lead's
+node adds it to the turn's capture as spend outside the Lead, the route and Explore nodes
+add it to their meters, and all three charge it once through `charge_spend` and count it in
+the turn's total. A call outside those nodes lands in the scope the turn runner opens for the
+whole turn (`spend_charged_to`), which charges the researcher's rows when the turn ends; a
+call in no scope at all is sent, answered, and logged as a paid call outside any spend scope.
 
 A refused or unanswered request raises an error that names the status and carries no
 provider body, so a key never reaches a log; `decide` answers None and its caller keeps

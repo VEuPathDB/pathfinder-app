@@ -7,6 +7,7 @@ from assistant_core.memory.tombstones import TombstoneRepository
 from assistant_core.platform.db import async_session_factory
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
+from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.domain.memory import MEMORY_KINDS, MemoryKind
 from strategist.transport.http.deps import CurrentUser, MemoryStoreDep
 from strategist.transport.http.schemas.memories import (
@@ -77,14 +78,15 @@ async def search_memories(
     q: Annotated[str, Query(min_length=1, max_length=500)],
 ) -> MemorySearchResponse:
     hits: list[MemoryItem] = []
-    for kind in MEMORY_KINDS:
-        stored = await store.semantic_search(
-            user_id=user_id,
-            kind=kind,
-            query=q,
-            top_k=5,
-        )
-        hits.extend(_to_item(s) for s in stored)
+    async with spend_charged_to(async_session_factory, user_id=user_id):
+        for kind in MEMORY_KINDS:
+            stored = await store.semantic_search(
+                user_id=user_id,
+                kind=kind,
+                query=q,
+                top_k=5,
+            )
+            hits.extend(_to_item(s) for s in stored)
     return MemorySearchResponse(hits=hits[:10])
 
 
@@ -103,7 +105,8 @@ async def edit_memory(
         k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None
     }
     updated = current.value.model_copy(update=updates)
-    await store.put(user_id=user_id, value=updated, key=key)
+    async with spend_charged_to(async_session_factory, user_id=user_id):
+        await store.put(user_id=user_id, value=updated, key=key)
     return MemoryItem(
         key=key, value=MemoryValue.model_validate(updated, from_attributes=True)
     )

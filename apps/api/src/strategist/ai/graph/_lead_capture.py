@@ -9,10 +9,8 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from assistant_core import quota
 from assistant_core.capabilities.repetition_guard import BlockRule
 from assistant_core.conversation.stream_parts.agent_topology import lead_usage_event
-from assistant_core.cost import cost_for_run
 from assistant_core.errors import ModelDeclinedError
 from assistant_core.graph.emit import emit_chunk, emit_turn_usage
 from assistant_core.graph.turn_state import (
@@ -20,7 +18,6 @@ from assistant_core.graph.turn_state import (
     PendingApproval,
     PendingDurableCall,
 )
-from assistant_core.platform.logging import get_logger
 from assistant_core.platform.types import PaidBy, ReasoningEffort
 from pydantic_ai.messages import (
     AgentStreamEvent,
@@ -34,10 +31,14 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     TextStartChunk,
 )
 from pydantic_ai.usage import RunUsage
-from sqlalchemy.exc import SQLAlchemyError
 from veupathdb.wdk import SiteInfo
 
-from strategist.ai.capabilities.metering import RunPricing, SpendMeter
+from strategist.ai.capabilities.metering import (
+    ModelSpend,
+    RunPricing,
+    SpendMeter,
+    charge_spend,
+)
 from strategist.ai.graph._facts_parts import FactsParts
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -47,8 +48,6 @@ from strategist.ai.lead.turn_contract import LeadResponse
 from strategist.domain.reply_note import render_note
 from strategist.domain.turn_facts import TurnFacts
 from strategist.platform.model_keys import turn_paid_by
-
-logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -78,14 +77,6 @@ class SpendOutsideTheLead:
             sub_agent_cost=self.sub_agent_cost - billed.sub_agent_cost,
             own_key_tokens=self.own_key_tokens - billed.own_key_tokens,
             own_key_cost=self.own_key_cost - billed.own_key_cost,
-        )
-
-    def plus(self, tokens: int, cost: Decimal, *, own_key: bool) -> SpendOutsideTheLead:
-        return SpendOutsideTheLead(
-            sub_agent_tokens=self.sub_agent_tokens + tokens,
-            sub_agent_cost=self.sub_agent_cost + cost,
-            own_key_tokens=self.own_key_tokens + (tokens if own_key else 0),
-            own_key_cost=self.own_key_cost + (cost if own_key else Decimal(0)),
         )
 
 
@@ -183,14 +174,8 @@ class LeadRunCapture:
     def record_run_spend(self, usage: RunUsage) -> None:
         """Take the Lead run's spend from the usage it accumulates into, so a
         run that stops before its result still reports what it spent."""
-        provider_name, model_name = _split_agent_model(self.lead_model)
         self.tokens = usage.total_tokens
-        self.cost_usd = cost_for_run(
-            usage=usage,
-            model_name=model_name,
-            provider_name=provider_name,
-            provider_url=None,
-        )
+        self.cost_usd = RunPricing.of_id(self.lead_model).cost(usage)
 
     def residual_totals(self, state: PipelineState) -> tuple[int, str]:
         """Final turn totals using the captured (not charged) lead tokens."""
@@ -216,14 +201,9 @@ def absorb_sub_agent_usage(capture: LeadRunCapture, info: SubAgentRunUsage) -> N
     A dispatch that ran more than one pass owes the sum of them, so the card
     the thread reads carries what the turn counted for that call.
     """
-    pricing = RunPricing(info.model_name, info.provider_name, info.provider_url)
-    cost = pricing.cost(info.usage)
+    cost = info.pricing.cost(info.usage)
     capture.sub_agent_tokens += info.usage.total_tokens
     capture.sub_agent_cost += cost
-    if info.billed:
-        capture.billed_outside_the_lead = capture.billed_outside_the_lead.plus(
-            info.usage.total_tokens, cost, own_key=info.paid_by is PaidBy.USER
-        )
     if info.paid_by is PaidBy.USER:
         capture.own_key_sub_agent_tokens += info.usage.total_tokens
         capture.own_key_sub_agent_cost += cost
@@ -302,13 +282,6 @@ def _emit_residual_prose(
     emit_chunk(writer, TextEndChunk(id=chunk_id))
 
 
-def _split_agent_model(agent_model: str) -> tuple[str | None, str | None]:
-    if ":" not in agent_model:
-        return None, agent_model or None
-    provider, _, model = agent_model.partition(":")
-    return provider or None, model or None
-
-
 async def _charge_token_delta(
     context: Context | None,
     state: PipelineState,
@@ -324,31 +297,13 @@ async def _charge_token_delta(
     delta_tokens = delta_input + delta_output
     if delta_tokens <= 0:
         return
-    provider_name, model_name = _split_agent_model(agent_model)
-    delta_cost = (
-        cost_for_run(
-            usage=usage,
-            model_name=model_name,
-            provider_name=provider_name,
-            provider_url=None,
-        )
-        - capture.charged_cost
+    delta_cost = RunPricing.of_id(agent_model).cost(usage) - capture.charged_cost
+    spend = ModelSpend(
+        tokens=delta_tokens, cost_usd=delta_cost, paid_by=turn_paid_by(agent_model)
     )
-    try:
-        async with context.db_session_factory() as session:
-            await quota.accumulate(
-                session,
-                user_id=state.user_id,
-                tokens=delta_tokens,
-                cost_usd=delta_cost,
-                paid_by=turn_paid_by(agent_model),
-            )
-            await session.commit()
-    except SQLAlchemyError:
-        logger.warning(
-            "failed to accumulate streaming token delta",
-            delta=delta_tokens,
-        )
+    if not await charge_spend(
+        context.db_session_factory, user_id=state.user_id, spent=[spend]
+    ):
         return
     capture.charged_input_tokens += delta_input
     capture.charged_output_tokens += delta_output
@@ -393,20 +348,14 @@ async def _persist_residual_quota(
     )
     if not charges:
         return
-    async with context.db_session_factory() as session:
-        try:
-            for paid_by, (tokens, cost_usd) in charges.items():
-                await quota.accumulate(
-                    session,
-                    user_id=state.user_id,
-                    tokens=tokens,
-                    cost_usd=cost_usd,
-                    paid_by=paid_by,
-                )
-            await session.commit()
-        except SQLAlchemyError:
-            logger.warning("failed to accumulate lead residual quota")
-            return
-        capture.charged_output_tokens += lead_residual_tokens
-        capture.charged_cost += lead_residual_cost
-        capture.billed_outside_the_lead = spend
+    spent = [
+        ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=paid_by)
+        for paid_by, (tokens, cost_usd) in charges.items()
+    ]
+    if not await charge_spend(
+        context.db_session_factory, user_id=state.user_id, spent=spent
+    ):
+        return
+    capture.charged_output_tokens += lead_residual_tokens
+    capture.charged_cost += lead_residual_cost
+    capture.billed_outside_the_lead = spend

@@ -19,6 +19,7 @@ from assistant_core.graph.stream_events import (
 )
 from assistant_core.graph.turn_state import DurableTaskResult
 from assistant_core.platform.context import PhaseOverrides, attach_phase_overrides
+from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
 from assistant_core.platform.observability import TraceScope, traced
 from assistant_core.spec import (
@@ -34,6 +35,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     StartChunk,
 )
 
+from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.ai.capabilities.screened_sources import screened_sources
 from strategist.ai.conversation._turn_helpers import (
     _extract_chunk,
@@ -147,6 +149,9 @@ async def run_turn(
     body = request.body
     async with contextlib.AsyncExitStack() as tool_source_sessions:
         tool_source_sessions.enter_context(researcher_search_turn(writer))
+        await tool_source_sessions.enter_async_context(
+            spend_charged_to(async_session_factory, user_id=request.user_id)
+        )
         async with turn_closed_on_failure(writer):
             conversation = await load_conversation(body.conversation_id)
             effective_site_id = resolve_site_id(

@@ -13,12 +13,12 @@ from assistant_core.conversation.stream_parts.agent_topology import (
     SubAgentCallPayload,
     sub_agent_call_event,
 )
-from assistant_core.cost import cost_for_run
 from assistant_core.graph.emit import emit_chunk
 from pydantic_ai import AgentRunResultEvent
 from pydantic_ai.usage import RunUsage
 
 from strategist.ai.agents.roles import PhaseRole
+from strategist.ai.capabilities.metering import RunPricing
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.stream_events import ledger_update_event
 from strategist.ai.lead.derive import derive_ledger
@@ -50,9 +50,11 @@ def run_usage(
     response = event.result.response
     return SubAgentRunUsage(
         usage=event.result.usage,
-        model_name=response.model_name,
-        provider_name=response.provider_name,
-        provider_url=response.provider_url,
+        pricing=RunPricing(
+            model_name=response.model_name,
+            provider_name=response.provider_name,
+            provider_url=response.provider_url,
+        ),
         parent_tool_call_id=parent_tool_call_id,
         paid_by=turn_paid_by(phase_model_id(deps.runtime, role)),
     )
@@ -70,13 +72,10 @@ def record_stopped_usage(
     run's tokens. The run is priced on the model the stage ran.
     """
     model_id = phase_model_id(deps.runtime, role)
-    provider, _, model = model_id.partition(":")
     deps.record_sub_agent_usage(
         SubAgentRunUsage(
             usage=usage,
-            model_name=model or None,
-            provider_name=provider or None,
-            provider_url=None,
+            pricing=RunPricing.of_id(model_id),
             parent_tool_call_id=parent_tool_call_id,
             paid_by=turn_paid_by(model_id),
         ),
@@ -94,13 +93,7 @@ def emit_running_usage(
 ) -> None:
     """Push the dispatch's running tokens/cost after each inner tool call,
     priced on ``model_id``. ``baseline`` is what its earlier passes spent."""
-    provider, _, model = model_id.partition(":")
-    cost = baseline.cost + cost_for_run(
-        usage=usage,
-        model_name=model or None,
-        provider_name=provider or None,
-        provider_url=None,
-    )
+    cost = baseline.cost + RunPricing.of_id(model_id).cost(usage)
     emit_chunk(
         writer,
         sub_agent_call_event(

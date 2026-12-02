@@ -2,7 +2,7 @@
 ai/agents/frame_expression_checks.py:_expressions:ValidationError:continue no bind admits an unparsable expression, so there is none to check (test_an_unparsable_expression_is_never_checked_or_bound)
 ai/agents/frame_reading_checks.py:_spelled:ValidationError:continue the refusal is recorded and goes back to FRAME as a correction before continue
 ai/audit/review.py:_synthesize:SynthesisStoppedError:return a stopped synthesis records its stop as the run's progress, stores none, and charges its spend
-ai/capabilities/metering.py:charge_spend:SQLAlchemyError:log best effort: the spend misses the payer's monthly row; nothing the researcher reads changes (test_an_explore_turn_records_every_spend (happy path only))
+ai/capabilities/metering.py:charge_spend:SQLAlchemyError:returnFalse the caller learns the rows do not hold the spend: a Lead delta stays unbilled for the residual write, the residual stays unbilled while the usage event and the checkpoint keep the true total (test_a_refused_write_says_the_rows_do_not_hold_it, test_turn_total_survives_the_quota_write.py::test_a_refused_quota_write_bills_nothing_and_keeps_the_turn_total)
 ai/conversation/_turn_helpers.py:_extract_chunk:ValidationError:returnNone a custom stream payload that is no chunk envelope carries no chunk to write ((callers covered by graph tests))
 ai/conversation/title_generator.py:title_model_id:LookupError:returnNone no model to title with gives the fallback title from the message (test_title_generator.py)
 ai/conversation/turn_stop.py:watch_for_cancel:Exception:return a failed cancel poll ends the watch and cancels nothing (test_a_failed_cancel_poll_stops_the_watcher.py::test_a_poll_that_fails_ends_the_watch_and_cancels_nothing)
@@ -12,8 +12,6 @@ ai/conversation/turn_title.py:_write_title:Exception:returnFalse#2 reports the t
 ai/conversation/turn_title.py:_write_title:TimeoutError:returnFalse reports the title as not written; the next turn names the thread (test_turn_runner.py (happy path))
 ai/conversation/turn_title.py:write_turn_name:Exception:return best effort: a rename past its wait keeps the name and writes no title chunk
 ai/conversation/turn_title.py:write_turn_name:TimeoutError:return best effort: a failed rename keeps the name and writes no title chunk (test_a_turn_names_what_its_edits_outdated.py (happy path))
-ai/graph/_lead_capture.py:_charge_token_delta:SQLAlchemyError:return an uncharged delta stays unbilled on the capture, so the residual write at turn end charges it
-ai/graph/_lead_capture.py:_persist_residual_quota:SQLAlchemyError:return the quota misses the spend but the usage event and the checkpoint keep the true total (test_turn_total_survives_the_quota_write.py::test_a_refused_quota_write_bills_nothing_and_keeps_the_turn_total)
 ai/graph/nodes.py:_compact_the_notes:Exception:compaction_run=None the notes stay uncompacted and nothing says they were compacted (test_finalize_after_an_explore_turn.py (path only))
 ai/graph/nodes.py:_write_the_notes:Exception:returnFalse reports the auto-write as not written, so the gene sets are offered again (test_memory_deadline.py::test_an_auto_write_that_raises_keeps_the_gene_sets_to_note)
 ai/graph/stored_verdicts.py:emptied_when_unreadable:ValidationError:return[] unreadable stored fits load as none (test_a_checkpoint_with_unreadable_fits_reloads_and_its_next_turn_runs)

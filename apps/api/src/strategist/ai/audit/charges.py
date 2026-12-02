@@ -4,28 +4,18 @@ from decimal import Decimal
 from uuid import UUID
 
 from assistant_core.platform.db import async_session_factory
-from assistant_core.quota import accumulate
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage
 
-from strategist.ai.capabilities.metering import RunPricing
+from strategist.ai.capabilities.metering import ModelSpend, RunPricing, charge_spend
 from strategist.platform.model_keys import turn_paid_by
 
 
 async def charge(
     user_id: UUID, tokens: int, cost_usd: Decimal, *, model_id: str
 ) -> None:
-    if tokens == 0 and cost_usd == 0:
-        return
-    async with async_session_factory() as session:
-        await accumulate(
-            session,
-            user_id=user_id,
-            tokens=tokens,
-            cost_usd=cost_usd,
-            paid_by=turn_paid_by(model_id),
-        )
-        await session.commit()
+    spend = ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=turn_paid_by(model_id))
+    await charge_spend(async_session_factory, user_id=user_id, spent=[spend])
 
 
 async def charge_run(

@@ -9,11 +9,12 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command
 from veupathdb_mcp.catalog import DecisionsTransport
 
-from strategist.ai.capabilities.decisions_spend import (
+from strategist.ai.capabilities.decisions_spend import the_deployment_decides
+from strategist.ai.capabilities.metering import (
+    SpendMeter,
+    charge_spend,
     spend_charged_on_exit,
-    the_deployment_decides,
 )
-from strategist.ai.capabilities.metering import SpendMeter, charge_spend
 from strategist.ai.graph._lead_capture import turn_with_spend
 from strategist.ai.graph._lead_model import lead_model_id
 from strategist.ai.graph._lead_reading import read_ahead, read_the_flags

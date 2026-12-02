@@ -2,6 +2,23 @@
 
 ## 2026-12-02
 
+* **Every paid call is priced once and charged through one writer.** `RunPricing`
+  (`ai/capabilities/metering.py`) is the only caller of `assistant_core.cost.cost_for_run`
+  and `charge_spend` the only writer of `quota.accumulate`; the Lead's delta and residual,
+  the stopped sub-agent pass, the running dispatch card, the Decisions price and the audit
+  charges go through them, and a test holds both to that module. `charge_spend` says whether
+  the rows hold the spend. The unused `AgentDeps.meter` and the `billed` flag it fed are gone.
+* **The deployment's own calls are metered.** The injection judge carries
+  `deployment_runs_metered()`, and both embedders report each request's billed tokens to the
+  reporter `install_spend_reporters` installs (runtime `assistant_core.embeddings.usage`,
+  catalog `veupathdb_mcp.embeddings.usage`), priced at the genai-prices snapshot for
+  text-embedding-3-large. Each lands in the spend scope open where it ran (`spend_to`, the
+  scope the Decisions sink became): the Lead, route and Explore nodes count it in the turn;
+  the turn runner charges what no node counted when the turn ends; the dispatcher charges a
+  message's judgement to its sender; the memory search and edit routes and the audit review
+  job charge the researcher. A paid call in no scope is logged
+  ([Decisions spend is metered](decisions/decisions-spend-is-metered.md),
+  [one injection judge](decisions/one-injection-judge-and-what-a-failed-judgement-means.md)).
 * **An OpenAI cache write is metered at its price.** OpenAI bills a 30-minute cache write
   at 1.25 times input, and the catalog's OpenAI meters charged it at nothing, so a turn's
   metered spend was about half its bill. `ModelEntry` refuses a meter whose cache write

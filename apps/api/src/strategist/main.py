@@ -36,6 +36,7 @@ from veupathdb_mcp.strategy_line import install_strategy_line
 
 from strategist import __version__
 from strategist.ai.capabilities.decisions_spend import install_decisions_transport
+from strategist.ai.capabilities.metering import install_spend_reporters
 from strategist.ai.capabilities.security import warm_up_screening
 from strategist.ai.scripted import scripted
 from strategist.assistants.registry import get_assistant_registry
@@ -205,6 +206,7 @@ def _install_the_wdk_lines(settings: Settings) -> None:
 def _install_model_hooks() -> None:
     install_catalog_prices()
     install_decisions_transport()
+    install_spend_reporters()
 
 
 @asynccontextmanager

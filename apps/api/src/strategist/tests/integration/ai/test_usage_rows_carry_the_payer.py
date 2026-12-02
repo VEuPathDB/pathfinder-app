@@ -8,7 +8,6 @@ from decimal import Decimal
 
 import pytest
 from assistant_core import quota
-from assistant_core.cost import cost_for_run
 from assistant_core.persistence.models import MonthlyUsage
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.types import PaidBy
@@ -18,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from strategist.ai.capabilities.metering import ModelSpend, charge_spend
+from strategist.ai.capabilities.metering import ModelSpend, RunPricing, charge_spend
 from strategist.ai.graph._lead_capture import (
     LeadRunCapture,
     _charge_token_delta,
@@ -84,24 +83,17 @@ async def _rows(user: User) -> dict[PaidBy, tuple[int, Decimal]]:
 
 
 def _pass(model_id: str, paid_by: PaidBy, tokens: int) -> SubAgentRunUsage:
-    provider, _, model = model_id.partition(":")
     return SubAgentRunUsage(
         usage=RunUsage(input_tokens=tokens, output_tokens=0),
-        model_name=model,
-        provider_name=provider,
-        provider_url=None,
-        parent_tool_call_id=f"call-{model}",
+        pricing=RunPricing.of_id(model_id),
+        parent_tool_call_id=f"call-{model_id}",
         paid_by=paid_by,
     )
 
 
 def _cost(model_id: str, tokens: int) -> Decimal:
-    provider, _, model = model_id.partition(":")
-    return cost_for_run(
-        usage=RunUsage(input_tokens=tokens, output_tokens=0),
-        model_name=model,
-        provider_name=provider,
-        provider_url=None,
+    return RunPricing.of_id(model_id).cost(
+        RunUsage(input_tokens=tokens, output_tokens=0)
     )
 
 

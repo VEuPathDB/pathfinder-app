@@ -111,7 +111,6 @@ STRATEGY_RESOURCES = {
     "intent",
     "verification_scope",
     "exchanges",
-    "meter",
 }
 
 

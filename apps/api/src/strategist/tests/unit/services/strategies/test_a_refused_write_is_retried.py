@@ -77,9 +77,7 @@ async def test_a_resync_after_a_refused_put_rewrites_the_value(
     await _commit(graph, sync_state, before)
     lead = lead_deps(pipeline_state(user_prompt="kinases"), strategy_session=session)
 
-    await sub_agent_dispatch._resync_outcome(
-        agent_deps_for(lead, call_id="call_test"), BuildOutcome()
-    )
+    await sub_agent_dispatch._resync_outcome(agent_deps_for(lead), BuildOutcome())
 
     held = env.wdk.steps[step_b]["searchConfig"]
     assert (

@@ -95,9 +95,7 @@ def _calls(*criteria: str, search_name: str = _S) -> FunctionModel:
 
 
 def _deps() -> AgentDeps:
-    deps = agent_deps_for(
-        lead_deps(pipeline_state(user_prompt="bind it")), call_id="call_test"
-    )
+    deps = agent_deps_for(lead_deps(pipeline_state(user_prompt="bind it")))
     deps.db_session_factory = None
     return deps
 

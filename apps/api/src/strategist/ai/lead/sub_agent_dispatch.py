@@ -158,7 +158,7 @@ async def build_the_minted(
     whole.
     """
     spec = minted.spec
-    agent_deps = agent_deps_for(deps, call_id=call_id)
+    agent_deps = agent_deps_for(deps)
     context = replace(agent_deps.to_strategy_context(), step_words=step_words(spec))
     current = agent_deps.strategy_session.get_graph(None)
     described = None if current is None else current.description
@@ -242,7 +242,7 @@ async def run_recovery(
     session = deps.runtime.strategy_session
     before = _written_strategy(session)
     tree_before = live_tree(session.get_graph(None))
-    agent_deps = agent_deps_for(deps, call_id=parent_tool_call_id)
+    agent_deps = agent_deps_for(deps)
     streamed = await stream_sub_agent(
         run=PhaseRun("execution", work_order),
         agent_deps=agent_deps,

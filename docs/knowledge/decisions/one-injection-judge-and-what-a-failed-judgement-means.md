@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: One injection judge, and what a failed judgement means
-description: One ModelInjectionJudge serves both trust boundaries; the researcher's message fails closed with a 503 when the judge does not answer, and a tool result the judge could not read is withheld on its own so the turn survives. The judge is built at start and reported as the input_screening subsystem, and under the mock provider it runs on a scripted model that calls one marker string an injection. Failing open, a second judge, and per-call usage telemetry were rejected.
+description: One ModelInjectionJudge serves both trust boundaries; the researcher's message fails closed with a 503 when the judge does not answer, and a tool result the judge could not read is withheld on its own so the turn survives. The judge is built at start and reported as the input_screening subsystem, and under the mock provider it runs on a scripted model that calls one marker string an injection. Each judgement is metered to the deployment, in the spend scope it runs in. Failing open and a second judge were rejected.
 tags: [security, screening, readiness, testing, gates]
 generated: { by: claude-code/opus-5, at: 2026-09-13T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-13T00:00:00Z }
@@ -89,13 +89,17 @@ host does not restate it in a mock.
 A judgement is one small call: about $0.00006 and roughly a second on the
 runtime's own corpus. Every researcher message costs one in the api process,
 and every tool result costs one per 30,000-character window in the worker.
-`ModelInjectionJudge` builds its own agent, so those calls are outside the
-turn's usage accounting and outside the cost bars the UI draws. That is
-accepted at this price: what is recorded is one debug line per judgement,
-carrying the number of characters judged and the elapsed seconds, which is what
-an operator needs to see a slow provider. Wiring the judge into per-turn usage
-would put a security boundary inside the accounting path for a term smaller
-than the rounding on the bars it would feed.
+The deployment's key pays for every one of them, and the researcher's monthly
+allowance is the deployment's spend on that researcher, so each judgement is
+metered: `ModelInjectionJudge` takes the host's capabilities, and the judge
+carries `deployment_runs_metered()` (`ai/capabilities/metering.py`), which hands
+each run's usage to the spend scope open where it ran. A message's judgement is
+charged to its sender in the api, and a tool result's joins the turn that read
+it. The accounting stays outside the boundary's failure path: the capability
+records in a `finally`, the price lookup answers zero for a model it does not
+know, and a judgement in no scope is logged, not refused. One debug line per
+judgement still carries the number of characters judged and the elapsed
+seconds, which is what an operator needs to see a slow provider.
 
 The tool-result screen caches verdicts by the sha256 digest of the judged text.
 `screened_output` builds one `VerdictCache` and `_screened_tool_output` is

@@ -157,9 +157,7 @@ async def test_a_resync_states_every_value_of_a_step_the_site_lacks(
     session.graph.steps["step_a"].parameters = dict(words)
     deps = lead_deps(pipeline_state(user_prompt="kinases"), strategy_session=session)
 
-    await sub_agent_dispatch._resync_outcome(
-        agent_deps_for(deps, call_id="call_test"), BuildOutcome()
-    )
+    await sub_agent_dispatch._resync_outcome(agent_deps_for(deps), BuildOutcome())
 
     assert stated == [words]
 
@@ -178,7 +176,7 @@ async def test_a_resync_that_leaves_a_draft_reports_it_and_no_strategy(
     deps = lead_deps(pipeline_state(user_prompt="kinases"), strategy_session=session)
 
     outcome = await sub_agent_dispatch._resync_outcome(
-        agent_deps_for(deps, call_id="call_test"), BuildOutcome()
+        agent_deps_for(deps), BuildOutcome()
     )
 
     assert [f.step_id for f in outcome.failed_steps] == ["step_a"]

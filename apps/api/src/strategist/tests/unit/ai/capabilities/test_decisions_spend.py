@@ -26,10 +26,10 @@ from veupathdb_mcp.catalog import (
 from strategist.ai.capabilities.decisions_spend import (
     DecisionsUnansweredError,
     decision_cost,
-    decisions_spend_to,
     install_decisions_transport,
     send_decision,
 )
+from strategist.ai.capabilities.metering import spend_to
 from strategist.domain.provider_keys import KeyableProvider, ProviderKeyring
 from strategist.platform.config import get_settings
 from strategist.platform.model_catalog import install_catalog_prices
@@ -80,7 +80,7 @@ async def test_a_decision_in_a_turn_is_sent_on_the_researchers_key_and_charged_t
 
     with (
         attach_keyring(keyring, build=wire.build),
-        decisions_spend_to(lambda t, c, p: spent.append((t, c, p))),
+        spend_to(lambda t, c, p: spent.append((t, c, p))),
     ):
         answered = await send_decision(_request())
 
@@ -102,7 +102,7 @@ async def test_a_decision_with_no_researcher_key_is_sent_on_the_deployments_key(
 
     with (
         attach_keyring(ProviderKeyring(), build=wire.build),
-        decisions_spend_to(lambda t, c, p: spent.append((t, c, p))),
+        spend_to(lambda t, c, p: spent.append((t, c, p))),
     ):
         await send_decision(_request())
 
@@ -110,7 +110,7 @@ async def test_a_decision_with_no_researcher_key_is_sent_on_the_deployments_key(
     assert [p for _, _, p in spent] == [PaidBy.DEPLOYMENT]
 
 
-async def test_a_decision_outside_a_turn_is_sent_and_charged_to_no_one() -> None:
+async def test_a_decision_outside_any_spend_scope_is_still_answered() -> None:
     wire = _wire()
 
     with attach_keyring(ProviderKeyring(), build=wire.build):

@@ -37,7 +37,7 @@ from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import AgentStreamEvent, UserContent
 from pydantic_ai.usage import RunUsage
 
-from strategist.ai.capabilities.decisions_spend import spend_charged_on_exit
+from strategist.ai.capabilities.metering import spend_charged_on_exit
 from strategist.ai.graph._lead_answers import typed_reply
 from strategist.ai.graph._lead_capture import (
     LeadRunCapture,

@@ -20,6 +20,7 @@ from assistant_core.mcp.untrusted import OutputScan, ScanVerdict, pass_through_s
 from assistant_core.platform.logging import get_logger
 from pydantic_ai.models import Model
 
+from strategist.ai.capabilities.metering import deployment_runs_metered
 from strategist.ai.scripted import scripted
 from strategist.platform.config import get_settings
 from strategist.platform.errors import (
@@ -64,7 +65,11 @@ def judge_model_id() -> str:
 
 @lru_cache(maxsize=2)
 def _judge_on(model_id: str) -> ModelInjectionJudge:
-    return ModelInjectionJudge(_judge_model(model_id), context=_SCREENING_CONTEXT)
+    return ModelInjectionJudge(
+        _judge_model(model_id),
+        context=_SCREENING_CONTEXT,
+        capabilities=[deployment_runs_metered()],
+    )
 
 
 def _judge() -> ModelInjectionJudge:

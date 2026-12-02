@@ -66,7 +66,7 @@ def test_the_thread_hands_the_frame_each_alternative_once_until_set_aside() -> N
     state.domain.record_intent(intent, request_text=_MESSAGE)
     state.domain.record_intent(intent, request_text=_MESSAGE)
 
-    handed = agent_deps_for(lead_deps(state), call_id="t1").agent_state
+    handed = agent_deps_for(lead_deps(state)).agent_state
     state.domain.set_the_request_aside()
 
     assert (handed.offered_alternatives, state.domain.offered_alternatives) == (
@@ -149,7 +149,7 @@ def test_the_frame_holds_the_gene_ids_the_reader_named() -> None:
     read = StatedRequest(named_gene_ids=["ECU01_0010"])
 
     handed = agent_deps_for(
-        lead_deps(state, intent=intent_of(_reading(), read)), call_id="t1"
+        lead_deps(state, intent=intent_of(_reading(), read))
     ).agent_state
 
     assert handed.named_gene_ids == ["ECU01_0010"]

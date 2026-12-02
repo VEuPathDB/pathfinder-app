@@ -9,10 +9,11 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from assistant_core.persistence.models import MonthlyUsage
+from assistant_core.platform.types import PaidBy
 from fastapi import FastAPI
 from procrastinate.testing import InMemoryConnector
 from pydantic import SecretStr
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from strategist.domain.provider_keys import KeyRefusal
@@ -83,5 +84,5 @@ async def test_a_key_refused_after_dispatch_fails_the_turn_with_the_sentence(
     assert turn[1]["data"]["errorText"] == sentence
     assert _KEY not in response.text
     async with session_maker() as session:
-        spent = await session.scalar(select(func.count()).select_from(MonthlyUsage))
-    assert spent == 0
+        payers = (await session.scalars(select(MonthlyUsage.paid_by))).all()
+    assert [p for p in payers if p is not PaidBy.DEPLOYMENT] == []

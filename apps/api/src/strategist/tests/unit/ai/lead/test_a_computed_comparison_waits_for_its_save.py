@@ -73,7 +73,7 @@ async def _saved(
     computed: ComputedComparison,
     monkeypatch: pytest.MonkeyPatch,
 ) -> list[list[str]]:
-    agent = agent_deps_for(deps, call_id="call_save")
+    agent = agent_deps_for(deps)
     with served_group_list(monkeypatch, counted=computed.groups) as site:
         await set_criterion(
             run_context_for(agent, "call_save"),
@@ -136,7 +136,7 @@ async def test_a_save_is_refused_when_the_turn_asked_for_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     deps, computed = await _framed()
-    agent = agent_deps_for(deps, call_id="call_save")
+    agent = agent_deps_for(deps)
 
     with (
         served_group_list(monkeypatch, counted=computed.groups) as site,

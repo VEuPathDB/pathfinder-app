@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from contextlib import asynccontextmanager, contextmanager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from contextvars import ContextVar
 from decimal import Decimal
 
 import httpx
-from assistant_core.cost import cost_for_run
 from assistant_core.platform.types import PaidBy
 from openai import APIError, APIStatusError
 from pydantic_ai.usage import RunUsage
@@ -18,6 +17,7 @@ from veupathdb_mcp.catalog import (
     use_decisions_transport,
 )
 
+from strategist.ai.capabilities.metering import ModelSpend, RunPricing, report_spend
 from strategist.ai.scripted import scripted
 from strategist.domain.provider_keys import provider_of
 from strategist.platform.config import get_settings
@@ -28,13 +28,6 @@ from strategist.platform.model_keys import (
 )
 
 DECISIONS_MODEL = "openai:gpt-6-luna"
-
-type DecisionsSpendSink = Callable[[int, Decimal, PaidBy], None]
-
-_sink: ContextVar[DecisionsSpendSink | None] = ContextVar(
-    "decisions_spend_sink", default=None
-)
-
 
 _on_the_deployment: ContextVar[bool] = ContextVar(
     "decisions_on_the_deployment", default=False
@@ -54,37 +47,13 @@ def the_deployment_decides() -> bool:
     return provider_of(DECISIONS_MODEL) in get_settings().deployment_providers
 
 
-@contextmanager
-def decisions_spend_to(sink: DecisionsSpendSink) -> Iterator[None]:
-    token = _sink.set(sink)
-    try:
-        yield
-    finally:
-        _sink.reset(token)
-
-
-@asynccontextmanager
-async def spend_charged_on_exit(
-    sink: DecisionsSpendSink, charge: Callable[[], Awaitable[None]]
-) -> AsyncIterator[None]:
-    with decisions_spend_to(sink):
-        try:
-            yield
-        finally:
-            await charge()
-
-
 def decision_cost(usage: DecisionUsage) -> Decimal:
-    provider_name, model_name = DECISIONS_MODEL.split(":", 1)
-    return cost_for_run(
-        usage=RunUsage(
+    return RunPricing.of_id(DECISIONS_MODEL).cost(
+        RunUsage(
             input_tokens=usage.input_tokens,
             cache_read_tokens=usage.cached_tokens,
             cache_write_tokens=usage.cache_write_tokens,
-        ),
-        model_name=model_name,
-        provider_name=provider_name,
-        provider_url=None,
+        )
     )
 
 
@@ -116,9 +85,13 @@ async def send_decision(request: DecisionRequest) -> DecisionResponse:
     except APIError, TimeoutError:
         raise DecisionsUnansweredError from None
     response = DecisionResponse.model_validate_json(raw.content)
-    sink = _sink.get()
-    if sink is not None:
-        sink(response.usage.input_tokens, decision_cost(response.usage), paid_by)
+    report_spend(
+        ModelSpend(
+            tokens=response.usage.input_tokens,
+            cost_usd=decision_cost(response.usage),
+            paid_by=paid_by,
+        )
+    )
     return response
 
 
@@ -134,9 +107,7 @@ __all__ = [
     "DecisionsUnansweredError",
     "decision_cost",
     "decisions_on_the_deployment",
-    "decisions_spend_to",
     "install_decisions_transport",
     "send_decision",
-    "spend_charged_on_exit",
     "the_deployment_decides",
 ]

@@ -10,11 +10,13 @@ from assistant_core.conversation.event_writer import (
 )
 from assistant_core.graph.stream_events import turn_status_event
 from assistant_core.persistence.repositories.message import MessagesRepository
+from assistant_core.platform.db import async_session_factory
 from assistant_core.spec import AssistantSpec
 from assistant_core.tasks.chat_turn import defer_chat_turn
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.ai.capabilities.security import scan_user_input
 from strategist.ai.conversation.event_tail import event_tail
 from strategist.ai.conversation.request_body import ChatRequestBody
@@ -102,7 +104,8 @@ async def _enqueue_turn(
 
     if not body.is_approval_resume:
         await stop_turns_and_wait([body.conversation_id])
-        await scan_user_input(body.last_user_text)
+        async with spend_charged_to(async_session_factory, user_id=user_id):
+            await scan_user_input(body.last_user_text)
 
         await MessagesRepository(session).insert_message(
             message_id=body.last_user_message_id,

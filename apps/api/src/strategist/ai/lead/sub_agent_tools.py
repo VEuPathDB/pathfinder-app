@@ -31,6 +31,7 @@ from strategist.ai.agents.verification import (
     VERIFICATION_MODEL,
     build_verification_agent,
 )
+from strategist.ai.capabilities.metering import RunPricing
 from strategist.ai.graph.runtime import AgentDeps, Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
@@ -241,12 +242,9 @@ class SubAgentRunUsage:
     """
 
     usage: RunUsage
-    model_name: str | None
-    provider_name: str | None
-    provider_url: str | None
+    pricing: RunPricing
     parent_tool_call_id: str
     paid_by: PaidBy
-    billed: bool = False
 
 
 @dataclass(frozen=True)
