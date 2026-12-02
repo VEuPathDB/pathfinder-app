@@ -61,7 +61,6 @@ from strategist.evals.count_unit import counts_in_genes
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import tree_from_ast
 from strategist.evals.drift import DriftVerdict, classify, count_difference
-from strategist.evals.phrases import shown
 from strategist.evals.scoring import (
     ObservedOutcome,
     final_count_below_every_input,
@@ -201,11 +200,7 @@ async def observe(
         turn_replies=turns.replies,
         turn_facts=turns.facts,
         turn_record_ids=turns.record_ids,
-        counts_in_genes=(
-            counts_in_genes(shown(last_facts, reply_text), ast)
-            if ast is not None
-            else None
-        ),
+        counts_in_genes=(counts_in_genes(reply_text, ast) if ast is not None else None),
         root_operator=root_operator(ast) if ast is not None else None,
         final_count_below_every_input=(
             final_count_below_every_input(ast) if ast is not None else None

@@ -16,7 +16,7 @@
     "parameters": {},
     "replyMentions": [
       "5318",
-      "3891"
+      "3985"
     ],
     "replyOmits": []
   },
@@ -27,7 +27,7 @@
     "addedAt": "2026-11-10",
     "stagingId": "",
     "reference": "decisions/a-genome-fact-and-a-site-link-are-read-from-the-site.md",
-    "curatorNote": "5318 proteins in 3891 groups is the P. falciparum 3D7 proteome on QA OrthoMCL."
+    "curatorNote": "5318 proteins in 3985 groups is the P. falciparum 3D7 proteome on QA OrthoMCL, as of 2026-12-02."
   },
   "gates": {
     "policy": "decline-offers",
