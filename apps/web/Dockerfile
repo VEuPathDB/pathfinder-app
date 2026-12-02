@@ -15,7 +15,7 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/shared-ts/package.json ./packages/shared-ts/
 
 # Cache mount keeps Yarn 4's project cache (.yarn/cache) across builds.
-RUN --mount=type=cache,target=/app/.yarn/cache \
+RUN --mount=type=cache,target=/app/.yarn/cache,sharing=locked \
     yarn install --immutable
 
 # Workspace source + generated shared-ts types (gitignored), shared by dev + builder.
