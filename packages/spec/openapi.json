@@ -24390,6 +24390,39 @@
         ],
         "type": "string"
       },
+      "GenePreview": {
+        "properties": {
+          "url": {
+            "pattern": "^https?://",
+            "title": "Url",
+            "type": "string"
+          },
+          "genes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PreviewGene"
+            },
+            "maxItems": 10,
+            "title": "Genes",
+            "type": "array"
+          },
+          "notRead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "GenePreview",
+        "type": "object"
+      },
       "GeneSet": {
         "properties": {
           "geneSetId": {
@@ -25997,6 +26030,30 @@
           "sentence"
         ],
         "title": "PhraseCaveat",
+        "type": "object"
+      },
+      "PreviewGene": {
+        "properties": {
+          "recordId": {
+            "minLength": 1,
+            "title": "Recordid",
+            "type": "string"
+          },
+          "product": {
+            "default": "",
+            "title": "Product",
+            "type": "string"
+          },
+          "organism": {
+            "default": "",
+            "title": "Organism",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordId"
+        ],
+        "title": "PreviewGene",
         "type": "object"
       },
       "PropertyValue": {
@@ -30649,6 +30706,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/FollowUpRows"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genePreview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenePreview"
               },
               {
                 "type": "null"

@@ -1,8 +1,8 @@
 """Stream parts Strategist emits: graph, strategy, gene sets, control tests,
 comparisons, the evidence card, a separation run's result, a delete card's
 cascade, the ledger, the route a turn took, the facts beside a reply, the links a reply may show, the
-recalled memories, the follow-up rows under a reply, this assistant's agent
-topology, and the proposal a card carries as its tool input."""
+recalled memories, the follow-up rows under a reply, the first genes of a result,
+this assistant's agent topology, and the proposal a card carries as its tool input."""
 
 from assistant_core.conversation.stream_parts.agent_topology import (
     register_agent_topology_stream_parts,
@@ -31,6 +31,7 @@ from strategist.ai.stream_part_payloads import (
 )
 from strategist.domain.evidence import EvidenceCard
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
+from strategist.domain.gene_preview import GENE_PREVIEW_PART, GenePreview
 from strategist.domain.reply_links import ReplyLinks
 from strategist.domain.separation import SeparationReport
 from strategist.domain.turn_facts import TurnFacts
@@ -61,5 +62,6 @@ def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-reply-links", ReplyLinks)
     registry.register("data-build-offer", BuildOfferPayload)
     registry.register(FOLLOW_UPS_PART, FollowUpRows)
+    registry.register(GENE_PREVIEW_PART, GenePreview)
     registry.register_schema_only("proposal", Proposal)
     register_agent_topology_stream_parts(registry)

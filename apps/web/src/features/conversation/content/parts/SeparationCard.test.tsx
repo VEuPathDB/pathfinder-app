@@ -210,6 +210,39 @@ describe.skipIf(recorded === null)("the separation card", () => {
     ]).toEqual([REPLACE_QUESTION, "You said yes."]);
   });
 
+  it("keeps the question the last yes was given to after the strategy moved", () => {
+    const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
+    const summary = (text: string): ThreadPart =>
+      threadPart("data-tool-summary", { toolCallId: CALL_ID, summary: text });
+    const answer = (approvalId: string): ThreadPart =>
+      threadPart("data-tool-approval", {
+        toolCallId: CALL_ID,
+        approvalId,
+        approved: true,
+      });
+    renderCard(
+      {
+        ...CARD,
+        state: "output-available",
+        output: {},
+        approval: { id: "approval-10", approved: true },
+      },
+      [],
+      [
+        summary(REPLACE_QUESTION),
+        answer("approval-9"),
+        summary(moved),
+        answer("approval-10"),
+        summary("1 step, 800 genes"),
+      ],
+    );
+
+    expect([
+      screen.getByTestId("separation-question").textContent,
+      screen.getByTestId("separation-decision").textContent,
+    ]).toEqual([moved, "You said yes."]);
+  });
+
   it("says the build ran unasked when no question was put to the researcher", () => {
     renderCard(
       { ...CARD, state: "output-available", output: {} },

@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 import pytest
+from pydantic import BaseModel, ConfigDict, Field
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.domain.strategy import StrategyStep
 from veupathdb.wdk import (
@@ -38,6 +39,7 @@ _SEARCH_PARAMS = {BOOLEAN_SEARCH: ("bq_left_op_", "bq_right_op_", "bq_operator")
 USER = "1"
 TOKEN = "a-registered-token"
 _STEP = re.compile(r"/users/\w+/steps/(\d+)")
+_STEPS = re.compile(r".*/steps")
 _STEP_CONFIG = re.compile(r"/users/\w+/steps/(\d+)/search-config")
 _STRATEGY = re.compile(r"/users/\w+/strategies/(\d+)")
 _STRATEGY_TREE = re.compile(r"/users/\w+/strategies/(\d+)/step-tree")
@@ -45,6 +47,27 @@ _SEARCH = re.compile(r"/record-types/(\w+)/searches/(\w+)")
 _STEP_REPORT = re.compile(r"/users/\w+/steps/(\d+)/reports/standard")
 _SEARCH_REPORT = re.compile(r"/record-types/\w+/searches/\w+/reports/standard")
 _REFRESH = re.compile(r"/record-types/\w+/searches/\w+/refreshed-dependent-params")
+
+
+class _Pagination(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    offset: int = 0
+    num_records: int | None = Field(default=None, alias="numRecords")
+
+
+class _ReportConfig(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    pagination: _Pagination = Field(default_factory=_Pagination)
+
+
+class _ReportBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    report_config: _ReportConfig = Field(
+        default_factory=_ReportConfig, alias="reportConfig"
+    )
 
 
 @dataclass
@@ -67,6 +90,7 @@ class HoldingWDK(httpx.AsyncBaseTransport):
     answers_before_refusing: dict[str, int] = field(default_factory=dict)
     answer_size: int | None = 100
     sizes: dict[int, int | None] = field(default_factory=dict)
+    records: list[dict[str, Any]] = field(default_factory=list)
     next_id: int = 5000
     next_dataset_id: int = 7000
     sent: Counter[str] = field(default_factory=Counter)
@@ -150,9 +174,10 @@ class HoldingWDK(httpx.AsyncBaseTransport):
         msg = f"HoldingWDK: no GET {path}"
         raise AssertionError(msg)
 
-    def _read(self, path: str) -> Any:
+    def _read(self, path: str, body: Any) -> Any:
         if m := _STEP_REPORT.fullmatch(path):
-            return _answer_of(self.sizes.get(int(m[1]), self.answer_size))
+            answer = _answer_of(self.sizes.get(int(m[1]), self.answer_size))
+            return {**answer, "records": self._page(body)}
         if _SEARCH_REPORT.fullmatch(path):
             return _answer_of(self.answer_size)
         if _REFRESH.fullmatch(path):
@@ -162,7 +187,7 @@ class HoldingWDK(httpx.AsyncBaseTransport):
         return None
 
     def _post(self, path: str, body: Any) -> Any:
-        read = self._read(path)
+        read = self._read(path, body)
         if read is not None:
             return read
         if path.endswith("/datasets"):
@@ -182,6 +207,11 @@ class HoldingWDK(httpx.AsyncBaseTransport):
             return {"id": sid}
         msg = f"HoldingWDK: no POST {path}"
         raise AssertionError(msg)
+
+    def _page(self, body: Any) -> list[dict[str, Any]]:
+        asked = _ReportBody.model_validate(body or {}).report_config.pagination
+        end = None if asked.num_records is None else asked.offset + asked.num_records
+        return self.records[asked.offset : end]
 
     def _create_step(self, body: dict[str, Any]) -> int:
         sid = self._alloc()
@@ -344,18 +374,25 @@ class HoldingWDK(httpx.AsyncBaseTransport):
         }
 
 
+_KINDS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    ("GET", _STEP, "step read"),
+    ("GET", _STRATEGY, "strategy read"),
+    ("PUT", _STEP_CONFIG, "search-config put"),
+    ("PUT", _STRATEGY_TREE, "strategy tree put"),
+    ("POST", _STEPS, "step create"),
+    ("POST", _STEP_REPORT, "step report"),
+)
+
+
 def _kind_of(method: str, path: str) -> str:
-    if method == "GET" and _STEP.fullmatch(path):
-        return "step read"
-    if method == "GET" and _STRATEGY.fullmatch(path):
-        return "strategy read"
-    if method == "PUT" and _STEP_CONFIG.fullmatch(path):
-        return "search-config put"
-    if method == "PUT" and _STRATEGY_TREE.fullmatch(path):
-        return "strategy tree put"
-    if method == "POST" and path.endswith("/steps"):
-        return "step create"
-    return ""
+    return next(
+        (
+            kind
+            for verb, shape, kind in _KINDS
+            if verb == method and shape.fullmatch(path)
+        ),
+        "",
+    )
 
 
 def request_kind(method: str, path: str) -> str:

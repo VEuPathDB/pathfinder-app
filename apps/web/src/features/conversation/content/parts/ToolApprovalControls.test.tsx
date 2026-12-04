@@ -216,6 +216,40 @@ describe("findToolApproval", () => {
     expect(view?.asked).toBe(moved);
   });
 
+  it("shows the question its last answer was given to once the call is decided", () => {
+    const first = "Replace the current strategy (3 steps, 410 genes) with a new one?";
+    const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
+    const summary = (text: string): UIMessage["parts"][number] => ({
+      type: "data-tool-summary",
+      data: { toolCallId: "call-1", summary: text },
+    });
+    const answer = (approvalId: string): UIMessage["parts"][number] => ({
+      type: "data-tool-approval",
+      data: { toolCallId: "call-1", approvalId, approved: true },
+    });
+    const view = findToolApproval(
+      [
+        assistantMessage([
+          {
+            type: "tool-build_strategy",
+            toolCallId: "call-1",
+            state: "output-available",
+            input: {},
+            output: {},
+            approval: { id: "appr-2", approved: true },
+          },
+          summary(first),
+          answer("appr-1"),
+          summary(moved),
+          answer("appr-2"),
+          summary("1 step, 800 genes"),
+        ]),
+      ],
+      "call-1",
+    );
+    expect(view?.asked).toBe(moved);
+  });
+
   it("ignores tool parts that carry no approval and unmatched call ids", () => {
     const parts: UIMessage["parts"] = [
       {

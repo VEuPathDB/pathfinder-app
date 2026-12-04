@@ -73,6 +73,7 @@ from strategist.ai.graph._reply_stream import (
     ReplyStream,
     admitted,
 )
+from strategist.ai.graph._result_preview import ResultPreview
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -87,7 +88,11 @@ from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
-from strategist.domain.modes import EXPLORE_PHASE, route_of_parked_phase
+from strategist.domain.modes import (
+    EXPLORE_PHASE,
+    SINGLE_PHASE,
+    route_of_parked_phase,
+)
 from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.platform.tiers import EXPLORE_ROLE
@@ -293,6 +298,11 @@ async def _run_explore_turn(
     context = runtime.context
     turn = record_explore_turn(state)
     fresh = turn.answered is None
+    preview = (
+        ResultPreview.at_turn_start(context.strategy_session)
+        if seat.phase == SINGLE_PHASE
+        else None
+    )
     if not fresh:
         emit_chunk(writer, turn_route_event(route_of_parked_phase(seat.phase)))
     memories = (
@@ -347,6 +357,8 @@ async def _run_explore_turn(
             writer,
         )
         reply = _show_the_reply(writer, deps, run, shown)
+        if preview is not None:
+            await preview.show(writer, state, fresh=fresh)
         _offer_the_build(writer, run.parked, proposals(deps))
         if run.parked is not None and hands_over(run.parked):
             hand_over_reading(state.domain, run.parked)

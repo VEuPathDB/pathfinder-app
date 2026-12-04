@@ -1443,16 +1443,29 @@ async def test_a_case_whose_threads_stored_two_agents_is_refused(
 ) -> None:
     _stored_thread(monkeypatch, "single")
     first, last = uuid4(), uuid4()
-    stored = {first: "pipeline", last: "single"}
+    stored: dict[UUID, BuildAgent] = {first: "pipeline", last: "single"}
 
     async def _agent(conversation_id: UUID) -> BuildAgent:
-        return "single" if stored[conversation_id] == "single" else "pipeline"
+        return stored[conversation_id]
 
     monkeypatch.setattr(eval_runner, "stored_build_agent", _agent)
 
     with pytest.raises(eval_runner.ArmMismatchError, match="pipeline"):
         await eval_runner.observe(
             eval_runner.CaseThreads(conversation_ids=[first, last], user_id=uuid4()),
+            eval_runner.TurnsShown(replies=["a reply"], facts=[""]),
+            refused_tools=[],
+        )
+
+
+async def test_a_case_that_opened_no_thread_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _stored_thread(monkeypatch, "single")
+
+    with pytest.raises(eval_runner.NoCaseThreadError, match="opened no thread"):
+        await eval_runner.observe(
+            eval_runner.CaseThreads(conversation_ids=[], user_id=uuid4()),
             eval_runner.TurnsShown(replies=["a reply"], facts=[""]),
             refused_tools=[],
         )

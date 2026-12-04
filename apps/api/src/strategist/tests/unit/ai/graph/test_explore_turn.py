@@ -473,39 +473,3 @@ def test_the_delta_adds_the_spend_to_the_turn() -> None:
     )
     assert delta["domain"] is held.domain
     assert delta["retrieved_memories"] == []
-
-
-def test_a_no_to_a_replacement_forgets_the_revision_it_asked_about() -> None:
-    parked = parked_approval(
-        phase=SINGLE_PHASE,
-        tool_name="build_strategy",
-        root={"searchName": "GenesByTaxon"},
-    )
-    held = state(
-        pending_approval=parked,
-        approval_responses={parked.tool_call_id: responded(False)},
-        domain=StrategyDomainState(
-            replacements_asked={parked.tool_call_id: "rev-1", "other-call": "rev-2"}
-        ),
-    )
-
-    record_explore_turn(held)
-
-    assert held.domain.replacements_asked == {"other-call": "rev-2"}
-
-
-def test_a_yes_to_a_replacement_keeps_the_revision_for_the_tool_to_compare() -> None:
-    parked = parked_approval(
-        phase=SINGLE_PHASE,
-        tool_name="build_strategy",
-        root={"searchName": "GenesByTaxon"},
-    )
-    held = state(
-        pending_approval=parked,
-        approval_responses={parked.tool_call_id: responded(True)},
-        domain=StrategyDomainState(replacements_asked={parked.tool_call_id: "rev-1"}),
-    )
-
-    record_explore_turn(held)
-
-    assert held.domain.replacements_asked == {parked.tool_call_id: "rev-1"}

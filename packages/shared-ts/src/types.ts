@@ -108,6 +108,8 @@ import type {
   BuildOfferPayload,
   FollowUpRow,
   FollowUpRows,
+  GenePreview,
+  PreviewGene,
   ConversationTitlePayload,
   ConversationResponse,
   DeleteCascadePayload,
@@ -280,6 +282,8 @@ export type {
   BuildOfferPayload,
   FollowUpRow,
   FollowUpRows,
+  GenePreview,
+  PreviewGene,
   GraphSnapshot,
   GraphCleared,
   StrategyMeta,
@@ -407,6 +411,7 @@ export type KnownDataPartKind =
   | "data-reply-links"
   | "data-build-offer"
   | "data-follow-ups"
+  | "data-gene-preview"
   | "data-lead-usage"
   | "data-tool-summary"
   | "data-tool-approval"
@@ -459,6 +464,7 @@ export interface DataPartPayloadMap {
   "data-reply-links": ReplyLinks;
   "data-build-offer": BuildOfferPayload;
   "data-follow-ups": FollowUpRows;
+  "data-gene-preview": GenePreview;
   "data-lead-usage": DataLeadUsagePayload;
   "data-tool-summary": ToolSummaryPayload;
   "data-tool-approval": ToolApprovalPayload;

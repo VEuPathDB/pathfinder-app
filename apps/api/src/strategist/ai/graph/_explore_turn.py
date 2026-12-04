@@ -56,9 +56,12 @@ def record_explore_turn(state: PipelineState) -> ExploreTurn:
     approval = state.pending_approval
     if approval is not None:
         results = approvals.approval_results(approval, state.approval_responses)
+        if (
+            results is None
+            or not state.approval_responses[approval.tool_call_id].approved
+        ):
+            state.domain.replacements_asked.pop(approval.tool_call_id, None)
         if results is not None:
-            if not state.approval_responses[approval.tool_call_id].approved:
-                state.domain.replacements_asked.pop(approval.tool_call_id, None)
             return ExploreTurn(
                 prompt=None,
                 prompt_message_id=None,

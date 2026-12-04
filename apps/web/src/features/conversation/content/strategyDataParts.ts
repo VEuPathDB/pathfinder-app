@@ -11,7 +11,8 @@ import { noRender } from "./coreDataParts";
 import type { DataPartComponentMap } from "./dataPartComponentMap";
 
 /** Parts of the strategy product: graph, strategy, gene sets, controls,
- * comparisons, separations, and the facts a turn shows beside its reply. */
+ * comparisons, separations, the facts a turn shows beside its reply, its
+ * follow-up rows and the first genes of its result. */
 export type StrategyDataPartKind =
   | "data-ledger-update"
   | "data-facts"
@@ -30,7 +31,8 @@ export type StrategyDataPartKind =
   | "data-strategy-revision"
   | "data-delete-cascade"
   | "data-build-offer"
-  | "data-follow-ups";
+  | "data-follow-ups"
+  | "data-gene-preview";
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
   "data-ledger-update": noRender,
@@ -53,4 +55,5 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-delete-cascade": noRender,
   "data-build-offer": DataBuildOffer,
   "data-follow-ups": noRender,
+  "data-gene-preview": noRender,
 };

@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+* **A changed result shows its first genes.** A single-agent turn whose strategy changed
+  writes a `data-gene-preview` part: the root's first ten genes with product and organism,
+  read once through the turn's reads, and the link to the site's result table, drawn under
+  the follow-up rows. A read the site did not answer names its reason and shows no genes
+  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  An answered approval card shows the question its last answer was given to, a typed message
+  over a parked replace card forgets the revision it asked about, and an eval case that
+  opened no thread raises its own error.
 * **The corpus grades rows by what they offer.** On the single agent, `endsOn: consult` is
   met only by a turn whose follow-up rows hold an `add_step` row, and those rows' labels are
   graded as a card's options; `uat-dry-a-plasmodb` asks for two. Each case is graded on the

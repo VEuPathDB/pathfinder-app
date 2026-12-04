@@ -8,6 +8,7 @@ import pytest
 from assistant_core.spec import turn_input
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
+from veupathdb.wdk import WDKStepTree
 
 from strategist.ai.explore import explore_model
 from strategist.ai.graph import apply_row_node, builder, nodes, route_node
@@ -16,10 +17,12 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.message_intent import flagged_intent
 from strategist.ai.single import rows
 from strategist.domain.follow_ups import ClickedRow, FollowUpRow
+from strategist.domain.gene_preview import GENE_PREVIEW_PART, PREVIEW_ROWS
 from strategist.domain.message_reading import MessageFlags
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.live_counts import SiteRead
+from strategist.services.strategies.sync_state import ensure_sync_state
 from strategist.tests._support.explore_turns import (
     ExploreDoubles,
     install_explore_doubles,
@@ -139,6 +142,57 @@ async def test_a_mock_build_turn_builds_and_offers_its_rows(
     assert BUILT_REPLY in _replies(mock_turn)
 
 
+def _transcript(index: int) -> dict[str, Any]:
+    gene = f"PF3D7_{index:07d}"
+    return {
+        "displayName": f"{gene}.1",
+        "id": [
+            {"name": "source_id", "value": f"{gene}.1"},
+            {"name": "gene_source_id", "value": gene},
+        ],
+        "attributes": {
+            "gene_product": "erythrocyte membrane protein 1",
+            "organism": "Plasmodium falciparum 3D7",
+        },
+    }
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_turn_that_builds_previews_the_first_ten_genes_once(
+    mock_turn: ExploreDoubles, stub_api: StubAPI
+) -> None:
+    stub_api.wdk.records = [_transcript(i) for i in range(12)]
+    session = empty_strategy()
+
+    await _Thread(session).send(user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]")
+
+    sync = session.sync_state
+    assert sync is not None
+    [preview] = mock_turn.of_type(GENE_PREVIEW_PART)
+    genes = preview["data"]["genes"]
+    assert (len(genes), genes[0]["recordId"], preview["data"]["url"]) == (
+        PREVIEW_ROWS,
+        "PF3D7_0000000",
+        (
+            "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/"
+            f"{sync.wdk_strategy_id}/{sync.wdk_root_step_id}/summary:_default"
+        ),
+    )
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_turn_that_changes_nothing_shows_no_preview(
+    mock_turn: ExploreDoubles, stub_api: StubAPI
+) -> None:
+    stub_api.wdk.records = [_transcript(i) for i in range(12)]
+    session = held_strategy()
+    ensure_sync_state(session).wdk_step_tree = WDKStepTree(step_id=300)
+
+    await _Thread(session).send(user_prompt=f"Go on [[arc:{SINGLE_ROW_ARC}]]")
+
+    assert mock_turn.of_type(GENE_PREVIEW_PART) == []
+
+
 @pytest.mark.usefixtures("mock_turn")
 async def test_a_mock_row_turn_offers_new_rows(mock_turn: ExploreDoubles) -> None:
     thread = _Thread(held_strategy())
@@ -200,3 +254,28 @@ async def test_a_clicked_row_is_applied_before_the_mock_agent_answers(
         3,
     )
     assert SINGLE_ECHO in _replies(mock_turn)
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_clicked_row_previews_the_result_it_made(
+    mock_turn: ExploreDoubles, stub_api: StubAPI
+) -> None:
+    thread = _Thread(empty_strategy())
+    built = await thread.send(user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]")
+    stub_api.wdk.records = [_transcript(i) for i in range(3)]
+    message_id = uuid4()
+
+    await thread.send(
+        message_id=message_id,
+        user_prompt=KEEP_ROW,
+        clicked_row=ClickedRow(
+            row_id=built["domain"].follow_ups.rows[0].id, message_id=message_id
+        ),
+    )
+
+    [_, clicked] = mock_turn.of_type(GENE_PREVIEW_PART)
+    assert [g["recordId"] for g in clicked["data"]["genes"]] == [
+        "PF3D7_0000000",
+        "PF3D7_0000001",
+        "PF3D7_0000002",
+    ]

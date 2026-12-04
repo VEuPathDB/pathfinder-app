@@ -148,8 +148,8 @@ export const TOOL_APPROVAL_PROMPTS: Record<string, string> = {
 };
 
 /**
- * The approvals whose question the api writes when it asks, from the live
- * strategy, as the call's first summary line.
+ * The approvals whose question the api writes from the live strategy, as a
+ * summary line of the call each time it asks.
  */
 const ASKED_BY_THE_API: ReadonlySet<string> = new Set([
   "build_strategy",

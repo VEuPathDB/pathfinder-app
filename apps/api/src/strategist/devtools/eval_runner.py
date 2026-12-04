@@ -156,6 +156,10 @@ class ArmMismatchError(RuntimeError):
     pass
 
 
+class NoCaseThreadError(RuntimeError):
+    pass
+
+
 async def threads_build_agent(threads: CaseThreads) -> BuildAgent:
     agents: set[BuildAgent] = {
         await stored_build_agent(conversation_id)
@@ -180,6 +184,11 @@ async def persisted_wdk_step_ids(conversation_id: UUID) -> set[int]:
 class CaseThreads:
     conversation_ids: list[UUID]
     user_id: UUID
+
+    def __post_init__(self) -> None:
+        if not self.conversation_ids:
+            msg = "the case opened no thread"
+            raise NoCaseThreadError(msg)
 
 
 async def stored_verdicts(threads: CaseThreads) -> dict[str, ObservedVerdict]:

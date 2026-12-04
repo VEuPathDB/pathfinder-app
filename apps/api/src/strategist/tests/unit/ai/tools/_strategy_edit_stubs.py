@@ -20,6 +20,7 @@ from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import (
     commit,
     commit_tree,
+    gene_preview,
     live_counts,
     spec_build,
     stated_sides,
@@ -81,7 +82,7 @@ def install_stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
     """Serve one StubAPI to every strategy write path and stub the side effects."""
     api = StubAPI()
     monkeypatch.setitem(served, "site", api)
-    for module in (commit_tree, live_counts):
+    for module in (commit_tree, live_counts, gene_preview):
         monkeypatch.setattr(module, "get_strategy_api", lambda _site_id: api)
     for module in (commit, spec_build):
         monkeypatch.setattr(module, "persist_strategy_ast_to_conversation", _noop)

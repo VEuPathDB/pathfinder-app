@@ -2,35 +2,60 @@ import type { UIMessage } from "ai";
 import { toolApprovalPayloadSchema } from "@strategist/shared/generated/zod/toolApprovalPayloadSchema";
 import { toolSummaryPayloadSchema } from "@strategist/shared/generated/zod/toolSummaryPayloadSchema";
 
+type CallRecord =
+  | { kind: "line"; summary: string }
+  | { kind: "answer"; approvalId: string; approved: boolean };
+
+function callRecords(messages: readonly UIMessage[], toolCallId: string): CallRecord[] {
+  return messages.flatMap((message) =>
+    message.parts.flatMap((part): CallRecord[] => {
+      if (part.type === "data-tool-summary") {
+        const line = toolSummaryPayloadSchema.safeParse(part.data);
+        return line.success && line.data.toolCallId === toolCallId
+          ? [{ kind: "line", summary: line.data.summary }]
+          : [];
+      }
+      if (part.type === "data-tool-approval") {
+        const answer = toolApprovalPayloadSchema.safeParse(part.data);
+        return answer.success && answer.data.toolCallId === toolCallId
+          ? [
+              {
+                kind: "answer",
+                approvalId: answer.data.approvalId,
+                approved: answer.data.approved,
+              },
+            ]
+          : [];
+      }
+      return [];
+    }),
+  );
+}
+
+function lines(records: readonly CallRecord[]): string[] {
+  return records.flatMap((record) => (record.kind === "line" ? [record.summary] : []));
+}
+
 export function askedLine(
   messages: readonly UIMessage[],
   toolCallId: string,
   waiting: boolean,
 ): string | null {
-  const lines = messages.flatMap((message) =>
-    message.parts.flatMap((part) => {
-      if (part.type !== "data-tool-summary") return [];
-      const parsed = toolSummaryPayloadSchema.safeParse(part.data);
-      return parsed.success && parsed.data.toolCallId === toolCallId
-        ? [parsed.data.summary]
-        : [];
-    }),
-  );
-  return (waiting ? lines.at(-1) : lines[0]) ?? null;
+  const records = callRecords(messages, toolCallId);
+  const lastAnswer = records.map((record) => record.kind).lastIndexOf("answer");
+  if (waiting) return lines(records).at(-1) ?? null;
+  if (lastAnswer === -1) return lines(records)[0] ?? null;
+  return lines(records.slice(0, lastAnswer)).at(-1) ?? null;
 }
 
 export function recordedApproval(
   messages: readonly UIMessage[],
   toolCallId: string,
 ): { approvalId: string; approved: boolean } | null {
-  for (const message of messages) {
-    for (const part of message.parts) {
-      if (part.type !== "data-tool-approval") continue;
-      const parsed = toolApprovalPayloadSchema.safeParse(part.data);
-      if (parsed.success && parsed.data.toolCallId === toolCallId) {
-        return { approvalId: parsed.data.approvalId, approved: parsed.data.approved };
-      }
-    }
-  }
-  return null;
+  const answer = callRecords(messages, toolCallId)
+    .flatMap((record) => (record.kind === "answer" ? [record] : []))
+    .at(-1);
+  return answer === undefined
+    ? null
+    : { approvalId: answer.approvalId, approved: answer.approved };
 }

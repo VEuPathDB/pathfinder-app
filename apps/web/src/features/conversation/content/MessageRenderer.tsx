@@ -48,7 +48,7 @@ import { FailureNotice } from "./FailureNotice";
 import { ExploreMark } from "./ExploreMark";
 import { SupersededBadge } from "./SupersededBadge";
 import { ConsultRecord } from "./parts/ConsultRecap";
-import { FollowUpsUnderReply } from "./parts/DataFollowUps";
+import { UnderReply } from "./UnderReply";
 import { ProposalCard } from "./parts/ProposalCard";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
@@ -313,7 +313,7 @@ export function AssistantMessage() {
           <SupersededBadge />
           <MessagePrimitive.Content components={contentComponents} />
           <AssistantThinkingPlaceholder />
-          <FollowUpsUnderReply />
+          <UnderReply />
           <TurnAppendix />
           <AssistantErrorCard />
           <AssistantStoppedNotice />
