@@ -106,6 +106,8 @@ import type {
   TurnRoutePayload,
   ReplyLinks,
   BuildOfferPayload,
+  FollowUpRow,
+  FollowUpRows,
   ConversationTitlePayload,
   ConversationResponse,
   DeleteCascadePayload,
@@ -276,6 +278,8 @@ export type { TaskListItem, TaskListResponse };
 
 export type {
   BuildOfferPayload,
+  FollowUpRow,
+  FollowUpRows,
   GraphSnapshot,
   GraphCleared,
   StrategyMeta,
@@ -402,6 +406,7 @@ export type KnownDataPartKind =
   | "data-turn-route"
   | "data-reply-links"
   | "data-build-offer"
+  | "data-follow-ups"
   | "data-lead-usage"
   | "data-tool-summary"
   | "data-tool-approval"
@@ -453,6 +458,7 @@ export interface DataPartPayloadMap {
   "data-turn-route": TurnRoutePayload;
   "data-reply-links": ReplyLinks;
   "data-build-offer": BuildOfferPayload;
+  "data-follow-ups": FollowUpRows;
   "data-lead-usage": DataLeadUsagePayload;
   "data-tool-summary": ToolSummaryPayload;
   "data-tool-approval": ToolApprovalPayload;

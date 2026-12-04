@@ -31,7 +31,7 @@ from veupathdb_mcp.catalog import (
 from strategist.ai.agents.state import AgentToolState, ParamVocabSnapshot
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import register_search
-from strategist.ai.tools.standalone._stated_values import typed_context_read
+from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
 from strategist.domain.strategy.requirement_reports import (
     numbered_requirements,

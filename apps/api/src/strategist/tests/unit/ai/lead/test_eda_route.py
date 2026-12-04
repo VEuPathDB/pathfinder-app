@@ -14,7 +14,7 @@ from veupathdb.domain.strategy import (
 from veupathdb.wdk import WDKStepTree
 
 from strategist.ai.graph.state import StrategyDomainState
-from strategist.ai.lead._delete_rules import steps_outside_the_strategy
+from strategist.ai.lead.delete_rules import steps_outside_the_strategy
 from strategist.ai.lead.intent import IntentClassification
 from strategist.ai.lead.lead_pins import (
     eda_route_blocks,

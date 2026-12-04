@@ -1,0 +1,87 @@
+---
+type: Decision
+title: A row click carries its row id
+description: A click on a follow-up row sends the row's words as a message and its id as rowId, this host's one request extension; a graph node applies the stored row by id before the agent runs, ids run on across the thread, a row whose step moved or whose site did not answer applies nothing, every label opens with words code builds from the row's action and values in the site's display words, and code measures a row's count. Text alone, the id in a message part, the id in PROTOCOL.md, ids that restart each turn and a count the model states were rejected.
+tags: [protocol, chat, rows, single-agent, graph]
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
+status: stable
+---
+
+# What was decided
+
+**The wire.** A click sends the row's label as the user message's text and the row's id as
+`rowId` on `ChatRequestBody`, a string `r` plus digits. `rowId` is the one field this host
+adds to the request body. The protocol's `request_extensions` table ships empty and its prose
+says a host documents its own extensions; this page is that document. The gate is
+`apps/api/src/strategist/tests/unit/ai/conversation/test_request_body.py`: the body is the core
+table plus `rowId`.
+
+**The turn.** The worker puts the click on the graph input as `clicked_row` (the row id and the
+user message it rode, `domain/follow_ups.py::ClickedRow`). `PipelineState.clicked_row_id` names
+the row only while the turn answers that message, so a click a failed turn left in the
+checkpoint is never applied by a later message. A resume carries no click.
+
+**The node.** On a `single` thread the route node sends a click to `apply_row`
+(`ai/graph/apply_row_node.py`), which reads the site into the thread, applies the open row
+through the stated-operation reader and the commit path the agent's write tools use
+(`ai/single/row_writes.py`), closes the row, records a `RowOutcome` on the turn's markers and,
+when the row applied, writes a `data-graph-snapshot` part, all before the agent runs. When the
+site did not answer the read, nothing is applied and the outcome is `site_not_read`. A click
+counts as the researcher's agreement, so a remove runs without an approval card. A change row
+(`replace_step`, `remove_step`, `change_value`) holds the revision of its target step when it
+was stored (`domain/strategy/revision.py::step_revision`); when the step moved since, nothing
+is applied and the outcome is `stale`. A `finish` or `other` row applies nothing and its words
+reach the agent as the message. An id no longer open applies nothing and the turn runs as the
+typed message. A pipeline thread reads a click as a typed message. A click while a card is
+parked answers that card as typed words and applies no row; the row stays open.
+
+**The label.** A click applies with no card, so the words the researcher clicks must say what
+the row does. The operator's words open an add row ("Keep those", "Add", "Remove those").
+For a change row, `suggest_next_steps` reads the row's values by the site's rules and builds
+the opening in code (`domain/follow_ups.py::change_words`), in the words the site shows: the
+target step's name, the new search's display name (`search_display_name`), and each value as
+`bind_values` reads it on the search's sheet (`value_words`): the parameter's display name and
+the value's vocabulary label, or a filter's clauses under their field names. The sheet's
+dependent vocabularies are read under the values the step will hold, so a dependent term shows
+its label. A stated value the reader gives back nothing for refuses the row. A remove opens "Drop <step>", a replace "Replace
+<step> with <search> (<parameter>: <value>, ...)" and a value change "Set <parameter> to
+<value>, ... in <step>". The row stores these words as `action_words`, and a label that does
+not open with them is refused, so a label cannot name another search or value than the one
+the row writes. Only the opening is checked: the model's own words may follow it, and they
+add to the action without changing it. Every row's values are read by the site's rules when
+it is stored, measured or not, so a stored row holds values the site accepts. The step an add
+or replace row writes is named in code from the same read (`step_naming.py::bound_title`, the
+rule a spec's steps are named by), never by the model.
+
+**The count.** The model states no count. For an add row joined onto a built root, code reads
+the root's gene ids once per call and which of them each row's search holds (`ai/single/row_counts.py`,
+through the evidence facade) and stores the joined count: INTERSECT is the held ids, MINUS the
+root less them, UNION the root plus the search less them. A row shows no count when its
+search is an expensive one (`runs_an_expensive_search`) or one this process measured as slow
+(`counts_slowly`), when either read was partial, and for every other kind.
+
+**The ids.** `suggest_next_steps` numbers rows on from the last id the thread issued
+(`FollowUpRows.issued`), so the rows of one reply never share an id with the rows of another.
+
+# Why
+
+Code holds the values the row was built from, so applying the stored row by id is exact; a
+model that reads the label again can misread it. The click names the row it came from, and
+a tab that still shows an older reply can send an old id, so an id that restarted at `r1`
+every turn would apply a newer row the researcher never saw.
+
+# What was rejected
+
+**Send text only.** The model reads the words again and can build a different step from them.
+
+**Carry the id in a data part on the user message.** The turn's state is built from the
+runtime's `TurnStart`, which carries text and files only, so a part would need a release of
+the runtime to reach the graph; the body field reaches the worker on the job payload as it is.
+
+**Name `rowId` in `PROTOCOL.md`.** The protocol is shared by every assistant the runtime
+serves; a field only this product reads is not a rule a second host follows.
+
+**Ids that restart each turn.** A click from an older reply would name a row of the newer one.
+
+**A count the model states.** No tool returns the count of a search joined onto the live root,
+so the number the model can cite is the search's own count, shown as if it were the result.

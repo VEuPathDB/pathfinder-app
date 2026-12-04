@@ -15,7 +15,7 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload, tool_error
 
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.lead._delete_rules import (
+from strategist.ai.lead.delete_rules import (
     DeleteSurface,
     delete_resolution,
     refuse_a_delete_the_card_did_not_list,
@@ -25,7 +25,6 @@ from strategist.ai.tools.standalone._edit_refusal import refusal_context
 from strategist.ai.tools.standalone._spec_edit_checks import (
     refuse_a_write_the_spec_did_not_state,
 )
-from strategist.ai.tools.standalone._stated_values import typed_tree, typed_values
 from strategist.ai.tools.standalone._step_read import held_step
 from strategist.ai.tools.standalone._validation_helpers import (
     StepOkResponse,
@@ -38,6 +37,7 @@ from strategist.ai.tools.standalone.graph_helpers import (
     step_ok_response,
     with_full_graph,
 )
+from strategist.ai.tools.standalone.stated_typing import typed_tree, typed_values
 from strategist.ai.tools.standalone.strategy_refusals import (
     _graph_missing,
     _no_graph,

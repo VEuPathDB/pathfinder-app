@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
 
 from assistant_core.platform.logging import get_logger
-from pydantic import JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamValue, to_wire
 from veupathdb.errors import VEuPathDBError
@@ -31,6 +31,10 @@ from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.record_classes import search_record_types
+from strategist.services.strategies.search_sheets import (
+    radio_halves,
+    search_display_name,
+)
 
 logger = get_logger(__name__)
 
@@ -86,11 +90,59 @@ async def _parameters_read(
             )
             sheets[search_name] = Unread(reason=site_words(exc))
             continue
-        declarations = definition.parameters or []
-        sheets[search_name] = format_param_info_typed(
-            declarations, organism=await organism_parameter_of(site_id, declarations)
-        )
+        sheets[search_name] = await _sheet_of(site_id, definition)
     return sheets
+
+
+async def _sheet_of(site_id: str, definition: WDKSearch) -> list[ParameterInfo]:
+    declarations = definition.parameters or []
+    return format_param_info_typed(
+        declarations, organism=await organism_parameter_of(site_id, declarations)
+    )
+
+
+class SearchSheet(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    display_name: str
+    parameters: list[ParameterInfo]
+    radio_pairs: dict[str, str]
+
+    @property
+    def organism_param(self) -> str | None:
+        return next(
+            (info.name for info in self.parameters if info.organism_param), None
+        )
+
+
+async def search_sheet(
+    site_id: str,
+    search_name: str,
+    values: Mapping[str, ParamValue],
+    record_type: str | None = None,
+) -> SearchSheet | Unread | None:
+    listed_under = record_type or await _listed_under(site_id, search_name)
+    if listed_under is None:
+        return None
+    definition = await catalog_search_definition(site_id, listed_under, search_name)
+    published = await _sheet_of(site_id, definition)
+    under = await _sheet_under(
+        site_id,
+        search_name,
+        published,
+        values,
+        [info.name for info in published],
+        listed_under,
+    )
+    match under:
+        case Unread():
+            return under
+        case _:
+            return SearchSheet(
+                display_name=search_display_name(definition),
+                parameters=published if under is None else under,
+                radio_pairs=radio_halves(definition),
+            )
 
 
 def unread_sheets(reads: SheetReads) -> dict[str, Unread]:

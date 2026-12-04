@@ -29,19 +29,19 @@ from veupathdb_mcp.catalog import (
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone import (
     _frame_proposals,
-    _stated_values,
     catalog_discovery,
     frame_spec,
+    stated_typing,
     strategy_edits,
 )
-from strategist.ai.tools.standalone._stated_values import (
+from strategist.ai.tools.standalone._variant_targets import resolved_variants
+from strategist.ai.tools.standalone.stated_typing import (
     StatedStepNode,
     StatedUpdateStepParamsOp,
     typed_operations,
     typed_tree,
     typed_values,
 )
-from strategist.ai.tools.standalone._variant_targets import resolved_variants
 from strategist.ai.tools.standalone.strategy_edits import update_leaf_params
 from strategist.domain.strategy.operational_spec import Criterion
 from strategist.domain.strategy.operations import GraphOperation
@@ -192,8 +192,8 @@ def _serve_reader(monkeypatch: pytest.MonkeyPatch) -> None:
         )
         return values, stale
 
-    monkeypatch.setattr(_stated_values, "read_stated_parameters", _read)
-    monkeypatch.setattr(_stated_values, "read_stated_context", _context)
+    monkeypatch.setattr(stated_typing, "read_stated_parameters", _read)
+    monkeypatch.setattr(stated_typing, "read_stated_context", _context)
 
 
 def _step_graph(case: Case, child: ParamValue) -> StrategyGraph:

@@ -15,7 +15,7 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import flatten_tree
 
-from strategist.ai.tools.standalone._stated_values import StatedStepNode
+from strategist.ai.tools.standalone.stated_typing import StatedStepNode
 from strategist.ai.tools.standalone.strategy import apply_operations, build_strategy
 from strategist.ai.tools.toolsets.execution import build_toolset
 from strategist.domain.strategy.build_outcome import BuildOutcome

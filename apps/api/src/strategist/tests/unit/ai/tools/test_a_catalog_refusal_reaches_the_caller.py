@@ -15,7 +15,7 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.ai.tools.standalone import eda_step
-from strategist.ai.tools.standalone._stated_values import StatedUpdateStepParamsOp
+from strategist.ai.tools.standalone.stated_typing import StatedUpdateStepParamsOp
 from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.services.strategies import stated_sides

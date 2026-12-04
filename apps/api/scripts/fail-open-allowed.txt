@@ -16,7 +16,7 @@ ai/graph/nodes.py:_compact_the_notes:Exception:compaction_run=None the notes sta
 ai/graph/nodes.py:_write_the_notes:Exception:returnFalse reports the auto-write as not written, so the gene sets are offered again (test_memory_deadline.py::test_an_auto_write_that_raises_keeps_the_gene_sets_to_note)
 ai/graph/stored_verdicts.py:emptied_when_unreadable:ValidationError:return[] unreadable stored fits load as none (test_a_checkpoint_with_unreadable_fits_reloads_and_its_next_turn_runs)
 ai/graph/stored_verdicts.py:refused_when_unreadable:ValidationError:returnNone an unreadable stored verdict loads as none, so the strategy reads unchecked (test_a_checkpoint_with_unreadable_fits_reloads_and_its_next_turn_runs)
-ai/lead/_delete_rules.py:delete_cascade:ApplyError:return[] the card lists no other step, and the delete itself is refused by the same graph rule (test_a_delete_card_lists_what_goes.py (happy path))
+ai/lead/delete_rules.py:delete_cascade:ApplyError:return[] the card lists no other step, and the delete itself is refused by the same graph rule (test_a_delete_card_lists_what_goes.py (happy path))
 ai/lead/approval_reader.py:approves:ProviderKeyError:returnFalse a reply no key can read is not taken as a click on yes, so the card stays unanswered and the reply reaches the Lead (test_a_typed_reply_approves_by_its_reading.py::test_a_refused_key_is_no_approval)
 ai/lead/edit_refused_values.py:_params_wdk_named:pydantic.ValidationError:returnfrozenset() a refusal whose rows name no parameter names every step the edit wrote
 ai/lead/held_intent.py:_readings:(TooManyIdsError,NoGeneRecordsError):returnNone ids the gate could not read are held as unread, so the gate abstains and claims no record

@@ -128,7 +128,7 @@ async def _routed(
 
 async def route_turn_node(
     state: PipelineState, runtime: Runtime[Context]
-) -> Command[Literal["lead", "explore", "single"]]:
+) -> Command[Literal["lead", "explore", "single", "apply_row"]]:
     build_agent = runtime.context.build_agent
     parked = parked_route(state)
     if parked is not None:
@@ -137,6 +137,16 @@ async def route_turn_node(
             update={"mode": parked},
         )
     writer = get_stream_writer()
+    if build_agent == "single" and state.clicked_row_id is not None:
+        emit_chunk(writer, turn_route_event("build"))
+        return Command(
+            goto="apply_row",
+            update={
+                "mode": "build",
+                "pending_approval": None,
+                "domain": rebuilt_state(state).domain,
+            },
+        )
     meter = SpendMeter()
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
 

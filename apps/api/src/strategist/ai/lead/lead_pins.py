@@ -15,7 +15,7 @@ from pydantic_ai import RunContext
 
 from strategist.ai.agents.criterion_lines import criterion_label, criterion_runs
 from strategist.ai.agents.pinned_sheets import blocks_within_budget
-from strategist.ai.lead._delete_rules import (
+from strategist.ai.lead.delete_rules import (
     roots_by_size,
     steps_outside_the_strategy,
 )

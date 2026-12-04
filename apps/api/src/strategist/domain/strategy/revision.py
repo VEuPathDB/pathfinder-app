@@ -19,7 +19,13 @@ import json
 from pydantic import TypeAdapter, ValidationError
 from veupathdb import JSONObject, JSONValue, get_logger
 from veupathdb.domain.parameters import MultiPickValue, ParamValue
-from veupathdb.domain.strategy import StepSettings, StrategyAst, StrategyStepNode
+from veupathdb.domain.strategy import (
+    StepSettings,
+    StrategyAst,
+    StrategyStep,
+    StrategyStepNode,
+    rebuild_tree,
+)
 
 from strategist.domain.unread import Unread
 
@@ -27,6 +33,7 @@ __all__ = [
     "answer_revision",
     "answer_revision_of_raw",
     "parse_strategy_ast",
+    "step_revision",
     "strategy_revision",
     "strategy_revision_of_raw",
     "without_wdk_ids",
@@ -77,23 +84,30 @@ def _node_inputs(node: StrategyStepNode) -> JSONObject:
     return inputs
 
 
+def _fingerprint(inputs: JSONObject) -> str:
+    canonical = json.dumps(inputs, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()[:_REVISION_LENGTH]
+
+
 def strategy_revision(ast: StrategyAst | None) -> str:
     """Return a stable fingerprint of the strategy's inputs, ``""`` if absent."""
     if ast is None:
         return ""
-    canonical = json.dumps(
+    return _fingerprint(
         {
             "recordType": ast.record_type,
             "root": _node_inputs(ast.root),
             # A step added but not yet combined is still a change the agent
             # must not write over, so it has to move the fingerprint.
             "detachedRoots": [_node_inputs(n) for n in ast.detached_roots],
-        },
-        sort_keys=True,
-        separators=(",", ":"),
+        }
     )
-    digest = hashlib.sha256(canonical.encode()).hexdigest()
-    return digest[:_REVISION_LENGTH]
+
+
+def step_revision(steps: dict[str, StrategyStep], step_id: str) -> str:
+    if step_id not in steps:
+        return ""
+    return _fingerprint(_node_inputs(rebuild_tree(step_id, steps)))
 
 
 def answer_revision(ast: StrategyAst | None) -> str:

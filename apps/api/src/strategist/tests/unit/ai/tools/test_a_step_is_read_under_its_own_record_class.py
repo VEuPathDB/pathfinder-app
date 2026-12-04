@@ -22,11 +22,11 @@ from strategist.ai.tools.standalone import (
 )
 from strategist.ai.tools.standalone._edit_refusal import refusal_context
 from strategist.ai.tools.standalone._result_models import StepColumns
-from strategist.ai.tools.standalone._stated_values import StatedUpdateStepParamsOp
 from strategist.ai.tools.standalone._step_read import read_as
 from strategist.ai.tools.standalone.graph_helpers import serialize_step
 from strategist.ai.tools.standalone.optimization import sweep_can_run
 from strategist.ai.tools.standalone.results import read_step_columns
+from strategist.ai.tools.standalone.stated_typing import StatedUpdateStepParamsOp
 from strategist.ai.tools.standalone.step_ids import read_step_ids
 from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.ai.tools.standalone.strategy_edits import update_leaf_params

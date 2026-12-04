@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from veupathdb.domain.strategy import CombineOp
+
 from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.domain.evidence import NamedControlSet
+from strategist.domain.follow_ups import FollowUpRow, FollowUpRows
 from strategist.tests._support.separation import (
     ATTACHED_CONTROLS,
     TASK_ID,
@@ -19,6 +22,18 @@ def _owners_domain() -> StrategyDomainState:
         control_sets=[NamedControlSet(id="cs-1", name="owner controls")],
         memory_index={"case": 3, "knowledge": 1},
         shown_memories=["case:9b73"],
+        follow_ups=FollowUpRows().replaced_by(
+            [
+                FollowUpRow(
+                    id="r1",
+                    label="Keep those in the owner's gene set",
+                    kind="add_step",
+                    search_name="GeneByLocusTag",
+                    parameters={"ds_gene_ids": "gs-1"},
+                    operator=CombineOp.INTERSECT,
+                )
+            ]
+        ),
     )
 
 
@@ -31,6 +46,7 @@ def test_a_copy_for_another_account_drops_what_names_the_owners_account() -> Non
     assert copied.control_sets == []
     assert copied.memory_index == {}
     assert copied.shown_memories == []
+    assert copied.follow_ups == FollowUpRows(issued=1)
 
 
 def test_a_copy_for_another_account_keeps_the_research() -> None:

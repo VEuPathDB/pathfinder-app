@@ -29,12 +29,15 @@ A branch or a copy opens on the source thread's mode, and a revert keeps it.
 `single`). Only a request that creates a thread reads the deployment's `BUILD_AGENT` setting:
 `services/conversations/thread_mode.py::open_thread_mode` writes the row when
 `begin_conversation`, the create route, an open with no ids or a WDK strategy synced into a new
-thread makes the thread. A thread of another assistant stores `pipeline`. Every other row is written by `keep_thread_mode` with `pipeline`, and a
-later message changes only the mode. So a thread runs one build agent for its whole life, and a
-thread made before the column, or a fork or a copy of a thread with no row, runs the pipeline.
-A fork or a copy of a thread with a row takes its row. The turn context reads the row
-(`Context.build_agent`), which is the one place routing reads it. A Build turn of a `single`
-thread goes to the `single` node instead of the Lead; Explore turns are the same for both.
+thread makes the thread. A thread of another assistant stores `pipeline`. Every other row is
+written by `keep_thread_mode` with `pipeline`, and a later message changes only the mode. So a
+thread runs one build agent for its whole life, and a thread made before the column, or a fork
+or a copy of a thread with no row, runs the pipeline. A fork or a copy of a thread with a row
+takes its row. The turn context reads the row (`Context.build_agent`), which is the one place
+routing reads it. A Build turn of a `single` thread goes to the `single` node instead of the
+Lead; Explore turns are the same for both. A click on a follow-up row of a `single` thread
+(`ChatRequestBody.rowId`) goes to the `apply_row` node, which applies the stored row by id, and
+then to `single`; a pipeline thread reads the click as a typed message.
 `ConversationResponse.buildAgent` reads the row back.
 
 **Who answers a turn.** The route node decides in this order:

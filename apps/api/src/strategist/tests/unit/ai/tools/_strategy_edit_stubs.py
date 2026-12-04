@@ -15,7 +15,7 @@ from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.tools.standalone._stated_values import StatedStepNode
+from strategist.ai.tools.standalone.stated_typing import StatedStepNode
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import (
     commit,

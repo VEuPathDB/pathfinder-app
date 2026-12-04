@@ -98,6 +98,7 @@ DOMAIN_FIELDS = {
     "attached_controls",
     "control_sets",
     "data_marks",
+    "follow_ups",
 }
 
 STRATEGY_RESOURCES = {
@@ -135,9 +136,9 @@ def test_turn_state_rejects_a_strategy_field_at_the_top_level() -> None:
         )
 
 
-def test_pipeline_state_is_a_turn_state_plus_one_domain_field() -> None:
+def test_pipeline_state_is_a_turn_state_plus_the_domain_and_the_click() -> None:
     assert issubclass(PipelineState, TurnState)
-    assert set(PipelineState.model_fields) == TURN_FIELDS | {"domain"}
+    assert set(PipelineState.model_fields) == TURN_FIELDS | {"domain", "clicked_row"}
 
 
 def test_pipeline_state_domain_is_the_strategy_domain_model() -> None:

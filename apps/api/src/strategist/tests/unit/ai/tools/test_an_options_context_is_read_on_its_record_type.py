@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from veupathdb_mcp.catalog import ParameterInfo
 
-from strategist.ai.tools.standalone import _stated_values, catalog_discovery
+from strategist.ai.tools.standalone import catalog_discovery, stated_typing
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
 
@@ -15,7 +15,7 @@ async def test_the_record_type_reaches_the_context_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     context = AsyncMock(return_value=({}, []))
-    monkeypatch.setattr(_stated_values, "read_stated_context", context)
+    monkeypatch.setattr(stated_typing, "read_stated_context", context)
     read = AsyncMock(
         return_value=ParameterInfo(
             name="ms_assay",

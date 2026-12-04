@@ -40,6 +40,7 @@ from strategist.ai.capabilities.screened_sources import screened_sources
 from strategist.ai.conversation._turn_helpers import (
     _extract_chunk,
     build_turn_start,
+    clicked_row_input,
     resolve_site_id,
 )
 from strategist.ai.conversation.request_body import ChatRequestBody
@@ -229,7 +230,10 @@ async def _run_turn_with_context(
             await writer.write(
                 answer.model_dump(by_alias=True, mode="json", exclude_none=True),
             )
-        graph_input = turn_input(spec.build_initial_state(turn_start))
+        graph_input = {
+            **turn_input(spec.build_initial_state(turn_start)),
+            **clicked_row_input(body, turn_start),
+        }
 
     title_task: asyncio.Task[str] | None = None
     if body.last_user_text.strip() and not named:

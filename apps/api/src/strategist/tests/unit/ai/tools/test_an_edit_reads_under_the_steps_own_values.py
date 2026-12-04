@@ -19,7 +19,7 @@ from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.wdk import WDKParameter
 from veupathdb_mcp.catalog import BoundValues, ResolveContext, read_under_parents
 
-from strategist.ai.tools.standalone import _stated_values, strategy_edits
+from strategist.ai.tools.standalone import stated_typing, strategy_edits
 from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.ai.tools.standalone.strategy_edits import update_leaf_params
 from strategist.domain.strategy.operations import GraphOperation
@@ -66,7 +66,7 @@ def _reads(monkeypatch: pytest.MonkeyPatch) -> None:
             fetch_at, stated or {}, NoFilterReads(), about=about, bound=bound
         )
 
-    monkeypatch.setattr(_stated_values, "read_stated_parameters", _read)
+    monkeypatch.setattr(stated_typing, "read_stated_parameters", _read)
 
 
 def _snps(organism: str) -> StrategyStepNode:

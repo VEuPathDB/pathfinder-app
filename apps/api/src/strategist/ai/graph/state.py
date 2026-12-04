@@ -36,6 +36,7 @@ from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.eda_thread import EdaAnalysisFacts, OpenEdaAnalysis
 from strategist.domain.evidence import EvidenceCard, NamedControlSet, VerificationReview
 from strategist.domain.exchanges import Exchange, kept_exchanges
+from strategist.domain.follow_ups import ClickedRow, FollowUpRows
 from strategist.domain.memory import MemoryKind
 from strategist.domain.omitted_from_input import OmittedFromInput
 from strategist.domain.record_facts import SourceFact
@@ -211,6 +212,7 @@ class StrategyDomainState(PlanState):
     # What the site says each criterion runs on, read when a step binds, when
     # the turn opens and when a check runs.
     data_marks: DataMarks = Field(default_factory=DataMarks)
+    follow_ups: FollowUpRows = Field(default_factory=FollowUpRows)
 
     def for_another_account(self) -> StrategyDomainState:
         return self.model_copy(
@@ -221,6 +223,7 @@ class StrategyDomainState(PlanState):
                 "control_sets": [],
                 "memory_index": {},
                 "shown_memories": [],
+                "follow_ups": self.follow_ups.replaced_by(()),
             }
         )
 
@@ -430,6 +433,14 @@ class PipelineState(TurnState):
     domain: Annotated[StrategyDomainState, WrapValidator(read_by_this_build)] = Field(
         default_factory=StrategyDomainState
     )
+    clicked_row: ClickedRow | None = None
+
+    @property
+    def clicked_row_id(self) -> str | None:
+        clicked = self.clicked_row
+        if clicked is None or clicked.message_id != self.user_message_id:
+            return None
+        return clicked.row_id
 
     @property
     def turn_markers(self) -> TurnMarkers:

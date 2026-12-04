@@ -18,7 +18,7 @@ from veupathdb_mcp.catalog import ResolveContext, read_under_parents
 from strategist.ai.lead.edit_messages import EditMessage, edit_work_order
 from strategist.ai.lead.live_state import read_live_state
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall
-from strategist.ai.tools.standalone._stated_values import (
+from strategist.ai.tools.standalone.stated_typing import (
     StatedUpdateStepParamsOp,
     typed_operations,
 )

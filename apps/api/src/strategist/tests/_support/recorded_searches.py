@@ -38,8 +38,8 @@ from strategist.ai.tools.standalone import (
     _frame_canonical,
     _frame_count,
     _frame_sheet,
-    _stated_values,
     frame_spec,
+    stated_typing,
 )
 from strategist.services.strategies import (
     commit_tree,
@@ -378,5 +378,5 @@ def serve_stated_reads(
             return NOTHING_READ, stale
         return await _read_on(search_name, stated, about, bound, stale), stale
 
-    monkeypatch.setattr(_stated_values, "read_stated_parameters", _read)
-    monkeypatch.setattr(_stated_values, "read_stated_context", _context)
+    monkeypatch.setattr(stated_typing, "read_stated_parameters", _read)
+    monkeypatch.setattr(stated_typing, "read_stated_context", _context)

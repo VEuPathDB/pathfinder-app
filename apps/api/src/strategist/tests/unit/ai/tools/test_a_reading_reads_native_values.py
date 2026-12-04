@@ -27,8 +27,8 @@ from strategist.ai.explore import explore_tools
 from strategist.ai.explore.explore_tools import propose_readings
 from strategist.ai.lead.proposal import AddCriterionChange, SetValuesChange
 from strategist.ai.tools.standalone import (
-    _stated_values,
     catalog_discovery,
+    stated_typing,
 )
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -209,7 +209,7 @@ def _snps_under_their_organism(monkeypatch: pytest.MonkeyPatch) -> list[dict[str
             fetch_at, stated or {}, NoFilterReads(), about=about, bound=bound
         )
 
-    monkeypatch.setattr(_stated_values, "read_stated_parameters", _read)
+    monkeypatch.setattr(stated_typing, "read_stated_parameters", _read)
     return contexts
 
 

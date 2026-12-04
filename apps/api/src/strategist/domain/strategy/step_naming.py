@@ -11,7 +11,13 @@ from veupathdb_mcp.catalog import RADIO_OFF
 
 from strategist.domain.strategy.operational_spec import BoundValue, Criterion
 
-__all__ = ["StepTitle", "TitleLabel", "criterion_title", "cut_on_a_word"]
+__all__ = [
+    "StepTitle",
+    "TitleLabel",
+    "bound_title",
+    "criterion_title",
+    "cut_on_a_word",
+]
 
 LABELS_LENGTH = 60
 
@@ -61,15 +67,30 @@ class StepTitle(CamelModel):
 def criterion_title(criterion: Criterion) -> StepTitle:
     """What runs, else the researcher's words, with the labels of the values the
     criterion binds."""
+    return bound_title(
+        criterion.search_display_name or criterion.text[:60],
+        criterion.resolved_params,
+        radio_pairs=criterion.radio_pairs,
+        organism_param=criterion.organism_param,
+    )
+
+
+def bound_title(
+    head: str,
+    bound: Mapping[str, BoundValue],
+    *,
+    radio_pairs: Mapping[str, str],
+    organism_param: str | None,
+) -> StepTitle:
     return StepTitle(
-        head=criterion.search_display_name or criterion.text[:60],
+        head=head,
         labels=[
-            TitleLabel(param=name, wire=bound.value.to_wire(), label=label)
-            for name, bound in criterion.resolved_params.items()
-            if (label := _label(criterion.radio_pairs, name, bound))
-            and bound.visible
-            and not bound.unset
-            and name != criterion.organism_param
+            TitleLabel(param=name, wire=value.value.to_wire(), label=label)
+            for name, value in bound.items()
+            if (label := _label(radio_pairs, name, value))
+            and value.visible
+            and not value.unset
+            and name != organism_param
         ],
     )
 
