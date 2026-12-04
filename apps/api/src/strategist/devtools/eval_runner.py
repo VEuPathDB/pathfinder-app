@@ -50,6 +50,7 @@ from strategist.devtools.chat import (
     drive_respond,
     drive_run,
     registered_token,
+    stored_build_agent,
 )
 from strategist.devtools.gates import Gate, consult_labels, gate_end
 from strategist.devtools.transcript import facts_lines
@@ -84,7 +85,6 @@ from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.config import get_settings
 from strategist.services.audit.verdicts import conversation_verdicts
-from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.user_data import purge_memories
 from strategist.services.wdk_build import site_build
 
@@ -152,14 +152,19 @@ async def persisted_strategy(conversation_id: UUID) -> ConversationStrategyView:
         return await ConversationRepository(session).get_strategy(conversation_id)
 
 
-async def stored_build_agent(conversation_id: UUID) -> BuildAgent:
-    async with async_session_factory() as session:
-        kept = await thread_mode_of(session, conversation_id)
-    return kept.build_agent
-
-
 class ArmMismatchError(RuntimeError):
     pass
+
+
+async def threads_build_agent(threads: CaseThreads) -> BuildAgent:
+    agents: set[BuildAgent] = {
+        await stored_build_agent(conversation_id)
+        for conversation_id in threads.conversation_ids
+    }
+    if len(agents) != 1:
+        msg = f"the case's threads stored {', '.join(sorted(agents))}"
+        raise ArmMismatchError(msg)
+    return agents.pop()
 
 
 async def persisted_wdk_step_ids(conversation_id: UUID) -> set[int]:
@@ -251,7 +256,7 @@ async def observe(
         offered_rows=turns.offered_rows,
         tool_reads=turns.tool_reads,
         verdicts=await stored_verdicts(threads),
-    ).ran_on(await stored_build_agent(conversation_id))
+    ).ran_on(await threads_build_agent(threads))
 
 
 def _gene_list_text(path: Path) -> str:
@@ -683,6 +688,5 @@ __all__ = [
     "refusals_label",
     "run_corpus",
     "run_one_case",
-    "stored_build_agent",
     "stored_verdicts",
 ]

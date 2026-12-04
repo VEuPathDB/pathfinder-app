@@ -1430,7 +1430,31 @@ async def test_a_thread_is_observed_on_the_build_agent_it_stored(
         refused_tools=[],
     )
 
-    assert (observed.build_agent, observed.assumed, read) == (agent, assumed, [last])
+    assert (observed.build_agent, observed.assumed, read) == (
+        agent,
+        assumed,
+        [first, last],
+    )
+
+
+async def test_a_case_whose_threads_stored_two_agents_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _stored_thread(monkeypatch, "single")
+    first, last = uuid4(), uuid4()
+    stored = {first: "pipeline", last: "single"}
+
+    async def _agent(conversation_id: UUID) -> BuildAgent:
+        return "single" if stored[conversation_id] == "single" else "pipeline"
+
+    monkeypatch.setattr(eval_runner, "stored_build_agent", _agent)
+
+    with pytest.raises(eval_runner.ArmMismatchError, match="pipeline"):
+        await eval_runner.observe(
+            eval_runner.CaseThreads(conversation_ids=[first, last], user_id=uuid4()),
+            eval_runner.TurnsShown(replies=["a reply"], facts=[""]),
+            refused_tools=[],
+        )
 
 
 def _count_case() -> EvalCase:

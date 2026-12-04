@@ -26,7 +26,7 @@ _SERVICE_ERROR_RE = re.compile(
     r"temporarily unavailable",
     re.IGNORECASE,
 )
-_COUNT = re.compile(r"\d+")
+_COUNT = re.compile(r"(?<!\d)\d{1,9}(?!\d)")
 _ZERO_RESULT_RE = re.compile(
     r"\b(?:0|no|zero|none|empty)\b[^.]{0,40}?"
     r"\b(?:gene|transcript|result|record|hit|row|overlap|match)|"
@@ -86,7 +86,7 @@ def _guard_refused(call: CapturedToolCall) -> bool:
                 tool_name=call.tool, count=int(count), escalated=escalated, rule=rule
             ).message
         )
-        for count in _COUNT.findall(result)
+        for count in _COUNT.findall(result.partition(".")[0])
         for escalated in (False, True)
         for rule in get_args(BlockRule.__value__)
     )

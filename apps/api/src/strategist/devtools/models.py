@@ -4,10 +4,26 @@ import json
 import re
 from typing import Any, Literal
 
+from assistant_core.platform.pydantic_base import CamelModel
+from assistant_core.platform.types import ReasoningEffort
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from strategist.domain.modes import BuildAgent
 
 ErrorKind = Literal["missing_required", "unknown_param", "type_error", "other"]
 ToolStatus = Literal["started", "completed", "failed", "denied"]
+
+
+TURN_SETTINGS_FILE = "turn_settings.json"
+
+
+class TurnSettings(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    assistant_id: str
+    phase_models: dict[str, str] = Field(default_factory=dict)
+    phase_reasoning: dict[str, ReasoningEffort] = Field(default_factory=dict)
+    build_agent: BuildAgent | None = None
 
 
 class Chunk(BaseModel):

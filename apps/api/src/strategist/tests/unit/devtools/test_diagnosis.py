@@ -145,8 +145,9 @@ def test_a_retry_and_a_guard_refusal_are_refused_and_an_answer_is_not() -> None:
         + RepetitionBlock(
             tool_name="read_gene_record", count=9, escalated=False, rule="call_cap"
         ).message,
+        "9" * 5000 + " bases. " + "8" * 5000,
     ],
-    ids=["repetition words", "cap words", "a quoted answer"],
+    ids=["repetition words", "cap words", "a quoted answer", "a long digit run"],
 )
 def test_an_answer_that_holds_the_guards_words_is_not_refused(output: str) -> None:
     assert refused(_call(1, "read_gene_record", "completed", result=output)) is False

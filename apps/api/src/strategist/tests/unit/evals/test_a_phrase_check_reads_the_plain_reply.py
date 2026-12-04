@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from strategist.devtools.gates import Gate
+from strategist.devtools.models import TURN_SETTINGS_FILE, TurnSettings
 from strategist.domain.written_links import plain_markdown, unescaped_markdown
 from strategist.evals.case import CaseProvenance, EvalCase, ExpectedOutcome, GatePlan
 from strategist.evals.run_directory import observed_from_run_directory
@@ -45,6 +46,11 @@ def _observed_run(root: Path, *replies: str) -> ObservedOutcome:
         )
         (turn / "gate.json").write_text(
             Gate(kind="none").model_dump_json(by_alias=True)
+        )
+        (turn / TURN_SETTINGS_FILE).write_text(
+            TurnSettings(
+                assistant_id="strategist", build_agent="pipeline"
+            ).model_dump_json(by_alias=True)
         )
     return observed_from_run_directory(root)
 

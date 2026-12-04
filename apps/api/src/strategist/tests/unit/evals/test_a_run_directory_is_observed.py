@@ -11,8 +11,14 @@ import pytest
 from veupathdb.domain.parameters import PhyleticTree, TaxonEntry
 
 from strategist.devtools.gates import Gate, GateConsultQuestion, GateOption
-from strategist.devtools.models import CapturedToolCall
-from strategist.evals.case import EvalCase
+from strategist.devtools.models import (
+    TURN_SETTINGS_FILE,
+    CapturedToolCall,
+    TurnSettings,
+)
+from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
+from strategist.domain.modes import BuildAgent
+from strategist.evals.case import EvalCase, ExpectedOutcome
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import COMBINE_LABEL, ComparisonNode
 from strategist.evals.run_directory import (
@@ -22,6 +28,13 @@ from strategist.evals.run_directory import (
 )
 from strategist.evals.scoring import score_case
 from strategist.evals.store import load_case
+from strategist.tests._support.graded_cases import (
+    FINISH_ROW,
+    a_case,
+    an_add_row,
+    fields,
+    offered,
+)
 
 _CASE = "orthomcl-one-protein-in-each-cryptosporidium-genome"
 _EVALS = Path(__file__).resolve().parents[2] / "fixtures" / "evals"
@@ -408,3 +421,65 @@ def test_a_saved_read_answer_is_graded_on_its_source_and_unit(
         [d.field for d in graded.differences],
         graded.observed_count,
     ) == (verdict, differences, 5318)
+
+
+def _settled_on(part: Path, agent: BuildAgent | None) -> None:
+    settings = part / TURN_SETTINGS_FILE
+    if agent is None:
+        settings.unlink()
+        return
+    settings.write_text(
+        TurnSettings(assistant_id="strategist", build_agent=agent).model_dump_json(
+            by_alias=True
+        )
+    )
+
+
+def _offering(part: Path, rows: FollowUpRows) -> None:
+    chunk = {
+        "type": FOLLOW_UPS_PART,
+        "data": rows.model_dump(by_alias=True, mode="json"),
+    }
+    (part / "events.jsonl").write_text(json.dumps(chunk) + "\n")
+
+
+_PFAM = an_add_row("r1", "Keep those with a Pfam domain PF00001")
+_INTERPRO = an_add_row("r2", "Keep those with an InterPro domain IPR000001")
+
+
+@pytest.mark.parametrize(
+    ("rows", "wanted"),
+    [
+        (offered(_PFAM, _INTERPRO, FINISH_ROW), []),
+        (offered(FINISH_ROW), ["endsOn", "consultOptionsMin"]),
+    ],
+    ids=["two-step-rows", "finish-only"],
+)
+def test_a_saved_single_run_is_graded_on_the_rows_it_ended_on(
+    tmp_path: Path, rows: FollowUpRows, wanted: list[str]
+) -> None:
+    part = _part(tmp_path / "turn-1", _Edit(reply="Which domains?", read=False))
+    _settled_on(part, "single")
+    _offering(part, rows)
+    case = a_case(
+        ExpectedOutcome(builds_strategy=False, ends_on="consult", consult_options_min=2)
+    )
+
+    observed = observed_from_run_directory(tmp_path)
+
+    assert (observed.build_agent, fields(case, observed)) == ("single", wanted)
+
+
+def test_a_saved_run_with_no_recorded_build_agent_is_refused(tmp_path: Path) -> None:
+    _settled_on(_part(tmp_path / "turn-1", _Edit()), None)
+
+    with pytest.raises(UnobservedFieldError, match="buildAgent"):
+        observed_from_run_directory(tmp_path)
+
+
+def test_a_saved_run_whose_parts_ran_two_agents_is_refused(tmp_path: Path) -> None:
+    turn = _part(tmp_path / "turn-1", _Edit())
+    _settled_on(_part(turn / "answer-1", _Edit()), "single")
+
+    with pytest.raises(UnobservedFieldError, match="buildAgent"):
+        observed_from_run_directory(tmp_path)

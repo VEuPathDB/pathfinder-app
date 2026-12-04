@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from urllib.parse import urlparse
+from uuid import uuid4
 
 from veupathdb.devtools import WDKExchange
 from veupathdb.domain.parameters import PhyleticTree
@@ -14,9 +15,16 @@ from veupathdb.wdk import WDKStrategyDetails
 from veupathdb_mcp.wdk import WireStep, build_snapshot_from_wdk
 
 from strategist.ai.lead.ledger import InvestigationLedger
-from strategist.devtools.capture import tool_reads_of
+from strategist.devtools.capture import RunCapture, tool_reads_of
 from strategist.devtools.gates import Gate, consult_labels, gate_end
-from strategist.devtools.models import CapturedToolCall, PhaseSnapshot
+from strategist.devtools.models import (
+    TURN_SETTINGS_FILE,
+    CapturedToolCall,
+    PhaseSnapshot,
+    TurnSettings,
+)
+from strategist.domain.follow_ups import FollowUpRows
+from strategist.domain.modes import BuildAgent
 from strategist.domain.written_links import unescaped_markdown
 from strategist.evals.case import EvalCase, ExpectedOutcome
 from strategist.evals.count_unit import counts_in_genes, with_read_unit
@@ -135,6 +143,28 @@ def _verdict(parts: list[Path], reads: list[WDKStrategyDetails]) -> bool | None:
     return None
 
 
+def _build_agent(parts: list[Path]) -> BuildAgent:
+    agents: set[BuildAgent | None] = {
+        TurnSettings.model_validate_json(settings.read_text()).build_agent
+        if (settings := part / TURN_SETTINGS_FILE).is_file()
+        else None
+        for part in parts
+    }
+    agent = agents.pop() if len(agents) == 1 else None
+    if agent is None:
+        msg = "a run directory does not hold one buildAgent for every part"
+        raise UnobservedFieldError(msg)
+    return agent
+
+
+def _offered_rows(part: Path) -> FollowUpRows:
+    capture = RunCapture(
+        conversation_id=uuid4(), turn_id=uuid4(), run_dir=part, quiet=True
+    )
+    capture.replay(part)
+    return capture.offered_rows()
+
+
 def observed_from_run_directory(case_dir: Path) -> ObservedOutcome:
     turns = _turns(case_dir)
     parts = [part for turn in turns for part in turn]
@@ -157,8 +187,9 @@ def observed_from_run_directory(case_dir: Path) -> ObservedOutcome:
         turn_facts=facts,
         ends_on=gate_end(gate),
         consult_options=consult_labels(gate),
+        offered_rows=_offered_rows(parts[-1]),
         tool_reads=tool_reads_of(call for part in parts for call in _tool_calls(part)),
-    )
+    ).ran_on(_build_agent(parts))
     if not reads:
         return observed
     ast, wire = build_snapshot_from_wdk(reads[-1])

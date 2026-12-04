@@ -230,7 +230,7 @@ that raw shell can't do trivially. Run it anywhere the files are reachable
                       #   from it, the ledger constraint rows the Lead marked
                       #   source=assumed, which count other things; the step
                       #   a record was read from shows it under that step
-  turn_settings.json  # assistant id, phaseModels and phaseReasoning the run sent
+  turn_settings.json  # assistant id, phaseModels and phaseReasoning the run sent, and the thread's stored buildAgent
                       # ({} means each role at its tier's default)
 ```
 

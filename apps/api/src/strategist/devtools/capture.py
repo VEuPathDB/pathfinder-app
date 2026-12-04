@@ -242,11 +242,23 @@ class RunCapture:
         self._pending: tuple[str, str] | None = None
         self._started = time.time()
 
-    async def write(self, chunk: dict[str, Any]) -> int:
+    def replay(self, run_dir: Path) -> None:
+        events = run_dir / "events.jsonl"
+        if not events.is_file():
+            return
+        for line in events.read_text().splitlines():
+            if line.strip():
+                self._take(json.loads(line))
+
+    def _take(self, chunk: dict[str, Any]) -> tuple[int, Chunk]:
         event_id = next(self._ids)
         self._events.append(chunk)
         env = Chunk.model_validate(chunk)
         self._accumulate(env)
+        return event_id, env
+
+    async def write(self, chunk: dict[str, Any]) -> int:
+        event_id, env = self._take(chunk)
         if not self.quiet:
             line = self._render(env)
             if line is not None:
