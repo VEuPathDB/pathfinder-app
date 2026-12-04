@@ -16056,6 +16056,11 @@ components:
           - type: string
           - type: 'null'
           title: Targetstepid
+        targetName:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Targetname
         count:
           anyOf:
           - minimum: 0

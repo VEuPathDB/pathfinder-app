@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from assistant_core.graph.emit import emit_chunk
+from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 from pydantic_ai.ui.vercel_ai.request_types import TextUIPart
@@ -9,7 +11,8 @@ from pydantic_ai.ui.vercel_ai.request_types import TextUIPart
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single.row_writes import apply_the_row
-from strategist.domain.follow_ups import FollowUpRow, RowOutcome
+from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
+from strategist.domain.follow_ups import SITE_NOT_READ, FollowUpRow, RowOutcome
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.thread_site_read import (
     read_the_site_into_the_thread,
@@ -20,11 +23,13 @@ async def _outcome(
     row: FollowUpRow, state: PipelineState, context: Context
 ) -> RowOutcome:
     session = context.strategy_session
-    await read_the_site_into_the_thread(
+    read = await read_the_site_into_the_thread(
         session=session,
         conversation_id=state.conversation_id,
         db_session_factory=context.db_session_factory,
     )
+    if read.not_read is not None:
+        return RowOutcome.refused(row, SITE_NOT_READ)
     graph = session.get_graph(None)
     if graph is None:
         return RowOutcome.refused(row, "the conversation holds no strategy")
@@ -35,7 +40,10 @@ async def _outcome(
         db_session_factory=context.db_session_factory,
         user_prompt=state.user_prompt,
     )
-    return await apply_the_row(row, graph, deps)
+    outcome = await apply_the_row(row, graph, deps)
+    if outcome.applied:
+        emit_chunk(get_stream_writer(), graph_snapshot_chunk(session, graph))
+    return outcome
 
 
 async def apply_row_node(

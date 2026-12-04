@@ -27,7 +27,7 @@ MCP_SOURCE = _package_root("veupathdb_mcp")
 LOW_LEVEL = frozenset({"read_under_parents", "read_declared", "read_stated_values"})
 READERS = frozenset(
     {
-        "ai/tools/standalone/_stated_values.py",
+        "ai/tools/standalone/stated_typing.py",
         "ai/tools/standalone/_frame_proposals.py",
         "services/strategies/sheet_params.py",
     }
@@ -38,21 +38,21 @@ TOOLS: dict[str, frozenset[str]] = {
     "update_leaf_params": frozenset(
         {"ai/tools/standalone/strategy_edits.py:update_leaf_params"}
     ),
-    "typed_operation": frozenset({"ai/tools/standalone/strategy.py:apply_operations"}),
+    "typed_operation": frozenset(
+        {
+            "ai/tools/standalone/strategy.py:apply_operations",
+            "ai/single/row_writes.py:row_operations",
+        }
+    ),
     "options_read": frozenset(
         {"ai/tools/standalone/catalog_discovery.py:get_parameter_options"}
     ),
     "card_pick": frozenset({"ai/lead/readings.py:picks_their_criteria_refuse"}),
-    "row_write": frozenset(
-        {
-            "ai/single/row_writes.py:row_operations",
-            "ai/single/row_writes.py:_stated_leaf",
-        }
-    ),
     "build_strategy": frozenset(
         {
             "ai/tools/standalone/strategy.py:build_strategy",
             "ai/tools/standalone/strategy_edits.py:replace_subtree",
+            "ai/single/row_writes.py:_written",
         }
     ),
     "control_test": frozenset(
@@ -285,7 +285,7 @@ def test_every_tool_that_binds_is_a_path_of_the_binding_test() -> None:
 
 
 _READER = "from veupathdb_mcp.catalog import read_under_parents\n\n\nasync def typed_values():\n    return await read_under_parents()\n"
-_STATED = "ai/tools/standalone/_stated_values.py"
+_STATED = "ai/tools/standalone/stated_typing.py"
 
 
 def _tree(root: Path, files: dict[str, str]) -> Path:
@@ -301,7 +301,7 @@ def test_a_new_reader_function_and_its_caller_are_found(tmp_path: Path) -> None:
         {
             _STATED: _READER
             + "\n\nasync def bind_under():\n    return await read_under_parents()\n",
-            "ai/tools/new_tool.py": "from strategist.ai.tools.standalone._stated_values import bind_under\n\n\nasync def tool():\n    return await bind_under()\n",
+            "ai/tools/new_tool.py": "from strategist.ai.tools.standalone.stated_typing import bind_under\n\n\nasync def tool():\n    return await bind_under()\n",
         },
     )
 
@@ -312,7 +312,7 @@ def test_a_new_tool_in_a_mapped_module_is_found(tmp_path: Path) -> None:
     root = _tree(
         tmp_path,
         {
-            "ai/tools/standalone/strategy.py": "from strategist.ai.tools.standalone._stated_values import typed_values\n\n\nasync def build_strategy():\n    return await typed_values()\n\n\nasync def another_tool():\n    return await typed_values()\n",
+            "ai/tools/standalone/strategy.py": "from strategist.ai.tools.standalone.stated_typing import typed_values\n\n\nasync def build_strategy():\n    return await typed_values()\n\n\nasync def another_tool():\n    return await typed_values()\n",
         },
     )
 

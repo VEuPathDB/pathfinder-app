@@ -11,11 +11,11 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import MultiPickValue
 from veupathdb.domain.strategy import CombineOp, StepKind, StrategyStep
 
-from strategist.ai.lead._delete_rules import (
+from strategist.ai.lead.build_messages import structure_does_not_convert_message
+from strategist.ai.lead.delete_rules import (
     DeleteSurface,
     refuse_a_delete_the_graph_cannot_place,
 )
-from strategist.ai.lead.build_messages import structure_does_not_convert_message
 from strategist.ai.lead.dispatch_messages import (
     option_binds_no_step_message,
 )

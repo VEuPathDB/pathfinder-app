@@ -29,7 +29,6 @@ from veupathdb_mcp.tool_payloads import ControlOutcome
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.stream_events import control_test_results_event
 from strategist.ai.graph.turn_records import ControlTestRun, ControlTestTarget
-from strategist.ai.tools.standalone._stated_values import typed_values
 from strategist.ai.tools.standalone.control_counts import ControlCounts, stated_counts
 from strategist.ai.tools.standalone.control_repeats import (
     RepeatedControlTest,
@@ -37,6 +36,7 @@ from strategist.ai.tools.standalone.control_repeats import (
     repeated_control_test,
 )
 from strategist.ai.tools.standalone.saved_control_sets import unattached_set
+from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.evidence import (
     NamedControlSet,
 )

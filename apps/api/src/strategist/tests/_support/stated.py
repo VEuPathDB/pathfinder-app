@@ -8,7 +8,7 @@ from pydantic import JsonValue
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import StrategyStepNode
 
-from strategist.ai.tools.standalone._stated_values import StatedStepNode
+from strategist.ai.tools.standalone.stated_typing import StatedStepNode
 
 
 def stated(values: Mapping[str, ParamValue]) -> dict[str, JsonValue]:

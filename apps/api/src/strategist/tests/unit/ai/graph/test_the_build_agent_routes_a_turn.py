@@ -116,3 +116,19 @@ async def test_a_click_an_earlier_message_carried_is_not_applied_again() -> None
         _clicked(MESSAGE, clicked_on=uuid4()), runtime("single")
     )
     assert command.goto == "explore"
+
+
+@pytest.mark.usefixtures("refusing_decisions")
+async def test_a_click_over_a_parked_card_answers_the_card_and_applies_no_row(
+    turn: RouteTurn,
+) -> None:
+    card = approval(phase="single", tool_name="consult_user")
+    clicked = _clicked(MESSAGE, clicked_on=MESSAGE).model_copy(
+        update={"pending_approval": card}
+    )
+    command = await route_turn_node(clicked, runtime("single"))
+    assert (command.goto, update_of(command), turn.chunks()) == (
+        "single",
+        {"mode": "build"},
+        [],
+    )

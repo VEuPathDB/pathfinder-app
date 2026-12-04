@@ -11,6 +11,7 @@ from strategist.domain.follow_ups import (
     FINISH_LABEL,
     FollowUpRow,
     FollowUpRows,
+    joined_count,
 )
 from strategist.domain.strategy.revision import step_revision
 
@@ -77,43 +78,106 @@ def test_an_add_step_row_joins_only_by_intersect_union_or_minus() -> None:
         _row(operator=CombineOp.COLOCATE, label="Keep those near")
 
 
-@pytest.mark.parametrize("kind", ["replace_step", "remove_step", "change_value"])
-def test_a_change_row_names_its_target_and_revision(kind: str) -> None:
-    fields: dict[str, Any] = {
-        "label": "Change it",
-        "kind": kind,
+_CHANGE_ROWS: dict[str, dict[str, Any]] = {
+    "replace_step": {
+        "label": "Replace Organism with P. vivax genes",
         "search_name": "GenesByTaxon",
+        "display_name": "P. vivax genes",
+        "parameters": {"organism": ["PvP01"]},
+    },
+    "remove_step": {"label": "Drop Organism"},
+    "change_value": {
+        "label": "Set organism to PvP01, PfHB3 in Organism",
+        "parameters": {"organism": ["PvP01", "PfHB3"]},
+    },
+}
+
+
+def _change(kind: str, **fields: Any) -> FollowUpRow:
+    values: dict[str, Any] = {
+        "kind": kind,
+        "search_name": None,
         "operator": None,
-        "parameters": {"organism": ["Pf3D7"]},
+        "target_step_id": "step_a",
+        "target_name": "Organism",
+        "target_revision": "abc",
+        **_CHANGE_ROWS[kind],
+        **fields,
     }
-    with pytest.raises(ValidationError, match="target step and its revision"):
-        _row(**fields, target_revision="abc")
-    with pytest.raises(ValidationError, match="target step and its revision"):
-        _row(**fields, target_step_id="step_a")
-    row = _row(**fields, target_step_id="step_a", target_revision="abc")
-    assert (row.target_step_id, row.target_revision) == ("step_a", "abc")
+    return _row(**values)
+
+
+@pytest.mark.parametrize("kind", sorted(_CHANGE_ROWS))
+@pytest.mark.parametrize(
+    "left_out", ["target_step_id", "target_name", "target_revision"]
+)
+def test_a_change_row_names_its_target_and_revision(kind: str, left_out: str) -> None:
+    with pytest.raises(ValidationError, match="target step, its name and its revision"):
+        _change(kind, **{left_out: None})
+
+
+@pytest.mark.parametrize("kind", sorted(_CHANGE_ROWS))
+def test_a_change_row_label_opens_with_the_words_code_builds(kind: str) -> None:
+    row = _change(kind, label=_CHANGE_ROWS[kind]["label"] + " for the blood stages")
+    assert row.label.startswith(row.opening())
+    assert (
+        row.opening()
+        == {
+            "replace_step": "Replace Organism with P. vivax genes",
+            "remove_step": "Drop Organism",
+            "change_value": "Set organism to PvP01, PfHB3 in Organism",
+        }[kind]
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "label"),
+    [
+        ("replace_step", "Replace Organism with P. falciparum genes"),
+        ("replace_step", "Drop Organism"),
+        ("remove_step", "Drop Expression"),
+        ("remove_step", "Keep those in Organism"),
+        ("change_value", "Set organism to PfHB3 in Organism"),
+        ("change_value", "Set organism to PvP01, PfHB3 in Expression"),
+    ],
+)
+def test_a_change_row_label_that_says_another_action_is_refused(
+    kind: str, label: str
+) -> None:
+    with pytest.raises(ValidationError, match=f"this {kind} row starts with"):
+        _change(kind, label=label)
+
+
+def test_a_replace_row_without_a_display_name_names_its_search() -> None:
+    row = _change(
+        "replace_step", display_name=None, label="Replace Organism with GenesByTaxon"
+    )
+    assert row.opening() == "Replace Organism with GenesByTaxon"
+
+
+@pytest.mark.parametrize(
+    ("operator", "expected"),
+    [(CombineOp.INTERSECT, 30), (CombineOp.MINUS, 70), (CombineOp.UNION, 270)],
+)
+def test_the_joined_count_follows_the_operator(
+    operator: CombineOp, expected: int
+) -> None:
+    assert joined_count(operator, root=100, search=200, held=30) == expected
+
+
+def test_a_join_by_another_operator_has_no_count() -> None:
+    with pytest.raises(ValueError, match="INTERSECT, UNION or MINUS"):
+        joined_count(CombineOp.COLOCATE, root=100, search=200, held=30)
 
 
 def test_a_replace_row_names_the_search_it_puts_in() -> None:
     with pytest.raises(ValidationError, match="replace_step row names its search"):
-        _row(
-            kind="replace_step",
-            search_name=None,
-            operator=None,
-            target_step_id="step_a",
-            target_revision="abc",
-        )
+        _change("replace_step", search_name=None)
 
 
 def test_a_change_value_row_names_a_value() -> None:
     with pytest.raises(ValidationError, match="change_value row names a value"):
-        _row(
-            kind="change_value",
-            search_name=None,
-            operator=None,
-            target_step_id="step_a",
-            target_revision="abc",
-        )
+        _change("change_value", parameters={})
 
 
 def test_a_finish_row_says_the_finish_words_and_needs_nothing_else() -> None:
@@ -171,14 +235,7 @@ def test_two_rows_never_share_an_id() -> None:
 
 def test_a_change_row_is_stale_once_its_step_moved() -> None:
     held = _steps("Pf3D7")
-    row = _row(
-        kind="remove_step",
-        label="Remove the organism step",
-        search_name=None,
-        operator=None,
-        target_step_id="step_a",
-        target_revision=step_revision(held, "step_a"),
-    )
+    row = _change("remove_step", target_revision=step_revision(held, "step_a"))
     assert row.stale_against(held) is False
     assert row.stale_against(_steps("PvP01")) is True
     assert row.stale_against({}) is True

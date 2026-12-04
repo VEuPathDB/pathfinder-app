@@ -12,7 +12,7 @@ from pydantic_ai.messages import ToolCallPart
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 
 from strategist.ai.lead import deleted_steps
-from strategist.ai.lead._delete_rules import delete_cascade
+from strategist.ai.lead.delete_rules import delete_cascade
 from strategist.ai.lead.deleted_steps import ask_about_the_removals
 from strategist.ai.lead.lead_tools import delete_step
 from strategist.ai.lead.live_state import LiveStrategyState

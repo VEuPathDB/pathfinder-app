@@ -19,7 +19,6 @@ from strategist.tests.unit.ai.tools._binding_paths import (
     typed_operation,
     variant,
 )
-from strategist.tests.unit.ai.tools._binding_row_path import row_write
 
 PATHS: dict[
     str, Callable[[pytest.MonkeyPatch, Case, ParamValue], Awaitable[Outcome]]
@@ -30,13 +29,12 @@ PATHS: dict[
     "typed_operation": typed_operation,
     "options_read": options,
     "card_pick": card_pick,
-    "row_write": row_write,
 }
 STATES_EVERY_VALUE: dict[
     str, Callable[[pytest.MonkeyPatch, Case, ParamValue], Awaitable[Outcome]]
 ] = {"build_strategy": build, "control_test": control_test}
 BINDS_THE_CHILD = frozenset(
-    {"frame_rebind", "update_leaf_params", "typed_operation", "card_pick", "row_write"}
+    {"frame_rebind", "update_leaf_params", "typed_operation", "card_pick"}
 )
 
 

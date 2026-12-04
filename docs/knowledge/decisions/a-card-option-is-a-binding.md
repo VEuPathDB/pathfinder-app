@@ -131,10 +131,10 @@ A removal card lists what the removal takes. The delete card's question names
 the step; every other step the delete removes rides its own `data-delete-cascade`
 part and is listed in full under the question (`approval-card-cascade`), because
 a question is one summary line with a length limit. The steps are computed on a
-copy of the graph before the card is shown (`_delete_rules.delete_cascade`),
+copy of the graph before the card is shown (`delete_rules.delete_cascade`),
 never read from the reply. The approved delete computes them again and fails, removing nothing, when
 the strategy changed while the card waited and the steps differ from the ones the
-card listed (`_delete_rules.refuse_a_delete_the_card_did_not_list`).
+card listed (`delete_rules.refuse_a_delete_the_card_did_not_list`).
 
 # What was rejected
 

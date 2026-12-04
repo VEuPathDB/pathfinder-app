@@ -24222,6 +24222,17 @@
             ],
             "title": "Targetstepid"
           },
+          "targetName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetname"
+          },
           "count": {
             "anyOf": [
               {

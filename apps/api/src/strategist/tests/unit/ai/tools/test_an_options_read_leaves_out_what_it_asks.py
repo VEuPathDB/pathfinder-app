@@ -8,7 +8,7 @@ from veupathdb.wdk import WDKParameter
 from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
 
 from strategist.ai.tools.standalone import catalog_discovery
-from strategist.ai.tools.standalone._stated_values import typed_values
+from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.strategy.operational_spec import Criterion
 from strategist.tests._support.bound_values import bound
 from strategist.tests._support.tool_returns import returned

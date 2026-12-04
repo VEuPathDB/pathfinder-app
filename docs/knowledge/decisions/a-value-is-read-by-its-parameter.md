@@ -116,7 +116,7 @@ it names (`==`, `!=`, a wire on the left of `in`, a count of distinct wires, a s
 `str()`, `model_dump()` or `.get` of one) outside the client's equality module, and each repository lists its allowed text
 comparisons in `scripts/param-equality-allowed.txt`. The unit test
 `test_every_binding_reads_through_the_one_reader.py` derives the mcp functions that bind
-from mcp's source and the reader entries from the three reader modules (`_stated_values.py`,
+from mcp's source and the reader entries from the three reader modules (`stated_typing.py`,
 `_frame_proposals.py`, `sheet_params.py`); it fails when another module reaches a binder by
 import, attribute or `getattr`, when a tool function that calls a reader entry is not mapped
 to a path, and when a mapped tool no longer binds. The build and the control test hold no
@@ -143,7 +143,7 @@ Every tool that takes a parameter value reads it through the declaration:
 `set_criterion`, `propose_readings`, the edit tools, the tree tools
 (`build_strategy`, `replace_subtree`, `apply_operations`) and the served
 `resolve_search_parameters`. The tree tools take native values through their
-own stated node types (`_stated_values.py`) and refuse the wrapper. The typed
+own stated node types (`stated_typing.py`) and refuse the wrapper. The typed
 wrapper (`ParamValue`, `{"type": .., "value": ..}`) stays for HTTP, storage and
 the web, where the kind is known without a declaration.
 
@@ -206,7 +206,7 @@ in veupathdb-py `domain/parameters/stated.py`; `ISODate` in
 `read_under_parents`, `MovedParentError` and `read_declared` in `catalog/param_dag.py`;
 `read_stated_parameters` and `read_stated_context` in `catalog/search_inspection.py`;
 `typed_values`, `typed_context_read` and
-the stated node types in `ai/tools/standalone/_stated_values.py`;
+the stated node types in `ai/tools/standalone/stated_typing.py`;
 `name_the_open_sheets` in `ai/tools/standalone/_frame_schema.py`.
 Guarded by `tests/unit/ai/tools/test_a_tool_reads_native_values.py`,
 `tests/unit/ai/tools/test_frame_reads_a_value_by_its_parameter.py`,

@@ -20,14 +20,14 @@ from veupathdb.domain.strategy import StrategyAst, StrategyStep
 from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload, tool_error
 
-from strategist.ai.tools.standalone._stated_values import (
+from strategist.ai.tools.standalone._step_read import held_step
+from strategist.ai.tools.standalone.stated_typing import (
     StatedAddCombineOp,
     StatedAddLeafOp,
     StatedAddTransformOp,
     StatedOperation,
     StatedStepNode,
 )
-from strategist.ai.tools.standalone._step_read import held_step
 from strategist.domain.strategy.operations import KINDS_A_BATCH_REFUSES
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.stated_shape import placeholder_names

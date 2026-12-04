@@ -6,7 +6,7 @@ from typing import get_args
 
 from veupathdb.model import CamelModel
 
-from strategist.ai.tools.standalone._stated_values import StatedOperation
+from strategist.ai.tools.standalone.stated_typing import StatedOperation
 from strategist.domain.strategy.operations import EditableOperation, GraphOperation
 
 

@@ -12,6 +12,7 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.single.row_counts import measured_count
 from strategist.domain.follow_ups import (
     FINISH_LABEL,
     FOLLOW_UPS_PART,
@@ -20,14 +21,16 @@ from strategist.domain.follow_ups import (
 )
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
-from strategist.services.strategies.slow_searches import shows_no_count
 
 
 class FollowUpRowIn(CamelModel):
     label: str = Field(
         description=(
             'The words under the reply. An add_step row joined by INTERSECT starts "Keep '
-            'those", by UNION "Add", by MINUS "Remove those".'
+            'those", by UNION "Add", by MINUS "Remove those". A remove_step row starts '
+            '"Drop <step>", a replace_step row "Replace <step> with <new step>", and a '
+            'change_value row "Set <parameter> to <value> in <step>", with <step> the '
+            "target step's name."
         )
     )
     kind: Literal["add_step", "replace_step", "remove_step", "change_value", "other"]
@@ -42,10 +45,6 @@ class FollowUpRowIn(CamelModel):
         default=None,
         description="The step a replace_step, remove_step or change_value row changes.",
     )
-    count: int | None = Field(
-        default=None,
-        description="The count after joining the current result, as a tool returned it.",
-    )
 
 
 def follow_ups_event(rows: FollowUpRows) -> DataChunk:
@@ -55,22 +54,17 @@ def follow_ups_event(rows: FollowUpRows) -> DataChunk:
 
 
 def _row(
-    stated: FollowUpRowIn,
-    row_id: str,
-    steps: dict[str, StrategyStep],
-    site_id: str,
+    stated: FollowUpRowIn, row_id: str, steps: dict[str, StrategyStep]
 ) -> FollowUpRow:
     target = stated.target_step_id
     if target is not None and target not in steps:
         raise ModelRetry(not_a_step(target, steps))
-    slow = stated.search_name is not None and shows_no_count(
-        site_id, stated.search_name
-    )
+    step = None if target is None else steps[target]
     try:
         return FollowUpRow(
-            **stated.model_dump(exclude={"count"}),
+            **stated.model_dump(),
             id=row_id,
-            count=None if slow else stated.count,
+            target_name=None if step is None else step.display_label,
             target_revision=None if target is None else step_revision(steps, target),
         )
     except ValidationError as exc:
@@ -86,9 +80,14 @@ async def suggest_next_steps(
     steps = {} if graph is None else graph.steps
     store = deps.state.domain.follow_ups
     ids = store.ids_for(len(rows) + int(offer_finish))
+    stated_rows = [
+        _row(stated, row_id, steps) for stated, row_id in zip(rows, ids, strict=False)
+    ]
     stored = [
-        _row(stated, row_id, steps, session.site_id)
-        for stated, row_id in zip(rows, ids, strict=False)
+        row
+        if graph is None
+        else row.model_copy(update={"count": await measured_count(ctx, row, graph)})
+        for row in stated_rows
     ]
     if offer_finish:
         stored.append(FollowUpRow(id=ids[-1], label=FINISH_LABEL, kind="finish"))

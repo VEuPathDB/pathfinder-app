@@ -11,7 +11,7 @@ from veupathdb.errors import WDKError
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.tools.standalone import _stated_values
+from strategist.ai.tools.standalone import stated_typing
 from strategist.domain.refusal import KeyUse, Problems, RefusalKey
 from strategist.platform.refusals import (
     TOOL_REFUSALS_PER_TURN,
@@ -116,7 +116,7 @@ async def test_a_server_error_reading_stated_values_is_not_a_refusal() -> None:
         raise WDKError(msg, status=502)
 
     with pytest.raises(WDKError):
-        await _stated_values._retrying("GenesByText", "Nothing was written.", _down())
+        await stated_typing._retrying("GenesByText", "Nothing was written.", _down())
 
 
 async def test_a_client_error_reading_stated_values_is_a_refusal() -> None:
@@ -125,9 +125,7 @@ async def test_a_client_error_reading_stated_values_is_a_refusal() -> None:
         raise WDKError(msg, status=422)
 
     with pytest.raises(ModelRetry, match="Nothing was written"):
-        await _stated_values._retrying(
-            "GenesByText", "Nothing was written.", _refused()
-        )
+        await stated_typing._retrying("GenesByText", "Nothing was written.", _refused())
 
 
 def test_a_parked_turn_resumes_with_its_refusal_book() -> None:

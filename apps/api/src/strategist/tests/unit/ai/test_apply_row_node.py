@@ -14,6 +14,7 @@ from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import (
     FINISH_LABEL,
+    SITE_NOT_READ,
     ClickedRow,
     FollowUpRow,
     FollowUpRows,
@@ -22,8 +23,9 @@ from strategist.domain.follow_ups import (
 )
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import StrategySession
+from strategist.domain.unread import Unread
 from strategist.services.strategies.live_counts import SiteRead
-from strategist.tests._support.explore_turns import update_of
+from strategist.tests._support.explore_turns import chunks_of, update_of
 from strategist.tests._support.run_context import turn_runtime
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     StubAPI,
@@ -58,6 +60,13 @@ def site_reads(monkeypatch: pytest.MonkeyPatch) -> list[UUID]:
     return reads
 
 
+@pytest.fixture(autouse=True)
+def written(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    payloads: list[object] = []
+    monkeypatch.setattr(apply_row_node, "get_stream_writer", lambda: payloads.append)
+    return payloads
+
+
 def _state(row: FollowUpRow, *, clicked: str | None = None) -> PipelineState:
     return PipelineState(
         conversation_id=uuid4(),
@@ -75,6 +84,18 @@ def _runtime(session: StrategySession) -> Runtime[Context]:
     return Runtime(context=turn_runtime(strategy_session=session, build_agent="single"))
 
 
+def _change_organism(revision: str, row_id: str = "r1") -> FollowUpRow:
+    return FollowUpRow(
+        id=row_id,
+        label="Set organism to Plasmodium vivax P01 in GenesByTaxon",
+        kind="change_value",
+        target_step_id="a",
+        target_name="GenesByTaxon",
+        parameters={"organism": ["Plasmodium vivax P01"]},
+        target_revision=revision,
+    )
+
+
 def _domain(update: dict[str, Any]) -> StrategyDomainState:
     domain = update["domain"]
     assert isinstance(domain, StrategyDomainState)
@@ -86,7 +107,7 @@ def _outcome(update: dict[str, Any]) -> RowOutcome | None:
 
 
 async def test_an_add_step_click_adds_a_leaf_and_its_combine_and_counts_them(
-    stub_api: StubAPI, site_reads: list[UUID]
+    stub_api: StubAPI, site_reads: list[UUID], written: list[object]
 ) -> None:
     stub_api.wdk.answer_size = 410
     session = session_with(leaf("a", params=_PF), {"a": 100})
@@ -114,6 +135,39 @@ async def test_an_add_step_click_adds_a_leaf_and_its_combine_and_counts_them(
     assert [op for *_, op in stub_api.combines()] == ["INTERSECT"]
     assert _outcome(update_of(command)) == RowOutcome(applied=True, row=row, count=410)
     assert site_reads == [state.conversation_id]
+    [snapshot] = chunks_of(written)
+    assert (
+        snapshot["type"],
+        snapshot["data"]["strategyId"],
+        snapshot["data"]["geneCount"],
+    ) == ("data-graph-snapshot", graph.id, 410)
+
+
+async def test_a_click_the_site_did_not_answer_applies_nothing(
+    stub_api: StubAPI, monkeypatch: pytest.MonkeyPatch, written: list[object]
+) -> None:
+    async def _unread(
+        *, session: StrategySession, conversation_id: UUID, db_session_factory: Any
+    ) -> SiteRead:
+        del session, conversation_id, db_session_factory
+        return SiteRead(not_read=Unread(reason="the site did not answer"))
+
+    monkeypatch.setattr(apply_row_node, "read_the_site_into_the_thread", _unread)
+    session = session_with(leaf("a", params=_PF), {"a": 100})
+    row = FollowUpRow(
+        id="r1",
+        label="Keep those in P. falciparum 3D7",
+        kind="add_step",
+        search_name="GenesByTaxon",
+        operator=CombineOp.INTERSECT,
+    )
+
+    command = await apply_row(_state(row), _runtime(session))
+
+    assert _outcome(update_of(command)) == RowOutcome(
+        applied=False, row=row, reason=SITE_NOT_READ
+    )
+    assert (stub_api.step_writes(), written) == ([], [])
 
 
 async def test_a_click_closes_the_row_and_clears_the_click(
@@ -140,14 +194,7 @@ async def test_a_change_row_whose_step_moved_on_the_site_applies_nothing(
     stored = session_with(leaf("a", params=_PF), {"a": 100})
     graph = stored.get_graph(None)
     assert graph is not None
-    row = FollowUpRow(
-        id="r2",
-        label="Use P. vivax P01 instead",
-        kind="change_value",
-        target_step_id="a",
-        parameters={"organism": ["Plasmodium vivax P01"]},
-        target_revision=step_revision(graph.steps, "a"),
-    )
+    row = _change_organism(step_revision(graph.steps, "a"), "r2")
     moved = session_with(leaf("a", params=_PV), {"a": 100})
 
     command = await apply_row(_state(row), _runtime(moved))
@@ -165,14 +212,7 @@ async def test_a_change_value_click_writes_the_stored_value(
     session = session_with(leaf("a", params=_PF), {"a": 100})
     graph = session.get_graph(None)
     assert graph is not None
-    row = FollowUpRow(
-        id="r1",
-        label="Use P. vivax P01 instead",
-        kind="change_value",
-        target_step_id="a",
-        parameters={"organism": ["Plasmodium vivax P01"]},
-        target_revision=step_revision(graph.steps, "a"),
-    )
+    row = _change_organism(step_revision(graph.steps, "a"))
 
     command = await apply_row(_state(row), _runtime(session))
 
@@ -218,9 +258,10 @@ async def test_a_remove_step_click_runs_without_an_approval_card(
     assert graph is not None
     row = FollowUpRow(
         id="r3",
-        label="Drop the P. vivax step",
+        label="Drop GenesByTaxon",
         kind="remove_step",
         target_step_id="b",
+        target_name="GenesByTaxon",
         target_revision=step_revision(graph.steps, "b"),
     )
 
@@ -244,11 +285,13 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
     assert graph is not None
     row = FollowUpRow(
         id="r1",
-        label="Use P. vivax there",
+        label="Replace GenesByTaxon with P. vivax genes",
         kind="replace_step",
         search_name="GenesByTaxon",
+        display_name="P. vivax genes",
         parameters={"organism": ["Plasmodium vivax P01"]},
         target_step_id="b",
+        target_name="GenesByTaxon",
         target_revision=step_revision(graph.steps, "b"),
     )
 
@@ -274,3 +317,31 @@ async def test_a_message_row_hands_its_words_to_the_agent(
     assert (update["user_prompt"], _outcome(update)) == (label, None)
     assert [part.text for part in update["user_parts"]] == [label]
     assert (stub_api.step_writes(), site_reads) == ([], [])
+
+
+async def test_a_change_value_on_a_combine_is_refused_by_the_stated_op_reader(
+    stub_api: StubAPI, site_reads: list[UUID]
+) -> None:
+    del site_reads
+    session = session_with(
+        combine("c", leaf("a", params=_PF), leaf("b", params=_PV), CombineOp.UNION),
+        {"a": 100, "b": 200, "c": 300},
+    )
+    graph = session.get_graph(None)
+    assert graph is not None
+    row = FollowUpRow(
+        id="r5",
+        label="Set organism to Plasmodium vivax P01 in Combine",
+        kind="change_value",
+        target_step_id="c",
+        target_name="Combine",
+        parameters={"organism": ["Plasmodium vivax P01"]},
+        target_revision=step_revision(graph.steps, "c"),
+    )
+
+    outcome = _outcome(update_of(await apply_row(_state(row), _runtime(session))))
+
+    assert outcome == RowOutcome(
+        applied=False, row=row, reason="No step 'c' runs a search. Steps: ['a', 'b']."
+    )
+    assert stub_api.step_writes() == []

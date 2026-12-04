@@ -38,7 +38,7 @@ ALLOWED: tuple[tuple[str, str, str, str], ...] = (
         "clear_strategy",
         "call clear_strategy to remove every step",
         (
-            "the Lead's branch of _delete_rules._the_way_to_clear; a building "
+            "the Lead's branch of delete_rules._the_way_to_clear; a building "
             "pass receives the other branch"
         ),
     ),

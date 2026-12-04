@@ -19,7 +19,6 @@ from veupathdb.errors import ValidationError
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._edit_refusal import batch_refusal_context
-from strategist.ai.tools.standalone._stated_values import typed_operations, typed_tree
 from strategist.ai.tools.standalone._validation_helpers import (
     OperationPayload,
     StepTreePayload,
@@ -27,6 +26,7 @@ from strategist.ai.tools.standalone._validation_helpers import (
     validation_model_retry,
 )
 from strategist.ai.tools.standalone.graph_helpers import count_summary
+from strategist.ai.tools.standalone.stated_typing import typed_operations, typed_tree
 from strategist.ai.tools.standalone.strategy_refusals import (
     _no_graph,
     _refused,

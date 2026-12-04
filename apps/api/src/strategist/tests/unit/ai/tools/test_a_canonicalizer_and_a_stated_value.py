@@ -7,7 +7,7 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import NumberValue, ParamValue, StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, leaves
 
-from strategist.ai.tools.standalone._stated_values import StatedUpdateStepParamsOp
+from strategist.ai.tools.standalone.stated_typing import StatedUpdateStepParamsOp
 from strategist.ai.tools.standalone.strategy import apply_operations, build_strategy
 from strategist.ai.tools.standalone.strategy_edits import (
     replace_subtree,

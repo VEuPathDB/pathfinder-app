@@ -14,7 +14,7 @@ from veupathdb.domain.strategy import StrategyStep
 
 from strategist.ai.graph.stream_events import delete_cascade_event
 from strategist.ai.graph.turn_records import NamedStep
-from strategist.ai.lead._delete_rules import delete_cascade
+from strategist.ai.lead.delete_rules import delete_cascade
 from strategist.ai.lead.live_state import LiveStrategyState, read_live_state
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 

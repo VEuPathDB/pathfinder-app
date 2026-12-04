@@ -16,7 +16,7 @@ from veupathdb.domain.strategy import COMBINE_SEARCH_NAME, CombineOp, StrategySt
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.tools.standalone._stated_values import (
+from strategist.ai.tools.standalone.stated_typing import (
     StatedAddCombineOp,
     StatedAddLeafOp,
     StatedStepNode,

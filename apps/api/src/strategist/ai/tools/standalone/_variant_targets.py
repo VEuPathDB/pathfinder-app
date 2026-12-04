@@ -30,7 +30,7 @@ from veupathdb_mcp.catalog import (
     is_phyletic_sheet,
 )
 
-from strategist.ai.tools.standalone._stated_values import typed_values
+from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.session import StrategySession

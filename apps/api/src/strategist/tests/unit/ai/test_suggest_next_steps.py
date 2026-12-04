@@ -12,7 +12,6 @@ from strategist.ai.single.rows import FollowUpRowIn, suggest_next_steps
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRow, FollowUpRows
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.services.strategies import slow_searches
 from strategist.tests._support.explore_turns import chunks_of
 from strategist.tests._support.run_context import lead_run_context
 
@@ -22,14 +21,18 @@ _KEEP = FollowUpRowIn(
     search_name="GenesByRNASeqEvidence",
     parameters={"stage": ["blood"]},
     operator=CombineOp.INTERSECT,
-    count=410,
+)
+_CHANGE = FollowUpRowIn(
+    label="Set organism to Plasmodium vivax P01 in Organism",
+    kind="change_value",
+    target_step_id="step_a",
+    parameters={"organism": ["Plasmodium vivax P01"]},
 )
 _REMOVE = FollowUpRowIn(
     label="Remove those with a human ortholog",
     kind="add_step",
     search_name="GenesByOrthologPattern",
     operator=CombineOp.MINUS,
-    count=380,
 )
 
 
@@ -49,6 +52,7 @@ def _context() -> RunContext[LeadDeps]:
             StrategyStepNode(
                 id="step_a",
                 search_name="GenesByTaxon",
+                display_name="Organism",
                 parameters={"organism": StringValue(value="Pf3D7")},
             )
         )
@@ -69,8 +73,8 @@ async def test_the_rows_are_numbered_and_the_finish_row_comes_last(
     await suggest_next_steps(ctx, [_KEEP, _REMOVE], offer_finish=True)
     stored = _stored(ctx)
     assert [(r.id, r.kind, r.label, r.count) for r in stored.rows] == [
-        ("r1", "add_step", "Keep those expressed in blood stages", 410),
-        ("r2", "add_step", "Remove those with a human ortholog", 380),
+        ("r1", "add_step", "Keep those expressed in blood stages", None),
+        ("r2", "add_step", "Remove those with a human ortholog", None),
         ("r3", "finish", "Finish the rest with your best guesses", None),
     ]
 
@@ -101,18 +105,47 @@ async def test_a_change_row_holds_the_revision_of_its_step(
     written: list[object],
 ) -> None:
     ctx = _context()
-    change = FollowUpRowIn(
-        label="Use P. vivax P01 instead",
-        kind="change_value",
-        target_step_id="step_a",
-        parameters={"organism": ["Plasmodium vivax P01"]},
-    )
-    await suggest_next_steps(ctx, [change], offer_finish=False)
+    await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     assert graph is not None
     (row,) = _stored(ctx).rows
-    assert row.target_revision == step_revision(graph.steps, "step_a")
+    assert (row.target_revision, row.target_name) == (
+        step_revision(graph.steps, "step_a"),
+        "Organism",
+    )
     assert row.target_revision != ""
+
+
+@pytest.mark.parametrize(
+    "stated",
+    [
+        FollowUpRowIn(
+            label="Set organism to Plasmodium vivax P01 in Organism",
+            kind="remove_step",
+            target_step_id="step_a",
+        ),
+        FollowUpRowIn(
+            label="Drop Organism",
+            kind="change_value",
+            target_step_id="step_a",
+            parameters={"organism": ["Plasmodium vivax P01"]},
+        ),
+        FollowUpRowIn(
+            label="Replace Organism with P. vivax genes",
+            kind="replace_step",
+            search_name="GenesByTaxon",
+            display_name="P. berghei genes",
+            target_step_id="step_a",
+        ),
+    ],
+)
+async def test_a_change_label_that_says_another_action_is_retried(
+    written: list[object], stated: FollowUpRowIn
+) -> None:
+    ctx = _context()
+    with pytest.raises(ModelRetry, match=f"this {stated.kind} row starts with"):
+        await suggest_next_steps(ctx, [stated], offer_finish=False)
+    assert (_stored(ctx), written) == (FollowUpRows(), [])
 
 
 async def test_a_change_row_on_a_step_the_strategy_lacks_is_retried(
@@ -139,25 +172,6 @@ async def test_a_label_that_contradicts_its_operator_is_retried(
     assert written == []
 
 
-async def test_a_slow_search_shows_no_count(
-    written: list[object], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    del written
-    monkeypatch.setitem(
-        slow_searches._SLOW_SEARCHES, ("plasmodb", "GenesByOrthologPattern"), True
-    )
-    snp = FollowUpRowIn(
-        label="Keep those with a coding SNP",
-        kind="add_step",
-        search_name="GenesByNgsSnps",
-        operator=CombineOp.INTERSECT,
-        count=12,
-    )
-    ctx = _context()
-    await suggest_next_steps(ctx, [_KEEP, _REMOVE, snp], offer_finish=False)
-    assert [r.count for r in _stored(ctx).rows] == [410, None, None]
-
-
 async def test_the_answer_names_each_stored_row(written: list[object]) -> None:
     del written
     answer = await suggest_next_steps(_context(), [_KEEP], offer_finish=True)
@@ -167,8 +181,10 @@ async def test_the_answer_names_each_stored_row(written: list[object]) -> None:
     )
 
 
-def test_a_stored_row_holds_every_value_the_model_stated() -> None:
+def test_a_stored_row_holds_every_value_the_model_stated_and_no_count() -> None:
     assert set(FollowUpRowIn.model_fields) == set(FollowUpRow.model_fields) - {
         "id",
         "target_revision",
+        "target_name",
+        "count",
     }

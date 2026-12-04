@@ -223,6 +223,7 @@ class StrategyDomainState(PlanState):
                 "control_sets": [],
                 "memory_index": {},
                 "shown_memories": [],
+                "follow_ups": self.follow_ups.replaced_by(()),
             }
         )
 
