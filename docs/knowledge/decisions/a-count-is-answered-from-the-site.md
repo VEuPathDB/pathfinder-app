@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: A question a search answers is a build
+title: A count is answered from the site
 description: A question whose answer is the size or the members of a gene search on the site is answered from the site - by the step that runs the search, or by a site record the reply names as its source - never by the literature or the web, because the site computes the number; a question that compares counts is answered by the read-only comparison and adds no step.
 tags: [lead, intent, research]
 status: stable
@@ -20,8 +20,9 @@ for example - has provenance too: the site computed it and the record is reprodu
 UI. A reply may answer from such a read when it names the record as its source, and the build
 of the step stays on offer. What is ruled out is a number with no site source: a web page, a
 paper, or prose. The corpus grades the count case that way (`expected.countSource`: a build
-that runs the counting search, or a reply that states the recorded count and names the site
-record), so either build agent can meet it.
+that runs the counting search, or a reply that names the site record and states a count the
+turn's record read returned, judged for drift as a built count is), so either build agent can
+meet it.
 
 A question that compares counts - two strains, two searches, two values of one
 parameter - is the exception: it is a `follow_up_question` answered by

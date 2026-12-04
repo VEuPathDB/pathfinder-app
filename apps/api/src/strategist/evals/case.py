@@ -24,6 +24,7 @@ CaseOrigin = Literal["promoted", "cataloged-failure", "uat-flow"]
 # The card a turn ends on, as the researcher sees it: none, a question, an
 # approval of a tool call, or an offer of further work.
 GateEnd = Literal["none", "consult", "approval", "proposal"]
+ShownEnd = GateEnd | Literal["rows"]
 # How a case meets a card no answer names: "auto" says yes to every approval and
 # offer and takes each question's recommended options; "stop" does the same but
 # leaves the last turn's card unanswered; "decline-offers" says no to an offer,
@@ -146,6 +147,7 @@ class CountSource(CamelModel):
 
     built_structure: str = Field(min_length=1)
     read_names: list[str] = Field(min_length=1)
+    read_tools: list[str] = Field(min_length=1)
 
 
 class ExpectedOutcome(CamelModel):
@@ -168,7 +170,8 @@ class ExpectedOutcome(CamelModel):
     ``N transcripts``. ``root_count`` is judged for drift against the site's
     build, and ``ends_on`` is the gate the last turn stopped on.
     ``count_source`` takes the root count from a build that runs its search
-    or from a reply that states it and names a site record as its source.
+    or from a reply that names a site record and states a count one of its
+    read tools returned.
     ``turn_facts_mentions`` holds each turn's facts part to the pipeline's
     wording. ``verified``, the check counts and the facts wording are what
     only the pipeline produces, so a single-agent run is not graded on them.
@@ -233,10 +236,13 @@ class ExpectedOutcome(CamelModel):
             }
         )
 
-    def judged_root_count(self, *, built: bool) -> RecordedCount | None:
-        if self.count_source is not None and not built:
-            return None
-        return self.root_count
+    def accepted_ends(self, agent: BuildAgent) -> frozenset[ShownEnd]:
+        if self.ends_on is None:
+            return frozenset()
+        ends: set[ShownEnd] = {self.ends_on}
+        if agent == "single" and self.ends_on in {"none", "consult"}:
+            ends.add("rows")
+        return frozenset(ends)
 
     @field_validator("expressions")
     @classmethod
@@ -356,4 +362,5 @@ __all__ = [
     "GatePlan",
     "GatePolicy",
     "RecordedCount",
+    "ShownEnd",
 ]

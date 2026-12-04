@@ -24,8 +24,8 @@ A runner who meets one of these records the flow as `pass` (or `blocked` where n
 | Every WDK-backed feature needs a registered VEuPathDB login; a guest is refused | F1 | [A WDK-backed feature requires a registered VEuPathDB login](../decisions/wdk-requires-registered-login.md) |
 | An off-topic message gets a two-sentence redirect and no tool | N10 | [An off-topic turn reaches no tool](../decisions/an-off-topic-turn-reaches-no-tool.md) |
 | A statement or a question about one gene builds nothing | N12, S15 | [Building is a response to a request](../decisions/building-is-a-response-to-a-request.md) |
-| A count question is answered from the site: the step that counts it, or a site record the reply names | S14 | [A question a search answers is a build](../decisions/a-question-a-search-answers-is-a-build.md) |
-| A "no" on an offer card ends the turn with no model reply | N7, V5 | [An offer is a card, not prose](../decisions/an-offer-is-a-card-not-prose.md) |
+| A count question is answered from the site: the step that counts it, or a site record the reply names | S14 | [A count is answered from the site](../decisions/a-count-is-answered-from-the-site.md) |
+| A "no" on an offer card ends the turn with no model reply | V5 | [An offer is a card, not prose](../decisions/an-offer-is-a-card-not-prose.md) |
 | The injection screen reads the message text only; an attached image or PDF is not screened. A judgement that cannot be made refuses the message with a 503 | N6 | [One injection judge, and what a failed judgement means](../decisions/one-injection-judge-and-what-a-failed-judgement-means.md) |
 | Attachments: 10 MB a file, 20 MB and 6 files a message; images and PDFs only for a model measured to read them | C13 to C16 | [An attachment is a file part the model can read](../decisions/an-attachment-is-a-file-part-the-model-can-read.md) |
 | A revert restores the strategy of the target message; the later version stays in the VEuPathDB account | F9 | [A strategy has a revision history](../decisions/a-strategy-has-a-revision-history.md) |

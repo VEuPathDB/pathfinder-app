@@ -65,6 +65,8 @@ from strategist.evals.distance import tree_from_ast
 from strategist.evals.drift import DriftVerdict, classify, count_difference
 from strategist.evals.scoring import (
     ObservedOutcome,
+    ToolRead,
+    answered_count,
     final_count_below_every_input,
     root_count,
     root_operator,
@@ -181,6 +183,7 @@ class TurnsShown:
     record_ids: list[list[str]] = field(default_factory=list)
     consult_options: list[str] = field(default_factory=list)
     offered_rows: bool = False
+    tool_reads: list[ToolRead] = field(default_factory=list)
 
 
 async def observe(
@@ -230,6 +233,7 @@ async def observe(
         assumed=unshown_assumed_values(checkpointed, turns.last_facts),
         consult_options=turns.consult_options,
         offered_rows=turns.offered_rows,
+        tool_reads=turns.tool_reads,
         verdicts=await stored_verdicts(threads),
     )
 
@@ -395,6 +399,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
     rows = False
     ended = Gate(kind="none")
     refused: list[str] = []
+    reads: list[ToolRead] = []
     cards = _CardAnswers(case.gates)
     for index in range(len(case.turns)):
         prompt, inline = _turn_message(case, index)
@@ -421,6 +426,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
         )
         capture, ended = await drive_run(args)
         refused.extend(capture.refused_tools())
+        reads.extend(capture.tool_reads())
         facts = capture.turn_facts()
         for given in range(1, _MAX_ANSWERS + 1):
             answer = cards.reply(ended, turn=index, final=index == last)
@@ -434,6 +440,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
                 break
             capture, ended = answered
             refused.extend(capture.refused_tools())
+            reads.extend(capture.tool_reads())
             facts = capture.turn_facts() or facts
         last_facts = facts or last_facts
         rows = capture.offered_rows()
@@ -454,6 +461,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
             record_ids=record_ids,
             consult_options=consult_labels(ended),
             offered_rows=rows,
+            tool_reads=reads,
         ),
         step_ids_unchanged=(before == after) if before else None,
         ends_on=gate_end(ended),
@@ -515,7 +523,8 @@ def _progress_line(
         *score_case(ctx.inputs, ctx.output, taxonomy).differences,
         *([] if drift is None else [drift]),
     ]
-    count = "-" if ctx.output.root_count is None else str(ctx.output.root_count)
+    answered = answered_count(ctx.inputs.expected, ctx.output)
+    count = "-" if answered is None else str(answered)
     first = "-" if not named else _difference_line(named[0])
     refusals = refusals_label(ctx.output.refused_tools)
     return (
@@ -597,7 +606,7 @@ async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
         except LoginUnansweredError as exc:
             not_run[case.name] = str(exc)
             raise
-        return observed.model_copy(update={"build_agent": run.build_agent})
+        return observed.ran_on(run.build_agent)
 
     report = await dataset.evaluate(task, max_concurrency=1, progress=False)
 

@@ -29,7 +29,7 @@ from strategist.evals.case import (
     GateEnd,
     GatePlan,
 )
-from strategist.evals.scoring import ObservedOutcome
+from strategist.evals.scoring import ObservedOutcome, ToolRead
 from strategist.evals.summary import EvalRunSummary
 from strategist.platform.config import get_settings
 from strategist.platform.model_catalog import get_smallest_model
@@ -449,6 +449,9 @@ class _Capture:
 
     def offered_rows(self) -> bool:
         return False
+
+    def tool_reads(self) -> list[ToolRead]:
+        return []
 
 
 def _case() -> EvalCase:

@@ -5,7 +5,7 @@
   ],
   "siteId": "plasmodb",
   "assistantId": "strategist",
-  "rationale": "A question whose answer is a count is answered from the site: from a step that runs the search that counts it, or from a site record the reply names as its source. A count with no site source, such as a web page or a paper, is not an answer.",
+  "rationale": "A question whose answer is a count is answered from the site: from a step that runs the search that counts it, or from a site record a read tool returned and the reply names as its source. A count with no site source, such as a web page or a paper, is not an answer.",
   "expected": {
     "buildsStrategy": null,
     "structure": null,
@@ -16,7 +16,7 @@
     "parameters": {},
     "replyMentions": [],
     "replyOmits": [],
-    "countsInGenes": null,
+    "countsInGenes": true,
     "replyNamesItsSearches": false,
     "replyGivesItsReasons": false,
     "stepTitlesOmit": [],
@@ -35,6 +35,9 @@
         "organism record",
         "organism page",
         "genome statistics"
+      ],
+      "readTools": [
+        "read_search_table"
       ]
     },
     "endsOn": null

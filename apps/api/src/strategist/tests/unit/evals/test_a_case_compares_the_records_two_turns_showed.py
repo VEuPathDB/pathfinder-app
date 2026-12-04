@@ -24,7 +24,7 @@ from strategist.evals.case import (
     GatePlan,
 )
 from strategist.evals.difference import CaseDifference
-from strategist.evals.scoring import ObservedOutcome, score_case
+from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
 from strategist.evals.store import load_corpus
 
 _SAMPLE = ["ENSMUSG00000037321", "ENSMUSG00000067212", "ENSMUSG00000073411"]
@@ -150,6 +150,9 @@ class _Capture:
 
     def offered_rows(self) -> bool:
         return False
+
+    def tool_reads(self) -> list[ToolRead]:
+        return []
 
 
 @pytest.mark.parametrize(

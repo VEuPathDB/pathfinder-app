@@ -34,7 +34,7 @@ from strategist.evals.case import (
     RecordedCount,
 )
 from strategist.evals.check_counts import CheckCounts
-from strategist.evals.scoring import ObservedOutcome, score_case
+from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
 from strategist.evals.store import ATTACHMENTS_DIR
 from strategist.platform.stage_sites import qa_sites_file
 from strategist_scripted.gene_list import ParsedGeneList, parse_gene_list_marker
@@ -69,11 +69,13 @@ class _Capture:
         refused: tuple[str, ...] = (),
         facts: TurnFacts | None = None,
         rows: bool = False,
+        reads: tuple[ToolRead, ...] = (),
     ) -> None:
         self._text = text
         self._refused = list(refused)
         self._facts = facts
         self._rows = rows
+        self._reads = list(reads)
 
     def assistant_text(self) -> str:
         return self._text
@@ -86,6 +88,9 @@ class _Capture:
 
     def offered_rows(self) -> bool:
         return self._rows
+
+    def tool_reads(self) -> list[ToolRead]:
+        return self._reads
 
 
 class _Installed(NamedTuple):
@@ -141,6 +146,7 @@ def _install(
             refused_tools=refused_tools,
             consult_options=turns.consult_options,
             offered_rows=turns.offered_rows,
+            tool_reads=turns.tool_reads,
         )
 
     async def _forget(user_id: UUID) -> None:
@@ -1320,3 +1326,50 @@ async def test_the_corpus_runs_on_the_build_agent_it_names(
         (summary.build_agent, summary.cases[0].verdict)
         for summary in (single, pipeline)
     ] == [("single", "pass"), ("pipeline", "fail")]
+
+
+async def test_the_reads_of_every_turn_and_answer_are_observed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _install(monkeypatch, [{100}, {100}])
+    table = ToolRead(tool="read_search_table", output='{"genecount": "5318"}')
+
+    async def _drive(args: RunArgs) -> tuple[_Capture, Gate]:
+        return _Capture(args.prompt, reads=(table,)), Gate(kind="none")
+
+    monkeypatch.setattr(eval_runner, "drive_run", _drive)
+
+    observed = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
+
+    assert observed.tool_reads == [table, table]
+
+
+async def test_a_single_run_counts_no_assumed_values(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    async def _site_build(site_id: str) -> str:
+        del site_id
+        return "71"
+
+    async def _run_one_case(
+        case: EvalCase,
+        *,
+        run_root: Path,
+        effort: str | None,
+        via_worker: bool,
+        wdk_token: EnvToken | None,
+        mode: ThreadMode,
+    ) -> ObservedOutcome:
+        del case, run_root, effort, via_worker, wdk_token, mode
+        return ObservedOutcome(built_strategy=True, assumed=0)
+
+    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [_case("build it")])
+    monkeypatch.setattr(eval_runner, "site_build", _site_build)
+    monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
+
+    single = await eval_runner.run_corpus(
+        run_root=tmp_path, run=eval_runner.CorpusRun(build_agent="single")
+    )
+    pipeline = await eval_runner.run_corpus(run_root=tmp_path)
+
+    assert (single.cases[0].assumed, pipeline.cases[0].assumed) == (None, 0)

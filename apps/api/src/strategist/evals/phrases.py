@@ -81,6 +81,15 @@ def states_count(text: str, count: int) -> bool:
     )
 
 
+def stated_counts(text: str) -> list[int]:
+    return [
+        int(found.replace(",", ""))
+        for found in re.findall(
+            r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+)(?!\w|[.,]\d)", text
+        )
+    ]
+
+
 def _holds(label: str, mention: str) -> bool:
     if not mention.isdigit():
         return _shows(mention, _phrase_form(label))
@@ -143,5 +152,6 @@ __all__ = [
     "holds_phrase",
     "phrase_differences",
     "shown",
+    "stated_counts",
     "states_count",
 ]

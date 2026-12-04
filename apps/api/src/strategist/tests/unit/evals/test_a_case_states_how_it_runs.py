@@ -102,7 +102,7 @@ def test_a_shipped_case_holds_the_count_unit_and_forbids_no_bare_word(
 def test_the_shipped_cases_that_hold_the_count_unit() -> None:
     held = [c.name for c in load_corpus() if c.expected.counts_in_genes is True]
 
-    assert len(held) == 51
+    assert len(held) == 52
     assert [name for name in held if not name.startswith("uat-")] == []
 
 

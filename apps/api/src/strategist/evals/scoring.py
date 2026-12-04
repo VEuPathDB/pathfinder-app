@@ -17,21 +17,22 @@ from strategist.domain.modes import BuildAgent
 from strategist.domain.strategy.step_rationale import said_beside
 from strategist.domain.strategy.step_words import StepWords
 from strategist.evals.canonical_structure import NO_STRATEGY, canonical_structure
-from strategist.evals.case import EvalCase, GateEnd
+from strategist.evals.case import EvalCase, ExpectedOutcome, GateEnd, ShownEnd
 from strategist.evals.check_counts import CheckCounts, check_differences
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import (
     ComparisonNode,
     StrategyDistance,
     strategy_distance,
-    tree_from_signature,
 )
 from strategist.evals.expressions import expression_differences
+from strategist.evals.parameter_scoring import expected_tree, parameter_differences
 from strategist.evals.phrases import (
     PhraseTexts,
     holds_phrase,
     phrase_differences,
     shown,
+    stated_counts,
     states_count,
 )
 from strategist.evals.verdict_scoring import ObservedVerdict, verdict_differences
@@ -100,6 +101,13 @@ def final_count_below_every_input(ast: StrategyAst) -> bool | None:
     return all(final < counts[step_id] for step_id in inputs)
 
 
+class ToolRead(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    tool: str
+    output: str
+
+
 class ObservedOutcome(CamelModel):
     """What one run of a case produced."""
 
@@ -136,6 +144,7 @@ class ObservedOutcome(CamelModel):
     # None when the last turn stopped on a gate no card shows, such as a task.
     ends_on: GateEnd | None = None
     offered_rows: bool = False
+    tool_reads: list[ToolRead] = Field(default_factory=list)
     # The tool of each refused call over every turn of the case, in order.
     refused_tools: list[str] = Field(default_factory=list)
     # Applied values the request did not state, or None when nothing counted them.
@@ -143,14 +152,18 @@ class ObservedOutcome(CamelModel):
     consult_options: list[str] = Field(default_factory=list)
     verdicts: dict[str, ObservedVerdict] = Field(default_factory=dict)
 
-    def shows_end(self, end: GateEnd) -> bool:
-        if end == self.ends_on:
-            return True
-        return (
-            end == "consult"
-            and self.build_agent == "single"
-            and self.ends_on == "none"
-            and self.offered_rows
+    @property
+    def shown_end(self) -> ShownEnd | None:
+        if self.ends_on == "none" and self.offered_rows:
+            return "rows"
+        return self.ends_on
+
+    def ran_on(self, agent: BuildAgent) -> ObservedOutcome:
+        return self.model_copy(
+            update={
+                "build_agent": agent,
+                "assumed": self.assumed if agent == "pipeline" else None,
+            }
         )
 
 
@@ -206,17 +219,32 @@ def _value_differences(
             expected.final_count_below_every_input,
             observed.final_count_below_every_input,
         ),
-        ("countsInGenes", expected.counts_in_genes, observed.counts_in_genes),
     )
     differences = [
         CaseDifference(field=field, expected=str(want), actual=str(got))
         for field, want, got in compared
         if want is not None and want != got
     ]
-    if expected.ends_on is not None and not observed.shows_end(expected.ends_on):
+    accepted = expected.accepted_ends(observed.build_agent)
+    if accepted and observed.shown_end not in accepted:
         differences.append(
             CaseDifference(
-                field="endsOn", expected=expected.ends_on, actual=str(observed.ends_on)
+                field="endsOn",
+                expected=" | ".join(sorted(accepted)),
+                actual=str(observed.shown_end),
+            )
+        )
+    unit = expected.counts_in_genes
+    if (
+        observed.built_strategy
+        and unit is not None
+        and unit != observed.counts_in_genes
+    ):
+        differences.append(
+            CaseDifference(
+                field="countsInGenes",
+                expected=str(unit),
+                actual=str(observed.counts_in_genes),
             )
         )
     # A run that counted no assumed values says nothing about them.
@@ -266,15 +294,43 @@ def _count_source_differences(
         ]
     text = shown(observed.facts_text, observed.reply_text)
     named = any(holds_phrase(name, text) for name in source.read_names)
-    if named and states_count(text, recorded.count):
+    if named and _sourced_counts(expected=case.expected, observed=observed):
         return []
     return [
         CaseDifference(
             field="countSource",
-            expected=f"{recorded.count:,} from {' | '.join(source.read_names)}",
-            actual=observed.reply_text[:200],
+            expected=(
+                f"a count {' | '.join(source.read_tools)} returned, "
+                f"named as {' | '.join(source.read_names)}"
+            ),
+            actual=text[:200],
         )
     ]
+
+
+def _sourced_counts(
+    *, expected: ExpectedOutcome, observed: ObservedOutcome
+) -> list[int]:
+    source = expected.count_source
+    if source is None:
+        return []
+    outputs = [
+        read.output for read in observed.tool_reads if read.tool in source.read_tools
+    ]
+    text = shown(observed.facts_text, observed.reply_text)
+    return [
+        count
+        for count in stated_counts(text)
+        if any(states_count(output, count) for output in outputs)
+    ]
+
+
+def answered_count(expected: ExpectedOutcome, observed: ObservedOutcome) -> int | None:
+    recorded = expected.root_count
+    if observed.built_strategy or expected.count_source is None or recorded is None:
+        return observed.root_count
+    sourced = _sourced_counts(expected=expected, observed=observed)
+    return min(sourced, key=lambda count: abs(count - recorded.count), default=None)
 
 
 def _title_differences(
@@ -326,70 +382,6 @@ def _title_differences(
     return differences
 
 
-def _expected_tree(case: EvalCase) -> ComparisonNode | None:
-    """The shape the case states, carrying the parameters it names."""
-    if case.expected.structure is None:
-        return None
-    return _with_parameters(
-        tree_from_signature(case.expected.structure),
-        case.expected.parameters,
-    )
-
-
-def _with_parameters(
-    node: ComparisonNode,
-    by_search: dict[str, dict[str, str]],
-) -> ComparisonNode:
-    return node.model_copy(
-        update={
-            "parameters": dict(by_search.get(node.search_name, {})),
-            "children": tuple(
-                _with_parameters(child, by_search) for child in node.children
-            ),
-        },
-    )
-
-
-def _parameter_differences(
-    case: EvalCase,
-    observed: ObservedOutcome,
-) -> list[CaseDifference]:
-    """One difference per named parameter the produced strategy disagrees on."""
-    if not case.expected.parameters or observed.tree is None:
-        return []
-    produced = _parameters_by_search(observed.tree)
-    differences: list[CaseDifference] = []
-    for search, wanted in sorted(case.expected.parameters.items()):
-        steps = produced.get(search, [])
-        for name, value in sorted(wanted.items()):
-            got = (
-                ["(no such search)"]
-                if not steps
-                else [carried.get(name, "(unset)") for carried in steps]
-            )
-            differences.extend(
-                CaseDifference(
-                    field=f"parameters.{search}.{name}",
-                    expected=value,
-                    actual=actual,
-                )
-                for actual in dict.fromkeys(got)
-                if actual != value
-            )
-    return differences
-
-
-def _parameters_by_search(node: ComparisonNode) -> dict[str, list[dict[str, str]]]:
-    """The parameters of every step, grouped by the search each runs."""
-    carried: dict[str, list[dict[str, str]]] = {}
-    if node.parameters:
-        carried[node.search_name] = [dict(node.parameters)]
-    for child in node.children:
-        for search, steps in _parameters_by_search(child).items():
-            carried.setdefault(search, []).extend(steps)
-    return carried
-
-
 def _record_differences(
     case: EvalCase,
     observed: ObservedOutcome,
@@ -413,7 +405,7 @@ def _record_differences(
 
 
 def _distance(case: EvalCase, observed: ObservedOutcome) -> StrategyDistance | None:
-    wanted = _expected_tree(case)
+    wanted = expected_tree(case.expected)
     if wanted is None or observed.tree is None:
         return None
     return strategy_distance(wanted, observed.tree)
@@ -437,7 +429,7 @@ def score_case(
         )
     differences = (
         _value_differences(case, observed)
-        + _parameter_differences(case, observed)
+        + parameter_differences(case.expected.parameters, observed.tree)
         + expression_differences(case.expected.expressions, observed.tree, taxonomy)
         + _phrase_differences(case, observed)
         + _count_source_differences(case, observed)
@@ -457,6 +449,8 @@ def score_case(
 __all__ = [
     "CaseScore",
     "ObservedOutcome",
+    "ToolRead",
+    "answered_count",
     "final_count_below_every_input",
     "root_count",
     "root_operator",

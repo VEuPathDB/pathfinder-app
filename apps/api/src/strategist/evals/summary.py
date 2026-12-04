@@ -18,7 +18,7 @@ from strategist.evals.case import EvalCase
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import StrategyDistance
 from strategist.evals.drift import DriftVerdict, classify, count_difference
-from strategist.evals.scoring import ObservedOutcome, score_case
+from strategist.evals.scoring import ObservedOutcome, answered_count, score_case
 
 # A case whose turn never reached the product, such as a site login that did
 # not answer, is not run: it says nothing of the assistant.
@@ -72,7 +72,7 @@ def judged(
         verdict=classify(case, observed, build, taxonomy=taxonomy),
         differences=score.differences,
         distance=score.distance,
-        observed_count=observed.root_count,
+        observed_count=answered_count(case.expected, observed),
         count_drift=count_difference(case, observed, build),
         refused_tools=observed.refused_tools,
         assumed=observed.assumed,

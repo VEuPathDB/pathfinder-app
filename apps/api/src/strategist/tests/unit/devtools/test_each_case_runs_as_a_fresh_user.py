@@ -19,7 +19,7 @@ from strategist.evals.case import (
     GateEnd,
     GatePlan,
 )
-from strategist.evals.scoring import ObservedOutcome
+from strategist.evals.scoring import ObservedOutcome, ToolRead
 
 _RUN_CARD = Gate(kind="approval", tool="separate_controls", tool_call_id="run")
 
@@ -55,6 +55,9 @@ class _Capture:
 
     def offered_rows(self) -> bool:
         return False
+
+    def tool_reads(self) -> list[ToolRead]:
+        return []
 
 
 class _Recorded:

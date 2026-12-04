@@ -36,6 +36,7 @@ from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.uncarried_assumptions import uncarried_assumptions
 from strategist.domain.value_caveats import assumed_value_caveats
 from strategist.domain.withdrawn_text import ShownText
+from strategist.evals.scoring import ToolRead
 
 RESULT_CLIP = 140
 # The model's terminal call. The reply it carries is the transcript's own
@@ -421,6 +422,13 @@ class RunCapture:
 
     def offered_rows(self) -> bool:
         return self._rows_shown
+
+    def tool_reads(self) -> list[ToolRead]:
+        return [
+            ToolRead(tool=call.tool, output=call.result or "")
+            for call in self.tool_calls()
+            if call.status == "completed"
+        ]
 
     def note_checkpoint(self, values: Mapping[str, object]) -> None:
         """Count the assumed values the checkpoint holds against this turn's facts."""

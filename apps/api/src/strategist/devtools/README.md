@@ -333,8 +333,8 @@ A case can name how it runs, each field compared or applied only when set:
 | `attachments` | turn index to file names under `evals/corpus/files/`, sent as the composer attaches them |
 | `expected.rootCount` | `{count, build, measuredOn}`: the root count a flow recorded, the site build it held on, and the date it was read |
 | `expected.countsInGenes` | `true`: what the last turn showed states every count of the strategy's steps in genes, the unit the site counts them in, never as `N transcripts` (`reply_claims.counts_in_the_wrong_unit`) |
-| `expected.endsOn` | `none`, `consult`, `approval` or `proposal` (an offer card): the gate the last turn stopped on. On the single agent, `consult` is also met by a turn that ended on no card with follow-up rows (a `data-follow-ups` part) |
-| `expected.countSource` | `{builtStructure, readNames}`, with `rootCount`: the count comes from a build whose structure is `builtStructure` (its root count judged as `rootCount`), or from a turn that built nothing and whose reply states the recorded count and one of `readNames`, the site record it read |
+| `expected.endsOn` | `none`, `consult`, `approval` or `proposal` (an offer card): the gate the last turn stopped on. On the single agent, `none` and `consult` are also met by a turn that ended on no card with follow-up rows (a `data-follow-ups` part; `ExpectedOutcome.accepted_ends`) |
+| `expected.countSource` | `{builtStructure, readNames, readTools}`, with `rootCount`: the count comes from a build whose structure is `builtStructure`, or from a run that built nothing whose shown text names one of `readNames` and states a count one of `readTools` returned in the case. Either way the count is judged for drift as `rootCount` is; on a read, the stated count nearest the recorded one is judged. `countsInGenes` is compared only on a run that built |
 | `expected.unexpressedRequirements` | the rows of the check on the strategy that no search on the site states, counted; `0` holds a withdrawn requirement or a settled question to no gap |
 | `expected.turnFactsMentions` | turn index to phrases only the pipeline's facts part words, read as a mention is; scored on the pipeline arm only |
 | `expected.turnReplyMentions`, `expected.turnReplyOmits` | turn index to phrases. A mention is read in what that turn showed, its facts part's lines, each value beside who set it as the product shows it, then the reply it ended on after its cards; an omission is read in the reply alone, since the facts part shows a vocabulary term beside its label. `replyMentions` and `replyOmits` read the last turn the same way, and every phrase difference names the text it read |
@@ -347,7 +347,7 @@ With only the count off, the same build fails, a new build within the larger of
 5 genes or 10 % passes, and a new build outside it is a `re-measure` (the exit
 criteria's rules for a count that moved). A run on the single agent is not graded on what only the pipeline produces:
 `verified`, `passedChecks`, `failedChecks`, `unexpressedRequirements` and
-`turnFactsMentions` (`ExpectedOutcome.graded_on`). A case whose site login did not
+`turnFactsMentions` (`ExpectedOutcome.graded_on`), and its `assumed` is not counted. A case whose site login did not
 answer is `not-run`: it is no failure and stays out of the pass rate. The
 summary counts `reMeasure` and `notRun` beside `passed`, `failed` and `errored`. Each case carries its `observedCount` and, whenever it differs from the recorded count, `countDrift`, which names both counts with their builds, a pass inside the band included.
 
