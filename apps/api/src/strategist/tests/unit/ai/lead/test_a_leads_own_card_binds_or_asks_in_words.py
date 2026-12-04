@@ -15,10 +15,10 @@ from veupathdb.domain.parameters import MultiPickValue, StringValue
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.card_question import CardQuestion
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import (
     consult_user,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import Constraint, ConstraintKind
 from strategist.domain.strategy.operational_spec import (
     BoundValue,

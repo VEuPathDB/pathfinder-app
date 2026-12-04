@@ -7,7 +7,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.eda import EdaDistributionResponse, EdaStudyDetail
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_analysis
 from strategist.ai.tools.standalone._eda_models import EdaSubsetPreviewResult
 from strategist.domain.eda_thread import ConversationAnalysisView

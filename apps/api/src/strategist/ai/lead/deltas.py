@@ -8,13 +8,10 @@ from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict, Field, model_validator
 
 from strategist.ai.graph.plan_state import PlanState
-from strategist.ai.graph.state import VerificationDigest
 from strategist.ai.lead.card_question import CardQuestion
-from strategist.ai.lead.phase_stop import PhaseStop, stop_phrase
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.omitted_from_input import OmittedFromInput
 from strategist.domain.pending_plan import PendingPlan
-from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.domain.strategy.chosen_reading import ChosenReading
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.named_groups import GroupScope
@@ -218,18 +215,6 @@ _UNSAVED_GENE_SET = (
 )
 
 
-class ExecuteDelta(CamelModel):
-    """Declarative BUILD output. No LLM ran; this is the build result."""
-
-    outcome: BuildOutcome
-    added_searches: list[AddedSearch] = Field(
-        default_factory=list, description=_ADDED_SEARCHES
-    )
-    unsaved_gene_set: UnsavedSetFact | None = Field(
-        default=None, description=_UNSAVED_GENE_SET
-    )
-
-
 class EditDelta(CamelModel):
     """What an edit turn did to the strategy that already existed.
 
@@ -295,50 +280,8 @@ class EditDelta(CamelModel):
         return _UNDONE[self.undo]
 
 
-class RecoveryDelta(CamelModel):
-    """Execution-recovery sub-agent output (only invoked when build fails).
-
-    The agent emits only the light fields; the resulting ``BuildOutcome`` is
-    re-derived by re-syncing the strategy (the agent re-typing the full outcome
-    object fumbled ``counts`` and caused a think-loop)."""
-
-    actions_taken: list[str] = Field(default_factory=list)
-    follow_up_needed: bool = False
-
-
 _CARD_RULE = (
     "The strategy changes only through a card this turn: offer any change "
     "on a card that shows the count before and after it, or report the "
     "finding and ask."
 )
-
-
-class VerificationDelta(CamelModel):
-    """Verification sub-agent output."""
-
-    digest: VerificationDigest
-
-    @computed
-    def next_step(self) -> str | None:
-        """How the strategy may change after this check, or None when the build fixes it."""
-        return None if self.digest.blames_the_tree else _CARD_RULE
-
-
-class VerificationStopped(CamelModel):
-    """A check that ended before it returned a digest. It records no verdict
-    and no evidence card, so the strategy stays unverified."""
-
-    stop: PhaseStop | None
-
-    @computed
-    def summary(self) -> str:
-        why = (
-            "stopped before it finished"
-            if self.stop is None
-            else stop_phrase(self.stop)
-        )
-        return (
-            f"VERIFY {why}, so it recorded no verdict and the strategy is not "
-            "verified. Tell the user the check did not finish and why, and ask "
-            "whether to run it again."
-        )

@@ -9,18 +9,15 @@ import pytest
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import RunContext
 from veupathdb_mcp import catalog
-from veupathdb_mcp.catalog import RecordTypeInfo, SearchMatch, searches
+from veupathdb_mcp.catalog import RecordTypeInfo, SearchMatch
 
 from strategist.ai.agents.state import (
     AgentToolState,
-    CatalogHit,
-    CatalogRead,
     SearchOverview,
 )
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone.catalog import (
     get_record_types,
-    list_searches,
     search_for_searches,
 )
 from strategist.tests._support.tool_returns import returned
@@ -73,15 +70,6 @@ def _serve(monkeypatch: pytest.MonkeyPatch, name: str, value: object) -> AsyncMo
     """Answer a catalog read the tools reach through the package."""
     mock = AsyncMock(return_value=value)
     monkeypatch.setattr(catalog, name, mock)
-    return mock
-
-
-def _serve_listing(
-    monkeypatch: pytest.MonkeyPatch, name: str, value: object
-) -> AsyncMock:
-    """Answer a listing the payload builders reach through the searches module."""
-    mock = AsyncMock(return_value=value)
-    monkeypatch.setattr(searches, name, mock)
     return mock
 
 
@@ -316,85 +304,3 @@ class TestAFaintMatchIsReported:
 
         assert "relevance`` is relative to the best hit" in doc
         assert "``semanticSimilarity`` is the absolute cosine" in doc
-
-
-class TestListSearches:
-    async def test_it_records_the_visible_names(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _serve_listing(
-            monkeypatch,
-            "list_searches",
-            [
-                {"name": "GenesByTaxon", "displayName": "Genes by Taxon"},
-                {"name": "GenesByGoTerm", "displayName": "Genes by GO Term"},
-            ],
-        )
-        state = AgentToolState()
-        state.register_search("GenesByGoTerm", _inspected("GenesByGoTerm"))
-
-        result = returned(
-            await list_searches(_ctx(state), record_type="transcript"), list[str]
-        )
-
-        assert result == ["GenesByTaxon", "GenesByGoTerm"]
-        assert state.catalog_reads == [
-            CatalogRead(
-                tool_call_id="call_1",
-                tool="list_searches",
-                record_type="transcript",
-                hits=[
-                    CatalogHit(
-                        name="GenesByTaxon",
-                        display_name="Genes by Taxon",
-                        record_type="transcript",
-                    ),
-                    CatalogHit(
-                        name="GenesByGoTerm",
-                        display_name="Genes by GO Term",
-                        record_type="transcript",
-                    ),
-                ],
-            )
-        ]
-
-    async def test_one_record_type_narrows_the_listing(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        mock = _serve_listing(
-            monkeypatch,
-            "list_searches",
-            [
-                {"name": "GenesByTaxon", "displayName": "Genes by Taxon"},
-                {"name": "GenesByLocation", "displayName": "Genes by Genomic Location"},
-                {"name": "GenesByText", "displayName": "Gene Text Search"},
-            ],
-        )
-
-        result = returned(
-            await list_searches(_ctx(AgentToolState()), record_type="transcript"),
-            list[str],
-        )
-
-        assert result == ["GenesByTaxon", "GenesByLocation", "GenesByText"]
-        mock.assert_awaited_once_with("plasmodb", "transcript")
-
-    async def test_an_inspected_search_stays_in_the_listing(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _serve_listing(
-            monkeypatch,
-            "list_searches",
-            [
-                {"name": "GenesByTaxon", "displayName": "Genes by Taxon"},
-                {"name": "GenesByText", "displayName": "Gene Text Search"},
-            ],
-        )
-        state = AgentToolState()
-        state.register_search("GenesByTaxon", _inspected("GenesByTaxon"))
-
-        result = returned(
-            await list_searches(_ctx(state), record_type="transcript"), list[str]
-        )
-
-        assert result == ["GenesByTaxon", "GenesByText"]

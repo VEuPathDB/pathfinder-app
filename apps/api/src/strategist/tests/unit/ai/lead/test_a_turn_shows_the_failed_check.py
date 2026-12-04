@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.caveats import RequirementGap
 from strategist.domain.strategy.revision import strategy_revision

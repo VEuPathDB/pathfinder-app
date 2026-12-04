@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.domain.strategy.orthology import OrganismChange

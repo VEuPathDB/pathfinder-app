@@ -23,9 +23,9 @@ from strategist.ai.lead.card_sheets import (
     picks_on_unread_sheets,
     picks_that_are_no_value,
 )
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.readings import picks_their_criteria_refuse, refused_picks
 from strategist.ai.lead.recorded_cards import answered_on_the_card, the_card_asked
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.clipped import clipped_text
 from strategist.domain.strategy.card_answers import (
     spec_bound_by_card,

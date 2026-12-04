@@ -12,8 +12,8 @@ from strategist.ai.agents.state import SearchOverview
 from strategist.ai.graph.runtime import AgentDeps, Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.graph.turn_records import TurnMarkers
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import agent_deps_for
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.database import no_database
 

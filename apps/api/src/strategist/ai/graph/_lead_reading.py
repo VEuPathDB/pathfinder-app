@@ -8,19 +8,17 @@ from pydantic_ai.messages import BinaryContent, UserContent
 from pydantic_ai.ui.vercel_ai.request_types import FileUIPart
 
 from strategist.ai.capabilities.metering import SpendMeter
-from strategist.ai.graph._lead_capture import LeadRunCapture, absorb_outside_spend
 from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.held_intent import hold_the_intent
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import UserIntent
 from strategist.ai.lead.message_intent import flagged_intent, intent_of
 from strategist.ai.lead.message_reader import ReaderInput, read_flags, read_message
-from strategist.ai.lead.sub_agent_stops import (
+from strategist.ai.lead.run_stops import (
     answer_refusal,
     spent_its_output_retries,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.scripted import scripted
 from strategist.domain.exchanges import exchanges_text
 from strategist.domain.message_reading import Flag
@@ -139,38 +137,6 @@ def _intent_read_ahead(read: ReadAhead) -> UserIntent:
     return read.intent
 
 
-async def read_the_words(
-    state: PipelineState,
-    deps: LeadDeps,
-    *,
-    new_message: bool,
-    model_id: str,
-    capture: LeadRunCapture,
-) -> None:
-    words = _words(state, new_message=new_message)
-    if words is None:
-        return
-    read = _reader_input(deps.state, deps.runtime.strategy_session, words)
-    ahead = deps.state.turn_markers.read_ahead_for("build") if new_message else None
-    if ahead is not None and ahead.holds_for(read):
-        await hold_the_intent(deps, _intent_read_ahead(ahead), words)
-        return
-    meter = SpendMeter()
-    try:
-        intent = await _intent_of_words(
-            deps.state,
-            deps.runtime.site_id,
-            read,
-            new_message=new_message,
-            model_id=model_id,
-            meter=meter,
-        )
-    finally:
-        for spend in meter.spent:
-            absorb_outside_spend(capture, spend.tokens, spend.cost_usd, spend.paid_by)
-    await hold_the_intent(deps, intent, words)
-
-
 async def read_ahead(
     state: PipelineState, context: Context, *, model_id: str, meter: SpendMeter
 ) -> ReadAhead:
@@ -213,5 +179,4 @@ __all__ = [
     "hold_the_flags",
     "read_ahead",
     "read_the_flags",
-    "read_the_words",
 ]

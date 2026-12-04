@@ -1,5 +1,5 @@
 from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.caveats import Gap
 from strategist.domain.site_checks import SiteCheck, SiteCheckGap

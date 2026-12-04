@@ -7,12 +7,12 @@ from assistant_core.graph.turn_state import PendingApproval
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import approval_reader
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent_gate import (
     DECLINED_OFFER_REFUSAL,
     bare_assent_refusal,
 )
 from strategist.ai.lead.proposal import AddCriterionChange, DeclinedProposal
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.tests._support.scripted import approving
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state

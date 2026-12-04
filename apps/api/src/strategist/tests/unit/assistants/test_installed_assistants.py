@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from strategist.ai.agents.registry import phase_defaults
 from strategist.ai.audit.auditor import AUDITOR_MODEL, audit_compile_time_models
 from strategist.assistants.registry import (
     get_assistant_registry,
@@ -38,4 +37,4 @@ def test_the_audit_roles_read_the_user_message_as_the_auditor() -> None:
 
 def test_a_chat_turn_runs_only_the_roles_its_assistant_runs_in_a_turn() -> None:
     assert set(turn_role_models(AUDIT_ASSISTANT_ID, {})) == {AUDITOR_ROLE}
-    assert set(turn_role_models(STRATEGIST_ASSISTANT_ID, {})) == set(phase_defaults())
+    assert set(turn_role_models(STRATEGIST_ASSISTANT_ID, {})) == {"explore"}

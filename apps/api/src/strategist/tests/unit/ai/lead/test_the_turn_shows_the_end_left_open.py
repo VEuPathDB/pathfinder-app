@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from veupathdb.domain.strategy import StrategyStepNode
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.strategy.operational_spec import (
     Criterion,

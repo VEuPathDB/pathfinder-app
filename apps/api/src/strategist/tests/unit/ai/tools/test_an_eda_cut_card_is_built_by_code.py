@@ -19,9 +19,9 @@ from veupathdb.eda import (
     EdaSubsetDescriptor,
 )
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import apply_option_bindings
 from strategist.ai.lead.recorded_cards import the_card_asked
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import _eda_step_guard, eda_cut
 from strategist.ai.tools.standalone._eda_step_guard import the_subset_basis
 from strategist.ai.tools.standalone.eda_cut import ask_eda_cut

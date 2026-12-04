@@ -6,9 +6,7 @@ from typing import Literal, NamedTuple
 from veupathdb.domain.strategy import ColocationParams, CombineOp
 
 from strategist.domain.strategy.constraints import (
-    STRATEGY_SCOPES,
     Constraint,
-    ConstraintSource,
 )
 from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
@@ -17,7 +15,6 @@ from strategist.domain.strategy.operational_spec import (
     criteria_under,
 )
 from strategist.domain.strategy.operator_reads import (
-    OperatorRead,
     OperatorReading,
     OperatorSource,
 )
@@ -119,54 +116,6 @@ def _branches(
         chain=chain,
         quotes=tuple(tuple(stated[rid].quote for rid in ids) for ids in own),
         ids=tuple(tuple(ids) for ids in own),
-    )
-
-
-def askable_branches(
-    spec: OperationalSpec, requirements: Sequence[Constraint]
-) -> list[Branches]:
-    stated = {
-        c.id: c
-        for c in requirements
-        if c.source is ConstraintSource.USER_EXPLICIT
-        and c.quote
-        and c.kind not in STRATEGY_SCOPES
-    }
-    picked = [r for r in spec.operator_reads if r.read == "picked"]
-    return [
-        found
-        for chain in chains(spec.structure)
-        if (len(chain.operands) == PAIR or chain.head.operator in _CHAINED)
-        and not any(r.reads(chain.criteria, chain.head.operator) for r in picked)
-        and (found := _branches(spec, chain, stated)) is not None
-    ]
-
-
-def reading_of(
-    chain: Chain,
-    choice: str,
-    confidence: float,
-    floor: float,
-    branches: Sequence[Sequence[str]],
-) -> OperatorReading:
-    built = chain.head.combine_operator
-    read_operator = OPERATOR_OF.get(choice)
-    read: OperatorRead
-    if read_operator is None:
-        read = "not_stated"
-    elif confidence < floor:
-        read = "unsure"
-    elif choice == _CHOICE_OF[built]:
-        read = "agrees"
-    else:
-        read = "disagrees"
-    return OperatorReading(
-        criteria=sorted(chain.criteria),
-        built=built,
-        read=read,
-        read_operator=read_operator,
-        confidence=confidence,
-        branches=[list(ids) for ids in branches],
     )
 
 

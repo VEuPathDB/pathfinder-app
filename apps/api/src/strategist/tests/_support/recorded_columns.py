@@ -17,8 +17,6 @@ PERCENTILE_SEARCH = (
     "GenesByRNASeqpfal3D7_Gomez-Diaz_asexual_stages_ebi_rnaSeq_RSRCPercentile"
 )
 # The steps the recorded reports read, as the site numbered them.
-TM_STEP = 441031663
-PERCENTILE_STEP = 441031673
 
 
 def recorded_body(fixture: str) -> JsonValue:

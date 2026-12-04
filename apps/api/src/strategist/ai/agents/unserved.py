@@ -14,9 +14,3 @@ class UnservedSearch:
             f"The search {search_name} is not served by {site_id} under "
             f"{self.where} ({self.said})."
         )
-
-
-class SearchNotServedError(Exception):
-    def __init__(self, message: str) -> None:
-        super().__init__(message)
-        self.message = message

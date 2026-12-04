@@ -11,7 +11,7 @@ from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
 from strategist.ai.graph.turn_records import ControlTestRun
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._id_arguments import ControlSetId
 from strategist.ai.tools.standalone._variant_targets import (
     ComparedVariants,

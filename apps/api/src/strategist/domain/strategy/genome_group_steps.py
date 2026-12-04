@@ -19,7 +19,6 @@ from veupathdb.domain.strategy import CombineOp
 from strategist.domain.strategy.genome_group import (
     PROFILE_PATTERN,
     GenomeGroup,
-    genome_words,
 )
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
@@ -116,34 +115,6 @@ def _right_of(left: Criterion, group: GenomeGroup, right_id: str) -> Criterion:
             "result_count": None,
             "resolved_params": _with_binding(held, _binding_of(absent)),
         }
-    )
-
-
-def criterion_as_stated(criterion: Criterion) -> Criterion:
-    group = _group_at_least_one(criterion)
-    states = _census(criterion)
-    if group is None or states is None:
-        return criterion
-    stated: dict[str, TriState] = {
-        **states,
-        **dict.fromkeys(group.genomes, "include"),
-    }
-    if stated == states:
-        return criterion
-    params = _with_binding(criterion.resolved_params, _binding_of(stated))
-    return criterion.model_copy(update={"resolved_params": params})
-
-
-def reading_line(criterion: Criterion) -> str | None:
-    group = _group_at_least_one(criterion)
-    if group is None or criterion_as_stated(criterion) is criterion:
-        return None
-    name = group.name or f"{len(group.genomes):,} genomes"
-    return (
-        f"reading: an ortholog in {genome_words(group.reading, name)}. The values "
-        "below are the census this reading was read from, not the step as built: "
-        "the step runs it with these genomes removed, minus the genes with no "
-        "ortholog in any of them. Stating the census back keeps the reading."
     )
 
 
@@ -246,26 +217,6 @@ def spec_read_on_genomes(
 
 def _holds_every_genome(criterion: Criterion, group: GenomeGroup) -> bool:
     return set(group.genomes) <= set(required_genomes(criterion))
-
-
-def criterion_keeping_its_reading(held: Criterion, bound: Criterion) -> Criterion:
-    group = held.genome_group
-    same = bound.param_values == held.param_values
-    if (
-        group is None
-        or bound.search_name != held.search_name
-        or not (_holds_every_genome(bound, group) or same)
-    ):
-        return bound
-    text = held.text if same else bound.text
-    rationale = held.rationale if same else bound.rationale
-    return bound.model_copy(
-        update={
-            "genome_group": group,
-            "text": group.stated_in(text),
-            "rationale": rationale,
-        }
-    )
 
 
 def _subtracted(node: StructureNode, left_id: str, right_id: str) -> bool:

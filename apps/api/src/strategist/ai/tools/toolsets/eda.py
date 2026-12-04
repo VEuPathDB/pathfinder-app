@@ -4,7 +4,7 @@ from pydantic_ai import Tool
 from pydantic_ai.toolsets.abstract import AbstractToolset
 from pydantic_ai.toolsets.function import FunctionToolset
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.eda_analysis import (
     open_eda_analysis,
     preview_eda_subset,

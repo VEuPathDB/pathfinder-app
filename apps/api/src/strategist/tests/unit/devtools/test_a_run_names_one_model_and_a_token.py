@@ -43,10 +43,6 @@ LUNA = "openai:gpt-6-luna"
 _TOKEN = "qa-token-sentinel-0123"
 _QA = str(qa_sites_file())
 _EVERY_ROLE = {
-    "lead",
-    "frame",
-    "execution",
-    "verification",
     "explore",
     "title_generator",
     "note_compactor",
@@ -184,10 +180,6 @@ def test_the_requests_a_pinned_run_sends_pin_every_role(tmp_path: Path) -> None:
 
     sent = json.loads((tmp_path / TURN_SETTINGS_FILE).read_text())
     assert sent["phaseModels"] == {
-        "lead": LUNA,
-        "frame": LUNA,
-        "execution": LUNA,
-        "verification": LUNA,
         "explore": LUNA,
     }
 
@@ -223,14 +215,10 @@ def test_roles_exits_zero_when_every_role_is_on_the_model(
     printed = capsys.readouterr().out.splitlines()
     assert code == 0
     assert printed == [
-        f"execution: {LUNA}",
         f"explore: {LUNA}",
-        f"frame: {LUNA}",
         f"injection_judge: {LUNA}",
-        f"lead: {LUNA}",
         f"note_compactor: {LUNA}",
         f"title_generator: {LUNA}",
-        f"verification: {LUNA}",
         "identity: WDK token from $PF_QA_TOKEN",
     ]
 
@@ -350,7 +338,15 @@ async def test_a_worker_turn_carries_the_pinned_model(
 def test_a_pin_and_a_per_role_model_do_not_combine() -> None:
     with pytest.raises(SystemExit):
         chat.parse_run_args(
-            ["hi", "--site", "orthomcl", "--model-all", LUNA, "--model", f"lead={LUNA}"]
+            [
+                "hi",
+                "--site",
+                "orthomcl",
+                "--model-all",
+                LUNA,
+                "--model",
+                f"explore={LUNA}",
+            ]
         )
 
 
@@ -403,10 +399,9 @@ def test_an_eval_run_pins_the_model_reads_the_token_and_prints_the_roles(
     assert isinstance(token, EnvToken)
     assert token.token.get_secret_value() == _TOKEN
     assert received["roles"] == dict.fromkeys(_EVERY_ROLE, LUNA)
-    assert printed[:9] == printed[-10:-1]
-    assert f"lead: {LUNA}" in printed[:9]
-    assert f"explore: {LUNA}" in printed[:9]
-    assert printed[8] == "identity: WDK token from $PF_QA_TOKEN"
+    assert printed[:5] == printed[-6:-1]
+    assert f"explore: {LUNA}" in printed[:5]
+    assert printed[4] == "identity: WDK token from $PF_QA_TOKEN"
 
 
 @pytest.mark.usefixtures("restored_sites_file")

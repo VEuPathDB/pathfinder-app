@@ -32,8 +32,9 @@ from strategist.ai.explore.readings_card import (
     READINGS_CARD_DESCRIPTION,
     readings_card_can_ask,
 )
+from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent_gate import turn_is_off_topic
-from strategist.ai.lead.lead_agent import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.lead_consult import consult_user
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_pins import (
@@ -45,7 +46,6 @@ from strategist.ai.lead.lead_pins import (
 from strategist.ai.lead.lead_reads import get_live_strategy_state
 from strategist.ai.lead.lead_tools import list_gene_sets
 from strategist.ai.lead.linked_pages import pinned_linked_pages
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_contract import (
     Mismatch,
     correct_once,
@@ -178,7 +178,7 @@ def build_explore_agent() -> ExploreAgent:
         toolsets=toolsets,
         capabilities=agent_capabilities(
             [
-                ReadOnce[LeadDeps].of("explore"),
+                ReadOnce[LeadDeps].of(),
                 SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
                 *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
             ],

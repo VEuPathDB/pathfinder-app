@@ -39,10 +39,9 @@ async def test_the_route_answers_the_models_the_tier_runs(
     body = await _body()
 
     assert body["defaultTier"] == "balanced"
-    assert body["phaseDefaults"]["lead"] == OPENAI_STANDARD
-    assert body["phaseDefaults"]["frame"] == OPENAI_STANDARD
-    assert body["phaseDefaults"]["verification"] == OPENAI_SMALL
-    assert body["phaseDefaults"]["execution"] == OPENAI_SMALL
+    assert body["phaseDefaults"]["explore"] == EXPLORE_MODELS["openai"]["balanced"]
+    assert body["phaseDefaults"]["auditor"] == OPENAI_STANDARD
+    assert body["phaseDefaults"]["audit_review"] == OPENAI_SMALL
 
 
 async def test_the_route_answers_one_model_under_a_uniform_tier(

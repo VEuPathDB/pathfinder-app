@@ -7,7 +7,6 @@ exclusion is subtracted from a branch.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
-from typing import NamedTuple
 
 from veupathdb.domain.strategy import CombineOp
 
@@ -122,13 +121,3 @@ def meeting_operator(
     """
     node = meeting_combine(structure, criterion_ids)
     return None if node is None else node.operator
-
-
-class CombinationBreach(NamedTuple):
-    """A combine the researcher names that the tree does not honor, and the
-    operator it joins the criteria with instead."""
-
-    required: CombineOp
-    expression: str
-    built: str
-    message: str

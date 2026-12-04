@@ -7,7 +7,7 @@ from strategist.platform.config import get_settings
 
 
 def test_the_labels_carry_the_tier_and_each_role_s_model() -> None:
-    picks = {"lead": "openai:picked-for-this-turn"}
+    picks = {"explore": "openai:picked-for-this-turn"}
 
     labels = turn_trace_labels("strategist", picks)
 
@@ -18,4 +18,4 @@ def test_the_labels_carry_the_tier_and_each_role_s_model() -> None:
         "tier": settings.default_tier,
         **{f"model_{role}": model for role, model in roles.items()},
     }
-    assert labels["model_lead"] == "openai:picked-for-this-turn"
+    assert labels["model_explore"] == "openai:picked-for-this-turn"

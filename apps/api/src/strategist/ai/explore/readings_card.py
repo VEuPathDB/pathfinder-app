@@ -10,8 +10,8 @@ from pydantic_ai import ModelRetry, RunContext
 
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.card_reply import CardReply
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import consult_can_ask
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.reading_plan import OfferedReading
 

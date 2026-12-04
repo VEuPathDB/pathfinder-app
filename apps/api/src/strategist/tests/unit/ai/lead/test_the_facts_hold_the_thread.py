@@ -6,14 +6,11 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-import pytest
-from pydantic_ai.ui.vercel_ai.request_types import FileUIPart, TextUIPart
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
     StrategyStepNode,
 )
-from veupathdb_mcp.gene_lookup import GeneIdFound, GeneResult
 
 from strategist.ai.graph.state import (
     PhaseDisposition,
@@ -21,19 +18,14 @@ from strategist.ai.graph.state import (
     VerificationDigest,
 )
 from strategist.ai.graph.turn_records import ReadRecord
-from strategist.ai.lead import held_intent
-from strategist.ai.lead.held_intent import hold_the_intent
-from strategist.ai.lead.intent import UserIntent
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
-from strategist.ai.lead.turn_record import turn_record
 from strategist.domain.comparison_facts import (
     ComparedVariant,
     ComparisonFact,
 )
 from strategist.domain.evidence import SampledGene, VerificationReview
 from strategist.domain.record_facts import OrthologFact, SourceFact
-from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.tally_facts import TallyFact, TallyRowFact
@@ -65,10 +57,6 @@ def _deps(session: StrategySession, *, site_id: str = "plasmodb") -> LeadDeps:
         site_id, user_message_id=uuid4(), domain=StrategyDomainState()
     )
     return lead_deps(state, strategy_session=session)
-
-
-def _rendered(deps: LeadDeps, prose: str) -> str:
-    return render_note(prose, turn_record(deps).facts)
 
 
 # The portal narrowing: the text search held 2,160 genes, then 19 at 3D7.
@@ -173,13 +161,6 @@ def test_a_turn_that_wrote_nothing_shows_no_count_before() -> None:
     )
 
 
-def test_how_the_count_moved_is_a_fact() -> None:
-    deps = _tightened()
-    facts = turn_record(deps).facts
-
-    assert (facts.root_count_before, facts.root_count) == (209, 38)
-
-
 # A leaf of 627 genes under a result of 9, and one record read from the leaf.
 _LEAF_WDK = 441125223
 _TOXO_RECORD = "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_200010"
@@ -280,23 +261,6 @@ _VECTORBASE_RECORD = (
 )
 
 
-def test_a_record_a_read_returned_is_linked_to_its_page() -> None:
-    deps = _leaf_read()
-    deps.state.turn_markers.record_read(
-        ReadRecord(
-            record_id="AFUN020124",
-            url=_VECTORBASE_RECORD,
-            product="insulin receptor",
-            organism="Anopheles funestus FUMOZ",
-            asked_orthologs=["AGAP009262", "Anopheles gambiae PEST"],
-        )
-    )
-
-    assert _rendered(deps, "The record is [record:AFUN020124].") == (
-        f"The record is [AFUN020124]({_VECTORBASE_RECORD})."
-    )
-
-
 def test_a_records_orthologs_are_a_list_of_their_own() -> None:
     deps = _leaf_read()
     deps.state.turn_markers.record_read(
@@ -341,73 +305,6 @@ def test_a_tally_the_turn_ran_is_one_of_its_facts() -> None:
 
 
 # The genes the attached table of the plasmodb flow shows, as the site names them.
-_IMAGE_GENES = [
-    GeneResult(
-        gene_id="PF3D7_0709000",
-        product="chloroquine resistance transporter",
-        organism="P. falciparum 3D7",
-    ),
-    GeneResult(
-        gene_id="PF3D7_1133400",
-        product="apical membrane antigen 1",
-        organism="P. falciparum 3D7",
-    ),
-    GeneResult(
-        gene_id="PF3D7_0102600",
-        product="serine/threonine protein kinase, FIKK family",
-        organism="P. falciparum 3D7",
-    ),
-]
-_IMAGE_REPLY = (
-    "The image contains these genes:\n\n"
-    "- [record:PF3D7_0709000]\n"
-    "- [record:PF3D7_1133400]\n"
-    "- [record:PF3D7_0102600]"
-)
-_PLASMO_RECORD = "https://qa.plasmodb.org/plasmo.qa/app/record/gene/"
-
-
-async def test_the_genes_the_gate_resolved_are_facts_the_reply_may_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    async def _resolve(site_id: str, gene_ids: list[str]) -> list[GeneIdFound]:
-        del site_id
-        return [
-            GeneIdFound(given=g.gene_id, records=[g])
-            for g in _IMAGE_GENES
-            if g.gene_id in gene_ids
-        ]
-
-    monkeypatch.setattr(held_intent, "read_each_gene_id", _resolve)
-    state = pipeline_state(
-        "plasmodb",
-        user_prompt="Which genes are in this image?",
-        user_message_id=uuid4(),
-    )
-    state.user_parts = [
-        FileUIPart(media_type="image/png", url="data:image/png;base64,AA=="),
-        TextUIPart(text=state.user_prompt),
-    ]
-    deps = lead_deps(state)
-    intent = UserIntent.model_validate(
-        {
-            "classification": "follow_up_question",
-            "inferredGoal": "Identify the gene IDs shown in the attached image.",
-            "namedGeneIds": [g.gene_id for g in _IMAGE_GENES],
-        }
-    )
-    await hold_the_intent(deps, intent, deps.state.user_prompt)
-
-    facts = turn_facts(deps)
-    assert [(g.record_id, g.url) for g in facts.named_genes] == [
-        (g.gene_id, f"{_PLASMO_RECORD}{g.gene_id}") for g in _IMAGE_GENES
-    ]
-    assert _rendered(deps, _IMAGE_REPLY) == (
-        "The image contains these genes:\n\n"
-        f"- [PF3D7_0709000]({_PLASMO_RECORD}PF3D7_0709000)\n"
-        f"- [PF3D7_1133400]({_PLASMO_RECORD}PF3D7_1133400)\n"
-        f"- [PF3D7_0102600]({_PLASMO_RECORD}PF3D7_0102600)"
-    )
 
 
 # cryptodb, build 71: mucin* over C. parvum IOWA-ATCC in the product field and

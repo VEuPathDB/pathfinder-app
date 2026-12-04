@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from assistant_core.models.scripted import scripted_call
 from pydantic import TypeAdapter
 from pydantic_ai.messages import (
     ModelMessage,
@@ -19,7 +18,7 @@ from pydantic_ai.models.function import AgentInfo
 from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
-from strategist_scripted.models import STRATEGIST_SCRIPT, role_script
+from strategist_scripted.models import STRATEGIST_SCRIPT
 from strategist_scripted.models.arc import EXPLORE_ECHO
 from strategist_scripted.models.explore_arc import (
     EXPLORE_ARC,
@@ -144,16 +143,3 @@ def test_the_one_reading_arc_counts_it_then_replies(prompt: str) -> None:
 @pytest.mark.parametrize("prompt", ["What does this search read?"], indirect=True)
 def test_an_arc_with_no_explore_script_answers_with_the_echo(prompt: str) -> None:
     assert _TEXT.validate_python(_explore(_asked(prompt))).content == EXPLORE_ECHO
-
-
-@pytest.mark.parametrize(
-    "prompt", ["Which genes carry a signal peptide? [[arc:explore]]"], indirect=True
-)
-def test_the_lead_frames_the_picked_reading_on_a_thread_with_no_spec(
-    prompt: str,
-) -> None:
-    card = scripted_call("consult_user", {"questions": [], "reply": "Pick one."})
-
-    resumed = role_script("lead")(_after(_asked(prompt), card))
-
-    assert resumed.tool_name == "frame_problem"

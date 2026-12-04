@@ -18,7 +18,7 @@ from veupathdb.domain.parameters import ParamValue
 
 from strategist.ai.graph.turn_records import ControlTestRun
 from strategist.ai.lead.card_reply import CardReply
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._step_read import held_wdk_step, read_as
 from strategist.ai.tools.standalone.saved_control_sets import (
     unattached_set,

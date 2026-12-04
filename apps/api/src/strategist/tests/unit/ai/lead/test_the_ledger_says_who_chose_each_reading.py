@@ -10,9 +10,9 @@ from assistant_core.graph.turn_state import (
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.card_question import CardQuestion
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.lead_consult import consult_user
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.chosen_reading import ChosenReading
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.tests._support.run_context import run_context_for

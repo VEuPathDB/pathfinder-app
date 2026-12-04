@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
 from strategist.ai.lead.deltas import (
-    ExecuteDelta,
     FrameResult,
-    RecoveryDelta,
-    VerificationDelta,
 )
-from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.questions import SlotQuestion
 
@@ -35,29 +30,6 @@ def test_frame_result_needs_user_carries_questions() -> None:
     assert [(q.question, q.dimension) for q in result.open_questions] == [
         ("Which RNA-seq dataset?", ConstraintKind.DATA_TYPE)
     ]
-
-
-def test_execute_delta_carries_outcome() -> None:
-    outcome = BuildOutcome(pushed_step_ids=["s1"], wdk_strategy_id=42)
-    delta = ExecuteDelta(outcome=outcome)
-    assert delta.outcome.wdk_strategy_id == 42
-
-
-def test_recovery_delta_is_light() -> None:
-    delta = RecoveryDelta(actions_taken=["rebuilt s1"], follow_up_needed=False)
-    assert delta.actions_taken == ["rebuilt s1"]
-    assert not hasattr(delta, "final_outcome")
-
-
-def test_verification_delta_carries_digest() -> None:
-    digest = VerificationDigest(
-        disposition=PhaseDisposition.DONE,
-        prose="all good",
-        reason="checks pass",
-        success=True,
-    )
-    delta = VerificationDelta(digest=digest)
-    assert delta.digest.success is True
 
 
 def test_a_pass_that_stops_on_the_user_names_its_dimensionless_questions() -> None:

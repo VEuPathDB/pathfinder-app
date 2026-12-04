@@ -15,7 +15,7 @@ from veupathdb_mcp.catalog import SearchMatch
 
 from strategist.ai.explore import explore_tools
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _catalog_elsewhere, catalog_discovery
 from strategist.ai.tools.standalone._catalog_elsewhere import ExperimentRead
 from strategist.ai.tools.standalone.catalog import (

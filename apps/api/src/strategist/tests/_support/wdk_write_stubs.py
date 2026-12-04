@@ -25,7 +25,6 @@ from strategist.services.strategies import (
     commit_tree,
     live_counts,
     naming,
-    stated_sides,
 )
 from strategist.services.strategies._tree_write import (
     TreeTarget,
@@ -57,13 +56,6 @@ def held_as(ast: StrategyAst) -> dict[str, StepSettings]:
     """WDK holds every step of ``ast`` as the tree states it."""
     roots = [ast.root, *ast.detached_roots]
     return {node.id: settings_of(node) for root in roots for node in walk(root)}
-
-
-def stub_every_catalog_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A write reaches no catalog and no WDK: every read answers its input."""
-    monkeypatch.setattr(commit_tree, "validate_parameters", accepts_every_value)
-    monkeypatch.setattr(stated_sides, "validate_parameters", accepts_every_value)
-    list_every_search_under(monkeypatch, "transcript")
 
 
 def serve_the_site(monkeypatch: pytest.MonkeyPatch, api: RecordingWDK) -> None:

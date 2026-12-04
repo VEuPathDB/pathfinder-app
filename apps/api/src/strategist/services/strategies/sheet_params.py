@@ -197,16 +197,6 @@ async def parameters_of_searches(
     return await _parameters_read(site_id, search_names, read_search_definition)
 
 
-async def published_parameters_of_searches(
-    *,
-    site_id: str,
-    search_names: Collection[str],
-) -> dict[str, list[ParameterInfo]]:
-    return read_sheets(
-        await _parameters_read(site_id, search_names, catalog_search_definition)
-    )
-
-
 def _bindable(sheet: list[ParameterInfo] | Unread) -> list[ParameterInfo] | Unread:
     match sheet:
         case Unread():

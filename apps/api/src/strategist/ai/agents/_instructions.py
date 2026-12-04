@@ -5,14 +5,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from assistant_core.graph.runtime import AssistantDeps
 from assistant_core.memory.schemas import MemoryValue
-from assistant_core.scratchpad.notebook import ScratchpadNotebook
-from assistant_core.scratchpad.rendering import render_scratchpad
 from pydantic_ai.tools import RunContext
-
-from strategist.ai.agents.scratchpad_guidance import STRATEGIST_SCRATCHPAD_GUIDANCE
-from strategist.domain.exchanges import Exchange, exchanges_section
 
 
 class CarriesMemories(Protocol):
@@ -34,31 +28,6 @@ def pinned_user_memories(ctx: RunContext[CarriesMemories]) -> str | None:
         tags_str = f" [{', '.join(m.tags)}]" if m.tags else ""
         lines.append(f"- [{m.kind}] {m.name}{tags_str}: {m.summary}")
     return "\n".join(lines)
-
-
-class CarriesExchanges(Protocol):
-    """Deps that hold the conversation's last exchanges."""
-
-    exchanges: list[Exchange]
-
-
-def pinned_conversation_so_far(ctx: RunContext[CarriesExchanges]) -> str | None:
-    return exchanges_section(ctx.deps.exchanges)
-
-
-async def pinned_scratchpad(ctx: RunContext[AssistantDeps]) -> str | None:
-    """Render the conversation's scratchpad index for the phase agent."""
-    if ctx.deps.db_session_factory is None or ctx.deps.conversation_id is None:
-        return None
-    notes, total_count = await ScratchpadNotebook(
-        ctx.deps.db_session_factory,
-        ctx.deps.conversation_id,
-    ).index()
-    return render_scratchpad(
-        notes,
-        total_count=total_count,
-        guidance=STRATEGIST_SCRATCHPAD_GUIDANCE,
-    )
 
 
 _BUDGET_NOTE = (

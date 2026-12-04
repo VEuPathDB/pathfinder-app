@@ -15,47 +15,28 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
-from veupathdb_mcp.catalog import (
-    BoundValues,
-    UnlistedSearchError,
-    resolve_search_record_type,
-)
-from veupathdb_mcp.controls import (
-    IntersectionConfig,
-    run_positive_negative_controls,
-)
-from veupathdb_mcp.tool_payloads import ControlOutcome
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.stream_events import control_test_results_event
 from strategist.ai.graph.turn_records import ControlTestRun, ControlTestTarget
-from strategist.ai.tools.standalone.control_counts import ControlCounts, stated_counts
+from strategist.ai.tools.standalone.control_counts import ControlCounts
 from strategist.ai.tools.standalone.control_repeats import (
     RepeatedControlTest,
     every_step_tested,
     repeated_control_test,
 )
 from strategist.ai.tools.standalone.saved_control_sets import unattached_set
-from strategist.ai.tools.standalone.stated_typing import typed_values
-from strategist.domain.evidence import (
-    NamedControlSet,
-)
 from strategist.domain.unread import Unread
 from strategist.platform.durable_worker import durable_agent_tool
-from strategist.platform.identity import CONTROL_TEST_STRATEGY_NAME
 from strategist.services.evidence.control_sets import (
     SavedControls,
     UnknownControlSetError,
     saved_control_set,
 )
-from strategist.services.evidence.optimization import tunable_parameters_of_search
-from strategist.services.experiment.controls_search import controls_search
 from strategist.services.experiment.metrics import (
     metric_text,
     metrics_from_control_result,
 )
-from strategist.services.experiment.published_names import published_names
-from strategist.services.export.control_downloads import attach_control_downloads
 
 logger = get_logger(__name__)
 
@@ -251,97 +232,3 @@ async def run_control_tests_on_step(
     del ctx, wdk_step_id, control_set_id
     msg = "run_control_tests_on_step runs on the worker via @durable_agent_tool"
     raise NotImplementedError(msg)
-
-
-def control_config(
-    site_id: str, record_type: str, search_name: str, values: BoundValues
-) -> IntersectionConfig:
-    controls = controls_search(record_type)
-    return IntersectionConfig(
-        site_id=site_id,
-        record_type=record_type,
-        target_search_name=search_name,
-        target_parameters=dict(values),
-        controls_search_name=controls.search_name,
-        controls_param_name=controls.param_name,
-        controls_value_format=controls.value_format,
-        internal_strategy_name=CONTROL_TEST_STRATEGY_NAME,
-    )
-
-
-async def run_control_tests_on_search(
-    ctx: RunContext[AgentDeps],
-    target_search_name: str,
-    target_parameters: dict[str, JsonValue],
-    control_set_id: str,
-    record_type: str | None = None,
-) -> ToolReturn[ControlCounts]:
-    """Test a standalone WDK search (not a built strategy) against a saved
-    control set.
-
-    A test runs on a control set attached to this conversation and on no
-    other; ``list_control_sets`` names them. The test uploads the set's ids as
-    a dataset and writes a target step, a controls step, a combined step and a
-    temporary strategy into the researcher's VEuPathDB account. It deletes the
-    steps and the strategy when it ends; the dataset stays, because WDK
-    deletes no dataset. A protein (sequence) search is tested with protein ids,
-    and a gene id there is filed as not returned. Use
-    ``run_control_tests_on_step`` instead for a built strategy step.
-
-    Args:
-        ctx: Agent run context.
-        target_search_name: WDK search/question urlSegment to test.
-        target_parameters: Target search parameter mapping, each value in the
-            shape its ``statedSchema`` gives.
-        control_set_id: An attached control set, by the id
-            ``list_control_sets`` gives it.
-        record_type: The target search's record type. Omit it: the catalog
-            reads it from the search.
-    """
-    saved = await _saved_controls(ctx, control_set_id)
-    try:
-        record_type = await resolve_search_record_type(
-            ctx.deps.site_id, target_search_name, record_type
-        )
-    except UnlistedSearchError as exc:
-        raise ModelRetry(exc.detail or exc.title) from exc
-    values = await typed_values(
-        ctx.deps.resolving(),
-        target_search_name,
-        target_parameters,
-        record_type=record_type,
-    )
-    measured = await run_positive_negative_controls(
-        control_config(ctx.deps.site_id, record_type, target_search_name, values),
-        positive_controls=saved.positive_ids or None,
-        negative_controls=saved.negative_ids or None,
-    )
-    outcome = await attach_control_downloads(
-        ControlOutcome.model_validate(measured),
-        f"{target_search_name}_control_tests",
-    )
-    published = await published_names(ctx.deps.site_id, record_type, target_search_name)
-    counts = stated_counts(
-        outcome,
-        {
-            "target_label": published.label,
-            "parameter_labels": published.parameter_labels,
-            "tunable_parameters": await tunable_parameters_of_search(
-                ctx.deps.site_id, record_type, target_search_name
-            ),
-            "control_set": NamedControlSet(id=saved.control_set_id, name=saved.name),
-        },
-    )
-    tool_call_id = ctx.tool_call_id or ""
-    # A search test reads a step it creates and deletes, so no step id is kept.
-    evidence = counts.evidence(None)
-    if evidence is not None:
-        ctx.deps.turn_markers.record_control_tests(
-            [ControlTestRun(tool_call_id=tool_call_id, evidence=evidence)]
-        )
-    return with_summary(
-        counts,
-        controls_summary(counts),
-        ctx=ctx,
-        extra=[control_test_results_event(counts.exhibit(tool_call_id))],
-    )

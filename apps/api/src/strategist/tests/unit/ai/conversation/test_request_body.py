@@ -31,10 +31,10 @@ def _body(**overrides: object) -> dict[str, object]:
 
 def test_catalog_model_is_accepted() -> None:
     body = ChatRequestBody.model_validate(
-        _body(phaseModels={"lead": _CATALOG_MODEL_ID})
+        _body(phaseModels={"explore": _CATALOG_MODEL_ID})
     )
 
-    assert body.phase_models == {"lead": _CATALOG_MODEL_ID}
+    assert body.phase_models == {"explore": _CATALOG_MODEL_ID}
 
 
 def test_empty_phase_models_is_accepted() -> None:
@@ -46,33 +46,17 @@ def test_empty_phase_models_is_accepted() -> None:
 def test_unknown_model_is_rejected() -> None:
     with pytest.raises(ValidationError) as excinfo:
         ChatRequestBody.model_validate(
-            _body(phaseModels={"lead": "openai:not-a-real-model"})
+            _body(phaseModels={"explore": "openai:not-a-real-model"})
         )
 
     message = str(excinfo.value)
-    assert "lead" in message
+    assert "explore" in message
     assert "openai:not-a-real-model" in message
-
-
-def test_unknown_model_is_rejected_among_valid_ones() -> None:
-    with pytest.raises(ValidationError) as excinfo:
-        ChatRequestBody.model_validate(
-            _body(
-                phaseModels={
-                    "lead": _CATALOG_MODEL_ID,
-                    "verification": "anthropic:claude-does-not-exist",
-                }
-            )
-        )
-
-    message = str(excinfo.value)
-    assert "verification" in message
-    assert "anthropic:claude-does-not-exist" in message
 
 
 def test_reasoning_effort_outside_the_literal_is_rejected() -> None:
     with pytest.raises(ValidationError):
-        ChatRequestBody.model_validate(_body(phaseReasoning={"lead": "extreme"}))
+        ChatRequestBody.model_validate(_body(phaseReasoning={"explore": "extreme"}))
 
 
 def test_a_rehydrated_assistant_message_with_turn_facts_is_accepted() -> None:

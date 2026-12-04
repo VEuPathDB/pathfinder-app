@@ -12,7 +12,7 @@ from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_core import from_json
 
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 
 # The served reads whose answers carry a reference the reply may cite.
 RESEARCH_TOOLS: frozenset[str] = frozenset(

@@ -12,7 +12,7 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload
 
 from strategist.ai.lead.answered_strategy import the_strategy_now_answers_to
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._eda_open import open_analysis
 from strategist.ai.tools.standalone._eda_step_arguments import (
     ExportPlacement,

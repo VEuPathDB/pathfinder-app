@@ -14,9 +14,9 @@ from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 from strategist.ai.lead import deleted_steps
 from strategist.ai.lead.delete_rules import delete_cascade
 from strategist.ai.lead.deleted_steps import ask_about_the_removals
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_tools import delete_step
 from strategist.ai.lead.live_state import LiveStrategyState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone.strategy_graph import ShownStep
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned

@@ -15,8 +15,8 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
 from strategist.ai.explore.explore_agent import ExploreAgent
+from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.domain.message_reading import MessageFlags
 from strategist.domain.withdrawn_text import is_withdrawn
 from strategist.tests._support.explore_turns import (

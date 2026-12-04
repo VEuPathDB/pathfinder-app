@@ -17,8 +17,8 @@ from strategist.ai.agents.research_reads import RESEARCH_UNAVAILABLE
 from strategist.ai.explore._explore_instructions import EXPLORE_OFF_TOPIC_REDIRECT
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.lead.contract_messages import off_topic_essay_message
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import IntentClassification
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_contract import OFF_TOPIC_REPLY_MAX_CHARS
 from strategist.tests._support.streamed_model import streamed
 from strategist.tests._support.tool_names import named_tools, served_tool_names

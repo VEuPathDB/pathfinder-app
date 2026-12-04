@@ -111,17 +111,6 @@ class Proposal(CamelModel):
         ),
     )
 
-    def brief(self, note: str) -> str:
-        """The edit's work order: the accepted changes and the researcher's note."""
-        lines = [
-            f"The researcher accepted this proposal: {self.question}",
-            "Make these changes:",
-            *(f"- {c.sentence} ({c.binding()})" for c in self.proposed_changes),
-        ]
-        if note:
-            lines.append(f"The researcher's comment: {note}")
-        return "\n".join(lines)
-
 
 class CardProposal(Proposal):
     """A proposal as the card call carries it, with the reply above the card."""

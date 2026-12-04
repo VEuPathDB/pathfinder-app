@@ -13,7 +13,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 from veupathdb.eda import EdaAnalysisDetail
 from veupathdb.errors import ValidationError
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import IntoSlot, VolcanoCut
 from strategist.ai.tools.standalone._eda_step_export import (

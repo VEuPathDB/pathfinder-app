@@ -38,7 +38,6 @@ from strategist.evals.scoring import ObservedOutcome, ToolRead
 from strategist.evals.store import ATTACHMENTS_DIR
 from strategist.platform.stage_sites import qa_sites_file
 from strategist.tests._support.graded_cases import FINISH_ROW, an_add_row, offered
-from strategist_scripted.gene_list import ParsedGeneList, parse_gene_list_marker
 
 _QA = str(qa_sites_file())
 
@@ -1012,19 +1011,12 @@ async def test_a_gene_list_file_reaches_the_turn_as_the_composer_writes_it(
     )
 
     (driven,) = installed.driven
-    listed = parse_gene_list_marker(driven.prompt)
     assert driven.prompt == (
         "Use these genes as my positive controls.\n\n"
         "Attached gene-ID list from controls.csv: "
         "PF3D7_0709000, PF3D7_1133400, PF3D7_0102600"
     )
-    assert (listed, driven.attachments) == (
-        ParsedGeneList(
-            file_name="controls.csv",
-            gene_ids=["PF3D7_0709000", "PF3D7_1133400", "PF3D7_0102600"],
-        ),
-        [files / "table.png"],
-    )
+    assert driven.attachments == [files / "table.png"]
 
 
 async def test_a_gene_list_file_with_no_ids_says_so(

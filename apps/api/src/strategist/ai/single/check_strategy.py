@@ -11,7 +11,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.strategy_check import (
     AskedValue,

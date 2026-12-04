@@ -12,8 +12,8 @@ from veupathdb.domain.parameters import StringValue
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import SearchNarrowing, VagueSearchQueryError
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent_gate import unmet_preconditions
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.ai.tools.standalone._variant_targets import (
     reject_combine_variants,

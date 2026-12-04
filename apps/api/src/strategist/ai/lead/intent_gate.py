@@ -10,9 +10,9 @@ from pydantic_ai import RunContext
 
 from strategist.ai.agents.tool_vocabulary import BUILDING_TOOLS
 from strategist.ai.lead.approval_reader import approves
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.intent import BUILDING_INTENTS, IntentClassification
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 
 DECLINED_OFFER_REFUSAL = (
     "You declined the last offer. Say what to change, or ask me to offer it again."

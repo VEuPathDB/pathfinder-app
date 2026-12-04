@@ -17,9 +17,9 @@ from veupathdb_mcp.catalog import ParameterInfo
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import card_sheets
 from strategist.ai.lead.card_question import CardQuestion
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.ai.lead.lead_consult import consult_user
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,

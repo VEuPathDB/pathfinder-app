@@ -15,13 +15,13 @@ from veupathdb.wdk import WDKStepTree
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.delete_rules import steps_outside_the_strategy
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import IntentClassification
 from strategist.ai.lead.lead_pins import (
     eda_route_blocks,
     pinned_detached_steps,
     pinned_turn_briefing,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,

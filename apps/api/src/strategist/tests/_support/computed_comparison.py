@@ -1,24 +1,12 @@
 from __future__ import annotations
 
 from datetime import date
-from uuid import uuid4
 
 from pydantic import TypeAdapter
 from veupathdb_mcp.catalog import PhyleticPattern
 from veupathdb_mcp.wdk import ComputedComparisonResult
 
-from strategist.ai.agents.state import AgentToolState
-from strategist.ai.lead.sub_agent_tools import LeadDeps, apply_agent_state
-from strategist.ai.tools.standalone.orthomcl_expressions import (
-    ComputedComparison,
-    build_phyletic_expression,
-)
 from strategist.domain.strategy.computed_groups import HeldComparison
-from strategist.tests._support.orthomcl_clouds import genus_mean, served_genus_clouds
-from strategist.tests._support.orthomcl_counts import SITE
-from strategist.tests._support.tool_returns import returned
-from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
-from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
 PATTERN: PhyleticPattern = TypeAdapter(PhyleticPattern).validate_python(
     {
@@ -69,14 +57,3 @@ COMPARISON = ComputedComparisonResult.model_validate(
 
 def held_comparison(pattern: PhyleticPattern, computed_on: date) -> HeldComparison:
     return HeldComparison(pattern=pattern, answer=COMPARISON, computed_on=computed_on)
-
-
-async def framed_comparison() -> tuple[LeadDeps, ComputedComparison]:
-    deps = lead_deps(pipeline_state(SITE, user_message_id=uuid4()))
-    state = AgentToolState()
-    with served_genus_clouds():
-        result = await build_phyletic_expression(
-            agent_run_context(site_id=SITE, agent_state=state), genus_mean()
-        )
-    apply_agent_state(deps, agent_run_context(site_id=SITE, agent_state=state).deps)
-    return deps, returned(result, ComputedComparison)

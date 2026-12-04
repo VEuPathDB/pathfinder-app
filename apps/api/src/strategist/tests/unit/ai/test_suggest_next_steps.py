@@ -12,7 +12,7 @@ from veupathdb.domain.parameters import (
 )
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single import rows
 from strategist.ai.single.rows import FollowUpRowIn, suggest_next_steps
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRow, FollowUpRows

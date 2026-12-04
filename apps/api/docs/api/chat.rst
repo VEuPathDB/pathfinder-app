@@ -111,11 +111,6 @@ Lead node runs the only LLM in the graph; the sub-agents are tools it calls.
    :undoc-members:
    :show-inheritance:
 
-.. automodule:: strategist.ai.graph.lead_node
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 .. automodule:: strategist.ai.graph.nodes
    :members:
    :undoc-members:

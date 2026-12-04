@@ -10,7 +10,7 @@ from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
 from veupathdb.domain import find_gene_entity
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._eda_bins import cut_histogram
 from strategist.ai.tools.standalone._eda_guidance import (
     APPLIED_GUIDANCE,

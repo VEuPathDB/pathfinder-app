@@ -40,7 +40,7 @@ from sqlalchemy import select
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.eda_compute import run_eda_compute
 from strategist.assistants.strategist_spec import build_turn_context
 from strategist.jobs.impls import register_all_tools

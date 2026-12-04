@@ -3,16 +3,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
-import pytest
 from assistant_core.persistence.models import Conversation
 
 from strategist.domain.modes import KeptThreadMode
 from strategist.domain.unread import Unread
 from strategist.persistence.models import ConversationStrategyView
-from strategist.platform.errors import AppError, ErrorCode
 from strategist.services.conversations.responses import build_conversation_response
 from strategist.services.strategies.session_factory import (
-    refuse_a_build_on_an_unreadable_plan,
     thread_strategy_session,
 )
 
@@ -54,18 +51,6 @@ def test_a_turn_opens_on_an_unreadable_plan_and_says_so() -> None:
     assert (session.get_graph(None), session.unreadable) == (
         None,
         Unread(reason=_REASON),
-    )
-
-
-def test_a_build_on_an_unreadable_plan_is_refused() -> None:
-    session = thread_strategy_session("plasmodb", *_thread())
-
-    with pytest.raises(AppError) as refused:
-        refuse_a_build_on_an_unreadable_plan(session)
-
-    assert (refused.value.code, refused.value.detail) == (
-        ErrorCode.STRATEGY_AST_CORRUPT,
-        _REASON,
     )
 
 

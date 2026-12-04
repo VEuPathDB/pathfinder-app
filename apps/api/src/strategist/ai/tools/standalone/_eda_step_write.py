@@ -15,7 +15,7 @@ from veupathdb.domain.strategy import (
 )
 from veupathdb.model import CamelModel
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._eda_step_arguments import (
     BesideRoot,
     ExportPlacement,

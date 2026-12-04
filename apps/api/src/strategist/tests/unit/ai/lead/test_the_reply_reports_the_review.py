@@ -7,13 +7,12 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.evidence import EvidenceCard, SampledGene, VerificationReview
 from strategist.domain.site_checks import SiteCheck, failed
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.revision import strategy_revision
-from strategist.tests.unit.ai.lead._turn_contract_cases import kinds, reply
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
     pipeline_state,
@@ -89,9 +88,3 @@ def test_the_unmet_requirement_is_a_gap_the_facts_part_shows() -> None:
     assert [gap.sentence for gap in turn_facts(_checked()).gaps] == [
         "'at least 2 transmembrane domains': the strategy states tm_count = 1"
     ]
-
-
-def test_a_reply_that_names_the_unmet_requirement_in_words_stands() -> None:
-    report = reply("The strategy does not yet require the transmembrane domains.")
-
-    assert kinds(_checked(), report) == []

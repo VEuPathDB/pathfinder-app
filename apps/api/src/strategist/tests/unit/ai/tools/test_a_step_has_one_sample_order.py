@@ -16,9 +16,8 @@ from veupathdb.wdk import (
     WDKSortSpec,
     WDKStep,
 )
-from veupathdb_mcp.wdk import SampleRecordsResult
 
-from strategist.ai.tools.standalone import _sample_page, results
+from strategist.ai.tools.standalone import _sample_page
 from strategist.ai.tools.standalone.step_ids import StepGeneIds, read_step_ids
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.gene_sets import step_genes
@@ -88,7 +87,6 @@ def _served(monkeypatch: pytest.MonkeyPatch) -> None:
     step = _Step()
     monkeypatch.setattr(_sample_page, "get_strategy_api", lambda _site_id: step)
     monkeypatch.setattr(step_genes, "get_strategy_api", lambda _site_id: step)
-    monkeypatch.setattr(results, "sample_attributes", _none)
 
 
 def _session() -> StrategySession:
@@ -106,33 +104,6 @@ def _session() -> StrategySession:
     session.graph = graph
     session.sync_state = WDKSyncState(wdk_step_ids={"step_loc": _WDK_STEP})
     return session
-
-
-async def test_five_ids_and_a_sample_of_five_are_the_same_five_genes() -> None:
-    session = _session()
-    sample = returned(
-        await results.get_sample_records(
-            agent_run_context(site_id="hostdb", strategy_session=session),
-            _WDK_STEP,
-            limit=5,
-        ),
-        SampleRecordsResult,
-    )
-    listed = returned(
-        await read_step_ids(
-            agent_run_context(site_id="hostdb", strategy_session=session),
-            wdk_step_id=_WDK_STEP,
-            limit=5,
-        ),
-        StepGeneIds,
-    )
-
-    assert (listed.gene_ids, listed.total, listed.complete) == (
-        [str(r["id"]) for r in sample.records],
-        9,
-        False,
-    )
-    assert listed.gene_ids != _SITE_ORDER[:5]
 
 
 async def test_a_read_with_no_limit_keeps_the_sites_order() -> None:

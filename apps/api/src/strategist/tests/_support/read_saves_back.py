@@ -3,17 +3,13 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager, suppress
+from contextlib import suppress
 
 import httpx
 from veupathdb.wdk import (
     StrategyAPI,
-    StrategyRequest,
     VEuPathDBClient,
     WDKStepTree,
-    strategy_gate,
-    use_strategy_gate,
     walk_wdk_step_tree,
 )
 
@@ -122,20 +118,3 @@ async def strategy_api_on(site: ReadSavesBack) -> StrategyAPI:
             base_url=client.base_url, transport=site, follow_redirects=True
         )
     return StrategyAPI(client, user_id="1")
-
-
-@contextmanager
-def one_request_per_strategy() -> Iterator[None]:
-    previous = strategy_gate()
-    locks: dict[StrategyRequest, asyncio.Lock] = {}
-
-    @asynccontextmanager
-    async def line(request: StrategyRequest) -> AsyncIterator[None]:
-        async with locks.setdefault(request, asyncio.Lock()):
-            yield
-
-    use_strategy_gate(line)
-    try:
-        yield
-    finally:
-        use_strategy_gate(previous)

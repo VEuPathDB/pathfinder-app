@@ -1,17 +1,12 @@
 from __future__ import annotations
 
-import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import NamedTuple
 
-from pydantic import ValidationError
 from veupathdb.domain.parameters import (
     NumberValue,
     ParamKind,
-    ParamValue,
-    from_wire,
 )
-from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.domain.named_value import named_value
 from strategist.domain.strategy.constraints import Constraint, RangeSide
@@ -64,67 +59,6 @@ def _open_on_the_step(sided: Sequence[_Sided]) -> list[_Sided]:
 
 def _number(number: float) -> str:
     return NumberValue(value=number).to_wire()
-
-
-def _default_end(info: ParameterInfo, end: RangeSide) -> float | None:
-    if info.default_value is None:
-        return None
-    try:
-        ends = NumberEnds.model_validate_json(info.default_value)
-    except ValidationError:
-        return None
-    return ends.min if end == "lower" else ends.max
-
-
-def _published(info: ParameterInfo, end: RangeSide) -> float | None:
-    return info.min if end == "lower" else info.max
-
-
-def _with_end(value: ParamValue, end: RangeSide, number: float) -> ParamValue | None:
-    ends = NumberEnds.model_validate_json(value.to_wire())
-    low, high = (number, ends.max) if end == "lower" else (ends.min, number)
-    if low is not None and high is not None and low > high:
-        return None
-    return from_wire(_RANGE, json.dumps({"min": low, "max": high}))
-
-
-def _correction(name: str, end: RangeSide, number: float, *, published: bool) -> str:
-    if published:
-        return (
-            f"{name} binds its {_END[end]} at the site's published {_LIMIT[end]}, "
-            f"{_number(number)}: the request states no {end} bound"
-        )
-    return (
-        f"{name} keeps its {_END[end]} at the site's default, {_number(number)}: "
-        f"the site publishes no {_LIMIT[end]} and the request states no {end} bound"
-    )
-
-
-def with_open_ends_bound(
-    ranges: Mapping[str, ParamValue],
-    answers: Sequence[RequirementLink],
-    requirements: Sequence[Constraint],
-    infos: Sequence[ParameterInfo],
-) -> tuple[dict[str, ParamValue], list[str]]:
-    by_name = {info.name: info for info in infos}
-    bound = dict(ranges)
-    corrections: list[str] = []
-    for s in _open_on_their_parameter(_sided(answers, requirements)):
-        if s.param not in bound:
-            continue
-        info, end = by_name[s.param], s.left_open
-        limit = _published(info, end)
-        number = limit if limit is not None else _default_end(info, end)
-        if number is None:
-            continue
-        opened = _with_end(bound[s.param], end, number)
-        if opened is None or opened == bound[s.param]:
-            continue
-        bound[s.param] = opened
-        corrections.append(
-            _correction(s.param, end, number, published=limit is not None)
-        )
-    return bound, corrections
 
 
 def _scalar_number(bound: BoundValue) -> float | None:

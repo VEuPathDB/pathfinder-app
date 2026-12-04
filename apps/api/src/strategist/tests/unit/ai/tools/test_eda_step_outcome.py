@@ -10,8 +10,8 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.eda import EdaAnalysisDetail
 from veupathdb_mcp import ToolErrorPayload
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.derive import derive_ledger
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
@@ -132,37 +132,6 @@ async def test_a_step_the_site_never_took_answers_with_the_error(
     error = returned(answer, ToolErrorPayload)
     assert error.code == ErrorCode.WDK_ERROR.value
     assert "WDK refused the analysis spec" in error.message
-
-
-async def test_the_export_records_the_build_the_turn_left(
-    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
-) -> None:
-    """The exported step is a built step, so the turn records a build outcome."""
-    session = lead_ctx.deps.runtime.strategy_session
-    _wire(
-        monkeypatch,
-        detail=phenotype_subset(),
-        commit=pushing_commit([], session=session, count=1543),
-    )
-
-    answer = await eda_step.create_eda_step(lead_ctx)
-
-    result = returned(answer, EdaStepCreated)
-    step_id = result.step_id
-    state = lead_ctx.deps.state
-    outcome = state.domain.last_build_outcome
-    assert outcome is not None
-    assert built_counts(session.graph, session.sync_state).root_count == 1543
-    assert outcome.pushed_step_ids == [step_id]
-    assert outcome.wdk_strategy_id == WDK_STRATEGY_ID
-    assert [n.node_id for n in outcome.node_results] == [step_id]
-    assert outcome.node_results[0].wdk_step_id == 8811
-    assert outcome.node_results[0].status == "ok"
-    assert state.turn_markers.built is True
-    ledger = derive_ledger(state, None)
-    assert ledger.build.pushed_count == 1
-    assert ledger.build.succeeded is True
-    assert "root_count" not in ledger.render_section("build")
 
 
 async def test_the_export_records_what_the_case_remembers(

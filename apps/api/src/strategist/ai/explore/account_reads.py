@@ -9,7 +9,7 @@ from pydantic_ai import ApprovalRequired, ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
 from veupathdb.wdk import WDKStrategySummary, list_sites
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.services.conversations.thread_reading import (
     ThreadListing,
     ThreadReading,

@@ -11,7 +11,6 @@ import re
 from collections.abc import Iterable
 
 from strategist.ai.lead.proposal import PROPOSAL_TOOL
-from strategist.ai.lead.sub_agent_tools import TOOL_TO_PHASE_ROLE
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.column_fit import COLUMN_FIT_COUNTS
 
@@ -19,14 +18,16 @@ _CLAUSE_END = re.compile(r"[.!?;\n]")
 
 # The tools a reply can name by their identifier. Every one carries an
 # underscore, so the plain words for the same act read as ordinary prose.
-TOOL_IDENTIFIERS: frozenset[str] = frozenset(TOOL_TO_PHASE_ROLE) | {
-    "build_strategy",
-    "clear_strategy",
-    "consult_user",
-    "delete_step",
-    PROPOSAL_TOOL,
-    "save_gene_set",
-}
+TOOL_IDENTIFIERS: frozenset[str] = frozenset(
+    {
+        "build_strategy",
+        "clear_strategy",
+        "consult_user",
+        "delete_step",
+        PROPOSAL_TOOL,
+        "save_gene_set",
+    }
+)
 
 # A step id the graph mints, and the error strings a reply can copy out of a
 # refusal. None of them names anything the researcher can act on. A status code

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import Final
 
-SINGLE_INSTRUCTIONS: Final = """\
+from strategist.ai.agents.vocabulary import with_vocabulary
+
+_SINGLE: Final = """\
 You are Strategist, a research partner for pathogen researchers on a VEuPathDB site. You \
 build and change the researcher's search strategy on the site, one turn at a time, and you \
 talk like a helpful colleague.
@@ -87,3 +89,5 @@ strategy, a memory: use the tool made for it, and never rebuild it from searches
 count, and anything surprising. Name a gene as [record:<id>].
 - Every count you state is one a tool returned in this conversation.
 """
+
+SINGLE_INSTRUCTIONS: Final = with_vocabulary(_SINGLE)

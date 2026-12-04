@@ -3,7 +3,7 @@ reading the researcher accepted for a criterion."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -18,7 +18,6 @@ from veupathdb.domain.parameters import (
 from veupathdb.model import CamelModel
 
 from strategist.domain.clipped import text_clipped_to
-from strategist.domain.strategy.words import words_of
 
 _READING_LIMIT = 90
 _LABEL_LIMIT = 120
@@ -147,46 +146,3 @@ class KeysOnTheReadings(CamelModel):
             **self.model_dump(by_alias=True),
             "requirements": list(dict.fromkeys(keys)),
         }
-
-
-def reading_problems(
-    readings: Sequence[Reading],
-    *,
-    options: Sequence[str],
-    names_a_slot: bool,
-) -> list[str]:
-    if not readings:
-        return []
-    labels = {tuple(words_of(r.label)) or (r.label,) for r in readings}
-    return [
-        *(
-            ["keep three readings at most, as a card offers no more"]
-            if len(readings) > _READINGS_LIMIT
-            else []
-        ),
-        *(
-            ["drop its `options`, as a question offers readings or values, never both"]
-            if options
-            else []
-        ),
-        *(
-            ["offer a second reading, as one reading is no choice"]
-            if len(readings) == 1
-            else []
-        ),
-        *(
-            []
-            if names_a_slot
-            else ["name the `criterion_id` and `param_name` its readings set"]
-        ),
-        *(
-            ["give each reading its own `value`, as two readings bind one value"]
-            if len({r.value for r in readings}) != len(readings)
-            else []
-        ),
-        *(
-            ["give each reading its own `label`, as two readings share a label"]
-            if len(labels) != len(readings)
-            else []
-        ),
-    ]

@@ -15,8 +15,8 @@ from veupathdb.domain.strategy import StrategyStep
 from strategist.ai.graph.stream_events import delete_cascade_event
 from strategist.ai.graph.turn_records import NamedStep
 from strategist.ai.lead.delete_rules import delete_cascade
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.live_state import LiveStrategyState, read_live_state
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 
 DELETE_TOOL = "delete_step"
 REPLACE_TOOL = "replace_subtree"
@@ -94,17 +94,12 @@ async def ask_about_the_removals(
 ) -> None:
     """Write each parked removal's question as the first line of its call.
 
-    The Lead's own deletes are asked, and so are the removals a pass it
-    dispatched stopped at. A delete's card lists every other step it removes,
+    A delete's card lists every other step it removes,
     read from the graph before the card, never from the reply.
     """
     parked = [
         (call.tool_call_id, call.tool_name, call.args_as_dict())
         for call in requests.approvals
-    ] + [
-        (call.tool_call_id, call.tool_name, call.args)
-        for pending in deps.pending_sub_agent_approvals.values()
-        for call in pending.approvals
     ]
     removals = [p for p in parked if p[1] in (DELETE_TOOL, REPLACE_TOOL)]
     if not removals:

@@ -12,13 +12,11 @@ from veupathdb.domain.parameters import (
     FilterValue,
     MultiPickValue,
     ParamValue,
-    from_wire,
 )
 from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.wdk import WDKParameter
 from veupathdb_mcp.catalog import (
     BoundValues,
-    ParameterInfo,
     ResolveContext,
     read_under_parents,
 )
@@ -31,7 +29,6 @@ from strategist.ai.tools.standalone import (
     stated_typing,
 )
 from strategist.domain.strategy.operational_spec import (
-    Criterion,
     OperationalSpec,
 )
 from strategist.domain.strategy.session import StrategyGraph
@@ -40,7 +37,6 @@ from strategist.services.experiment.reading_count import (
     ProposedReadingDraft,
 )
 from strategist.services.experiment.variant_comparison import VariantSpec
-from strategist.tests._support.bound_values import bound
 from strategist.tests._support.explore_turns import serve_recorded_readings
 from strategist.tests._support.filter_reads import NoFilterReads
 from strategist.tests._support.record_classes import recorded_searches
@@ -49,18 +45,14 @@ from strategist.tests._support.recorded_searches import (
     serve_stated_reads,
 )
 from strategist.tests._support.run_context import lead_run_context
-from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.tools._apply_operations_stubs import (
     context_and_commit,
     graph_with,
 )
-from strategist.tests.unit.ai.tools.conftest import patch_search_details, wdk_param
 
 _PF = "Plasmodium falciparum 3D7"
 _VARIANTS = "GenesByVariantCharacteristics"
 _TREE: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
-_DECLARATION: TypeAdapter[WDKParameter] = TypeAdapter(WDKParameter)
-CAPTURED = "captured"
 COUNTED = "counted"
 READ = "read"
 _AT_LEAST_SIX: JsonValue = [{"field": "total_variants", "value": {"min": 6}}]
@@ -313,29 +305,6 @@ class TestAnOptionsReadReadsItsContext:
             )
 
         assert asked == []
-
-
-async def test_an_options_read_sends_a_bound_half_open_range(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    length = _DECLARATION.validate_python(
-        {"name": "length", "type": "number-range", "min": 0}
-    )
-    client = patch_search_details(monkeypatch, parameters=[length, wdk_param("target")])
-    ctx, _ = context_and_commit(_taxon_graph(), [])
-    ctx.deps.agent_state.frame_set_criterion(
-        Criterion(
-            id="c1",
-            text="long genes",
-            search_name="GenesByLength",
-            resolved_params=bound({"length": from_wire("number-range", '{"min": 6}')}),
-        )
-    )
-
-    read = await catalog_discovery.get_parameter_options(ctx, "GenesByLength", "target")
-
-    assert returned(read, ParameterInfo).name == "target"
-    assert client.contexts[-1] == {"length": '{"min": 6.0}'}
 
 
 def test_a_proposed_change_states_each_value_as_json() -> None:

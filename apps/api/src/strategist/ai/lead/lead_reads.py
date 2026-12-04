@@ -8,10 +8,9 @@ from assistant_core.graph.tool_summary import with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
 
-from strategist.ai.lead.derive import derive_ledger
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.live_state import LiveStrategyState, read_live_state
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone.graph_helpers import count_summary
 
 LedgerSectionName = Literal["frame", "build", "verification"]
@@ -44,21 +43,3 @@ async def get_live_strategy_state(
         return with_summary(live, "No strategy yet", ctx=ctx, status="empty")
     summary, status = count_summary(live.step_count, live.root_count, live.record_type)
     return with_summary(live, summary, ctx=ctx, status=status)
-
-
-def read_ledger_section(
-    ctx: RunContext[LeadDeps],
-    section: LedgerSectionName,
-) -> ToolReturn[str]:
-    """Return the full detail of one Ledger section.
-
-    The pinned summary already shows counts and derived booleans; use
-    this when you need step-level detail (failed step IDs, open slot
-    questions, fit-report rationales) before deciding the next move.
-    """
-    ledger = derive_ledger(ctx.deps.state, ctx.deps.intent)
-    return with_summary(
-        ledger.render_section(section),
-        f"Read {section}",
-        ctx=ctx,
-    )

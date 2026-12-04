@@ -26,8 +26,8 @@ from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.explore.explore_agent import ExploreAgent
+from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import builder, explore_node, nodes, route_node
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.message_intent import flagged_intent

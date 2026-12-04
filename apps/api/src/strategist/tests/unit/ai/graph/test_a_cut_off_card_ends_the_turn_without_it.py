@@ -16,8 +16,8 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from strategist.ai.explore.explore_agent import ExploreAgent
+from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.ai.graph._lead_stops import CUT_OFF, run_stop_reply
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,

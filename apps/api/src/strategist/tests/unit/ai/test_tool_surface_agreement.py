@@ -6,21 +6,13 @@ import importlib
 
 import pytest
 
-from strategist.ai.tools.toolsets.verification import build_toolset
 from strategist.tests._support.agent_texts import BUILT
-from strategist.tests._support.sub_agents import agent_tool_names, toolset_tool_names
+from strategist.tests._support.sub_agents import agent_tool_names
 from strategist.tests._support.tool_names import served_tool_names
 
 
 def _all_registered_names() -> set[str]:
     return {name for build in BUILT.values() for name in agent_tool_names(build())}
-
-
-def test_verify_toolset_contains_instructed_gene_chain() -> None:
-    """VERIFY resolves a gene name to its ID through a chain its toolset registers."""
-    names = toolset_tool_names(build_toolset())
-    for tool in ("lookup_gene_records", "resolve_gene_ids_to_records"):
-        assert tool in names, f"{tool} is instructed by VERIFY but not registered"
 
 
 def test_the_research_reads_are_served_and_not_registered() -> None:

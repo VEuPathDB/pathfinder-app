@@ -13,25 +13,17 @@ from veupathdb.domain.parameters import (
 )
 from veupathdb.wdk import turn_reads
 
-from strategist.domain.strategy.operational_spec import BoundValue, Measurement
 from strategist.platform.config import get_settings
-from strategist.services.strategies import measurements, slow_searches, wdk_counts
+from strategist.services.strategies import measurements, slow_searches
 from strategist.services.strategies.measurements import (
-    MeasuredBinding,
     TurnCounts,
-    measure_binding,
 )
 from strategist.services.strategies.slow_searches import counts_slowly
-from strategist.services.strategies.wdk_counts import count_bound_criterion
-from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_counts import (
     PERCENTILE_SEARCH,
-    recorded_count,
     serve_counts,
 )
-from strategist.tests._support.recorded_searches import suite_search
 
-_PCT = suite_search("search_genes_by_rnaseq_gomez_diaz_percentile")
 _PROFILESET = (
     "Asexual blood stages and salivary gland sporozoite and midgut oocyst "
     "transcriptomes - Sense"
@@ -74,28 +66,6 @@ def _params(min_value: str) -> dict[str, ParamValue]:
     }
 
 
-async def _measure(counts: TurnCounts, min_value: str) -> list[Measurement]:
-    params = _params(min_value)
-    return await measure_binding(
-        counts,
-        MeasuredBinding(
-            site_id="plasmodb",
-            record_type="transcript",
-            search_name=PERCENTILE_SEARCH,
-            params=params,
-            count=recorded_count("report_percentile_min_80"),
-        ),
-        values={
-            name: BoundValue(
-                value=value,
-                source="chosen" if name == "min_expression_percentile" else "stated",
-            )
-            for name, value in params.items()
-        },
-        infos=sheet_of(list(_PCT.parameters or [])),
-    )
-
-
 async def _slow_count(
     _site_id: str,
     _record_type: str,
@@ -107,40 +77,6 @@ async def _slow_count(
     del timeout_seconds
     await asyncio.sleep(0.02)
     return 12
-
-
-@pytest.mark.asyncio
-async def test_a_search_the_site_counts_slowly_reads_no_other_value(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked = serve_counts(monkeypatch, lambda _s, _p: 5318)
-    _slow_after(monkeypatch, "0.01")
-    monkeypatch.setattr(wdk_counts, "count_search_answer", _slow_count)
-    await count_bound_criterion(
-        "plasmodb", "transcript", PERCENTILE_SEARCH, _params("80")
-    )
-
-    measured = await _measure(TurnCounts(), "80")
-
-    assert asked == []
-    assert [(m.kind, m.param) for m in measured] == [
-        ("not_measurable", "min_expression_percentile")
-    ]
-
-
-@pytest.mark.asyncio
-async def test_a_bind_count_slower_than_the_mark_marks_its_search(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _slow_after(monkeypatch, "0.01")
-    monkeypatch.setattr(wdk_counts, "count_search_answer", _slow_count)
-
-    await count_bound_criterion(
-        "plasmodb", "transcript", PERCENTILE_SEARCH, _params("80")
-    )
-
-    assert counts_slowly("plasmodb", PERCENTILE_SEARCH) is True
-    assert counts_slowly("toxodb", PERCENTILE_SEARCH) is False
 
 
 @pytest.mark.asyncio
@@ -191,53 +127,3 @@ async def test_one_configuration_asked_twice_at_once_is_sent_once(
 
     assert both == [5318, 5318]
     assert asked == [PERCENTILE_SEARCH]
-
-
-async def test_the_binds_own_configuration_is_not_counted_again(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked = serve_counts(monkeypatch, lambda _s, _p: 5318)
-
-    with turn_reads():
-        bound = await count_bound_criterion(
-            "plasmodb", "transcript", PERCENTILE_SEARCH, _params("80")
-        )
-        again = await TurnCounts().count(
-            "plasmodb",
-            "transcript",
-            PERCENTILE_SEARCH,
-            _params("80"),
-            timeout_seconds=1.0,
-        )
-
-    assert (bound, again) == (5318, 5318)
-    assert asked == [PERCENTILE_SEARCH]
-
-
-@pytest.mark.asyncio
-async def test_a_slow_mark_lapses_so_a_passing_slowdown_heals(
-    monkeypatch: pytest.MonkeyPatch, clock: _Clock
-) -> None:
-    _slow_after(monkeypatch, "0.01")
-    monkeypatch.setattr(wdk_counts, "count_search_answer", _slow_count)
-    await count_bound_criterion(
-        "plasmodb", "transcript", PERCENTILE_SEARCH, _params("80")
-    )
-
-    clock.now = slow_searches.SLOW_MARK_SECONDS + 1
-
-    assert counts_slowly("plasmodb", PERCENTILE_SEARCH) is False
-
-
-@pytest.mark.asyncio
-async def test_a_deployment_that_sets_a_long_mark_marks_no_count(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _slow_after(monkeypatch, "86400")
-    monkeypatch.setattr(wdk_counts, "count_search_answer", _slow_count)
-
-    await count_bound_criterion(
-        "plasmodb", "transcript", PERCENTILE_SEARCH, _params("80")
-    )
-
-    assert counts_slowly("plasmodb", PERCENTILE_SEARCH) is False

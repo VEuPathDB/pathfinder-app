@@ -3,30 +3,9 @@ around the counts a strategy holds."""
 
 from collections.abc import Iterable, Iterator, Mapping
 
-from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import StrategyStep
-from veupathdb_mcp.wdk import count_search_answer
 
-from strategist.services.strategies.slow_searches import timed
 from strategist.services.strategies.sync_state import WDKSyncState
-
-
-async def count_bound_criterion(
-    site_id: str,
-    record_type: str,
-    search_name: str,
-    params: Mapping[str, ParamValue],
-) -> int | None:
-    """The records the bound search answers, or None when no count arrives.
-
-    The count waits as long as the client does: the site keeps running a search
-    the client stops waiting for.
-    """
-    return await timed(
-        site_id,
-        search_name,
-        count_search_answer(site_id, record_type, search_name, params),
-    )
 
 
 def _the_step_and_what_reads_it(

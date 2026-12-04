@@ -6,8 +6,6 @@ import pytest
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 
 from strategist.ai.graph.state import StrategyDomainState
-from strategist.ai.lead.ledger_render import render_frame_full
-from strategist.ai.lead.ledger_sections import FrameSection
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -107,9 +105,3 @@ def test_a_search_step_names_no_operator_source() -> None:
         None,
         None,
     ]
-
-
-def test_the_ledger_names_who_chose_each_combine() -> None:
-    rendered = render_frame_full(FrameSection(spec=_spec("agrees")))
-
-    assert "- UNION over step_a, step_b: stated by the researcher" in rendered

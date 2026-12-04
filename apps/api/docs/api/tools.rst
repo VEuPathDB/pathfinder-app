@@ -27,27 +27,7 @@ Toolsets
 one pipeline phase may call, and ``_dynamic`` narrows a tool's schema for the
 run it is about to make.
 
-.. automodule:: strategist.ai.tools.toolsets.frame
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.toolsets.execution
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.toolsets.verification
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 .. automodule:: strategist.ai.tools.toolsets.eda
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.toolsets._dynamic
    :members:
    :undoc-members:
    :show-inheritance:
@@ -84,21 +64,6 @@ FRAME Tools
 bind each one to a search with resolved parameters, fold them into a tree, and
 reuse a strategy the user already saved.
 
-.. automodule:: strategist.ai.tools.standalone.frame_spec
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.standalone.frame_structure
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.standalone.saved_strategies
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 Strategy Tools
 --------------
 
@@ -126,17 +91,7 @@ Execution and Results
 **Purpose:** Read what a built step returns: counts, sample records, download
 URLs, and single-gene detail.
 
-.. automodule:: strategist.ai.tools.standalone.execution
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 .. automodule:: strategist.ai.tools.standalone.results
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.standalone.step_download
    :members:
    :undoc-members:
    :show-inheritance:
@@ -247,14 +202,4 @@ Reasoning and Escape
 
 **Purpose:** An explicit reasoning scratchpad between tool calls, and the exit
 ramp a phase takes when its toolset cannot express what the turn needs.
-
-.. automodule:: strategist.ai.tools.standalone.think
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.tools.standalone.escape_hatch
-   :members:
-   :undoc-members:
-   :show-inheritance:
 

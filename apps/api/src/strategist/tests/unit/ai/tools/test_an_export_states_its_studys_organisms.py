@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from pydantic_ai import RunContext
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support import organism_reads

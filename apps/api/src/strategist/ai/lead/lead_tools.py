@@ -10,8 +10,8 @@ from strategist.ai.lead.answered_strategy import the_strategy_now_answers_to
 from strategist.ai.lead.card_reply import CardReply
 from strategist.ai.lead.delete_rules import DeleteSurface
 from strategist.ai.lead.deleted_steps import named_step
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import (
     conversation,
     export,

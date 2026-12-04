@@ -4,73 +4,16 @@ conversation still continues."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import Annotated, Any, TypeAliasType, get_args, get_origin
-from uuid import uuid4
+from typing import Annotated, TypeAliasType, get_args, get_origin
 
 import pytest
-from assistant_core.conversation.serde import build_checkpoint_serde
-from pydantic import BaseModel, JsonValue, ValidationError, WrapValidator
+from pydantic import BaseModel, ValidationError, WrapValidator
 
-from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.state import (
-    PhaseDisposition,
     PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
 )
-from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
 from strategist.domain.column_fit import UNREADABLE_COLUMN_FIT, ColumnFit
-from strategist.domain.evidence import EvidenceCard, VerificationReview
 from strategist.tests._support.column_fits import tm_fit
-
-
-def _checked(fit: ColumnFit) -> StrategyDomainState:
-    review = VerificationReview(column_fits=[fit])
-    state = StrategyDomainState(
-        site_verdict=VerificationDigest(
-            disposition=PhaseDisposition.DONE,
-            prose="p",
-            reason="r",
-            success=True,
-            review=review,
-        ),
-        last_evidence_card=EvidenceCard(
-            check_id="call_verify",
-            revision="rev-1",
-            site_id="plasmodb",
-            checked_at=datetime(2026, 10, 24, 9, 30, tzinfo=UTC),
-            site_read="read",
-            steps=[],
-            controls=[],
-            citations=[],
-            review=review,
-        ),
-    )
-    state.turn_markers.record_column_fits([fit])
-    return state
-
-
-def _saved_before_the_status(fit: dict[str, JsonValue]) -> None:
-    for key in ("refused_status", "no_value"):
-        fit.pop(key)
-    fit.update({"shown": False, "fits": "not_shown", "counted_in": "genes"})
-
-
-def _old_fits(dumped: dict[str, Any]) -> list[dict[str, JsonValue]]:
-    return [
-        dumped["site_verdict"]["review"]["column_fits"][0],
-        dumped["last_evidence_card"]["review"]["column_fits"][0],
-        dumped["turn_markers"]["column_fits"][0],
-    ]
-
-
-def _reloaded(dumped: dict[str, Any]) -> StrategyDomainState:
-    serde = build_checkpoint_serde(STRATEGIST_CHECKPOINT_TYPES)
-    saved = serde.dumps_typed(StrategyDomainState.model_construct(**dumped))
-    loaded = serde.loads_typed(saved)
-    assert type(loaded) is StrategyDomainState
-    return loaded
 
 
 def test_a_stored_fit_with_no_refusal_status_is_refused_by_type() -> None:
@@ -90,66 +33,6 @@ def test_a_stored_refusal_reloads_with_its_status() -> None:
     back = ColumnFit.model_validate(fit.model_dump(by_alias=True, mode="json"))
 
     assert (back, back.fits) == (fit, "not_shown")
-
-
-def test_a_checkpoint_with_unreadable_fits_reloads_and_its_next_turn_runs() -> None:
-    dumped = _checked(tm_fit(0, 0)).model_dump()
-    for fit in _old_fits(dumped):
-        _saved_before_the_status(fit)
-
-    loaded = _reloaded(dumped)
-    state = rebuilt_state(
-        PipelineState(
-            conversation_id=uuid4(),
-            user_id=uuid4(),
-            site_id="plasmodb",
-            mode="strategy",
-            domain=loaded,
-        )
-    )
-    markers = state.domain.markers_for(uuid4())
-    markers.record_column_fits([tm_fit(40, 40)])
-
-    assert (
-        loaded.site_verdict,
-        loaded.last_evidence_card,
-        loaded.turn_markers.column_fits,
-    ) == (None, None, [])
-    assert [f.fits for f in state.domain.turn_markers.column_fits] == ["all"]
-
-
-def test_a_checkpoint_with_a_refused_fit_reloads_whole() -> None:
-    state = _checked(tm_fit(0, 0).model_copy(update={"refused_status": 400}))
-
-    loaded = _reloaded(state.model_dump())
-
-    assert loaded.site_verdict == state.site_verdict
-    assert loaded.last_evidence_card == state.last_evidence_card
-    assert loaded.turn_markers.column_fits == state.turn_markers.column_fits
-
-
-def test_a_stored_verdict_invalid_for_another_reason_still_fails() -> None:
-    dumped = _checked(tm_fit(0, 0)).model_dump()
-    dumped["site_verdict"]["success"] = "not a verdict"
-
-    with pytest.raises(ValidationError) as refused:
-        StrategyDomainState.model_validate(dumped)
-
-    assert [e["loc"] for e in refused.value.errors()] == [("site_verdict", "success")]
-
-
-def test_an_unreadable_fit_beside_another_error_still_fails() -> None:
-    dumped = _checked(tm_fit(0, 0)).model_dump()
-    _saved_before_the_status(_old_fits(dumped)[0])
-    dumped["site_verdict"]["success"] = "not a verdict"
-
-    with pytest.raises(ValidationError) as refused:
-        StrategyDomainState.model_validate(dumped)
-
-    assert sorted(e["type"] for e in refused.value.errors()) == [
-        "bool_parsing",
-        UNREADABLE_COLUMN_FIT,
-    ]
 
 
 def _wraps(metadata: tuple[object, ...]) -> bool:

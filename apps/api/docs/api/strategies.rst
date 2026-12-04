@@ -97,11 +97,6 @@ state read back to self-heal ``sync_state`` after a partial push.
    :undoc-members:
    :show-inheritance:
 
-.. automodule:: strategist.services.strategies.site_counts
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 .. automodule:: strategist.services.strategies.sync_state
    :members:
    :undoc-members:

@@ -9,8 +9,7 @@ from typing import Literal
 from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict
 
-from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
-from strategist.domain.strategy.readings import AcceptedReading
+from strategist.domain.strategy.operational_spec import OperationalSpec
 
 _REPLACES_NONE = (
     "The question named no stated requirement, so the pick replaces none and each "
@@ -60,13 +59,3 @@ def reading_caveats(spec: OperationalSpec | None) -> list[ReadingCaveat]:
         if (held := c.held_reading) is not None
         and (held.caveat or held.names_no_requirement)
     ]
-
-
-def reading_line(criterion: Criterion, held: AcceptedReading) -> str:
-    values = ", ".join(
-        f"{criterion.display_name_of(name)} = {value}"
-        for name, value in held.params.items()
-    )
-    line = f"'{held.reading}', stated by {values}"
-    noted = f"{line}; its caveat: {held.caveat}" if held.caveat else line
-    return f"{noted}. {_REPLACES_NONE}" if held.names_no_requirement else noted

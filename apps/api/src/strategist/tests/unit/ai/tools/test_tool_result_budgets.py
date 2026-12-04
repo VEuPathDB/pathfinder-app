@@ -17,7 +17,7 @@ from veupathdb.eda import (
 )
 from veupathdb.testing.eda_fixtures import FIXTURE_DIR
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_analysis, eda_catalog
 from strategist.ai.tools.standalone._eda_models import (
     EdaFiltersResult,

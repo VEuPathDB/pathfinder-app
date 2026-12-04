@@ -22,17 +22,10 @@ from strategist.domain.refusal import RefusalLedger
 from strategist.domain.strategy.computed_groups import HeldComparison
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.expression_handles import BuiltPattern, held_expressions
-from strategist.domain.strategy.genome_group_steps import (
-    criterion_keeping_its_reading,
-)
 from strategist.domain.strategy.named_combine import NamedCombine
 from strategist.domain.strategy.named_groups import GroupScope
 from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    DroppedCriterion,
-    Measurement,
     OperationalSpec,
-    ParameterAlternatives,
     SpecStructure,
     structure_criteria,
 )
@@ -46,7 +39,6 @@ from strategist.domain.strategy.site_set_reads import site_set_names
 from strategist.domain.strategy.spec_reconciliation import spec_without_steps
 from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.domain.strategy.value_choice import spec_judged
-from strategist.services.strategies.cut_picks import OptionsRead
 from strategist.services.strategies.measurements import TurnCounts
 
 
@@ -70,18 +62,6 @@ class ParamVocabSnapshot(BaseModel):
     allowed_values_total: int | None = None
     allowed_values_tree: str | None = None
     vocab_lookup: VocabLookup | None = None
-
-    def options_read(self, param: str) -> OptionsRead | None:
-        """The read a pick of this parameter came from, when its list was cut
-        or a lookup narrowed it."""
-        if self.allowed_values_total is None and self.vocab_lookup is None:
-            return None
-        return OptionsRead(
-            param=param,
-            shown=frozenset(v.value for v in self.allowed_values or []),
-            total=self.allowed_values_total,
-            lookup=self.vocab_lookup,
-        )
 
 
 class CreatedGeneSet(BaseModel):
@@ -109,14 +89,6 @@ class SearchOverview(BaseModel):
 
     param_vocab: dict[str, ParamVocabSnapshot] = Field(default_factory=dict)
 
-    def options_reads(self) -> list[OptionsRead]:
-        """Every read of a parameter of this search a pick can come from."""
-        return [
-            read
-            for name, snapshot in self.param_vocab.items()
-            if (read := snapshot.options_read(name)) is not None
-        ]
-
 
 class PinnedSheet(BaseModel):
     """What FRAME holds open for one criterion until the criterion is decided.
@@ -134,9 +106,6 @@ class PinnedSheet(BaseModel):
     entries: list[SheetEntry] = Field(default_factory=list)
     # Params whose vocabulary changed once the parents were bound, in sheet order.
     redecide: list[str] = Field(default_factory=list)
-
-    def params_template(self) -> dict[str, None]:
-        return {entry.name: None for entry in self.entries}
 
 
 class CatalogHit(BaseModel):
@@ -250,81 +219,6 @@ class AgentToolState:
         """Whether a sheet read this pass names the parameter as set by the site."""
         return param in site_set_names(self.infos_read_this_pass.get(search_name, []))
 
-    def pin_sheet(
-        self,
-        criterion_id: str,
-        search_name: str,
-        entries: list[SheetEntry],
-        *,
-        what_runs: str,
-    ) -> PinnedSheet:
-        """Open a sheet for the criterion, replacing anything it holds."""
-        self.open_sheets.pop(criterion_id, None)
-        sheet = PinnedSheet(
-            search_name=search_name, opened=True, what_runs=what_runs, entries=entries
-        )
-        self.open_sheets[criterion_id] = sheet
-        return sheet
-
-    def pin_fresh_vocabularies(
-        self, criterion_id: str, search_name: str, entries: list[SheetEntry]
-    ) -> None:
-        """Hold the vocabularies the bound parents produce, to decide again.
-
-        They replace the entries the sheet was read under. A criterion that
-        never opened a sheet holds these alone, and they are not one.
-        """
-        sheet = self.open_sheets.get(criterion_id)
-        if sheet is None or sheet.search_name != search_name:
-            sheet = PinnedSheet(search_name=search_name, opened=False)
-            self.open_sheets.pop(criterion_id, None)
-            self.open_sheets[criterion_id] = sheet
-        fresh = {entry.name: entry for entry in entries}
-        kept = [fresh.get(entry.name, entry) for entry in sheet.entries]
-        added = [entry for entry in entries if entry.name not in {e.name for e in kept}]
-        sheet.entries = [*kept, *added]
-        sheet.redecide = [e.name for e in sheet.entries if e.name in fresh]
-
-    def clear_redecide(self, criterion_id: str) -> None:
-        """Stop asking for a fresh decision the criterion no longer owes."""
-        sheet = self.open_sheets.get(criterion_id)
-        if sheet is not None:
-            sheet.redecide = []
-
-    def mark_redecided(
-        self, criterion_id: str, search_name: str, param_name: str
-    ) -> None:
-        self.redecided_params.add((criterion_id, search_name, param_name))
-
-    def was_redecided(
-        self, criterion_id: str, search_name: str, param_name: str
-    ) -> bool:
-        """Whether this param's fresh vocabulary was already shown here.
-
-        The proposal that follows is a decision under that vocabulary, so it binds
-        rather than asking again.
-        """
-        return (criterion_id, search_name, param_name) in self.redecided_params
-
-    def frame_set_criterion(self, criterion: Criterion) -> None:
-        """Hold a copy of the criterion, so a later count or measurement recorded
-        here never changes the caller's object."""
-        spec = self.operational_spec_draft
-        held = next((c for c in spec.criteria if c.id == criterion.id), None)
-        kept = (
-            criterion
-            if held is None
-            else criterion_keeping_its_reading(held, criterion)
-        )
-        spec.criteria = [c for c in spec.criteria if c.id != criterion.id]
-        spec.criteria.append(kept.model_copy(deep=True))
-        self.open_sheets.pop(criterion.id, None)
-        self._derive_the_draft()
-
-    def hold_orthology_reach(self, reach: OrthologyReach) -> None:
-        self.orthology_reach = reach
-        self._derive_the_draft()
-
     def _derive_the_draft(self) -> None:
         spec = carried_by_orthology(
             self.operational_spec_draft,
@@ -332,39 +226,6 @@ class AgentToolState:
             self.stated_requirements,
         )
         self.operational_spec_draft = spec_judged(spec, self.stated_requirements)
-
-    def frame_record_count(
-        self,
-        criterion_id: str,
-        result_count: int | None,
-        alternatives: list[ParameterAlternatives],
-    ) -> None:
-        """Record a criterion's count and the choices inside it, after it counts.
-
-        The count follows the binding, so the binding holds whatever the count
-        says. A criterion that matches records records no choice.
-        """
-        for criterion in self.operational_spec_draft.criteria:
-            if criterion.id == criterion_id:
-                criterion.result_count = result_count
-                criterion.alternatives = alternatives
-
-    def frame_record_measurements(
-        self,
-        criterion_id: str,
-        measurements: list[Measurement],
-        *,
-        required_genomes_name: str,
-    ) -> None:
-        """Add the counts the site returned for other readings of its values."""
-        for criterion in self.operational_spec_draft.criteria:
-            if criterion.id == criterion_id:
-                criterion.measurements = [*criterion.measurements, *measurements]
-                criterion.required_genomes_name = required_genomes_name
-
-    def frame_set_structure(self, structure: SpecStructure) -> None:
-        self.operational_spec_draft.structure = structure
-        self._derive_the_draft()
 
     @property
     def held_criteria(self) -> frozenset[str]:
@@ -374,41 +235,6 @@ class AgentToolState:
     @property
     def orthology_request(self) -> OrthologyRequest | None:
         return OrthologyRequest.of(self.stated_requirements)
-
-    def carried_to(self, criterion_id: str) -> str:
-        """The organism the requirements carry a new transform to, or empty.
-
-        A criterion the found tree holds keeps the organism it runs on.
-        """
-        request = self.orthology_request
-        if request is None or request.shape != "transform":
-            return ""
-        return "" if criterion_id in self.held_criteria else request.target
-
-    def frame_drop_criterion(
-        self,
-        criterion_id: str,
-        reason: str,
-        *,
-        requirements: Sequence[Constraint] = (),
-    ) -> bool:
-        """Remove a criterion from the draft (keyed by id, like
-        ``frame_set_criterion``) and record it in ``dropped``. Returns False if
-        no criterion has that id - so a dropped criterion's open params can no
-        longer keep ``ready_to_build`` False. Returns True when one was removed."""
-        spec = self.operational_spec_draft
-        match = next((c for c in spec.criteria if c.id == criterion_id), None)
-        if match is None:
-            return False
-        spec.criteria = [c for c in spec.criteria if c.id != criterion_id]
-        spec.dropped.append(
-            DroppedCriterion(
-                text=match.text, reason=reason, requirements=list(requirements)
-            )
-        )
-        self.open_sheets.pop(criterion_id, None)
-        self._derive_the_draft()
-        return True
 
     def drop_criteria_for_steps(self, step_ids: Collection[str]) -> None:
         """Forget the criteria the removed steps answered.
@@ -453,9 +279,6 @@ class AgentToolState:
     def get_overview(self, name: str) -> SearchOverview | None:
         return self.discovered_searches.get(name)
 
-    def discovered_search_names(self) -> set[str]:
-        return set(self.discovered_searches)
-
     def record_catalog_read(self, read: CatalogRead) -> None:
         """Record what one catalog call answered, so a search tool is held to
         names the model has seen and a binding is compared with the rest."""
@@ -482,15 +305,3 @@ class AgentToolState:
             self.elsewhere[card.dataset_id] = shown
             fresh.append(shown)
         return fresh
-
-    def last_read_answering(self, search_name: str) -> CatalogRead | None:
-        """The newest read of this pass whose hits hold the search."""
-        return next(
-            (r for r in reversed(self.catalog_reads) if r.hit(search_name)), None
-        )
-
-    def candidate_search_names(self) -> set[str]:
-        """Inspectable searches: catalog results plus already-inspected ones
-        (re-inspection must not be masked)."""
-        read = {hit.name for r in self.catalog_reads for hit in r.hits if hit.name}
-        return read | set(self.discovered_searches)

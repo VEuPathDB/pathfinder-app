@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import pinned_statistics
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.statistic_facts import StatisticFact, StatisticRowFact
 from strategist.tests._support.run_context import run_context_for

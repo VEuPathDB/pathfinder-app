@@ -15,9 +15,9 @@ from veupathdb.domain.strategy import (
 )
 
 from strategist.ai.graph.state import StrategyDomainState
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_reads import get_live_strategy_state
 from strategist.ai.lead.live_state import LiveStrategyState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.last_change import LastChange
 from strategist.domain.strategy.session import StrategyGraph, StrategySession

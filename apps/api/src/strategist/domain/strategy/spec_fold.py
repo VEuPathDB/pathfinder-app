@@ -5,7 +5,7 @@ structure."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Mapping
 
 from pydantic import ConfigDict
 from veupathdb.domain.parameters import ParamValue
@@ -22,7 +22,6 @@ from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
     OperationalSpec,
-    SpecStructure,
     StructureNode,
     structure_criteria,
 )
@@ -197,32 +196,6 @@ class OrganismDrop(CamelModel):
         )
 
 
-class FoldedStructure(CamelModel):
-    """The structure the organism fold left, and the inputs it dropped."""
-
-    model_config = ConfigDict(frozen=True)
-
-    structure: SpecStructure
-    dropped: tuple[OrganismDrop, ...] = ()
-
-    def holding_open(self, requirements: Sequence[Constraint]) -> FoldedStructure:
-        """The fold with each unmet drop holding open the requirements its
-        criterion links, less those the carrier's step meets."""
-        dropped = tuple(
-            drop.model_copy(
-                update={
-                    "requirements": tuple(
-                        c
-                        for c in requirements
-                        if c.id in drop.links and c.kind not in _HELD_BY_THE_CARRIER
-                    )
-                }
-            )
-            for drop in self.dropped
-        )
-        return self.model_copy(update={"dropped": dropped})
-
-
 class _Redundant(CamelModel):
     """The organisms a redundant leaf holds, and its count, which is theirs."""
 
@@ -299,30 +272,6 @@ def intersected_leaves(node: StructureNode) -> frozenset[str]:
             if child.kind == "leaf" and child.criterion_id
         )
     return own.union(*(intersected_leaves(child) for child in node.inputs))
-
-
-def fold_organism_universe(
-    spec: OperationalSpec,
-    tree: SpecStructure,
-    organisms: Collection[str],
-    universe_counts: Mapping[str, int],
-    *,
-    live_step_ids: Collection[str],
-) -> FoldedStructure:
-    """Drop each INTERSECT input that states only the organism a sibling runs on.
-
-    Such an input is a leaf whose ``organism_only`` binding counts exactly the
-    genes ``universe_counts`` holds for it (keyed by criterion id, one count
-    per leaf on its own record type). A leaf of unknown count stays. The tree's only leaf, a
-    MINUS input, a transform input and a live step are never dropped.
-    """
-    reading = _OrganismReading(spec, organisms, universe_counts, live_step_ids)
-    root = _organism_folded(tree.root, reading)
-    if not reading.dropped:
-        return FoldedStructure(structure=tree)
-    return FoldedStructure(
-        structure=SpecStructure(root=root), dropped=tuple(reading.dropped)
-    )
 
 
 def _organism_folded(node: StructureNode, reading: _OrganismReading) -> StructureNode:

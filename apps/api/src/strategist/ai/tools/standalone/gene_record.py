@@ -4,16 +4,13 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from assistant_core.capabilities.refused_calls import CallRefused
 from assistant_core.graph.tool_summary import with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.tools import ToolDefinition
 from veupathdb_mcp.catalog import ResolveContext
 
-from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import ReadRecord, TurnMarkers
-from strategist.domain.evidence import SAMPLED_GENE_LIMIT
 from strategist.domain.gene_homes import GENE_RECORD_CLASSES
 from strategist.services.gene_records import read
 from strategist.services.gene_records.read import GeneRecordSummary
@@ -91,78 +88,4 @@ async def read_gene_record(
         about=ctx.deps.resolving(),
     )
     ctx.deps.turn_markers.record_read(_read_record(found))
-    return with_summary(found, found.summary_line(), ctx=ctx)
-
-
-def _unsampled_message(gene_id: str, sampled: list[str]) -> str:
-    """Why a gene no sample returned is not read, naming the id it was sampled as."""
-    versions = [g for g in sampled if g.startswith(f"{gene_id}.")]
-    if versions:
-        return (
-            f"{gene_id} is not a gene a sample of this turn returned; the sample "
-            f"returned {', '.join(versions)}. Read it by that id."
-        )
-    return (
-        f"{gene_id} is not a gene a sample of this turn returned. A check reads "
-        f"the records of its sampled genes only: {', '.join(sampled) or 'none yet'}."
-    )
-
-
-async def read_sampled_gene_record(
-    ctx: RunContext[AgentDeps],
-    gene_id: str,
-    ortholog_organism: str | None = None,
-) -> ToolReturn[GeneRecordSummary]:
-    """Read the record of one gene this check's sample returned.
-
-    A check reads a record only for a gene ``get_sample_records`` returned this
-    turn, for a criterion no column shows. A control's record is never read:
-    the control test states whether the strategy returned it. A criterion on an
-    ortholog in one organism passes that organism as ``ortholog_organism``, so
-    the answer holds every row of it. The Orthologs table lists only genomes
-    the gene's own site holds (``orthologScope``); orthology to a genome on
-    another site is the gene's OrthoMCL group and membership in an
-    ortholog-pattern step, never a missing row.
-
-    Args:
-        gene_id: A gene id the sample returned, for example 'PF3D7_1133400'.
-        ortholog_organism: The organism, as the ortholog table names it, whose
-            every row to read.
-    """
-    markers = ctx.deps.turn_markers
-    adopted = ctx.deps.verification_scope.controls
-    controls = markers.control_gene_ids() | frozenset(
-        [] if adopted is None else [*adopted.positives, *adopted.negatives]
-    )
-    if gene_id in controls:
-        msg = (
-            f"{gene_id} is a control. A control's record is not read; the control "
-            "test states whether the strategy returned it."
-        )
-        raise CallRefused(msg)
-    if gene_id not in markers.sampled_gene_ids:
-        raise CallRefused(_unsampled_message(gene_id, markers.sampled_gene_ids))
-    held = markers.records_read.setdefault(ctx.deps.verification_scope.check_id, [])
-    if gene_id not in held and len(held) >= SAMPLED_GENE_LIMIT:
-        msg = (
-            f"This check read {len(held)} records, the most one check reads: "
-            f"{', '.join(held)}. Judge the sampled genes from those records."
-        )
-        raise CallRefused(msg)
-    # The read is held before it runs so a parallel batch keeps the budget.
-    counted = gene_id not in held
-    if counted:
-        held.append(gene_id)
-    try:
-        found = await read.read_gene_record(
-            ctx.deps.site_id,
-            gene_id,
-            ortholog_organism=ortholog_organism,
-            about=ctx.deps.resolving(),
-        )
-    except Exception:
-        if counted:
-            held.remove(gene_id)
-        raise
-    markers.record_read(_read_record(found))
     return with_summary(found, found.summary_line(), ctx=ctx)

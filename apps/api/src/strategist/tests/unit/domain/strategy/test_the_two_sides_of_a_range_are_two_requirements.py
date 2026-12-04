@@ -11,7 +11,6 @@ from strategist.domain.strategy.constraints import (
     ConstraintSource,
     CountValue,
 )
-from strategist.domain.strategy.requirement_reports import requirements_block
 from strategist.domain.strategy.stated_requirements import (
     identified,
     with_requirements,
@@ -51,11 +50,3 @@ def test_a_range_stated_again_adds_nothing() -> None:
     again = [_bound(">=", 2, feature="TM domains"), _bound("<=", 99)]
 
     assert _held_after([low, high], again) == [low, high]
-
-
-def test_the_list_a_pass_reads_names_the_side_of_each_bound() -> None:
-    assert requirements_block([_bound(">=", 2), _bound("<=", 99)]) == (
-        "## Requirements the researcher stated\n"
-        "- R1 (count, lower bound): 2 to 99 transmembrane domains\n"
-        "- R2 (count, upper bound): 2 to 99 transmembrane domains"
-    )

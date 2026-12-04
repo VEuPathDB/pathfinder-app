@@ -32,8 +32,8 @@ from veupathdb.wdk import WDKSearch
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import SearchMatch
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.single.check_strategy import (
     JUDGE_INSTRUCTIONS,
     JudgeVerdict,

@@ -120,27 +120,6 @@ async def test_the_own_site_list_is_the_prefix_and_other_sites_follow(
 
 
 @pytest.mark.asyncio
-async def test_no_other_site_entry_is_a_hit_of_the_read(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _serve(monkeypatch, [CRYPTO, TOXO])
-    state = AgentToolState()
-
-    await _answer(state)
-
-    assert [hit.name for hit in state.catalog_reads[-1].hits] == [
-        "GenesByRNASeqpfal3D7_Su_strand_specific_RSRC",
-        "GenesByExportPred",
-        "GenesByText",
-    ]
-    assert state.candidate_search_names() == {
-        "GenesByRNASeqpfal3D7_Su_strand_specific_RSRC",
-        "GenesByExportPred",
-        "GenesByText",
-    }
-
-
-@pytest.mark.asyncio
 async def test_a_dataset_shown_once_is_not_shown_by_the_next_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

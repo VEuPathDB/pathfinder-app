@@ -8,7 +8,6 @@ from typing import Any
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist_scripted.models.arc import Reading
-from strategist_scripted.models.site_values import SiteValues
 
 
 def stated(
@@ -52,41 +51,6 @@ def read_as(
         return intent_of(classification, *requirements, **read)
 
     return reading
-
-
-def holds_a_request(state: PipelineState) -> bool:
-    return state.domain.operational_spec is not None
-
-
-def build_reading(state: PipelineState, words: str) -> UserIntent:
-    del words
-    return intent_of(
-        IntentClassification.EXTEND_STRATEGY
-        if holds_a_request(state)
-        else IntentClassification.NEW_STRATEGY
-    )
-
-
-def organism_reading(state: PipelineState, words: str) -> UserIntent:
-    organism = SiteValues.for_site(state.site_id).organism
-    return intent_of(
-        build_reading(state, words).classification,
-        stated(
-            "organism",
-            "organism",
-            organism,
-            typed={"kind": "organism", "organism": organism},
-        ),
-    )
-
-
-def growth_reading(state: PipelineState, words: str) -> UserIntent:
-    del words
-    return intent_of(
-        IntentClassification.EDIT_STRATEGY
-        if holds_a_request(state)
-        else IntentClassification.NEW_STRATEGY
-    )
 
 
 QUESTION = read_as(IntentClassification.FOLLOW_UP_QUESTION)

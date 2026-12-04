@@ -187,10 +187,6 @@ def test_with_screening_off_no_judge_role_is_resolved() -> None:
         roles = run_models.resolved_roles()
 
     assert roles == {
-        "lead": LUNA,
-        "frame": LUNA,
-        "execution": LUNA,
-        "verification": LUNA,
         "explore": LUNA,
         "title_generator": LUNA,
         "note_compactor": LUNA,

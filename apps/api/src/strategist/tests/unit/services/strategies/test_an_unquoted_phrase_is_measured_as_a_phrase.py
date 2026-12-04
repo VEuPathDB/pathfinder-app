@@ -3,98 +3,19 @@ again with each operand quoted as a phrase, whoever wrote it."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-import pytest
-from veupathdb.domain.parameters import MultiPickValue, ParamValue, StringValue
+from veupathdb.domain.parameters import StringValue
 
 from strategist.domain.caveats import PhraseCaveat, phrase_caveats
 from strategist.domain.strategy.operational_spec import (
-    BoundValue,
     Criterion,
     Measurement,
     OperationalSpec,
 )
-from strategist.services.strategies.measurements import (
-    MeasuredBinding,
-    TurnCounts,
-    measure_binding,
-)
 from strategist.tests._support.bound_values import bound
-from strategist.tests._support.param_infos import sheet_of
-from strategist.tests._support.recorded_counts import serve_counts, wire
-from strategist.tests._support.recorded_searches import suite_search
 
-_TEXT = suite_search("search_genes_by_text")
 # VectorBase GenesByText over product in Anopheles gambiae PEST, read live:
 # the unquoted words count 158 genes, the quoted phrase 114.
 _WORDS, _PHRASE = 158, 114
-
-
-def _params(expression: str) -> dict[str, ParamValue]:
-    return {
-        "text_expression": StringValue(value=expression),
-        "text_search_organism": MultiPickValue(values=["Anopheles gambiae PEST"]),
-        "text_fields": MultiPickValue(values=["product"]),
-    }
-
-
-def _count(_search: str, params: Mapping[str, ParamValue]) -> int:
-    return _PHRASE if wire(params, "text_expression").startswith('"') else _WORDS
-
-
-async def _measure(expression: str) -> list[Measurement]:
-    params = _params(expression)
-    return await measure_binding(
-        TurnCounts(),
-        MeasuredBinding(
-            site_id="vectorbase",
-            record_type="transcript",
-            search_name="GenesByText",
-            params=params,
-            count=_WORDS,
-            organism_param="text_search_organism",
-        ),
-        values={
-            name: BoundValue(value=value, source="stated")
-            for name, value in params.items()
-        },
-        infos=sheet_of(list(_TEXT.parameters or [])),
-    )
-
-
-@pytest.mark.asyncio
-async def test_a_stated_unquoted_phrase_is_counted_as_one_phrase(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked = serve_counts(monkeypatch, _count)
-
-    measured = await _measure("cytochrome P450")
-
-    assert (asked, measured) == (
-        ["GenesByText"],
-        [
-            Measurement(
-                kind="phrase_reading",
-                param="text_expression",
-                count=_PHRASE,
-                reading='"cytochrome P450"',
-            )
-        ],
-    )
-
-
-@pytest.mark.asyncio
-async def test_a_quoted_or_single_word_stated_text_is_not_counted_again(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked = serve_counts(monkeypatch, _count)
-
-    assert (await _measure('"cytochrome P450"'), await _measure("P450"), asked) == (
-        [],
-        [],
-        [],
-    )
 
 
 def test_the_two_counts_are_a_caveat() -> None:
@@ -140,36 +61,3 @@ def test_the_two_counts_are_a_caveat() -> None:
 # GiardiaDB GenesByText over product and Products in Giardia Assemblage A
 # isolate WB, read live: the unquoted words, and each operand as a phrase.
 _VSP_WORDS, _VSP_PHRASES = 7131, 261
-_VSP_EXPRESSION = "variant-specific surface protein OR VSP"
-
-
-def _vsp_count(_search: str, params: Mapping[str, ParamValue]) -> int:
-    texts = {'"variant-specific surface protein" OR VSP': _VSP_PHRASES}
-    return texts.get(wire(params, "text_expression"), 0)
-
-
-@pytest.mark.asyncio
-async def test_an_operator_word_stays_outside_the_quoted_phrase(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    serve_counts(monkeypatch, _vsp_count)
-
-    measured = await _measure(_VSP_EXPRESSION)
-
-    assert measured == [
-        Measurement(
-            kind="phrase_reading",
-            param="text_expression",
-            count=_VSP_PHRASES,
-            reading='"variant-specific surface protein" OR VSP',
-        )
-    ]
-
-
-@pytest.mark.asyncio
-async def test_operands_of_one_word_have_no_phrase_reading(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked = serve_counts(monkeypatch, _vsp_count)
-
-    assert (await _measure("VSP OR VSG"), asked) == ([], [])

@@ -46,18 +46,18 @@ _BLIND = "mock:deterministic"
 
 
 @pytest.fixture
-def blind_default_lead(monkeypatch: pytest.MonkeyPatch) -> None:
+def blind_default_reader(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "default_provider", "openai")
     monkeypatch.setattr(
         registry,
         "assistant_role_models",
-        lambda _assistant, picks: {"lead": _BLIND} | picks,
+        lambda _assistant, picks: {"explore": _BLIND} | picks,
     )
 
 
-@pytest.mark.usefixtures("blind_default_lead")
-def test_an_image_is_refused_when_the_default_lead_does_not_read_images() -> None:
+@pytest.mark.usefixtures("blind_default_reader")
+def test_an_image_is_refused_when_the_default_model_does_not_read_images() -> None:
     with pytest.raises(AttachmentNotReadableError) as refused:
         refuse_unreadable_attachments(_body(), STRATEGIST_ASSISTANT_ID)
 
@@ -68,19 +68,11 @@ def test_an_image_is_refused_when_the_default_lead_does_not_read_images() -> Non
     )
 
 
-@pytest.mark.usefixtures("blind_default_lead")
-def test_an_image_passes_when_the_lead_is_picked_on_a_model_that_reads_it() -> None:
-    body = _body(phaseModels={"lead": DEFAULT_MODEL})
+@pytest.mark.usefixtures("blind_default_reader")
+def test_an_image_passes_when_the_turn_is_picked_on_a_model_that_reads_it() -> None:
+    body = _body(phaseModels={"explore": DEFAULT_MODEL})
 
     assert refuse_unreadable_attachments(body, STRATEGIST_ASSISTANT_ID) == [_READ]
-
-
-@pytest.mark.usefixtures("blind_default_lead")
-def test_a_pick_for_another_role_does_not_decide_what_the_reader_reads() -> None:
-    body = _body(phaseModels={"frame": DEFAULT_MODEL})
-
-    with pytest.raises(AttachmentNotReadableError):
-        refuse_unreadable_attachments(body, STRATEGIST_ASSISTANT_ID)
 
 
 def test_a_one_agent_assistant_s_own_role_reads_its_turns(
@@ -90,7 +82,7 @@ def test_a_one_agent_assistant_s_own_role_reads_its_turns(
         monkeypatch.setattr(
             registry,
             "assistant_role_models",
-            lambda _assistant, _picks: {"lead": _BLIND, HELPER: DEFAULT_MODEL},
+            lambda _assistant, _picks: {"explore": _BLIND, HELPER: DEFAULT_MODEL},
         )
 
         assert refuse_unreadable_attachments(_body(), HELPER) == [_READ]

@@ -159,15 +159,3 @@ async def persisted_ast(conversation_id: UUID) -> StrategyAst:
         )
     assert stored is not None
     return StrategyAst.model_validate(stored)
-
-
-async def added_step(conversation_id: UUID) -> StrategyStepNode:
-    """The EDA-backed leaf the export added to the thread's strategy."""
-    ast = await persisted_ast(conversation_id)
-    roots = [ast.root, *ast.detached_roots]
-    return next(
-        node
-        for root in roots
-        for node in _walk(root)
-        if "eda_analysis_spec" in node.parameters
-    )

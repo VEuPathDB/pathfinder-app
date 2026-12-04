@@ -14,7 +14,7 @@ from veupathdb.domain.strategy import (
 
 from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.graph.turn_records import ControlTestRun
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.evidence import ControlSetEvidence, ControlTestEvidence
 from strategist.domain.parameter_fact import ParameterFact

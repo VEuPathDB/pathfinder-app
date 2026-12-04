@@ -10,8 +10,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from strategist.ai.explore.explore_agent import ExploreAgent
+from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.ai.lead.turn_budget import lead_turn_budget_message
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from veupathdb.domain.parameters import (
-    InputDatasetValue,
     MultiPickValue,
     StringValue,
 )
@@ -92,16 +91,6 @@ def chain(*criteria: Criterion) -> OperationalSpec:
         goal="ME49 proteins in groups with no mammal member",
         criteria=list(criteria),
         structure=SpecStructure(root=root),
-    )
-
-
-def id_list() -> Criterion:
-    return Criterion(
-        id="c_ids",
-        text="these genes",
-        search_name="GeneByLocusTag",
-        record_class="transcript",
-        resolved_params=bound({"ds_gene_ids": InputDatasetValue(dataset_id="1234567")}),
     )
 
 

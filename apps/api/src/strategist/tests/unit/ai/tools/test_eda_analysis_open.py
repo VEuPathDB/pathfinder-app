@@ -11,7 +11,7 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import EdaClient, EdaPermissionEntry, EdaStudyDetail
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_analysis
 from strategist.ai.tools.standalone._eda_models import EdaAnalysisOpened
 from strategist.services.eda import authoring, binding, catalog, study_site

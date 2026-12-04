@@ -7,8 +7,8 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.live_state import read_live_state
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone.graph_helpers import counted_records
 from strategist.ai.tools.standalone.stream_parts import strategy_meta_chunk
 from strategist.services.strategies.naming import (

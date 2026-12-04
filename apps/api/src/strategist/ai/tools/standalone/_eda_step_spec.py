@@ -9,7 +9,7 @@ from pydantic_ai import RunContext
 from veupathdb.domain.strategy import StrategyStepNode, subtree_ids
 
 from strategist.ai.graph.state import StrategyDomainState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 from strategist.domain.strategy.operational_spec import (
     Criterion,

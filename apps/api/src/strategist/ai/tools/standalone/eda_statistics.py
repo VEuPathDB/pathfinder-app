@@ -17,7 +17,7 @@ from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 from veupathdb.eda import EdaVariableSpec
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._eda_open import open_analysis
 from strategist.ai.tools.standalone.eda_compute import EdaVariableSpecIn
 from strategist.ai.tools.standalone.eda_stream_parts import eda_statistics_chunk

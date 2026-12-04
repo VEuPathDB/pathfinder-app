@@ -3,7 +3,7 @@ from __future__ import annotations
 from pydantic_ai import RunContext
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.agent import pinned_open_rows, pinned_row_outcome
 from strategist.domain.follow_ups import (
     FINISH_LABEL,

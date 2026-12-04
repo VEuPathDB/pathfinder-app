@@ -91,11 +91,11 @@ def test_a_state_changing_tool_resets_counter() -> None:
 def test_changing_args_on_readonly_resets_counter() -> None:
     guard = build_tool_repetition_guard()
     for step in range(1, DEFAULT_REPETITION_THRESHOLD):
-        assert guard.check("get_estimated_size", {}, run_step=step) is None
+        assert guard.check("get_strategy", {}, run_step=step) is None
     one = {"wdk_step_id": 1}
-    assert guard.check("get_estimated_size", one, run_step=3) is None
-    assert guard.check("get_estimated_size", one, run_step=4) is None
-    assert guard.check("get_estimated_size", one, run_step=5) is not None
+    assert guard.check("get_strategy", one, run_step=3) is None
+    assert guard.check("get_strategy", one, run_step=4) is None
+    assert guard.check("get_strategy", one, run_step=5) is not None
 
 
 def test_unclassified_tool_resets_counter() -> None:
@@ -103,7 +103,7 @@ def test_unclassified_tool_resets_counter() -> None:
     guard = build_tool_repetition_guard()
     guard.check("get_strategy", {}, run_step=1)
     guard.check("get_strategy", {}, run_step=2)
-    assert guard.check("set_criterion", {"criterion_id": "c1"}, run_step=3) is None
+    assert guard.check("an_unlisted_tool", {"criterion_id": "c1"}, run_step=3) is None
     assert guard.check("get_strategy", {}, run_step=4) is None
     assert guard.check("get_strategy", {}, run_step=5) is None
 

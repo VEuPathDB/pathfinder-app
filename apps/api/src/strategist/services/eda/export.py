@@ -25,7 +25,6 @@ from veupathdb.eda import (
 from veupathdb_mcp.catalog import EdaStepRequest
 
 from strategist.domain.eda_parts import EdaEffectDirection
-from strategist.domain.eda_thread import OpenEdaAnalysis
 from strategist.domain.strategy.analysis_binding import (
     AnalysisBinding,
     AnalysisKind,
@@ -76,39 +75,6 @@ async def read_the_export(
         )
     )
     return ExportReading(display_names=display_names(study), tallies=tallies)
-
-
-async def read_beside_the_document(
-    site_id: str, binding: AnalysisBinding
-) -> AnalysisBinding:
-    """The binding its step's document states, with the study's names and the
-    counts of the compute it compares, at the cut the document holds."""
-    document = _document_of(binding.step_parameters)
-    if document is None:
-        return binding
-    dataset_id, spec = document
-    # Only a binding the compute plugin reads states a cut.
-    reads_a_volcano = binding.effect_size_threshold is not None
-    volcano = _the_volcano(spec.descriptor) if reads_a_volcano else None
-    entry, study = await get_study_detail_for_dataset(site_id, dataset_id)
-    tallies = (
-        None
-        if volcano is None or volcano.compared is None
-        else await read_cut_tallies(
-            site_id,
-            study_id=entry.study_id,
-            computation=volcano.compared,
-            filters=spec.descriptor.subset.descriptor,
-            cut=volcano.cut,
-        )
-    )
-    return analysis_binding(
-        dataset_id,
-        spec,
-        binding.step_parameters,
-        reads_a_volcano=reads_a_volcano,
-        reading=ExportReading(display_names=display_names(study), tallies=tallies),
-    )
 
 
 def _volcano(
@@ -236,20 +202,6 @@ def exported_dataset(graph: StrategyGraph, step_id: str) -> str | None:
         return None
     document = _document_of(step.parameters)
     return None if document is None else document[0]
-
-
-def exports_of(graph: StrategyGraph, dataset_id: str) -> list[str]:
-    """The steps that export an analysis whose document names this dataset."""
-    return [s for s in sorted(graph.steps) if exported_dataset(graph, s) == dataset_id]
-
-
-def open_analysis_exports(
-    graph: StrategyGraph | None, open_analysis: OpenEdaAnalysis | None
-) -> list[str]:
-    """The exports a recut of the open analysis can replace."""
-    if graph is None or open_analysis is None:
-        return []
-    return exports_of(graph, open_analysis.dataset_id)
 
 
 def exported_analysis(

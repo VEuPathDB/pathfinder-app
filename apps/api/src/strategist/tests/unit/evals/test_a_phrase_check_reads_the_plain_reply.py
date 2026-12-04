@@ -48,9 +48,7 @@ def _observed_run(root: Path, *replies: str) -> ObservedOutcome:
             Gate(kind="none").model_dump_json(by_alias=True)
         )
         (turn / TURN_SETTINGS_FILE).write_text(
-            TurnSettings(
-                assistant_id="strategist", build_agent="pipeline"
-            ).model_dump_json(by_alias=True)
+            TurnSettings(assistant_id="strategist").model_dump_json(by_alias=True)
         )
     return observed_from_run_directory(root)
 

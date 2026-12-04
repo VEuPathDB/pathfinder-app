@@ -7,11 +7,6 @@ from veupathdb.domain.parameters import MultiPickValue, SinglePickValue, StringV
 from veupathdb.domain.strategy import CombineOp
 from veupathdb_mcp.catalog import format_param_info_typed
 
-from strategist.domain.strategy.constraints import (
-    Constraint,
-    ConstraintKind,
-    ConstraintSource,
-)
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
@@ -26,25 +21,8 @@ from strategist.tests._support.recorded_searches import suite_search
 ME49 = "Toxoplasma gondii ME49"
 GT1 = "Toxoplasma gondii GT1"
 PF3D7 = "Plasmodium falciparum 3D7"
-PBANKA = "Plasmodium berghei ANKA"
-PVP01 = "Plasmodium vivax P01"
-BRADYZOITE = "GenesByMicroarraytgonME49_microarrayExpression_White_GSE16037_Tz-Bz_RSRC"
-LIVER = "GenesByRNASeqpberANKA_Moreno_Pb_Liver_Infection_ebi_rnaSeq_RSRC"
 _DEFINITION = suite_search("search_genes_by_orthologs_toxodb")
 _SHEET = format_param_info_typed(_DEFINITION.parameters or [], organism="organism")
-
-
-def organism_requirement(entry: str) -> Constraint:
-    return Constraint.model_validate(
-        {
-            "id": "r_organism",
-            "kind": ConstraintKind.ORGANISM,
-            "requestedValue": entry,
-            "label": entry,
-            "source": ConstraintSource.USER_EXPLICIT,
-            "value": {"kind": "organism", "organism": entry},
-        }
-    )
 
 
 def kinases(organism: str) -> Criterion:
@@ -78,18 +56,6 @@ def experiment(search_name: str, organism: str) -> Criterion:
 
 def leaf(criterion_id: str) -> StructureNode:
     return StructureNode(kind="leaf", criterion_id=criterion_id)
-
-
-def signal_peptides(criterion_id: str, organism: str) -> Criterion:
-    return Criterion(
-        id=criterion_id,
-        text=f"{organism} genes that have a predicted signal peptide",
-        search_name="GenesWithSignalPeptide",
-        record_class="transcript",
-        role="seed",
-        organism_param="organism",
-        resolved_params=bound({"organism": MultiPickValue(values=[organism])}),
-    )
 
 
 def intersected(first: Criterion, second: Criterion) -> OperationalSpec:

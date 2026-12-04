@@ -12,7 +12,7 @@ from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
 
 from strategist.ai.graph.turn_records import CreatedControlSet
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._id_arguments import (
     ControlSetId,
     ConversationId,

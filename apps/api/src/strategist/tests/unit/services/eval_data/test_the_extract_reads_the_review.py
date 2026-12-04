@@ -9,9 +9,6 @@ import pytest
 from assistant_core.platform.types import JSONObject
 from pydantic import ValidationError
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.graph.stream_events import evidence_card_event, ledger_update_event
-from strategist.ai.lead.ledger_sections import VerificationSection
 from strategist.domain.caveats import ControlsCaveat, WordGap
 from strategist.domain.citations import (
     Citation,
@@ -27,8 +24,13 @@ from strategist.domain.evidence import (
 )
 from strategist.domain.site_checks import SiteCheck
 from strategist.domain.strategy.constraints import ConstraintKind
-from strategist.services.eval_data.chunk_reader import LoggedChunk, read_verification
-from strategist.tests._support.ledger import ledger_with
+from strategist.services.eval_data.chunk_reader import (
+    LEDGER_UPDATE,
+    DigestView,
+    LoggedChunk,
+    read_verification,
+)
+from strategist.tests._support.stored_verdicts import evidence_chunk, verdict_chunk
 
 _REVIEW = VerificationReview(
     checks=[
@@ -77,9 +79,7 @@ _SET = NamedControlSet(id="set-a", name="kinases ada@example.org saved")
 
 
 def _chunks() -> list[LoggedChunk]:
-    digest = VerificationDigest(
-        disposition=PhaseDisposition.DONE,
-        prose="prose",
+    digest = DigestView(
         reason="checked",
         success=True,
         review=_REVIEW,
@@ -94,10 +94,8 @@ def _chunks() -> list[LoggedChunk]:
         ],
         gaps=[WordGap(word="ada@example.org")],
     )
-    ledger = ledger_update_event(
-        ledger=ledger_with(VerificationSection(digest=digest))
-    ).model_dump(by_alias=True, mode="json", exclude_none=True)
-    card: JSONObject = evidence_card_event(
+    ledger = verdict_chunk(digest)
+    card: JSONObject = evidence_chunk(
         EvidenceCard(
             check_id="call_verify",
             revision="rev-1",
@@ -117,7 +115,7 @@ def _chunks() -> list[LoggedChunk]:
             citations=[],
             review=_REVIEW,
         )
-    ).model_dump(by_alias=True, mode="json", exclude_none=True)
+    )
     return [LoggedChunk.model_validate({"chunk": c}) for c in (ledger, card)]
 
 
@@ -177,19 +175,14 @@ def test_the_control_set_name_is_redacted_on_the_caveat_and_the_card() -> None:
 
 
 def test_a_log_written_before_caveats_were_typed_is_refused() -> None:
-    ledger = ledger_update_event(
-        ledger=ledger_with(
-            VerificationSection(
-                digest=VerificationDigest(
-                    disposition=PhaseDisposition.DONE,
-                    prose="prose",
-                    reason="checked",
-                    success=True,
-                )
-            )
-        )
-    ).model_dump(by_alias=True, mode="json", exclude_none=True)
-    ledger["data"]["verification"]["digest"]["caveats"] = ["2 of 8 genes unclear"]
+    ledger: JSONObject = {
+        "type": LEDGER_UPDATE,
+        "data": {
+            "verification": {
+                "digest": {"success": True, "caveats": ["2 of 8 genes unclear"]}
+            }
+        },
+    }
 
     with pytest.raises(ValidationError, match=r"caveats\.0"):
         read_verification([LoggedChunk.model_validate({"chunk": ledger})])

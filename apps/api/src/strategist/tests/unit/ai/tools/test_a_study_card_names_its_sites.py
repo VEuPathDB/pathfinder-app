@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic_ai import RunContext
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_catalog
 from strategist.ai.tools.standalone._eda_models import EdaStudySearchResult
 from strategist.services.eda.catalog import StudyCard, StudySearch

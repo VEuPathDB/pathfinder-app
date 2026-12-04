@@ -10,13 +10,13 @@ from assistant_core.platform.types import ModelProvider, TierName
 from assistant_core.registry import AssistantRegistry
 from assistant_core.spec import AssistantSpec
 
-from strategist.ai.agents.registry import phase_defaults
 from strategist.ai.audit.auditor import audit_compile_time_models
+from strategist.ai.explore.explore_agent import EXPLORE_MODEL
 from strategist.assistants.audit.spec import build_audit_spec
 from strategist.assistants.strategist_spec import build_strategist_spec
 from strategist.platform.config import get_settings
 from strategist.platform.identity import AUDIT_ASSISTANT_ID, STRATEGIST_ASSISTANT_ID
-from strategist.platform.tiers import AUDITOR_ROLE, tier_model
+from strategist.platform.tiers import AUDITOR_ROLE, EXPLORE_ROLE, tier_model
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -31,9 +31,9 @@ def installed_assistants() -> dict[str, InstalledAssistant]:
     return {
         STRATEGIST_ASSISTANT_ID: InstalledAssistant(
             build_spec=build_strategist_spec,
-            compile_time_models=phase_defaults,
-            prompt_role="lead",
-            turn_roles=frozenset(phase_defaults()),
+            compile_time_models=lambda: {EXPLORE_ROLE: EXPLORE_MODEL},
+            prompt_role=EXPLORE_ROLE,
+            turn_roles=frozenset({EXPLORE_ROLE}),
         ),
         AUDIT_ASSISTANT_ID: InstalledAssistant(
             build_spec=build_audit_spec,

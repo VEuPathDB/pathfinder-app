@@ -10,8 +10,6 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKRecordType
 from veupathdb_mcp.wdk import StepColumn, StepColumns, transforms_from
 
-from strategist.ai.lead.turn_contract import LeadResponse, reconcile
-from strategist.ai.lead.turn_record import turn_record
 from strategist.ai.tools.standalone.step_tally import StepColumnPage, step_columns
 from strategist.domain.column_reach import ReachedColumn, TransformReach
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
@@ -34,15 +32,6 @@ class RecordedCall(NamedTuple):
 GROUP_STEP = 227288240
 TURN_ONE_CALL = RecordedCall(name="organism", countable_only=True, offset=0)
 TURN_TWO_CALL = RecordedCall(name="", countable_only=True, offset=0)
-TURN_ONE_REPLY = (
-    "The strategy correctly defines singleton groups as groups containing exactly "
-    "one protein and returns the singleton groups. However, it does not restrict "
-    "the records to Plasmodium or provide species-level counts, so it cannot "
-    "determine which Plasmodium species has the most singleton genes. The site's "
-    "available result fields did not expose the ranking needed for that "
-    "comparison. The strategy link is available beside this reply if you want to "
-    "inspect the singleton-group result."
-)
 FROM_GROUPS = TransformReach(
     search_name="FromGroups",
     display_name="Transform Groups to Proteins",
@@ -122,28 +111,6 @@ async def test_the_recorded_column_reads_name_the_transform_to_proteins(
         ("group", 0, 0, "transform", [FROM_GROUPS]),
         ("group", 0, 0, "transform", [FROM_GROUPS]),
     ]
-
-
-async def test_the_recorded_reply_over_the_read_is_refused_naming_the_transform(
-    served: list[int],
-) -> None:
-    ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_groups())
-    await step_columns(ctx, GROUP_STEP, *TURN_ONE_CALL)
-
-    found = {
-        m.kind: m.sentence
-        for m in reconcile(
-            LeadResponse(prose=TURN_ONE_REPLY),
-            turn_record(ctx.deps),
-        )
-    }
-
-    assert served == [GROUP_STEP]
-    assert found["unfollowed_reach"].startswith(
-        "step_columns found no countable column on step 227288240 (group records) "
-        "for this count. FromGroups (Transform Groups to Proteins) reaches sequence "
-        "records, which count by abbreviation (Taxon Code)."
-    )
 
 
 async def test_the_asked_name_does_not_narrow_what_a_transform_reaches(

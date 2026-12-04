@@ -7,18 +7,10 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from assistant_core.spec import turn_input
-from langgraph.graph import START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
 from strategist.ai.conversation import turn_failure, turn_runner
 from strategist.ai.conversation.request_body import ChatRequestBody
-from strategist.ai.graph.lead_node import make_lead_node
-from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.lead_agent import LeadAgent
-from strategist.domain.strategy.session import StrategySession
-from strategist.tests._support.database import no_database
 from strategist.tests._support.site_failures import (
     failed_read,
     refused,
@@ -113,54 +105,6 @@ def _failure_text(writer: _StubWriter) -> str:
     return errors[0].error_text
 
 
-def _no_agent() -> LeadAgent:
-    msg = "the turn reached the Lead"
-    raise AssertionError(msg)
-
-
-def _never_finalized(state: PipelineState) -> dict[str, Any]:
-    msg = f"the turn of {state.conversation_id} reached finalize_turn"
-    raise AssertionError(msg)
-
-
-def _graph_whose_pre_turn_raises(exc: Exception) -> Any:
-    async def _pre_turn(state: PipelineState, context: Context) -> PipelineState:
-        del state, context
-        raise exc
-
-    graph: StateGraph[PipelineState, Context, PipelineState, PipelineState] = (
-        StateGraph(PipelineState, context_schema=Context)
-    )
-    graph.add_node("lead", make_lead_node(pre_turn=_pre_turn, build_agent=_no_agent))
-    graph.add_node("finalize_turn", _never_finalized)
-    graph.add_edge(START, "lead")
-    return graph.compile()
-
-
-async def _drive_pre_turn_failure(exc: Exception, writer: _StubWriter) -> None:
-    state = PipelineState(
-        conversation_id=writer.conversation_id,
-        user_id=uuid4(),
-        site_id="plasmodb",
-        mode="strategy",
-        user_prompt="Find gametocyte genes",
-        turn_message_id=writer.turn_id,
-    )
-    await turn_runner._drive_graph(
-        body=_body(writer.conversation_id),
-        graph_input=turn_input(state),
-        compiled_graph=_graph_whose_pre_turn_raises(exc),
-        runtime_context=Context(
-            site_id="plasmodb",
-            user_id=state.user_id,
-            strategy_session=StrategySession(site_id="plasmodb"),
-            db_session_factory=no_database,
-            cancel_event=asyncio.Event(),
-        ),
-        writer=writer,
-    )
-
-
 async def _drive_graph_failure(exc: Exception, writer: _StubWriter) -> None:
     await turn_runner._drive_graph(
         body=_body(writer.conversation_id),
@@ -169,24 +113,6 @@ async def _drive_graph_failure(exc: Exception, writer: _StubWriter) -> None:
         runtime_context=_RuntimeCtx(),
         writer=writer,
     )
-
-
-async def test_a_503_from_the_pre_turn_read_names_the_site_and_changes_nothing() -> (
-    None
-):
-    writer = _writer()
-
-    await _drive_pre_turn_failure(await failed_read("plasmodb", unavailable), writer)
-
-    assert _failure_text(writer) == _PLASMODB_STOPPED_IT
-
-
-async def test_a_refusal_from_the_pre_turn_read_keeps_the_generic_text() -> None:
-    writer = _writer()
-
-    await _drive_pre_turn_failure(await failed_read("plasmodb", refused), writer)
-
-    assert _failure_text(writer) == turn_failure.STOPPED_WHILE_RUNNING
 
 
 async def test_a_timeout_to_orthomcl_during_the_turn_names_orthomcl() -> None:

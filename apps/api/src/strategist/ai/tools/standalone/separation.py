@@ -20,7 +20,7 @@ from veupathdb_mcp.separation import (
 
 from strategist.ai.graph.stream_events import separation_result_event
 from strategist.ai.lead.card_reply import CardReply
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.separation import (
     SEPARATION_BUDGET,
     SEPARATION_BUDGET_MAX,

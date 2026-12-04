@@ -7,7 +7,7 @@ from veupathdb.wdk import find_site_links, parse_site_link
 from veupathdb_mcp import records
 from veupathdb_mcp.records import LinkReading, SearchTable
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 
 MAX_LINKS = 3
 LINK_SECONDS = 30.0

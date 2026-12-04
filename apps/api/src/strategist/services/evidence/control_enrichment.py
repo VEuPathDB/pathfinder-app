@@ -9,7 +9,6 @@ from veupathdb_mcp.separation import hypergeometric_log_sf
 from strategist.domain.control_enrichment import ControlEnrichment
 from strategist.domain.evidence import (
     ControlSetEvidence,
-    ControlTestEvidence,
 )
 
 
@@ -28,14 +27,4 @@ def control_enrichment(
         returned=returned,
         positives_returned=positive.returned_count,
         p_value=min(1.0, math.exp(log_sf)),
-    )
-
-
-def with_enrichment(tested: ControlTestEvidence) -> ControlTestEvidence:
-    """The test with its hypergeometric row, when it ran both kinds."""
-    positive, negative = tested.positive, tested.negative
-    if positive is None or negative is None:
-        return tested
-    return tested.model_copy(
-        update={"enrichment": control_enrichment(positive, negative)}
     )

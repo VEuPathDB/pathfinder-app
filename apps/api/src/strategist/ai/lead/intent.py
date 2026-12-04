@@ -101,14 +101,6 @@ class UserIntent(CamelModel):
     reading: MessageReading | None = None
     request: StatedRequest | None = None
 
-    def asks_only_to_undo(self) -> bool:
-        """Whether the message asks to undo the last change and states no value.
-
-        An undo withdraws the last change, so a withdrawn requirement keeps it
-        an undo.
-        """
-        return self.undo and not self.explicit_constraints
-
 
 def occurs_in(text: str, message: str) -> bool:
     """Whether the text's words stand in the message as one consecutive run."""

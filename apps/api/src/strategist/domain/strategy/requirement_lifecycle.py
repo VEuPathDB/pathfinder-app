@@ -184,23 +184,3 @@ def relinked(spec: OperationalSpec, moved: Mapping[str, str]) -> OperationalSpec
     if all(new is old for new, old in zip(criteria, spec.criteria, strict=True)):
         return spec
     return spec.model_copy(update={"criteria": criteria})
-
-
-def moved_links(
-    before: OperationalSpec | None, after: OperationalSpec | None
-) -> dict[str, str]:
-    if before is None or after is None:
-        return {}
-    was = {c.id: c for c in before.criteria}
-    still = {link.requirement for c in after.criteria for link in c.answers}
-    return {
-        old.requirement: new.requirement
-        for criterion in after.criteria
-        if criterion.id in was
-        for old in was[criterion.id].answers
-        for new in criterion.answers
-        if old.param is not None
-        and old.param == new.param
-        and old.requirement != new.requirement
-        and old.requirement not in still
-    }

@@ -53,7 +53,6 @@ RECORDED_INPUT_TOKENS = 711
 DEPLOYMENT_KEY = "sk-deployment-route-key"
 RESEARCHER_KEY = "sk-researcher-route-key"
 TASK = uuid4()
-_READ = UserIntent(classification=IntentClassification.NEW_STRATEGY, inferred_goal="")
 _FLAGGED = UserIntent(
     classification=IntentClassification.FOLLOW_UP_QUESTION, inferred_goal=""
 )

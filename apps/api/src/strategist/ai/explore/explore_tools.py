@@ -11,8 +11,8 @@ from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from veupathdb_mcp.catalog import GetParameterOptionsResult, SearchOverviewResult
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import (
     _catalog_elsewhere,
     catalog,

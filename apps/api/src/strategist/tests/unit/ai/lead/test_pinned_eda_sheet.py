@@ -21,8 +21,8 @@ from veupathdb.eda import EdaPermissionEntry, EdaStudyDetail
 from strategist.ai.agents.pinned_sheets import PINNED_SHEETS_MAX_CHARS
 from strategist.ai.graph import state
 from strategist.ai.lead import lead_pins
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import pinned_eda_sheet
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_analysis
 from strategist.ai.tools.standalone._eda_models import (
     EdaAnalysisOpened,

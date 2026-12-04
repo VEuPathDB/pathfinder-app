@@ -9,7 +9,7 @@ from assistant_core.models.scripted import (
     tool_return_parts,
 )
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from pydantic_ai.messages import ModelMessage, ModelRequest
 
 
@@ -65,11 +65,6 @@ def refusal_of(messages: list[ModelMessage], tool: str) -> str | None:
     return refused[-1].model_response_str(wrap_if_error=False) if refused else None
 
 
-def turn_start_instructions(messages: list[ModelMessage]) -> str:
-    """The instructions pinned when the turn began, before any call it made."""
-    return instructions_of(current_turn(messages)[:1])
-
-
 def pinned_on(message: ModelMessage) -> str | None:
     """The instructions a request pins, or None for a response."""
     match message:
@@ -114,33 +109,6 @@ def _root(messages: list[ModelMessage]) -> tuple[_Step | None, dict[str, _Step]]
     }
     root = next((s for s in steps.values() if s.id not in inputs), None)
     return root, steps
-
-
-def root_wdk_step_id(messages: list[ModelMessage]) -> int | None:
-    """The WDK id of the strategy's root, from the newest ``get_strategy``."""
-    root, _steps = _root(messages)
-    return None if root is None else root.wdk_step_id
-
-
-class _Node(ToolAnswer):
-    wdk_step_id: int | None = None
-
-
-class _Outcome(ToolAnswer):
-    root_count: int | None = None
-    node_results: list[_Node] = Field(default_factory=list)
-
-
-class _Built(ToolAnswer):
-    outcome: _Outcome = Field(default_factory=_Outcome)
-
-
-def built_root_wdk_step_id(messages: list[ModelMessage]) -> int | None:
-    """The root the newest build pushed. Its nodes list the root last."""
-    built = last_return(messages, "build_strategy", _Built)
-    if built is None or not built.outcome.node_results:
-        return None
-    return built.outcome.node_results[-1].wdk_step_id
 
 
 class _Digest(ToolAnswer):
@@ -188,124 +156,8 @@ def control_set_id(messages: list[ModelMessage]) -> str | None:
     return None if built is None else built.control_set_id
 
 
-class _LiveStep(ToolAnswer):
-    id: str = ""
-    display_name: str = ""
-    estimated_size: int | None = None
-    search_name: str | None = None
-    wdk_step_id: int | None = None
-
-
-class _Live(ToolAnswer):
-    root_count: int | None = None
-    root_step_id: str | None = None
-    steps: list[_LiveStep] = Field(default_factory=list)
-
-
-def live_step_id(messages: list[ModelMessage], search_name: str) -> str | None:
-    """The id of the step that runs ``search_name``, from the newest live read."""
-    read = last_return(messages, "get_live_strategy_state", _Live)
-    steps = [] if read is None else read.steps
-    return next((s.id for s in steps if s.search_name == search_name), None)
-
-
-def live_searches(messages: list[ModelMessage]) -> frozenset[str]:
-    read = last_return(messages, "get_live_strategy_state", _Live)
-    steps = [] if read is None else read.steps
-    return frozenset(s.search_name for s in steps if s.search_name is not None)
-
-
-def live_root_wdk_step_id(messages: list[ModelMessage]) -> int | None:
-    """The WDK id of the root the newest live read names, or None."""
-    read = last_return(messages, "get_live_strategy_state", _Live)
-    if read is None:
-        return None
-    return next((s.wdk_step_id for s in read.steps if s.id == read.root_step_id), None)
-
-
-class _Controls(ToolAnswer):
-    positive_recovered_ids: list[str] | None = None
-    positive_missed_ids: list[str] | None = None
-    negative_admitted_ids: list[str] | None = None
-    negative_excluded_ids: list[str] | None = None
-
-
-class _Tested(ToolAnswer):
-    """A test's outcome: a task's ``result``, or the ``outcome`` of a repeat."""
-
-    result: _Controls = Field(
-        default_factory=_Controls,
-        validation_alias=AliasChoices("result", "outcome"),
-    )
-
-
-def controls_sentence(messages: list[ModelMessage]) -> str | None:
-    """What the newest control test recovered and returned, or None before one."""
-    tested = last_return(messages, "run_control_tests_on_step", _Tested)
-    if tested is None:
-        return None
-    held = tested.result
-    parts = []
-    if held.positive_recovered_ids is not None and held.positive_missed_ids is not None:
-        found = len(held.positive_recovered_ids)
-        total = found + len(held.positive_missed_ids)
-        parts.append(f"{found} of {total} positive controls recovered")
-    if (
-        held.negative_admitted_ids is not None
-        and held.negative_excluded_ids is not None
-    ):
-        admitted = len(held.negative_admitted_ids)
-        total = admitted + len(held.negative_excluded_ids)
-        parts.append(f"{admitted} of {total} negative controls returned")
-    return f"{'; '.join(parts)}." if parts else None
-
-
-class _Dropped(ToolAnswer):
-    criterion_id: str
-
-
-class _Structured(ToolAnswer):
-    dropped: list[_Dropped] = Field(default_factory=list)
-
-
-def structure_dropped(messages: list[ModelMessage]) -> frozenset[str]:
-    """The criteria a ``set_structure`` answer of the run reports dropped."""
-    return frozenset(
-        drop.criterion_id
-        for answer in returns_of(messages, "set_structure", _Structured)
-        for drop in answer.dropped
-    )
-
-
 class _PlanRead(ToolAnswer):
     rendered: str = ""
-
-
-class _Summary(ToolAnswer):
-    route: str = ""
-    pending_plan: _PlanRead | None = None
-    disposition: str = ""
-
-    @property
-    def said(self) -> str:
-        plan = "" if self.pending_plan is None else self.pending_plan.rendered
-        return " ".join(part for part in (self.route, plan) if part)
-
-
-def frame_is_ready(messages: list[ModelMessage]) -> bool:
-    """Whether the newest frame pass answered with a spec ready to build."""
-    read = last_return(messages, "frame_problem", _Summary)
-    return read is not None and read.disposition == "spec_ready"
-
-
-def frame_summary(messages: list[ModelMessage]) -> str:
-    """What the newest frame or edit pass said it found."""
-    reads = [
-        read
-        for tool in ("frame_problem", "edit_strategy")
-        if (read := last_return(messages, tool, _Summary)) is not None
-    ]
-    return reads[-1].said if reads else ""
 
 
 class GeneRecord(ToolAnswer):
@@ -326,9 +178,3 @@ class _Note(ToolAnswer):
 def note_id(messages: list[ModelMessage]) -> str | None:
     read = last_return(messages, "note", _Note)
     return None if read is None else read.id
-
-
-def text_return(messages: list[ModelMessage], tool: str) -> str | None:
-    """The newest answer of a tool that answers in text."""
-    found = [str(p.content) for p in tool_return_parts(messages) if p.tool_name == tool]
-    return found[-1] if found else None

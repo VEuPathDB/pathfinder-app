@@ -21,8 +21,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets.function import FunctionToolset
 
-from strategist.ai.lead.lead_agent import build_lead_agent
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone import control_sets
 from strategist.domain.refusal import RefusalKey
 from strategist.persistence.models import ControlSet
@@ -353,7 +353,7 @@ def test_every_read_id_has_a_listing_tool() -> None:
 
 def test_every_named_listing_tool_is_callable_by_the_lead() -> None:
     """Guidance that names a tool the Lead cannot call is guidance it cannot take."""
-    reachable = agent_tool_names(build_lead_agent())
+    reachable = agent_tool_names(build_single_agent())
     assert set(LISTS_THE_IDS.values()) <= reachable
 
 

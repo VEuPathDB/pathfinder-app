@@ -1,4 +1,4 @@
-"""A read the site does not answer fails as one tool call; the Lead's turn goes on."""
+"""A read the site does not answer fails as one tool call; the turn goes on."""
 
 from __future__ import annotations
 
@@ -8,7 +8,14 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 from pydantic_ai.capabilities.abstract import AbstractCapability
-from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKStepTree
@@ -18,24 +25,36 @@ from strategist.ai.capabilities.site_reads import (
     SiteReadFailures,
     site_failure,
 )
-from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
-from strategist.ai.lead.sub_agent_tools import LeadDeps
-from strategist.ai.lead.turn_contract import LeadResponse
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone import step_ids
 from strategist.ai.tools.standalone._sample_page import SampledRecords
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.experiment import variant_comparison
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.classed_strategy import classed_strategy
 from strategist.tests._support.qa_recording import needs_suite_recordings
+from strategist.tests._support.streamed_model import streamed
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
-from strategist_scripted.models import get_mock_model
 
 # The 5,850-gene union of a trichdb strategy, read five genes at a time.
 _UNION_STEP = 441173103
-_PROMPT = "Which genes are in the result? [[arc:list-ids]]"
+_PROMPT = "Which genes are in the result?"
+_ANSWERED = "The site did not answer the listing."
+
+
+def _calls_once(tool_name: str, args: dict[str, Any]) -> FunctionModel:
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        del info
+        if _returns(messages, tool_name):
+            return ModelResponse(parts=[TextPart(content=_ANSWERED)])
+        return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=args)])
+
+    return streamed(respond)
+
+
+_LISTING = _calls_once("read_step_ids", {"limit": 5})
 
 
 def _session() -> StrategySession:
@@ -48,10 +67,18 @@ def _session() -> StrategySession:
     return session
 
 
+def _rows_offered(deps: LeadDeps) -> LeadDeps:
+    deps.state.turn_markers.rows_offered = True
+    return deps
+
+
 def _deps() -> LeadDeps:
     bind_scripted_scope("trichdb", _PROMPT)
-    return lead_deps(
-        pipeline_state("trichdb", user_prompt=_PROMPT), strategy_session=_session()
+    return _rows_offered(
+        lead_deps(
+            pipeline_state("trichdb", user_prompt=_PROMPT),
+            strategy_session=_session(),
+        )
     )
 
 
@@ -82,15 +109,15 @@ def _id_reads(messages: list[ModelMessage]) -> list[tuple[str, str]]:
     return _returns(messages, "read_step_ids")
 
 
-async def test_a_read_the_site_breaks_off_leaves_the_lead_on_an_answer(
+async def test_a_read_the_site_breaks_off_leaves_the_turn_on_an_answer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _refusing_read(monkeypatch, _timed_out())
     deps = _deps()
 
-    result = await build_lead_agent().run(_PROMPT, deps=deps, model=get_mock_model())
+    result = await build_single_agent().run(_PROMPT, deps=deps, model=_LISTING)
 
-    assert isinstance(result.output, LeadResponse)
+    assert result.output == _ANSWERED
     assert _id_reads(result.all_messages()) == [
         (
             "failed",
@@ -113,7 +140,7 @@ async def test_a_sign_in_refusal_is_no_site_failure(
     _refusing_read(monkeypatch, WDKError("login required", status=status))
 
     with pytest.raises(WDKError):
-        await build_lead_agent().run(_PROMPT, deps=_deps(), model=get_mock_model())
+        await build_single_agent().run(_PROMPT, deps=_deps(), model=_LISTING)
 
 
 async def test_a_site_error_in_a_tool_that_writes_is_not_answered() -> None:
@@ -130,7 +157,34 @@ async def test_a_site_error_in_a_tool_that_writes_is_not_answered() -> None:
         )
 
 
-_COMPARE_PROMPT = "How do the two counts compare? [[arc:count-comparison]]"
+_COMPARE_PROMPT = "How do the two counts compare?"
+_COMPARISON = _calls_once(
+    "compare_search_variants",
+    {
+        "variants": [
+            {
+                "label": "product field",
+                "search_name": "GenesByText",
+                "parameters": {
+                    "text_expression": "kinase",
+                    "text_fields": ["product"],
+                    "document_type": "gene",
+                    "text_search_organism": ["Plasmodium falciparum 3D7"],
+                },
+            },
+            {
+                "label": "product and notes",
+                "search_name": "GenesByText",
+                "parameters": {
+                    "text_expression": "kinase",
+                    "text_fields": ["product", "Notes"],
+                    "document_type": "gene",
+                    "text_search_organism": ["Plasmodium falciparum 3D7"],
+                },
+            },
+        ]
+    },
+)
 _NOT_ON_RECORD_TYPE = (
     'There is no search "GenesByText" associated with record type "GeneRecordClass"'
 )
@@ -149,14 +203,15 @@ async def test_a_site_refusal_in_a_comparison_is_one_failed_call(
     monkeypatch.setattr(variant_comparison, "search_parameters", _refuse)
     bind_scripted_scope("plasmodb", _COMPARE_PROMPT)
     state = pipeline_state("plasmodb", user_prompt=_COMPARE_PROMPT)
-    state.domain.operational_spec = OperationalSpec(goal="kinases")
-    deps = lead_deps(state, strategy_session=StrategySession(site_id="plasmodb"))
-
-    result = await build_lead_agent().run(
-        _COMPARE_PROMPT, deps=deps, model=get_mock_model()
+    deps = _rows_offered(
+        lead_deps(state, strategy_session=StrategySession(site_id="plasmodb"))
     )
 
-    assert isinstance(result.output, LeadResponse)
+    result = await build_single_agent().run(
+        _COMPARE_PROMPT, deps=deps, model=_COMPARISON
+    )
+
+    assert result.output == _ANSWERED
     assert _returns(result.all_messages(), "compare_search_variants") == [
         (
             "failed",
@@ -170,9 +225,9 @@ async def test_a_site_refusal_in_a_comparison_is_one_failed_call(
     ]
 
 
-def test_the_lead_carries_the_site_read_seam_over_its_reads() -> None:
+def test_the_single_agent_carries_the_site_read_seam_over_its_reads() -> None:
     leaves: list[AbstractCapability[Any]] = []
-    build_lead_agent()._root_capability.apply(leaves.append)
+    build_single_agent()._root_capability.apply(leaves.append)
 
     seams = [leaf for leaf in leaves if isinstance(leaf, SiteReadFailures)]
 

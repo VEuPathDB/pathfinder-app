@@ -13,14 +13,13 @@ from pydantic import ConfigDict, model_validator
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
 from veupathdb.wdk import get_site
-from veupathdb_mcp import ToolErrorPayload, catalog, tool_payloads
+from veupathdb_mcp import ToolErrorPayload, catalog
 from veupathdb_mcp.catalog import (
     SearchMatch,
     SearchNarrowing,
     VagueSearchQueryError,
     universal_searches,
 )
-from veupathdb_mcp.tool_payloads import SearchListing
 
 from strategist.ai.agents.state import CatalogHit, CatalogRead
 from strategist.ai.graph.runtime import AgentDeps
@@ -245,52 +244,6 @@ def _ranking_note(closeness: _Closeness, site_id: str, query: str) -> str | None
             return None
 
 
-async def browse_search_categories(
-    ctx: RunContext[AgentDeps],
-    record_type: str,
-) -> ToolReturn[list[JSONObject]]:
-    """Browse available search categories and their example searches.
-
-    Call this BEFORE search_for_searches to see what categories and search
-    names exist on this site.  Returns categories grouped by the site's
-    ontology, each with a count and up to 5 example display names.
-    Use the category key as the 'category' parameter in search_for_searches.
-    Use the example display names to formulate better search queries.
-
-    Args:
-        ctx: Agent run context.
-        record_type: The record type whose categories are listed, one that
-            get_record_types names for this site.
-    """
-    categories = await tool_payloads.list_search_categories(
-        ctx.deps.site_id, record_type
-    )
-    return with_summary(
-        [category.model_dump(by_alias=True) for category in categories],
-        f"{len(categories)} categories",
-        ctx=ctx,
-    )
-
-
-def record_a_listing(
-    ctx: RunContext[AgentDeps], record_type: str, listed: Sequence[SearchListing]
-) -> None:
-    """Record a listing the model was shown, in its order and with no scores."""
-    ctx.deps.record_catalog_read(
-        CatalogRead(
-            tool_call_id=ctx.tool_call_id or "",
-            tool="list_searches",
-            record_type=record_type,
-            hits=[
-                CatalogHit.model_validate(
-                    listing.model_dump() | {"record_type": record_type}
-                )
-                for listing in listed
-            ],
-        )
-    )
-
-
 def record_transforms(
     ctx: RunContext[AgentDeps],
     classes: frozenset[str] | None,
@@ -306,32 +259,6 @@ def record_transforms(
                 CatalogHit.model_validate(listing.model_dump()) for listing in listed
             ],
         )
-    )
-
-
-async def list_searches(
-    ctx: RunContext[AgentDeps],
-    record_type: str,
-) -> ToolReturn[list[str]]:
-    """List the search names of a record type, and nothing else.
-
-    A site publishes thousands of searches, so the listing carries names only
-    and stays inside one agent's history. Use search_for_searches for the
-    display name, the description and the ranking.
-
-    Args:
-        ctx: Agent run context.
-        record_type: The record type whose searches are listed, one that
-            get_record_types names for this site.
-    """
-    listings = await tool_payloads.list_search_listings(ctx.deps.site_id, record_type)
-    shown = [listing for listing in listings if listing.name]
-    record_a_listing(ctx, record_type, shown)
-    names = [listing.name for listing in shown]
-    return with_summary(
-        names,
-        f"{len(names)} searches on {record_type}",
-        ctx=ctx,
     )
 
 
@@ -391,21 +318,3 @@ async def lookup_phyletic_codes(
         f"{_PhyleticLookup.model_validate(codes).total} phyletic codes for {query}",
         ctx=ctx,
     )
-
-
-async def search_example_plans(
-    ctx: RunContext[AgentDeps],
-    query: str,
-    limit: int = 3,
-) -> ToolReturn[list[JSONObject]]:
-    """Retrieve relevant public strategies from WDK, ranked by semantic
-    similarity to the query (falls back to lexical token overlap when the
-    embedding API is unreachable).
-
-    Args:
-        ctx: Agent run context.
-        query: User goal / query to match against public strategies.
-        limit: Max number of results to return.
-    """
-    plans = await tool_payloads.rank_example_plans(ctx.deps.site_id, query, limit)
-    return with_summary(plans, f"{len(plans)} example plans", ctx=ctx)

@@ -10,7 +10,7 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.eda import EdaPermissionEntry, EdaStudyDetail
 from veupathdb.wdk.vdi.client import VdiServiceError
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_catalog
 from strategist.ai.tools.standalone._eda_models import (
     EdaStudyDescription,

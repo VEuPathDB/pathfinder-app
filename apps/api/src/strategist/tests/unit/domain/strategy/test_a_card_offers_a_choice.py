@@ -19,7 +19,6 @@ from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
 )
 from strategist.domain.strategy.question_options import (
-    Keep,
     SetValues,
     TypedOption,
     Withdraw,
@@ -27,8 +26,6 @@ from strategist.domain.strategy.question_options import (
 from strategist.domain.strategy.questions import (
     OpenQuestion,
     SlotQuestion,
-    unanswered_questions,
-    with_withdrawals,
 )
 
 _COMPARISONS = "samples_fc_direct_generic_page"
@@ -101,12 +98,6 @@ def test_a_question_whose_only_option_is_the_held_value_is_asked_in_words() -> N
     assert SlotQuestion(question=_PROMPT, options=[_PNA_LABEL]).options == []
 
 
-def test_a_question_offering_the_held_value_beside_another_is_asked() -> None:
-    asked = _asks(_PNA_LABEL, "amastigoteVsPromastigote (microarray)")
-
-    assert unanswered_questions([asked]) == [asked]
-
-
 def test_a_single_option_for_an_open_slot_is_asked_in_words() -> None:
     question = SlotQuestion(
         question=_PROMPT,
@@ -126,15 +117,6 @@ _FOLD = Constraint(
 )
 
 
-def test_a_requirement_no_question_asks_is_offered_to_drop_or_keep() -> None:
-    [asked] = with_withdrawals([], [_FOLD], criteria=[])
-
-    assert [(o.label, o.binding) for o in asked.options] == [
-        ("Drop 1.5-fold", Withdraw(constraint_id=_FOLD.id)),
-        ("Keep 1.5-fold", Keep(constraint_id=_FOLD.id)),
-    ]
-
-
 def test_a_question_whose_only_option_withdraws_is_answered_in_words() -> None:
     question = OpenQuestion(
         question="No search on this site states '1.5-fold'. Drop it?",
@@ -148,12 +130,6 @@ def test_a_question_whose_only_option_withdraws_is_answered_in_words() -> None:
     )
 
     assert question.options == []
-
-
-def test_a_question_the_researcher_answered_is_not_asked_again() -> None:
-    asked = _asks(_PNA_LABEL, "amastigoteVsPromastigote (microarray)")
-
-    assert unanswered_questions([asked], answered=[_PROMPT]) == []
 
 
 def test_a_question_offering_one_value_twice_is_asked_in_words() -> None:

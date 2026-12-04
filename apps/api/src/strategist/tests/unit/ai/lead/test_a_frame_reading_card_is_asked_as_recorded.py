@@ -4,7 +4,6 @@ from collections.abc import Collection, Mapping
 from uuid import uuid4
 
 import pytest
-from assistant_core.conversation.vercel_adapter import DeferredToolHint
 from assistant_core.graph.turn_state import PendingApproval, UserQuestionAnswer
 from pydantic import BaseModel
 from pydantic_ai.ui.vercel_ai.response_types import (
@@ -19,11 +18,11 @@ from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import card_sheets
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.deltas import FrameResult
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import (
     consult_user,
 )
-from strategist.ai.lead.recorded_cards import completed_hint, the_card_asked
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.recorded_cards import the_card_asked
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -265,17 +264,3 @@ async def test_the_answered_record_holds_the_questions_the_card_showed(
     assert [q.question for q in deps.state.domain.answered_questions] == [
         recorded.question
     ]
-
-
-def test_a_resumed_card_is_announced_as_the_card_showed_it() -> None:
-    deps = _thread_holding_the_frame_question()
-    hint = DeferredToolHint(
-        tool_call_id="call_card",
-        tool_name="consult_user",
-        tool_args={"questions": [_RECORDED_LEAD_CARD], "reply": "Which basis?"},
-    )
-
-    announced = completed_hint(hint, deps.state.domain.open_questions)
-
-    card = _Card.model_validate(announced.tool_args)
-    assert [[o.label for o in q.options] for q in card.questions] == [_READINGS, []]

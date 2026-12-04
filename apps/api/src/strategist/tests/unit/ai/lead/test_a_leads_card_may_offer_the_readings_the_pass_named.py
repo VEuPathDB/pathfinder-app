@@ -15,10 +15,10 @@ from assistant_core.graph.turn_state import (
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.card_question import CardQuestion
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import (
     consult_user,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
 from strategist.domain.strategy.chosen_reading import ChosenReading
 from strategist.domain.strategy.constraints import ConstraintKind

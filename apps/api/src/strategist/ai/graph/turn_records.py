@@ -334,10 +334,6 @@ class TurnMarkers(CamelModel):
         if reference and reference not in self.retrieved_sources:
             self.retrieved_sources.append(reference)
 
-    def record_route_link(self, url: str) -> None:
-        if url not in self.route_links:
-            self.route_links.append(url)
-
     def retrieved_as(self, reference: str) -> str | None:
         """The form a read of this turn returned the reference in, else None."""
         wanted = normalized_reference(reference)
@@ -371,22 +367,6 @@ class TurnMarkers(CamelModel):
 
     def searches_standing(self, standing: Collection[str]) -> list[AddedSearch]:
         return [s for s in self.added_searches if s.step_id in standing]
-
-    def record_column_fits(self, fits: Iterable[ColumnFit]) -> None:
-        """Keep one fit per step and column, the latest read. A fit whose counts
-        do not nest is a fault of the read that made it."""
-        fresh = list(fits)
-        unnested = [f.nesting_problem for f in fresh if f.nesting_problem]
-        if unnested:
-            raise ValueError("; ".join(unnested))
-        read = {fit.column_key: fit for fit in self.column_fits}
-        read.update({fit.column_key: fit for fit in fresh})
-        self.column_fits = list(read.values())
-
-    def record_expression_fit(self, fit: ExpressionFit) -> None:
-        read = {held.wdk_step_id: held for held in self.expression_fits}
-        read[fit.wdk_step_id] = fit
-        self.expression_fits = list(read.values())
 
     def record_arrival(
         self, root_id: str | None, counts: Mapping[str, int | None]
@@ -481,32 +461,6 @@ class TurnMarkers(CamelModel):
     def record_membership(self, membership: MembershipFact) -> None:
         """Keep which of the asked genes one membership check found held."""
         self.memberships.append(membership)
-
-    def sample_tried(self, check_id: str) -> None:
-        held = self.sample_reads.get(check_id, SampleReads())
-        self.sample_reads[check_id] = held.model_copy(update={"tried": held.tried + 1})
-
-    def sample_answered(self, check_id: str) -> None:
-        held = self.sample_reads.get(check_id, SampleReads())
-        self.sample_reads[check_id] = held.model_copy(
-            update={"answered": held.answered + 1}
-        )
-
-    def record_sampled_genes(self, gene_ids: Iterable[str]) -> None:
-        """Record each gene a sample returned, once."""
-        self.sampled_gene_ids.extend(
-            dict.fromkeys(g for g in gene_ids if g not in self.sampled_gene_ids)
-        )
-
-    def control_gene_ids(self) -> frozenset[str]:
-        """Every control id a control result of this turn filed."""
-        return frozenset(
-            gene_id
-            for run in self.control_tests
-            for filed in (run.evidence.positive, run.evidence.negative)
-            if filed is not None
-            for gene_id in (*filed.returned, *filed.not_returned)
-        )
 
     def record_control_tests(self, runs: Iterable[ControlTestRun]) -> None:
         """Add each control test once, keyed by its tool call."""

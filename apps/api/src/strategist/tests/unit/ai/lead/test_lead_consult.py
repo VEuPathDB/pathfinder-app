@@ -18,8 +18,8 @@ from pydantic_ai.messages import ToolReturn
 
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.card_question import CardQuestion
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import consult_user
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import ConstraintKind, ConstraintSource
 from strategist.tests._support.run_context import run_context_for
 from strategist.tests._support.tool_returns import returned

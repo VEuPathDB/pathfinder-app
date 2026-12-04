@@ -69,7 +69,6 @@ def _stated(name: str, quote: str = "", *, entry: bool = False) -> Constraint:
     )
 
 
-ACROSS_BABESIA = "Genes across Babesia with the GO term 'protein glycosylation'"
 BABESIA_STATED = [_stated("Babesia")]
 
 

@@ -24,20 +24,15 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets.function import FunctionToolset
 
-from strategist.ai.agents.execution import build_execution_agent
-from strategist.ai.agents.frame import build_frame_agent
-from strategist.ai.agents.roles import StageRole
 from strategist.ai.agents.tool_vocabulary import (
-    CHECK_READS,
     READ_ONLY_TOOLS,
     RECORD_READS,
     build_tool_repetition_guard,
 )
-from strategist.ai.agents.verification import build_verification_agent
 from strategist.ai.capabilities.read_once import ReadOnce
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.ai.single.agent import build_single_agent
 
 # The five genes the portal glycosome sample listed.
 _SAMPLE = [
@@ -236,25 +231,10 @@ async def test_another_run_answers_the_read_again() -> None:
     assert runs == [[_SAMPLE[0]], [_SAMPLE[0]]]
 
 
-def test_each_run_holds_every_read_and_its_lasting_reads() -> None:
-    roles: tuple[StageRole, ...] = (
-        "lead",
-        "explore",
-        "frame",
-        "execution",
-        "verification",
-    )
-    held: dict[StageRole, ReadOnce[_Deps]] = {
-        role: ReadOnce[_Deps].of(role) for role in roles
-    }
+def test_a_run_holds_every_read_and_its_lasting_reads() -> None:
+    held = ReadOnce[_Deps].of()
 
-    assert {role: (h.reads, h.lasting) for role, h in held.items()} == {
-        "lead": (READ_ONLY_TOOLS, RECORD_READS),
-        "explore": (READ_ONLY_TOOLS, RECORD_READS),
-        "frame": (READ_ONLY_TOOLS, RECORD_READS),
-        "execution": (READ_ONLY_TOOLS, RECORD_READS),
-        "verification": (READ_ONLY_TOOLS, CHECK_READS),
-    }
+    assert (held.reads, held.lasting) == (READ_ONLY_TOOLS, RECORD_READS)
 
 
 def _lasting(agent: Agent[Any, Any]) -> list[frozenset[str]]:
@@ -265,12 +245,9 @@ def _lasting(agent: Agent[Any, Any]) -> list[frozenset[str]]:
 
 def test_every_agent_of_a_turn_carries_the_holds() -> None:
     assert [
-        _lasting(build_lead_agent()),
         _lasting(build_explore_agent()),
-        _lasting(build_frame_agent()),
-        _lasting(build_execution_agent()),
-        _lasting(build_verification_agent()),
-    ] == [[RECORD_READS], [RECORD_READS], [RECORD_READS], [RECORD_READS], [CHECK_READS]]
+        _lasting(build_single_agent()),
+    ] == [[RECORD_READS], [RECORD_READS]]
 
 
 @pytest.mark.asyncio

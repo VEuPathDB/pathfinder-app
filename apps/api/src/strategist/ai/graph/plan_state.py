@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import Field
 from veupathdb.domain.strategy import StrategyAst
 
@@ -73,13 +71,3 @@ class PlanState(ThreadRequirements):
             return "answer"
         spec = self.operational_spec
         return "research" if spec is not None and spec.unfinished else "build"
-
-    def withdraw_the_pending_plan(self) -> Literal["pending_plan", "unpushed_plan"]:
-        waited = self.waits_on_the_researcher()
-        self.operational_spec = (
-            None
-            if self.answered_spec is None
-            else self.answered_spec.model_copy(deep=True)
-        )
-        self.open_questions = []
-        return "pending_plan" if waited else "unpushed_plan"

@@ -37,7 +37,6 @@ from veupathdb_mcp.wdk import (
 
 from strategist.ai.capabilities.site_reads import read_in_time, site_data_failure
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.tools.standalone._expression_handles import held_handle
 from strategist.domain.strategy.computed_groups import COMPUTED_ROUTE, HeldComparison
 from strategist.domain.strategy.pattern_sets import (
     SetSize,
@@ -123,17 +122,6 @@ WRITE_PHYLETIC_DESCRIPTION = "\n\n".join([_INTRO, _PATTERN_GRAMMAR, _WRITTEN_RES
 DescribedPattern = Annotated[
     PhyleticPattern, Field(description="The groups to select, as described above.")
 ]
-
-
-class BuiltExpression(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    route: Literal["expression"] = "expression"
-    handle: str
-    reading: str
-    groups: int
-    codes: tuple[str, ...]
-    sets: tuple[SetSize, ...] = ()
 
 
 class WrittenExpression(CamelModel):
@@ -273,27 +261,6 @@ async def _answered(
         ctx.deps.agent_state.builder_refusals[PHYLETIC_EXPRESSION_SEARCH] = limit
         raise ModelRetry(_builder_limit(exc, tool)) from exc
     return built, tree
-
-
-async def build_phyletic_expression(
-    ctx: RunContext[AgentDeps],
-    pattern: DescribedPattern,
-) -> ToolReturn[BuiltExpression | ComputedComparison]:
-    built, tree = await _answered(ctx, pattern, tool="build_phyletic_expression")
-    match built:
-        case ComputedComparisonResult():
-            shown = _computed(ctx, pattern, built)
-            return with_summary(shown, _computed_line(shown), ctx=ctx)
-    held = BuiltExpression(
-        handle=held_handle(
-            ctx.deps.agent_state, built.expression, pattern, built.reading
-        ),
-        reading=built.reading,
-        groups=built.groups,
-        codes=built.codes,
-        sets=() if tree is None else set_sizes(pattern, tree),
-    )
-    return with_summary(held, count_noun(held.groups, "group"), ctx=ctx)
 
 
 async def write_phyletic_expression(

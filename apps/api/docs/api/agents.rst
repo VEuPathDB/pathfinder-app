@@ -1,10 +1,11 @@
 Agents
 ======
 
-Strategist runs one Lead agent and three phase sub-agents, all built with
-`pydantic-ai <https://ai.pydantic.dev/>`_. The Lead is the only voice the user
-hears. It calls each phase as a tool and reads a typed ledger between calls,
-so a phase is a tool invocation rather than a node in a fixed graph.
+Strategist runs two agents, both built with
+`pydantic-ai <https://ai.pydantic.dev/>`_. A Build turn runs the single agent,
+which builds and changes the strategy and ends on the follow-up rows. An
+Explore turn runs the Explore agent, which reads and answers and writes no
+strategy.
 
 .. list-table:: Agent Comparison
    :widths: 20 30 25 25
@@ -14,35 +15,37 @@ so a phase is a tool invocation rather than a node in a fixed graph.
      - Purpose
      - Toolset
      - When Used
-   * - **Lead**
-     - The user-facing voice; routes the turn
-     - Sub-agent tools, ledger reads, memory, consult
-     - Every chat turn
-   * - **FRAME**
-     - Turn the request into an operational spec
-     - Retrieval, operationalize, bind, resolve
-     - Called by the Lead when the spec is missing or stale
-   * - **BUILD**
-     - Build and edit the strategy declaratively
-     - Declarative build plus atomic edits
-     - Called by the Lead once a spec exists
-   * - **VERIFY**
-     - Test, analyse and export the result
-     - Control tests, optimization, export, the evidence card
-     - Called by the Lead after a build
+   * - **Single**
+     - Build and change the strategy
+     - Catalog reads, strategy writes, rows, checks
+     - Every Build turn
+   * - **Explore**
+     - Read and answer; offer a reading to build
+     - Catalog and record reads, readings, memory
+     - Every Explore turn
 
-Lead Agent
-----------
+Single Agent
+------------
 
-**Purpose:** Own the conversation. The Lead reads the intent recorded for the
-message, invokes the phase sub-agents as tools, reads the typed
-:py:class:`~strategist.ai.lead.ledger.InvestigationLedger` after each call,
-and asks the user a blocking question through ``consult_user``. It never
-writes to WDK itself.
+**Purpose:** Run one Build turn: read the catalog, write the strategy, check
+it against what the researcher asked, and end on the rows.
 
-**Key functions:** :py:func:`build_lead_agent`, :py:func:`consult_user`, :py:func:`read_ledger_section`
+.. automodule:: strategist.ai.single.agent
+   :members:
+   :undoc-members:
+   :show-inheritance:
 
-.. automodule:: strategist.ai.lead.lead_agent
+.. automodule:: strategist.ai.single.tools
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Explore Agent
+-------------
+
+**Purpose:** Run one Explore turn with tools that write no strategy.
+
+.. automodule:: strategist.ai.explore.explore_agent
    :members:
    :undoc-members:
    :show-inheritance:
@@ -50,92 +53,9 @@ writes to WDK itself.
 Investigation Ledger
 --------------------
 
-**Purpose:** The typed record of what the turn has established: the spec, the
-searches chosen, the counts observed, and the verification digest. The Lead
-reads it instead of re-reading sub-agent transcripts.
+**Purpose:** The typed record of what the thread has established.
 
 .. automodule:: strategist.ai.lead.ledger
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Sub-agent Dispatch
-------------------
-
-**Purpose:** Run one phase sub-agent on behalf of the Lead: build its message
-list, stream its events into the turn, and fold its result into the ledger.
-
-.. automodule:: strategist.ai.lead.sub_agent_tools
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.lead.sub_agent_dispatch
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.lead.sub_agent_stream
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-FRAME Agent
------------
-
-**Purpose:** Turn the user's request into an operational spec: the record
-type, the criteria, and the search plus bound parameters each criterion
-resolves to. FRAME proposes; it does not push to WDK.
-
-**Key function:** :py:func:`build_frame_agent`
-
-.. automodule:: strategist.ai.agents.frame
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-BUILD Agent
------------
-
-**Purpose:** Build the strategy from the operational spec and apply atomic
-edits to an existing one. This is the only agent that mutates the strategy
-graph.
-
-**Key function:** :py:func:`build_execution_agent`
-
-.. automodule:: strategist.ai.agents.execution
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-VERIFY Agent
-------------
-
-**Purpose:** Test the built strategy: control tests, parameter optimization,
-variant comparison, and export. Its digest is what the Lead reads to decide
-whether the turn succeeded, and every finished check leaves an evidence card
-(:py:mod:`strategist.domain.evidence`) read from its control tests and the site.
-
-**Key function:** :py:func:`build_verification_agent`
-
-.. automodule:: strategist.ai.agents.verification
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Phase Roles and Model Defaults
-------------------------------
-
-**Purpose:** The four phase roles and the model each one runs on when the user
-pins nothing. Every agent is built per run, so a default is the model its
-factory bakes in.
-
-.. automodule:: strategist.ai.agents.roles
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.ai.agents.registry
    :members:
    :undoc-members:
    :show-inheritance:

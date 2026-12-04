@@ -13,7 +13,7 @@ from pydantic_ai.usage import RunUsage
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.database import no_database
 

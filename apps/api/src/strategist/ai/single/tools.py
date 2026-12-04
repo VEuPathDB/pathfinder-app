@@ -24,6 +24,7 @@ from strategist.ai.explore.account_reads import (
 from strategist.ai.explore.explore_tools import catalog_reads
 from strategist.ai.lead.consult_tool import consult_tool
 from strategist.ai.lead.delete_rules import DeleteSurface, leaves_no_step
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_reads import get_live_strategy_state
@@ -33,7 +34,6 @@ from strategist.ai.lead.lead_tools import (
     list_gene_sets,
     save_gene_set,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.verification_scope import verification_scope
 from strategist.ai.single.check_strategy import check_strategy
 from strategist.ai.single.descriptions import (
@@ -94,6 +94,7 @@ from strategist.ai.tools.standalone.record_reads import (
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
 from strategist.ai.tools.standalone.separation import separation_tool
+from strategist.ai.tools.standalone.step_download import get_download_url
 from strategist.ai.tools.standalone.step_ids import read_step_ids
 from strategist.ai.tools.standalone.step_tally import (
     count_step_by_column,
@@ -340,6 +341,7 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(save_gene_set),
             Tool(export_gene_set),
             Tool(read_step_ids),
+            Tool(get_download_url),
             Tool(build_control_set),
             Tool(list_control_sets),
             Tool(read_control_set),

@@ -12,9 +12,7 @@ from strategist.ai.graph.state import (
     StrategyDomainState,
     VerificationDigest,
 )
-from strategist.ai.lead.derive import derive_ledger
-from strategist.ai.lead.ledger_render import render_verification_full
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
@@ -30,10 +28,6 @@ from strategist.domain.value_caveats import assumed_value_caveats
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _PERCENTILE = "min_expression_percentile"
-_SENTENCE = (
-    "Minimum expression percentile is 80, the site's default: 1,024 genes at "
-    "that value, 5,120 at 0"
-)
 _CLAUSE = "Minimum expression percentile at the site's default of 80: 1,024 genes; at 0: 5,120"
 
 
@@ -82,13 +76,6 @@ def _checked() -> LeadDeps:
     )
     state.turn_markers.verification_dispatched = True
     return lead_deps(state)
-
-
-def test_the_ledger_lists_the_assumed_value_after_the_measured_caveats() -> None:
-    section = derive_ledger(_checked().state, None).verification
-
-    assert [caveat.sentence for caveat in section.caveats] == [_SENTENCE]
-    assert f"- {_SENTENCE}" in render_verification_full(section).splitlines()
 
 
 def test_the_facts_part_shows_the_assumed_value_once_and_carries_it() -> None:

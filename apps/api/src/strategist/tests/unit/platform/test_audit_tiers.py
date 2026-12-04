@@ -4,18 +4,20 @@ from typing import get_args
 from uuid import uuid4
 
 import pytest
-from assistant_core.platform.types import ModelProvider, TierName
+from assistant_core.platform.types import TierName
 from pydantic import ValidationError
 
 from strategist.ai.conversation.request_body import ChatRequestBody
-from strategist.domain.provider_keys import KEYABLE_PROVIDERS
+from strategist.domain.provider_keys import KEYABLE_PROVIDERS, KeyableProvider
 from strategist.platform.config import get_settings
-from strategist.platform.identity import AUDIT_ASSISTANT_ID, STRATEGIST_ASSISTANT_ID
+from strategist.platform.identity import AUDIT_ASSISTANT_ID
+from strategist.platform.model_catalog import get_model_catalog
 from strategist.platform.tiers import (
     AUDIT_ROLES,
     AUDITOR_ROLE,
     KNOWN_ROLES,
     REVIEW_ROLE,
+    derive_tiers,
     resolve_phase_tier_config,
     role_model,
     tier_model,
@@ -37,30 +39,24 @@ def test_the_audit_assistant_is_named_audit() -> None:
     assert frozenset({"auditor", "audit_review"}) == AUDIT_ROLES
 
 
-@pytest.mark.parametrize(("provider", "tier"), _CASES)
-def test_the_auditor_runs_on_the_lead_model_and_the_review_on_the_build_model(
-    provider: ModelProvider, tier: TierName
-) -> None:
-    pairs = {
-        role: (
-            resolve_phase_tier_config(AUDIT_ASSISTANT_ID, provider, tier, role),
-            resolve_phase_tier_config(STRATEGIST_ASSISTANT_ID, provider, tier, peer),
-        )
-        for role, peer in (("auditor", "lead"), ("audit_review", "execution"))
-    }
+_DEPLOYMENT_PAYS = tuple(e for e in get_model_catalog() if e.deployment_may_pay)
 
-    assert pairs["auditor"][0] is not None
-    assert pairs["auditor"][0] == pairs["auditor"][1]
-    assert pairs["audit_review"][0] is not None
-    assert pairs["audit_review"][0] == pairs["audit_review"][1]
+
+@pytest.mark.parametrize(("provider", "tier"), _CASES)
+def test_the_auditor_runs_on_the_thinker_and_the_review_on_the_worker(
+    provider: KeyableProvider, tier: TierName
+) -> None:
+    derived = derive_tiers(_DEPLOYMENT_PAYS, provider)[tier]
+
+    assert (
+        resolve_phase_tier_config(AUDIT_ASSISTANT_ID, provider, tier, AUDITOR_ROLE),
+        resolve_phase_tier_config(AUDIT_ASSISTANT_ID, provider, tier, REVIEW_ROLE),
+    ) == (derived.thinker, derived.worker)
 
 
 def test_no_audit_role_is_a_known_role() -> None:
     assert AUDIT_ROLES.isdisjoint(KNOWN_ROLES)
-    assert (
-        frozenset({"lead", "frame", "execution", "verification", "explore"})
-        == KNOWN_ROLES
-    )
+    assert frozenset({"explore"}) == KNOWN_ROLES
 
 
 @pytest.mark.parametrize("role", sorted(AUDIT_ROLES))

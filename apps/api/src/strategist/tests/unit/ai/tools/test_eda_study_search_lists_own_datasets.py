@@ -8,7 +8,7 @@ import pytest
 from pydantic_ai import RunContext
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_catalog
 from strategist.ai.tools.standalone._eda_models import EdaStudySearchResult
 from strategist.services.eda import catalog, private_datasets

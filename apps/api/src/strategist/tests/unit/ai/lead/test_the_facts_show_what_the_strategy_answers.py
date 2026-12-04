@@ -9,7 +9,7 @@ from veupathdb.domain.parameters import MultiPickValue
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.ai.graph.state import StrategyDomainState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.strategy.operational_spec import (
     BoundValue,

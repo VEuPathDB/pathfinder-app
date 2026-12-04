@@ -144,58 +144,6 @@ def _kind_of(c: Constraint) -> str:
     )
 
 
-def requirements_block(requirements: Sequence[Constraint]) -> str | None:
-    """The numbered list a pass reads, or None when it numbers nothing."""
-    numbered = numbered_requirements(requirements)
-    if not numbered:
-        return None
-    lines = [
-        f"- {number} ({_kind_of(c)}): {c.requested_value}"
-        for number, c in numbered.items()
-    ]
-    return "\n".join(["## Requirements the researcher stated", *lines])
-
-
-def _held_reports(
-    reports: Sequence[RequirementReport], requirements: Sequence[Constraint]
-) -> list[tuple[RequirementReport, Constraint]]:
-    numbered = numbered_requirements(requirements)
-    return [
-        (report, numbered[report.requirement])
-        for report in reports
-        if report.requirement in numbered
-        and not (
-            report.problem is RequirementProblem.REQUEST_LEAVES_IT_OPEN
-            and numbered[report.requirement].organism is not None
-        )
-    ]
-
-
-def reported_requirements(
-    reports: Sequence[RequirementReport],
-    requirements: Sequence[Constraint],
-    problem: RequirementProblem,
-) -> list[Constraint]:
-    """The held requirements the reports name with this problem."""
-    return [
-        requirement
-        for report, requirement in _held_reports(reports, requirements)
-        if report.problem is problem
-    ]
-
-
-def refused_requirements(
-    reports: Sequence[RequirementReport], requirements: Sequence[Constraint]
-) -> list[tuple[Constraint, str]]:
-    """Each held requirement a report says the site refused to run a search for,
-    with that search."""
-    return [
-        (requirement, report.search)
-        for report, requirement in _held_reports(reports, requirements)
-        if report.problem is RequirementProblem.SITE_REFUSED_THE_SEARCH
-    ]
-
-
 def unlisted_numbers(
     named: Sequence[str], requirements: Sequence[Constraint]
 ) -> list[str]:
@@ -214,16 +162,3 @@ def unlisted_numbers_sentence(
         f"{argument} names {unlisted}, which 'Requirements the researcher stated' "
         f"does not hold. It holds {holds}."
     )
-
-
-def resolved_reports(
-    reports: Sequence[RequirementReport], requirements: Sequence[Constraint]
-) -> list[ReportedRequirement]:
-    """Each report whose number the list holds, with the held words in its place.
-    A named organism is a value the request states, so no report leaves it open."""
-    return [
-        ReportedRequirement(
-            requirement=requirement.requested_value, problem=report.problem
-        )
-        for report, requirement in _held_reports(reports, requirements)
-    ]

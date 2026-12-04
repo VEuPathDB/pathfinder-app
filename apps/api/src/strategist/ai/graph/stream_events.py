@@ -11,9 +11,7 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import TypeAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
-from strategist.ai.lead.ledger import InvestigationLedger
 from strategist.ai.stream_part_payloads import ControlTestResults
-from strategist.domain.evidence import EvidenceCard
 from strategist.domain.memory import MemoryKind
 from strategist.domain.modes import TurnRoute
 from strategist.domain.reply_links import ReplyLinks
@@ -26,14 +24,6 @@ def control_test_results_event(results: ControlTestResults) -> DataChunk:
     return DataChunk(
         type="data-control-test-results",
         data=results.model_dump(by_alias=True, mode="json"),
-    )
-
-
-def evidence_card_event(card: EvidenceCard) -> DataChunk:
-    """Report the evidence behind one check, as its own part."""
-    return DataChunk(
-        type="data-evidence-card",
-        data=card.model_dump(by_alias=True, mode="json"),
     )
 
 
@@ -69,14 +59,6 @@ def strategy_revision_event(*, revision: str) -> DataChunk:
             by_alias=True,
             mode="json",
         ),
-    )
-
-
-def ledger_update_event(*, ledger: InvestigationLedger) -> DataChunk:
-    """Report a snapshot of the investigation ledger."""
-    return DataChunk(
-        type="data-ledger-update",
-        data=ledger.model_dump(by_alias=True, mode="json"),
     )
 
 

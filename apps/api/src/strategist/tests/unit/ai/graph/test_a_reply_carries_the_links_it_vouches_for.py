@@ -1,16 +1,42 @@
 from typing import Any
 
+from veupathdb.domain.strategy import (
+    COMBINE_SEARCH_NAME,
+    CombineOp,
+    StrategyStepNode,
+)
+
 from strategist.ai.conversation._turn_helpers import _extract_chunk
 from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph._lead_facts import show_the_facts
+from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.gene_records.read import gene_record_url
 from strategist.services.strategies.sync_state import WDKSyncState
-from strategist.tests.unit.ai.graph.test_the_reply_is_rendered_from_the_facts_it_shows import (
-    _session,
-)
+from strategist.tests._support.classed_strategy import classed_steps
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _PAPER = "https://journals.plos.org/plospathogens/article?id=10.1371/journal.ppat.1"
+
+
+def _session() -> StrategySession:
+    root = StrategyStepNode(
+        id="step_join",
+        search_name=COMBINE_SEARCH_NAME,
+        operator=CombineOp.INTERSECT,
+        primary_input=StrategyStepNode(
+            id="step_sp", search_name="GenesWithSignalPeptide"
+        ),
+        secondary_input=StrategyStepNode(
+            id="step_orth", search_name="GenesByOrthologPattern"
+        ),
+    )
+    graph = StrategyGraph(graph_id="g1", name="strategy", site_id="microsporidiadb")
+    graph.record_type = "transcript"
+    graph.steps = classed_steps(root)
+    graph.recompute_roots()
+    session = StrategySession(site_id="microsporidiadb")
+    session.graph = graph
+    return session
 
 
 def _links_written(payloads: list[object]) -> list[dict[str, Any]]:

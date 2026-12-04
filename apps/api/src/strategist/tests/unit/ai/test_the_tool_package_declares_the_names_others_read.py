@@ -73,7 +73,7 @@ def test_the_worker_reads_only_declared_tool_names() -> None:
 def test_the_guard_walks_every_module_of_the_lead() -> None:
     """A walk that finds no file would pass the two rules above."""
     walked = {path.name for path in _package_root(lead).rglob("*.py")}
-    assert {"lead_tools.py", "edit_dispatch.py", "live_state.py"} <= walked
+    assert {"lead_tools.py", "dispatch_context.py", "live_state.py"} <= walked
 
 
 def test_the_guard_walks_every_module_of_the_worker() -> None:

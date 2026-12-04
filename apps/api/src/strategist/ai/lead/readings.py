@@ -13,8 +13,7 @@ from veupathdb.errors import ValidationError, VEuPathDBError
 from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.deltas import FrameResult
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.card_answers import option_value, spec_bound_by_card
 from strategist.domain.strategy.expression_handles import (
     UnknownExpressionError,
@@ -69,36 +68,6 @@ def _countable(criterion: Criterion, param: str) -> bool:
         bool(criterion.search_name)
         and criterion.role != "transform"
         and all(slot.param_name == param for slot in criterion.open_params)
-    )
-
-
-def _with_counts(criterion: Criterion, counted: list[Measurement]) -> Criterion:
-    if not counted:
-        return criterion
-    replaced = {(m.param, m.reading) for m in counted}
-    kept = [
-        m
-        for m in criterion.measurements
-        if m.kind != "reading" or (m.param, m.reading) not in replaced
-    ]
-    return criterion.model_copy(update={"measurements": [*kept, *counted]})
-
-
-async def count_readings(deps: LeadDeps, result: FrameResult) -> None:
-    domain = deps.state.domain
-    spec = domain.operational_spec
-    asked = [q for q in result.open_questions if q.readings]
-    if spec is None or not asked:
-        return
-    counted: dict[str, list[Measurement]] = {}
-    for criterion_id, measured in await asyncio.gather(
-        *(_counted(deps, spec, q) for q in asked)
-    ):
-        counted.setdefault(criterion_id, []).extend(measured)
-    domain.operational_spec = spec.model_copy(
-        update={
-            "criteria": [_with_counts(c, counted.get(c.id, [])) for c in spec.criteria]
-        }
     )
 
 

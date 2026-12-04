@@ -6,7 +6,7 @@ import pytest
 from assistant_core.platform.db import DBSessionFactory
 from pydantic_ai import RunContext
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single import replacing
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.sync_state import ensure_sync_state

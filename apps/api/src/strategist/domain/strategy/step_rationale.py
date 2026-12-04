@@ -4,7 +4,7 @@ catalog's answer, or the compute an analysis step's document holds."""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Annotated, Literal
 
 from assistant_core.platform.pydantic_base import computed
@@ -124,20 +124,6 @@ class SearchRationale(CamelModel):
     def texts(self) -> list[str]:
         """Every text a model or a researcher wrote into this reason."""
         return [self.reason, self.term, self.query, *self.sources]
-
-    def changed_by(self, values: Mapping[str, JsonValue]) -> list[str]:
-        """The parameters it was derived from whose stated value ``values`` changes.
-
-        A reason that recorded no values was derived from none it can compare,
-        so every value changes it.
-        """
-        if not self.derived_from:
-            return sorted(values)
-        return [
-            name
-            for name, stated in self.derived_from.items()
-            if values.get(name) != stated
-        ]
 
     def for_viewer(self, inputs: ViewerInputs) -> SearchRationale | None:
         if any(inputs.names_account_data(text) for text in self.texts()):

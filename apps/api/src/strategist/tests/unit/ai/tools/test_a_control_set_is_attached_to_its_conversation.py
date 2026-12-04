@@ -255,21 +255,6 @@ async def test_the_step_test_with_no_attached_set_states_no_controls(
     assert (dispatch.created, saved) == ([], [])
 
 
-async def test_the_search_test_refuses_a_set_that_is_not_attached(
-    saved: list[tuple[str, str, UUID | None]],
-) -> None:
-    with pytest.raises(ModelRetry) as refused:
-        await experiment.run_control_tests_on_search(
-            agent_run_context(),
-            "GenesWithSignalPeptide",
-            {},
-            control_set_id=_ELSEWHERE.control_set_id,
-        )
-
-    assert str(refused.value) == _NONE_ATTACHED
-    assert saved == []
-
-
 def _holding_the_step() -> StrategySession:
     return session_with(
         StrategyStepNode(id="step_sp", search_name="GenesWithSignalPeptide"),

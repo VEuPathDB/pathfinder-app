@@ -6,8 +6,8 @@ import pytest
 from pydantic_ai import RunContext
 from veupathdb.eda import EdaPermissionEntry, EdaStudyDetail
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import pinned_eda_sheet
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_analysis
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.tests._support.eda_doubles import (

@@ -14,9 +14,6 @@ from assistant_core.platform.types import JSONObject
 from pydantic_ai.ui.vercel_ai.response_types import TextDeltaChunk
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.graph.stream_events import evidence_card_event, ledger_update_event
-from strategist.ai.lead.ledger_sections import VerificationSection
 from strategist.domain.data_statement import DataStatementVersion
 from strategist.domain.evidence import (
     ControlSetEvidence,
@@ -28,6 +25,7 @@ from strategist.evals.store import load_case
 from strategist.persistence.models import ConversationStrategy, User
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
+from strategist.services.eval_data.chunk_reader import DigestView
 from strategist.services.eval_data.consent import PrivacyUpdate, update_privacy
 from strategist.services.eval_data.curation import (
     PromotionEdits,
@@ -36,7 +34,7 @@ from strategist.services.eval_data.curation import (
     staged_extract,
 )
 from strategist.services.eval_data.extraction import extract_eval_candidates
-from strategist.tests._support.ledger import ledger_with
+from strategist.tests._support.stored_verdicts import evidence_chunk, verdict_chunk
 
 pytestmark = pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner")
 
@@ -69,16 +67,7 @@ def _reply_chunk(text: str) -> JSONObject:
 
 def _ledger_chunk(*, success: bool) -> JSONObject:
     """The ledger chunk a finished turn writes, built by the code that writes it."""
-    section = VerificationSection(
-        digest=VerificationDigest(
-            disposition=PhaseDisposition.DONE,
-            prose="prose",
-            reason="root size holds",
-            success=success,
-        ),
-    )
-    chunk = ledger_update_event(ledger=ledger_with(section))
-    return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
+    return verdict_chunk(DigestView(reason="root size holds", success=success))
 
 
 async def _seed_thread(
@@ -197,7 +186,7 @@ async def test_the_staged_verdict_carries_the_threads_evidence_card(
         session.add(
             ConversationEvent(
                 conversation_id=conversation_id,
-                chunk=evidence_card_event(card).model_dump(by_alias=True, mode="json"),
+                chunk=evidence_chunk(card),
             )
         )
         await session.commit()

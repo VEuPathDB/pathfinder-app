@@ -8,6 +8,7 @@ from veupathdb.domain.strategy import StrategyStep
 from veupathdb_mcp.catalog import SUBSET_QUERY
 
 from strategist.ai.graph.state import StrategyDomainState
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.facts_reads import (
     listed_ids,
@@ -20,7 +21,6 @@ from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.ledger import InvestigationLedger
 from strategist.ai.lead.ledger_sections import unexpressed_gaps
 from strategist.ai.lead.parameter_facts import step_parameters
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.tally_steps import tallies_with_paths
 from strategist.ai.lead.unsaved_set import result_not_saved
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
@@ -358,7 +358,6 @@ def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
         markers,
     )
     verdict = state.turn_verdict
-    stop = deps.last_phase_stop
     genes = gene_record_class(site_kind(deps.runtime.site_id))
     noun = counted_noun(graph.record_type if graph and graph.steps else genes)
     sources = read_sources(
@@ -434,13 +433,10 @@ def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
         result_step_id=None
         if not built or session.sync_state is None
         else session.sync_state.wdk_root_step_id,
-        stopped_check=""
-        if stop is None or stop.role != "verification"
-        else stop.render(),
         failed_check=_failed_check(deps, ledger, gaps),
         refusal=refusal,
         unchecked=UNCHECKED_PROSE if markers.unchecked_reply else "",
-        unverified=UNVERIFIED_BUILD if deps.build_unverified else "",
+        unverified=UNVERIFIED_BUILD if deps.turn_markers.build_unverified else "",
     )
 
 

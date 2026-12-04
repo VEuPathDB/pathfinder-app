@@ -149,10 +149,6 @@ _OWN_KEY_BY_PROVIDER: dict[KeyableProvider, dict[TierName, _Tier]] = {
 }
 
 
-# VERIFY holds each claim to the reads of the turn, so it checks at this effort
-# in every tier.
-_VERIFY_EFFORT: ReasoningEffort = "high"
-
 EXPLORE_ROLE: Final = "explore"
 
 
@@ -168,19 +164,7 @@ def explore_config(
 def _strategist_preset(
     provider: KeyableProvider, name: TierName, tier: _Tier
 ) -> TierPreset:
-    """Spend on the Lead and FRAME, which plan the turn, run BUILD and VERIFY
-    on the cheaper model, and run Explore on the tier's explore model."""
-    return TierPreset(
-        roles={
-            "lead": tier.thinker,
-            "frame": tier.thinker,
-            "execution": tier.worker,
-            "verification": tier.worker.model_copy(
-                update={"reasoning_effort": _VERIFY_EFFORT}
-            ),
-            EXPLORE_ROLE: explore_config(provider, name, tier),
-        },
-    )
+    return TierPreset(roles={EXPLORE_ROLE: explore_config(provider, name, tier)})
 
 
 AUDITOR_ROLE = "auditor"

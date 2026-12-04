@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from veupathdb.domain.parameters import (
     PHYLETIC_EXPRESSION_PARAM,
@@ -49,20 +48,6 @@ from strategist.domain.strategy.spec_reconciliation import spec_without_steps
 from strategist.domain.strategy.spec_replay import criterion_restated
 
 _TEXT: ParamKind = "string"
-
-
-def params_held(
-    spec: OperationalSpec, sets_the_site: Callable[[str, str], bool]
-) -> dict[str, set[str]]:
-    """The parameters each criterion holds, bound or open, by criterion id.
-    A parameter the site sets is held by no criterion."""
-    held: dict[str, set[str]] = defaultdict(set)
-    for c in spec.criteria:
-        names = set(c.resolved_params) | {s.param_name for s in c.open_params}
-        held[c.id] |= {n for n in names if not sets_the_site(c.search_name, n)}
-    for slot in spec.open_slots:
-        held[slot.criterion_id].add(slot.param_name)
-    return held
 
 
 def _not_a_value(name: str, value: str | list[str], why: str) -> ValidationError:

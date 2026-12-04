@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
 
-from assistant_core.conversation.vercel_adapter import DeferredToolHint
 from assistant_core.graph.turn_state import ConsultOption, UserQuestionAnswer
 from pydantic import ConfigDict, Field
 from veupathdb.model import CamelModel
@@ -133,11 +131,3 @@ def completed_consult_input(
         update={"questions": the_card_asked(call.questions, recorded)}
     )
     return asked.model_dump(by_alias=True, mode="json")
-
-
-def completed_hint(
-    hint: DeferredToolHint, recorded: Sequence[OpenQuestion]
-) -> DeferredToolHint:
-    if hint.tool_name != _CONSULT:
-        return hint
-    return replace(hint, tool_args=completed_consult_input(hint.tool_args, recorded))

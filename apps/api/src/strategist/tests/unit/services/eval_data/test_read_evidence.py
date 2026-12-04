@@ -8,9 +8,6 @@ import pytest
 from assistant_core.platform.types import JSONObject
 from pydantic import ValidationError
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.graph.stream_events import evidence_card_event, ledger_update_event
-from strategist.ai.lead.ledger_sections import VerificationSection
 from strategist.domain.evidence import (
     CheckedStepCount,
     ControlSetEvidence,
@@ -22,8 +19,12 @@ from strategist.evals.extract import (
     ExtractedTurn,
     ExtractedVerification,
 )
-from strategist.services.eval_data.chunk_reader import LoggedChunk, read_verification
-from strategist.tests._support.ledger import ledger_with
+from strategist.services.eval_data.chunk_reader import (
+    DigestView,
+    LoggedChunk,
+    read_verification,
+)
+from strategist.tests._support.stored_verdicts import evidence_chunk, verdict_chunk
 
 _URL = "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/300125410/440299573"
 
@@ -60,18 +61,15 @@ def _card(check_id: str, *, url: str = _URL, site_count: int = 212) -> EvidenceC
 
 
 def _card_chunk(card: EvidenceCard) -> JSONObject:
-    return evidence_card_event(card).model_dump(by_alias=True, mode="json")
+    return evidence_chunk(card)
 
 
 def _ledger_chunk() -> JSONObject:
-    digest = VerificationDigest(
-        disposition=PhaseDisposition.DONE,
-        prose="prose",
+    digest = DigestView(
         reason="checked",
         success=True,
     )
-    chunk = ledger_update_event(ledger=ledger_with(VerificationSection(digest=digest)))
-    return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
+    return verdict_chunk(digest)
 
 
 def _log(*chunks: JSONObject) -> list[LoggedChunk]:

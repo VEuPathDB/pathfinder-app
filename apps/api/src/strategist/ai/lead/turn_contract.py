@@ -8,8 +8,7 @@ from typing import Annotated, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
-from pydantic_ai import DeferredToolRequests, RunContext
-from pydantic_ai.exceptions import ModelRetry
+from pydantic_ai import RunContext
 
 from strategist.ai.lead.card_reply import PROSE_MAX_CHARS, REPLY_NOTE
 from strategist.ai.lead.contract_messages import (
@@ -17,12 +16,12 @@ from strategist.ai.lead.contract_messages import (
     off_topic_essay_message,
     unsaved_controls_message,
 )
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.limit_messages import (
     unfollowed_reach_message,
     unmet_requirement_message,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
-from strategist.ai.lead.turn_record import TurnRecord, turn_record
+from strategist.ai.lead.turn_record import TurnRecord
 from strategist.ai.lead.verdict_claims import open_value_in_prose
 from strategist.domain.clipped import list_clipped_to, text_clipped_to
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
@@ -150,20 +149,6 @@ _RULES: tuple[_Rule, ...] = (
 )
 
 
-def reconcile(
-    report: LeadResponse,
-    record: TurnRecord,
-    *,
-    skipped: frozenset[MismatchKind] = frozenset(),
-) -> list[Mismatch]:
-    """Every way this reply disagrees with the turn it answers, in rule order."""
-    return [
-        Mismatch(kind=kind, sentence=sentence)
-        for kind, rule in _RULES
-        if kind not in skipped and (sentence := rule(report, record)) is not None
-    ]
-
-
 def _problems(mismatches: Sequence[Mismatch]) -> Problems:
     return Problems(
         found=tuple(
@@ -171,22 +156,6 @@ def _problems(mismatches: Sequence[Mismatch]) -> Problems:
             for m in mismatches
         )
     )
-
-
-def refuses_before_the_prose(deps: LeadDeps, report: LeadResponse) -> bool:
-    """Whether a rule that reads no prose refuses this reply now. The answer
-    charges no rule."""
-    found = reconcile(report, turn_record(deps), skipped=_PROSE_RULES)
-    ledger = deps.state.turn_markers.answer_ledger
-    return bool(ledger.charge(_problems(found), TURN_REFUSALS_PER_RULE).refused.found)
-
-
-def to_correct(
-    ctx: RunContext[LeadDeps], report: LeadResponse, record: TurnRecord
-) -> list[Mismatch]:
-    """The mismatches one answer is corrected for, each once per turn. An
-    answer let through with a mismatch marks the turn's reply as unchecked."""
-    return correct_once(ctx, reconcile(report, record))
 
 
 def correct_once(
@@ -201,23 +170,6 @@ def correct_once(
     if mismatches:
         markers.unchecked_reply = True
     return []
-
-
-def hold_the_turn_contract(
-    ctx: RunContext[LeadDeps],
-    output: LeadResponse | DeferredToolRequests,
-) -> LeadResponse | DeferredToolRequests:
-    """Refuse an answer of a turn that does not match the turn's record.
-
-    One correction carries every mismatch, and each mismatch is asked once
-    per turn.
-    """
-    if not isinstance(output, LeadResponse):
-        return output
-    mismatches = to_correct(ctx, output, turn_record(ctx.deps))
-    if mismatches:
-        raise ModelRetry(correction_for(mismatches))
-    return output
 
 
 def correction_for(mismatches: Sequence[Mismatch]) -> str:

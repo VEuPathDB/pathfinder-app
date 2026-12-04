@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from pydantic_ai.exceptions import CallDeferred
 from pydantic_ai.tools import RunContext
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_compute
 from strategist.ai.tools.standalone.eda_compute import EdaVariableSpecIn
 from strategist.jobs.impls import register_all_tools

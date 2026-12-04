@@ -4,10 +4,10 @@ import pytest
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb_mcp import catalog
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import IntentClassification
 from strategist.ai.lead.intent_gate import tools_the_turn_offers
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import search_reads
 from strategist.ai.tools.standalone.column_tally import count_by_column
 from strategist.ai.tools.standalone.search_reads import count_search

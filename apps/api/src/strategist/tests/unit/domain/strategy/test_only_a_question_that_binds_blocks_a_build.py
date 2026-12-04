@@ -36,7 +36,6 @@ from strategist.domain.strategy.question_options import (
 from strategist.domain.strategy.questions import (
     AskedQuestion,
     OpenQuestion,
-    with_withdrawals,
 )
 
 _SPECIES = "Plasmodium falciparum"
@@ -99,15 +98,6 @@ def test_a_value_on_a_built_criterion_binds() -> None:
 
 def test_a_value_on_a_criterion_waiting_for_its_analysis_binds_nothing() -> None:
     assert _sets("c_cut").binds_into(_spec()) is False
-
-
-def test_a_drop_offer_binds() -> None:
-    gpi = Constraint(
-        kind=ConstraintKind.PROPERTY, requested_value="GPI anchor", label="GPI"
-    )
-    [question] = with_withdrawals([], [gpi], criteria=[])
-
-    assert question.binds_into(_spec()) is True
 
 
 def test_an_organism_question_binds() -> None:

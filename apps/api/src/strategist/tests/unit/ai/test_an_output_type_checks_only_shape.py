@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Annotated, TypeAliasType, get_args, get_origin
 
 import annotated_types
-import pytest
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -13,8 +12,6 @@ from pydantic import (
 )
 
 from strategist.ai.graph.clipped_draft import clipped_draft
-from strategist.ai.lead.deltas import FrameResult, VerificationDelta
-from strategist.ai.lead.turn_contract import LeadResponse
 from strategist.domain import clipped
 from strategist.domain.omitted_from_input import OmittedFromInput
 
@@ -96,13 +93,6 @@ def _judged(output: type[BaseModel]) -> dict[str, list[str]]:
     return {model.__name__: rules for model, rules in found.items() if rules}
 
 
-@pytest.mark.parametrize("output", [FrameResult, VerificationDelta, LeadResponse])
-def test_no_output_type_judges_or_limits_what_the_model_writes(
-    output: type[BaseModel],
-) -> None:
-    assert _judged(output) == {}
-
-
 def _refuse_empty(value: str) -> str:
     if not value:
         raise ValueError(value)
@@ -124,141 +114,3 @@ def test_a_judgement_in_field_metadata_is_found_and_a_clip_is_not() -> None:
         "_Judging": ["first: BeforeValidator(_refuse_empty)"],
         "_Item": ["value: AfterValidator(_refuse_empty)"],
     }
-
-
-_QUESTION = {
-    "question": "How many genomes?",
-    "dimension": "untyped",
-    "recommendedValue": "At most 5",
-    "criterionId": "c_families",
-    "paramName": "phyletic_expression",
-}
-_READING = {"label": "At most 3 genomes", "value": "MICR>=1T AND MICR<=3T"}
-
-
-def _framed(**fields: object) -> dict[str, object]:
-    return {"disposition": "needs_user"} | fields
-
-
-def _digest(**fields: object) -> dict[str, object]:
-    return {
-        "digest": {
-            "disposition": "done",
-            "prose": "Checked.",
-            "reason": "r",
-            "success": True,
-        }
-        | fields
-    }
-
-
-def _row(**fields: object) -> dict[str, object]:
-    return {"text": "kinases", "turn": 1, "how": "search", "status": "met"} | fields
-
-
-def _gene(gene_id: str) -> dict[str, object]:
-    return {"geneId": gene_id, "fits": "yes", "why": "w"}
-
-
-_JUDGEMENTS: list[tuple[type[BaseModel], dict[str, object]]] = [
-    (
-        FrameResult,
-        _framed(
-            requirementProblems=[
-                {
-                    "requirement": "R1",
-                    "problem": "request_leaves_it_open",
-                    "search": "S",
-                }
-            ]
-        ),
-    ),
-    (
-        FrameResult,
-        _framed(
-            requirementProblems=[
-                {"requirement": "R1", "problem": "another_site_answers"}
-            ]
-        ),
-    ),
-    (FrameResult, _framed(openQuestions=[_QUESTION | {"readings": [_READING]}])),
-    (
-        FrameResult,
-        _framed(
-            openQuestions=[
-                _QUESTION | {"readings": [_READING] * 4, "options": ["a", "b"]}
-            ]
-        ),
-    ),
-    (
-        FrameResult,
-        _framed(
-            openQuestions=[_QUESTION | {"readings": [_READING | {"label": "x" * 200}]}]
-        ),
-    ),
-    (FrameResult, _framed(openQuestions=[{"question": "Which?", "options": ["only"]}])),
-    (FrameResult, _framed(openQuestions=[{"question": "q" * 400}])),
-    (VerificationDelta, _digest(reason="r" * 300, prose="p" * 5000)),
-    (VerificationDelta, _digest(keyFindings=["k"] * 11, noteRefs=["n"] * 11)),
-    (
-        VerificationDelta,
-        _digest(
-            remember=[{"name": "n" * 250, "summary": "s" * 500, "tags": ["t"] * 9}] * 6
-        ),
-    ),
-    (VerificationDelta, _digest(review={"requirements": [_row()]})),
-    (
-        VerificationDelta,
-        _digest(review={"requirements": [_row(status="unmet", answeredBy=["c1"])]}),
-    ),
-    (
-        VerificationDelta,
-        _digest(review={"requirements": [_row(turn=0, answeredBy=["c"] * 9)] * 21}),
-    ),
-    (
-        VerificationDelta,
-        _digest(
-            review={"sources": [{"kind": "web", "label": "l" * 300, "why": "w"}] * 11}
-        ),
-    ),
-    (
-        VerificationDelta,
-        _digest(review={"sampledGenes": [_gene(f"PF3D7_{n}") for n in range(9)]}),
-    ),
-    (
-        VerificationDelta,
-        _digest(
-            review={
-                "columnFits": [
-                    {
-                        "criterionId": "c1",
-                        "criterionText": "t",
-                        "wdkStepId": 1,
-                        "column": "c",
-                        "displayName": "d",
-                        "boundValue": "1",
-                        "countedIn": "transcripts",
-                        "total": 1,
-                        "fitting": 5,
-                        "fittingAtMost": -1,
-                    }
-                ]
-            }
-        ),
-    ),
-    (LeadResponse, {"prose": "p" * 5000}),
-    (
-        LeadResponse,
-        {
-            "prose": "p",
-            "askedQuestions": [{"question": "q", "options": ["only"]}] * 9,
-        },
-    ),
-]
-
-
-@pytest.mark.parametrize(("output", "payload"), _JUDGEMENTS)
-def test_an_answer_that_breaks_only_a_judgement_validates(
-    output: type[BaseModel], payload: dict[str, object]
-) -> None:
-    output.model_validate(payload)

@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.explore.readings_card import card_labels, proposal_counts
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     FIRST_READING,

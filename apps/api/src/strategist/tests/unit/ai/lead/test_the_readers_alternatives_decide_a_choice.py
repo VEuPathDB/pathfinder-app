@@ -3,8 +3,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from veupathdb.domain.parameters import SinglePickValue
-
 from strategist.ai.lead.dispatch_context import agent_deps_for
 from strategist.ai.lead.message_intent import intent_of
 from strategist.domain.message_reading import MessageReading, StatedRequest
@@ -13,17 +11,6 @@ from strategist.domain.strategy.constraints import (
     ConstraintKind,
     ConstraintSource,
     UntypedValue,
-)
-from strategist.domain.strategy.operational_spec import (
-    BoundValue,
-    Criterion,
-    OperationalSpec,
-    RequirementLink,
-)
-from strategist.domain.strategy.value_choice import (
-    choices_judged,
-    spec_judged,
-    with_choice,
 )
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
@@ -88,60 +75,6 @@ def _named(name: str) -> Constraint:
 
 
 _INTERPRO, _PFAM = _named("InterPro"), _named("Pfam")
-
-
-def _stated(criterion_id: str, asked: Constraint) -> Criterion:
-    held = BoundValue(
-        value=SinglePickValue(value=asked.quote),
-        source="stated",
-        basis=asked.quote,
-    )
-    return Criterion(
-        id=criterion_id,
-        text="t",
-        resolved_params={"db": held},
-        answers=[RequirementLink(requirement=asked.id, param="db")],
-    )
-
-
-def _offered(criterion: Criterion, asked: Constraint) -> Criterion:
-    chosen = with_choice(
-        criterion.resolved_params["db"],
-        asked,
-        [_INTERPRO, _PFAM],
-        _read().alternatives,
-        "picked",
-    )
-    return criterion.model_copy(update={"resolved_params": {"db": chosen}})
-
-
-def test_the_database_bound_among_the_offered_ones_is_chosen() -> None:
-    pfam = _offered(_stated("c_domain", _PFAM), _PFAM)
-
-    [judged] = choices_judged(
-        OperationalSpec(criteria=[pfam]), pfam, [_INTERPRO, _PFAM]
-    ).values()
-
-    assert (judged.source, judged.basis) == ("chosen", "picked")
-
-
-def test_both_offered_databases_bound_stay_stated() -> None:
-    pfam = _offered(_stated("c_pfam", _PFAM), _PFAM)
-    interpro = _offered(_stated("c_interpro", _INTERPRO), _INTERPRO)
-    spec = OperationalSpec(criteria=[pfam, interpro])
-
-    judged = spec_judged(spec, [_INTERPRO, _PFAM])
-
-    assert [c.resolved_params["db"].source for c in judged.criteria] == [
-        "stated",
-        "stated",
-    ]
-
-
-def test_a_database_offered_with_none_beside_it_takes_no_choice() -> None:
-    held = _stated("c_pfam", _PFAM).resolved_params["db"]
-
-    assert with_choice(held, _PFAM, [_PFAM], _read().alternatives, "x") == held
 
 
 def test_the_frame_holds_the_gene_ids_the_reader_named() -> None:

@@ -10,8 +10,8 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 from veupathdb.errors import ValidationError
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import IntentClassification, UserIntent
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import InPlaceOf

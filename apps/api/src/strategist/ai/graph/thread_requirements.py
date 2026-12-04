@@ -41,10 +41,8 @@ from strategist.domain.strategy.readings import AcceptedReading
 from strategist.domain.strategy.requirement_lifecycle import (
     RetiredRequirement,
     followed_links,
-    moved_links,
     relinked,
     reopened,
-    restored,
     retire,
 )
 from strategist.domain.strategy.stated_requirements import (
@@ -178,21 +176,6 @@ class ThreadRequirements(BaseModel):
             else:
                 self.open_questions.append(question)
 
-    def questions_with(self, asked: Iterable[OpenQuestion]) -> list[OpenQuestion]:
-        held: dict[str, OpenQuestion] = {}
-        for question in (*self.open_questions, *asked):
-            was = held.get(question.question)
-            held[question.question] = (
-                question if was is None else was.restated_by(question)
-            )
-        return list(held.values())
-
-    def record_the_pass_questions(self, questions: Iterable[OpenQuestion]) -> None:
-        self.open_questions = [q for q in self.open_questions if not q.asked_by_a_pass]
-        self.record_questions(
-            q.model_copy(update={"asked_by_a_pass": True}) for q in questions
-        )
-
     def record_recommendations(self) -> None:
         """Keep the recommendations the thread's requirements leave standing.
 
@@ -225,18 +208,6 @@ class ThreadRequirements(BaseModel):
         )
         self.turn_markers.requirements_added.extend(added)
         self.record_recommendations()
-
-    def withdraw_this_messages_requirements(self) -> None:
-        """Undo what this message asked for, once the researcher said no to it."""
-        added = self.turn_markers.requirements_added
-        back, retired = restored(
-            self.retired_requirements,
-            turn_id=self._turn_id(),
-            dropped=[c.id for c in added],
-        )
-        kept = [c for c in self.requirements if c not in added]
-        self._record(with_requirements(kept, back), retired)
-        self.turn_markers.requirements_added = []
 
     def record_requirements(
         self, constraints: Iterable[Constraint]
@@ -326,14 +297,6 @@ class ThreadRequirements(BaseModel):
         held = accepted.model_copy(update={"stand_in": stand_in.id})
         moved = followed_links(before, self.retired_requirements, self.requirements)
         return relinked(spec_with_reading(spec, criterion_id, held), moved)
-
-    def retire_moved_links(
-        self, before: OperationalSpec | None, after: OperationalSpec | None
-    ) -> None:
-        live = {c.id: c for c in self.requirements}
-        for old, new in moved_links(before, after).items():
-            if old in live and new in live:
-                self.withdraw([live[old]], stand_in=live[new])
 
     def follow_readings(
         self, before: OperationalSpec | None, after: OperationalSpec | None

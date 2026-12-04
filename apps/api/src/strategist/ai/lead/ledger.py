@@ -4,12 +4,6 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import Field
 
 from strategist.ai.lead.intent import UserIntent
-from strategist.ai.lead.ledger_render import (
-    render_build_full,
-    render_constraints_full,
-    render_frame_full,
-    render_verification_full,
-)
 from strategist.ai.lead.ledger_sections import (
     BuildSection,
     ConstraintSection,
@@ -18,34 +12,12 @@ from strategist.ai.lead.ledger_sections import (
 )
 from strategist.ai.lead.phase_stop import PhaseStop
 from strategist.ai.lead.proposal import DeclinedProposal
-from strategist.ai.lead.turn_briefing import ANALYSIS_CHANGED_AFTER_THE_CARD
-from strategist.domain.caveats import BuildCaveat
 from strategist.domain.eda_thread import OpenEdaAnalysis
 from strategist.domain.strategy.operational_spec import (
     DroppedCriterion,
 )
 
-
-def build_contradiction(
-    build: BuildSection, *, built_step_count: int
-) -> BuildCaveat | None:
-    """The build's counts when a success verdict cannot stand over it, or None.
-
-    The ledger records what reached VEuPathDB. A digest may add detail to it
-    and may never overrule it.
-    """
-    if build.outcome is None:
-        if built_step_count:
-            return None
-        return BuildCaveat(pushed=0, failed=0, skipped=0, empty=0)
-    if build.is_clean():
-        return None
-    return BuildCaveat(
-        pushed=build.pushed_count,
-        failed=build.failed_count,
-        skipped=build.skipped_count,
-        empty=len(build.zero_result_steps),
-    )
+ANALYSIS_CHANGED_AFTER_THE_CARD = "changed after the card in this conversation"
 
 
 def _drop_line(entry: DroppedCriterion) -> str:
@@ -225,16 +197,3 @@ class InvestigationLedger(CamelModel):
             ),
             "- it is offered again only on a new card",
         ]
-
-    def render_section(self, section: str) -> str:
-        """Render the full detail of one section."""
-        if section == "frame":
-            return render_frame_full(self.frame)
-        if section == "build":
-            return render_build_full(self.build)
-        if section == "verification":
-            return render_verification_full(self.verification)
-        if section == "constraints":
-            return render_constraints_full(self.constraints)
-        msg = f"unknown section: {section}"
-        raise ValueError(msg)

@@ -38,7 +38,6 @@ SINGLETON = Constraint(
     label="singleton ortholog groups",
     source=ConstraintSource.USER_EXPLICIT,
 )
-PLASMODIUM = NamedTaxon(name="Plasmodium", organisms=61)
 GENOMES = (
     ("pfac", "Plasmodium falciparum CD01"),
     ("pfra", "Plasmodium fragile strain nilgiri"),

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from assistant_core.capabilities.refused_calls import CallRefused
 from veupathdb.domain.strategy import StrategyAst
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.undo_messages import (
     nothing_to_undo_message,
     unreadable_revision_message,

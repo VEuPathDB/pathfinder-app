@@ -8,16 +8,15 @@ from pydantic_ai import Agent
 from pydantic_ai.toolsets import DynamicToolset
 
 from strategist.ai.audit import auditor
+from strategist.ai.explore import shared_toolsets
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.graph import runtime
-from strategist.ai.lead import lead_agent
-from strategist.ai.lead.sub_agent_tools import BUILD_SUB_AGENT_BY_ROLE
 from strategist.ai.single.agent import build_single_agent
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
 from strategist.tests._support.sub_agents import agent_tool_names
 
 _TURN_SOURCES: tuple[object, ...] = (
-    lead_agent.turn_tool_sources,
+    shared_toolsets.turn_tool_sources,
     runtime.turn_tool_sources,
     auditor.turn_tool_sources,
 )
@@ -33,15 +32,6 @@ ALLOWED: tuple[tuple[str, str, str, str], ...] = (
         "remember",
         "`remember`: the message asks to keep",
         "an intent the message reader returns, not a tool it is told to call",
-    ),
-    (
-        "execution",
-        "clear_strategy",
-        "call clear_strategy to remove every step",
-        (
-            "the Lead's branch of delete_rules._the_way_to_clear; a building "
-            "pass receives the other branch"
-        ),
     ),
     (
         "single",
@@ -85,11 +75,9 @@ def held_tool_names(agent: Agent[Any, Any]) -> frozenset[str]:
 @functools.cache
 def all_tool_names() -> frozenset[str]:
     agents: list[Agent[Any, Any]] = [
-        lead_agent.build_lead_agent(),
         build_explore_agent(),
         build_single_agent(),
         auditor.build_auditor_agent(),
-        *(build() for build in BUILD_SUB_AGENT_BY_ROLE.values()),
     ]
     held = {name for agent in agents for name in held_tool_names(agent)}
     return frozenset(held | served_tool_names())

@@ -12,14 +12,12 @@ from assistant_core.platform.types import JSONObject
 from pydantic_ai.ui.vercel_ai.response_types import TextDeltaChunk
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.graph.stream_events import ledger_update_event
-from strategist.ai.lead.ledger_sections import VerificationSection
 from strategist.domain.data_statement import DataStatementVersion
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
+from strategist.services.eval_data.chunk_reader import DigestView
 from strategist.services.eval_data.extraction import extract_eval_candidates
-from strategist.tests._support.ledger import ledger_with
+from strategist.tests._support.stored_verdicts import verdict_chunk
 
 PRIVACY = "/api/v1/me/privacy"
 NOTICE = "/api/v1/me/privacy/data-notice"
@@ -27,19 +25,7 @@ CURRENT = DataStatementVersion.CURRENT.value
 
 
 def _ledger_chunk() -> JSONObject:
-    section = VerificationSection(
-        digest=VerificationDigest(
-            disposition=PhaseDisposition.DONE,
-            prose="prose",
-            reason="ok",
-            success=True,
-        ),
-    )
-    return ledger_update_event(ledger=ledger_with(section)).model_dump(
-        by_alias=True,
-        mode="json",
-        exclude_none=True,
-    )
+    return verdict_chunk(DigestView(reason="ok", success=True))
 
 
 def _chunks() -> list[JSONObject]:

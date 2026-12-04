@@ -18,21 +18,16 @@ from veupathdb.domain.strategy import (
     ColocationParams,
     CombineOp,
     StepKind,
-    StrategyAst,
     StrategyStepNode,
     flatten_tree,
 )
 
 from strategist.domain.strategy.operational_spec import (
-    OperationalSpec,
     StructureNode,
 )
 from strategist.domain.strategy.operations import GraphOperation
 from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.spec_diff import diff_specs
-from strategist.domain.strategy.spec_hydration import spec_from_ast
-from strategist.domain.strategy.spec_to_operations import operations_for
 
 
 def leaf(step_id: str, search_name: str = "geneById") -> StrategyStepNode:
@@ -276,25 +271,6 @@ def expr_leaf() -> StrategyStepNode:
     )
 
 
-def tm_leaf() -> StrategyStepNode:
-    return StrategyStepNode(
-        id="step_tm",
-        search_name="GenesByTransmembraneDomains",
-        display_name="two or more TM domains",
-        parameters={"min_tm": NumberValue(value=2)},
-    )
-
-
-def transform_over(node: StrategyStepNode) -> StrategyStepNode:
-    return StrategyStepNode(
-        id="step_orth",
-        search_name="GenesByOrthologs",
-        display_name="P. vivax orthologs",
-        parameters={"organism": MultiPickValue(values=["P. vivax P01"])},
-        primary_input=node,
-    )
-
-
 def three_step_root() -> StrategyStepNode:
     """``((text INTERSECT go) INTERSECT expr)``."""
     return combine("step_c2", combine("step_c1", text_leaf(), go_leaf()), expr_leaf())
@@ -307,23 +283,6 @@ def graph_of(root: StrategyStepNode) -> StrategyGraph:
     graph.recompute_roots()
     graph.last_step_id = root.id
     return graph
-
-
-def spec_of(root: StrategyStepNode) -> OperationalSpec:
-    ast = StrategyAst(record_type="transcript", root=root)
-    return spec_from_ast(ast, goal="find proteases", listed={})
-
-
-def plan(
-    before: OperationalSpec, after: OperationalSpec, graph: StrategyGraph
-) -> list[GraphOperation]:
-    return list(
-        operations_for(
-            diff_specs(before, after, sets_the_site=sets_nothing),
-            after=after,
-            graph=graph,
-        )
-    )
 
 
 def applied(root: StrategyStepNode, ops: list[GraphOperation]) -> StrategyGraph:
@@ -361,7 +320,3 @@ def spec_joined(operator: CombineOp, *inputs: StructureNode) -> StructureNode:
 
 def spec_transform(criterion_id: str, input_: StructureNode) -> StructureNode:
     return StructureNode(kind="transform", criterion_id=criterion_id, inputs=[input_])
-
-
-def sets_nothing(_search_name: str, _param: str) -> bool:
-    return False

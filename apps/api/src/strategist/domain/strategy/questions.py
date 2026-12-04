@@ -3,7 +3,7 @@ recommends, and the options it offers, each typed by what answering it binds."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Annotated
 
@@ -126,12 +126,6 @@ class OpenQuestion(_Question):
             return named and self.criterion_id not in left_out
         return any(option.binds_into(left_out) for option in self.options)
 
-    def restated_by(self, later: OpenQuestion) -> OpenQuestion:
-        if not later.decides_a_dimension or self.decides_a_dimension:
-            return self
-        by_a_pass = self.asked_by_a_pass or later.asked_by_a_pass
-        return later.model_copy(update={"asked_by_a_pass": by_a_pass})
-
     def with_options(self, options: Sequence[TypedOption]) -> OpenQuestion:
         return OpenQuestion.model_validate(
             self.model_copy(update={"options": list(options)})
@@ -221,9 +215,6 @@ class SlotQuestion(AskedQuestion):
                     key if reading == value else option_id(reading),
                 )
         return by_wire
-
-    def wires_offered(self, criterion: Criterion | None) -> list[str]:
-        return [] if self.readings else list(self._by_wire(criterion))
 
     def offers_a_choice(self, criterion: Criterion | None) -> bool:
         """Whether the offered values bind two values at least, or none.
@@ -357,93 +348,6 @@ def requirement_choices(requirements: Sequence[Constraint]) -> dict[str, TypedOp
         for requirement in requirements
         for option in (_withdrawal(requirement), _keeping(requirement))
     }
-
-
-def _about(
-    questions: Sequence[OpenQuestion], requirement: Constraint, linking: Collection[str]
-) -> int | None:
-    optionless = [(i, q) for i, q in enumerate(questions) if not q.options]
-    return next(
-        (i for i, q in optionless if requirement.id in q.requirement_ids),
-        next((i for i, q in optionless if q.criterion_id in linking), None),
-    )
-
-
-def with_withdrawals(
-    questions: Sequence[OpenQuestion],
-    unmet: Sequence[Constraint],
-    *,
-    criteria: Sequence[Criterion],
-) -> list[OpenQuestion]:
-    """The questions, with an option to withdraw each requirement no search states.
-
-    An optionless question that names the requirement, else one about a
-    criterion that links it, offers to drop it or keep it; else a question on
-    its dimension that offers options gains the option; else a new question
-    offers both. An
-    optionless question keeps its own prompt, so an answer in the researcher's
-    words, such as a substitute it offers, still reaches the thread."""
-    asked = list(questions)
-    for requirement in unmet:
-        option = _withdrawal(requirement)
-        linking = {c.id for c in criteria if c.links(requirement.id)}
-        about = _about(asked, requirement, linking)
-        if about is not None:
-            asked[about] = asked[about].with_options([option, _keeping(requirement)])
-            continue
-        at = next(
-            (
-                i
-                for i, q in enumerate(asked)
-                if requirement.kind is not ConstraintKind.UNTYPED
-                and q.dimension is requirement.kind
-                and 0 < len(q.options) < _OPTIONS_LIMIT
-            ),
-            None,
-        )
-        if at is None:
-            asked.append(
-                OpenQuestion(
-                    question=(
-                        f"No search on this site states "
-                        f"{requirement.requested_value!r}. Drop it from the request?"
-                    ),
-                    dimension=requirement.kind,
-                    options=[option, _keeping(requirement)],
-                )
-            )
-        elif all(o.id != option.id for o in asked[at].options):
-            asked[at] = asked[at].with_options([*asked[at].options, option])
-    return asked
-
-
-def with_refusals(
-    questions: Sequence[OpenQuestion], refused: Sequence[tuple[Constraint, str]]
-) -> list[OpenQuestion]:
-    """The questions, with one per requirement whose search the site failed to
-    run, offering to keep it for a later try or to drop it."""
-    return [
-        *questions,
-        *(
-            OpenQuestion(
-                question=(
-                    f"The site failed to run {search}. Keep "
-                    f"{requirement.requested_value!r} to try again later, or drop it?"
-                ),
-                dimension=requirement.kind,
-                options=[_keeping(requirement), _withdrawal(requirement)],
-            )
-            for requirement, search in refused
-        ),
-    ]
-
-
-def unanswered_questions(
-    questions: Sequence[OpenQuestion], *, answered: Sequence[str] = ()
-) -> list[OpenQuestion]:
-    """The questions the researcher has not answered; one in ``answered`` was
-    decided, so it is not asked again."""
-    return [q for q in questions if q.question not in answered]
 
 
 def standing_recommendations(

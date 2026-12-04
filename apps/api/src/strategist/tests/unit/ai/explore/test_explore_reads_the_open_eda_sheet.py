@@ -4,7 +4,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo
 
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone._eda_guidance import (
     SHEET_GUIDANCE,
     no_gene_subset_sentence,
@@ -59,7 +59,7 @@ async def test_explore_is_pinned_the_open_eda_sheet() -> None:
 
 def test_the_sheet_guidance_names_only_what_explore_holds() -> None:
     assert foreign_names(SHEET_GUIDANCE, build_explore_agent()) == []
-    assert foreign_names(SHEET_GUIDANCE, build_lead_agent()) == []
+    assert foreign_names(SHEET_GUIDANCE, build_single_agent()) == []
 
 
 def test_a_subset_without_a_gene_filter_names_no_export_tool() -> None:

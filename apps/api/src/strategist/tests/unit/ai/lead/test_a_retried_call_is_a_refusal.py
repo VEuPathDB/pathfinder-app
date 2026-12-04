@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic_ai.messages import FunctionToolResultEvent, ToolReturnPart
 
-from strategist.ai.lead.sub_agent_stops import ToolRefusal, refusal_of
+from strategist.ai.lead.run_stops import ToolRefusal, refusal_of
 
 
 def _result(

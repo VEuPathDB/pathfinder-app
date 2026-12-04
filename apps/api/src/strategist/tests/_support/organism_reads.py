@@ -2,19 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Mapping
 
 import pytest
-from veupathdb.domain.parameters import MultiPickValue, ParamValue
 from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKRecordType, WDKSearch
 
-from strategist.ai.tools.standalone import frame_structure
 from strategist.domain.strategy.organism_scope import SiteTaxa
 from strategist.services.strategies import (
     data_marks,
     organism_params,
-    organism_universe,
     search_sheets,
 )
 
@@ -125,20 +122,6 @@ def serve_catalog_marks(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(search_sheets, "read_search_definition", _no_sheet)
 
 
-def serve_organism_reads(
-    monkeypatch: pytest.MonkeyPatch, organisms: Sequence[str]
-) -> list[str]:
-    """Serve the site's organisms; each read is recorded."""
-    reads: list[str] = []
-
-    async def _organisms(site_id: str) -> list[str]:
-        reads.append(f"organisms:{site_id}")
-        return list(organisms)
-
-    monkeypatch.setattr(frame_structure, "list_organisms", _organisms)
-    return reads
-
-
 def serve_organism_trees(
     monkeypatch: pytest.MonkeyPatch, taxa: Mapping[str, frozenset[str]]
 ) -> list[dict[str, str]]:
@@ -153,30 +136,3 @@ def serve_organism_trees(
 
     monkeypatch.setattr(organism_params, "organism_taxa", _taxa)
     return read
-
-
-def serve_universe_counts(
-    monkeypatch: pytest.MonkeyPatch, genes: Mapping[tuple[str, ...], int | None]
-) -> list[tuple[str, str, str, tuple[str, ...]]]:
-    """Answer the site's organism search from ``genes``, empty cache first.
-
-    Each read is recorded as its site, record type, search and organisms.
-    """
-    asked: list[tuple[str, str, str, tuple[str, ...]]] = []
-
-    async def _count(
-        site_id: str,
-        record_type: str,
-        search_name: str,
-        params: Mapping[str, ParamValue],
-    ) -> int | None:
-        match params:
-            case {"organism": MultiPickValue(values=values)}:
-                asked.append((site_id, record_type, search_name, tuple(values)))
-                return genes.get(tuple(values))
-            case _:
-                pytest.fail(f"the organism search was asked {dict(params)}")
-
-    monkeypatch.setattr(organism_universe, "count_bound_criterion", _count)
-    monkeypatch.setattr(organism_universe, "_UNIVERSE_COUNTS", {})
-    return asked

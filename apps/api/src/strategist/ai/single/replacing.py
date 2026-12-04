@@ -7,7 +7,7 @@ from assistant_core.graph.tool_summary import count_noun, summary_chunks
 from langgraph.config import get_stream_writer
 from pydantic_ai import ApprovalRequired, RunContext
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph

@@ -6,34 +6,20 @@ from typing import Any
 import pytest
 from pydantic_ai import Tool
 from veupathdb_mcp import MAX_CALL_SECONDS_META_KEY
-from veupathdb_mcp.audit import RECORD_READS_PER_CALL
-from veupathdb_mcp.gene_lookup import GeneResolveResult, GeneResult
 from veupathdb_mcp.server import TOOLS
 
 from strategist.ai.tools.standalone import control_sets, gene
 from strategist.ai.tools.standalone.catalog import (
-    browse_search_categories,
-    list_searches,
     list_transforms,
     lookup_phyletic_codes,
-    search_for_searches,
 )
 from strategist.ai.tools.standalone.control_sets import build_control_set
-from strategist.ai.tools.standalone.gene import resolve_gene_ids_to_records
-from strategist.ai.tools.standalone.gene_sets import save_gene_set
 from strategist.services.experiment.control_sourcing import ResolvedControls
 from strategist.tests._support.database import detached_session
-from strategist.tests._support.orthomcl_gene_class import (
-    NO_GENE_RECORDS,
-    ORTHOMCL,
-    held_record_types,
-    orthomcl_gene_class,
-)
 from strategist.tests._support.orthomcl_record_classes import (
     serve_orthomcl_record_classes,
 )
 from strategist.tests._support.run_context import lead_run_context
-from strategist.tests._support.tool_returns import returned
 
 from .conftest import agent_run_context
 
@@ -41,23 +27,6 @@ from .conftest import agent_run_context
 def _arguments(tool: Tool[Any]) -> tuple[set[str], set[str]]:
     schema = tool.function_schema.json_schema
     return set(schema["properties"]), set(schema.get("required", []))
-
-
-def test_a_catalog_read_names_its_record_type_and_a_gene_tool_takes_none() -> None:
-    readers: list[Tool[Any]] = [
-        Tool(search_for_searches),
-        Tool(browse_search_categories),
-        Tool(list_searches),
-    ]
-    derived: list[Tool[Any]] = [
-        Tool(lookup_phyletic_codes),
-        Tool(resolve_gene_ids_to_records),
-        Tool(save_gene_set),
-        Tool(build_control_set),
-    ]
-
-    assert [("record_type" in _arguments(t)[1]) for t in readers] == [True] * 3
-    assert [("record_type" in _arguments(t)[0]) for t in derived] == [False] * 4
 
 
 def test_the_transform_listing_reads_the_plans_classes_and_takes_none() -> None:
@@ -83,61 +52,6 @@ async def test_the_phyletic_tree_is_read_under_the_class_the_site_lists_it(
     await lookup_phyletic_codes(agent_run_context(site_id=site_id), "human")
 
     assert asked == [read_under]
-
-
-async def test_gene_ids_are_read_by_record_and_upload_no_list(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    asked: list[tuple[str, list[str]]] = []
-
-    async def _read(site_id: str, gene_ids: list[str]) -> GeneResolveResult:
-        asked.append((site_id, gene_ids))
-        return GeneResolveResult(
-            records=[GeneResult(gene_id=g) for g in gene_ids], total_count=1
-        )
-
-    monkeypatch.setattr(gene, "read_gene_ids", _read)
-    found = returned(
-        await resolve_gene_ids_to_records(agent_run_context(), [" PF3D7_1222600 "]),
-        GeneResolveResult,
-    )
-
-    assert (asked, [r.gene_id for r in found.records]) == (
-        [("plasmodb", ["PF3D7_1222600"])],
-        ["PF3D7_1222600"],
-    )
-
-
-async def test_a_site_with_no_gene_records_refuses_the_read_by_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    held_record_types(monkeypatch)
-
-    with orthomcl_gene_class() as wire:
-        refused = returned(
-            await resolve_gene_ids_to_records(
-                agent_run_context(site_id=ORTHOMCL), ["PF3D7_1133400"]
-            ),
-            GeneResolveResult,
-        )
-
-    assert (refused.records, refused.error) == ([], NO_GENE_RECORDS)
-    assert (wire.gene_reads.call_count, wire.record_type_reads.call_count) == (1, 0)
-
-
-async def test_more_ids_than_one_call_reads_are_refused_before_any_read(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    async def _read(site_id: str, gene_ids: list[str]) -> GeneResolveResult:
-        raise AssertionError((site_id, gene_ids))
-
-    monkeypatch.setattr(gene, "read_gene_ids", _read)
-    ids = [f"PF3D7_{k:07d}" for k in range(RECORD_READS_PER_CALL + 1)]
-    refused = returned(
-        await resolve_gene_ids_to_records(agent_run_context(), ids), GeneResolveResult
-    )
-
-    assert refused.error == "Too many IDs (max 80). Reduce the list."
 
 
 def test_one_send_of_the_read_fits_in_the_served_tools_whole_call() -> None:

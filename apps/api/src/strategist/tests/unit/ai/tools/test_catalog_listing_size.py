@@ -6,11 +6,7 @@ listing over the compaction threshold rewrites the FRAME history on every step.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
-
-import pytest
 from assistant_core.conversation.history import compact_history
-from pydantic_ai import RunContext
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -18,11 +14,7 @@ from pydantic_ai.messages import (
 )
 from veupathdb_mcp import tool_payloads
 
-from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.tools.standalone.catalog import list_searches
 from strategist.tests._support.tool_exchange import tool_exchange
-from strategist.tests._support.tool_returns import returned
-from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
 # The transcript listing of qa.veupathdb.org, read from the site: 2769 searches,
 # 189916 characters of name and 293176 of display name.
@@ -47,10 +39,6 @@ def _portal_rows() -> list[tool_payloads.SearchListing]:
         )
         for index in range(PORTAL_SEARCHES)
     ]
-
-
-def _ctx() -> RunContext[AgentDeps]:
-    return agent_run_context(site_id="veupathdb", tool_call_id="call_listing")
 
 
 def _frame_history(listing: object) -> list[ModelMessage]:
@@ -80,20 +68,6 @@ def test_the_rows_carry_the_measured_portal_text() -> None:
     assert len(rows) == PORTAL_SEARCHES
     assert sum(len(row.name) for row in rows) == PORTAL_NAME_CHARS
     assert sum(len(row.display_name) for row in rows) == PORTAL_DISPLAY_NAME_CHARS
-
-
-async def test_the_portal_listing_leaves_the_frame_history_uncompacted(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(
-        tool_payloads, "list_search_listings", AsyncMock(return_value=_portal_rows())
-    )
-
-    listing = returned(await list_searches(_ctx(), record_type="transcript"), list[str])
-    history = _frame_history(listing)
-
-    assert len(listing) == PORTAL_SEARCHES
-    assert compact_history(history) == history
 
 
 def test_a_listing_that_carries_the_display_name_is_compacted() -> None:

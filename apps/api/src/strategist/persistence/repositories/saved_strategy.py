@@ -27,26 +27,6 @@ class SavedStrategyRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def list_saved_strategies(
-        self,
-        user_id: UUID,
-        site_id: str,
-    ) -> list[ConversationWithStrategy]:
-        """List the caller's saved strategies on one site, by name."""
-        stmt = (
-            with_strategy()
-            .where(Conversation.user_id == user_id)
-            .where(Conversation.application_id == calling_application())
-            .where(Conversation.dismissed_at.is_(None))
-            .where(Conversation.site_id == site_id)
-            .where(ConversationStrategy.is_saved.is_(True))
-            .where(ConversationStrategy.wdk_strategy_id.is_not(None))
-            .execution_options(populate_existing=True)
-            .order_by(Conversation.name)
-        )
-        result = await self.session.execute(stmt)
-        return paired(result.unique().all())
-
     async def get_by_wdk_strategy_id(
         self, user_id: UUID, wdk_strategy_id: int
     ) -> ConversationWithStrategy | None:

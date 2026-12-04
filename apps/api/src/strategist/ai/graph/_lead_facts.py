@@ -7,7 +7,7 @@ from typing import Any
 
 from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph._lead_stops import shown_refusal
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.reply_links import reply_links
 from strategist.domain.turn_facts import TurnFacts

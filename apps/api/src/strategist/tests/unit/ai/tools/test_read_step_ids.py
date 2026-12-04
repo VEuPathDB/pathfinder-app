@@ -95,7 +95,6 @@ def reports(monkeypatch: pytest.MonkeyPatch) -> _Reports:
     api = _Reports()
     monkeypatch.setattr(step_genes, "get_strategy_api", lambda _site_id: api)
     monkeypatch.setattr(_sample_page, "get_strategy_api", lambda _site_id: api)
-    monkeypatch.setattr(results, "sample_attributes", _no_attributes)
     return api
 
 

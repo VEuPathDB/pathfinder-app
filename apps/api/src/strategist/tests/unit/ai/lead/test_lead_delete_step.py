@@ -9,8 +9,8 @@ from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKStepTree
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_tools import delete_step
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,

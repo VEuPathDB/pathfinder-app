@@ -24,6 +24,3 @@ class LookupRecord(BaseModel):
         return LookupRecord(
             matched={**found, **self.matched}, same_named={**groups, **self.same_named}
         )
-
-    def matched_by(self, term: str) -> list[str]:
-        return [value for value, first in self.matched.items() if first == term]

@@ -28,9 +28,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.tools import ToolDefinition
 from pydantic_core import to_jsonable_python
 
-from strategist.ai.agents.roles import StageRole
 from strategist.ai.agents.tool_vocabulary import (
-    CHECK_READS,
     READ_ONLY_TOOLS,
     RECORD_READS,
 )
@@ -118,11 +116,10 @@ class ReadOnce[DepsT: HoldsTurnMarkers](AbstractCapability[DepsT]):
     answered: dict[tuple[str, str], _Answer] = field(default_factory=dict)
 
     @classmethod
-    def of(cls, role: StageRole) -> Self:
-        """The holds of one run of ``role``: every read until a write, and the
-        reads no write of the run changes for the whole run."""
-        lasting = CHECK_READS if role == "verification" else RECORD_READS
-        return cls(reads=READ_ONLY_TOOLS, lasting=lasting)
+    def of(cls) -> Self:
+        """The holds of one run: every read until a write, and the reads no
+        write of the run changes for the whole run."""
+        return cls(reads=READ_ONLY_TOOLS, lasting=RECORD_READS)
 
     async def for_run(self, ctx: RunContext[DepsT]) -> ReadOnce[DepsT]:
         del ctx

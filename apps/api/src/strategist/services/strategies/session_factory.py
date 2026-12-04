@@ -19,8 +19,6 @@ from strategist.persistence.models import (
 )
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.errors import (
-    AppError,
-    ErrorCode,
     StrategyAstCorruptError,
     StrategyCompilationError,
 )
@@ -163,13 +161,3 @@ def thread_strategy_session(
         unreadable = StrategySession(site_id)
         unreadable.unreadable = Unread(reason=corrupt.detail or corrupt.title)
         return unreadable
-
-
-def refuse_a_build_on_an_unreadable_plan(session: StrategySession) -> None:
-    if session.unreadable is not None:
-        raise AppError(
-            code=ErrorCode.STRATEGY_AST_CORRUPT,
-            title="Stored strategy is unreadable",
-            status=409,
-            detail=session.unreadable.reason,
-        )

@@ -3,7 +3,7 @@ a sheet was read from."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Collection, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 
 from pydantic import TypeAdapter
 from veupathdb.wdk import WDKParameter
@@ -28,16 +28,6 @@ def visible_sheet(names: Iterable[str]) -> list[ParameterInfo]:
 
 
 type ServedSheets = Callable[..., Awaitable[dict[str, list[ParameterInfo]]]]
-
-
-def every_sheet_showing(*names: str) -> ServedSheets:
-    async def _sheets(
-        *, site_id: str, search_names: Collection[str]
-    ) -> dict[str, list[ParameterInfo]]:
-        del site_id
-        return {name: visible_sheet(names) for name in search_names}
-
-    return _sheets
 
 
 _DECLARED: TypeAdapter[WDKParameter] = TypeAdapter(WDKParameter)

@@ -13,8 +13,8 @@ from pydantic_ai import ApprovalRequired, DeferredToolRequests, RunContext
 from pydantic_ai.messages import ToolReturn
 
 from strategist.ai.graph.stream_events import recalled_memories_event
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import memory_tools
 from strategist.domain.memory import MemoryKind
 

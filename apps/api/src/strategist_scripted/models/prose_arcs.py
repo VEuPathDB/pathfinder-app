@@ -3,11 +3,9 @@ sub-agent."""
 
 from __future__ import annotations
 
-from assistant_core.models.scripted import last_user_text
-from pydantic_ai.messages import ModelMessage, ToolCallPart
+from pydantic_ai.messages import ToolCallPart
 
-from strategist_scripted.models.calls import lead_final, spoken
-from strategist_scripted.models.directive import without_tokens
+from strategist_scripted.models.calls import lead_final
 
 # Two sentences, no code, under the cap the off-topic validator holds.
 OFF_TOPIC_PROSE = (
@@ -39,22 +37,9 @@ def off_topic() -> list[ToolCallPart]:
     return _prose(OFF_TOPIC_PROSE)
 
 
-def kinase_question() -> list[ToolCallPart]:
-    return _prose(KINASE_PROSE)
-
-
 def impact() -> list[ToolCallPart]:
     return _prose(IMPACT_PROSE)
 
 
 def context() -> list[ToolCallPart]:
     return _prose(CONTEXT_PROSE)
-
-
-def echo(messages: list[ModelMessage]) -> list[ToolCallPart]:
-    """A message that names no arc is answered with its own text."""
-    return [
-        lead_final(
-            spoken(f"[mock] {without_tokens(last_user_text(messages))}"), "await_user"
-        )
-    ]

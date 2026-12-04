@@ -46,23 +46,6 @@ class ServiceOutageMemory:
     _counts: dict[str, int] = field(default_factory=dict, init=False, repr=False)
     _tool_counts: dict[str, int] = field(default_factory=dict, init=False, repr=False)
 
-    def record_search_failure(self, search_name: str) -> int:
-        """Record one transient failure; returns the running count."""
-        self._counts[search_name] = self._counts.get(search_name, 0) + 1
-        return self._counts[search_name]
-
-    def record_tool_failure(self, tool_name: str) -> int:
-        self._tool_counts[tool_name] = self._tool_counts.get(tool_name, 0) + 1
-        return self._tool_counts[tool_name]
-
-    def unavailable_searches(self) -> frozenset[str]:
-        """Searches abandoned for the rest of this turn."""
-        return frozenset(
-            name
-            for name, seen in self._counts.items()
-            if seen >= OUTAGE_GIVE_UP_THRESHOLD
-        )
-
 
 def one_toolset(
     sources: Mapping[str, AbstractToolset[Any]],
@@ -108,7 +91,7 @@ class AgentDeps(AssistantDeps):
     )
     strategy_session: SkipValidation[StrategySession]
     # This turn's resolved tool sources as one toolset, or nothing when none
-    # resolved. A sub-agent attaches it beside its own tools.
+    # resolved.
     tool_sources: SkipValidation[AbstractToolset[Any]] | None = None
     agent_state: AgentToolState = Field(default_factory=AgentToolState)
     # What this turn has already written, as the turn's reply is held to it.

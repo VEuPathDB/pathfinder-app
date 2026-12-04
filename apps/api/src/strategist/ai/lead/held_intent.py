@@ -19,6 +19,7 @@ from veupathdb_mcp.gene_lookup import (
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.thread_requirements import ThreadRequirements
 from strategist.ai.graph.turn_records import ReadRecord
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import (
     ANSWERING_INTENTS,
     IntentClassification,
@@ -27,7 +28,6 @@ from strategist.ai.lead.intent import (
     untyped_ids,
 )
 from strategist.ai.lead.organism_reader import named_organisms
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.organism_picks import unnamed_organisms
 from strategist.domain.strategy.reading_plan import plan_organisms

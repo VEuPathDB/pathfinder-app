@@ -10,7 +10,6 @@ from strategist.ai.graph.state import (
 )
 from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.intent import IntentClassification, UserIntent
-from strategist.ai.lead.ledger_render import render_constraints_full
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,
@@ -273,12 +272,3 @@ def test_an_assumed_value_is_a_grounded_non_blocking_constraint() -> None:
     assert grounded.realized_value == '"17-30h"'
     assert grounded.note == _ASSUMPTION_REASON
     assert ledger.constraints.blocking is False
-
-
-def test_the_constraint_section_names_the_assumption() -> None:
-    ledger = derive_ledger(_assumption_state(), None)
-
-    rendered = render_constraints_full(ledger.constraints)
-
-    assert "samples_percentile_generic" in rendered
-    assert _ASSUMPTION_REASON in rendered

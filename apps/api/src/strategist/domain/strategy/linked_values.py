@@ -96,7 +96,3 @@ def unread(
     if uncut or any(k.pending_analysis for k in linked):
         return awaiting_analysis(c)
     return not_verified(c, "no_value_to_compare", why)
-
-
-def linked_by_none(c: Constraint, criteria: Sequence[Criterion]) -> bool:
-    return c.kind in COMPARED_THROUGH_A_LINK and not linking(c, criteria)

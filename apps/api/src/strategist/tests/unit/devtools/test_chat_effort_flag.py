@@ -22,7 +22,7 @@ def test_the_flag_sets_every_roles_reasoning_on_the_turn(tmp_path: Path) -> None
     body = user_body(chat._body_ctx(args), message_id=uuid4(), text="hi")
 
     assert body.runtime_phase_reasoning == dict.fromkeys(KNOWN_ROLES, "high")
-    assert body.runtime_phase_reasoning["lead"] == "high"
+    assert body.runtime_phase_reasoning["explore"] == "high"
 
 
 def test_without_the_flag_each_role_keeps_its_tier_effort(tmp_path: Path) -> None:

@@ -15,8 +15,8 @@ from pydantic_ai.models.function import (
 )
 
 from strategist.ai.explore.explore_agent import ExploreAgent
+from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.single import tools
 from strategist.ai.single.agent import build_single_agent

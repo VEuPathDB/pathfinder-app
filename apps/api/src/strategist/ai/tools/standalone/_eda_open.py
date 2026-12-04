@@ -4,7 +4,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.eda import EdaPermissionEntry
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.services.eda import EdaStudyDetail
 from strategist.services.eda.binding import bound_conversation_analysis

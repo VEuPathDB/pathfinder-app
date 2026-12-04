@@ -13,7 +13,7 @@ from veupathdb_mcp.records import ColumnMatch
 
 from strategist.ai.explore import explore_tools
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import catalog
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned

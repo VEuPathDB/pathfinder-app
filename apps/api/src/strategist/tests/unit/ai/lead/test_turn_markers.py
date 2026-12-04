@@ -11,8 +11,8 @@ from pydantic_ai.exceptions import ModelRetry
 from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.graph.turn_records import CreatedControlSet, TurnMarkers
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_tools import clear_strategy
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import conversation
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
 from strategist.domain.follow_ups import FollowUpRow, RowOutcome

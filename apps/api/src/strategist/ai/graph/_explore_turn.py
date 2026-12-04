@@ -22,9 +22,8 @@ from strategist.ai.graph._lead_durable import (
     record_durable_answers,
 )
 from strategist.ai.graph._lead_exchange import answer_words
-from strategist.ai.graph._lead_turn import pending_approval
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.exchanges import Exchange, approval_card
 from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
 from strategist.domain.strategy.chosen_reading import ChosenReading
@@ -88,15 +87,19 @@ def explore_park(
     *,
     phase: str = EXPLORE_PHASE,
 ) -> PendingApproval | PendingDurableCall | None:
-    durable = pending_durable_call(output=output, deps=deps, messages=messages)
+    durable = pending_durable_call(
+        output=output, deps=deps, messages=messages, phase=phase
+    )
     if durable is not None:
-        return durable.model_copy(update={"phase": phase})
-    approval = pending_approval(output=output, deps=deps, messages=messages)
+        return durable
+    approval = approvals.pending_approval(output=output, phase=phase, messages=messages)
     if approval is None:
         return None
     readings = approval.tool_name == _HAND_OVER_TOOL and phase == EXPLORE_PHASE
     parked = READINGS_PHASE if readings else phase
-    return approval.model_copy(update={"phase": parked})
+    return approval.model_copy(
+        update={"phase": parked, "user_message_id": deps.state.user_message_id}
+    )
 
 
 def hands_over(parked: ParkedCall) -> bool:

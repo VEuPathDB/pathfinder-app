@@ -158,18 +158,6 @@ async def owned_uploads(site_id: str) -> list[OwnedUpload]:
     ]
 
 
-async def user_dataset_offers(site_id: str, search_name: str) -> list[UserDatasetOffer]:
-    """The researcher's uploads one search can run, read under their token.
-
-    The catalog's cached definition holds the vocabulary of whoever read it
-    first, so the vocabulary is read again here.
-    """
-    definition = await read_search_definition(site_id, _RECORD_TYPE, search_name)
-    if dataset_parameter(definition) is None:
-        return []
-    return offers_for(definition, await owned_uploads(site_id))
-
-
 async def uploaded_gene_lists(site_id: str) -> list[UserDatasetOffer]:
     listed = await get_raw_searches(site_id, _RECORD_TYPE)
     readers = [s for s in listed if GENE_LIST_TYPE in user_dataset_types(s)]

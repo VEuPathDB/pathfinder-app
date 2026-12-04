@@ -6,7 +6,6 @@ from typing import Any
 
 import pytest
 from langgraph.runtime import Runtime
-from pydantic_ai import Tool
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import (
     AgentInfo,
@@ -18,11 +17,11 @@ from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from veupathdb.domain.parameters import PhyleticTree
 from veupathdb_mcp.catalog import PhyleticExpressionResult, PhyleticPattern
 
+from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
 from strategist.ai.explore.explore_agent import ExploreAgent
+from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.ai.graph.explore_node import make_explore_node
-from strategist.ai.lead.lead_agent import build_lead_agent
 from strategist.ai.single import tools
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
@@ -118,6 +117,7 @@ _TOOLS = frozenset(
         "insert_saved_strategy",
         "separate_controls",
         "adopt_separating_strategy",
+        "get_download_url",
     }
 )
 
@@ -137,26 +137,8 @@ def test_only_the_runs_the_card_and_the_account_read_are_asked_on_a_card() -> No
     ]
 
 
-@pytest.mark.parametrize("name", ["consult_user", "separate_controls"])
-def test_a_card_the_lead_shares_is_registered_as_the_lead_registers_it(
-    name: str,
-) -> None:
-    single = held_tools(build_single_agent())[name]
-    lead = held_tools(build_lead_agent())[name]
-
-    def options(tool: Tool[Any]) -> tuple[object, ...]:
-        return (
-            tool.requires_approval,
-            tool.sequential,
-            tool.max_retries,
-            tool.args_validator,
-        )
-
-    assert options(single) == options(lead)
-
-
 def test_the_instructions_stay_short() -> None:
-    assert len(SINGLE_INSTRUCTIONS) <= 6_000
+    assert len(SINGLE_INSTRUCTIONS) - len(USER_FACING_VOCABULARY) <= 6_000
 
 
 def test_the_instructions_show_how_each_row_label_opens() -> None:

@@ -9,9 +9,8 @@ from veupathdb.domain.parameters import NumberValue, StringValue
 from veupathdb.domain.strategy import StrategyStepNode
 
 from strategist.domain.caveats import caveats_for
-from strategist.domain.reading_caveats import ReadingCaveat, reading_line
+from strategist.domain.reading_caveats import ReadingCaveat
 from strategist.domain.strategy.card_answers import spec_with_reading
-from strategist.domain.strategy.measurement_clauses import measurement_clauses
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
@@ -27,13 +26,11 @@ from strategist.domain.strategy.readings import (
     Reading,
     ReadingChooser,
     ReadValues,
-    reading_problems,
 )
 from strategist.domain.strategy.spec_replay import (
     criterion_rebound,
     criterion_restated,
 )
-from strategist.domain.value_caveats import assumed_value_caveats
 
 EVERY, SHARE = "PLAS=61T AND TOXO=0T", "PLAS>=55T AND TOXO=0T"
 _EXPRESSION = "phyletic_expression"
@@ -268,21 +265,6 @@ def test_a_step_on_another_search_holds_no_reading() -> None:
     assert caveats_for(OperationalSpec(criteria=[rebound]), []) == []
 
 
-def test_a_counted_reading_reads_as_one_clause_and_makes_no_value_caveat() -> None:
-    criterion = criterion_with(
-        "c_plas",
-        measurements=[
-            Measurement(kind="reading", param=_EXPRESSION, reading=SHARE, count=1088)
-        ],
-        bound=EVERY,
-    )
-
-    assert measurement_clauses(criterion, noun="group") == [
-        f"Expression at the chosen {EVERY}: 395 groups; at {SHARE}: 1,088"
-    ]
-    assert assumed_value_caveats(OperationalSpec(criteria=[criterion])) == []
-
-
 @pytest.mark.parametrize(
     ("on_question", "on_each_reading", "keys"),
     [
@@ -305,53 +287,7 @@ def test_keys_in_another_spelling_are_lifted_as_written(
     assert question.requirements == keys
 
 
-_FOUR = [Reading(label=f"reading {n}", value=f"PLAS>={n}T") for n in range(4)]
 _ONE = [Reading(label="Every genome", value=EVERY)]
-_TWO = [
-    Reading(label="Every genome", value=EVERY),
-    Reading(label="Most genomes", value=SHARE),
-]
-
-
-@pytest.mark.parametrize(
-    ("readings", "options", "names_a_slot", "changes"),
-    [
-        (_ONE, [], True, ["offer a second reading, as one reading is no choice"]),
-        (
-            _TWO,
-            ["x", "y"],
-            True,
-            ["drop its `options`, as a question offers readings or values, never both"],
-        ),
-        (
-            _TWO,
-            [],
-            False,
-            ["name the `criterion_id` and `param_name` its readings set"],
-        ),
-        (
-            [_TWO[0], Reading(label="every genome", value=SHARE)],
-            [],
-            True,
-            ["give each reading its own `label`, as two readings share a label"],
-        ),
-        (
-            [_TWO[0], Reading(label="All of them", value=EVERY)],
-            [],
-            True,
-            ["give each reading its own `value`, as two readings bind one value"],
-        ),
-        (_FOUR, [], True, ["keep three readings at most, as a card offers no more"]),
-        (_TWO, [], True, []),
-    ],
-)
-def test_each_reading_problem_names_its_change(
-    readings: list[Reading], options: list[str], names_a_slot: bool, changes: list[str]
-) -> None:
-    assert (
-        reading_problems(readings, options=options, names_a_slot=names_a_slot)
-        == changes
-    )
 
 
 def test_a_question_with_a_reading_problem_is_still_a_question() -> None:
@@ -385,20 +321,3 @@ def test_a_reading_of_an_unkeyed_question_says_its_pick_replaces_none() -> None:
         ]
         for q in (unkeyed, keyed, unstated)
     ] == [[True, True], [False, False], [False, False]]
-
-
-def test_a_pick_that_replaces_none_is_a_caveat_and_says_why() -> None:
-    held = _accepted().model_copy(update={"names_no_requirement": True})
-    criterion = criterion_with("c_plas", measurements=[], bound=SHARE, accepted=held)
-
-    [caveat] = caveats_for(OperationalSpec(criteria=[criterion]), [])
-
-    assert caveat.sentence == (
-        f"Read as '{_SHARE_LABEL}': {_SHARE_CAVEAT} The question named no stated "
-        "requirement, so the pick replaces none and each requirement it "
-        "approximates is still judged on its own words."
-    )
-    assert reading_line(criterion, held).endswith(
-        "The question named no stated requirement, so the pick replaces none and "
-        "each requirement it approximates is still judged on its own words."
-    )

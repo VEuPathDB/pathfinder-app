@@ -12,56 +12,35 @@ from pydantic import BaseModel, ConfigDict
 ECHO = "echo"
 
 # Anything shaped like a token is read, so a malformed one can be refused.
-_LOOSE = re.compile(r"\[\[\s*(arc|fault)\s*:([^\]]*)\]\]", re.IGNORECASE)
+_LOOSE = re.compile(r"\[\[\s*arc\s*:([^\]]*)\]\]", re.IGNORECASE)
 _NAME = re.compile(r"[a-z0-9-]+")
-# A message the product writes for the researcher carries no token, so its
-# whole text names its arc.
-_PRODUCT_MESSAGES = {
-    "Clear the current strategy by calling clear_strategy with confirm=true.": "clear",
-}
 
 
 class MalformedTokenError(ValueError):
-    """A message carries a token the mock cannot read as one arc and one fault."""
+    """A message carries a token the mock cannot read as one arc."""
 
 
 class ArcDirective(BaseModel):
-    """The arc a message asks the mock to play, and the fault it injects."""
+    """The arc a message asks the mock to play."""
 
     model_config = ConfigDict(frozen=True)
 
     arc: str = ECHO
-    fault: str | None = None
-
-
-def _names(text: str, kind: str) -> list[str]:
-    """Every name one kind of token carries, each checked for its exact form."""
-    names: list[str] = []
-    for found in _LOOSE.finditer(text):
-        if found.group(1).lower() != kind:
-            continue
-        name = found.group(2)
-        if found.group(0) != f"[[{kind}:{name}]]" or _NAME.fullmatch(name) is None:
-            msg = f"{found.group(0)!r} is no {kind} token; write [[{kind}:<name>]]"
-            raise MalformedTokenError(msg)
-        names.append(name)
-    if len(names) > 1:
-        msg = f"A message names one {kind}, and this one names {names}"
-        raise MalformedTokenError(msg)
-    return names
 
 
 def directive_of(text: str) -> ArcDirective:
-    """The arc and fault the tokens name, else the arc a product message
-    names, else the echo."""
-    arcs = _names(text, "arc")
-    faults = _names(text, "fault")
-    if faults and not arcs:
-        msg = f"The fault {faults[0]!r} names no arc to play it in"
+    """The arc the token names, else the echo."""
+    names: list[str] = []
+    for found in _LOOSE.finditer(text):
+        name = found.group(1)
+        if found.group(0) != f"[[arc:{name}]]" or _NAME.fullmatch(name) is None:
+            msg = f"{found.group(0)!r} is no arc token; write [[arc:<name>]]"
+            raise MalformedTokenError(msg)
+        names.append(name)
+    if len(names) > 1:
+        msg = f"A message names one arc, and this one names {names}"
         raise MalformedTokenError(msg)
-    if not arcs:
-        return ArcDirective(arc=_PRODUCT_MESSAGES.get(text.strip(), ECHO))
-    return ArcDirective(arc=arcs[0], fault=faults[0] if faults else None)
+    return ArcDirective(arc=names[0]) if names else ArcDirective()
 
 
 def without_tokens(text: str) -> str:

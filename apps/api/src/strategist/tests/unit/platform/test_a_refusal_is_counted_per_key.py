@@ -4,7 +4,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
 import pytest
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.messages import (
@@ -23,13 +22,9 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from pydantic_ai.usage import RunUsage
 from veupathdb.errors import ValidationError
 
-from strategist.ai.capabilities.resilience import (
-    DEFAULT_CIRCUIT_BREAK_THRESHOLD,
-    ToolResilience,
-)
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.lead.dispatch_context import agent_deps_for
-from strategist.ai.lead.lead_agent import build_lead_toolset
+from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
 from strategist.domain.refusal import (
@@ -108,7 +103,7 @@ def _agent(
         model,
         deps_type=AgentDeps,
         toolsets=toolsets,
-        capabilities=agent_capabilities([ToolResilience()], toolsets=toolsets),
+        capabilities=agent_capabilities([], toolsets=toolsets),
         retries=3,
     )
 
@@ -255,46 +250,6 @@ async def test_a_sign_in_refusal_ends_the_run_uncharged() -> None:
     assert deps.refusal_book.ledger.uses == ()
 
 
-def _down(criterion_id: str) -> Exception:
-    del criterion_id
-    return httpx.ConnectError("the site did not answer")
-
-
-async def test_a_transient_failure_charges_no_key_and_trips_the_breaker() -> None:
-    body = _Body(raises=_down)
-    deps = _deps()
-
-    result = await _agent(
-        _calls(*["c5"] * (DEFAULT_CIRCUIT_BREAK_THRESHOLD + 1), search_name=""),
-        KeyedRefusalToolset(wrapped=body.toolset()),
-    ).run("bind", deps=deps)
-
-    returns = _returns(result.all_messages())
-    assert [p.outcome for p in returns] == ["retried", "retried", "retried", "success"]
-    assert "SEARCH_UNAVAILABLE" in str(returns[-1].content)
-    assert deps.refusal_book.ledger.uses == ()
-
-
-async def test_three_refusals_after_a_transient_failure_precede_the_spent_answer() -> (
-    None
-):
-    said: list[str] = []
-
-    def _down_then_unknown(criterion_id: str) -> Exception:
-        said.append(criterion_id)
-        return _down(criterion_id) if len(said) == 1 else _unknown(criterion_id)
-
-    deps = _deps()
-
-    result = await _agent(
-        _calls(*["c1"] * 5),
-        KeyedRefusalToolset(wrapped=_Body(raises=_down_then_unknown).toolset()),
-    ).run("bind", deps=deps)
-
-    outcomes = [p.outcome for p in _returns(result.all_messages())]
-    assert outcomes == ["retried", "failed", "failed", "failed", "failed"]
-
-
 async def test_a_held_resend_is_free_and_the_next_keeps_its_problem_keys() -> None:
     body = _Body(raises=_unknown)
     deps = _deps()
@@ -370,7 +325,7 @@ async def _tool_def_of(
 
 async def test_the_documented_calls_without_a_target_are_keyed_by_their_tool() -> None:
     lead = await _tool_def_of(
-        build_lead_toolset(), lead_deps(pipeline_state()), "save_gene_set"
+        build_single_toolset(), lead_deps(pipeline_state()), "save_gene_set"
     )
     step = await _tool_def_of(eda.build_toolset(), _deps(), "create_eda_step")
 

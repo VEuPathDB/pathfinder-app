@@ -7,136 +7,12 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-import pytest
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk, DataChunk
 from veupathdb.domain.parameters import StringValue
-from veupathdb_mcp.controls import (
-    ControlTargetData,
-    ControlTestResult,
-    NegativeControls,
-    PositiveControls,
-)
 from veupathdb_mcp.tool_payloads import ControlOutcome
 
 from strategist.ai.tools.standalone import control_counts, experiment
-from strategist.ai.tools.standalone.control_counts import ControlCounts, stated_counts
-from strategist.services.experiment.published_names import PublishedNames
-from strategist.tests._support.saved_controls import (
-    SAVED_SET,
-    SAVED_SET_ID,
-    saved_set,
-    serve_saved_controls,
-)
-from strategist.tests._support.search_record_types import serve_transcript_searches
-from strategist.tests._support.tool_returns import returned
-from strategist.tests.unit.ai.tools.conftest import agent_run_context, summary_of
-
-
-def _measured() -> ControlTestResult:
-    return ControlTestResult(
-        site_id="plasmodb",
-        record_type="transcript",
-        target=ControlTargetData(
-            search_name="GenesByMolecularWeight",
-            parameters={"organism": StringValue(value="Plasmodium falciparum 3D7")},
-            step_id=77,
-            estimated_size=132,
-        ),
-        positive=PositiveControls(
-            recovered_ids=["PF3D7_1031000", "PF3D7_1222600"],
-            missed_ids=["PF3D7_0000001"],
-        ),
-        negative=NegativeControls(admitted_ids=[], excluded_ids=["TGME49_205250"]),
-    )
-
-
-@pytest.fixture(autouse=True)
-def _measured_service(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def run(
-        config: Any,
-        *,
-        positive_controls: list[str] | None = None,
-        negative_controls: list[str] | None = None,
-    ) -> ControlTestResult:
-        del config, positive_controls, negative_controls
-        return _measured()
-
-    async def no_export(outcome: ControlOutcome, name: str) -> ControlOutcome:
-        del name
-        return outcome
-
-    async def published(
-        site_id: str, record_type: str, search_name: str
-    ) -> PublishedNames:
-        del site_id, record_type, search_name
-        return PublishedNames(
-            label="Genes by Molecular Weight",
-            parameter_labels={"organism": "Organism"},
-        )
-
-    async def knobs(site_id: str, record_type: str, search_name: str) -> list[str]:
-        del site_id, record_type, search_name
-        return ["organism"]
-
-    monkeypatch.setattr(experiment, "tunable_parameters_of_search", knobs)
-    monkeypatch.setattr(experiment, "run_positive_negative_controls", run)
-    serve_transcript_searches(monkeypatch)
-    monkeypatch.setattr(experiment, "attach_control_downloads", no_export)
-    monkeypatch.setattr(experiment, "published_names", published)
-    serve_saved_controls(
-        monkeypatch,
-        experiment,
-        saved_set(
-            ["PF3D7_1222600", "PF3D7_1031000", "PF3D7_0000001"], ["TGME49_205250"]
-        ),
-    )
-
-
-async def test_the_tool_returns_the_measured_counts_not_empty_defaults() -> None:
-    answered = await experiment.run_control_tests_on_search(
-        agent_run_context(control_sets=[SAVED_SET]),
-        "GenesByMolecularWeight",
-        {"organism": ["Plasmodium falciparum 3D7"]},
-        control_set_id=SAVED_SET_ID,
-    )
-
-    outcome = answered.return_value
-    assert isinstance(outcome, ControlCounts)
-    assert outcome.search_name == "GenesByMolecularWeight"
-    assert outcome.estimated_size == 132
-    assert outcome.positive_intersection == 2
-    assert outcome.positive_controls_count == 3
-    assert outcome.positive_missed_ids == ["PF3D7_0000001"]
-    assert outcome.negative_excluded_ids == ["TGME49_205250"]
-    assert outcome.negative_intersection == 0
-    assert outcome.negative_controls_count == 1
-
-
-async def test_the_tool_shows_each_tested_value_as_stated() -> None:
-    answered = await experiment.run_control_tests_on_search(
-        agent_run_context(control_sets=[SAVED_SET]),
-        "GenesByMolecularWeight",
-        {"organism": ["Plasmodium falciparum 3D7"]},
-        control_set_id=SAVED_SET_ID,
-    )
-
-    shown = returned(answered, ControlCounts).model_dump(by_alias=True, mode="json")
-    assert shown["parameters"] == {"organism": "Plasmodium falciparum 3D7"}
-
-
-async def test_the_summary_names_the_positives_the_search_recovered() -> None:
-    answered = await experiment.run_control_tests_on_search(
-        agent_run_context(control_sets=[SAVED_SET]),
-        "GenesByMolecularWeight",
-        {},
-        control_set_id=SAVED_SET_ID,
-    )
-
-    assert summary_of(answered).data["summary"] == (
-        "2 of 3 positive controls recovered; "
-        "recall 0.67, precision 1.00, MCC 0.58; "
-        "tunable parameters: organism"
-    )
+from strategist.ai.tools.standalone.control_counts import stated_counts
 
 
 def _durable_result(**overrides: Any) -> dict[str, Any]:
@@ -276,26 +152,3 @@ def test_a_long_parameter_value_is_cut_to_a_readable_length() -> None:
 
     shown = _exhibits(chunks)[0].data["targetParameters"][0]["value"]
     assert shown == f"{ids[: control_counts.VALUE_CHARS]} (cut from 559 characters)"
-
-
-async def test_a_search_level_test_leaves_the_same_exhibit() -> None:
-    answered = await experiment.run_control_tests_on_search(
-        agent_run_context(control_sets=[SAVED_SET]),
-        "GenesByMolecularWeight",
-        {"organism": ["Plasmodium falciparum 3D7"]},
-        control_set_id=SAVED_SET_ID,
-    )
-
-    exhibits = [
-        chunk
-        for chunk in answered.metadata or []
-        if chunk.type == "data-control-test-results"
-    ]
-    assert len(exhibits) == 1
-    exhibit = exhibits[0].data
-    assert exhibit["taskId"] == ""
-    assert exhibit["targetLabel"] == "Genes by Molecular Weight"
-    assert exhibit["targetParameters"] == [
-        {"label": "Organism", "value": "Plasmodium falciparum 3D7"}
-    ]
-    assert exhibit["positive"]["hitIds"] == ["PF3D7_1031000", "PF3D7_1222600"]

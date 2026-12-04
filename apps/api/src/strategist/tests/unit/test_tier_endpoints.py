@@ -14,7 +14,11 @@ import pytest
 from pydantic import ValidationError
 
 from strategist.platform.identity import AUDIT_ASSISTANT_ID, STRATEGIST_ASSISTANT_ID
-from strategist.platform.model_catalog import deployment_may_pay, get_model_entry
+from strategist.platform.model_catalog import (
+    EXPLORE_MODELS,
+    deployment_may_pay,
+    get_model_entry,
+)
 from strategist.platform.tiers import (
     OWN_KEY_TIER_PRESETS,
     TIER_PRESETS,
@@ -29,9 +33,7 @@ EXPECTED_ASSISTANTS: frozenset[str] = frozenset(
 EXPECTED_PROVIDERS: frozenset[str] = frozenset({"anthropic", "openai", "google"})
 EXPECTED_TIERS: frozenset[str] = frozenset({"default", "quality", "balanced", "fast"})
 EXPECTED_ROLES: dict[str, frozenset[str]] = {
-    STRATEGIST_ASSISTANT_ID: frozenset(
-        {"lead", "frame", "execution", "verification", "explore"}
-    ),
+    STRATEGIST_ASSISTANT_ID: frozenset({"explore"}),
     AUDIT_ASSISTANT_ID: frozenset({"auditor", "audit_review"}),
 }
 VALID_REASONING_EFFORTS: frozenset[str] = frozenset({"low", "medium", "high"})
@@ -46,10 +48,10 @@ def _every_config() -> Iterator[tuple[str, str, str, str, PhaseTierConfig]]:
                     yield assistant_id, provider, tier_name, role, cfg
 
 
-def _quality_lead() -> Iterator[tuple[str, PhaseTierConfig]]:
-    """The lead config of every provider's quality tier."""
+def _quality_explore() -> Iterator[tuple[str, PhaseTierConfig]]:
+
     for provider, by_tier in TIER_PRESETS[STRATEGIST_ASSISTANT_ID].items():
-        cfg = by_tier["quality"].for_role("lead")
+        cfg = by_tier["quality"].for_role("explore")
         assert cfg is not None
         yield provider, cfg
 
@@ -147,15 +149,12 @@ def test_high_reasoning_effort_only_targets_reasoning_models() -> None:
         )
 
 
-def test_quality_tier_lead_uses_a_reasoning_model_per_provider() -> None:
-    """Lead drives the whole turn; on the 'quality' tier every provider must
-    wire a reasoning-capable model into it.
-    """
-    for provider, cfg in _quality_lead():
+def test_quality_tier_turn_uses_a_reasoning_model_per_provider() -> None:
+    for provider, cfg in _quality_explore():
         entry = get_model_entry(cfg.model_id)
         assert entry is not None
         assert entry.supports_reasoning is True, (
-            f"{provider}/quality/lead: {cfg.model_id} is not a reasoning model"
+            f"{provider}/quality/explore: {cfg.model_id} is not a reasoning model"
         )
 
 
@@ -173,7 +172,7 @@ def test_tier_preset_is_frozen() -> None:
 
 
 def test_phase_tier_config_is_frozen() -> None:
-    cfg = TIER_PRESETS[STRATEGIST_ASSISTANT_ID]["anthropic"]["quality"].roles["lead"]
+    cfg = TIER_PRESETS[STRATEGIST_ASSISTANT_ID]["anthropic"]["quality"].roles["explore"]
     assert cfg.model_config.get("frozen") is True
     with pytest.raises(ValidationError):
         _assign(cfg, "model_id", DEFAULT_MODEL)
@@ -187,9 +186,9 @@ def test_no_deployment_preset_names_a_model_only_a_researchers_key_runs() -> Non
     )
 
 
-def test_a_researchers_anthropic_quality_tier_leads_on_opus() -> None:
+def test_a_researchers_anthropic_quality_tier_runs_the_explore_model() -> None:
     preset = OWN_KEY_TIER_PRESETS[STRATEGIST_ASSISTANT_ID]["anthropic"]["quality"]
 
-    assert preset.for_role("lead") == PhaseTierConfig(
-        model_id="anthropic:claude-opus-5-5", reasoning_effort="high"
+    assert preset.for_role("explore") == PhaseTierConfig(
+        model_id=EXPLORE_MODELS["anthropic"]["quality"], reasoning_effort="high"
     )

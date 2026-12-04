@@ -11,18 +11,17 @@ from assistant_core.graph.stream_events import turn_withdrawn_event
 from assistant_core.platform.types import JSONObject
 from pydantic_ai.ui.vercel_ai.response_types import TextDeltaChunk, TextEndChunk
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.graph.stream_events import facts_event, ledger_update_event
-from strategist.ai.lead.ledger_sections import VerificationSection
+from strategist.ai.graph.stream_events import facts_event
 from strategist.domain.turn_facts import SavedSetFact, StepFact, TurnFacts
 from strategist.domain.withdrawn_text import withdrawn_metadata
 from strategist.evals.redaction import EMAIL_PLACEHOLDER
 from strategist.services.eval_data.chunk_reader import (
+    DigestView,
     LoggedChunk,
     read_turns,
     read_verification,
 )
-from strategist.tests._support.ledger import ledger_with
+from strategist.tests._support.stored_verdicts import verdict_chunk
 
 
 def _log(*chunks: JSONObject) -> list[LoggedChunk]:
@@ -49,14 +48,8 @@ def _delta(text: str) -> JSONObject:
     )
 
 
-def _digest(
-    *, success: bool, reason: str, pending: tuple[str, ...] = ()
-) -> VerificationDigest:
-    return VerificationDigest(
-        disposition=PhaseDisposition.DONE
-        if success
-        else PhaseDisposition.AWAITING_USER,
-        prose="prose",
+def _digest(*, success: bool, reason: str, pending: tuple[str, ...] = ()) -> DigestView:
+    return DigestView(
         reason=reason,
         success=success,
         key_findings=["root size holds"],
@@ -68,11 +61,7 @@ def _ledger(
     *, success: bool, reason: str = "checked", pending: tuple[str, ...] = ()
 ) -> JSONObject:
     """The ledger chunk, carrying the one section the reader looks at."""
-    section = VerificationSection(
-        digest=_digest(success=success, reason=reason, pending=pending)
-    )
-    chunk = ledger_update_event(ledger=ledger_with(section))
-    return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
+    return verdict_chunk(_digest(success=success, reason=reason, pending=pending))
 
 
 def test_a_withdrawn_draft_is_no_part_of_the_reply() -> None:

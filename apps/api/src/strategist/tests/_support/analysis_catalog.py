@@ -2,18 +2,10 @@
 
 from __future__ import annotations
 
-import pytest
-from veupathdb.errors import WDKError
-from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import (
     COMPUTE_QUERY,
-    EDA_ANALYSIS_SPEC_PARAM,
-    EDA_DATASET_ID_PARAM,
     SUBSET_QUERY,
 )
-
-from strategist.services.eda import analysis_kinds
-from strategist.tests._support.record_classes import list_each_search_under
 
 DESEQ_SEARCH = "GenesByRNASeqpfal3D7_Pfal3D7_Febrile_temps_RNASeq_ebi_rnaSeq_RSRCDESeq"
 WGCNA_SEARCH = (
@@ -22,7 +14,6 @@ WGCNA_SEARCH = (
 UNREADABLE_SEARCH = "GenesByNothing"
 # The query that declares the analysis parameter and never reads it.
 _WGCNA_QUERY = "GenesByWGCNAModule"
-_NO_SUCH_SEARCH = WDKError("no such search", status=404)
 
 # The query each EDA-backed search runs, as the site's catalog lists it.
 QUERIES = {
@@ -38,33 +29,3 @@ RECORD_TYPES = {
     **dict.fromkeys(QUERIES, "transcript"),
     UNREADABLE_SEARCH: "transcript",
 }
-
-
-def definition_of(search_name: str) -> WDKSearch:
-    """The catalog's definition: an EDA-backed search carries both parameters."""
-    eda = search_name in QUERIES
-    return WDKSearch.model_validate(
-        {
-            "urlSegment": search_name,
-            "displayName": search_name,
-            "queryName": QUERIES.get(search_name, search_name),
-            "paramNames": (
-                [EDA_DATASET_ID_PARAM, EDA_ANALYSIS_SPEC_PARAM] if eda else ["organism"]
-            ),
-        }
-    )
-
-
-def serve_the_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Serve each definition to the stamp, and record which searches it read."""
-    read: list[str] = []
-
-    async def _definition(_site: str, _record: str, search_name: str) -> WDKSearch:
-        read.append(search_name)
-        if search_name == UNREADABLE_SEARCH:
-            raise _NO_SUCH_SEARCH
-        return definition_of(search_name)
-
-    list_each_search_under(monkeypatch, RECORD_TYPES)
-    monkeypatch.setattr(analysis_kinds, "read_search_definition", _definition)
-    return read

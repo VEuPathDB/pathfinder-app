@@ -32,7 +32,7 @@ from strategist.ai.graph._explore_turn import (
     record_explore_turn,
 )
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
 from strategist.domain.exchanges import Exchange
 from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE, SINGLE_PHASE

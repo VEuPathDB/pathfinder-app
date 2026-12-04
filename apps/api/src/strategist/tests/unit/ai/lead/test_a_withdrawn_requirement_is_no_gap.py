@@ -8,10 +8,10 @@ from uuid import uuid4
 import pytest
 
 from strategist.ai.graph.state import StrategyDomainState
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.derive import grounded_requirements
 from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import IntentClassification, UserIntent
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,
@@ -128,16 +128,6 @@ async def test_a_number_the_thread_does_not_hold_retires_nothing() -> None:
         deps.state.domain.retired_requirements,
         None if deps.intent is None else deps.intent.withdrawn_ids,
     ) == ([_SIGNAL], [], [])
-
-
-async def test_a_no_on_the_removal_card_takes_the_withdrawal_back() -> None:
-    """The a16 delete path: the message that drops a step is declined on its card."""
-    deps = await _cutoff_stated_then_removed()
-
-    deps.state.domain.withdraw_this_messages_requirements()
-
-    assert deps.state.domain.requirements == [_SIGNAL, _CUTOFF]
-    assert deps.state.domain.retired_requirements == []
 
 
 async def test_a_withdrawal_retires_the_numbered_requirement_in_its_source() -> None:

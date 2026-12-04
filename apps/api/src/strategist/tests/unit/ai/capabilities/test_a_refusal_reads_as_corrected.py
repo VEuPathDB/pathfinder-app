@@ -25,7 +25,7 @@ from strategist.ai.agents.tool_vocabulary import build_tool_repetition_guard
 from strategist.ai.capabilities.read_once import ReadOnce
 from strategist.ai.capabilities.site_reads import failed_read
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.ai.single.agent import build_single_agent
 from strategist.platform.refusals import agent_capabilities
 
 
@@ -60,7 +60,7 @@ def test_every_agent_marks_the_calls_its_tools_refuse() -> None:
 
 def test_the_lead_marks_the_calls_it_refuses() -> None:
     leaves: list[AbstractCapability[Any]] = []
-    build_lead_agent()._root_capability.apply(leaves.append)
+    build_single_agent()._root_capability.apply(leaves.append)
 
     assert len([leaf for leaf in leaves if isinstance(leaf, MarkRefusedCalls)]) == 1
 

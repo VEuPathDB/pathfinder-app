@@ -3,9 +3,6 @@ its criterion binds, and the sample caveat is worded from it alone."""
 
 from __future__ import annotations
 
-import pytest
-
-from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.caveats import SampleCaveat, measured_caveats, sample_caveat
 from strategist.domain.column_fit import ColumnFit
 from strategist.domain.evidence import VerificationReview
@@ -104,11 +101,6 @@ def test_a_refused_column_carries_no_count() -> None:
     assert _fit(3, 8, refused=400).nesting_problem == (
         "a column the site refused carries no count"
     )
-
-
-def test_a_fit_that_does_not_nest_is_never_recorded() -> None:
-    with pytest.raises(ValueError, match="fitting <= fitting_at_most <= total"):
-        TurnMarkers().record_column_fits([_fit(10, 8)])
 
 
 def test_only_a_fit_short_of_every_gene_is_a_sample_caveat() -> None:

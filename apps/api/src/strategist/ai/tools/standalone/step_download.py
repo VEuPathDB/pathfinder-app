@@ -12,14 +12,14 @@ from veupathdb_mcp import ToolErrorPayload, tool_error
 from veupathdb_mcp.tool_payloads import StepDownloadUrl
 from veupathdb_mcp.wdk import step_download_url
 
-from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._result_models import WdkStepId
 from strategist.ai.tools.standalone._step_read import held_wdk_step
+from strategist.ai.tools.standalone.step_ids import StepIdsReader
 from strategist.platform.errors import ErrorCode
 
 
 async def get_download_url(
-    ctx: RunContext[AgentDeps],
+    ctx: RunContext[StepIdsReader],
     wdk_step_id: WdkStepId,
     output_format: Literal["csv", "tab", "json"] = "csv",
     attributes: list[str] | None = None,
@@ -35,7 +35,7 @@ async def get_download_url(
         attributes: Specific attributes to include in the download.
     """
     held_wdk_step(ctx.deps.strategy_session, wdk_step_id)
-    site_id = ctx.deps.strategy_session.site_id
+    site_id = ctx.deps.site_id
     try:
         url = await step_download_url(
             site_id,
@@ -74,7 +74,7 @@ async def get_download_url(
 
 
 def _no_download(
-    ctx: RunContext[AgentDeps],
+    ctx: RunContext[StepIdsReader],
     payload: ToolErrorPayload,
     output_format: str,
 ) -> ToolReturn[StepDownloadUrl | ToolErrorPayload]:

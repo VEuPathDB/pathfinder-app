@@ -52,30 +52,6 @@ TOXO_CARD = ExperimentCard.model_validate(
 CRYPTO = ExperimentMatch(card=CRYPTO_CARD, similarity=0.5213)
 TOXO = ExperimentMatch(card=TOXO_CARD, similarity=0.4107)
 
-EIMERIA_GENOME_CARD = ExperimentCard.model_validate(
-    {
-        "siteId": "toxodb",
-        "datasetId": "DS_299615a94a",
-        "name": "Eimeria tenella strain Houghton Genome Sequence and Annotation",
-        "organism": "Eimeria tenella strain Houghton",
-        "assay": "Genomes",
-        "attribution": "Adam J. Reid",
-        "summary": "Eimeria tenella Houghton sequence and annotation",
-        "pmids": ["25015382"],
-        "searches": [
-            "GenesByInterproDomain",
-            "GenesWithSignalPeptide",
-            "GeneByLocusTag",
-            "GenesByTransmembraneDomains",
-            "GenesWithUserComments",
-            "GenesByExonCount",
-            "GenesByTaxon",
-            "GenesByGeneModelChars",
-            "GenesByLocation",
-        ],
-        "recordUrl": "https://qa.toxodb.org/toxo.qa/app/record/dataset/DS_299615a94a",
-    }
-)
 
 LEISHMANIA_ISOLATES_CARD = ExperimentCard.model_validate(
     {

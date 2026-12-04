@@ -3,9 +3,9 @@ from __future__ import annotations
 import pytest
 
 from strategist.ai.graph.turn_records import AnsweredQuestions
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.held_intent import hold_the_intent
 from strategist.ai.lead.intent import IntentClassification, NamedControls, UserIntent
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.record_facts import SourceFact
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state

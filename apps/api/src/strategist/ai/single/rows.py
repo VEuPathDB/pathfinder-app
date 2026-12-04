@@ -12,7 +12,7 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.row_counts import measured_counts
 from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.follow_ups import (

@@ -19,7 +19,7 @@ from strategist.ai.lead.delete_rules import (
     roots_by_size,
     steps_outside_the_strategy,
 )
-from strategist.ai.lead.derive import derive_ledger
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.intent import NamedControls
 from strategist.ai.lead.intent_gate import (
     turn_builds,
@@ -28,7 +28,6 @@ from strategist.ai.lead.intent_gate import (
     unmet_preconditions,
 )
 from strategist.ai.lead.ledger_sections import render_structure
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.eda_parts import EdaFilterSheetEntry, OpenEdaSheet
 from strategist.domain.exchanges import exchanges_section
 from strategist.domain.statistic_facts import TURN_STATISTICS
@@ -46,7 +45,6 @@ __all__ = [
     "eda_route_blocks",
     "pinned_detached_steps",
     "pinned_eda_sheet",
-    "pinned_ledger_summary",
     "pinned_operational_spec",
     "pinned_statistics",
     "pinned_turn_briefing",
@@ -110,16 +108,6 @@ def pinned_eda_sheet(ctx: RunContext[LeadDeps]) -> str | None:
         [sheet], _eda_block, _eda_block_without_values, cut_last=True
     )
     return "\n\n".join([_EDA_SHEET_HEADER, *blocks])
-
-
-def pinned_ledger_summary(ctx: RunContext[LeadDeps]) -> str:
-    """Builds the compact ledger summary. It is derived on each render."""
-    ledger = derive_ledger(
-        ctx.deps.state,
-        ctx.deps.intent,
-        phase_stop=ctx.deps.last_phase_stop,
-    )
-    return ledger.render_summary()
 
 
 def pinned_operational_spec(ctx: RunContext[LeadDeps]) -> str | None:

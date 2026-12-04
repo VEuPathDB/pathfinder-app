@@ -15,7 +15,6 @@ from strategist.ai.tools.standalone._validation_helpers import (
     GraphSnapshotContent,
     StepOkResponse,
 )
-from strategist.domain.strategy.explain import explain_operation
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.strategy_description import strategy_description
 from strategist.domain.strategy.types import SyncStateProtocol
@@ -24,27 +23,6 @@ from strategist.services.strategies.schemas import StepResponse, step_response
 # ---------------------------------------------------------------------------
 # Strategy naming
 # ---------------------------------------------------------------------------
-
-
-def derive_strategy_name(
-    record_type: str | None,
-    root_step: StrategyStep,
-) -> str:
-    base = None
-    kind = root_step.kind.value
-    if kind in {"search", "transform"}:
-        base = root_step.display_name or root_step.search_name
-    elif kind == "combine":
-        if root_step.operator is not None:
-            base = root_step.display_name or explain_operation(root_step.operator)
-        else:
-            base = root_step.display_name
-    base = (base or "").strip()
-    if not base:
-        base = f"{record_type.title()} strategy" if record_type else "Strategy"
-    if record_type and record_type.lower() not in base.lower():
-        base = f"{record_type.title()} - {base}"
-    return base[:120]
 
 
 # ---------------------------------------------------------------------------

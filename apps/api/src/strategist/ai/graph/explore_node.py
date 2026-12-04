@@ -38,7 +38,10 @@ from strategist.ai.capabilities.metering import (
     spend_charged_on_exit,
 )
 from strategist.ai.explore.explore_agent import ExploreAgent, build_explore_agent
-from strategist.ai.explore.explore_model import resolve_explore_model_context
+from strategist.ai.explore.explore_model import (
+    LeadModelContext,
+    resolve_explore_model_context,
+)
 from strategist.ai.explore.readings_card import proposal_counts, proposals
 from strategist.ai.graph._explore_turn import (
     ExploreTurn,
@@ -58,7 +61,6 @@ from strategist.ai.graph._lead_memory import (
     recalled,
     retrieve_memories,
 )
-from strategist.ai.graph._lead_model import LeadModelContext
 from strategist.ai.graph._lead_reading import hold_the_flags
 from strategist.ai.graph._lead_stops import (
     fallback_prose,
@@ -83,10 +85,10 @@ from strategist.ai.graph.stream_events import (
     recalled_memories_event,
     turn_route_event,
 )
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
 from strategist.domain.modes import (
     EXPLORE_PHASE,
@@ -230,9 +232,7 @@ def _reply_of(state: PipelineState, run: _ExploreRun) -> str | None:
         return answered
     if run.parked is not None:
         return None
-    return run.stop or fallback_prose(
-        run.capture, None, change=strategy_change(state), own_stage=EXPLORE_ROLE
-    )
+    return run.stop or fallback_prose(run.capture, change=strategy_change(state))
 
 
 def _text_chunks(text: str) -> list[BaseChunk]:

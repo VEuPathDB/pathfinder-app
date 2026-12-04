@@ -118,13 +118,6 @@ async def _transcript(*_a: object, **_k: object) -> str:
     return "transcript"
 
 
-def serve_go_overview(monkeypatch: pytest.MonkeyPatch) -> _OverviewClient:
-    """The GO-term search, its overview formatted by a stub."""
-    client = overview_client(monkeypatch)
-    monkeypatch.setattr(search_inspection, "format_search_overview", go_overview)
-    return client
-
-
 def overview_client(monkeypatch: pytest.MonkeyPatch) -> _OverviewClient:
     """A search whose overview is formatted by a stub, so only the tool runs."""
     monkeypatch.setattr(search_inspection, "resolve_search_record_type", _transcript)

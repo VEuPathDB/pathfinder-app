@@ -14,7 +14,7 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import EdaAnalysisDetail
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_statistics
 from strategist.ai.tools.standalone.eda_compute import EdaVariableSpecIn
 from strategist.ai.tools.standalone.eda_statistics import EdaStatisticResult

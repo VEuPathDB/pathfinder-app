@@ -19,14 +19,14 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 )
 
 from strategist.platform.errors import AppError
-from strategist.services.site_errors import SiteDidNotAnswerError, unanswered_site
+from strategist.services.site_errors import unanswered_site
 
 logger = get_logger(__name__)
 
 # What a dead turn tells the researcher. This module closes the turn of every
 # assistant, so the sentences name nothing an assistant may not have. A turn
 # that died before the graph ran wrote nothing; a turn that died inside it
-# claims neither, unless its failure says that it changed nothing.
+# claims neither.
 STOPPED_BEFORE_IT_RAN = (
     "This turn stopped before it could start, so nothing was changed. "
     "Send the message again."
@@ -44,8 +44,6 @@ def turn_failure_text(exc: Exception, *, graph_ran: bool) -> str:
     match exc:
         case AppError():
             return exc.detail or exc.title
-        case SiteDidNotAnswerError():
-            return _unanswered(exc.site.name, ran=graph_ran and not exc.changed_nothing)
     site = unanswered_site(exc)
     if site is not None:
         return _unanswered(site.name, ran=graph_ran)

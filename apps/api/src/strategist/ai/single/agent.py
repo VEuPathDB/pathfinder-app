@@ -20,7 +20,8 @@ from strategist.ai.explore.explore_agent import (
     pinned_research_reads,
     pinned_unreadable_strategy,
 )
-from strategist.ai.lead.lead_agent import build_sweep_toolset, turn_tool_sources
+from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
     pinned_conversation,
     pinned_eda_sheet,
@@ -28,7 +29,6 @@ from strategist.ai.lead.lead_pins import (
     pinned_user_prompt,
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.single.descriptions import EXPORT_DESCRIPTION
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.tools import build_single_toolset
@@ -121,7 +121,7 @@ def build_single_agent() -> ExploreAgent:
         toolsets=toolsets,
         capabilities=agent_capabilities(
             [
-                ReadOnce[LeadDeps].of("explore"),
+                ReadOnce[LeadDeps].of(),
                 SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
                 *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
             ],

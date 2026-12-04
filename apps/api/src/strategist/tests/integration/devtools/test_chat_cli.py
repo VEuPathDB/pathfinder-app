@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -13,7 +12,6 @@ from assistant_core.platform.context import (
     application_id_ctx,
 )
 from assistant_core.platform.db import async_session_factory
-from pydantic import BaseModel, ConfigDict, Field
 
 from strategist.devtools import chat
 from strategist.devtools.chat import (
@@ -21,7 +19,6 @@ from strategist.devtools.chat import (
     MissingCredentialsError,
     RunArgs,
     _body_ctx,
-    _gate_from_checkpoint,
     _optional_wdk_token,
     _wdk_token,
     parse_respond_args,
@@ -33,25 +30,15 @@ from strategist.devtools.chat import (
 )
 from strategist.devtools.gates import user_body
 from strategist.persistence.repositories.user import UserRepository
-from strategist.platform.config import get_settings
-from strategist.platform.durable_worker import durable_call_refusal
 from strategist.platform.identity import APPLICATION_ID
 from strategist.services.conversations.begin import begin_conversation
 from strategist.tests._support.models import DEFAULT_MODEL
-from strategist.tests._support.recorded_searches import (
-    serve_recorded_plasmodb,
-    suite_search,
-)
 from strategist.tests._support.second_assistant import (
     HELPER,
     LIST_SITES_TOOL,
     SITES_PROMPT,
     SITES_REPLY,
 )
-from strategist_scripted.models.consult_arc import OPEN_QUESTION
-
-# The durable tool the separation arc calls, under the name the model uses.
-DURABLE_TOOL = "separate_controls"
 
 
 def test_parse_run_args_maps_phase_models_and_run_dir(tmp_path: Path) -> None:
@@ -264,46 +251,6 @@ async def test_run_prompt_stops_at_gate_then_respond_advances(tmp_path: Path) ->
         assert (run_dir / "gate.json").exists()
 
 
-@pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner")
-async def test_respond_finds_gate_from_checkpoint_not_run_dir(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The pending gate is derived from the conversation checkpoint (SSOT), so
-    ``respond`` finds it without --run-dir pointing at the gate's turn."""
-    serve_recorded_plasmodb(
-        monkeypatch, [suite_search("search_genes_with_signal_peptide")]
-    )
-    run_dir = tmp_path / "run"
-    conv = uuid4()
-    run_args = parse_run_args(
-        [
-            "consult me before planning: find female-enriched genes [[arc:consult]]",
-            "--site",
-            "plasmodb",
-            "--mock",
-            "--approve",
-            "prompt",
-            "--quiet",
-            "--conversation-id",
-            str(conv),
-            "--run-dir",
-            str(run_dir),
-        ]
-    )
-    await run_once(run_args)
-    gate = json.loads((run_dir / "gate.json").read_text())
-    assert gate["kind"] == "consult", gate
-
-    # An operator running ``respond`` from a fresh run-dir knows nothing about
-    # the turn that produced the gate - the checkpoint must surface it.
-    settings = get_settings()
-    derived = await _gate_from_checkpoint(conv, settings.database_url)
-    assert derived.kind == "consult"
-    assert derived.tool == "consult_user"
-    assert derived.tool_call_id == gate["toolCallId"]
-    assert [q.prompt for q in derived.consult_questions] == [OPEN_QUESTION]
-
-
 @pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "helper_assistant")
 async def test_a_second_assistant_run_answers_in_process_with_no_wdk_login(
     tmp_path: Path,
@@ -423,67 +370,3 @@ async def test_the_worker_payload_names_the_thread_s_assistant(tmp_path: Path) -
     payload = await worker_payload(args, body, turn_id=turn_id, wdk_token=None)
 
     assert payload.assistant_id == HELPER
-
-
-class _ToolChunk(BaseModel):
-    """The two chunks that name a tool call and carry what answered it."""
-
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
-
-    type: str = ""
-    tool_call_id: str = Field(default="", alias="toolCallId")
-    tool_name: str = Field(default="", alias="toolName")
-    output: Any = None
-
-
-def _tool_chunks(run_dir: Path) -> list[_ToolChunk]:
-    lines = (run_dir / "events.jsonl").read_text().splitlines()
-    return [
-        _ToolChunk.model_validate(json.loads(line)) for line in lines if line.strip()
-    ]
-
-
-def _answers_to(run_dir: Path, tool_name: str) -> list[Any]:
-    """What each call of this tool was answered with, in order."""
-    chunks = _tool_chunks(run_dir)
-    called = {
-        chunk.tool_call_id
-        for chunk in chunks
-        if chunk.type == "tool-input-available" and chunk.tool_name == tool_name
-    }
-    return [
-        chunk.output
-        for chunk in chunks
-        if chunk.type == "tool-output-available" and chunk.tool_call_id in called
-    ]
-
-
-@pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner")
-async def test_a_durable_call_is_declined_and_the_run_writes_its_artifacts(
-    tmp_path: Path,
-) -> None:
-    """The debugger runs no worker, so the turn ends with the refusal on record."""
-    args = parse_run_args(
-        [
-            "Find a strategy that separates my controls [[arc:separation]]",
-            "--site",
-            "plasmodb",
-            "--mock",
-            "--approve",
-            "auto",
-            "--quiet",
-            "--run-dir",
-            str(tmp_path / "run"),
-        ]
-    )
-
-    code = await run_once(args)
-
-    assert code == 0
-    run_dir = tmp_path / "run"
-    summary = json.loads((run_dir / "summary.json").read_text())
-    assert summary["status"] == "ok"
-    transcript = (run_dir / "transcript.md").read_text()
-    assert f"[lead] {DURABLE_TOOL}" in transcript
-    assert durable_call_refusal(DURABLE_TOOL) in transcript
-    assert _answers_to(run_dir, DURABLE_TOOL) == [durable_call_refusal(DURABLE_TOOL)]

@@ -13,7 +13,7 @@ from strategist.ai.explore.readings_card import (
     readings_card_can_ask,
 )
 from strategist.ai.lead.card_question import CardQuestion
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.reading_plan import OfferedReading

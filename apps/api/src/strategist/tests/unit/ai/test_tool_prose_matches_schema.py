@@ -15,13 +15,9 @@ from pydantic_ai.tools import Tool
 from pydantic_ai.toolsets.function import FunctionToolset
 from pydantic_ai.toolsets.wrapper import WrapperToolset
 
-from strategist.ai.agents.execution import build_execution_agent
-from strategist.ai.agents.frame import build_frame_agent
-from strategist.ai.agents.verification import build_verification_agent
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.lead._lead_instructions import LEAD_INSTRUCTIONS
-from strategist.ai.lead.lead_agent import build_lead_agent
 from strategist.ai.single.agent import build_single_agent
+from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 
 
 class _Property(BaseModel):
@@ -52,10 +48,6 @@ def _inventory() -> dict[str, Tool[Any]]:
     for build in (
         build_explore_agent,
         build_single_agent,
-        build_lead_agent,
-        build_frame_agent,
-        build_execution_agent,
-        build_verification_agent,
     ):
         found.update(_function_tools(build()))
     return found
@@ -190,16 +182,15 @@ def test_every_quoted_tool_name_resolves_to_a_registered_tool(tool_name: str) ->
     assert unknown == [], f"{tool_name} prose names unregistered tools: {unknown}"
 
 
-def test_the_lead_instructions_name_no_parameter_in_camel_case() -> None:
-    """The Lead reads the same argument names its tools declare."""
-    offenders = _camel_offenders(sorted(_DECLARED_ANYWHERE), LEAD_INSTRUCTIONS)
-    assert offenders == [], f"LEAD_INSTRUCTIONS names {offenders}"
+def test_the_single_instructions_name_no_parameter_in_camel_case() -> None:
+    offenders = _camel_offenders(sorted(_DECLARED_ANYWHERE), SINGLE_INSTRUCTIONS)
+    assert offenders == [], f"SINGLE_INSTRUCTIONS names {offenders}"
 
 
-def test_the_inventory_reaches_every_phase() -> None:
+def test_the_inventory_reaches_every_agent() -> None:
     """A short inventory would pass every check above without testing it."""
-    assert len(_TOOL_NAMES) >= 75
-    for name in ("verify_strategy", "set_criterion", "build_strategy"):
+    assert len(_TOOL_NAMES) >= 60
+    for name in ("build_strategy", "apply_operations", "suggest_next_steps"):
         assert name in _TOOL_NAMES, name
-    for name in ("run_eda_compute", "run_control_tests_on_step", "list_notes"):
+    for name in ("run_eda_compute", "run_control_tests_on_step"):
         assert name in _TOOL_NAMES, name

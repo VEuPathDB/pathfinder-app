@@ -9,14 +9,12 @@ import pytest
 from pydantic import TypeAdapter
 from veupathdb.domain.parameters import ParameterCanonicalizer, ParamValue, wire_map
 from veupathdb.domain.strategy import StepKind, StrategyAst, StrategyStep, walk
-from veupathdb.wdk import StrategyAPI, WDKSearch, WDKStrategyDetails
+from veupathdb.wdk import StrategyAPI, WDKStrategyDetails
 from veupathdb_mcp.catalog import adapt_param_specs_from_search, as_tree_leaves
 from veupathdb_mcp.wdk import WireStep
 
-from strategist.ai.lead.verify_checks import _bound_values, _judged
-from strategist.domain.site_checks import SiteCheck
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.services.strategies import held_values, site_changes
+from strategist.services.strategies import site_changes
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.recorded_searches import suite_search
 from strategist.tests.fixtures.builders import add_step_to_graph
@@ -49,13 +47,6 @@ def site_step(**wire: str) -> dict[str, Any]:
     return step
 
 
-async def read_the_search(
-    site_id: str, record_type: str, search_name: str
-) -> WDKSearch:
-    del site_id, record_type, search_name
-    return SEARCH
-
-
 async def decode(
     payload: StrategyAst, api: StrategyAPI, wire: dict[str, WireStep]
 ) -> None:
@@ -66,7 +57,6 @@ async def decode(
 
 
 def the_recorded_site(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(held_values, "catalog_search_definition", read_the_search)
     monkeypatch.setattr(site_changes, "canonicalize_synced_parameters", decode)
     monkeypatch.setattr(site_changes, "get_strategy_api", lambda _site: _NoClient())
 
@@ -111,10 +101,3 @@ def sync_state() -> WDKSyncState:
         wdk_strategy_id=D3["siteStep"]["strategyId"],
         wdk_step_ids={STEP: D3["siteStep"]["id"]},
     )
-
-
-async def bound_values(
-    step: Mapping[str, Any], parameters: Mapping[str, ParamValue] | None = None
-) -> SiteCheck:
-    judged = _judged("plasmodb", graph(parameters), sync_state(), strategy(step))
-    return await _bound_values(judged)

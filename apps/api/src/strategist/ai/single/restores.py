@@ -7,13 +7,13 @@ from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
 from veupathdb.domain.strategy import CombineOp
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.lead_adoption import attach_the_controls, unknown_offer_message
-from strategist.ai.lead.sub_agent_dispatch import MintedSpec, mint
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.undo_target import strategy_to_undo_to
+from strategist.ai.single.adoption import attach_the_controls, unknown_offer_message
 from strategist.ai.single.replacing import ask_before_replacing
 from strategist.ai.tools.standalone import strategy, strategy_edits
+from strategist.domain.strategy.minted_spec import minted_root
 from strategist.services.strategies.insert_saved import clone_saved_strategy
 
 OFFER_NOT_BUILT: Final = (
@@ -76,12 +76,10 @@ async def adopt_separating_strategy(
     if task_id not in offers:
         raise ModelRetry(unknown_offer_message(task_id, offers))
     offer = offers[task_id]
-    match mint(offer.spec):
-        case MintedSpec() as minted:
-            pass
-        case _:
-            raise ModelRetry(OFFER_NOT_BUILT)
+    root = minted_root(offer.spec)
+    if root is None:
+        raise ModelRetry(OFFER_NOT_BUILT)
     ask_before_replacing(ctx)
-    built = await strategy.write_tree(inner_context(ctx), minted.root)
+    built = await strategy.write_tree(inner_context(ctx), root)
     ctx.deps.state.domain.attached_controls = await attach_the_controls(ctx.deps, offer)
     return built

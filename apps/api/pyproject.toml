@@ -603,24 +603,13 @@ forbidden_modules = [
 # whose names are also modules, so the package attribute reads as the deep module
 # to the checker.
 ignore_imports = [
-    "strategist.ai.tools.standalone._frame_proposals -> veupathdb_mcp.catalog.radio_pairs",
     # The test-support seams: each patches a module global of the library (here
     # validate_parameters, then the site record types read) that the package
     # surface cannot reach.
     "strategist.tests._support.catalog_builders -> veupathdb_mcp.catalog.param_validation",
     "strategist.tests._support.declared_record_types -> veupathdb_mcp.catalog.site_record_types",
-    "strategist.tests.integration.ai._organism_swap_wire -> veupathdb_mcp.catalog.param_discovery",
-    "strategist.tests.integration.ai._organism_swap_wire -> veupathdb_mcp.catalog.searches",
     "strategist.tests.unit.ai.tools.conftest -> veupathdb_mcp.catalog.search_inspection",
-    "strategist.tests.unit.ai.tools.test_a_long_open_slot_is_shown_shortlisted -> veupathdb_mcp.catalog.shortlist",
-    "strategist.tests.unit.ai.tools.test_catalog -> veupathdb_mcp.catalog.searches",
     "strategist.tests.unit.ai.tools.test_catalog_discovery -> veupathdb_mcp.catalog.search_inspection",
     "strategist.tests.unit.ai.tools.test_catalog_discovery -> veupathdb_mcp.catalog.searches",
-    "strategist.tests.unit.ai.tools.test_catalog_discovery_gate -> veupathdb_mcp.catalog.search_inspection",
-    "strategist.tests.unit.ai.tools.test_catalog_discovery_gate -> veupathdb_mcp.catalog.searches",
-    "strategist.tests.unit.ai.tools.test_catalog_discovery_options -> veupathdb_mcp.catalog.search_inspection",
-    "strategist.tests.unit.ai.tools.test_frame_spec -> veupathdb_mcp.catalog.searches",
-    "strategist.tests.unit.ai.tools.test_frame_spec_defaults -> veupathdb_mcp.catalog.searches",
-    "strategist.tests.unit.ai.tools.test_frame_spec_params -> veupathdb_mcp.catalog.param_discovery",
     "strategist.tests.unit.ai.tools.test_public_strategy_search -> veupathdb_mcp.tools.catalog_tools",
 ]

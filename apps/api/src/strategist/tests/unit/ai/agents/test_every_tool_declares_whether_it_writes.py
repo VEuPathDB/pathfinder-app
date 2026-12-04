@@ -12,8 +12,6 @@ from strategist.tests._support.tool_names import all_tool_names
 _READS = frozenset(
     {
         "list_transforms",
-        "browse_search_categories",
-        "resolve_gene_ids_to_records",
         "preview_eda_subset",
         *CHECK_TOOL_NAMES,
         "plan_gene_model_audit",
@@ -22,8 +20,8 @@ _READS = frozenset(
 _AUDIT_STATE_READS = frozenset(
     {"list_audit_runs", "read_audit_run", "list_audit_findings", "read_audit_findings"}
 )
-_WRITES = frozenset({"set_criterion", "consult_user", "start_gene_model_audit"})
-_BUILDS = frozenset({"frame_problem", "build_strategy", "edit_strategy"})
+_WRITES = frozenset({"consult_user", "start_gene_model_audit"})
+_BUILDS = frozenset({"build_strategy"})
 
 
 def test_every_tool_an_agent_offers_declares_whether_it_writes() -> None:

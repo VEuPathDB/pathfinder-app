@@ -16,7 +16,7 @@ from veupathdb_mcp.separation import SeparationResult
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.separation import AttachedControls, SeparationOffer
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.separation.offer import separation_report
@@ -63,8 +63,7 @@ _HISTORY = ModelMessagesTypeAdapter.dump_json(
 ).decode()
 
 
-def lead_answered_by_a_separation(result: SeparationResult) -> LeadDeps:
-    """A Lead parked on one ``separate_controls`` call the worker has answered."""
+def answered_by_a_separation(result: SeparationResult) -> LeadDeps:
     state = PipelineState(
         conversation_id=uuid4(),
         user_id=uuid4(),
@@ -74,7 +73,7 @@ def lead_answered_by_a_separation(result: SeparationResult) -> LeadDeps:
         user_message_id=uuid4(),
     )
     state.pending_durable_call = PendingDurableCall(
-        phase="lead",
+        phase="single",
         tool_call_id=SEPARATION_CALL,
         tool_name="separate_controls",
         tool_args={"mode": "exact"},

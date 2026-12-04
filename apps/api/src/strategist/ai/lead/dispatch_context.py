@@ -1,31 +1,19 @@
-"""How the Lead hands one dispatch to a sub-agent.
-
-The deps the sub-agent runs under, the Lead call the dispatch belongs to, and
-the two ways a dispatch ends before it returns a delta.
-"""
+"""The deps a standalone tool runs under when an agent of the turn calls it."""
 
 from __future__ import annotations
 
-from typing import NoReturn
-
-from assistant_core.capabilities.refused_calls import CallRefused
 from pydantic_ai import RunContext
-from pydantic_ai.exceptions import CallDeferred, ModelRetry
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.graph.runtime import AgentDeps, one_toolset
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead.deps import (
+    LeadDeps,
+)
 from strategist.ai.lead.derive import derive_ledger
-from strategist.ai.lead.edit_messages import EditMessage
 from strategist.ai.lead.intent import named_ids
 from strategist.ai.lead.retrieval_toolset import recording_retrievals
-from strategist.ai.lead.sub_agent_stream import SubAgentApprovalWait, SubAgentResume
-from strategist.ai.lead.sub_agent_tools import (
-    LeadDeps,
-    SubAgentDurablePark,
-)
 from strategist.domain.message_reading import StatedRequest
-from strategist.domain.refusal import Problems
 from strategist.domain.strategy.constraints import (
     organism_hints_from,
 )
@@ -33,11 +21,6 @@ from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.operator_reading import read_operators
 from strategist.domain.strategy.reading_plan import picked_plan_text
 from strategist.domain.strategy.readings import ReadValues
-from strategist.domain.strategy.spec_diff import SpecDiff, diff_specs
-from strategist.domain.strategy.spec_reconciliation import (
-    spec_without_pending_analyses,
-)
-from strategist.platform.refusals import ProblemsRefusal
 
 
 def _stated_goal(state: PipelineState) -> str:
@@ -65,28 +48,11 @@ def framing_goal(state: PipelineState) -> str:
     return f"{stated}\n\n{picked_plan_text(picked)}"
 
 
-def message_asks(deps: LeadDeps) -> list[str]:
-    """The parts of this turn's message the Lead answers; none is a requirement."""
-    if deps.intent is None:
-        return []
-    return list(deps.intent.asks)
-
-
 def _stated_request(deps: LeadDeps) -> StatedRequest:
     intent = deps.intent
     if intent is None or intent.request is None:
         return StatedRequest()
     return intent.request
-
-
-def edit_message(deps: LeadDeps) -> EditMessage:
-    """The message this turn's edit pass answers."""
-    return EditMessage(
-        prompt=deps.state.user_prompt,
-        asks=tuple(message_asks(deps)),
-        answer=deps.state.turn_markers.answered,
-        named=_stated_request(deps).named_combine(),
-    )
 
 
 def offered_readings(state: PipelineState) -> list[ReadValues]:
@@ -106,7 +72,7 @@ def offered_readings(state: PipelineState) -> list[ReadValues]:
 def agent_deps_for(deps: LeadDeps) -> AgentDeps:
     state = deps.state
     runtime = deps.runtime
-    ledger = derive_ledger(state, deps.intent, phase_stop=deps.last_phase_stop)
+    ledger = derive_ledger(state, deps.intent)
     requirements = [*state.domain.requirements, *ledger.constraints.recommended]
     found = state.domain.spec_before_dispatch
     request = _stated_request(deps)
@@ -171,94 +137,4 @@ def inner_context(ctx: RunContext[LeadDeps]) -> RunContext[AgentDeps]:
         usage=ctx.usage,
         usage_limits=ctx.usage_limits,
         tool_call_id=ctx.tool_call_id,
-    )
-
-
-def dispatch_call_id(ctx: RunContext[LeadDeps]) -> str:
-    """The Lead's tool_call_id for the active sub-agent dispatch.
-    Always present when invoked through the Lead's toolset; defensively
-    returns an empty string if missing so we never crash on telemetry."""
-    return ctx.tool_call_id or ""
-
-
-def defer_dispatch(
-    deps: LeadDeps,
-    tool_call_id: str,
-    wait: SubAgentApprovalWait,
-) -> NoReturn:
-    """End the Lead's run deferred so the sub-agent's parked call is answered.
-
-    The dispatch call carries the suspended run, so the answer re-enters it
-    whether the user or the worker produced it.
-    """
-    if wait.durable:
-        deps.pending_sub_agent_durables[tool_call_id] = SubAgentDurablePark(
-            pending=wait.pending,
-            deferrals=dict(wait.durable),
-        )
-    else:
-        deps.pending_sub_agent_approvals[tool_call_id] = wait.pending
-    raise CallDeferred
-
-
-def record_the_spec_the_dispatch_found(
-    deps: LeadDeps, *, resume: SubAgentResume | None
-) -> None:
-    """Record the committed spec this dispatch plans and restores against.
-
-    A resumed dispatch keeps the record it parked with, so the answer to a
-    question is measured against the spec the parked pass started from. The
-    turn's own refresh has already brought that record to the live strategy.
-    """
-    if resume is not None:
-        return
-    found = deps.state.domain.operational_spec
-    deps.state.domain.spec_before_dispatch = (
-        None if found is None else found.model_copy(deep=True)
-    )
-
-
-def the_edit_the_strategy_owes(
-    state: PipelineState, found: OperationalSpec
-) -> tuple[OperationalSpec, SpecDiff]:
-    """The spec the strategy answers to, and what ``found`` states beyond it.
-
-    A criterion an earlier pass framed and never pushed is the edit's to build,
-    so every pass of the edit is shown it. A criterion waiting for its analysis
-    is the EDA tools' to build, so no push carries it.
-    """
-    answered = state.domain.answered_spec or found
-    return answered, diff_specs(
-        spec_without_pending_analyses(answered),
-        spec_without_pending_analyses(found),
-        sets_the_site=state.domain.site_set.sets_the_site,
-    )
-
-
-def refuse_and_restore(deps: LeadDeps, message: str) -> NoReturn:
-    """Reject the pass and put back the spec the dispatch found.
-
-    The sub-agent writes into the shared spec as it goes, so a refusal that
-    left the draft in place would show the retry a workspace missing the very
-    criterion it has to preserve.
-    """
-    _restore_the_found_spec(deps)
-    raise ModelRetry(message)
-
-
-def refuse_problems_and_restore(deps: LeadDeps, problems: Problems) -> NoReturn:
-    _restore_the_found_spec(deps)
-    raise ProblemsRefusal(problems, closing="Nothing was written.")
-
-
-def refuse_without_retry(deps: LeadDeps, message: str) -> NoReturn:
-    """Fail the call for good and put back the spec the dispatch found."""
-    _restore_the_found_spec(deps)
-    raise CallRefused(message)
-
-
-def _restore_the_found_spec(deps: LeadDeps) -> None:
-    before = deps.state.domain.spec_before_dispatch
-    deps.state.domain.operational_spec = (
-        None if before is None else before.model_copy(deep=True)
     )

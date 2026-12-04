@@ -7,7 +7,6 @@ from collections.abc import AsyncIterator, Mapping
 from typing import Any, Literal
 
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
-from assistant_core.errors import ModelDeclinedError
 from assistant_core.platform.logging import get_logger
 from pydantic_ai.exceptions import (
     OutputTokenLimitExceeded,
@@ -18,19 +17,18 @@ from pydantic_ai.messages import AgentStreamEvent, FunctionToolResultEvent
 from pydantic_ai.run import AgentRunResultEvent
 from pydantic_ai.usage import RunUsage, UsageLimits
 
-from strategist.ai.agents.roles import StageRole
 from strategist.ai.graph._lead_capture import GuardStop, LeadRunCapture
 from strategist.ai.graph._lead_reading import MessageNotReadError
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.derive import derive_ledger
-from strategist.ai.lead.sub_agent_stops import (
+from strategist.ai.lead.run_stops import (
     ToolRefusal,
     a_provider_call_failed,
     answer_refusal,
     exhausted_its_retries,
     spent_its_output_retries,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps, UnansweredStage
 from strategist.ai.lead.turn_budget import budget_stop_report
 from strategist.ai.lead.turn_contract import LeadResponse
 from strategist.domain.provider_keys import PROVIDER_NAMES
@@ -39,17 +37,6 @@ from strategist.platform.model_catalog import get_model_entry
 from strategist.platform.model_keys import turn_deployment_refusals, turn_refusals
 
 logger = get_logger(__name__)
-
-
-async def noting_a_decline[EventT](
-    events: AsyncIterator[EventT], capture: LeadRunCapture
-) -> AsyncIterator[EventT]:
-    try:
-        async for event in events:
-            yield event
-    except ModelDeclinedError as exc:
-        capture.declined = exc
-        raise
 
 
 async def noting_a_provider_failure[EventT](
@@ -95,19 +82,6 @@ def loop_stop_prose(stop: GuardStop | None) -> str:
 def stop_response(prose: str) -> LeadResponse:
     """The reply the runtime writes when a turn ends without one."""
     return LeadResponse(prose=prose, next_state="await_user")
-
-
-def absorb_loop_stop(
-    state: PipelineState,
-    capture: LeadRunCapture,
-    guard: ToolRepetitionGuard,
-) -> None:
-    """Say why the turn ended when the guard stopped the Lead's own run."""
-    if not guard.stopped_call_id or capture.response is not None:
-        return
-    capture.response = stop_response(
-        loop_stop_prose(capture.guard_stop),
-    )
 
 
 # A link's query can carry a credential, so the refusal is shown without it.
@@ -164,53 +138,23 @@ def strategy_change(state: PipelineState) -> StrategyChange:
 
 
 # The name the model settings show for each stage a researcher can set.
-_STAGE_LABELS: dict[StageRole, str] = {
-    "lead": "Assistant",
-    "frame": "Planning",
-    "execution": "Building",
-    "verification": "Checking",
-    "explore": "Exploring",
-}
+_STAGE_LABEL = "Exploring"
 
 
-def _stage_that_did_not_answer(
-    capture: LeadRunCapture,
-    unanswered: UnansweredStage | None,
-    own_stage: StageRole,
-) -> UnansweredStage | None:
-    """The stage of this turn whose model produced nothing, if there was one.
-
-    A dispatch records its own stage. The Lead's stage is left for the run that
-    reached no dispatch at all.
-    """
-    if unanswered is not None:
-        return unanswered
-    if capture.model_answered or not capture.provider_failed:
-        return None
-    return UnansweredStage(role=own_stage, model_id=capture.lead_model)
-
-
-def _what_to_do_next(
-    capture: LeadRunCapture,
-    unanswered: UnansweredStage | None,
-    *,
-    change: StrategyChange,
-    own_stage: StageRole,
-) -> str:
+def _what_to_do_next(capture: LeadRunCapture, *, change: StrategyChange) -> str:
     """The action the reply offers, which names a model that never answered.
 
     The catalog holds every model a researcher can pick, so an id outside it is
     no choice to point at.
     """
     again = _NEXT[change]
-    stage = _stage_that_did_not_answer(capture, unanswered, own_stage)
-    if stage is None:
+    if capture.model_answered or not capture.provider_failed:
         return again
-    entry = get_model_entry(stage.model_id)
+    entry = get_model_entry(capture.lead_model)
     if entry is None:
         return again
     return (
-        f"The {_STAGE_LABELS[stage.role]} stage of this turn runs {entry.name}, "
+        f"The {_STAGE_LABEL} stage of this turn runs {entry.name}, "
         f"and it did not answer. Choose a different model for that stage in "
         f"Settings, {_AFTER_SETTINGS[change]}"
     )
@@ -360,13 +304,7 @@ def _unanswered_site_prose(site_name: str, *, change: StrategyChange) -> str:
     return f"{site_name} did not answer, so I stopped this turn. {_NEXT[change]}"
 
 
-def fallback_prose(
-    capture: LeadRunCapture,
-    unanswered: UnansweredStage | None,
-    *,
-    change: StrategyChange,
-    own_stage: StageRole = "lead",
-) -> str:
+def fallback_prose(capture: LeadRunCapture, *, change: StrategyChange) -> str:
     """What the user reads when the run ended with no reply of its own.
 
     A refusal of the researcher's key is named before one of the deployment's.
@@ -383,35 +321,11 @@ def fallback_prose(
         return (
             f"I stopped this turn on an error I could not recover from; "
             f"{shown}. "
-            f"{_what_to_do_next(capture, unanswered, change=change, own_stage=own_stage)}"
+            f"{_what_to_do_next(capture, change=change)}"
         )
     if change != "unchanged":
         return _NEXT[change]
     return (
         "I couldn't produce a response for this turn. Please rephrase or provide "
         "more context and I'll try again."
-    )
-
-
-def final_reply(
-    capture: LeadRunCapture,
-    unanswered: UnansweredStage | None,
-    *,
-    change: StrategyChange,
-) -> LeadResponse | None:
-    """The turn's reply: the run's own, or one that says why there is none.
-
-    A run that answered keeps its answer, whatever chunks it wrote on the way.
-    A turn parked on a call the user or a worker answers has no reply yet, and
-    a declined proposal keeps the reply the card was offered under. A turn
-    the model declined has no reply: its notice stands in the reply's place.
-    """
-    if capture.response is not None:
-        return capture.response
-    if capture.pending_approval is not None or capture.pending_durable_call is not None:
-        return None
-    if capture.offer_declined or capture.declined is not None:
-        return None
-    return stop_response(
-        fallback_prose(capture, unanswered, change=change),
     )

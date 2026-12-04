@@ -4,8 +4,7 @@ from assistant_core.graph.turn_state import UserQuestionAnswer
 from veupathdb.domain.parameters import FilterValue, MultiPickValue
 
 from strategist.ai.lead.answers_text import answers_text
-from strategist.ai.lead.ledger_render import render_frame_full
-from strategist.ai.lead.ledger_sections import FrameSection, assumption_constraints
+from strategist.ai.lead.ledger_sections import assumption_constraints
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.domain.strategy.question_options import SetValues, TypedOption
 from strategist.domain.strategy.questions import OpenQuestion
@@ -48,15 +47,6 @@ def test_an_assumed_value_is_its_stated_form() -> None:
         "organismSinglePick": (f'["{_P01}"]', f'["{_P01}"]'),
         "variation_sample_meta": (_NO_CLAUSE, _NO_CLAUSE),
     }
-
-
-def test_the_frame_section_shows_each_value_as_stated() -> None:
-    shown = render_frame_full(FrameSection(spec=_spec()))
-
-    assert shown.splitlines()[-2:] == [
-        f'    organismSinglePick (organismSinglePick) = ["{_P01}"] (chosen by you)',
-        f"    variation_sample_meta (variation_sample_meta) = {_NO_CLAUSE} (chosen by you)",
-    ]
 
 
 def test_an_answer_shows_the_value_its_option_sets_as_stated() -> None:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from strategist.ai.graph.runtime import VerificationScope
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 
 
 def verification_scope(deps: LeadDeps, *, check_id: str) -> VerificationScope:

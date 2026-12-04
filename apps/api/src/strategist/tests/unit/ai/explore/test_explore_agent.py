@@ -10,15 +10,15 @@ from pydantic_ai import RunContext, Tool
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.toolsets.function import FunctionToolset
 
-from strategist.ai.explore import explore_agent
+from strategist.ai.explore import explore_agent, shared_toolsets
 from strategist.ai.explore.explore_agent import (
     build_explore_agent,
     build_explore_toolset,
 )
 from strategist.ai.explore.explore_model import resolve_explore_model_context
-from strategist.ai.lead import lead_agent
-from strategist.ai.lead.lead_agent import build_lead_toolset
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.single.descriptions import CONSULT_DESCRIPTION
+from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.provider_keys import ProviderKeyring
 from strategist.platform.config import get_settings
@@ -104,7 +104,7 @@ def test_a_tool_new_to_a_shared_toolset_does_not_reach_explore(
     monkeypatch.setattr(
         explore_agent,
         "build_sweep_toolset",
-        _with_a_writer(lead_agent.build_sweep_toolset),
+        _with_a_writer(shared_toolsets.build_sweep_toolset),
     )
 
     assert "_writes_a_step" not in agent_tool_names(build_explore_agent())
@@ -179,14 +179,12 @@ def test_the_readings_card_is_described_as_the_readings_card() -> None:
     described = _explore_tools().tools["consult_user"].description or ""
 
     assert described.startswith("End the turn on the readings card")
-    assert "frame_problem" not in described
-    assert "edit_strategy" not in described
 
 
-def test_the_leads_card_keeps_its_own_description() -> None:
-    lead = unwrap_function_toolset(build_lead_toolset()).tools["consult_user"]
+def test_the_single_agents_card_keeps_its_own_description() -> None:
+    single = unwrap_function_toolset(build_single_toolset()).tools["consult_user"]
 
-    assert (lead.description or "").startswith("Ask the user design questions")
+    assert single.description == CONSULT_DESCRIPTION
 
 
 def test_explore_reads_the_pages_the_message_links_to() -> None:

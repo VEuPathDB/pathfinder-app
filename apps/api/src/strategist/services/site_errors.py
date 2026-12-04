@@ -66,13 +66,6 @@ def unreached(exc: BaseException | None) -> bool:
             return status is not None and status >= SERVER_ERROR
 
 
-class SiteDidNotAnswerError(Exception):
-    def __init__(self, site: SiteInfo, *, changed_nothing: bool) -> None:
-        self.site = site
-        self.changed_nothing = changed_nothing
-        super().__init__(f"{site.name} did not answer.")
-
-
 def _requested_url(exc: BaseException | None) -> httpx.URL | None:
     match exc:
         case None:

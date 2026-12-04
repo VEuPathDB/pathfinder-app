@@ -24,7 +24,6 @@ OWNER_READ_TOOLS: Final = frozenset(
         "use_control_set",
         "list_gene_sets",
         "read_gene_ids_from_gene_set",
-        "list_saved_strategies",
         "list_audit_runs",
         "read_audit_run",
         "list_audit_findings",

@@ -12,19 +12,14 @@ from pydantic_ai.capabilities.abstract import AbstractCapability
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset, WrapperToolset
 
 from strategist.ai.agents.compactor import _COMPACTOR_INSTRUCTIONS
-from strategist.ai.agents.execution import build_execution_agent
-from strategist.ai.agents.frame import build_frame_agent
-from strategist.ai.agents.verification import build_verification_agent
 from strategist.ai.audit.auditor import build_auditor_agent
 from strategist.ai.audit.review import build_reviewer_agent
 from strategist.ai.audit.synthesis import build_synthesis_agent
 from strategist.ai.conversation.title_generator import _TITLE_INSTRUCTIONS
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.lead.lead_agent import build_lead_agent
 from strategist.ai.prompts.loader import (
     load_reading_guide,
     load_request_guide,
-    load_system_prompt,
 )
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
@@ -40,30 +35,12 @@ class AgentSite(NamedTuple):
     texts: Callable[[], list[str]]
 
 
-_SUB_AGENTS = frozenset({"frame", "execution", "verification"})
 BUILT: Mapping[str, Callable[[], Agent[Any, Any]]] = {
-    "lead": build_lead_agent,
     "explore": build_explore_agent,
     "single": build_single_agent,
-    "frame": build_frame_agent,
-    "execution": build_execution_agent,
-    "verification": build_verification_agent,
     "auditor": build_auditor_agent,
     "reviewer": build_reviewer_agent,
     "synthesis": build_synthesis_agent,
-}
-
-DISPATCH_TEXTS: Mapping[str, tuple[str, ...]] = {
-    "strategist.ai.lead.edit_messages.edit_work_order": ("frame",),
-    "strategist.ai.lead.frame_dispatch.frame_work_order": ("frame",),
-    "strategist.ai.lead.frame_dispatch._continuation_work_order": ("frame",),
-    "strategist.ai.lead.verify_dispatch.work_order": ("verification",),
-    "strategist.ai.lead.verify_dispatch.root_sample": ("verification",),
-    "strategist.ai.lead.verify_dispatch._live_fits": ("verification",),
-    "strategist.ai.lead.sample_by_steps.steps_decide": ("verification",),
-    "strategist.ai.lead.dispatch_context.edit_message": ("frame",),
-    "strategist.ai.lead.sub_agent_dispatch.run_recovery": ("execution",),
-    "strategist.ai.lead.derive.derive_ledger": tuple(sorted(_SUB_AGENTS)),
 }
 
 
@@ -119,8 +96,6 @@ def static_texts(role: str, agent: Agent[Any, Any]) -> list[str]:
     texts.extend(
         json.dumps(model.model_json_schema()) for model in _outputs(agent.output_type)
     )
-    if role in _SUB_AGENTS:
-        texts.append(load_system_prompt(include_site_hints=True))
     return texts
 
 
@@ -130,14 +105,8 @@ def _built_site(role: str, qualname: str) -> AgentSite:
 
 
 AGENT_SITES: tuple[AgentSite, ...] = (
-    _built_site("lead", "strategist.ai.lead.lead_agent.build_lead_agent"),
     _built_site("explore", "strategist.ai.explore.explore_agent.build_explore_agent"),
     _built_site("single", "strategist.ai.single.agent.build_single_agent"),
-    _built_site("frame", "strategist.ai.agents.frame.build_frame_agent"),
-    _built_site("execution", "strategist.ai.agents.execution.build_execution_agent"),
-    _built_site(
-        "verification", "strategist.ai.agents.verification.build_verification_agent"
-    ),
     _built_site("auditor", "strategist.ai.audit.auditor.build_auditor_agent"),
     _built_site("reviewer", "strategist.ai.audit.review._reviewer_agent"),
     _built_site("synthesis", "strategist.ai.audit.synthesis.build_synthesis_agent"),
@@ -219,13 +188,11 @@ def roots(role: str) -> set[str]:
     for toolset in agent.toolsets:
         objects.extend(_wrappers(toolset))
     unwrapped = [inner for each in objects for inner in _with_closures(each)]
-    found = {name for name in map(_qualname, unwrapped) if name is not None}
-    received = {text for text, roles in DISPATCH_TEXTS.items() if role in roles}
-    return found | received
+    return {name for name in map(_qualname, unwrapped) if name is not None}
 
 
 def _fences(own: set[str]) -> set[str]:
-    return ({site.qualname for site in AGENT_SITES} | set(DISPATCH_TEXTS)) - own
+    return {site.qualname for site in AGENT_SITES} - own
 
 
 @functools.cache

@@ -102,25 +102,6 @@ async def own_search_names(site_id: str) -> frozenset[str]:
     )
 
 
-def another_sites_entry(ctx: RunContext[AgentDeps], value: str) -> str | None:
-    """Why a value another site's experiment named cannot be bound here."""
-    shown = ctx.deps.agent_state.elsewhere
-    entry = shown.get(value) or next(
-        (s for s in shown.values() if value in s.searches_only_there), None
-    )
-    if entry is None:
-        return None
-    what = "a dataset" if value == entry.dataset_id else "a search"
-    site_id = ctx.deps.site_id
-    return (
-        f"{value} is {what} on {entry.site_id}, and this strategy runs on {site_id}. "
-        f"An experiment on another site informs a criterion and is never bound: take "
-        f"its condition or stage into search_for_searches on {site_id}, cite it in "
-        f"why.sources, or carry its genes by orthology on the VEuPathDB portal, where "
-        f"one strategy holds both organisms."
-    )
-
-
 async def _orthology_route(site_id: str, organism: str) -> str:
     """The sentence for the site's gene transform that names an organism."""
     for listed in await catalog.get_raw_searches(site_id, _GENES):

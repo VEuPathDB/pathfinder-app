@@ -18,12 +18,6 @@ _WILDCARD = "*"
 _QUOTED = re.compile(r'"([^"]*)"')
 
 
-def _unquoted(quoted: re.Match[str]) -> str:
-    """The quoted run without its quotes when it is several words."""
-    inner = quoted.group(1)
-    return inner if len(inner.split()) > 1 else quoted.group(0)
-
-
 def _phrased(operand: list[str]) -> str:
     """The operand quoted when it is several words and holds no wildcard."""
     text = " ".join(operand)
@@ -54,12 +48,6 @@ class TextExpression(BaseModel):
             " ".join(run) if run[0] in _OPERATORS else _phrased(run) for run in runs
         )
         return None if read == " ".join(self.text.split()) else read
-
-    def words_reading(self) -> str | None:
-        """The text with the quotes around each phrase of several words removed,
-        else None when the text quotes no such phrase."""
-        read = _QUOTED.sub(_unquoted, self.text)
-        return None if read == self.text else read
 
 
 def _exact_phrases(requirements: Sequence[Constraint]) -> Iterator[str]:

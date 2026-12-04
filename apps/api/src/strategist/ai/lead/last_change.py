@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.last_change import LastChange, change_since
 
 

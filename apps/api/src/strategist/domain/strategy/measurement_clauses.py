@@ -160,20 +160,6 @@ def genome_reading_clauses(criterion: Criterion, *, noun: str) -> list[str]:
     return [f"{said}; {group.other_words}: {tail}"]
 
 
-def measurement_clauses(criterion: Criterion, *, noun: str) -> list[str]:
-    """One clause per measurement of a value the criterion still binds, its
-    counts in ``noun``, and the clause of its genome reading."""
-    return [
-        *genome_reading_clauses(criterion, noun=noun),
-        *(
-            _clause(criterion, m, noun)
-            for m in criterion.measurements
-            if m.param in criterion.resolved_params
-            and not _read_by_a_group(criterion, m)
-        ),
-    ]
-
-
 def read_pick_clauses(criterion: Criterion, param: str, *, noun: str) -> list[str]:
     """The clause of a pick taken from a vocabulary read, whoever set the value."""
     if param not in criterion.resolved_params:

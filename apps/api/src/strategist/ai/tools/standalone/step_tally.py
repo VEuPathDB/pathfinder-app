@@ -18,7 +18,7 @@ from veupathdb_mcp.wdk import (
     StepColumn,
 )
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._step_read import held_wdk_step, read_as
 from strategist.ai.tools.standalone.column_tally import tally_line
 from strategist.ai.tools.standalone.graph_helpers import counted_noun

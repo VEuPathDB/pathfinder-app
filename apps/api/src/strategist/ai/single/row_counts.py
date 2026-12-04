@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from pydantic_ai import RunContext
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.search_reads import resolved_search
 from strategist.ai.tools.standalone.step_ids import STEP_IDS_CAP
 from strategist.domain.follow_ups import FollowUpRow, joined_count

@@ -218,14 +218,6 @@ class RefusalBook(CamelModel):
             kept for call in self.spent if (kept := call.without(on)) is not None
         ]
 
-    def spent_in(self, run_id: str) -> list[SpentRefusal]:
-        firsts: dict[RefusalKey, Problem] = {}
-        for call in self.spent:
-            if call.run_id == run_id:
-                for problem in call.answer.spent:
-                    firsts.setdefault(problem.key, problem)
-        return [SpentRefusal(spent=(problem,)) for problem in firsts.values()]
-
 
 class KeepsRefusals(Protocol):
     @property

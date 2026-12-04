@@ -12,9 +12,9 @@ from veupathdb_mcp.catalog import ParameterInfo, ParamFetcher
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import card_sheets
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_consult import CardAnswer, consult_user
 from strategist.ai.lead.recorded_cards import card_questions
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.operational_spec import (
     BoundValue,

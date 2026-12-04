@@ -23,7 +23,6 @@ from veupathdb_mcp.catalog import (
     NOTHING_READ,
     BoundValues,
     MovedParentError,
-    ParamFetcher,
     ResolveContext,
     ResolvedSearch,
     SearchMatch,
@@ -35,10 +34,6 @@ from veupathdb_mcp.tool_payloads import SearchListing
 
 from strategist.ai.tools.standalone import (
     _catalog_models,
-    _frame_canonical,
-    _frame_count,
-    _frame_sheet,
-    frame_spec,
     stated_typing,
 )
 from strategist.services.strategies import (
@@ -155,7 +150,7 @@ def _recorded_validation_callbacks() -> ValidationCallbacks:
 def serve_recorded_record_types(monkeypatch: pytest.MonkeyPatch) -> None:
     """Find each search's record type in plasmodb's recorded listing, wherever
     a binding, a write or a push asks the catalog."""
-    for module in (_frame_canonical, stated_sides, commit_tree, spec_build):
+    for module in (stated_sides, commit_tree, spec_build):
         monkeypatch.setattr(
             module,
             "make_validation_callbacks",
@@ -230,15 +225,6 @@ def _response(definition: WDKSearch) -> WDKSearchResponse:
     )
 
 
-def no_count(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A served search publishes no count, so a binding reads none."""
-
-    async def _count(*_args: object, **_kwargs: object) -> int | None:
-        return None
-
-    monkeypatch.setattr(_frame_count, "count_bound_criterion", _count)
-
-
 def serve_recorded(
     monkeypatch: pytest.MonkeyPatch, definitions: Sequence[WDKSearch]
 ) -> None:
@@ -257,7 +243,6 @@ def serve_recorded(
             raise WDKError(msg, 404)
         return _response(by_name[ctx.search_name]), ctx.record_type
 
-    monkeypatch.setattr(_frame_sheet, "read_search_definition", _definition)
     monkeypatch.setattr(_catalog_models, "read_search_definition", _definition)
     monkeypatch.setattr(sheet_params, "fetch_search_details", _catalog)
     serve_stated_reads(monkeypatch, definitions)
@@ -311,22 +296,12 @@ def serve_recorded_plasmodb(
     monkeypatch: pytest.MonkeyPatch, definitions: Sequence[WDKSearch]
 ) -> None:
     """A whole turn on plasmodb reads the recorded listing and these recorded
-    definitions, and the site publishes no count."""
+    definitions."""
     serve_recorded_listing(monkeypatch)
     serve_recorded_semantic_search(monkeypatch)
     serve_recorded(monkeypatch, definitions)
     serve_recorded_definitions(monkeypatch, definitions)
     serve_recorded_record_types(monkeypatch)
-    no_count(monkeypatch)
-    by_name = {d.url_segment: d for d in definitions}
-
-    def _fetch_at(_site_id: str, _record_type: str, search_name: str) -> ParamFetcher:
-        async def fetch_at(_context: dict[str, str]) -> list[WDKParameter]:
-            return list(by_name[search_name].parameters or [])
-
-        return fetch_at
-
-    monkeypatch.setattr(frame_spec, "wdk_fetch_at", _fetch_at)
 
 
 def serve_stated_reads(

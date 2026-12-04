@@ -9,18 +9,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.ai.graph._explore_turn import record_explore_turn
-from strategist.ai.lead import lead_adoption
-from strategist.ai.lead.sub_agent_dispatch import minted_spec
-from strategist.ai.single import restores
+from strategist.ai.single import adoption, restores
 from strategist.ai.tools.standalone import strategy
 from strategist.domain.strategy.build_outcome import BuildOutcome
+from strategist.domain.strategy.minted_spec import minted_root
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.control_sets import ControlSetResponse, NewControlSet
 from strategist.tests._support.database import detached_session
 from strategist.tests._support.separation import (
     SIGNAL_PEPTIDE,
     TASK_ID,
-    lead_answered_by_a_separation,
+    answered_by_a_separation,
     recorded_offer,
     recorded_separation,
 )
@@ -78,7 +77,7 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> _Writes:
         )
 
     monkeypatch.setattr(strategy, "build_strategy_from_spec", _built)
-    monkeypatch.setattr(lead_adoption, "create_control_set", _created)
+    monkeypatch.setattr(adoption, "create_control_set", _created)
     return seen
 
 
@@ -90,7 +89,7 @@ def _offered(session: StrategySession) -> Any:
 
 
 def test_a_resumed_separation_keeps_its_offer_on_the_thread() -> None:
-    state = lead_answered_by_a_separation(recorded_separation(SIGNAL_PEPTIDE)).state
+    state = answered_by_a_separation(recorded_separation(SIGNAL_PEPTIDE)).state
 
     record_explore_turn(state)
 
@@ -101,7 +100,8 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
     writes: _Writes,
 ) -> None:
     ctx = _offered(empty_strategy())
-    minted = minted_spec(recorded_offer().spec)
+    minted = minted_root(recorded_offer().spec)
+    assert minted is not None
 
     await restores.adopt_separating_strategy(ctx, str(TASK_ID))
 
@@ -109,9 +109,7 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
     domain = ctx.deps.state.domain
     assert sorted(
         s.search_name for s in flatten_tree(pushed).values() if s.search_name
-    ) == sorted(
-        s.search_name for s in flatten_tree(minted.root).values() if s.search_name
-    )
+    ) == sorted(s.search_name for s in flatten_tree(minted).values() if s.search_name)
     assert (domain.operational_spec, [s.source for s in writes.saved]) == (
         None,
         ["separation"],

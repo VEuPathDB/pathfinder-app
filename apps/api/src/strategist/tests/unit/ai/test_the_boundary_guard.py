@@ -89,14 +89,14 @@ def test_an_offered_description_names_only_offered_tools() -> None:
     parameters = ModelRequestParameters(
         function_tools=[
             ToolDefinition(
-                name="set_criterion",
-                description="bind the handle `build_phyletic_expression` returned",
+                name="build_strategy",
+                description="build from the handle `write_phyletic_expression` returned",
             )
         ]
     )
 
     assert foreign_in_request(_asked("bind it"), parameters, None) == [
-        "description of set_criterion names ['build_phyletic_expression']"
+        "description of build_strategy names ['write_phyletic_expression']"
     ]
 
 

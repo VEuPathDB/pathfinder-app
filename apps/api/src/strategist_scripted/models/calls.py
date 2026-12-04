@@ -34,13 +34,6 @@ def lead_final(
     )
 
 
-def narrated(text: str) -> str:
-    """The sentences of ``text`` that write no number, which only the facts
-    beside a note state."""
-    sentences = _SENTENCE_END.split(text.strip())
-    return " ".join(s for s in sentences if s and not written_numbers(s))
-
-
 def spoken(text: str) -> str:
     """``text`` with each number taken out."""
     for number in written_numbers(text):

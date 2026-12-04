@@ -12,7 +12,7 @@ from pydantic_ai import RunContext
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import EdaStringSetFilter
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_analysis
 from strategist.persistence.models import User
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID

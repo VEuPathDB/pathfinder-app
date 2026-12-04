@@ -7,14 +7,14 @@ from pydantic import BaseModel, ConfigDict
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb_mcp.separation import CandidateSource, SeparationResult
 
-from strategist.ai.graph._lead_turn import resolve_turn_resumption
-from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.graph._explore_turn import record_explore_turn
+from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.separation import SeparationOffer, SeparationReport
 from strategist.tests._support.separation import (
     SEPARATION_CALL,
     SIGNAL_PEPTIDE,
     TASK_ID,
-    lead_answered_by_a_separation,
+    answered_by_a_separation,
     recorded_separation,
 )
 
@@ -53,14 +53,14 @@ def _cited() -> SeparationResult:
 
 
 def _deps(*, read: bool) -> LeadDeps:
-    deps = lead_answered_by_a_separation(_cited())
+    deps = answered_by_a_separation(_cited())
     if read:
         deps.state.turn_markers.record_retrieved_source(_READ_AS)
     return deps
 
 
 async def _offer(deps: LeadDeps) -> tuple[SeparationOffer, SeparationReport]:
-    resumed = await resolve_turn_resumption(state=deps.state, deps=deps)
+    resumed = record_explore_turn(deps.state)
     assert resumed.results is not None
     returned = _Resumed.model_validate(resumed.results.calls[SEPARATION_CALL])
     (part,) = [c for c in returned.metadata if c.type == "data-separation-result"]

@@ -6,11 +6,11 @@ from assistant_core.mcp.untrusted import UntrustedOutputToolset
 from pydantic_ai import RunContext, ToolReturn
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.retrieval_toolset import (
     ResearchAnswer,
     recording_retrievals,
 )
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 

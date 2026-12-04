@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from typing import Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 
-from strategist.domain.evidence import GeneFit, SampledGene
+from strategist.domain.evidence import GeneFit
 from strategist.domain.strategy.combine_sides import Side, one_side_holding_the_result
 
 type Holding = Literal["in", "out", "unread"]
@@ -22,18 +22,6 @@ _SET_OPERATORS = frozenset(
         CombineOp.RONLY,
     }
 )
-
-
-class StepHolds(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    inside: frozenset[str] = frozenset()
-    outside: frozenset[str] = frozenset()
-
-    def holding(self, gene_id: str) -> Holding:
-        if gene_id in self.inside:
-            return "in"
-        return "out" if gene_id in self.outside else "unread"
 
 
 class StepFact(CamelModel):
@@ -56,35 +44,6 @@ class StepFact(CamelModel):
         where = "In" if self.holding == "in" else "Not in"
         subtracted = ", which the strategy subtracts" if self.subtracted else ""
         return f"{where} the step '{self.title}'{subtracted}"
-
-
-class RequirementByStep(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    requirement: str
-    fits: GeneFit
-    facts: list[StepFact]
-
-    @property
-    def sentence(self) -> str:
-        return f"{' and '.join(f.sentence for f in self.facts)} ({self.requirement})"
-
-
-class UnlistedStep(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    requirement: str
-    title: str
-    count: int
-    listed_at_most: int
-
-    @property
-    def sentence(self) -> str:
-        return (
-            f"The step '{self.title}' holds {self.count:,} genes, more than the "
-            f"{self.listed_at_most:,} Strategist lists, so the record judges "
-            f"{self.requirement}"
-        )
 
 
 type Implied = Literal["in", "out"] | None
@@ -165,48 +124,3 @@ def _facts(
         _any_fit if (node.operator is CombineOp.UNION) != subtracted else _every_fit
     )
     return joined(f for f, _ in found), [fact for _, held in found for fact in held]
-
-
-def requirement_by_steps(
-    root: StrategyStepNode,
-    requirement: str,
-    linked: frozenset[str],
-    facts: dict[str, StepFact],
-) -> RequirementByStep:
-    found = _facts(root, linked, facts, subtracted=False)
-    if found is None:
-        msg = f"no step the root reaches states {requirement!r}"
-        raise ValueError(msg)
-    fits, held = found
-    return RequirementByStep(
-        requirement=requirement,
-        fits=fits,
-        facts=[fact for fact in held if fact.fits == fits],
-    )
-
-
-def decided_by_steps(
-    gene: SampledGene,
-    decided: Sequence[RequirementByStep],
-    unlisted: Sequence[UnlistedStep],
-    *,
-    judged: bool,
-) -> SampledGene:
-    if not decided and not unlisted:
-        return gene
-    fits: list[GeneFit] = [r.fits for r in decided]
-    if judged:
-        fits.append(gene.fits)
-    return SampledGene(
-        gene_id=gene.gene_id,
-        product=gene.product,
-        organism=gene.organism,
-        fits=_every_fit(fits),
-        why=". ".join(
-            [
-                *(["; ".join(r.sentence for r in decided)] if decided else []),
-                *(u.sentence for u in unlisted),
-                gene.why,
-            ]
-        ),
-    )
