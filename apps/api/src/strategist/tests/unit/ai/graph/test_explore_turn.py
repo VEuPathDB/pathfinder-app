@@ -35,7 +35,7 @@ from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
 from strategist.domain.exchanges import Exchange
-from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
+from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE, SINGLE_PHASE
 from strategist.tests._support.durable_answers import PCA_RESULT
 from strategist.tests._support.run_context import turn_runtime
 from strategist_scripted.models.explore_arc import FIRST_LABEL, SECOND_LABEL
@@ -242,6 +242,20 @@ def test_a_readings_card_parks_under_the_readings_phase() -> None:
     assert (park.phase, park.tool_name) == (READINGS_PHASE, "consult_user")
     assert isinstance(park, PendingApproval)
     assert park.user_message_id == deps.state.user_message_id
+
+
+def test_a_single_agent_question_parks_under_its_own_phase() -> None:
+    deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
+
+    park = explore_park(
+        deferred(approvals=[consult_call(FIRST_LABEL, SECOND_LABEL)]),
+        deps,
+        MESSAGES,
+        phase=SINGLE_PHASE,
+    )
+
+    assert park is not None
+    assert (park.phase, park.tool_name) == (SINGLE_PHASE, "consult_user")
 
 
 def test_a_preference_card_parks_for_explore() -> None:

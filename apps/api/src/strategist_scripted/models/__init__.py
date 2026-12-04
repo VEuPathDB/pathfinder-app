@@ -37,6 +37,7 @@ from strategist_scripted.models.turn_arc import lead_arc_name, standing_directiv
 # The Lead's dispatch tools appear on no sub-agent. A tool that needs approval
 # is left out of the tools an agent offers, so none keys a role.
 _ROLES: tuple[RoleMarkers, ...] = (
+    RoleMarkers(role="single", markers=frozenset({"suggest_next_steps"})),
     RoleMarkers(
         role="lead",
         markers=frozenset(
@@ -96,6 +97,10 @@ def explore_script(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return arc_named(turn_directive(messages).arc).explore(messages)
 
 
+def single_script(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return arc_named(turn_directive(messages).arc).single(messages)
+
+
 def _unmarked(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     """The script for a step whose tool list names no role.
 
@@ -119,6 +124,7 @@ STRATEGIST_SCRIPT = ScriptedModel(
             for role in ("lead", "frame", "verification", "execution")
         },
         "explore": explore_script,
+        "single": single_script,
     },
     unknown=_unmarked,
 )

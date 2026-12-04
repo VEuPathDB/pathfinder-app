@@ -24,7 +24,7 @@ _TURN_SOURCES: tuple[object, ...] = (
 
 
 RETIRED_TOOLS: frozenset[str] = frozenset(
-    {"create_leaf_step", "combine_steps", "update_step", "undo_last_change"}
+    {"create_leaf_step", "combine_steps", "update_step"}
 )
 
 ALLOWED: tuple[tuple[str, str, str, str], ...] = (

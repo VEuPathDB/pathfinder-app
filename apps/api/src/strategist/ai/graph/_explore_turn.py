@@ -6,7 +6,6 @@ from typing import Any
 
 from assistant_core.conversation.vercel_adapter import DeferredToolHint
 from assistant_core.graph import approvals
-from assistant_core.graph.durable import durable_tool_results
 from assistant_core.graph.turn_state import (
     ParkedCall,
     PendingApproval,
@@ -18,7 +17,10 @@ from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.explore.readings_card import card_labels
-from strategist.ai.graph._lead_durable import pending_durable_call
+from strategist.ai.graph._lead_durable import (
+    answered_durable_results,
+    pending_durable_call,
+)
 from strategist.ai.graph._lead_exchange import answer_words
 from strategist.ai.graph._lead_turn import pending_approval
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
@@ -47,7 +49,7 @@ def explore_turn_for(state: PipelineState) -> ExploreTurn:
             prompt=None,
             prompt_message_id=None,
             history=approvals.resume_history(durable),
-            results=durable_tool_results(durable, state.durable_answers),
+            results=answered_durable_results(durable, state),
             hints=tuple(approvals.durable_hints(durable)),
             answered=durable,
         )
@@ -87,7 +89,8 @@ def explore_park(
     approval = pending_approval(output=output, deps=deps, messages=messages)
     if approval is None:
         return None
-    parked = READINGS_PHASE if approval.tool_name == _HAND_OVER_TOOL else phase
+    readings = approval.tool_name == _HAND_OVER_TOOL and phase == EXPLORE_PHASE
+    parked = READINGS_PHASE if readings else phase
     return approval.model_copy(update={"phase": parked})
 
 

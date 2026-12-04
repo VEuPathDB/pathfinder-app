@@ -10,9 +10,10 @@ import {
 const INTERNAL = /\b(EDA|WDK|FRAME|BUILD|VERIFY|Frame|Ledger|Lead|sub-agent)\b/;
 
 /**
- * Every tool an agent of this application can call. Taken from the backend
- * registry the api suite enumerates in
- * `apps/api/src/strategist/tests/unit/ai/tools/test_tool_summaries.py::_registered`.
+ * Every tool an agent of this application can call: the backend registry the api
+ * suite enumerates in
+ * `apps/api/src/strategist/tests/unit/ai/tools/test_tool_summaries.py::_registered`,
+ * and the tools only the single agent holds.
  */
 const REGISTERED = [
   "add_step_filter",
@@ -32,6 +33,7 @@ const REGISTERED = [
   "build_control_set",
   "build_phyletic_expression",
   "build_strategy",
+  "check_strategy",
   "check_study_step",
   "clear_strategy",
   "compare_search_variants",
@@ -113,7 +115,9 @@ const REGISTERED = [
   "set_eda_filters",
   "set_structure",
   "start_gene_model_audit",
+  "suggest_next_steps",
   "think",
+  "undo_last_change",
   "unpin_note",
   "update_combine_operator",
   "update_leaf_params",
@@ -121,6 +125,7 @@ const REGISTERED = [
   "update_step_metadata",
   "use_control_set",
   "verify_strategy",
+  "write_phyletic_expression",
 ];
 
 describe("humanizeToolName", () => {

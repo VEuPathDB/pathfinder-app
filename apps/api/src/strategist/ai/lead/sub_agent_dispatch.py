@@ -116,25 +116,63 @@ class MintedSpec:
     root: StrategyStepNode
 
 
-def minted_spec(spec: OperationalSpec | None) -> MintedSpec:
-    """The spec folded and minted into steps. Raises ``ModelRetry`` on a refusal."""
+@dataclass(frozen=True)
+class NotReady:
+    spec: OperationalSpec | None
+
+
+@dataclass(frozen=True)
+class OptionsUnplaced:
+    spec: OperationalSpec
+    unplaced: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RoundTripLost:
+    detail: str
+
+
+@dataclass(frozen=True)
+class NotATree:
+    detail: str
+
+
+type MintRefusal = NotReady | OptionsUnplaced | RoundTripLost | NotATree
+
+
+def mint(spec: OperationalSpec | None) -> MintedSpec | MintRefusal:
     if spec is None or not spec.ready_to_build:
-        raise ModelRetry(build_not_ready_message(spec))
+        return NotReady(spec)
     # A criterion the structure leaves out states an option on the search a
     # step runs, so its values join that step before the tree is minted.
     folded = fold_option_criteria(spec)
     if folded.unplaced:
-        raise ModelRetry(option_binds_no_step_message(folded.spec, folded.unplaced))
+        return OptionsUnplaced(folded.spec, folded.unplaced)
     trip = round_trip_refusal(folded.spec)
     if trip is not None:
-        raise ModelRetry(round_trip_not_kept_message(trip))
+        return RoundTripLost(trip)
     try:
         # A criterion waiting for its analysis has no search to mint, so the
         # EDA tools add its step once the rest is built.
         root = build_step_tree(spec_without_pending_analyses(folded.spec))
     except ValueError as exc:
-        raise ModelRetry(structure_does_not_convert_message(str(exc))) from exc
+        return NotATree(str(exc))
     return MintedSpec(spec=folded.spec, root=root)
+
+
+def minted_spec(spec: OperationalSpec | None) -> MintedSpec:
+    """The spec folded and minted into steps. Raises ``ModelRetry`` on a refusal."""
+    match mint(spec):
+        case MintedSpec() as minted:
+            return minted
+        case NotReady(spec=held):
+            raise ModelRetry(build_not_ready_message(held))
+        case OptionsUnplaced(spec=folded, unplaced=unplaced):
+            raise ModelRetry(option_binds_no_step_message(folded, unplaced))
+        case RoundTripLost(detail=detail):
+            raise ModelRetry(round_trip_not_kept_message(detail))
+        case NotATree(detail=detail):
+            raise ModelRetry(structure_does_not_convert_message(detail))
 
 
 async def build_the_spec(deps: LeadDeps, *, call_id: str) -> ExecuteDelta:

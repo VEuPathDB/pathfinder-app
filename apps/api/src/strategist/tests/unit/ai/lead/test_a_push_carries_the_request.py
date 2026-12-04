@@ -13,7 +13,7 @@ import pytest
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead import sub_agent_dispatch
 from strategist.ai.lead.dispatch_context import agent_deps_for
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone._eda_step_export import export_context
 from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.services.strategies.commit_tree import CommittedTree
 from strategist.tests._support.run_context import run_context_for
@@ -47,7 +47,7 @@ def test_a_later_turn_carries_the_threads_original_request() -> None:
 def test_an_eda_step_carries_the_request() -> None:
     ctx = run_context_for(lead_deps(pipeline_state(user_prompt=_REQUEST)))
 
-    assert eda_step._strategy_context(ctx, None, {}).user_prompt == _REQUEST
+    assert export_context(ctx, None, {}).user_prompt == _REQUEST
 
 
 async def test_a_recovery_resync_carries_the_request(

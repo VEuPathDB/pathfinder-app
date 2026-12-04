@@ -19,6 +19,7 @@ from strategist.ai.tools.standalone._eda_step_arguments import (
     BesideRoot,
     WaitingCriterion,
 )
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
@@ -150,13 +151,11 @@ def _planned(*essential: str) -> StructureNode:
     )
 
 
-async def _exported(
-    ctx: RunContext[LeadDeps], criterion_id: str
-) -> eda_step.EdaStepCreated:
+async def _exported(ctx: RunContext[LeadDeps], criterion_id: str) -> EdaStepCreated:
     answer = await eda_step.create_eda_step(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=criterion_id)
     )
-    return returned(answer, eda_step.EdaStepCreated)
+    return returned(answer, EdaStepCreated)
 
 
 async def test_four_exports_under_a_union_end_on_the_planned_tree(
@@ -167,7 +166,7 @@ async def test_four_exports_under_a_union_end_on_the_planned_tree(
     )
     domain = ctx.deps.state.domain
 
-    exported: list[eda_step.EdaStepCreated] = []
+    exported: list[EdaStepCreated] = []
     shapes: list[str] = []
     answered: list[SpecStructure | None] = []
     for criterion_id in _ESSENTIAL:
@@ -269,7 +268,7 @@ async def test_the_first_input_of_a_minus_is_the_first_input_of_its_combine(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     graph = _graph(ctx)
     assert shape(graph) == f"({exported.step_id} MINUS step_k1)"
     assert exported.join == ExportJoin(
@@ -299,7 +298,7 @@ async def test_an_export_stated_first_beside_a_group_takes_the_secondary_side(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     graph = _graph(ctx)
     assert shape(graph) == f"((step_k1 INTERSECT step_k2) RMINUS {exported.step_id})"
     assert exported.join == ExportJoin(
@@ -328,7 +327,7 @@ async def test_a_join_below_the_root_keeps_the_root_and_names_the_joined_step(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     graph = _graph(ctx)
     assert graph.roots == {"step_c1"}
     assert shape(graph) == f"((step_k2 UNION {exported.step_id}) INTERSECT step_k1)"
@@ -353,7 +352,7 @@ async def test_combine_with_root_joins_the_one_root(
         ctx, placement=BesideRoot(kind="beside_root", operator=CombineOp.MINUS)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     graph = _graph(ctx)
     assert shape(graph) == (f"((step_k1 INTERSECT step_k2) MINUS {exported.step_id})")
     assert exported.join == ExportJoin(

@@ -13,7 +13,6 @@ from typing import Any
 from uuid import UUID
 
 from assistant_core.graph import approvals
-from assistant_core.graph.durable import durable_tool_results
 from assistant_core.graph.turn_state import (
     ParkedCall,
     PendingApproval,
@@ -35,14 +34,10 @@ from strategist.ai.graph._lead_answers import (
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph._lead_durable import (
-    control_results_answered,
+    answered_durable_results,
     inner_durable_calls,
     outer_durable_calls,
-    separations_answered,
     split_durable_answers,
-    statistics_answered,
-    with_briefs,
-    with_reports,
 )
 from strategist.ai.graph._lead_offers import (
     answer_to_the_offer,
@@ -192,18 +187,7 @@ async def _resume_durable_call(
     parked = state.answered_durable_call
     if parked is None:
         return TurnResumption(still_durable=state.pending_durable_call)
-    reports = separations_answered(
-        parked, state.durable_answers, deps.state.turn_markers
-    )
-    deps.state.domain.separation_offers.update(
-        {str(task): r.offer for task, r in reports.items() if r.offer is not None}
-    )
-    answers = with_reports(state.durable_answers, reports)
-    deps.state.turn_markers.record_control_tests(
-        control_results_answered(parked, answers),
-    )
-    deps.state.domain.record_statistics(statistics_answered(parked, answers))
-    answered = with_briefs(parked, durable_tool_results(parked, answers), reports)
+    answered = answered_durable_results(parked, state)
     sub_agent = parked.sub_agent
     if sub_agent is None:
         return TurnResumption(parked=parked, results=answered)

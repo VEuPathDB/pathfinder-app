@@ -123,6 +123,7 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
     "update_step_metadata": ToolEffect.WRITES,
     "add_step_filter": ToolEffect.WRITES,
     "insert_saved_strategy": ToolEffect.WRITES,
+    "undo_last_change": ToolEffect.WRITES,
     "replace_subtree": ToolEffect.WRITES,
     "delete_step": ToolEffect.WRITES,
     "clear_strategy": ToolEffect.WRITES,

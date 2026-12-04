@@ -213,6 +213,7 @@ class StrategyDomainState(PlanState):
     # the turn opens and when a check runs.
     data_marks: DataMarks = Field(default_factory=DataMarks)
     follow_ups: FollowUpRows = Field(default_factory=FollowUpRows)
+    replacements_asked: dict[str, str] = Field(default_factory=dict)
 
     def for_another_account(self) -> StrategyDomainState:
         return self.model_copy(

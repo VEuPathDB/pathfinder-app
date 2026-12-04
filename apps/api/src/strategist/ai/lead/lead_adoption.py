@@ -36,7 +36,7 @@ def unknown_offer_message(task_id: str, offers: Mapping[str, SeparationOffer]) -
     )
 
 
-async def _attach_the_controls(
+async def attach_the_controls(
     deps: LeadDeps, offer: SeparationOffer
 ) -> AttachedControls:
     """Save the offer's controls as a set, and name them for VERIFY."""
@@ -106,8 +106,8 @@ async def adopt_separating_strategy(
         await clear_the_strategy(ctx, keep_control_sets=True)
     deps.state.domain.operational_spec = offer.spec
     delta = await build_the_minted(deps, minted, call_id=dispatch_call_id(ctx))
-    deps.state.domain.attached_controls = await _attach_the_controls(deps, offer)
+    deps.state.domain.attached_controls = await attach_the_controls(deps, offer)
     return delta
 
 
-__all__ = ["adopt_separating_strategy", "unknown_offer_message"]
+__all__ = ["adopt_separating_strategy", "attach_the_controls", "unknown_offer_message"]

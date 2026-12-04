@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from assistant_core.capabilities.refused_calls import CallRefused
 from assistant_core.graph.emit import emit_chunk
 from langgraph.config import get_stream_writer
 from pydantic_ai import RunContext
@@ -53,10 +52,9 @@ from strategist.ai.lead.sub_agent_stream import SubAgentApprovalWait, SubAgentRe
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.undo_messages import (
     no_earlier_revision_message,
-    nothing_to_undo_message,
     undo_moves_nothing_message,
-    unreadable_revision_message,
 )
+from strategist.ai.lead.undo_target import strategy_to_undo_to
 from strategist.ai.lead.unsaved_set import result_not_saved
 from strategist.ai.tools.standalone.strategy_refusals import wdk_refused_the_edit
 from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
@@ -67,7 +65,7 @@ from strategist.domain.strategy.operations import UpdateStrategyMetaOp
 from strategist.domain.strategy.operations.apply import ApplyError, PlanDeparturesError
 from strategist.domain.strategy.orthology import organism_move_refusal
 from strategist.domain.strategy.requirement_coverage import requirements_no_step_meets
-from strategist.domain.strategy.revision import parse_strategy_ast, strategy_revision
+from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.spec_diff import (
     SpecDiff,
@@ -86,14 +84,12 @@ from strategist.domain.strategy.spec_to_operations import (
     operations_for,
 )
 from strategist.domain.strategy.step_words import added_searches
-from strategist.domain.unread import Unread
 from strategist.services.eda.export import open_analysis_exports
 from strategist.services.strategies.commit import (
     apply_operations_and_commit,
 )
 from strategist.services.strategies.data_marks import read_data_marks
 from strategist.services.strategies.graph_outcome import live_outcome
-from strategist.services.strategies.revision_ops import previous_revision
 
 __all__ = ["edit_strategy", "run_edit"]
 
@@ -225,24 +221,12 @@ async def _undo(*, deps: LeadDeps, base: _EditBase, pending: SpecDiff) -> EditDe
         return EditDelta(
             diff=SpecDiff(), undo=deps.state.domain.withdraw_the_pending_plan()
         )
-    async with deps.runtime.db_session_factory() as session:
-        revision = await previous_revision(
-            session, conversation_id=deps.state.conversation_id
-        )
-    stored = None if revision is None else parse_strategy_ast(revision.strategy_ast)
-    live = base.graph.to_strategy_ast()
-    match stored:
-        case Unread(reason=reason):
-            raise CallRefused(unreadable_revision_message(reason))
-        case None:
-            raise CallRefused(no_earlier_revision_message())
-    if revision is None or live is None:
-        raise CallRefused(no_earlier_revision_message())
-    if revision.revision == base.revision:
-        raise CallRefused(nothing_to_undo_message())
+    pair = await strategy_to_undo_to(
+        deps, base.graph.to_strategy_ast(), no_earlier_revision_message()
+    )
     site_id, goal = deps.runtime.site_id, deps.state.user_prompt
-    before = await stated_spec_of(live, site_id=site_id, goal=goal)
-    after = await stated_spec_of(stored, site_id=site_id, goal=goal)
+    before = await stated_spec_of(pair.live, site_id=site_id, goal=goal)
+    after = await stated_spec_of(pair.stored, site_id=site_id, goal=goal)
     diff = diff_specs(
         before, after, sets_the_site=deps.state.domain.site_set.sets_the_site
     )

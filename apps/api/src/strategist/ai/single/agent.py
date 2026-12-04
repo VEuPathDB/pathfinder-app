@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
-from pydantic_ai import Agent, DeferredToolRequests, RunContext
+from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool
 from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.toolsets import AgentToolset
 
@@ -29,8 +29,10 @@ from strategist.ai.lead.lead_pins import (
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
 from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.single.descriptions import EXPORT_DESCRIPTION
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.tools import build_single_toolset
+from strategist.ai.tools.standalone.eda_step import export_the_analysis
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow
 from strategist.platform.refusals import agent_capabilities
@@ -86,7 +88,13 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
 def build_single_agent() -> ExploreAgent:
     toolsets: list[AgentToolset[LeadDeps]] = [
         build_single_toolset(),
-        eda.build_toolset().filtered(explore_may_call),
+        eda.toolset_exporting(
+            Tool(
+                export_the_analysis,
+                name="create_eda_step",
+                description=EXPORT_DESCRIPTION,
+            )
+        ),
         build_sweep_toolset().filtered(explore_may_call),
         turn_tool_sources,
     ]

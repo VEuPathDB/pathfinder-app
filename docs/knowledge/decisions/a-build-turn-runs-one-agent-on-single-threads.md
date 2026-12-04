@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A build turn runs one agent on single threads
-description: On a thread created with the single build agent, a Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces the whole strategy and before a sweep, parks its cards under its own phase, and writes a phyletic expression as text. The Lead's spec checks on these writes, separate_controls, create_eda_step and ask_eda_cut on this agent, and a handle for the phyletic expression were rejected.
+description: On a thread created with the single build agent, a Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces the whole strategy (the asked revision rides the checkpoint, so a moved strategy asks again) and before a sweep, parks its cards under its own phase, undoes through the Lead's undo target, and writes a phyletic expression as text. The Lead's spec checks on these writes, a second approval path for the measured strategy, and a handle for the phyletic expression were rejected.
 tags: [agents, single-agent, approvals, graph, rows]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
 status: stable
@@ -22,14 +22,26 @@ so the off-topic pin holds there; it never starts the Lead's full reader for one
 reads, memory, the counts, `build_strategy`, `apply_operations`, `update_leaf_params`,
 `update_combine_operator`, `delete_step`, `replace_subtree` and `get_strategy`, the gene set
 and control tools, `lookup_phyletic_codes`, `list_transforms`, `lookup_gene_records`,
-`get_ai_expression_summary`, `write_phyletic_expression`, `suggest_next_steps` and
-`check_strategy`. The agent adds the EDA tools Explore holds, `optimize_search_parameters` and
-the research source. Every write runs through `inner_context` with an operational spec that
+`get_ai_expression_summary`, `write_phyletic_expression`, `suggest_next_steps`,
+`check_strategy`, `undo_last_change`, `insert_saved_strategy`, `separate_controls`,
+`adopt_separating_strategy` and `consult_user`. The agent adds the EDA tools, `ask_eda_cut`
+included, with `create_eda_step` bound to `export_the_analysis`, which places the study step
+through `apply_operations` and names no spec; `optimize_search_parameters`; and the research
+source. `undo_last_change` and the Lead's undo read one target
+(`services/strategies/revision_ops.py::undo_target`, through
+`ai/lead/undo_target.py::strategy_to_undo_to`). `adopt_separating_strategy` mints the offer's
+tree with the Lead's `mint` and writes it with `build_strategy`'s `write_tree`. Every write runs through `inner_context` with an operational spec that
 states only the goal, so no spec check refuses a write the researcher asked for.
 
 **The approvals.** `build_strategy` over a strategy that exists and `replace_subtree` at the
-root ask first: the call raises `ApprovalRequired`, and a `data-tool-summary` part asks
-"Replace the current strategy (N steps, M genes) with a new one?". A first build, a delete and
+root ask first, and so do `insert_saved_strategy` with no target step and
+`adopt_separating_strategy` over a strategy that exists, through one check
+(`ai/single/replacing.py::ask_before_replacing`): the call raises `ApprovalRequired`, and a
+`data-tool-summary` part asks "Replace the current strategy (N steps, M genes) with a new
+one?". The question keeps the strategy revision it asked about on
+`StrategyDomainState.replacements_asked`, keyed by the call; a yes writes only when the
+strategy still holds that revision, and otherwise asks again. `consult_user` asks for a real
+blocker only. A first build, a delete and
 a replace of one step run at once. `optimize_search_parameters` and `ask_to_read_the_account`
 ask as they do for Explore. A delete the graph cannot place names `build_strategy`
 (`DeleteSurface.SINGLE`), the way out this agent holds.
@@ -49,10 +61,9 @@ those checks would refuse writes the researcher asked for.
 **The Lead's spec checks on these writes.** They compare a write with criteria FRAME stated;
 with no FRAME pass they compare it with nothing the researcher said.
 
-**`separate_controls`, `create_eda_step` and `ask_eda_cut`.** The first ends on
-`adopt_separating_strategy`, which builds through the Lead's spec. The export places its step
-by the spec's structure and points at `edit_strategy`, and the cut card asks through
-`consult_user`. None of these is a tool this agent holds.
+**A second approval path for the measured strategy.** The Lead's adopt card is its own
+approval; on this agent the adopt asks through the same replacement check as every other
+whole-strategy write, so a researcher meets one question.
 
 **A handle for the expression.** Each call's state is a copy, so the handle is not there for
 the write that binds it.

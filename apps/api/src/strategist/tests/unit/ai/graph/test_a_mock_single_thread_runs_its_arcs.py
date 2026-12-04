@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from assistant_core.spec import turn_input
+from langgraph.checkpoint.memory import InMemorySaver
+from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
+
+from strategist.ai.explore import explore_model
+from strategist.ai.graph import builder, nodes, route_node
+from strategist.ai.graph.read_ahead import ReadAhead
+from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead.message_intent import flagged_intent
+from strategist.domain.message_reading import MessageFlags
+from strategist.domain.modes import SINGLE_PHASE
+from strategist.domain.strategy.session import StrategySession
+from strategist.tests._support.explore_turns import (
+    ExploreDoubles,
+    install_explore_doubles,
+)
+from strategist.tests._support.run_context import turn_runtime
+from strategist.tests.unit.ai._single_turns import (
+    REPLACE_QUESTION,
+    Asked,
+    asked,
+    empty_strategy,
+    held_strategy,
+)
+from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
+    StubAPI,
+    install_stub_api,
+)
+from strategist_scripted.models.single_arcs import (
+    BUILT_REPLY,
+    REPLACED_REPLY,
+    ROW_REPLY,
+    ROWS,
+    SINGLE_BUILD_ARC,
+    SINGLE_REPLACE_ARC,
+    SINGLE_ROW_ARC,
+)
+
+__all__ = ["asked"]
+
+
+@pytest.fixture
+def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
+    return install_stub_api(monkeypatch)
+
+
+@pytest.fixture
+def mock_turn(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
+    doubles = install_explore_doubles(monkeypatch)
+
+    async def _flags(*_args: object) -> ReadAhead:
+        return ReadAhead(
+            route="build", fingerprint="", intent=flagged_intent(MessageFlags())
+        )
+
+    async def _nothing(*_args: object, **_kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr(explore_model, "is_mock_deployment", lambda: True)
+    monkeypatch.setattr(route_node, "read_the_flags", _flags)
+    monkeypatch.setattr(route_node, "charge_spend", _nothing)
+    monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)
+    monkeypatch.setattr(nodes, "write_turn_message", _nothing)
+    return doubles
+
+
+class _Thread:
+    def __init__(self, session: StrategySession) -> None:
+        self.session = session
+        self.conversation_id, self.user_id = uuid4(), uuid4()
+        self.graph = builder.build_strategist_graph(InMemorySaver())
+        self.config: Any = {"configurable": {"thread_id": str(self.conversation_id)}}
+        self.context = turn_runtime(
+            strategy_session=session, user_id=self.user_id, build_agent="single"
+        )
+
+    async def send(self, **fields: Any) -> dict[str, Any]:
+        update: Any = turn_input(
+            PipelineState(
+                conversation_id=self.conversation_id,
+                user_id=self.user_id,
+                site_id="plasmodb",
+                mode="build",
+                user_message_id=uuid4(),
+                **fields,
+            )
+        )
+        await self.graph.ainvoke(update, config=self.config, context=self.context)
+        return (await self.graph.aget_state(self.config)).values
+
+
+def _replies(doubles: ExploreDoubles) -> str:
+    return "".join(str(chunk["delta"]) for chunk in doubles.of_type("text-delta"))
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_mock_build_turn_builds_and_offers_its_rows(
+    mock_turn: ExploreDoubles, stub_api: StubAPI
+) -> None:
+    thread = _Thread(empty_strategy())
+
+    values = await thread.send(
+        user_prompt=f"Protein-coding genes [[arc:{SINGLE_BUILD_ARC}]]"
+    )
+
+    rows = values["domain"].follow_ups.rows
+    assert (stub_api.created_searches(), [r.label for r in rows]) == (
+        ["GenesByTaxon"],
+        list(ROWS),
+    )
+    assert BUILT_REPLY in _replies(mock_turn)
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_mock_row_turn_offers_new_rows(mock_turn: ExploreDoubles) -> None:
+    thread = _Thread(held_strategy())
+
+    values = await thread.send(user_prompt=f"Keep going [[arc:{SINGLE_ROW_ARC}]]")
+
+    assert [r.label for r in values["domain"].follow_ups.rows] == list(ROWS)
+    assert ROW_REPLY in _replies(mock_turn)
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_mock_build_over_a_strategy_asks_and_replaces_on_a_yes(
+    mock_turn: ExploreDoubles, stub_api: StubAPI, asked: Asked
+) -> None:
+    session = held_strategy()
+    thread = _Thread(session)
+
+    parked = await thread.send(user_prompt=f"Start over [[arc:{SINGLE_REPLACE_ARC}]]")
+    card = parked["pending_approval"]
+    await thread.send(
+        approval_responses={
+            card.tool_call_id: ToolApprovalResponded(id="a-1", approved=True)
+        }
+    )
+
+    graph = session.graph
+    assert graph is not None
+    assert (card.phase, asked.summaries(), stub_api.created_searches()) == (
+        SINGLE_PHASE,
+        [REPLACE_QUESTION],
+        ["GenesByTaxon"],
+    )
+    assert {"a", "b", "c"} & set(graph.steps) == set()
+    assert REPLACED_REPLY in _replies(mock_turn)

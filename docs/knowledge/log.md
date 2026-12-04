@@ -11,6 +11,13 @@
   reads the message's flags only. A delete it cannot place names `build_strategy`
   (`DeleteSurface.SINGLE`), and `step_columns` names no write tool
   ([a build turn runs one agent on single threads](decisions/a-build-turn-runs-one-agent-on-single-threads.md)).
+* **The single agent holds every build path the Lead offers.** It undoes through the Lead's
+  undo target (`revision_ops.undo_target`), inserts a saved strategy, runs a controls
+  separation and adopts its measured strategy, places a study step through
+  `export_the_analysis`, and asks through `consult_user` and `ask_eda_cut`. Every write that
+  replaces the whole strategy asks through `ask_before_replacing`, which keeps the asked
+  revision on the checkpoint and asks again when the strategy moved. The mock model has a
+  `single` role and three arcs (`single-build`, `single-row`, `single-replace`).
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

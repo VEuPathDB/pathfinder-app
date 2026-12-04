@@ -15,6 +15,7 @@ from pydantic import Field
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
+from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.errors import ValidationError
 
 from strategist.ai.graph.runtime import AgentDeps
@@ -152,10 +153,25 @@ async def build_strategy(
         )
         raise ModelRetry(msg)
 
+    typed = await typed_tree(deps.resolving(), root)
+    return await write_tree(ctx, typed, description=description, graph_id=graph_id)
+
+
+async def write_tree(
+    ctx: RunContext[AgentDeps],
+    root: StrategyStepNode,
+    *,
+    description: str | None = None,
+    graph_id: str | None = None,
+) -> ToolReturn[JSONObject]:
+    session = ctx.deps.strategy_session
+    graph = get_graph(session, graph_id)
+    if graph is None:
+        return _no_graph(ctx, graph_id)
     with departures_refused():
         outcome = await build_strategy_from_spec(
-            deps=deps.to_strategy_context(),
-            root=await typed_tree(deps.resolving(), root),
+            deps=ctx.deps.to_strategy_context(),
+            root=root,
             description=description,
         )
     url = live_result_list_url(session.site_id, session.sync_state)

@@ -51,10 +51,6 @@ from strategist.ai.graph._explore_turn import (
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture, emit_lead_usage
 from strategist.ai.graph._lead_card_hold import CardHold
-from strategist.ai.graph._lead_durable import (
-    control_results_answered,
-    statistics_answered,
-)
 from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_memory import (
     indexed,
@@ -311,12 +307,6 @@ async def _run_explore_turn(
         retrieved_memories=memories,
         linked_pages=await read_linked_pages(state.user_prompt),
     )
-    if isinstance(turn.answered, PendingDurableCall):
-        answers = state.durable_answers
-        state.turn_markers.record_control_tests(
-            control_results_answered(turn.answered, answers)
-        )
-        state.domain.record_statistics(statistics_answered(turn.answered, answers))
     if fresh:
         state.domain.record_request_text(state.user_prompt)
         hold_the_flags(deps)

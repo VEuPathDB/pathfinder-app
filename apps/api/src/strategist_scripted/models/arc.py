@@ -13,6 +13,7 @@ from veupathdb_mcp.catalog import DecisionRequest, DecisionResponse, DecisionsTr
 
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.intent import UserIntent
+from strategist_scripted.models.single_arcs import single_echo
 
 Role = Literal["lead", "frame", "verification", "execution"]
 
@@ -59,6 +60,7 @@ class Arc:
     execution: Script
     operators: DecisionsTransport = no_decision
     explore: ExploreScript = explore_echo
+    single: ExploreScript = single_echo
 
     def script(self, role: Role) -> Script:
         match role:

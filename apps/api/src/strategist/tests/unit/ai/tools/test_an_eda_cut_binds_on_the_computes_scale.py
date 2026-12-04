@@ -11,6 +11,7 @@ from veupathdb.eda import EdaVolcanoConfiguration, VolcanoStatsResponse
 
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.log2_scale import Scale
 from strategist.domain.strategy.analysis_binding import AnalysisKind
 from strategist.domain.strategy.constraints import (
@@ -95,7 +96,7 @@ async def _exported_cut(
         ),
     )
 
-    created = returned(answer, eda_step.EdaStepCreated)
+    created = returned(answer, EdaStepCreated)
     written = exported_analysis(AnalysisKind.COMPUTE, applied[0][0].step.parameters)
     assert written is not None
     return (

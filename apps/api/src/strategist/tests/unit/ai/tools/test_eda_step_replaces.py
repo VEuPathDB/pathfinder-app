@@ -15,6 +15,7 @@ from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import InPlaceOf
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
@@ -115,7 +116,7 @@ class TestAnExportThatTakesAStepsPlace:
             ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k2")
         )
 
-        result = returned(answer, eda_step.EdaStepCreated)
+        result = returned(answer, EdaStepCreated)
         assert result.replaced_step_id == "step_k2"
         assert result.dropped_step_ids == ["step_k2"]
 
@@ -152,7 +153,7 @@ class TestAReplacementThatReachesTheCommit:
             ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k2")
         )
 
-        result = returned(answer, eda_step.EdaStepCreated)
+        result = returned(answer, EdaStepCreated)
         exported = result.step_id
         assert graph.steps["step_c1"].secondary_input_id == exported
         assert "step_k2" not in graph.steps
@@ -175,7 +176,7 @@ class TestAReplacementThatReachesTheCommit:
             ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k2")
         )
 
-        exported = returned(answer, eda_step.EdaStepCreated).step_id
+        exported = returned(answer, EdaStepCreated).step_id
         spec = ctx.deps.state.domain.operational_spec
         assert spec is not None
         assert [c.id for c in spec.criteria] == ["step_k1", exported]
@@ -255,7 +256,7 @@ class TestTheStructureAfterAReplacement:
             ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k2")
         )
 
-        exported = returned(answer, eda_step.EdaStepCreated).step_id
+        exported = returned(answer, EdaStepCreated).step_id
         spec = ctx.deps.state.domain.operational_spec
         assert spec is not None
         assert spec.structure is not None
@@ -286,7 +287,7 @@ class TestTheStructureAfterAReplacement:
             ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k1")
         )
 
-        exported = returned(answer, eda_step.EdaStepCreated).step_id
+        exported = returned(answer, EdaStepCreated).step_id
         spec = ctx.deps.state.domain.operational_spec
         assert spec is not None
         assert spec.structure is not None
@@ -320,7 +321,7 @@ async def test_replacing_a_combine_names_the_export_where_it_stood(
         ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_sub")
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated).step_id
+    exported = returned(answer, EdaStepCreated).step_id
     spec = ctx.deps.state.domain.operational_spec
     assert spec is not None
     assert structure_criteria(spec.structure) == {"step_k3", exported}
@@ -350,7 +351,7 @@ async def test_replacing_a_step_the_spec_does_not_state_states_the_export(
         ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k2")
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated).step_id
+    exported = returned(answer, EdaStepCreated).step_id
     spec = ctx.deps.state.domain.operational_spec
     assert spec is not None
     assert [c.id for c in spec.criteria] == ["step_k1", exported]
@@ -374,7 +375,7 @@ async def test_a_replacement_keeps_the_count_the_replaced_step_held(
         ctx, placement=InPlaceOf(kind="replace", replace_step_id="step_k2")
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated).step_id
+    exported = returned(answer, EdaStepCreated).step_id
     ensure_sync_state(ctx.deps.runtime.strategy_session).step_counts[exported] = 1249
     ctx.deps.intent = UserIntent(
         classification=IntentClassification.EDIT_STRATEGY,

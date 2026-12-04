@@ -12,7 +12,7 @@ from sqlalchemy import select
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.domain.strategy import StrategyAst
 
-from strategist.devtools.chat import drive_run, parse_run_args
+from strategist.devtools.chat import RunArgs, drive_run, parse_run_args
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.platform.config import get_settings
@@ -24,6 +24,9 @@ pytestmark = [pytest.mark.live_wdk, pytest.mark.live_model]
 
 _SITE = "plasmodb"
 _PROMPT = "Find Plasmodium falciparum 3D7 genes with a predicted signal peptide"
+_BROAD_PROMPT = (
+    "Find Plasmodium falciparum 3D7 genes that could make good vaccine candidates"
+)
 _TOKEN_VARIABLE = "STRATEGIST_LIVE_WDK_TOKEN"
 
 
@@ -58,13 +61,10 @@ async def _rows_shown(conversation_id: UUID) -> list[FollowUpRows]:
         ]
 
 
-@pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "single_agent_deployment")
-async def test_a_single_agent_build_counts_what_the_search_counts(
-    tmp_path: Path,
-) -> None:
-    args = parse_run_args(
+def _run_args(prompt: str, run_dir: Path) -> RunArgs:
+    return parse_run_args(
         [
-            _PROMPT,
+            prompt,
             "--site",
             _SITE,
             "--mode",
@@ -73,16 +73,29 @@ async def test_a_single_agent_build_counts_what_the_search_counts(
             "auto",
             "--quiet",
             "--run-dir",
-            str(tmp_path),
+            str(run_dir),
             "--wdk-token-env",
             _TOKEN_VARIABLE,
         ]
     )
 
+
+def _finish_is_last(rows: FollowUpRows) -> bool:
+    kinds = [row.kind for row in rows.rows]
+    return "finish" not in kinds[:-1]
+
+
+@pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "single_agent_deployment")
+async def test_a_single_agent_build_counts_what_the_search_counts(
+    tmp_path: Path,
+) -> None:
+    args = _run_args(_PROMPT, tmp_path)
+
     capture, _gate = await drive_run(args)
     async with async_session_factory() as session:
         held = await ConversationRepository(session).get_strategy(args.conversation_id)
     ast = StrategyAst.model_validate(held.strategy_ast)
+    assert ast.root.infer_kind() == "search", f"the root is a {ast.root.infer_kind()}"
     counted = await search_count(
         _SITE,
         VariantSpec(
@@ -92,8 +105,20 @@ async def test_a_single_agent_build_counts_what_the_search_counts(
             record_type=ast.record_type,
         ),
     )
-    rows = await _rows_shown(args.conversation_id)
+    shown = (await _rows_shown(args.conversation_id))[-1]
 
     assert capture.has_error is False
     assert held.estimated_size == counted.gene_count
-    assert [row.kind for row in rows[-1].rows if row.kind == "finish"] == ["finish"]
+    assert (2 <= len(shown.rows) <= 4, _finish_is_last(shown)) == (True, True)
+
+
+@pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "single_agent_deployment")
+async def test_a_broad_goal_offers_to_finish_the_rest_last(tmp_path: Path) -> None:
+    args = _run_args(_BROAD_PROMPT, tmp_path)
+
+    capture, _gate = await drive_run(args)
+    shown = (await _rows_shown(args.conversation_id))[-1]
+
+    assert capture.has_error is False
+    assert [row.kind for row in shown.rows][-1] == "finish"
+    assert 2 <= len(shown.rows) <= 4

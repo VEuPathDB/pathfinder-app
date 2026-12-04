@@ -32,6 +32,7 @@ THREAD_TOOLS = frozenset(
         "adopt_separating_strategy",
         "apply_operations",
         "ask_eda_cut",
+        "undo_last_change",
         "ask_to_read_the_account",
         "audit_gene_evidence",
         "audit_gene_length",

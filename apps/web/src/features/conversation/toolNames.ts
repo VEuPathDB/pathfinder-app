@@ -22,6 +22,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_parameter_options: "Read parameter options",
   lookup_phyletic_codes: "Look up phyletic codes",
   build_phyletic_expression: "Build a phyletic pattern",
+  write_phyletic_expression: "Write a phyletic pattern",
   search_example_plans: "Find example plans",
   read_experiment: "Read another site's experiment",
   describe_site: "Describe site",
@@ -49,6 +50,9 @@ export const TOOL_LABELS: Record<string, string> = {
   // Strategy
   build_strategy: "Build the strategy",
   verify_strategy: "Check the strategy",
+  check_strategy: "Check the strategy",
+  undo_last_change: "Undo the last change",
+  suggest_next_steps: "Suggest next steps",
   edit_strategy: "Edit the strategy",
   get_strategy: "Read the strategy",
   get_live_strategy_state: "Read the strategy",

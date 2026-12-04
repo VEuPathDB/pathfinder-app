@@ -12,6 +12,7 @@ from veupathdb.domain.strategy import StrategyAst
 from strategist.domain.last_change import LastChange, change_between
 from strategist.domain.strategy.revision import (
     parse_strategy_ast,
+    strategy_revision,
     without_wdk_readings,
 )
 from strategist.domain.unread import Unread
@@ -34,13 +35,17 @@ from strategist.services.strategies.materialize import (
 )
 
 __all__ = [
+    "AtTheEarlierRevision",
     "DiscardedWrites",
+    "NoEarlierRevision",
+    "UndoTarget",
     "discard_turn_strategy_writes",
     "last_change",
     "materialize_revision",
     "previous_revision",
     "restore_revision",
     "revision_at_message",
+    "undo_target",
 ]
 
 
@@ -80,6 +85,37 @@ async def previous_revision(
     return await StrategyRevisionRepository(session).before_the_last_change(
         conversation_id
     )
+
+
+@dataclass(frozen=True)
+class NoEarlierRevision:
+    pass
+
+
+@dataclass(frozen=True)
+class AtTheEarlierRevision:
+    pass
+
+
+type UndoTarget = StrategyAst | Unread | NoEarlierRevision | AtTheEarlierRevision
+
+
+async def undo_target(
+    session: AsyncSession,
+    *,
+    conversation_id: UUID,
+    live: StrategyAst,
+) -> UndoTarget:
+    revision = await previous_revision(session, conversation_id=conversation_id)
+    if revision is None:
+        return NoEarlierRevision()
+    match parse_strategy_ast(revision.strategy_ast):
+        case None:
+            return NoEarlierRevision()
+        case StrategyAst() if revision.revision == strategy_revision(live):
+            return AtTheEarlierRevision()
+        case stored:
+            return stored
 
 
 async def last_change(

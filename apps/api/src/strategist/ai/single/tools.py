@@ -3,12 +3,9 @@ from __future__ import annotations
 from inspect import getdoc
 from typing import Annotated, Final
 
-from assistant_core.graph.emit import emit_chunk
-from assistant_core.graph.tool_summary import count_noun, summary_chunks
 from assistant_core.platform.types import JSONObject
-from langgraph.config import get_stream_writer
 from pydantic import Field, JsonValue
-from pydantic_ai import ApprovalRequired, RunContext, Tool
+from pydantic_ai import RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 from veupathdb.domain.strategy import CombineOp
@@ -25,14 +22,24 @@ from strategist.ai.explore.account_reads import (
     read_my_thread,
 )
 from strategist.ai.explore.explore_tools import catalog_reads
-from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.lead.delete_rules import DeleteSurface
 from strategist.ai.lead.dispatch_context import inner_context
+from strategist.ai.lead.lead_consult import consult_user
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_reads import get_live_strategy_state
 from strategist.ai.lead.lead_tools import export_gene_set, list_gene_sets, save_gene_set
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.single.check_strategy import check_strategy
+from strategist.ai.single.descriptions import CONSULT_DESCRIPTION
+from strategist.ai.single.replacing import ask_before_replacing
+from strategist.ai.single.restores import (
+    ADOPT_DESCRIPTION,
+    INSERT_SAVED_DESCRIPTION,
+    UNDO_DESCRIPTION,
+    adopt_separating_strategy,
+    insert_saved_strategy,
+    undo_last_change,
+)
 from strategist.ai.single.rows import suggest_next_steps
 from strategist.ai.tools.standalone import (
     catalog,
@@ -73,6 +80,10 @@ from strategist.ai.tools.standalone.record_reads import (
 )
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
+from strategist.ai.tools.standalone.separation import (
+    separate_controls,
+    separation_can_run,
+)
 from strategist.ai.tools.standalone.step_ids import read_step_ids
 from strategist.ai.tools.standalone.step_tally import (
     count_step_by_column,
@@ -81,8 +92,6 @@ from strategist.ai.tools.standalone.step_tally import (
 from strategist.ai.tools.standalone.strategy_graph import StrategySummaryResponse
 from strategist.ai.tools.standalone.strategy_rename import rename_strategy
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
-from strategist.domain.strategy.build_outcome import built_counts
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.platform.refusals import KeyedRefusalToolset
 
@@ -130,45 +139,16 @@ and counts each row joined to the current result; a label states no count. Set \
 offer_finish to add the last row, "Finish the rest with your best guesses"."""
 
 
-def _single_context(ctx: RunContext[LeadDeps]) -> RunContext[AgentDeps]:
-    inner = inner_context(ctx)
-    inner.deps.agent_state.operational_spec_draft = OperationalSpec(
-        goal=ctx.deps.state.user_prompt
-    )
-    return inner
-
-
-def _replacement_question(ctx: RunContext[LeadDeps]) -> str | None:
-    session = ctx.deps.runtime.strategy_session
-    graph = session.get_graph(None)
-    if graph is None or not graph.steps:
-        return None
-    root_count = built_counts(graph, session.sync_state).root_count
-    held = count_noun(len(graph.steps), "step")
-    counted = "" if root_count is None else f", {count_noun(root_count, 'gene')}"
-    return f"Replace the current strategy ({held}{counted}) with a new one?"
-
-
-def _ask_before_replacing(ctx: RunContext[LeadDeps]) -> None:
-    question = _replacement_question(ctx)
-    if question is None or ctx.tool_call_approved:
-        return
-    writer = get_stream_writer()
-    for chunk in summary_chunks(ctx.tool_call_id, question):
-        emit_chunk(writer, chunk)
-    raise ApprovalRequired
-
-
 async def build_strategy(
     ctx: RunContext[LeadDeps],
     root: StepTreePayload,
     description: str | None = None,
 ) -> ToolReturn[JSONObject]:
-    _ask_before_replacing(ctx)
+    ask_before_replacing(ctx)
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     revision = None if graph is None else strategy_revision(graph.to_strategy_ast())
     return await strategy.build_strategy(
-        _single_context(ctx), root, description=description, base_revision=revision
+        inner_context(ctx), root, description=description, base_revision=revision
     )
 
 
@@ -177,9 +157,9 @@ async def replace_subtree(
 ) -> ToolReturn[JSONObject]:
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     if graph is not None and step_id == graph.primary_root_id():
-        _ask_before_replacing(ctx)
+        ask_before_replacing(ctx)
     return await strategy_edits.replace_subtree(
-        _single_context(ctx), step_id, new_subtree
+        inner_context(ctx), step_id, new_subtree
     )
 
 
@@ -189,7 +169,7 @@ async def apply_operations(
     operations: Annotated[list[OperationPayload], Field(min_length=1)],
 ) -> ToolReturn[JSONObject]:
     return await strategy.apply_operations(
-        _single_context(ctx), base_revision, operations
+        inner_context(ctx), base_revision, operations
     )
 
 
@@ -197,7 +177,7 @@ async def update_leaf_params(
     ctx: RunContext[LeadDeps], step_id: str, parameters: dict[str, JsonValue]
 ) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
     return await strategy_edits.update_leaf_params(
-        _single_context(ctx), step_id, parameters
+        inner_context(ctx), step_id, parameters
     )
 
 
@@ -205,7 +185,7 @@ async def update_combine_operator(
     ctx: RunContext[LeadDeps], step_id: str, operator: CombineOp
 ) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
     return await strategy_edits.update_combine_operator(
-        _single_context(ctx), step_id, operator
+        inner_context(ctx), step_id, operator
     )
 
 
@@ -213,7 +193,7 @@ async def delete_step(
     ctx: RunContext[LeadDeps], step_id: str
 ) -> ToolReturn[JSONObject]:
     return await strategy_edits.delete_the_step(
-        _single_context(ctx), step_id, surface=DeleteSurface.SINGLE
+        inner_context(ctx), step_id, surface=DeleteSurface.SINGLE
     )
 
 
@@ -221,18 +201,18 @@ async def get_strategy(
     ctx: RunContext[LeadDeps], *, summary_only: bool = True
 ) -> ToolReturn[StrategySummaryResponse | ToolErrorPayload]:
     return await strategy_graph.get_strategy(
-        _single_context(ctx), summary_only=summary_only
+        inner_context(ctx), summary_only=summary_only
     )
 
 
 async def lookup_phyletic_codes(
     ctx: RunContext[LeadDeps], query: str
 ) -> ToolReturn[JSONObject | ToolErrorPayload]:
-    return await catalog.lookup_phyletic_codes(_single_context(ctx), query)
+    return await catalog.lookup_phyletic_codes(inner_context(ctx), query)
 
 
 async def list_transforms(ctx: RunContext[LeadDeps]) -> ToolReturn[list[JSONObject]]:
-    return await catalog.list_transforms(_single_context(ctx))
+    return await catalog.list_transforms(inner_context(ctx))
 
 
 async def lookup_gene_records(
@@ -242,21 +222,21 @@ async def lookup_gene_records(
     limit: int = 10,
 ) -> ToolReturn[GeneSearchResult]:
     return await gene.lookup_gene_records(
-        _single_context(ctx), query, organism=organism, limit=limit
+        inner_context(ctx), query, organism=organism, limit=limit
     )
 
 
 async def get_ai_expression_summary(
     ctx: RunContext[LeadDeps], gene_id: str
 ) -> ToolReturn[GeneExpressionSummary | ToolErrorPayload]:
-    return await gene.get_ai_expression_summary(_single_context(ctx), gene_id)
+    return await gene.get_ai_expression_summary(inner_context(ctx), gene_id)
 
 
 async def write_phyletic_expression(
     ctx: RunContext[LeadDeps], pattern: DescribedPattern
 ) -> ToolReturn[WrittenExpression | ComputedComparison]:
     return await orthomcl_expressions.write_phyletic_expression(
-        _single_context(ctx), pattern
+        inner_context(ctx), pattern
     )
 
 
@@ -322,6 +302,17 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             ),
             Tool(suggest_next_steps, description=_NEXT_STEPS_DESCRIPTION),
             Tool(check_strategy),
+            Tool(undo_last_change, description=UNDO_DESCRIPTION),
+            Tool(insert_saved_strategy, description=INSERT_SAVED_DESCRIPTION),
+            Tool(
+                separate_controls,
+                sequential=True,
+                requires_approval=True,
+                max_retries=3,
+                args_validator=separation_can_run,
+            ),
+            Tool(adopt_separating_strategy, description=ADOPT_DESCRIPTION),
+            Tool(consult_user, requires_approval=True, description=CONSULT_DESCRIPTION),
         ],
     )
     return KeyedRefusalToolset(
