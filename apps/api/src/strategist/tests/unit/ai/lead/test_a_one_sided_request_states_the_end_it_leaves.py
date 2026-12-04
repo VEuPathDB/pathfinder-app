@@ -36,7 +36,7 @@ def test_an_upper_weight_names_the_lower_end_it_leaves_at_the_site_default() -> 
         "Max Molecular Weight: 30000",
         (
             "The request states 'molecular weight under 30 kDa' and no lower bound. "
-            "Site defaults this step holds: Min Molecular Weight 10000"
+            "Site defaults this step holds: Min Molecular Weight: 10000"
         ),
     ]
 
@@ -58,7 +58,7 @@ def test_a_lower_isoelectric_point_names_the_upper_end_it_leaves() -> None:
         "Min pI: 8",
         (
             "The request states 'isoelectric point of at least 8' and no upper bound. "
-            "Site defaults this step holds: Max pI 14"
+            "Site defaults this step holds: Max pI: 14"
         ),
         "Max pI: 14",
     ]
@@ -79,7 +79,7 @@ def test_an_exon_count_at_most_names_the_default_of_two() -> None:
 
     assert lines[-1] == (
         "The request states 'at most 4 exons' and no lower bound. "
-        "Site defaults this step holds: Number of exons >= 2"
+        "Site defaults this step holds: Number of exons >=: 2"
     )
 
 
@@ -102,8 +102,8 @@ def test_a_bottom_percentile_reads_the_default_of_eighty_as_the_site_s() -> None
 
     assert lines[-1] == (
         "The request states 'below the 10th percentile' and no lower bound. "
-        "Site defaults this step holds: Minimum expression percentile 80. "
-        "Minimum expression percentile 80 is above Maximum expression percentile 10. "
+        "Site defaults this step holds: Minimum expression percentile: 80. "
+        "Minimum expression percentile: 80 is above Maximum expression percentile: 10. "
         "If these two bound one range, it holds no value as bound, since the low end "
         "is above the high end"
     )
@@ -126,7 +126,7 @@ def test_a_top_percentile_names_the_upper_end_it_leaves() -> None:
         "Minimum expression percentile: 90",
         (
             "The request states 'top 10%' and no upper bound. "
-            "Site defaults this step holds: Maximum expression percentile 100"
+            "Site defaults this step holds: Maximum expression percentile: 100"
         ),
         "Maximum expression percentile: 100",
     ]
@@ -144,7 +144,7 @@ def test_a_search_of_several_pairs_lists_every_default_and_pairs_none() -> None:
 
     assert lines[2] == (
         "The request states 'at most 5 SNVs' and no lower bound. "
-        "Site defaults this step holds: SNVs >= 0, dN/dS >= 0"
+        "Site defaults this step holds: SNVs >=: 0, dN/dS >=: 0"
     )
 
 
@@ -255,7 +255,7 @@ def test_a_linked_value_at_the_default_is_not_listed_among_the_defaults() -> Non
 
     assert lines[-1] == (
         "The request states 'x at most 5' and no lower bound. "
-        "Site defaults this step holds: Min X 1"
+        "Site defaults this step holds: Min X: 1"
     )
 
 
@@ -276,8 +276,8 @@ def test_a_stated_low_end_above_a_default_high_end_says_so() -> None:
 
     assert lines[1] == (
         "The request states 'over 60000' and no upper bound. "
-        "Site defaults this step holds: Max Weight 50000. "
-        f"Min Weight 60000 is above Max Weight 50000. {_CROSSED}"
+        "Site defaults this step holds: Max Weight: 50000. "
+        f"Min Weight: 60000 is above Max Weight: 50000. {_CROSSED}"
     )
 
 
@@ -294,8 +294,8 @@ def test_each_default_past_the_stated_end_is_named() -> None:
 
     assert lines[-1] == (
         "The request states 'x at most 10' and no lower bound. "
-        "Site defaults this step holds: A 20, B 30, C 2. "
-        f"A 20 is above Max X 10. {_CROSSED}. B 30 is above Max X 10. {_CROSSED}"
+        "Site defaults this step holds: A: 20, B: 30, C: 2. "
+        f"A: 20 is above Max X: 10. {_CROSSED}. B: 30 is above Max X: 10. {_CROSSED}"
     )
 
 
@@ -310,7 +310,7 @@ def test_ends_that_meet_do_not_cross() -> None:
 
     assert lines[-1] == (
         "The request states 'x at most 10' and no lower bound. "
-        "Site defaults this step holds: Min X 10"
+        "Site defaults this step holds: Min X: 10"
     )
 
 
@@ -325,7 +325,7 @@ def test_a_linked_value_with_no_number_has_no_end_to_cross() -> None:
 
     assert lines[-1] == (
         "The request states 'x at most 5' and no lower bound. "
-        "Site defaults this step holds: Min X 10"
+        "Site defaults this step holds: Min X: 10"
     )
 
 
@@ -340,5 +340,5 @@ def test_a_default_range_is_not_read_as_a_crossing_end() -> None:
 
     assert lines[-1] == (
         "The request states 'x at most 5' and no lower bound. "
-        "Site defaults this step holds: Percent 20 to 100"
+        "Site defaults this step holds: Percent: 20 to 100"
     )

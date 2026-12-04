@@ -17,6 +17,7 @@ from strategist.domain.control_result_facts import ControlResultFact
 from strategist.domain.count_words import counted
 from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
+from strategist.domain.named_value import named_value
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import ListedFact, SourceFact
 from strategist.domain.removal_facts import RemovalFact
@@ -67,7 +68,7 @@ class ParameterFact(CamelModel):
         return f"{self.value} ({self.label})" if self.label else self.value
 
     def lines(self) -> list[str]:
-        return [f"{self.display_name}: {self.shown()}", *self.notes]
+        return [named_value(self.display_name, self.shown()), *self.notes]
 
     def redacted(self, redact: Callable[[str], str]) -> ParameterFact:
         return self.model_copy(

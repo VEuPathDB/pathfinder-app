@@ -86,7 +86,7 @@ async def test_a_card_option_naming_a_handle_is_labelled_by_its_reading() -> Non
         2,
     ]
     assert labels[0].startswith(
-        f"Expression {state.built_expressions[long].reading[:40]}"
+        f"Expression: {state.built_expressions[long].reading[:40]}"
     )
 
 

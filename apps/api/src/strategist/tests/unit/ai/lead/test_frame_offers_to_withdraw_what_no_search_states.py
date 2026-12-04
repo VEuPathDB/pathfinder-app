@@ -165,11 +165,11 @@ async def test_the_withdrawal_joins_the_nearest_searchs_question(
     [asked] = deps.state.domain.open_questions
     assert [(o.label, o.binding) for o in asked.options] == [
         (
-            "Minimum expression percentile 50",
+            "Minimum expression percentile: 50",
             SetValues(criterion_id="c_tachy", params={_FLOOR: "50"}),
         ),
         (
-            "Minimum expression percentile 75",
+            "Minimum expression percentile: 75",
             SetValues(criterion_id="c_tachy", params={_FLOOR: "75"}),
         ),
         (

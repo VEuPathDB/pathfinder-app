@@ -89,8 +89,8 @@ def test_an_option_spelled_as_the_held_label_binds_the_held_term() -> None:
     assert held.binding == SetValues(
         criterion_id="step_bb9551dc", params={_COMPARISONS: _PNA_TERM}
     )
-    assert held.label == f"Comparisons {_PNA_LABEL}: 142 genes"
-    assert other.label == "Comparisons amastigoteVsPromastigote (microarray)"
+    assert held.label == f"Comparisons: {_PNA_LABEL}: 142 genes"
+    assert other.label == "Comparisons: amastigoteVsPromastigote (microarray)"
 
 
 def test_a_question_whose_only_option_is_the_held_value_is_asked_in_words() -> None:

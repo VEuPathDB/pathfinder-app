@@ -43,7 +43,7 @@ from strategist.tests.unit.ai.lead.conftest import (
 
 _CRITERION = "c_interpro_protein_kinase_domain"
 _SLOT = "domain_typeahead"
-_PICKED = "Specific Domain(s) IPR000719"
+_PICKED = "Specific Domain(s): IPR000719"
 _REQUEST = "Find genes with the InterPro protein kinase domain in P. falciparum 3D7"
 _LEADS_PROMPT = (
     "Which specific InterPro entry should define the protein kinase domain? The "

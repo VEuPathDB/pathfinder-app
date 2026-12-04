@@ -87,16 +87,16 @@ class TestAnOptionStatesItsValue:
         typed = _floor_question().typed(_trophozoite(open_floor=False), noun="gene")
 
         assert [(o.id, o.label) for o in typed.options] == [
-            ("1", "Minimum expression percentile 1: 17 genes"),
-            ("80", "Minimum expression percentile 80: 6 genes"),
+            ("1", "Minimum expression percentile: 1: 17 genes"),
+            ("80", "Minimum expression percentile: 80: 6 genes"),
         ]
 
     def test_a_value_no_count_was_measured_at_is_named_alone(self) -> None:
         typed = _floor_question().typed(_trophozoite(open_floor=True), noun="gene")
 
         assert [o.label for o in typed.options] == [
-            "Minimum expression percentile 1: 17 genes",
-            "Minimum expression percentile 80",
+            "Minimum expression percentile: 1: 17 genes",
+            "Minimum expression percentile: 80",
         ]
 
     def test_a_count_is_named_in_the_noun_the_record_type_is_counted_in(
@@ -109,8 +109,8 @@ class TestAnOptionStatesItsValue:
         typed = _floor_question().typed(criterion, noun="compound")
 
         assert [o.label for o in typed.options] == [
-            "Minimum expression percentile 1: 17 compounds",
-            "Minimum expression percentile 80: 1 compound",
+            "Minimum expression percentile: 1: 17 compounds",
+            "Minimum expression percentile: 80: 1 compound",
         ]
 
     def test_without_the_criterion_the_label_is_the_value(self) -> None:

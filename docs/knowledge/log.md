@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+* **Strategist takes veupathdb-py 0.9.0b30 and veupathdb-mcp 0.9.0b37.** A parameter's name
+  reads without the site's trailing colon: `WDKBaseParameter.shown_name` strips it, and every
+  `ParameterInfo.display_name` the tool server returns reads it. A value shown beside its
+  parameter is written after the name and a colon (`domain/named_value.py`), in card options,
+  measurement clauses, one-sided notes, facts rows and follow-up rows. A name stored with an
+  older revision loses its trailing colon when `BoundValue` and `Criterion` read it back.
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

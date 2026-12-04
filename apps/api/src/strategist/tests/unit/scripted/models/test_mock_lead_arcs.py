@@ -172,7 +172,7 @@ def test_a_value_the_frame_leaves_open_is_asked_on_the_card(site_id: str) -> Non
         (
             "Which organism should the signal peptide search read?",
             [
-                (f"{ORGANISM_LABEL} {o}", i == 0)
+                (f"{ORGANISM_LABEL}: {o}", i == 0)
                 for i, o in enumerate(SHEET_ORGANISMS[site_id])
             ],
         )

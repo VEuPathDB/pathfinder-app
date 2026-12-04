@@ -55,5 +55,5 @@ def test_the_card_carries_the_dimension_of_each_recorded_question() -> None:
     assert (card.prompt, card.dimension, [o.label for o in card.options]) == (
         "Which organism should the secreted genes come from?",
         ConstraintKind.ORGANISM,
-        [f"Organism {_ORGANISM}", f"Organism {_OTHER_ORGANISM}"],
+        [f"Organism: {_ORGANISM}", f"Organism: {_OTHER_ORGANISM}"],
     )

@@ -13,6 +13,7 @@ from veupathdb.domain.parameters import (
 )
 from veupathdb_mcp.catalog import ParameterInfo
 
+from strategist.domain.named_value import named_value
 from strategist.domain.strategy.constraints import Constraint, RangeSide
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
@@ -148,7 +149,9 @@ class _Held(NamedTuple):
 
 def _held(criterion: Criterion, name: str, bound: BoundValue) -> _Held:
     shown = bound.rounded() or plain_value(bound.value)
-    return _Held(f"{criterion.display_name_of(name)} {shown}", _scalar_number(bound))
+    return _Held(
+        named_value(criterion.display_name_of(name), shown), _scalar_number(bound)
+    )
 
 
 def _crossed(low: _Held, high: _Held) -> list[str]:

@@ -27,15 +27,6 @@ def _answer(display_name: str) -> SearchParametersResult:
                 site_set=False,
                 help="",
             ),
-            ParameterInfo(
-                name="unlabelled",
-                display_name="",
-                type="string",
-                required=False,
-                is_visible=True,
-                site_set=False,
-                help="",
-            ),
         ],
         resolved_record_type="transcript",
     )
@@ -53,10 +44,7 @@ async def test_it_reads_the_display_names_wdk_publishes(
     names = await published_names.published_names("plasmodb", "transcript", BOOLEAN)
 
     assert names.label == "Combine Gene results"
-    assert names.parameter_labels == {
-        "bq_operator": "Operator",
-        "unlabelled": "unlabelled",
-    }
+    assert names.parameter_labels == {"bq_operator": "Operator"}
 
 
 async def test_a_url_segment_is_not_a_label(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -114,8 +114,8 @@ def test_a_fold_threshold_on_the_log2_scale_offers_both_readings_of_a_number() -
         )
 
     assert [(o.label, o.binding) for o in asked.options] == [
-        ("log2(Fold Change) 0.585 (1.5-fold)", _sets("0.585")),
-        ("log2(Fold Change) 1.5 (2.83-fold)", _sets("1.5")),
-        ("log2(Fold Change) 0 (1-fold)", _sets("0")),
-        ("log2(Fold Change) 1 (2-fold)", _sets("1")),
+        ("log2(Fold Change): 0.585 (1.5-fold)", _sets("0.585")),
+        ("log2(Fold Change): 1.5 (2.83-fold)", _sets("1.5")),
+        ("log2(Fold Change): 0 (1-fold)", _sets("0")),
+        ("log2(Fold Change): 1 (2-fold)", _sets("1")),
     ]

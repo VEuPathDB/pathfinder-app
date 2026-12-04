@@ -14,6 +14,7 @@ from veupathdb.domain.parameters import (
 )
 
 from strategist.domain.log2_scale import fold_label, on_scale, scale_of
+from strategist.domain.named_value import named_value
 from strategist.domain.strategy.expression_handles import (
     expression_reading,
     is_handle,
@@ -103,7 +104,7 @@ def option_label(
     fold = fold_label(named, value)
     if fold:
         shown = f"{shown} ({fold})"
-    label = f"{named} {shown}" if named else shown
+    label = named_value(named, shown) if named else shown
     return with_count(label, count_at(criterion, param, value), noun)
 
 

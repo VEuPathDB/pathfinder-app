@@ -8,6 +8,7 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, JsonValue, model_validator
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
+from strategist.domain.named_value import named_value
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.value_binding import plain_value
@@ -67,7 +68,7 @@ def change_words(
         case "remove_step":
             return f"Drop {target}"
         case "replace_step":
-            settings = ", ".join(f"{v.parameter}: {v.value}" for v in values)
+            settings = ", ".join(named_value(v.parameter, v.value) for v in values)
             return f"Replace {target} with {search}" + (
                 f" ({settings})" if settings else ""
             )

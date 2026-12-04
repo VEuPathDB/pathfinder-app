@@ -66,7 +66,7 @@ def test_an_open_value_asked_in_prose_is_refused_then_asked_on_the_card() -> Non
         "consult_user",
     ]
     assert wrong.prose == (
-        f"{ASKED_ORGANISM} I recommend {ORGANISM_LABEL} {SHEET_ORGANISMS[_SITE][0]}."
+        f"{ASKED_ORGANISM} I recommend {ORGANISM_LABEL}: {SHEET_ORGANISMS[_SITE][0]}."
     )
     first = reconcile(wrong, record)[0]
     assert (first.kind, first.sentence) == (

@@ -148,7 +148,7 @@ async def test_the_caveat_names_the_parameter_by_its_display_name(
         )
     ]
     assert [c.sentence for c in caveats if c.kind == "chosen_among"] == [
-        "Protein Coding Only: is yes, the site's default; the options not taken: all",
+        "Protein Coding Only is yes, the site's default; the options not taken: all",
     ]
     assert [c.sentence for c in caveats if c.kind == "unmeasured_value"] == []
 
