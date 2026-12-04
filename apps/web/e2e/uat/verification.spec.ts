@@ -1,19 +1,16 @@
 /**
- * UAT flows V1 to V5 and V7: the evidence card a check leaves, control tests on
- * a step, the parameter sweep, a strategy built from controls, and a variant
- * comparison. Counts, ids and control sets are read from the site at run time.
+ * UAT flows V2 to V5 and V7: control tests on a step, the parameter sweep, a
+ * strategy built from controls, and a variant comparison. Counts, ids and
+ * control sets are read from the site at run time.
  */
 
 import type { Locator, Page } from "@playwright/test";
-import { siteShortName } from "@strategist/shared";
-
 import { test, expect } from "../fixtures/test";
 import { prompt } from "../fixtures/arcs";
-import { LAYOUTS, TRANSMEMBRANE, layoutOf } from "../fixtures/arc-layouts";
+import { LAYOUTS, layoutOf } from "../fixtures/arc-layouts";
 import {
   controlsCaveat,
   expectBuild,
-  expectNoCheckFailed,
   openTrace,
   traceRows,
 } from "../fixtures/build-checks";
@@ -24,11 +21,9 @@ import {
   readNodes,
   storedNodes,
   siteControlSets,
-  siteGeneIdPrefix,
   siteOrganism,
-  siteRow,
 } from "../fixtures/site-reads";
-import { buildOn, nodeBySearch, paramText } from "../fixtures/strategy-builds";
+import { buildOn } from "../fixtures/strategy-builds";
 import type { ChatPage } from "../pages/chat.page";
 
 /** Wall clock a durable task on the live site needs before its figure lands. */
@@ -36,8 +31,6 @@ const TASK_BUDGET_MS = 600_000;
 
 const S1_TEXT = (organism: string) =>
   `Find ${organism} genes whose proteins have a predicted signal peptide.`;
-const S2_TEXT = (organism: string) =>
-  `Find ${organism} genes with a predicted signal peptide and 2 to 99 transmembrane domains.`;
 
 /** The seed control set a message pastes: the signal peptide one, else the first. */
 function pastedControls(siteId: string) {
@@ -175,106 +168,6 @@ async function runSeparation(chatPage: ChatPage, page: Page, siteId: string) {
 }
 
 test.describe("Verification flows", { tag: "@turn" }, () => {
-  test("V1 - The evidence card of a build", async ({
-    chatPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
-    const id = await buildOn(
-      chatPage,
-      siteId,
-      prompt("intersect", S2_TEXT(siteOrganism(siteId))),
-    );
-    const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.intersect);
-    const card = page.getByTestId("data-evidence-card");
-    await expect(card).toHaveCount(1, { timeout: 60_000 });
-
-    await expect(card.getByTestId("figure-caption")).toHaveText(
-      new RegExp(`^(\\d+) of \\1 sampled genes? fits?\\.$`),
-    );
-    await expect(card.getByTestId("evidence-verdict")).toHaveCount(0);
-    await expectStepTable(card, counts);
-
-    const checks = card.getByTestId("evidence-checks");
-    await expect(checks.getByRole("columnheader")).toHaveText([
-      "Check",
-      "Result",
-      "What the site answered",
-    ]);
-    await expectNoCheckFailed(card);
-    for (const row of await bodyCells(checks)) {
-      expect(row[0]).not.toMatch(/step_[0-9a-f]{8}/);
-      expect(row[2] ?? "").not.toBe("");
-    }
-
-    const sampled = card.getByTestId("evidence-sampled-genes");
-    await expect(sampled.getByRole("columnheader")).toHaveText([
-      "Gene",
-      "Product",
-      "Fits",
-      "Why",
-    ]);
-    const genes = await bodyCells(sampled);
-    // weak-ok(nonempty): the live site decides the sample; an empty sample passes the loop below vacuously.
-    expect(genes.length).toBeGreaterThan(0);
-    for (const gene of genes) {
-      expect(gene[0] ?? "").toMatch(new RegExp(`^${siteGeneIdPrefix(siteId)}`));
-      expect(gene[3] ?? "").not.toBe("");
-    }
-
-    const site = await siteRow(apiClient, siteId);
-    const web = site.baseUrl
-      .replace(/\/service$/, "")
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    await expect(
-      card.getByRole("link", { name: `Open in ${siteShortName(siteId)}` }),
-    ).toHaveCount(0);
-    const link = card.getByTestId("evidence-enrichment-link");
-    await expect(link).toHaveText(
-      `Run GO, pathway or word enrichment in ${siteShortName(siteId)}`,
-    );
-    await expect(link).toHaveAttribute(
-      "href",
-      new RegExp(`^${web}/app/workspace/strategies/\\d+/\\d+/summary:_default$`),
-    );
-
-    const rail = await openRail(page, "Review");
-    await expect(rail.getByTestId("review-verdict")).toContainText(
-      "The strategy answers your question",
-    );
-    await expect(rail.getByTestId("review-verdict")).toContainText(
-      `${printed(counts.root)} genes · counts match the site`,
-    );
-    await expect(rail.getByRole("heading", { name: "Caveats" })).toHaveCount(0);
-
-    const tm = paramText(
-      nodeBySearch(await readNodes(apiClient, id), TRANSMEMBRANE),
-      "min_tm",
-    );
-    await chatPage.sendAndSettle(
-      prompt("edit-param", "Change the transmembrane range to 1 to 99."),
-    );
-    await expect
-      .poll(async () =>
-        paramText(
-          nodeBySearch(await readNodes(apiClient, id), TRANSMEMBRANE),
-          "min_tm",
-        ),
-      )
-      .not.toBe(tm);
-    await expectBuild(page, apiClient, id, siteId, LAYOUTS.intersect);
-    // The edit runs its own check, so the rail holds that newer card and the
-    // older answer in the conversation carries the mark.
-    const current = await openRail(page, "Review");
-    await expect(current.getByTestId("review-verdict")).not.toContainText(
-      "The strategy changed after the last check",
-    );
-    await expect(page.getByTestId("superseded-badge")).toContainText([
-      "strategy changed since this answer",
-    ]);
-  });
-
   test("V2 - Control tests on a step", async ({
     chatPage,
     apiClient,

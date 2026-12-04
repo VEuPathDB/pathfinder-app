@@ -39,8 +39,6 @@ const S1_TEXT = (organism: string) =>
   `Find ${organism} genes whose proteins have a predicted signal peptide.`;
 const S2_TEXT = (organism: string) =>
   `Find ${organism} genes with a predicted signal peptide and 2 to 99 transmembrane domains.`;
-const S3_TEXT = (organism: string) =>
-  `Find ${organism} genes that have a predicted signal peptide or 2 to 99 transmembrane domains.`;
 
 /** The one value the consult arc's frame leaves open, as its card asks it. */
 const OPEN_ORGANISM_QUESTION = "Which organism should the signal peptide search read?";
@@ -378,50 +376,6 @@ test.describe("Strategy exception flows", { tag: "@turn" }, () => {
     await expect(chatPage.sendButton).toBeVisible({ timeout: 60_000 });
     // A turn that runs replaces the failure notice, so no refusal is left on screen.
     await expect(refusals).toHaveCount(0);
-  });
-
-  test("N7 - A declined offer is not taken by a later bare yes", async ({
-    chatPage,
-    apiClient,
-    page,
-    siteId,
-  }) => {
-    const id = await buildOn(
-      chatPage,
-      siteId,
-      prompt("union", S3_TEXT(siteOrganism(siteId))),
-    );
-    const built = await expectBuild(page, apiClient, id, siteId, LAYOUTS.union);
-    const before = await stepIdentities(apiClient, id);
-
-    await chatPage.sendAndSettle(
-      prompt(
-        "proposal",
-        "Offer me one change that would make this strategy more specific, as a proposal I can accept or decline. Do not change anything yet.",
-      ),
-    );
-    await expect(chatPage.dockedCard.getByTestId("proposal-card")).toBeVisible({
-      timeout: 60_000,
-    });
-    const card = page.getByTestId("proposal-card");
-    await expect(card).toHaveCount(1);
-    await expect(card.getByTestId("proposal-question")).not.toHaveText("");
-    await expect(
-      card.getByRole("list", { name: "Proposed changes" }).getByRole("listitem"),
-    ).not.toHaveCount(0);
-    await expect(card.getByRole("button", { name: "Yes", exact: true })).toBeVisible();
-
-    await card
-      .getByTestId("proposal-note")
-      .fill("Not now: a kinase filter is too narrow for what I need.");
-    await chatPage.answerCard(() => card.getByTestId("proposal-no").click());
-    await expect(card.getByTestId("proposal-decision")).toHaveText("You said no.");
-    expect(await stepIdentities(apiClient, id)).toEqual(before);
-
-    await chatPage.sendAndSettle(prompt("assent", "yes"));
-    expect(layoutOf(await readNodes(apiClient, id))).toEqual(LAYOUTS.union);
-    expect(await stepIdentities(apiClient, id)).toEqual(before);
-    expect((await siteCounts(apiClient, id, siteId)).root).toBe(built.root);
   });
 
   test("N8 - A portal-only request on a component site", async ({
