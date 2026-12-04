@@ -10,7 +10,10 @@ from pydantic_ai.toolsets.wrapper import WrapperToolset
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.strategy.session import StrategySession
-from strategist.services.strategies.written import written_strategy
+from strategist.services.strategies.written import (
+    searches_added_since,
+    written_strategy,
+)
 
 
 class HoldsTheStrategy(Protocol):
@@ -44,4 +47,6 @@ class StrategyWritesToolset[DepsT: HoldsTheStrategy](WrapperToolset[DepsT]):
             return await self.wrapped.call_tool(name, tool_args, ctx, tool)
         finally:
             if written_strategy(session) != before:
-                ctx.deps.turn_markers.record_strategy_write()
+                markers = ctx.deps.turn_markers
+                markers.record_strategy_write()
+                markers.record_added_searches(searches_added_since(session, before))

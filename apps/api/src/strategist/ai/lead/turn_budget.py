@@ -166,20 +166,20 @@ def _verdict(digest: VerificationDigest) -> str:
     return f"Verification objected: {first}"
 
 
-def _stands_for(step: AddedSearch) -> str:
-    """The words the step stands for, and why it runs its search when recorded."""
-    if step.rationale is None:
-        return step.criterion_text
-    return f"{step.criterion_text}; {step.rationale.short}"
+def _named(step: AddedSearch) -> str:
+    """The step's search, the words it stands for and why it runs its search,
+    each when recorded."""
+    reason = None if step.rationale is None else step.rationale.short
+    said = "; ".join(w for w in (step.criterion_text, reason) if w)
+    name = f'"{step.search_display_name}"'
+    return f"{name} ({said})" if said else name
 
 
 def _this_turn(turn: TurnMarkers) -> str:
     """What this turn wrote to the strategy, naming each step it added."""
     added = turn.added_searches
     if added:
-        named = "; ".join(
-            f'"{step.search_display_name}" ({_stands_for(step)})' for step in added
-        )
+        named = "; ".join(_named(step) for step in added)
         return f"This turn added {count_noun(len(added), 'step')}: {named}."
     if turn.changed_strategy:
         return "This turn changed the strategy and added no step."

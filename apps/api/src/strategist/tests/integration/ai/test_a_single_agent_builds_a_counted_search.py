@@ -12,10 +12,7 @@ from sqlalchemy import select
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.domain.strategy import StrategyAst
 
-from strategist.devtools import run_models
-from strategist.devtools.capture import RunCapture
 from strategist.devtools.chat import RunArgs, drive_run, parse_run_args
-from strategist.devtools.gates import Gate
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.platform.config import get_settings
@@ -52,11 +49,6 @@ def single_agent_deployment(
     get_settings.cache_clear()
 
 
-async def _drive_on_luna(args: RunArgs) -> tuple[RunCapture, Gate]:
-    with run_models.pinned_run(_LUNA):
-        return await drive_run(args)
-
-
 async def _rows_shown(conversation_id: UUID) -> list[FollowUpRows]:
     async with async_session_factory() as session:
         chunks = await session.scalars(
@@ -86,6 +78,8 @@ def _run_args(prompt: str, run_dir: Path) -> RunArgs:
             str(run_dir),
             "--wdk-token-env",
             _TOKEN_VARIABLE,
+            "--model-all",
+            _LUNA,
         ]
     )
 
@@ -101,7 +95,7 @@ async def test_a_single_agent_build_counts_what_the_search_counts(
 ) -> None:
     args = _run_args(_PROMPT, tmp_path)
 
-    capture, _gate = await _drive_on_luna(args)
+    capture, _gate = await drive_run(args)
     async with async_session_factory() as session:
         held = await ConversationRepository(session).get_strategy(args.conversation_id)
     ast = StrategyAst.model_validate(held.strategy_ast)
@@ -126,7 +120,7 @@ async def test_a_single_agent_build_counts_what_the_search_counts(
 async def test_a_broad_goal_offers_to_finish_the_rest_last(tmp_path: Path) -> None:
     args = _run_args(_BROAD_PROMPT, tmp_path)
 
-    capture, _gate = await _drive_on_luna(args)
+    capture, _gate = await drive_run(args)
     shown = (await _rows_shown(args.conversation_id))[-1]
 
     assert capture.has_error is False

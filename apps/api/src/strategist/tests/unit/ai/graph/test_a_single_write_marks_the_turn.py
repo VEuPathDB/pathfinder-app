@@ -62,16 +62,22 @@ async def test_a_single_build_stopped_by_its_budget_reports_the_change(
         explore_node, "lead_usage_limits", lambda: UsageLimits(request_limit=1)
     )
 
-    await SingleThread(empty_strategy()).send(
+    session = empty_strategy()
+
+    await SingleThread(session).send(
         user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]"
     )
 
+    graph = session.graph
+    assert graph is not None
+    [step] = graph.steps.values()
     said = replies(mock_turn)
     assert (
-        "This turn changed the strategy and added no step." in said,
+        f'This turn added 1 step: "{step.display_label}".' in said,
+        "added no step" in said,
         "This turn changed nothing." in said,
         "The strategy above is built but not yet checked." in said,
-    ) == (True, False, True)
+    ) == (True, False, False, True)
 
 
 @pytest.mark.usefixtures("stub_api")

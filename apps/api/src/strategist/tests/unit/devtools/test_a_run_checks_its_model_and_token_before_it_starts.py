@@ -101,8 +101,8 @@ def test_a_chat_turn_with_a_role_off_the_model_never_starts(
         started.append(args)
         return 0
 
-    monkeypatch.setattr(chat, "run_once", _started)
-    monkeypatch.setattr(chat, "run_respond", _started)
+    monkeypatch.setattr(chat, "_run_the_turn", _started)
+    monkeypatch.setattr(chat, "_answer_the_gate", _started)
     turn = tmp_path / "turn"
 
     code = _chat(

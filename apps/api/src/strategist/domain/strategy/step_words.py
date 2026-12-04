@@ -123,7 +123,7 @@ class AddedSearch(CamelModel):
 
     step_id: str
     search_display_name: str
-    criterion_text: str
+    criterion_text: str | None = None
     rationale: StepRationale | None = None
 
 

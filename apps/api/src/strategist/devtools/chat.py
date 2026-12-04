@@ -149,6 +149,7 @@ class RunArgs(BaseModel):
     wdk_token: EnvToken | None = None
     assistant: str | None = None
     phase_models: dict[str, str] = {}
+    model_all: str | None = None
     effort: ReasoningEffort | None = None
     attachments: list[Path] = []
     # The user every turn of the run is served as.
@@ -410,6 +411,7 @@ def parse_run_args(argv: list[str]) -> RunArgs:
             "wdk_token": _env_token(ns.wdk_token_env),
             "assistant": ns.assistant,
             "phase_models": phase_models,
+            "model_all": ns.model_all,
             "effort": ns.effort,
             "attachments": ns.attach,
         }
@@ -435,6 +437,7 @@ def parse_respond_args(argv: list[str]) -> RespondArgs:
             "wdk_token": _env_token(ns.wdk_token_env),
             "assistant": ns.assistant,
             "phase_models": phase_models,
+            "model_all": ns.model_all,
             "effort": ns.effort,
             "accept": ns.accept,
             "deny": ns.deny,
@@ -781,6 +784,11 @@ async def drive_run(args: RunArgs) -> tuple[RunCapture, Gate]:
 
     The eval runner reads the capture; the command line prints it.
     """
+    with run_models.pinned_run(args.model_all):
+        return await _run_the_turn(args)
+
+
+async def _run_the_turn(args: RunArgs) -> tuple[RunCapture, Gate]:
     async with attach_application():
         if args.mock:
             os.environ["STRATEGIST_CHAT_PROVIDER"] = "mock"
@@ -901,6 +909,11 @@ async def drive_respond(args: RespondArgs) -> tuple[RunCapture, Gate] | None:
     None when no gate is pending. The eval runner reads the capture; the command
     line prints it.
     """
+    with run_models.pinned_run(args.model_all):
+        return await _answer_the_gate(args)
+
+
+async def _answer_the_gate(args: RespondArgs) -> tuple[RunCapture, Gate] | None:
     async with attach_application():
         if args.mock:
             os.environ["STRATEGIST_CHAT_PROVIDER"] = "mock"
@@ -1023,12 +1036,11 @@ def _run_roles(ns: argparse.Namespace) -> int:
     return 0
 
 
-def _drive_command(command: str, ns: argparse.Namespace, argv: list[str]) -> int:
+def _drive_command(command: str, argv: list[str]) -> int:
     try:
-        with run_models.pinned_run(ns.model_all):
-            if command == "run":
-                return asyncio.run(run_once(parse_run_args(argv)))
-            return asyncio.run(run_respond(parse_respond_args(argv)))
+        if command == "run":
+            return asyncio.run(run_once(parse_run_args(argv)))
+        return asyncio.run(run_respond(parse_respond_args(argv)))
     except (
         MissingCredentialsError,
         LoginUnansweredError,
@@ -1050,7 +1062,7 @@ def main() -> None:
         except SitesChoiceError as exc:
             print(f"✖ {exc}", file=sys.stderr)
             sys.exit(2)
-        sys.exit(_drive_command(command, ns, argv[1:]))
+        sys.exit(_drive_command(command, argv[1:]))
     ns = _build_parser().parse_args(argv)
     if ns.command == "roles":
         sys.exit(_run_roles(ns))

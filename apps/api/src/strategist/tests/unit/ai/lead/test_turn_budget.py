@@ -251,6 +251,15 @@ def test_every_step_the_turn_added_is_named() -> None:
     )
 
 
+def test_a_step_no_words_stand_for_is_named_alone() -> None:
+    unworded = AddedSearch(step_id=_SECOND_ROOT, search_display_name="Text")
+    turn = TurnMarkers(edited=True, added_searches=[unworded])
+
+    report = _report(built(), None, built_session(), turn=turn)
+
+    assert report.split("\n\n")[1] == 'This turn added 1 step: "Text".'
+
+
 def test_a_step_with_a_reason_is_named_with_it() -> None:
     reasoned = ADDED.model_copy(
         update={

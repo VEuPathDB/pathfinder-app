@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+* **A single-agent turn names the steps it added.** The write wrapper records each search step
+  a write added, measured from the step ids before and after the call, on
+  `TurnMarkers.added_searches`, so a budget stop names them as it does on a Lead thread. A
+  step no words stand for is named by its display name alone. `RunArgs.model_all` carries
+  `--model-all`, and `drive_run` and `drive_respond` apply the pin.
 * **A single agent's writes mark the turn.** Every call of the single agent outside the reads,
   and every EDA export, records a strategy write on the turn markers when the written strategy
   moved, and a clicked row that applied counts as a change. The stop reply, the budget report,

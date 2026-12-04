@@ -7,6 +7,7 @@ from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets.function import FunctionToolset
+from veupathdb.domain.strategy import StepKind, StrategyStep
 
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
@@ -31,6 +32,16 @@ def _edit(ctx: RunContext[_Deps]) -> str:
     assert graph is not None
     graph.steps["a"].search_name = "GenesByText"
     return "edited"
+
+
+def _add(ctx: RunContext[_Deps]) -> str:
+    graph = ctx.deps.strategy_session.graph
+    assert graph is not None
+    graph.steps["b"] = StrategyStep(
+        id="b", kind=StepKind.SEARCH, search_name="GenesByText", display_name="Text"
+    )
+    graph.recompute_roots()
+    return "added"
 
 
 def _note(ctx: RunContext[_Deps]) -> str:
@@ -62,7 +73,7 @@ def _scripted(calls: list[str]) -> FunctionModel:
 async def _run(calls: list[str]) -> TurnMarkers:
     deps = _Deps(strategy_session=session_with(leaf("a"), {"a": 9001}))
     tools = FunctionToolset[_Deps](
-        [_push, _edit, _note, _refused_after_a_push, _fold], max_retries=3
+        [_push, _edit, _add, _note, _refused_after_a_push, _fold], max_retries=3
     )
     agent = Agent(
         _scripted(calls),
@@ -71,6 +82,18 @@ async def _run(calls: list[str]) -> TurnMarkers:
     )
     await agent.run("go on", deps=deps)
     return deps.turn_markers
+
+
+@pytest.mark.parametrize(
+    ("calls", "added"),
+    [(["_add"], [("b", "Text")]), (["_edit"], []), (["_push"], [])],
+)
+async def test_a_write_records_only_the_steps_it_added(
+    calls: list[str], added: list[tuple[str, str]]
+) -> None:
+    markers = await _run(calls)
+
+    assert [(s.step_id, s.search_display_name) for s in markers.added_searches] == added
 
 
 @pytest.mark.parametrize(
