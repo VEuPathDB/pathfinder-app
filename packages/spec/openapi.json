@@ -7097,6 +7097,18 @@
             "$ref": "#/components/schemas/ThreadMode",
             "default": "auto"
           },
+          "rowId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^r[0-9]{1,9}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rowid"
+          },
           "phaseModels": {
             "additionalProperties": {
               "type": "string"
@@ -24146,6 +24158,122 @@
         ],
         "type": "string"
       },
+      "FollowUpRow": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RowKind"
+          },
+          "searchName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searchname"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombineOp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "targetStepId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetstepid"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "targetRevision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetrevision"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "title": "FollowUpRow",
+        "type": "object"
+      },
+      "FollowUpRows": {
+        "properties": {
+          "rows": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FollowUpRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "issued": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Issued",
+            "type": "integer"
+          }
+        },
+        "title": "FollowUpRows",
+        "type": "object"
+      },
       "FrameSection": {
         "description": "The OperationalSpec the FRAME phase produced.\n\nIt holds criteria bound to WDK searches with resolved params and a\ncombine structure.",
         "properties": {
@@ -26351,6 +26479,17 @@
         "enum": [
           "withdrawn",
           "replaced"
+        ],
+        "type": "string"
+      },
+      "RowKind": {
+        "enum": [
+          "add_step",
+          "replace_step",
+          "remove_step",
+          "change_value",
+          "finish",
+          "other"
         ],
         "type": "string"
       },
@@ -30483,6 +30622,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TurnFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "followUps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpRows"
               },
               {
                 "type": "null"

@@ -80,6 +80,7 @@ class ChatRequestBody(CamelModel):
     assistant_id: str | None = None
     site_id: str = Field(default="", max_length=50, pattern=_SITE_OR_NONE)
     mode: ThreadMode = "auto"
+    row_id: str | None = Field(default=None, pattern=r"^r[0-9]{1,9}$")
     # A role no installed assistant runs a model for is refused here, so the
     # runtime downstream only ever sees a role some preset names.
     phase_models: dict[str, str] = Field(default_factory=dict)

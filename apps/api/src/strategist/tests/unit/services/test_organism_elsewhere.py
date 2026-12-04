@@ -48,13 +48,12 @@ async def test_an_organism_two_other_sites_hold_routes_to_the_portal(
 async def test_an_organism_only_this_site_holds_has_no_route(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        catalog, "sites_holding_organism", AsyncMock(return_value=["plasmodb"])
-    )
+    holders = AsyncMock(return_value=["plasmodb"])
+    monkeypatch.setattr(catalog, "sites_holding_organism", holders)
 
     route = await elsewhere_route("plasmodb", _ORTHOLOGS, _TERM)
 
-    assert route is None
+    assert (route, holders.await_count) == (None, 1)
 
 
 async def test_a_search_with_no_input_step_has_no_route(
@@ -69,5 +68,4 @@ async def test_a_search_with_no_input_step_has_no_route(
         _TERM,
     )
 
-    assert route is None
-    holders.assert_not_awaited()
+    assert (route, holders.await_count) == (None, 0)

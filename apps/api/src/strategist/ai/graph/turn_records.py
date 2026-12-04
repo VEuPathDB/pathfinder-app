@@ -20,6 +20,7 @@ from strategist.domain.comparison_facts import ComparisonFact
 from strategist.domain.eda_thread import EdaExport
 from strategist.domain.evidence import ControlTestEvidence
 from strategist.domain.expression_fit import ExpressionFit
+from strategist.domain.follow_ups import RowOutcome
 from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
 from strategist.domain.modes import TurnRoute
@@ -248,6 +249,7 @@ class TurnMarkers(CamelModel):
     records_retrieved: list[ReadRecord] = Field(default_factory=list)
     # The genes the message names that the classification gate resolved.
     resolved_genes: list[ReadRecord] = Field(default_factory=list)
+    row_outcome: RowOutcome | None = None
     # The counts each completed comparison of this turn returned, in order.
     comparisons: list[ComparisonFact] = Field(default_factory=list)
     # Which of the asked genes each membership check of this turn found held.

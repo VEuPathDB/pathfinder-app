@@ -29,7 +29,8 @@ export type StrategyDataPartKind =
   | "data-gene-set-list"
   | "data-strategy-revision"
   | "data-delete-cascade"
-  | "data-build-offer";
+  | "data-build-offer"
+  | "data-follow-ups";
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
   "data-ledger-update": noRender,
@@ -51,4 +52,5 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   // The approval card reads the cascade off the parts array.
   "data-delete-cascade": noRender,
   "data-build-offer": DataBuildOffer,
+  "data-follow-ups": noRender,
 };

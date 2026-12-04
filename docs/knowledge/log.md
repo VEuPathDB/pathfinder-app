@@ -6,9 +6,21 @@
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a
   copy takes its source's build agent. A thread made before the column, and a fork or a copy
-  of a thread with no row, run the pipeline. The route node sends a Build turn of a `single` thread, and a resume it
-  parked, to the `single` node; Explore turns are unchanged
+  of a thread with no row, run the pipeline. The route node sends a Build turn of a `single`
+  thread, and a resume it parked, to the `single` node; Explore turns are unchanged
   ([a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
+* **Follow-up rows are stored and a click is applied by id.** `suggest_next_steps`
+  (`ai/single/rows.py`) stores the turn's rows on the thread (`domain/follow_ups.py`,
+  `FollowUpRows`), replacing the rows shown before, and writes one `data-follow-ups` part. Row
+  ids run on across the thread, so a click from an older reply never names a newer row. Code
+  appends the finish row, sets each change row's `target_revision` from its step, refuses a
+  label that does not match its operator and drops the count of a slow search. A click rides
+  `ChatRequestBody.rowId`; on a `single` thread the route node sends it to `apply_row`
+  (`ai/graph/apply_row_node.py`), which reads the site, applies the row through the commit
+  path the agent's tools use, closes it and records a `RowOutcome` on the turn's markers. A row
+  whose step changed since it was stored applies nothing and is reported `stale`; an id no
+  longer open, a finish row and an other row apply nothing and reach the agent as words
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
 * **A strategy is checked against the request.** `check_strategy`
   (`ai/single/check_strategy.py`) runs the deterministic checks of
   `domain/strategy/strategy_check.py` (no strategy, more than one root, a step with no count or

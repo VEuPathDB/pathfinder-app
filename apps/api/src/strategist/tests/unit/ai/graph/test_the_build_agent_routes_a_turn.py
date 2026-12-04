@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.graph.turn_state import DurableTaskResult
 
 from strategist.ai.graph.route_node import route_turn_node
+from strategist.ai.graph.state import PipelineState
+from strategist.domain.follow_ups import ClickedRow
 from strategist.tests._support.explore_turns import update_of
 from strategist.tests.unit.ai.graph._route_turns import (
     RouteTurn,
@@ -21,6 +23,7 @@ from strategist.tests.unit.ai.graph._route_turns import (
 __all__ = ["refusing_decisions", "turn"]
 
 TASK = uuid4()
+MESSAGE = UUID(int=11)
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
@@ -73,3 +76,43 @@ async def test_a_completion_turn_of_the_single_agent_returns_to_it() -> None:
         durable_result=DurableTaskResult(task_id=TASK, status="success"),
     )
     assert (await route_turn_node(finished, runtime("single"))).goto == "single"
+
+
+def _clicked(message_id: UUID, *, clicked_on: UUID) -> PipelineState:
+    return state(
+        "explore",
+        "Keep those expressed in blood stages",
+        user_message_id=message_id,
+        clicked_row=ClickedRow(row_id="r1", message_id=clicked_on),
+    )
+
+
+@pytest.mark.usefixtures("refusing_decisions")
+async def test_a_click_on_a_single_agent_thread_applies_the_row_first(
+    turn: RouteTurn,
+) -> None:
+    clicked = _clicked(MESSAGE, clicked_on=MESSAGE)
+    command = await route_turn_node(clicked, runtime("single"))
+    update = update_of(command)
+    assert (command.goto, update["mode"], update["domain"]) == (
+        "apply_row",
+        "build",
+        clicked.domain,
+    )
+    assert [c["data"] for c in turn.chunks()] == [{"route": "build"}]
+
+
+@pytest.mark.usefixtures("turn", "refusing_decisions")
+async def test_a_click_on_a_pipeline_thread_routes_as_a_typed_message() -> None:
+    command = await route_turn_node(
+        _clicked(MESSAGE, clicked_on=MESSAGE), runtime("pipeline")
+    )
+    assert command.goto == "explore"
+
+
+@pytest.mark.usefixtures("turn", "refusing_decisions")
+async def test_a_click_an_earlier_message_carried_is_not_applied_again() -> None:
+    command = await route_turn_node(
+        _clicked(MESSAGE, clicked_on=uuid4()), runtime("single")
+    )
+    assert command.goto == "explore"

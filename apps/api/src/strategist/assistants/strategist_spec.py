@@ -28,6 +28,7 @@ from strategist.ai.graph.stream_events import strategy_revision_event
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.ai.scripted import scripted
 from strategist.ai.strategy_stream_parts import register_strategy_stream_parts
+from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.memory import MEMORY_KINDS
 from strategist.domain.modes import KeptThreadMode
 from strategist.domain.separation import AttachedControls, SeparationOffer
@@ -70,6 +71,7 @@ STRATEGIST_CHECKPOINT_TYPES: tuple[type, ...] = (
     StrategyDomainState,
     SeparationOffer,
     AttachedControls,
+    ClickedRow,
 )
 
 

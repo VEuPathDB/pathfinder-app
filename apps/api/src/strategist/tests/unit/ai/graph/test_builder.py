@@ -29,7 +29,16 @@ def test_graph_has_the_route_and_every_agent(
     ],
 ) -> None:
     nodes = set(compiled_graph.get_graph().nodes.keys())
-    expected = {START, END, "route", "lead", "explore", "single", "finalize_turn"}
+    expected = {
+        START,
+        END,
+        "route",
+        "apply_row",
+        "lead",
+        "explore",
+        "single",
+        "finalize_turn",
+    }
     assert expected.issubset(nodes), nodes
 
 
@@ -56,7 +65,19 @@ def test_the_route_reaches_every_agent(
 ) -> None:
     edges = compiled_graph.get_graph().edges
     targets_from_route = {e.target for e in edges if e.source == "route"}
-    assert targets_from_route == {"lead", "explore", "single"}
+    assert targets_from_route == {"lead", "explore", "single", "apply_row"}
+
+
+def test_a_clicked_row_goes_on_to_the_single_agent(
+    compiled_graph: CompiledStateGraph[
+        PipelineState,
+        Context,
+        PipelineState,
+        PipelineState,
+    ],
+) -> None:
+    edges = compiled_graph.get_graph().edges
+    assert {e.target for e in edges if e.source == "apply_row"} == {"single"}
 
 
 def test_compiled_graph_records_state_schema_with_checkpointer(

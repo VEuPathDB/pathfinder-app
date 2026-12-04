@@ -43,6 +43,12 @@ TOOLS: dict[str, frozenset[str]] = {
         {"ai/tools/standalone/catalog_discovery.py:get_parameter_options"}
     ),
     "card_pick": frozenset({"ai/lead/readings.py:picks_their_criteria_refuse"}),
+    "row_write": frozenset(
+        {
+            "ai/single/row_writes.py:row_operations",
+            "ai/single/row_writes.py:_stated_leaf",
+        }
+    ),
     "build_strategy": frozenset(
         {
             "ai/tools/standalone/strategy.py:build_strategy",

@@ -121,7 +121,7 @@ _NO_SUCH: JsonValue = [{"field": "Dataset", "value": ["No such dataset"]}]
 Case = Literal["given_back", "left_out", "stated_anew", "other_case", "other_writing"]
 
 
-def _stated(case: Case, child: ParamValue) -> dict[str, JsonValue]:
+def stated_values(case: Case, child: ParamValue) -> dict[str, JsonValue]:
     match case:
         case "given_back":
             return {ORGANISM: [PF], SAMPLES: shown_stated(child)}
@@ -156,7 +156,7 @@ def refused_outcome(text: str) -> Outcome:
     return Outcome("moved" if moved else "refused", text)
 
 
-def _serve_reader(monkeypatch: pytest.MonkeyPatch) -> None:
+def serve_reader(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _read(
         _site: str,
         _search: str,
@@ -196,21 +196,21 @@ def _serve_reader(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_stated_values, "read_stated_context", _context)
 
 
-def _step_graph(case: Case, child: ParamValue) -> StrategyGraph:
+def step_graph(case: Case, child: ParamValue) -> StrategyGraph:
     return graph_with(
         StrategyStepNode(id="step_s", search_name=SEARCH, parameters=_held(case, child))
     )
 
 
-def _written(child: ParamValue, parameters: Mapping[str, ParamValue]) -> Outcome:
+def written(child: ParamValue, parameters: Mapping[str, ParamValue]) -> Outcome:
     return Outcome("accepted", child=parameters.get(SAMPLES, child))
 
 
 async def edit(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
-    _serve_reader(monkeypatch)
+    stated = stated_values(case, child)
+    serve_reader(monkeypatch)
     ops: list[GraphOperation] = []
 
     async def _commit(*, deps: object, op: GraphOperation) -> CommitResult:
@@ -219,29 +219,29 @@ async def edit(
         return CommitResult(description="applied")
 
     monkeypatch.setattr(strategy_edits, "apply_and_commit", _commit)
-    ctx, _ = context_and_commit(_step_graph(case, child), [])
+    ctx, _ = context_and_commit(step_graph(case, child), [])
     try:
         await update_leaf_params(ctx, "step_s", stated)
     except ModelRetry as refusal:
         return refused_outcome(refusal.message)
     [op] = ops
-    return _written(child, op.model_dump(mode="python")["parameters"])
+    return written(child, op.model_dump(mode="python")["parameters"])
 
 
 async def typed_operation(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
-    _serve_reader(monkeypatch)
+    stated = stated_values(case, child)
+    serve_reader(monkeypatch)
     try:
         [op] = await typed_operations(
             _ABOUT,
-            _step_graph(case, child),
+            step_graph(case, child),
             [StatedUpdateStepParamsOp(step_id="step_s", parameters=stated)],
         )
     except ModelRetry as refusal:
         return refused_outcome(refusal.message)
-    return _written(child, op.model_dump(mode="python")["parameters"])
+    return written(child, op.model_dump(mode="python")["parameters"])
 
 
 def criterion_holding(case: Case, child: ParamValue) -> Criterion:
@@ -257,8 +257,8 @@ def criterion_holding(case: Case, child: ParamValue) -> Criterion:
 async def options(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
-    _serve_reader(monkeypatch)
+    stated = stated_values(case, child)
+    serve_reader(monkeypatch)
 
     async def _read(*_args: object, **_kwargs: object) -> ParameterInfo:
         return ParameterInfo(
@@ -291,8 +291,8 @@ async def options(
 async def variant(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
-    _serve_reader(monkeypatch)
+    stated = stated_values(case, child)
+    serve_reader(monkeypatch)
     serve_record_classes(monkeypatch)
     list_searches_under(monkeypatch, "transcript", [SEARCH])
 
@@ -336,7 +336,7 @@ def _serve_frame(monkeypatch: pytest.MonkeyPatch) -> None:
 async def frame(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
+    stated = stated_values(case, child)
     _serve_frame(monkeypatch)
     state = AgentToolState()
     first: dict[str, JsonValue] = {
@@ -383,8 +383,8 @@ def _built(parameters: Mapping[str, ParamValue]) -> Outcome:
 async def build(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
-    _serve_reader(monkeypatch)
+    stated = stated_values(case, child)
+    serve_reader(monkeypatch)
     try:
         tree = await typed_tree(
             _ABOUT, StatedStepNode(search_name=SEARCH, parameters=stated)
@@ -397,8 +397,8 @@ async def build(
 async def control_test(
     monkeypatch: pytest.MonkeyPatch, case: Case, child: ParamValue
 ) -> Outcome:
-    stated = _stated(case, child)
-    _serve_reader(monkeypatch)
+    stated = stated_values(case, child)
+    serve_reader(monkeypatch)
     try:
         values = await typed_values(_ABOUT, SEARCH, stated)
     except ModelRetry as refusal:

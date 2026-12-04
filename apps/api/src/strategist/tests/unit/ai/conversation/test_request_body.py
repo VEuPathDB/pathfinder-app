@@ -180,11 +180,11 @@ def _model_field_names() -> set[str]:
     return {field.alias or name for name, field in ChatRequestBody.model_fields.items()}
 
 
-def test_the_core_table_names_every_field_the_body_reads() -> None:
-    """This host adds no extension, so the body is the core table."""
+def test_the_core_table_names_every_field_the_body_reads_but_the_click() -> None:
+    """The one field this host adds is the clicked row's id."""
     documented = set(_TABLE_KEY.findall(protocol_section("request_core")))
 
-    assert _model_field_names() == documented
+    assert _model_field_names() == documented | {"rowId"}
 
 
 def test_the_shipped_extension_table_names_no_host_field() -> None:

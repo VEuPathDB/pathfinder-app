@@ -19,6 +19,7 @@ from strategist.ai.conversation.request_body import (
     ChatRequestBody,
     UserQuestionAnswersPayload,
 )
+from strategist.domain.follow_ups import ClickedRow
 
 
 def resolve_site_id(
@@ -95,6 +96,18 @@ def build_turn_start(
         approval_responses=_extract_approval_responses(incoming),
         user_question_answers=_extract_user_question_answers(incoming),
     )
+
+
+def clicked_row_input(
+    incoming: ChatRequestBody, start: TurnStart
+) -> dict[str, ClickedRow]:
+    if incoming.row_id is None or start.user_message_id is None:
+        return {}
+    return {
+        "clicked_row": ClickedRow(
+            row_id=incoming.row_id, message_id=start.user_message_id
+        )
+    }
 
 
 class _ChunkEnvelope(BaseModel):

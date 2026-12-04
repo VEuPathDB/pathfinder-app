@@ -24,6 +24,12 @@ from strategist.ai.graph.state import (
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.domain.control_enrichment import ControlEnrichment
 from strategist.domain.evidence import VerificationReview
+from strategist.domain.follow_ups import (
+    FINISH_LABEL,
+    ClickedRow,
+    FollowUpRow,
+    FollowUpRows,
+)
 from strategist.domain.separation import SeparationOffer
 from strategist.domain.site_checks import SiteCheck
 from strategist.domain.strategy.build_outcome import (
@@ -256,3 +262,23 @@ def populated_state() -> PipelineState:
         retrieved_memories=[memory_value()],
         domain=domain_state(),
     )
+
+
+def clicked_state() -> PipelineState:
+    state = populated_state()
+    state.domain.follow_ups = FollowUpRows().replaced_by(
+        [
+            FollowUpRow(
+                id="r1",
+                label="Keep those expressed in blood stages",
+                kind="add_step",
+                search_name="GenesByRNASeqEvidence",
+                parameters={"stage": ["blood"]},
+                operator=CombineOp.INTERSECT,
+                count=410,
+            ),
+            FollowUpRow(id="r2", label=FINISH_LABEL, kind="finish"),
+        ]
+    )
+    state.clicked_row = ClickedRow(row_id="r2", message_id=UUID(int=3))
+    return state

@@ -6,6 +6,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from strategist.ai.graph.apply_row_node import apply_row_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.lead_node import make_lead_node
 from strategist.ai.graph.nodes import finalize_turn_node
@@ -26,6 +27,7 @@ def build_strategist_graph(
         StateGraph(PipelineState, context_schema=Context)
     )
     graph.add_node("route", route_turn_node)
+    graph.add_node("apply_row", apply_row_node)
     graph.add_node(
         "lead",
         make_lead_node(pre_turn=strategist_pre_turn, build_agent=build_lead_agent),

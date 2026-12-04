@@ -41,6 +41,7 @@ from strategist.ai.graph.state import (
 )
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
+from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.separation import AttachedControls, SeparationOffer
 from strategist.domain.strategy.build_outcome import (
     BuildOutcome,
@@ -53,6 +54,7 @@ from strategist.domain.strategy.staleness import StaleBuild
 from strategist.tests._support.checkpoint_state import (
     TABLE_PNG,
     build_outcome,
+    clicked_state,
     domain_state,
     memory_value,
     operational_spec,
@@ -107,6 +109,7 @@ SAMPLES: dict[type, object] = {
     StrategyDomainState: domain_state(),
     SeparationOffer: recorded_offer(),
     AttachedControls: ATTACHED_CONTROLS,
+    ClickedRow: ClickedRow(row_id="r2", message_id=UUID(int=3)),
 }
 
 
@@ -153,6 +156,7 @@ def test_the_strategist_spec_declares_its_state_types() -> None:
         StrategyDomainState,
         SeparationOffer,
         AttachedControls,
+        ClickedRow,
     }
 
 
@@ -168,14 +172,14 @@ def test_every_allowlisted_type_survives_strict_roundtrip() -> None:
 def test_a_populated_state_survives_strict_roundtrip_channel_by_channel() -> None:
     """LangGraph gives every top-level field its own channel, so each field
     value is encoded on its own."""
-    state = populated_state()
+    state = clicked_state()
     for name in PipelineState.model_fields:
         value = getattr(state, name)
         assert _strict_roundtrip(value) == value, name
 
 
 def test_a_populated_state_rebuilds_from_its_round_tripped_channels() -> None:
-    state = populated_state()
+    state = clicked_state()
     channels = {
         name: _strict_roundtrip(getattr(state, name))
         for name in PipelineState.model_fields
