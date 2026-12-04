@@ -44,7 +44,7 @@ from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.site_set_reads import site_set_names
 from strategist.domain.strategy.spec_reconciliation import spec_without_steps
-from strategist.domain.strategy.strategy_check import UnavailableCriterion
+from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.domain.strategy.value_choice import spec_judged
 from strategist.services.strategies.cut_picks import OptionsRead
 from strategist.services.strategies.measurements import TurnCounts
@@ -238,7 +238,7 @@ class AgentToolState:
     turn_counts: TurnCounts = field(default_factory=TurnCounts)
     offered_readings: list[ReadValues] = field(default_factory=list)
     orthology_reach: OrthologyReach = field(default_factory=OrthologyReach)
-    unavailable_criteria: list[UnavailableCriterion] = field(default_factory=list)
+    unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
     def record_read(self, search_name: str, infos: Iterable[ParameterInfo]) -> None:
         self.infos_read_this_pass[search_name] = list(infos)

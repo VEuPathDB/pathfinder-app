@@ -5,12 +5,16 @@
 * **A strategy is checked against the request.** `check_strategy`
   (`ai/single/check_strategy.py`) runs the deterministic checks of
   `domain/strategy/strategy_check.py` (no strategy, more than one root, a step with no count or
-  a count of 0, an asked search, value or operator the strategy lacks, an INTERSECT of organisms
-  no transform joins, through the one cross-organism rule in `validate.py`) and one judge call on
-  the turn's model, metered to the turn, that lists only contradictions of the researcher's
-  words. `search_for_searches` takes an optional `criterion`; a lookup that finds nothing matched
-  or nothing close records an `UnavailableCriterion`, which the check reports and the judge
-  never counts as a mismatch ([a step says what runs](decisions/a-step-says-what-runs.md)).
+  a count of 0, an asked search, value or operator the strategy lacks) and an INTERSECT of
+  organisms no transform joins, read for the tree it checks through
+  `tree_cross_organism_refusal`, which reads the organism marks, dataset organisms and taxa the
+  same way the tree write does (`tree_organisms`). One judge call on the turn's model, with the
+  capabilities every agent carries and the run's model settings, metered to the turn, lists
+  only contradictions of the researcher's words; a judge that fails leaves the code checks and
+  a `not_reviewed` mismatch, so the turn goes on. `search_for_searches` takes an optional
+  `criterion`; the latest lookup of a criterion decides whether the turn holds it as one the
+  site has no search for (`LackingCriteria`), which the check reports and the judge never
+  counts as a mismatch ([a step says what runs](decisions/a-step-says-what-runs.md)).
 
 ## 2026-12-02
 

@@ -1,22 +1,30 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import cast
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import Agent, RunContext
+from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
+from pydantic_ai.settings import ModelSettings
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
+    JudgeKind,
     Mismatch,
     StrategyCheck,
     UnavailableCriterion,
     code_checks,
+    root_trees,
     strategy_lines,
+)
+from strategist.platform.refusals import agent_capabilities
+from strategist.services.strategies.organism_params import (
+    tree_cross_organism_refusal,
 )
 
 JUDGE_INSTRUCTIONS = """\
@@ -33,19 +41,27 @@ empty.
 """
 
 
+class JudgeMismatch(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: JudgeKind
+    detail: str
+
+    def as_mismatch(self) -> Mismatch:
+        return Mismatch(kind=self.kind, detail=self.detail)
+
+
 class JudgeVerdict(BaseModel):
     matches_the_request: bool
-    mismatches: list[Mismatch] = Field(default_factory=list)
+    mismatches: list[JudgeMismatch] = Field(default_factory=list)
 
 
 _judge: Agent[None, JudgeVerdict] = Agent(
-    output_type=JudgeVerdict, instructions=JUDGE_INSTRUCTIONS, name="strategy_judge"
+    output_type=JudgeVerdict,
+    instructions=JUDGE_INSTRUCTIONS,
+    name="strategy_judge",
+    capabilities=agent_capabilities([], toolsets=[]),
 )
-
-
-def _researcher_messages(state: PipelineState) -> list[str]:
-    said = [exchange.said for exchange in state.domain.exchanges]
-    return list(dict.fromkeys(text for text in [*said, state.user_prompt] if text))
 
 
 def _judge_prompt(
@@ -86,11 +102,17 @@ async def check_strategy(
             search and parameter that state it.
         asked_operators: Each set operation the researcher asked for.
     """
-    session = ctx.deps.strategy_session
-    graph = session.get_graph(None)
-    sync = session.sync_state
-    counts = built_counts(graph, sync).by_step
-    unavailable = ctx.deps.unavailable_criteria
+    graph = ctx.deps.strategy_session.get_graph(None)
+    counts = built_counts(graph, ctx.deps.strategy_session.sync_state).by_step
+    unavailable = ctx.deps.unavailable_criteria.listed()
+    refusals = (
+        []
+        if graph is None
+        else [
+            await tree_cross_organism_refusal(ctx.deps.site_id, root)
+            for root in root_trees(graph)
+        ]
+    )
     lines = strategy_lines(graph, counts)
     found = code_checks(
         graph,
@@ -98,21 +120,38 @@ async def check_strategy(
         asked_values,
         asked_operators or [],
         unavailable,
-        organism_params={} if sync is None else sync.organism_params,
+        organism_refusals=[r for r in refusals if r is not None],
     )
     if lines:
-        prompt = _judge_prompt(_researcher_messages(ctx.deps.state), unavailable, lines)
-        verdict = await _judged(ctx, prompt)
-        if not verdict.matches_the_request:
-            found.extend(verdict.mismatches)
+        prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
+        found.extend(await _judged(ctx, prompt))
     return StrategyCheck(mismatches=found, strategy=lines)
 
 
-async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> JudgeVerdict:
+async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> list[Mismatch]:
     match ctx.model:
         case Model() as model:
-            result = await _judge.run(prompt, model=model, usage=ctx.usage)
-            return result.output
+            try:
+                result = await _judge.run(
+                    prompt,
+                    model=model,
+                    model_settings=cast("ModelSettings | None", ctx.model_settings),
+                    usage=ctx.usage,
+                )
+            except AgentRunError as exc:
+                return [
+                    Mismatch(
+                        kind="not_reviewed",
+                        detail=(
+                            "The review of the strategy against the request did "
+                            f"not run: {exc.message}"
+                        ),
+                    )
+                ]
         case other:
             msg = f"The strategy judge needs a request-response model, not {other.model_id}."
             raise TypeError(msg)
+    verdict = result.output
+    if verdict.matches_the_request:
+        return []
+    return [m.as_mismatch() for m in verdict.mismatches]

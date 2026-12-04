@@ -21,11 +21,6 @@ from strategist.domain.strategy.strategy_check import (
 
 _PF = "Plasmodium falciparum 3D7"
 _PV = "Plasmodium vivax P01"
-_MARKS = {
-    "GenesWithSignalPeptide": "organism",
-    "GenesByTransmembraneDomains": "organism",
-    "GenesByOrthologs": "organism",
-}
 
 
 def _leaf(step_id: str, search: str, organism: str = _PF) -> StrategyStepNode:
@@ -77,6 +72,7 @@ def _check(
     asked: list[AskedValue] | None = None,
     operators: list[CombineOp] | None = None,
     unavailable: list[UnavailableCriterion] | None = None,
+    organism_refusals: list[str] | None = None,
 ) -> list[Mismatch]:
     return code_checks(
         graph,
@@ -84,7 +80,7 @@ def _check(
         asked or [],
         operators or [],
         unavailable or [],
-        organism_params=_MARKS,
+        organism_refusals=organism_refusals or [],
     )
 
 
@@ -161,35 +157,12 @@ def test_an_asked_operator_no_combine_uses() -> None:
     assert [m.kind for m in found] == ["operator"]
 
 
-def test_an_intersect_of_two_organisms_with_no_transform_between() -> None:
-    graph = _graph(
-        _combine(
-            "both",
-            _leaf("signal", "GenesWithSignalPeptide", _PF),
-            _leaf("tm", "GenesByTransmembraneDomains", _PV),
-            CombineOp.INTERSECT,
-        )
-    )
-    assert [m.kind for m in _check(graph)] == ["organisms_differ"]
+def test_a_cross_organism_refusal_is_an_organisms_differ_mismatch() -> None:
+    refusal = "Cannot INTERSECT steps with different organism scopes."
 
+    found = _check(_signal_and_tm(), organism_refusals=[refusal])
 
-def test_organisms_joined_by_an_ortholog_transform_are_no_mismatch() -> None:
-    carried = StrategyStepNode(
-        id="carried",
-        search_name="GenesByOrthologs",
-        parameters={"organism": MultiPickValue(values=[_PF])},
-        primary_input=_leaf("tm", "GenesByTransmembraneDomains", _PV),
-    )
-    graph = _graph(
-        _combine(
-            "both",
-            _leaf("signal", "GenesWithSignalPeptide", _PF),
-            carried,
-            CombineOp.INTERSECT,
-        )
-    )
-    counts = {"signal": 120, "tm": 300, "carried": 280, "both": 40}
-    assert _check(graph, counts=counts) == []
+    assert found == [Mismatch(kind="organisms_differ", detail=refusal)]
 
 
 def test_a_criterion_the_site_lacks_is_reported_and_never_a_missing_search() -> None:

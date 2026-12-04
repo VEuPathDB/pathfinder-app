@@ -7,7 +7,7 @@ from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKStepTree, WDKStrategyDetails, build_wdk_step_tree
 
 from strategist.domain.strategy.operations import DeleteResolution, DeleteStepOp
-from strategist.services.strategies import _tree_write, commit_tree
+from strategist.services.strategies import _tree_write, commit_tree, organism_params
 from strategist.services.strategies.commit import CommitResult, apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
@@ -63,7 +63,7 @@ async def _delete_b(
     async def _no_marks(*_args: object) -> dict[str, str]:
         return {}
 
-    monkeypatch.setattr(_tree_write, "tree_organism_parameters", _no_marks)
+    monkeypatch.setattr(organism_params, "tree_organism_parameters", _no_marks)
     root = combine("step_join", leaf("step_a"), leaf("step_b"))
     session = session_with(root, dict(_IDS))
     state = ensure_sync_state(session)

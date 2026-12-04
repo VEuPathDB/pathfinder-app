@@ -52,7 +52,7 @@ async def test_a_lookup_with_no_fitting_search_records_the_criterion(
 
     await _lookup(state, "GPI anchor")
 
-    assert state.unavailable_criteria == [
+    assert state.unavailable_criteria.listed() == [
         UnavailableCriterion(
             criterion="GPI anchor", query="GPI anchor", reason="no_search"
         )
@@ -68,7 +68,7 @@ async def test_a_lookup_without_a_criterion_records_nothing(
 
     await _lookup(state, None)
 
-    assert state.unavailable_criteria == []
+    assert state.unavailable_criteria.listed() == []
 
 
 @pytest.mark.asyncio
@@ -81,4 +81,4 @@ async def test_a_lookup_that_finds_a_close_or_unscored_search_records_nothing(
 
     await _lookup(state, "GPI anchor")
 
-    assert state.unavailable_criteria == []
+    assert state.unavailable_criteria.listed() == []

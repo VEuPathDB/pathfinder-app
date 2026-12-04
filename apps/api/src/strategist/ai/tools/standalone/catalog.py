@@ -29,7 +29,6 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
     rank_other_sites,
     with_other_sites,
 )
-from strategist.domain.strategy.strategy_check import UnavailableCriterion
 from strategist.domain.unread import Unread
 from strategist.services.strategies.record_classes import (
     ListedTransform,
@@ -141,9 +140,9 @@ async def search_for_searches(
         )
     closeness = _closeness(matches, query)
     note = _ranking_note(closeness, ctx.deps.site_id, query)
-    if criterion is not None and closeness in ("none", "faint"):
-        ctx.deps.agent_state.unavailable_criteria.append(
-            UnavailableCriterion(criterion=criterion, query=query, reason="no_search")
+    if criterion is not None and closeness != "unscored":
+        ctx.deps.agent_state.unavailable_criteria.note(
+            criterion, query, found=closeness == "close"
         )
     # The reader's number is what the query ranked, not the universal searches
     # every result list carries.

@@ -43,7 +43,7 @@ from strategist.domain.strategy.constraints import Constraint, ConstraintKind
 from strategist.domain.strategy.orthology import restate_copies
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy.site_set_reads import SiteSetReads
-from strategist.domain.strategy.strategy_check import UnavailableCriterion
+from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.model_keys import is_mock_deployment
@@ -317,7 +317,7 @@ class LeadDeps:
     # The pages the message links to, read once before the turn's agent runs.
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
-    unavailable_criteria: list[UnavailableCriterion] = field(default_factory=list)
+    unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
     @property
     def conversation_id(self) -> UUID | None:

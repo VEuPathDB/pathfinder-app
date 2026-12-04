@@ -6,7 +6,7 @@ from veupathdb.wdk import build_wdk_step_tree
 
 from strategist.domain.strategy.operations import DeleteResolution, DeleteStepOp
 from strategist.persistence.models import PersistedStrategyGraph
-from strategist.services.strategies import _tree_write, commit_tree
+from strategist.services.strategies import _tree_write, commit_tree, organism_params
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.reconcile import reconcile_sync_state_with_wdk
@@ -125,7 +125,7 @@ async def test_a_delete_puts_the_tree_with_the_description_it_leaves(
     async def _no_marks(*_args: object) -> dict[str, str]:
         return {}
 
-    monkeypatch.setattr(_tree_write, "tree_organism_parameters", _no_marks)
+    monkeypatch.setattr(organism_params, "tree_organism_parameters", _no_marks)
     root = combine("step_join", leaf("step_a"), leaf("step_b"))
     session = session_with(root, dict(_IDS))
     state = ensure_sync_state(session)

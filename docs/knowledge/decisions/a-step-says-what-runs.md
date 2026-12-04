@@ -31,8 +31,9 @@ score says nothing about closeness: when no hit was scored, as when the index
 does not answer, the sentence says the ranking is by keyword only, and when
 nothing matched it says so. The number changes that sentence, and one fact: a
 lookup that names the researcher's `criterion` and finds nothing matched or
-nothing close records an `UnavailableCriterion` on the turn, which
-`check_strategy` reports as a criterion the site has no search for.
+nothing close records an `UnavailableCriterion` on the turn, a later lookup of
+the same criterion that finds a close search clears it, and `check_strategy`
+reports what remains as a criterion the site has no search for.
 `relevance` is relative to the best hit and is documented so.
 
 **A step is titled by its search.** `Criterion.search_display_name` is set by

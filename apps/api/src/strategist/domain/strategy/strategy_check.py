@@ -3,16 +3,24 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, JsonValue
-from veupathdb.domain.strategy import CombineOp, StrategyStep, rebuild_tree
+from veupathdb.domain.strategy import (
+    CombineOp,
+    StrategyStep,
+    StrategyStepNode,
+    rebuild_tree,
+)
 
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.validate import first_cross_organism_refusal
 
-type MismatchKind = Literal[
+type JudgeKind = Literal[
+    "missing_criterion", "criterion_not_removed", "other_scope", "value", "operator"
+]
+type CodeKind = Literal[
     "no_strategy",
     "detached",
     "no_count",
@@ -22,10 +30,9 @@ type MismatchKind = Literal[
     "operator",
     "organisms_differ",
     "unavailable_on_site",
-    "missing_criterion",
-    "criterion_not_removed",
-    "other_scope",
+    "not_reviewed",
 ]
+type MismatchKind = CodeKind | JudgeKind
 
 _NUMBER = re.compile(r"-?\d+(\.\d+)?([eE][-+]?\d+)?")
 
@@ -36,6 +43,23 @@ class UnavailableCriterion(CamelModel):
     criterion: str
     query: str
     reason: Literal["no_search"]
+
+
+@dataclass
+class LackingCriteria:
+    held: dict[str, UnavailableCriterion] = field(default_factory=dict)
+
+    def note(self, criterion: str, query: str, *, found: bool) -> None:
+        key = plain_words(criterion)
+        if found:
+            self.held.pop(key, None)
+        else:
+            self.held[key] = UnavailableCriterion(
+                criterion=criterion, query=query, reason="no_search"
+            )
+
+    def listed(self) -> list[UnavailableCriterion]:
+        return list(self.held.values())
 
 
 class AskedValue(CamelModel):
@@ -60,12 +84,12 @@ class StrategyCheck(CamelModel):
     strategy: list[str]
 
 
-def _words(text: str) -> str:
+def plain_words(text: str) -> str:
     return " ".join(text.split()).lower()
 
 
 def _token(value: JsonValue) -> str:
-    text = _words(str(value))
+    text = plain_words(str(value))
     return repr(float(text)) if _NUMBER.fullmatch(text) else text
 
 
@@ -74,13 +98,17 @@ def _tokens(value: JsonValue) -> frozenset[str]:
         case list():
             return frozenset(_token(item) for item in value)
         case dict():
-            return frozenset(f"{_words(k)}={_token(v)}" for k, v in value.items())
+            return frozenset(f"{plain_words(k)}={_token(v)}" for k, v in value.items())
         case _:
             return frozenset({_token(value)})
 
 
 def _roots(graph: StrategyGraph) -> list[str]:
     return [step_id for step_id in graph.steps if step_id in graph.roots]
+
+
+def root_trees(graph: StrategyGraph) -> list[StrategyStepNode]:
+    return [rebuild_tree(root, graph.steps) for root in _roots(graph)]
 
 
 def _ordered(graph: StrategyGraph) -> list[StrategyStep]:
@@ -106,7 +134,7 @@ def _unavailable(
 ) -> dict[str, UnavailableCriterion]:
     found: dict[str, UnavailableCriterion] = {}
     for criterion in unavailable:
-        found.setdefault(_words(criterion.criterion), criterion)
+        found.setdefault(plain_words(criterion.criterion), criterion)
     return found
 
 
@@ -138,7 +166,7 @@ def _value_checks(
     for value in asked:
         steps = [s for s in graph.steps.values() if s.search_name == value.search_name]
         if not steps:
-            if _words(value.criterion) not in lacking:
+            if plain_words(value.criterion) not in lacking:
                 found.append(
                     Mismatch(
                         kind="missing_search",
@@ -175,22 +203,6 @@ def _operator_checks(
     ]
 
 
-def _organism_checks(
-    graph: StrategyGraph, organism_params: Mapping[str, str]
-) -> list[Mismatch]:
-    refusals = (
-        first_cross_organism_refusal(
-            rebuild_tree(root, graph.steps), organism_params, {}
-        )
-        for root in _roots(graph)
-    )
-    return [
-        Mismatch(kind="organisms_differ", detail=refusal)
-        for refusal in refusals
-        if refusal is not None
-    ]
-
-
 def code_checks(
     graph: StrategyGraph | None,
     counts: Mapping[str, int | None],
@@ -198,7 +210,7 @@ def code_checks(
     operators: Sequence[CombineOp],
     unavailable: Sequence[UnavailableCriterion],
     *,
-    organism_params: Mapping[str, str],
+    organism_refusals: Sequence[str],
 ) -> list[Mismatch]:
     lacking = _unavailable(unavailable)
     reported = [
@@ -230,6 +242,6 @@ def code_checks(
         *_count_checks(graph, counts),
         *_value_checks(graph, asked, lacking),
         *_operator_checks(graph, operators),
-        *_organism_checks(graph, organism_params),
+        *(Mismatch(kind="organisms_differ", detail=r) for r in organism_refusals),
         *reported,
     ]

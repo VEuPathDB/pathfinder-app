@@ -18,7 +18,12 @@ from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.services.eval import build_gold_strategy
-from strategist.services.strategies import _tree_write, commit_tree, record_classes
+from strategist.services.strategies import (
+    _tree_write,
+    commit_tree,
+    organism_params,
+    record_classes,
+)
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.orthomcl_record_classes import (
     serve_orthomcl_record_classes,
@@ -207,8 +212,8 @@ def _serve_gold(monkeypatch: pytest.MonkeyPatch) -> _GoldAPI:
     async def _no_organisms(*_args: object) -> dict[str, frozenset[str]]:
         return {}
 
-    monkeypatch.setattr(_tree_write, "tree_organism_parameters", _no_marks)
-    monkeypatch.setattr(_tree_write, "tree_dataset_organisms", _no_organisms)
+    monkeypatch.setattr(organism_params, "tree_organism_parameters", _no_marks)
+    monkeypatch.setattr(organism_params, "tree_dataset_organisms", _no_organisms)
     monkeypatch.setattr("strategist.services.eval.get_strategy_api", lambda _s: api)
     return api
 

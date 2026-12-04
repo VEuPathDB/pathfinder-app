@@ -20,11 +20,7 @@ from strategist.domain.strategy.validate import validate_strategy
 from strategist.domain.unread import Unread
 from strategist.platform.errors import StrategyCompilationError
 from strategist.services.site_errors import site_words
-from strategist.services.strategies.organism_params import (
-    tree_dataset_organisms,
-    tree_organism_parameters,
-    tree_taxa,
-)
+from strategist.services.strategies.organism_params import tree_organisms
 from strategist.services.strategies.result_list import result_list_url
 from strategist.services.strategies.sync import (
     SyncResult,
@@ -107,11 +103,10 @@ async def put_the_tree(
 async def _validate_the_tree(
     site_id: str, root: StrategyStepNode, record_type: str, sync_state: WDKSyncState
 ) -> None:
-    sync_state.organism_params = await tree_organism_parameters(site_id, root)
-    datasets = await tree_dataset_organisms(site_id, root, sync_state.organism_params)
-    taxa = await tree_taxa(site_id, root, sync_state.organism_params, datasets)
+    organisms = await tree_organisms(site_id, root)
+    sync_state.organism_params = organisms.marks
     result = validate_strategy(
-        root, record_type, sync_state.organism_params, datasets, taxa=taxa
+        root, record_type, organisms.marks, organisms.datasets, taxa=organisms.taxa
     )
     if not result.valid:
         errors = [{"path": e.path, "message": e.message} for e in result.errors]
