@@ -25851,7 +25851,7 @@
         "type": "object"
       },
       "ParameterFact": {
-        "description": "One bound value of a step and who set it. ``name`` is the wire name the\nfacts part does not show; ``notes`` are a default or chosen value's\nmeasurement clauses and a card value's option label.",
+        "description": "One bound value of a step and who set it. ``name`` is the wire name the\nfacts part does not show; ``notes`` are a value's measurement or pick\nclauses.",
         "properties": {
           "name": {
             "title": "Name",
@@ -25897,13 +25897,19 @@
             "default": "",
             "title": "Expression",
             "type": "string"
+          },
+          "nameJoint": {
+            "readOnly": true,
+            "title": "Namejoint",
+            "type": "string"
           }
         },
         "required": [
           "name",
           "displayName",
           "value",
-          "source"
+          "source",
+          "nameJoint"
         ],
         "title": "ParameterFact",
         "type": "object"

@@ -4,12 +4,12 @@
 
 * **A name and its value are joined one way.** Strategist takes veupathdb-py 0.9.0b31 and
   veupathdb-mcp 0.9.0b38: `veupathdb.wdk.shown_name_of` is the one trailing-colon rule, and
-  `domain/shown_name.py::ShownName` reads stored names through it. `named_value` writes a
-  value after a name ending in `<`, `>` or `=` with one space, and after any other name with
-  a colon; the facts rows in the web follow the same rule (`lib/utils/nameJoint.ts`), since a
-  stored facts part holds only the name. A card option's count moves out of its label into
-  its description, with thousands separators. The devtools transcript joins through
-  `named_value`.
+  `domain/shown_name.py::ShownName` reads stored names through it. `name_joint` ends a name
+  in `<`, `>` or `=` with one space and any other name with a colon, and `named_value` writes
+  a value after it; a facts row carries the joint as `ParameterFact.name_joint`
+  (`domain/parameter_fact.py`), which the web shows as served. A card value's facts row no longer repeats its own text as a note. A card
+  option's count moves out of its label into its description, with thousands separators. The
+  devtools transcript joins through `named_value`.
 * **Strategist takes veupathdb-py 0.9.0b30 and veupathdb-mcp 0.9.0b37.** A parameter's name
   reads without the site's trailing colon: `WDKBaseParameter.shown_name` strips it, and every
   `ParameterInfo.display_name` the tool server returns reads it. A value shown beside its

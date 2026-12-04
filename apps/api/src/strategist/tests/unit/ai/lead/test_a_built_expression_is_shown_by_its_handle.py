@@ -205,7 +205,7 @@ async def test_a_card_binds_the_full_expression_its_handle_stands_for() -> None:
     [row] = [p for p in step.parameters if p.name == EXPRESSION]
     shown = "\n".join([row.value, row.label, *row.notes])
     assert (len(expression), expression[-40:] in shown) == (50_979, False)
-    assert max(len(row.value), *(len(note) for note in row.notes)) <= 2_100
+    assert max(len(line) for line in row.lines()) <= 2_100
 
 
 async def test_a_built_expression_lives_as_long_as_the_conversation() -> None:

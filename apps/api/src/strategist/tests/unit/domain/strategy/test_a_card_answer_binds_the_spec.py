@@ -83,7 +83,7 @@ def _floor_question() -> SlotQuestion:
 
 
 class TestAnOptionStatesItsValue:
-    def test_each_label_names_the_parameter_the_value_and_its_count(self) -> None:
+    def test_each_option_names_its_value_and_describes_its_count(self) -> None:
         typed = _floor_question().typed(_trophozoite(open_floor=False), noun="gene")
 
         assert [(o.id, o.label, o.description) for o in typed.options] == [

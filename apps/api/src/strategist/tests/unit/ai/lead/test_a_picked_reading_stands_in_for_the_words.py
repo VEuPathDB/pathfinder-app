@@ -347,7 +347,7 @@ async def test_a_reading_frame_bound_from_an_answer_in_words_stands_in(
     assert _criterion(deps).held_reading == _held(_stand_in(deps))
 
 
-async def test_each_offered_reading_is_counted_into_its_label_when_it_arrives(
+async def test_each_offered_reading_is_counted_under_its_label_when_it_arrives(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     deps = _deps(_spec(_plasmodium(measurements=[])))

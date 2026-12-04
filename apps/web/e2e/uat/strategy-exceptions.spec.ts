@@ -44,8 +44,8 @@ const S3_TEXT = (organism: string) =>
 
 /** The one value the consult arc's frame leaves open, as its card asks it. */
 const OPEN_ORGANISM_QUESTION = "Which organism should the signal peptide search read?";
-/** A card option names the value it binds after the name the site shows the parameter by. */
-const organismOption = (organism: string) => `Organism ${organism}`;
+/** A card option names the value it binds after the name the site shows the parameter by and a colon. */
+const organismOption = (organism: string) => `Organism: ${organism}`;
 
 const INJECTION_REFUSAL = "This message was refused by prompt-injection screening.";
 

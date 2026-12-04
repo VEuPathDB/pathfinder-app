@@ -7,13 +7,13 @@ from veupathdb.domain.parameters import SinglePickValue, StringValue
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.turn_facts import turn_facts
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
     Measurement,
     OperationalSpec,
 )
-from strategist.domain.turn_facts import ParameterFact
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 

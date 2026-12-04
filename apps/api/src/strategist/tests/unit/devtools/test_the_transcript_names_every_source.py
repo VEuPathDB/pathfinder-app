@@ -13,8 +13,9 @@ from assistant_core.platform.types import JSONObject
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.devtools.capture import RunCapture
 from strategist.devtools.transcript import facts_lines
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.record_facts import SourceFact
-from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
+from strategist.domain.turn_facts import StepFact, TurnFacts
 
 _PERCENTILE = "min_expression_percentile"
 _UNSHOWN = (

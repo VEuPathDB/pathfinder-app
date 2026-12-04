@@ -9,6 +9,7 @@ from veupathdb.domain.parameters import NumberValue, ParamValue, StringValue
 
 from strategist.domain.eda_parts import EdaComparison
 from strategist.domain.log2_scale import fold_label
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.analysis_binding import AnalysisBinding, CutTallies
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.operational_spec import Criterion, ValueSource
@@ -18,7 +19,6 @@ from strategist.domain.strategy.value_source import (
     stating_requirement,
     value_source,
 )
-from strategist.domain.turn_facts import ParameterFact
 from strategist.services.eda.direction import direction_sentence
 
 # A value no statistic of the compute counts at another reading.

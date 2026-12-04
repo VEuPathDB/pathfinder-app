@@ -5,9 +5,10 @@ from __future__ import annotations
 
 from strategist.devtools.models import LedgerConstraintsProbe
 from strategist.domain.named_value import named_value
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.record_facts import SourceFact
 from strategist.domain.strategy.operational_spec import ValueSource
-from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
+from strategist.domain.turn_facts import StepFact, TurnFacts
 
 # The words the facts part shows beside a value for who set it.
 SOURCE_LABELS: dict[ValueSource, str] = {

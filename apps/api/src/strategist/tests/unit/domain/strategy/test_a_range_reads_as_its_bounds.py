@@ -7,8 +7,9 @@ from typing import Literal, get_args
 import pytest
 from veupathdb.domain.parameters import ParamKind, from_wire
 
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.value_binding import plain_value
-from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
+from strategist.domain.turn_facts import StepFact, TurnFacts
 
 _SHOWN: dict[str, tuple[str, str]] = {
     "string": ("kinase", "kinase"),

@@ -17,6 +17,7 @@ from strategist.ai.graph.turn_records import ControlTestRun
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.evidence import ControlSetEvidence, ControlTestEvidence
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,
@@ -31,7 +32,7 @@ from strategist.domain.strategy.operational_spec import (
 from strategist.domain.strategy.requirement_lifecycle import RetiredRequirement
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.step_rationale import SearchRationale, said_beside
-from strategist.domain.turn_facts import ParameterFact, RetiredFact, SavedSetFact
+from strategist.domain.turn_facts import RetiredFact, SavedSetFact
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.bound_values import bound
 from strategist.tests._support.classed_strategy import classed_steps
