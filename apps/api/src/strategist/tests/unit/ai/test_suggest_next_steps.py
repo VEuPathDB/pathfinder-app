@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 import pytest
+from pydantic import JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.parameters import MultiPickValue, ParamValue, StringValue
+from veupathdb.domain.parameters import (
+    MultiPickValue,
+    ParamValue,
+    SinglePickValue,
+    StringValue,
+)
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 
 from strategist.ai.lead.sub_agent_tools import LeadDeps
@@ -287,3 +294,43 @@ async def test_a_stated_value_the_site_reads_nothing_for_is_retried(
     ):
         await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
     assert (_stored(ctx), written) == (FollowUpRows(), [])
+
+
+@pytest.mark.parametrize(
+    ("kind", "words", "parameters"),
+    [
+        (
+            "change_value",
+            f"Set Minimum expression percentile to 90 in {_PERCENTILE_NAME}",
+            {"min_expression_percentile": "90"},
+        ),
+        ("remove_step", f"Drop {_PERCENTILE_NAME}", {}),
+    ],
+)
+async def test_a_change_row_names_an_unnamed_step_by_its_search(
+    written: list[object],
+    kind: Literal["change_value", "remove_step"],
+    words: str,
+    parameters: dict[str, JsonValue],
+) -> None:
+    del written
+    session = StrategySession(site_id="plasmodb")
+    graph = StrategyGraph(graph_id="g1", name="g", site_id="plasmodb")
+    graph.record_type = "transcript"
+    graph.steps.update(
+        flatten_tree(
+            StrategyStepNode(
+                id="step_b",
+                search_name=_PERCENTILE,
+                parameters={"protein_coding_only": SinglePickValue(value="no")},
+            )
+        )
+    )
+    graph.recompute_roots()
+    session.add_graph(graph)
+    ctx = lead_run_context(strategy_session=session)
+    stated = FollowUpRowIn(
+        label=words, kind=kind, target_step_id="step_b", parameters=parameters
+    )
+    await suggest_next_steps(ctx, [stated], offer_finish=False)
+    assert [row.action_words for row in _stored(ctx).rows] == [words]

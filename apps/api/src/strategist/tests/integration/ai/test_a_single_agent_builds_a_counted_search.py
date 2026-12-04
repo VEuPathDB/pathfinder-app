@@ -10,14 +10,16 @@ from assistant_core.persistence.models import ConversationEvent
 from assistant_core.platform.db import async_session_factory
 from sqlalchemy import select
 from veupathdb.auth_context import veupathdb_auth_token_ctx
-from veupathdb.domain.strategy import StrategyAst
+from veupathdb.domain.strategy import StrategyAst, walk
 
 from strategist.devtools.chat import RunArgs, drive_run, parse_run_args
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
+from strategist.evals.scoring import root_count
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.platform.config import get_settings
 from strategist.services.experiment.search_reads import search_count
 from strategist.services.experiment.variant_comparison import VariantSpec
+from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
 from strategist.tests._support.decisions import OFFLINE_OPENAI_KEY
 
 pytestmark = [pytest.mark.live_wdk, pytest.mark.live_model]
@@ -89,6 +91,31 @@ def _finish_is_last(rows: FollowUpRows) -> bool:
     return "finish" not in kinds[:-1]
 
 
+def _counted_by_code(rows: FollowUpRows) -> bool:
+    return all(
+        row.kind == "add_step"
+        and row.search_name is not None
+        and row.operator is not None
+        for row in rows.rows
+        if row.count is not None
+    )
+
+
+async def _search_ids(ast: StrategyAst) -> set[str]:
+    named: set[str] = set()
+    for node in walk(ast.root):
+        if node.infer_kind() == "combine":
+            continue
+        match await search_sheet(_SITE, node.search_name, {}):
+            case SearchSheet(display_name=shown) if shown != node.search_name:
+                named.add(node.search_name)
+            case SearchSheet():
+                pass
+            case unread:
+                pytest.fail(f"{node.search_name} has no sheet: {unread}")
+    return named
+
+
 @pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "single_agent_deployment")
 async def test_a_single_agent_build_counts_what_the_search_counts(
     tmp_path: Path,
@@ -112,17 +139,22 @@ async def test_a_single_agent_build_counts_what_the_search_counts(
     shown = (await _rows_shown(args.conversation_id))[-1]
 
     assert capture.has_error is False
-    assert held.estimated_size == counted.gene_count
+    assert root_count(ast) == counted.gene_count
     assert (2 <= len(shown.rows) <= 4, _finish_is_last(shown)) == (True, True)
 
 
 @pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "single_agent_deployment")
-async def test_a_broad_goal_offers_to_finish_the_rest_last(tmp_path: Path) -> None:
+async def test_a_broad_goal_shows_rows_in_the_sites_words(tmp_path: Path) -> None:
     args = _run_args(_BROAD_PROMPT, tmp_path)
 
     capture, _gate = await drive_run(args)
+    async with async_session_factory() as session:
+        held = await ConversationRepository(session).get_strategy(args.conversation_id)
+    ids = await _search_ids(StrategyAst.model_validate(held.strategy_ast))
     shown = (await _rows_shown(args.conversation_id))[-1]
+    raw = [(row.label, name) for row in shown.rows for name in ids if name in row.label]
 
     assert capture.has_error is False
-    assert [row.kind for row in shown.rows][-1] == "finish"
-    assert 2 <= len(shown.rows) <= 4
+    assert (2 <= len(shown.rows) <= 4, _finish_is_last(shown)) == (True, True)
+    assert _counted_by_code(shown) is True
+    assert raw == []
