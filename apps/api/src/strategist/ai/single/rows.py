@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from assistant_core.graph.emit import emit_chunk
 from assistant_core.platform.pydantic_base import CamelModel
@@ -161,7 +161,10 @@ async def _row(
 
 
 async def suggest_next_steps(
-    ctx: RunContext[LeadDeps], rows: list[FollowUpRowIn], *, offer_finish: bool
+    ctx: RunContext[LeadDeps],
+    rows: Annotated[list[FollowUpRowIn], Field(min_length=2, max_length=4)],
+    *,
+    offer_finish: bool,
 ) -> str:
     deps = ctx.deps
     session = deps.runtime.strategy_session
@@ -181,5 +184,6 @@ async def suggest_next_steps(
     if offer_finish:
         stored.append(FollowUpRow(id=ids[-1], label=FINISH_LABEL, kind="finish"))
     deps.state.domain.follow_ups = store.replaced_by(stored)
+    deps.state.turn_markers.rows_offered = True
     emit_chunk(get_stream_writer(), follow_ups_event(deps.state.domain.follow_ups))
     return "Stored rows: " + "; ".join(f"{row.id}: {row.label}" for row in stored)

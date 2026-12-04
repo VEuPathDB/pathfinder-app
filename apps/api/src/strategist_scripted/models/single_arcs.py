@@ -65,9 +65,8 @@ def _played(
     return unmade[0] if unmade else scripted_text(reply)
 
 
-def single_echo(messages: list[ModelMessage]) -> TextPart:
-    del messages
-    return scripted_text(SINGLE_ECHO)
+def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return _played([_rows()], SINGLE_ECHO, messages)
 
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:

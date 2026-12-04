@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+* **A single Build turn ends on two to four rows.** `suggest_next_steps` refuses another
+  count as a validation retry, and the single agent's output validator `end_on_rows` sends a
+  reply back until the turn offered rows (`TurnMarkers.rows_offered`). The live single-agent
+  tests assert only these guarantees and the built count, not which rows or strategy a broad
+  goal gets.
 * **The single agent holds the Lead's and the build pass's tools.** It adds
   `run_control_tests_on_step` (durable and sequential, read under the thread's attached
   control sets, parked under phase `single`), `compare_search_variants`,

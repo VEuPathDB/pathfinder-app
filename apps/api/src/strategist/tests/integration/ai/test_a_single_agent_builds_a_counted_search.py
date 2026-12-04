@@ -86,6 +86,10 @@ def _run_args(prompt: str, run_dir: Path) -> RunArgs:
     )
 
 
+def _offered(rows: FollowUpRows) -> int:
+    return len([row for row in rows.rows if row.kind != "finish"])
+
+
 def _finish_is_last(rows: FollowUpRows) -> bool:
     kinds = [row.kind for row in rows.rows]
     return "finish" not in kinds[:-1]
@@ -102,8 +106,11 @@ async def _sites_root_count(held: ConversationStrategyView) -> int | None:
     return live.steps[str(live.root_step_id)].estimated_size
 
 
-async def _search_ids(ast: StrategyAst) -> set[str]:
+async def _search_ids(held: ConversationStrategyView) -> set[str]:
     named: set[str] = set()
+    if held.step_count == 0:
+        return named
+    ast = StrategyAst.model_validate(held.strategy_ast)
     for node in walk(ast.root):
         if node.infer_kind() == "combine":
             continue
@@ -131,7 +138,7 @@ async def test_a_single_agent_build_counts_what_the_site_counts(
 
     assert capture.has_error is False
     assert (root_count(ast), root_count(ast) is not None) == (sites, True)
-    assert (2 <= len(shown.rows) <= 4, _finish_is_last(shown)) == (True, True)
+    assert (2 <= _offered(shown) <= 4, _finish_is_last(shown)) == (True, True)
 
 
 @pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "single_agent_deployment")
@@ -139,12 +146,11 @@ async def test_a_broad_goal_shows_rows_in_the_sites_words(tmp_path: Path) -> Non
     args = _run_args(_BROAD_PROMPT, tmp_path)
 
     capture, _gate = await drive_run(args)
-    held = await _held(args.conversation_id)
-    ids = await _search_ids(StrategyAst.model_validate(held.strategy_ast))
+    ids = await _search_ids(await _held(args.conversation_id))
     shown = (await _rows_shown(args.conversation_id))[-1]
     words = [row.action_words for row in shown.rows if row.action_words is not None]
     raw = [(said, name) for said in words for name in ids if name in said]
 
     assert capture.has_error is False
-    assert (2 <= len(shown.rows) <= 4, _finish_is_last(shown)) == (True, True)
+    assert (2 <= _offered(shown) <= 4, _finish_is_last(shown)) == (True, True)
     assert raw == []

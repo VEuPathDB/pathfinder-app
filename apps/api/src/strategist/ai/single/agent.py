@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
-from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool
+from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext, Tool
 from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.toolsets import AgentToolset
 
@@ -85,6 +85,21 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
             )
 
 
+def end_on_rows(
+    ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
+) -> str | DeferredToolRequests:
+    if (
+        isinstance(output, DeferredToolRequests)
+        or ctx.deps.state.turn_markers.rows_offered
+    ):
+        return output
+    msg = (
+        "This turn offered no rows. Call suggest_next_steps with two to four rows "
+        "before the reply."
+    )
+    raise ModelRetry(msg)
+
+
 def build_single_agent() -> ExploreAgent:
     toolsets: list[AgentToolset[LeadDeps]] = [
         build_single_toolset(),
@@ -133,4 +148,5 @@ def build_single_agent() -> ExploreAgent:
     ):
         agent.instructions(fn)
     agent.output_validator(hold_the_redirect_short)
+    agent.output_validator(end_on_rows)
     return agent

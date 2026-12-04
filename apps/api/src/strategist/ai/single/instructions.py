@@ -29,7 +29,7 @@ is not a criterion.
 2. A specific request is built whole in one turn.
 3. A broad goal: build the parts that are clear or have a sensible default, and stop at the \
 first choice that would change the result a lot. Say in one line what you assumed.
-4. End every turn that leaves the strategy open with suggest_next_steps: two to four next \
+4. End every turn with suggest_next_steps: two to four next \
 steps, each a concrete search with its values or a change to one step. Set offer_finish \
 when the goal has more than one step left. Code counts each row, so a label never states a \
 count. A label opens with the words its kind takes, and your own words may follow:

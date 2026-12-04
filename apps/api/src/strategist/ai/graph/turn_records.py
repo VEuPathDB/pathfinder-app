@@ -251,6 +251,7 @@ class TurnMarkers(CamelModel):
     # The genes the message names that the classification gate resolved.
     resolved_genes: list[ReadRecord] = Field(default_factory=list)
     row_outcome: RowOutcome | None = None
+    rows_offered: bool = False
     # The counts each completed comparison of this turn returned, in order.
     comparisons: list[ComparisonFact] = Field(default_factory=list)
     # Which of the asked genes each membership check of this turn found held.

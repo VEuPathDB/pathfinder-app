@@ -55,6 +55,12 @@ built at once. `consult_user` registers with the Lead's `consult_can_ask` (`cons
 only. A first build, and a delete or a replace of one step that leaves a step standing, run
 at once.
 
+**The rows.** `suggest_next_steps` takes two to four rows (`Field(min_length=2,
+max_length=4)` on its `rows`), so another count returns to the model as a validation retry.
+A reply ends the turn only once the turn has offered rows (`TurnMarkers.rows_offered`): the
+output validator `ai/single/agent.py::end_on_rows` sends a reply with none back to the model,
+and a parked card needs none.
+
 **The undo.** `undo_last_change` rebuilds the whole stored tree through `write_tree` and asks
 nothing. The researcher asked for the undo, so a question would ask them twice. This agent
 holds no spec to diff against the stored revision, so it cannot push only the difference the
