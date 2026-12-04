@@ -22,7 +22,9 @@ of the step stays on offer. What is ruled out is a number with no site source: a
 paper, or prose. The corpus grades the count case that way (`expected.countSource`: a build
 that runs the counting search, a reply that states the count `count_search` returned for that
 search, or a reply that names the site record and states a count the turn's record read
-returned, judged for drift as a built count is), so either build agent can meet it.
+returned, judged for drift as a built count is), so either build agent can meet it. A count
+answered without a step is held to the unit the site counts in, as a built one is: the site
+counts transcripts as genes, so "5,318 transcripts" is a wrong answer even with a site source.
 
 A question that compares counts - two strains, two searches, two values of one
 parameter - is the exception: it is a `follow_up_question` answered by

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic import JsonValue
 
 from strategist.domain.modes import BuildAgent
 from strategist.evals.case import CountSource, EvalCase, ExpectedOutcome
@@ -10,6 +11,7 @@ from strategist.evals.count_unit import answered_in_genes
 from strategist.evals.drift import classify, count_difference
 from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
 from strategist.evals.store import load_case, load_corpus
+from strategist.services.experiment.search_reads import SearchCount
 from strategist.tests._support.graded_cases import (
     ARMS,
     PROTEIN_CODING,
@@ -86,17 +88,18 @@ def test_a_read_count_with_no_named_record_or_no_site_read_fails(
     assert fields(_count_case(), observed) == ["countSource"]
 
 
-def _counted(search: str) -> ToolRead:
+def _counted(
+    search: str,
+    *,
+    label: str = "protein coding",
+    values: dict[str, JsonValue] | None = None,
+    genes: int = 5318,
+) -> ToolRead:
+    counted = SearchCount(
+        label=label, search_name=search, values=values or {}, gene_count=genes
+    )
     return ToolRead(
-        tool="count_search",
-        output=json.dumps(
-            {
-                "label": "protein coding",
-                "searchName": search,
-                "values": {},
-                "geneCount": 5318,
-            }
-        ),
+        tool="count_search", output=json.dumps(counted.model_dump(mode="json"))
     )
 
 
@@ -118,9 +121,18 @@ def test_a_count_the_named_search_counted_is_a_site_source(agent: BuildAgent) ->
     "read",
     [
         _counted("GenesByTaxon"),
+        _counted("GenesByTaxon", label="GenesByGeneType"),
+        _counted("GenesByGeneType", values={"min": 5318}, genes=5268),
+        ToolRead(tool="count_search", output="The same call was refused twice."),
         ToolRead(tool="read_search_table", output='{"geneCount": 5318}'),
     ],
-    ids=["another search counted", "a record read with no record named"],
+    ids=[
+        "another search counted",
+        "the search named only in its label",
+        "the count only in its values",
+        "a call that returned prose",
+        "a record read with no record named",
+    ],
 )
 def test_a_count_from_another_search_or_an_unnamed_read_fails(read: ToolRead) -> None:
     observed = _read("P. falciparum 3D7 has 5,318 protein-coding genes.", read)
@@ -268,3 +280,13 @@ def test_the_count_case_passes_the_read_the_single_agent_made() -> None:
     observed = _read(_READ, _TABLE).model_copy(update={"ends_on": "none"})
 
     assert classify(case, observed, "71", taxonomy=None) == "pass"
+
+
+@pytest.mark.parametrize("by_alias", [False, True])
+def test_a_counted_search_is_read_under_either_key_spelling(by_alias: bool) -> None:
+    counted = SearchCount(
+        label="protein coding", search_name="GenesByGeneType", gene_count=5318
+    )
+    output = json.dumps(counted.model_dump(mode="json", by_alias=by_alias))
+
+    assert _SOURCE.counted("count_search", output) == 5318

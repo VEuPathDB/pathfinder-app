@@ -24,6 +24,14 @@ def states_counts_in_genes(text: str, record_type: str, held: Iterable[int]) -> 
     return not counts_in_the_wrong_unit(text, record_type, held)
 
 
+def with_read_unit(
+    expected: ExpectedOutcome, observed: ObservedOutcome
+) -> ObservedOutcome:
+    return observed.model_copy(
+        update={"counts_in_genes": answered_in_genes(expected, observed)}
+    )
+
+
 def answered_in_genes(
     expected: ExpectedOutcome, observed: ObservedOutcome
 ) -> bool | None:
@@ -37,4 +45,4 @@ def answered_in_genes(
     return states_counts_in_genes(text, source.record_type, sourced)
 
 
-__all__ = ["answered_in_genes", "counts_in_genes"]
+__all__ = ["answered_in_genes", "counts_in_genes", "with_read_unit"]

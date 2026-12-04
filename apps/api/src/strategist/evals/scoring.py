@@ -316,15 +316,16 @@ def sourced_counts(
         return []
     text = shown(observed.facts_text, observed.reply_text)
     named = any(holds_phrase(name, text) for name in source.read_names)
-    outputs = [
+    records = [
         read.output
         for read in observed.tool_reads
-        if source.answers(read.tool, read.output, named=named)
+        if source.reads_record(read.tool, named=named)
     ]
+    counted = {source.counted(read.tool, read.output) for read in observed.tool_reads}
     return [
         count
         for count in stated_counts(text)
-        if any(states_count(output, count) for output in outputs)
+        if count in counted or any(states_count(record, count) for record in records)
     ]
 
 

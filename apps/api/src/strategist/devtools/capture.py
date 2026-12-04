@@ -5,7 +5,7 @@ import logging
 import os
 import shutil
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from itertools import count
 from pathlib import Path
@@ -146,6 +146,14 @@ _SILENT_TYPES = {
     "data-scratchpad-updated",
     "source-url",
 }
+
+
+def tool_reads_of(calls: Iterable[CapturedToolCall]) -> list[ToolRead]:
+    return [
+        ToolRead(tool=call.tool, output=call.result or "")
+        for call in calls
+        if call.status == "completed"
+    ]
 
 
 def _as_text(value: object) -> str:
@@ -424,11 +432,7 @@ class RunCapture:
         return self._rows_shown
 
     def tool_reads(self) -> list[ToolRead]:
-        return [
-            ToolRead(tool=call.tool, output=call.result or "")
-            for call in self.tool_calls()
-            if call.status == "completed"
-        ]
+        return tool_reads_of(self.tool_calls())
 
     def note_checkpoint(self, values: Mapping[str, object]) -> None:
         """Count the assumed values the checkpoint holds against this turn's facts."""
