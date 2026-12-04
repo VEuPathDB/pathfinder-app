@@ -106,7 +106,8 @@ cannot hold, so only inclusive bounds are accepted.
 `filterParamLogic.ts` in `apps/web/src/features/strategy/editor/widgets/`.
 Rule WDK-PARAM-018 in
 `veupathdb-py: docs/knowledge/wdk/rules/parameters-and-vocabularies.md`.
-Guarded by `tests/integration/strategies/test_a_variant_filter_binds.py`,
-`tests/unit/services/strategies/test_a_filter_reads_with_its_field_names.py`,
-`tests/unit/domain/strategy/test_a_range_reads_as_its_bounds.py` and
-`tests/unit/ai/tools/test_frame_reads_a_value_by_its_parameter.py`.
+Guarded by veupathdb-py
+`tests/unit/domain/parameters/test_a_filter_clause_is_bound_by_its_facet.py`,
+veupathdb-mcp `tests/unit/catalog/test_a_range_that_selects_nothing_is_refused.py` and
+`tests/unit/catalog/test_a_read_refuses_a_filter_that_selects_nothing.py`, and
+`tests/unit/ai/tools/test_an_edit_reads_under_the_steps_own_values.py` here.

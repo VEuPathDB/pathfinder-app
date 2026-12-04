@@ -171,5 +171,8 @@ def refuse_a_build_on_an_unreadable_plan(session: StrategySession) -> None:
             code=ErrorCode.STRATEGY_AST_CORRUPT,
             title="Stored strategy is unreadable",
             status=409,
-            detail=session.unreadable.reason,
+            detail=(
+                "The strategy stored for this conversation cannot be read, so "
+                f"nothing was changed: {session.unreadable.reason}"
+            ),
         )

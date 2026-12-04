@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from langgraph.runtime import Runtime
 
+from strategist.ai.conversation.turn_failure import turn_failure_text
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.single.agent import build_single_agent
 from strategist.domain.modes import SINGLE_PHASE
@@ -16,6 +17,10 @@ from strategist.tests._support.explore_turns import (
 from strategist.tests._support.run_context import turn_runtime
 
 _REASON = "root: Value error, combine step cannot use the same step on both inputs"
+_TOLD = (
+    "The strategy stored for this conversation cannot be read, so nothing was "
+    f"changed: {_REASON}"
+)
 
 
 async def test_a_build_turn_on_an_unreadable_strategy_is_refused(
@@ -33,7 +38,10 @@ async def test_a_build_turn_on_an_unreadable_strategy_is_refused(
     with pytest.raises(AppError) as refused:
         await node(state, runtime=runtime)
 
-    assert (refused.value.code, refused.value.detail) == (
+    assert (
+        refused.value.code,
+        turn_failure_text(refused.value, graph_ran=True),
+    ) == (
         ErrorCode.STRATEGY_AST_CORRUPT,
-        _REASON,
+        _TOLD,
     )
