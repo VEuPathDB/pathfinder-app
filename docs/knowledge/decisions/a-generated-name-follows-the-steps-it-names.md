@@ -66,6 +66,16 @@ its stored title, because a person renamed it, a model wrote it, the site holds
 another, or it was stored with no title, keeps its name. A rebound search keeps
 a researcher's name too.
 
+**A step with no name takes its search's name at the commit.**
+`services/strategies/step_names.py::name_the_steps` runs after every build, every
+commit and every snapshot push, where the combine naming ran. A step that runs a
+search and has no name, or has its search name as its name, takes
+`SearchSheet.step_name`: the same `bound_title` over its search's sheet and the
+values it holds. A step whose sheet the site does not read keeps no name until a
+later commit reads it. A name a person or a model gave is never replaced, so the
+panel, the follow-up rows and the strategy description all read one name
+(`display_label`), and none of them shows a search id.
+
 **A nested group is named after the steps inside it.** The site draws the
 secondary input of a combine as a nested strategy when that input has an input
 of its own, and labels it by the `expandedName` of the combine that takes it

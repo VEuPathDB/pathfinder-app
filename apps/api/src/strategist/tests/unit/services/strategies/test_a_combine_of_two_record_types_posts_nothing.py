@@ -20,11 +20,12 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
 )
 
 _REFUSAL = (
-    "The INTERSECT of step_protein (Proteins) and step_mammals (Ortholog Groups) "
-    "joins two record types. WDK combines only steps of one record type, so the "
-    "site refuses this combine. Transform Proteins to Groups (GroupsFromSequences) "
-    "maps Proteins to Ortholog Groups: put it over step_protein. Transform Groups "
-    "to Proteins (FromGroups) maps Ortholog Groups to Proteins: put it over "
+    "The INTERSECT of Protein ID(s) or VEuPathDB GeneID(s) (Proteins) and "
+    "step_mammals (Ortholog Groups) joins two record types. WDK combines only "
+    "steps of one record type, so the site refuses this combine. Transform "
+    "Proteins to Groups (GroupsFromSequences) maps Proteins to Ortholog Groups: "
+    "put it over Protein ID(s) or VEuPathDB GeneID(s). Transform Groups to "
+    "Proteins (FromGroups) maps Ortholog Groups to Proteins: put it over "
     "step_mammals."
 )
 

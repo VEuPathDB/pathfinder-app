@@ -41,7 +41,6 @@ def _stated_leaf(row: FollowUpRow) -> StatedStepNode:
     return StatedStepNode(
         search_name=row.search_name,
         parameters=row.parameters,
-        display_name=row.display_name,
     )
 
 

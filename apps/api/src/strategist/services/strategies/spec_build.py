@@ -22,7 +22,6 @@ from strategist.domain.strategy.build_outcome import (
     built_counts,
     node_status,
 )
-from strategist.domain.strategy.combine_naming import name_the_combines
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.domain.strategy.orthology import OrganismChange, organism_change
 from strategist.domain.strategy.revision import answer_revision
@@ -59,6 +58,7 @@ from strategist.services.strategies.stated_sides import (
     canonical_sides,
     canonicalize_stated_leaves,
 )
+from strategist.services.strategies.step_names import name_the_steps
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 
 
@@ -151,7 +151,6 @@ def _replace_graph_contents(
     graph.recompute_roots()
     graph.last_step_id = root.id
     graph.note_words(step_words)
-    name_the_combines(graph.steps)
     if description is not None:
         graph.description = description
 
@@ -265,6 +264,7 @@ async def build_strategy_from_spec(
         description=description,
         step_words=deps.step_words,
     )
+    await name_the_steps(deps.site_id, graph)
     nodes = [graph.steps[sid] for sid in subtree_ids(root.id, graph.steps)]
     # A step the build minted under a new id carries no kind yet, so the
     # catalog says which plugin reads its analysis document.

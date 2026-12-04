@@ -24200,17 +24200,6 @@
               }
             ]
           },
-          "displayName": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Displayname"
-          },
           "targetStepId": {
             "anyOf": [
               {

@@ -23,7 +23,7 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
 
 _IDS = {"step_a": 440537303, "step_b": 440537313, "step_join": 440537323}
 _JOINED = "Combine transcript results for intersect."
-_LEAF_A = "Find transcript results for GenesByTaxon."
+_LEAF_A = "Find transcript results for Organism."
 
 
 async def _sync(

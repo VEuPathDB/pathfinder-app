@@ -28,6 +28,16 @@ from strategist.tests._support.tool_returns import returned
 
 from ._strategy_edit_stubs import StubAPI, combine, ctx, install_stub_api, session_with
 
+_TEXT_NAME = "Text (product name, notes, etc.)"
+
+
+def _names_written(api: StubAPI) -> list[str | None]:
+    return [
+        call.kwargs["spec"].custom_name
+        for call in api.calls
+        if call.name == "update_step_properties"
+    ]
+
 
 @pytest.fixture
 def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
@@ -118,7 +128,7 @@ class TestASavedStrategyReference:
         assert payload["ok"] is True
         assert len(graph.steps) == 5
         assert graph.steps[interpro].display_name is None
-        assert [c.name for c in stub_api.calls if c.name.startswith("update")] == []
+        assert _names_written(stub_api) == [_TEXT_NAME]
 
     async def test_a_replacement_that_drops_the_expansion_is_refused(
         self, stub_api: StubAPI
@@ -213,7 +223,8 @@ class TestASavedStrategyWithNoCombineOverIt:
         assert payload["ok"] is True
         assert len(graph.steps) == 3
         assert graph.steps[go_term].display_name == "protein kinase activity"
-        assert [c.name for c in stub_api.calls] == ["update_step_properties"]
+        assert [c.name for c in stub_api.calls] == ["update_step_properties"] * 2
+        assert set(_names_written(stub_api)) == {"protein kinase activity", _TEXT_NAME}
 
     async def test_a_replacement_that_drops_the_expansion_is_refused(
         self, stub_api: StubAPI

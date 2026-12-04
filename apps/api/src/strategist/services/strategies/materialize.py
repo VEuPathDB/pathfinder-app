@@ -15,7 +15,6 @@ from assistant_core.platform.types import JSONObject
 from veupathdb.domain.strategy import StrategyAst, walk
 from veupathdb.errors import VEuPathDBError
 
-from strategist.domain.strategy.combine_naming import name_the_combines
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.domain.strategy.revision import (
     parse_strategy_ast,
@@ -26,6 +25,7 @@ from strategist.persistence.models import PersistedStrategyGraph
 from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
 from strategist.services.strategies.naming import name_wdk_carries
 from strategist.services.strategies.session_factory import build_strategy_session
+from strategist.services.strategies.step_names import name_the_steps
 from strategist.services.strategies.sync_state import ensure_sync_state
 
 logger = get_logger(__name__)
@@ -130,7 +130,7 @@ async def materialize_strategy_snapshot(
     graph = session.graph
     if graph is None:
         return _plan_only(fresh)
-    name_the_combines(graph.steps)
+    await name_the_steps(site_id, graph)
     sync_state = ensure_sync_state(session)
     try:
         committed = await commit_tree(

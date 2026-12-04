@@ -12,7 +12,7 @@ from veupathdb.domain import SearchContext
 from veupathdb.domain.strategy import StepValidation
 from veupathdb.errors import WDKError
 from veupathdb.testing.wdk_fixtures import RecordedWDKResponse
-from veupathdb.wdk import WDKRecordType, WDKSearch, WDKSearchResponse
+from veupathdb.wdk import WDKParameter, WDKRecordType, WDKSearch, WDKSearchResponse
 
 from strategist.services.strategies import record_classes, sheet_params
 from strategist.tests._support.organism_reads import TRANSCRIPT
@@ -47,6 +47,26 @@ async def _recorded_details(
         raise WDKError(msg, 404)
     validation = StepValidation(level="NONE", is_valid=False)
     return WDKSearchResponse(search_data=search, validation=validation), ctx.record_type
+
+
+def _recorded_fetch_at(
+    _site_id: str, _record_type: str, search_name: str
+) -> Callable[[dict[str, str]], Awaitable[list[WDKParameter]]]:
+    async def fetch_at(_context: dict[str, str]) -> list[WDKParameter]:
+        search = recorded_searches().get(search_name)
+        if search is None:
+            msg = f"no recording of {search_name}"
+            raise WDKError(msg, 404)
+        return list(search.parameters or [])
+
+    return fetch_at
+
+
+def serve_recorded_sheets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Answer each search sheet read from the recorded definitions, under any
+    values with the published vocabularies."""
+    monkeypatch.setattr(sheet_params, "fetch_search_details", _recorded_details)
+    monkeypatch.setattr(sheet_params, "wdk_fetch_under_parents_at", _recorded_fetch_at)
 
 
 def serve_record_classes(monkeypatch: pytest.MonkeyPatch) -> None:

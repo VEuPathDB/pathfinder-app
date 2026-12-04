@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
 
 import pytest
-from pydantic import JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import (
     MultiPickValue,
     ParamValue,
-    SinglePickValue,
     StringValue,
 )
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
@@ -58,11 +55,6 @@ def catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
     return install_row_catalog(monkeypatch)
 
 
-_PERCENTILE = "GenesByRNASeqpfal3D7_Gomez-Diaz_asexual_stages_ebi_rnaSeq_RSRCPercentile"
-_PERCENTILE_NAME = (
-    "P. falciparum 3D7 Asexual blood stages, salivary gland sporozoite and "
-    "midgut oocyst transcriptomes RNA-Seq (percentile): all"
-)
 _VIVAX = MultiPickValue(values=["Plasmodium vivax P01"])
 
 
@@ -252,24 +244,7 @@ def test_a_stored_row_holds_every_value_the_model_stated_and_no_count() -> None:
         "target_revision",
         "action_words",
         "count",
-        "display_name",
     }
-
-
-async def test_the_step_a_row_writes_is_named_from_its_search_and_values(
-    written: list[object],
-) -> None:
-    del written
-    ctx = _context()
-    keep = FollowUpRowIn(
-        label="Keep those of every gene type",
-        kind="add_step",
-        search_name=_PERCENTILE,
-        parameters={"protein_coding_only": "no"},
-        operator=CombineOp.INTERSECT,
-    )
-    await suggest_next_steps(ctx, [keep], offer_finish=False)
-    assert [row.display_name for row in _stored(ctx).rows] == [_PERCENTILE_NAME]
 
 
 async def test_a_change_row_labels_its_values_under_the_values_its_step_will_hold(
@@ -294,43 +269,3 @@ async def test_a_stated_value_the_site_reads_nothing_for_is_retried(
     ):
         await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
     assert (_stored(ctx), written) == (FollowUpRows(), [])
-
-
-@pytest.mark.parametrize(
-    ("kind", "words", "parameters"),
-    [
-        (
-            "change_value",
-            f"Set Minimum expression percentile to 90 in {_PERCENTILE_NAME}",
-            {"min_expression_percentile": "90"},
-        ),
-        ("remove_step", f"Drop {_PERCENTILE_NAME}", {}),
-    ],
-)
-async def test_a_change_row_names_an_unnamed_step_by_its_search(
-    written: list[object],
-    kind: Literal["change_value", "remove_step"],
-    words: str,
-    parameters: dict[str, JsonValue],
-) -> None:
-    del written
-    session = StrategySession(site_id="plasmodb")
-    graph = StrategyGraph(graph_id="g1", name="g", site_id="plasmodb")
-    graph.record_type = "transcript"
-    graph.steps.update(
-        flatten_tree(
-            StrategyStepNode(
-                id="step_b",
-                search_name=_PERCENTILE,
-                parameters={"protein_coding_only": SinglePickValue(value="no")},
-            )
-        )
-    )
-    graph.recompute_roots()
-    session.add_graph(graph)
-    ctx = lead_run_context(strategy_session=session)
-    stated = FollowUpRowIn(
-        label=words, kind=kind, target_step_id="step_b", parameters=parameters
-    )
-    await suggest_next_steps(ctx, [stated], offer_finish=False)
-    assert [row.action_words for row in _stored(ctx).rows] == [words]

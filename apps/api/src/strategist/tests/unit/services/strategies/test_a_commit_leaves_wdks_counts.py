@@ -71,7 +71,11 @@ class _StubAPI(RecordingWDK):
 
 
 def _leaf(step_id: str) -> StrategyStepNode:
-    return StrategyStepNode(id=step_id, search_name="GenesByText")
+    return StrategyStepNode(
+        id=step_id,
+        search_name="GenesByText",
+        display_name="Text (product name, notes, etc.)",
+    )
 
 
 def _combine(

@@ -99,7 +99,6 @@ class FollowUpRow(CamelModel):
     search_name: str | None = None
     parameters: dict[str, JsonValue] = Field(default_factory=dict)
     operator: CombineOp | None = None
-    display_name: str | None = None
     target_step_id: str | None = None
     action_words: str | None = None
     count: int | None = Field(default=None, ge=0)

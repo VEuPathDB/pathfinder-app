@@ -29,6 +29,7 @@ from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import (
     list_every_search_under,
     recorded_searches,
+    serve_recorded_sheets,
 )
 from strategist.tests._support.recorded_searches import serve_stated_reads
 from strategist.tests._support.recording_wdk import (
@@ -91,6 +92,7 @@ def install_stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
     pin_validator(monkeypatch, _echo_parameters)
     monkeypatch.setattr(commit_tree, "validate_parameters", keeps_every_value)
     list_every_search_under(monkeypatch, "transcript")
+    serve_recorded_sheets(monkeypatch)
     serve_stated_reads(monkeypatch, list(recorded_searches().values()))
     return api
 

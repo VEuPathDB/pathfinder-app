@@ -8,7 +8,6 @@ from veupathdb.errors import ValidationError, VEuPathDBError
 
 from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.strategy.build_outcome import StepPushFailure
-from strategist.domain.strategy.combine_naming import name_the_combines
 from strategist.domain.strategy.operations import (
     GraphOperation,
     ReplaceSubtreeOp,
@@ -57,6 +56,7 @@ from strategist.services.strategies.persist import (
 )
 from strategist.services.strategies.record_classes import what_the_site_cannot_run
 from strategist.services.strategies.stated_sides import canonical_batch
+from strategist.services.strategies.step_names import name_the_steps
 from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 
@@ -259,7 +259,7 @@ async def apply_operations_and_commit(
         restore_graph(graph, old_ast, entry_labels)
         raise
     renamed = bool(graph.name) and graph.name != entry_labels.name
-    name_the_combines(graph.steps)
+    await name_the_steps(deps.site_id, graph)
     graph.note_words(deps.step_words)
 
     departures = refusal_after_the_batch(

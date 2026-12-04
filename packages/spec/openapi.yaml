@@ -16046,11 +16046,6 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CombineOp'
           - type: 'null'
-        displayName:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Displayname
         targetStepId:
           anyOf:
           - type: string

@@ -101,7 +101,7 @@ def test_a_pushed_combine_whose_name_lags_plans_a_name_patch() -> None:
     )
 
 
-async def test_an_edit_names_a_combine_pushed_without_a_name(
+async def test_an_edit_names_every_step_pushed_without_a_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     api = install_stub_api(monkeypatch)
@@ -120,6 +120,12 @@ async def test_an_edit_names_a_combine_pushed_without_a_name(
         call.kwargs["step_id"]: call.kwargs["spec"].custom_name
         for call in api.named("update_step_properties")
     }
-    assert named == {_WDK_IDS["step_join"]: "Intersect"}
+    assert named == {
+        _WDK_IDS["step_join"]: "Intersect",
+        _WDK_IDS["step_a"]: "Organism",
+        _WDK_IDS["step_b"]: "Organism",
+    }
     assert session.graph is not None
-    assert session.graph.steps["step_join"].display_name == "Intersect"
+    assert {
+        step_id: step.display_name for step_id, step in session.graph.steps.items()
+    } == {"step_join": "Intersect", "step_a": "Organism", "step_b": "Organism"}

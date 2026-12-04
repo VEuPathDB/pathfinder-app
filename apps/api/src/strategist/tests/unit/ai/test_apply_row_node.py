@@ -288,7 +288,6 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
         label="Replace GenesByTaxon with Organism (Organism: Plasmodium vivax P01)",
         kind="replace_step",
         search_name="GenesByTaxon",
-        display_name="P. vivax genes",
         parameters={"organism": ["Plasmodium vivax P01"]},
         target_step_id="b",
         action_words="Replace GenesByTaxon with Organism (Organism: Plasmodium vivax P01)",
@@ -300,6 +299,7 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
     assert _outcome(update_of(command)) == RowOutcome(applied=True, row=row, count=100)
     secondary = graph.steps["c"].secondary_input_id or ""
     assert (secondary in {"", "b"}, graph.steps[secondary].parameters) == (False, _PV)
+    assert graph.steps[secondary].display_name == "Organism"
     assert stub_api.created_searches() == ["GenesByTaxon"]
 
 

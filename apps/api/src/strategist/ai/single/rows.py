@@ -27,7 +27,6 @@ from strategist.domain.follow_ups import (
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
-from strategist.domain.strategy.step_naming import bound_title
 from strategist.domain.strategy.value_binding import bind_values
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
@@ -76,23 +75,6 @@ def _target(
     return steps[target]
 
 
-async def _sheet(
-    ctx: RunContext[LeadDeps], search_name: str, values: dict[str, ParamValue]
-) -> SearchSheet:
-    about = ctx.deps.resolving()
-    graph = ctx.deps.runtime.strategy_session.get_graph(None)
-    record_type = None if graph is None else graph.record_type
-    sheet = await search_sheet(about.site_id, search_name, values, record_type)
-    match sheet:
-        case SearchSheet():
-            return sheet
-        case Unread(reason=reason):
-            raise SiteUnavailableError(about.site_id, reason)
-        case None:
-            msg = f"{about.site_id} lists no search {search_name}."
-            raise ModelRetry(msg)
-
-
 async def _bound(
     ctx: RunContext[LeadDeps],
     row: FollowUpRowIn,
@@ -108,8 +90,19 @@ async def _bound(
             "Nothing was stored."
         )
         raise ModelRetry(msg)
-    sheet = await _sheet(ctx, search_name, {**held, **values})
-    return sheet, bind_values(values, "chosen", sheet.parameters, row.label)
+    graph = ctx.deps.runtime.strategy_session.get_graph(None)
+    record_type = None if graph is None else graph.record_type
+    sheet = await search_sheet(
+        about.site_id, search_name, {**held, **values}, record_type
+    )
+    match sheet:
+        case SearchSheet():
+            return sheet, bind_values(values, "chosen", sheet.parameters, row.label)
+        case Unread(reason=reason):
+            raise SiteUnavailableError(about.site_id, reason)
+        case None:
+            msg = f"{about.site_id} lists no search {search_name}."
+            raise ModelRetry(msg)
 
 
 def _stated_words(
@@ -118,56 +111,33 @@ def _stated_words(
     return value_words({name: bound[name] for name in stated.parameters})
 
 
-def _step_name(sheet: SearchSheet, bound: dict[str, BoundValue]) -> str:
-    return bound_title(
-        sheet.display_name,
-        bound,
-        radio_pairs=sheet.radio_pairs,
-        organism_param=sheet.organism_param,
-    ).name
-
-
-async def _target_name(ctx: RunContext[LeadDeps], step: StrategyStep) -> str:
-    match step:
-        case StrategyStep(display_name=None, operator=None, search_name=str(search)):
-            sheet = await _sheet(ctx, search, step.parameters)
-            return _step_name(
-                sheet, bind_values(step.parameters, "held", sheet.parameters)
-            )
-        case _:
-            return step.display_label
-
-
 async def _row_words(
     ctx: RunContext[LeadDeps], stated: FollowUpRowIn, step: StrategyStep | None
-) -> tuple[str | None, str | None]:
+) -> str | None:
     search_name = stated.search_name
     match stated.kind, step:
         case "add_step", _ if search_name is not None:
-            sheet, bound = await _bound(ctx, stated, search_name, {})
-            return None, _step_name(sheet, bound)
+            await _bound(ctx, stated, search_name, {})
+            return None
         case "remove_step", StrategyStep():
-            target = await _target_name(ctx, step)
-            return change_words("remove_step", target=target), None
+            return change_words("remove_step", target=step.display_label)
         case "replace_step", StrategyStep() if search_name is not None:
             sheet, bound = await _bound(ctx, stated, search_name, {})
-            words = change_words(
+            return change_words(
                 "replace_step",
-                target=await _target_name(ctx, step),
+                target=step.display_label,
                 search=sheet.display_name,
                 values=_stated_words(bound, stated),
             )
-            return words, _step_name(sheet, bound)
         case "change_value", StrategyStep(search_name=str(held_search)):
             _, bound = await _bound(ctx, stated, held_search, step.parameters)
-            words = change_words(
+            return change_words(
                 "change_value",
-                target=await _target_name(ctx, step),
+                target=step.display_label,
                 values=_stated_words(bound, stated),
             )
-            return words, None
         case _:
-            return None, None
+            return None
 
 
 async def _row(
@@ -178,13 +148,12 @@ async def _row(
 ) -> FollowUpRow:
     step = _target(stated, steps)
     target = stated.target_step_id
-    words, name = await _row_words(ctx, stated, step)
+    words = await _row_words(ctx, stated, step)
     try:
         return FollowUpRow(
             **stated.model_dump(),
             id=row_id,
             action_words=words,
-            display_name=name,
             target_revision=None if target is None else step_revision(steps, target),
         )
     except ValidationError as exc:

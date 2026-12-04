@@ -50,9 +50,9 @@ value change "Set <parameter> to <value>, ... in <step>". The row stores these w
 another search or value than the one the row writes. Only the opening is checked: the
 model's own words may follow it, and they add to the action without changing it. Every row's
 values are read by the site's rules when it is stored, measured or not, so a stored row holds
-values the site accepts. The step an add or replace row writes is named in code from the same
-read (`step_naming.py::bound_title`, the rule a spec's steps are named by), never by the
-model.
+values the site accepts. The step an add or replace row writes is named by the commit, as
+every new step is (see below), never by the model. `<step>` is the target step's name
+(`display_label`), the name the strategy panel shows.
 
 **The count.** The model states no count. For an add row joined onto a built root, code reads
 the root's gene ids once per call and which of them each row's search holds (`ai/single/row_counts.py`,
