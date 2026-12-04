@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+* **The corpus grades rows by what they offer.** On the single agent, `endsOn: consult` is
+  met only by a turn whose follow-up rows hold an `add_step` row, and those rows' labels are
+  graded as a card's options; `uat-dry-a-plasmodb` asks for two. Each case is graded on the
+  build agent its thread stored, and a thread that stored another agent than the run names is
+  an error case. A call counts as refused by the repetition guard only when its result opens
+  with the guard's own answer.
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

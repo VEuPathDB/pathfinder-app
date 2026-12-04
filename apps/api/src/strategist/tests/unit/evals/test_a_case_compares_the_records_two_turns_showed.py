@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from strategist.devtools import eval_runner
 from strategist.devtools.chat import RunArgs
 from strategist.devtools.gates import Gate
+from strategist.domain.follow_ups import FollowUpRows
 from strategist.domain.record_facts import ListedFact, SourceFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.turn_facts import TurnFacts
@@ -148,8 +149,8 @@ class _Capture:
     def refused_tools(self) -> list[str]:
         return []
 
-    def offered_rows(self) -> bool:
-        return False
+    def offered_rows(self) -> FollowUpRows:
+        return FollowUpRows()
 
     def tool_reads(self) -> list[ToolRead]:
         return []

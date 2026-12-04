@@ -53,6 +53,7 @@ from strategist.devtools.chat import (
 )
 from strategist.devtools.gates import Gate, consult_labels, gate_end
 from strategist.devtools.transcript import facts_lines
+from strategist.domain.follow_ups import FollowUpRows
 from strategist.domain.modes import BuildAgent, ThreadMode
 from strategist.domain.reply_note import linked_records
 from strategist.domain.turn_facts import TurnFacts
@@ -79,9 +80,11 @@ from strategist.evals.store import attachment_paths, load_corpus
 from strategist.evals.summary import CaseResult, EvalRunSummary, judged
 from strategist.evals.verdict_scoring import ObservedVerdict, newest_verdicts
 from strategist.jobs.auth_context import attach_application
+from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.config import get_settings
 from strategist.services.audit.verdicts import conversation_verdicts
+from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.user_data import purge_memories
 from strategist.services.wdk_build import site_build
 
@@ -144,10 +147,24 @@ def records_shown(facts: TurnFacts | None, reply: str) -> list[str]:
     return [] if facts is None else facts.listed_record_ids()
 
 
+async def persisted_strategy(conversation_id: UUID) -> ConversationStrategyView:
+    async with async_session_factory() as session:
+        return await ConversationRepository(session).get_strategy(conversation_id)
+
+
+async def stored_build_agent(conversation_id: UUID) -> BuildAgent:
+    async with async_session_factory() as session:
+        kept = await thread_mode_of(session, conversation_id)
+    return kept.build_agent
+
+
+class ArmMismatchError(RuntimeError):
+    pass
+
+
 async def persisted_wdk_step_ids(conversation_id: UUID) -> set[int]:
     """The WDK step ids the thread's persisted strategy carries right now."""
-    async with async_session_factory() as session:
-        strategy = await ConversationRepository(session).get_strategy(conversation_id)
+    strategy = await persisted_strategy(conversation_id)
     if not strategy.strategy_ast:
         return set()
     ast = StrategyAst.model_validate(strategy.strategy_ast)
@@ -182,7 +199,7 @@ class TurnsShown:
     checks: CheckCounts | None = None
     record_ids: list[list[str]] = field(default_factory=list)
     consult_options: list[str] = field(default_factory=list)
-    offered_rows: bool = False
+    offered_rows: FollowUpRows = field(default_factory=FollowUpRows)
     tool_reads: list[ToolRead] = field(default_factory=list)
 
 
@@ -201,8 +218,7 @@ async def observe(
     reply_text = turns.replies[-1] if turns.replies else ""
     last_facts = turns.facts[-1] if turns.facts else ""
     conversation_id = threads.conversation_ids[-1]
-    async with async_session_factory() as session:
-        strategy = await ConversationRepository(session).get_strategy(conversation_id)
+    strategy = await persisted_strategy(conversation_id)
     built = bool(strategy.strategy_ast)
     ast = StrategyAst.model_validate(strategy.strategy_ast) if built else None
     checkpointed = await checkpoint_values(conversation_id)
@@ -235,7 +251,7 @@ async def observe(
         offered_rows=turns.offered_rows,
         tool_reads=turns.tool_reads,
         verdicts=await stored_verdicts(threads),
-    )
+    ).ran_on(await stored_build_agent(conversation_id))
 
 
 def _gene_list_text(path: Path) -> str:
@@ -396,7 +412,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
     record_ids: list[list[str]] = []
     last_facts: TurnFacts | None = None
     reviewed: CheckCounts | None = None
-    rows = False
+    rows = FollowUpRows()
     ended = Gate(kind="none")
     refused: list[str] = []
     reads: list[ToolRead] = []
@@ -578,7 +594,8 @@ async def run_corpus(
     Every case writes the same checkpoint store, so concurrency is one. Each
     site's build, and the taxonomy of each site whose cases state expressions,
     is read once, before the first case. Every thread the run opens takes the
-    run's build agent, and every case is graded on it.
+    run's build agent. A case is graded on the agent its thread stored, and a
+    case whose thread stored another agent is an error.
     """
     with build_agent_in_force(run.build_agent):
         return await _run_corpus(run_root, run)
@@ -607,7 +624,13 @@ async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
         except LoginUnansweredError as exc:
             not_run[case.name] = str(exc)
             raise
-        return observed.ran_on(run.build_agent)
+        if observed.build_agent != run.build_agent:
+            msg = (
+                f"{case.name} ran on the {observed.build_agent} agent, "
+                f"not the {run.build_agent} agent the run names"
+            )
+            raise ArmMismatchError(msg)
+        return observed
 
     report = await dataset.evaluate(task, max_concurrency=1, progress=False)
 
@@ -645,6 +668,7 @@ async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
 __all__ = [
     "BUILD_AGENT_VARIABLE",
     "HARNESS",
+    "ArmMismatchError",
     "CaseThreads",
     "CorpusRun",
     "TurnsShown",
@@ -653,10 +677,12 @@ __all__ = [
     "build_dataset",
     "facts_text",
     "observe",
+    "persisted_strategy",
     "persisted_wdk_step_ids",
     "read_taxonomies",
     "refusals_label",
     "run_corpus",
     "run_one_case",
+    "stored_build_agent",
     "stored_verdicts",
 ]

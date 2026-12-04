@@ -22,6 +22,7 @@ from strategist.devtools import chat, eval_runner, evals, run_models
 from strategist.devtools.chat import EnvToken, RespondArgs, RunArgs
 from strategist.devtools.eval_runner import CorpusRun
 from strategist.devtools.gates import Gate
+from strategist.domain.follow_ups import FollowUpRows
 from strategist.evals.case import (
     CaseProvenance,
     EvalCase,
@@ -447,8 +448,8 @@ class _Capture:
     def refused_tools(self) -> list[str]:
         return []
 
-    def offered_rows(self) -> bool:
-        return False
+    def offered_rows(self) -> FollowUpRows:
+        return FollowUpRows()
 
     def tool_reads(self) -> list[ToolRead]:
         return []

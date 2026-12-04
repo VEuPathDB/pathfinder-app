@@ -29,7 +29,8 @@
     "turnReplyOmits": {},
     "assumedStated": 0,
     "rootCount": null,
-    "endsOn": "consult"
+    "endsOn": "consult",
+    "consultOptionsMin": 2
   },
   "provenance": {
     "site": "plasmodb",
