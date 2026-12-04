@@ -187,7 +187,11 @@ async def upsert_chat(
             assistant_id=owner.assistant_id,
             name=spec.name,
         )
-        await open_thread_mode(conv_repo.session, conversation_id=created.id)
+        await open_thread_mode(
+            conv_repo.session,
+            conversation_id=created.id,
+            assistant_id=owner.assistant_id,
+        )
         write = import_write(spec, name=created.name)
         await conv_repo.update_conversation(
             created.id,

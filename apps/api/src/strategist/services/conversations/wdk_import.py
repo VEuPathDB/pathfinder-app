@@ -45,7 +45,9 @@ async def open_strategy(
             site_id=_require_site_id(site_id),
             assistant_id=assistant_id,
         )
-        await open_thread_mode(session, conversation_id=conversation.id)
+        await open_thread_mode(
+            session, conversation_id=conversation.id, assistant_id=assistant_id
+        )
         return conversation.id
 
     if conversation_id:

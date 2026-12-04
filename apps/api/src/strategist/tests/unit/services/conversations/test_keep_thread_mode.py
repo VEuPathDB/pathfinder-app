@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.domain.modes import BuildAgent, KeptThreadMode
 from strategist.platform.config import get_settings
+from strategist.platform.identity import AUDIT_ASSISTANT_ID, STRATEGIST_ASSISTANT_ID
 from strategist.services.conversations import thread_mode
 from strategist.services.conversations.thread_mode import (
     keep_thread_mode,
@@ -37,9 +38,26 @@ async def test_a_thread_opened_here_takes_the_deployments_build_agent(
     monkeypatch.setattr(get_settings(), "build_agent", build_agent)
     conversation_id = uuid4()
 
-    await open_thread_mode(AsyncSession(), conversation_id=conversation_id)
+    await open_thread_mode(
+        AsyncSession(),
+        conversation_id=conversation_id,
+        assistant_id=STRATEGIST_ASSISTANT_ID,
+    )
 
     assert written == [(conversation_id, KeptThreadMode(build_agent=build_agent))]
+
+
+async def test_a_thread_of_another_assistant_opens_on_the_pipeline(
+    monkeypatch: pytest.MonkeyPatch, written: list[tuple[UUID, KeptThreadMode]]
+) -> None:
+    monkeypatch.setattr(get_settings(), "build_agent", "single")
+    conversation_id = uuid4()
+
+    await open_thread_mode(
+        AsyncSession(), conversation_id=conversation_id, assistant_id=AUDIT_ASSISTANT_ID
+    )
+
+    assert written == [(conversation_id, KeptThreadMode(build_agent="pipeline"))]
 
 
 async def test_a_kept_mode_names_the_pipeline_whatever_the_setting(

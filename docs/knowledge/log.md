@@ -3,8 +3,10 @@
 ## 2026-12-04
 
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
-  `build_agent` (`pipeline` or `single`), written from the `BUILD_AGENT` setting only when a
-  request creates the thread; a thread made before, and its forks and copies, run the pipeline. The route node sends a Build turn of a `single` thread, and a resume it
+  `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
+  reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a
+  copy takes its source's build agent. A thread made before the column, and a fork or a copy
+  of a thread with no row, run the pipeline. The route node sends a Build turn of a `single` thread, and a resume it
   parked, to the `single` node; Explore turns are unchanged
   ([a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
 

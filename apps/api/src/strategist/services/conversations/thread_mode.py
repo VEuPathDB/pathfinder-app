@@ -4,19 +4,27 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from strategist.domain.modes import KeptThreadMode, ThreadMode
+from strategist.domain.modes import BuildAgent, KeptThreadMode, ThreadMode
 from strategist.persistence.repositories import (
     read_thread_mode_row,
     write_thread_mode_row,
 )
 from strategist.platform.config import get_settings
+from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 
 
-async def open_thread_mode(session: AsyncSession, *, conversation_id: UUID) -> None:
+async def open_thread_mode(
+    session: AsyncSession, *, conversation_id: UUID, assistant_id: str
+) -> None:
+    build_agent: BuildAgent = (
+        get_settings().build_agent
+        if assistant_id == STRATEGIST_ASSISTANT_ID
+        else "pipeline"
+    )
     await write_thread_mode_row(
         session,
         conversation_id=conversation_id,
-        kept=KeptThreadMode(build_agent=get_settings().build_agent),
+        kept=KeptThreadMode(build_agent=build_agent),
     )
 
 

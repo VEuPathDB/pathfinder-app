@@ -40,7 +40,11 @@ async def _explore_thread(
         )
         await session.flush()
         if kept:
-            await open_thread_mode(session, conversation_id=conversation_id)
+            await open_thread_mode(
+                session,
+                conversation_id=conversation_id,
+                assistant_id=STRATEGIST_ASSISTANT_ID,
+            )
             await keep_thread_mode(
                 session, conversation_id=conversation_id, mode="explore"
             )

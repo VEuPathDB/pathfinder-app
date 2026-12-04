@@ -83,7 +83,11 @@ async def test_a_thread_keeps_the_build_agent_it_was_created_with(
     flipped_to: BuildAgent,
 ) -> None:
     monkeypatch.setattr(get_settings(), "build_agent", created_under)
-    await open_thread_mode(db_session, conversation_id=conversation_id)
+    await open_thread_mode(
+        db_session,
+        conversation_id=conversation_id,
+        assistant_id=STRATEGIST_ASSISTANT_ID,
+    )
     await db_session.commit()
     monkeypatch.setattr(get_settings(), "build_agent", flipped_to)
     await keep_thread_mode(db_session, conversation_id=conversation_id, mode="explore")

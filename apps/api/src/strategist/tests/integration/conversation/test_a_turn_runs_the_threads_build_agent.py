@@ -35,7 +35,11 @@ async def _thread(
         session.add(conversation)
         await session.flush()
         if opened:
-            await open_thread_mode(session, conversation_id=conversation.id)
+            await open_thread_mode(
+                session,
+                conversation_id=conversation.id,
+                assistant_id=STRATEGIST_ASSISTANT_ID,
+            )
         await keep_thread_mode(session, conversation_id=conversation.id, mode="build")
         await session.commit()
     return conversation

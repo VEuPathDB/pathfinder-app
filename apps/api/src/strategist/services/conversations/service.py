@@ -112,7 +112,11 @@ class ConversationService:
             assistant_id=STRATEGIST_ASSISTANT_ID,
             name=name,
         )
-        await open_thread_mode(self._session, conversation_id=conversation.id)
+        await open_thread_mode(
+            self._session,
+            conversation_id=conversation.id,
+            assistant_id=STRATEGIST_ASSISTANT_ID,
+        )
         await self._repo.update_conversation(
             conversation.id,
             ConversationUpdate(
