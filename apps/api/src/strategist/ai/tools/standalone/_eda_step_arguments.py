@@ -45,6 +45,10 @@ ExportPlacement = Annotated[
     WaitingCriterion | IntoSlot | InPlaceOf | BesideRoot, Field(discriminator="kind")
 ]
 
+StrategyPlacement = Annotated[
+    IntoSlot | InPlaceOf | BesideRoot, Field(discriminator="kind")
+]
+
 
 class VolcanoCut(_Argument):
     effect_size_threshold: float = Field(
@@ -70,6 +74,7 @@ __all__ = [
     "ExportPlacement",
     "InPlaceOf",
     "IntoSlot",
+    "StrategyPlacement",
     "VolcanoCut",
     "WaitingCriterion",
     "replaced_step",

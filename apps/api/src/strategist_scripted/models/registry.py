@@ -97,6 +97,14 @@ from strategist_scripted.models.requirement_arcs import (
     widen_card,
 )
 from strategist_scripted.models.separation_arc import separation
+from strategist_scripted.models.single_arcs import (
+    SINGLE_BUILD_ARC,
+    SINGLE_REPLACE_ARC,
+    SINGLE_ROW_ARC,
+    single_build,
+    single_replace,
+    single_row,
+)
 from strategist_scripted.models.user_dataset_arc import user_dataset_deseq
 from strategist_scripted.models.verify_arc import verification
 
@@ -262,6 +270,9 @@ ARCS: dict[str, Arc] = {
         _arc(QUESTION, lead(prose_arcs.echo)), explore=no_reading
     ),
     ONE_READING_ARC: replace(_built(default_frame), explore=one_reading),
+    SINGLE_BUILD_ARC: replace(_built(default_frame), single=single_build),
+    SINGLE_ROW_ARC: replace(_built(default_frame), single=single_row),
+    SINGLE_REPLACE_ARC: replace(_built(default_frame), single=single_replace),
     "organism-universe": _built(
         spec_frame(strategy_specs.organism_universe_spec), reading=organism_reading
     ),

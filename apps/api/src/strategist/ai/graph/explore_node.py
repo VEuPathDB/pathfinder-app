@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Awaitable, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, Literal, Protocol
@@ -45,16 +45,12 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    explore_turn_for,
     hand_over_reading,
     hands_over,
+    record_explore_turn,
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture, emit_lead_usage
 from strategist.ai.graph._lead_card_hold import CardHold
-from strategist.ai.graph._lead_durable import (
-    control_results_answered,
-    statistics_answered,
-)
 from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_memory import (
     indexed,
@@ -91,6 +87,7 @@ from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
+from strategist.domain.modes import EXPLORE_PHASE, route_of_parked_phase
 from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.platform.tiers import EXPLORE_ROLE
@@ -136,7 +133,7 @@ async def _recalled(
 
 def _absorb(
     event: AgentRunResultEvent[str | DeferredToolRequests],
-    deps: LeadDeps,
+    stream: _Stream,
     run: _ExploreRun,
     writer: Any,
 ) -> None:
@@ -144,7 +141,12 @@ def _absorb(
     run.output = output
     if isinstance(output, DeferredToolRequests):
         ask_about_the_preferences(output, writer)
-        run.parked = explore_park(output, deps, list(event.result.all_messages()))
+        run.parked = explore_park(
+            output,
+            stream.deps,
+            list(event.result.all_messages()),
+            phase=stream.phase,
+        )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -154,6 +156,7 @@ class _Stream:
     turn: ExploreTurn
     model: LeadModelContext
     meter: SpendMeter
+    phase: str
 
 
 async def _stream(
@@ -194,7 +197,7 @@ async def _stream(
                 async for event in events:
                     run.capture.note_model_output(event)
                     if isinstance(event, AgentRunResultEvent):
-                        _absorb(event, deps, run, writer)
+                        _absorb(event, stream, run, writer)
                     yield event
                     guard_stop = guard_stop_of(event, guard)
                     if guard_stop is not None:
@@ -276,16 +279,22 @@ def _offer_the_build(
             return
 
 
+@dataclass(frozen=True)
+class _Seat:
+    build_agent: Callable[[], ExploreAgent]
+    phase: str
+
+
 async def _run_explore_turn(
-    state: PipelineState, runtime: Runtime[Context]
+    state: PipelineState, runtime: Runtime[Context], seat: _Seat
 ) -> Command[Literal["finalize_turn"]]:
     writer = get_stream_writer()
     state = rebuilt_state(state)
     context = runtime.context
-    turn = explore_turn_for(state)
+    turn = record_explore_turn(state)
     fresh = turn.answered is None
     if not fresh:
-        emit_chunk(writer, turn_route_event("explore"))
+        emit_chunk(writer, turn_route_event(route_of_parked_phase(seat.phase)))
     memories = (
         await _recalled(state, runtime, writer)
         if fresh
@@ -298,16 +307,10 @@ async def _run_explore_turn(
         retrieved_memories=memories,
         linked_pages=await read_linked_pages(state.user_prompt),
     )
-    if isinstance(turn.answered, PendingDurableCall):
-        answers = state.durable_answers
-        state.turn_markers.record_control_tests(
-            control_results_answered(turn.answered, answers)
-        )
-        state.domain.record_statistics(statistics_answered(turn.answered, answers))
     if fresh:
         state.domain.record_request_text(state.user_prompt)
         hold_the_flags(deps)
-    agent = build_explore_agent()
+    agent = seat.build_agent()
     model = resolve_explore_model_context(
         agent,
         model_override=context.phase_models.get(EXPLORE_ROLE),
@@ -332,7 +335,14 @@ async def _run_explore_turn(
     )
     async with spend_charged_on_exit(meter.absorb, charge):
         shown = await _stream(
-            _Stream(agent=agent, deps=deps, turn=turn, model=model, meter=meter),
+            _Stream(
+                agent=agent,
+                deps=deps,
+                turn=turn,
+                model=model,
+                meter=meter,
+                phase=seat.phase,
+            ),
             run,
             writer,
         )
@@ -364,11 +374,16 @@ async def _run_explore_turn(
     return Command(goto=_FINALIZE, update=delta)
 
 
-def make_explore_node() -> ExploreNode:
+def make_explore_node(
+    build_agent: Callable[[], ExploreAgent] = build_explore_agent,
+    phase: str = EXPLORE_PHASE,
+) -> ExploreNode:
+    seat = _Seat(build_agent=build_agent, phase=phase)
+
     async def explore_node(
         state: PipelineState, *, runtime: Runtime[Context]
     ) -> Command[Literal["finalize_turn"]]:
-        return await _run_explore_turn(state, runtime)
+        return await _run_explore_turn(state, runtime, seat)
 
     return explore_node
 

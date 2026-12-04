@@ -22,7 +22,7 @@ from strategist.ai.tools.standalone._eda_step_arguments import (
     ExportPlacement,
     VolcanoCut,
 )
-from strategist.ai.tools.standalone.eda_step import EdaStepCreated
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 from strategist.domain.strategy.operational_spec import (

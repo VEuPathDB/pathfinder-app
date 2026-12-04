@@ -99,6 +99,7 @@ DOMAIN_FIELDS = {
     "control_sets",
     "data_marks",
     "follow_ups",
+    "replacements_asked",
 }
 
 STRATEGY_RESOURCES = {

@@ -15,6 +15,7 @@ from veupathdb.domain.strategy import (
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import BesideRoot, IntoSlot
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -103,7 +104,7 @@ async def test_an_export_into_a_free_slot_takes_that_slot_in_the_structure(
         ),
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated).step_id
+    exported = returned(answer, EdaStepCreated).step_id
     spec = ctx.deps.state.domain.operational_spec
     assert spec is not None
     assert spec.structure == _reference(_graph(ctx)).structure
@@ -219,7 +220,7 @@ class TestCombiningTheExportWithTheRoot:
             ctx, placement=BesideRoot(kind="beside_root", operator=CombineOp.INTERSECT)
         )
 
-        exported = returned(answer, eda_step.EdaStepCreated).step_id
+        exported = returned(answer, EdaStepCreated).step_id
         graph = _graph(ctx)
         root_id = graph.primary_root_id()
         assert root_id is not None
@@ -240,7 +241,7 @@ class TestCombiningTheExportWithTheRoot:
             ctx, placement=BesideRoot(kind="beside_root", operator=CombineOp.INTERSECT)
         )
 
-        exported = returned(answer, eda_step.EdaStepCreated).step_id
+        exported = returned(answer, EdaStepCreated).step_id
         spec = ctx.deps.state.domain.operational_spec
         assert spec is not None
         assert spec.structure == _reference(_graph(ctx)).structure
@@ -257,7 +258,7 @@ class TestCombiningTheExportWithTheRoot:
             ctx, placement=BesideRoot(kind="beside_root", operator=CombineOp.INTERSECT)
         )
 
-        result = returned(answer, eda_step.EdaStepCreated)
+        result = returned(answer, EdaStepCreated)
         assert result.join == ExportJoin(
             combine_step_id=_graph(ctx).primary_root_id() or "",
             operator=CombineOp.INTERSECT,

@@ -14,6 +14,7 @@ from veupathdb.eda import EdaFilter
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.eda_parts import EdaEffectDirection
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.commit import CommitResult
@@ -162,7 +163,7 @@ async def test_a_sample_subset_with_a_computation_exports_the_volcano(
     assert step.search_name == "GenesByEdaVizWithCompute"
     spec = json.loads(step.parameters["eda_analysis_spec"].value)
     assert len(spec["descriptor"]["computations"]) == 1
-    assert returned(answer, eda_step.EdaStepCreated).step_id == step.id
+    assert returned(answer, EdaStepCreated).step_id == step.id
 
 
 async def test_a_gene_subset_with_no_computation_is_exported(

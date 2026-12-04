@@ -16,6 +16,10 @@ from veupathdb.errors import ValidationError
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import IntoSlot, VolcanoCut
+from strategist.ai.tools.standalone._eda_step_export import (
+    EdaStepCreated,
+    export_context,
+)
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
@@ -105,7 +109,7 @@ async def test_a_subset_export_uses_the_studys_own_subset_search(
     assert spec["studyId"] == PHENOTYPE_DATASET
     assert spec["descriptor"]["subset"]["descriptor"][0]["stringSet"] == ["P. berghei"]
     assert step.display_name == "berghei subset"
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert (
         result.search_name
         == "GenesByPhenotypeEdaSubset_PlasmoDB_Rod_Mal_Phenotype_RSRC"
@@ -137,7 +141,7 @@ async def test_a_compute_export_uses_the_viz_with_compute_search(
     assert viz["configuration"]["effectSizeThreshold"] == 1.0
     assert viz["configuration"]["significanceThreshold"] == 0.05
     assert viz["configuration"]["effectDirection"] == "upAndDown"
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert result.search_name == "GenesByEdaVizWithCompute"
     assert result.is_compute_backed is True
 
@@ -272,7 +276,7 @@ def test_the_commit_context_carries_the_threads_original_request(
     """A later turn pushes under the request the thread answers, not its own."""
     lead_ctx.deps.state.domain.original_request = "genes up under heat shock"
 
-    context = eda_step._strategy_context(lead_ctx, None, {})
+    context = export_context(lead_ctx, None, {})
 
     assert lead_ctx.deps.state.user_prompt == "export the febrile subset"
     assert context.user_prompt == "genes up under heat shock"
@@ -293,7 +297,7 @@ def test_the_commit_context_carries_the_criteria_the_spec_states(
 
     spec = lead_ctx.deps.state.domain.operational_spec
 
-    context = eda_step._strategy_context(lead_ctx, spec, {})
+    context = export_context(lead_ctx, spec, {})
 
     assert context.stated_criteria == frozenset({"step_a", "step_b"})
     assert context.stated_structure == _TWO_STEP_STRUCTURE
@@ -302,7 +306,7 @@ def test_the_commit_context_carries_the_criteria_the_spec_states(
 def test_a_thread_that_framed_no_spec_states_no_criteria(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
-    assert eda_step._strategy_context(lead_ctx, None, {}).stated_criteria == frozenset()
+    assert export_context(lead_ctx, None, {}).stated_criteria == frozenset()
 
 
 def _lead_ctx_over(root: StrategyStepNode) -> RunContext[LeadDeps]:
@@ -331,7 +335,7 @@ async def test_the_exported_step_becomes_a_criterion_of_the_spec(
 
     spec = lead_ctx.deps.state.domain.operational_spec
     assert spec is not None
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert [c.id for c in spec.criteria] == [result.step_id]
     criterion = spec.criteria[0]
     assert (

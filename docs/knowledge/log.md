@@ -31,6 +31,26 @@
   `domain/search_names.py`; the discovery gate, the organism reach sentence, the upload offers
   and the record classes name a search through it, so none shows the site's markup. A
   follow-up row binds its values as chosen, with its label as the reason.
+* **A build turn runs one agent on single threads.** The `single` node runs
+  `ai/single/agent.py::build_single_agent` through the Explore node's runner and parks its cards
+  under phase `single`, which resumes there. It writes through `inner_context` with a spec that
+  states only the goal, asks before `build_strategy` over a strategy that exists and before
+  `replace_subtree` at the root, runs a delete or a one-step replace at once, and writes a
+  phyletic expression as text (`write_phyletic_expression`). A Build turn of a `single` thread
+  reads the message's flags only. A delete it cannot place names `build_strategy`
+  (`DeleteSurface.SINGLE`), and `step_columns` names no write tool
+  ([a build turn runs one agent on single threads](decisions/a-build-turn-runs-one-agent-on-single-threads.md)).
+* **The single agent holds every build path the Lead offers.** It undoes through the Lead's
+  undo target (`revision_ops.undo_target`), inserts a saved strategy, runs a controls
+  separation and adopts its measured strategy, places a study step through
+  `export_the_analysis`, and asks through `consult_user` and `ask_eda_cut`. Every write that
+  replaces the whole strategy asks through `ask_before_replacing`, which keeps the asked
+  revision on the checkpoint and asks again when the strategy moved. The mock model has a
+  `single` role and three arcs (`single-build`, `single-row`, `single-replace`); a mock
+  thread builds, clicks a row and applies it, and replaces a strategy after a yes. The web
+  shows the question the api wrote, its latest while the call waits, on the generic approval
+  card and on the separation card, and says when an adopt ran unasked. A no drops the asked
+  revision. The undo rebuilds the stored tree and asks nothing.
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

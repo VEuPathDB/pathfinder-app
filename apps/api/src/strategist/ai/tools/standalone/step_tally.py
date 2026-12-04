@@ -88,8 +88,8 @@ async def step_columns(
     ``transform``: no column of this step can be counted, and
     ``transforms`` names each transform the site offers that turns these
     records into another record type, with that record type's countable
-    columns; when one of them answers the question, add the transform with
-    ``edit_strategy`` and count the new step with ``count_step_by_column``.
+    columns; when one of them answers the question, add the transform to the
+    strategy and count the new step with ``count_step_by_column``.
     ``none``: no transform reaches another record type with a countable column.
 
     Args:

@@ -32,6 +32,10 @@ def build_toolset() -> AbstractToolset[LeadDeps]:
     call is checkpointed per turn, so a batch that fires two of them would
     leave the second unanswered.
     """
+    return toolset_exporting(Tool(create_eda_step))
+
+
+def toolset_exporting(export: Tool[LeadDeps]) -> AbstractToolset[LeadDeps]:
     toolset: FunctionToolset[LeadDeps] = FunctionToolset(
         max_retries=3,
         tools=[
@@ -43,7 +47,7 @@ def build_toolset() -> AbstractToolset[LeadDeps]:
             Tool(run_eda_compute, sequential=True, max_retries=3),
             Tool(run_eda_dimensionality_reduction, sequential=True, max_retries=3),
             read_eda_statistics,
-            create_eda_step,
+            export,
             ask_eda_cut,
         ],
     )

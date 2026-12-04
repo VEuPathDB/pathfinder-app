@@ -38,6 +38,7 @@ from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.persistence.models import StrategyRevisionView
+from strategist.services.strategies import revision_ops
 from strategist.services.strategies.commit import CommitResult
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.sheets import every_sheet_showing
@@ -148,7 +149,7 @@ class _Undo:
         async def _no_marks(*_args: Any) -> dict[str, str]:
             return {}
 
-        monkeypatch.setattr(edit_dispatch, "previous_revision", _previous)
+        monkeypatch.setattr(revision_ops, "previous_revision", _previous)
         monkeypatch.setattr(edit_dispatch, "run_frame", _frame)
         monkeypatch.setattr(edit_dispatch, "apply_operations_and_commit", _commit)
         monkeypatch.setattr(edit_dispatch, "get_stream_writer", lambda: lambda _p: None)

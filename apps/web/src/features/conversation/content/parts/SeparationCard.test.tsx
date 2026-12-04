@@ -42,21 +42,28 @@ const PENDING: ThreadPart = {
 
 type Response = Parameters<ChatHelpers["addToolApprovalResponse"]>[0];
 
-function messages(card: ThreadPart): UIMessage[] {
+const REPLACE_QUESTION =
+  "Replace the current strategy (3 steps, 120 genes) with a new one?";
+
+function messages(card: ThreadPart, ...more: ThreadPart[]): UIMessage[] {
   return [
     {
       id: "m1",
       role: "assistant",
-      parts: [threadPart("data-separation-result", REPORT), card],
+      parts: [threadPart("data-separation-result", REPORT), card, ...more],
     },
   ];
 }
 
-function renderCard(card: ThreadPart, responses: Response[] = []): void {
+function renderCard(
+  card: ThreadPart,
+  responses: Response[] = [],
+  more: ThreadPart[] = [],
+): void {
   render(
     <ChatHelpersProvider
       value={{
-        ...chatHelpersFor(messages(card)),
+        ...chatHelpersFor(messages(card, ...more)),
         addToolApprovalResponse: (response) => {
           responses.push(response);
         },
@@ -140,6 +147,100 @@ describe.skipIf(recorded === null)("the separation card", () => {
     );
 
     expect(container.innerHTML).toBe("");
+  });
+
+  it("asks the replace question the api wrote when the build replaces a strategy", () => {
+    renderCard(
+      PENDING,
+      [],
+      [
+        threadPart("data-tool-summary", {
+          toolCallId: CALL_ID,
+          summary: REPLACE_QUESTION,
+        }),
+      ],
+    );
+
+    expect(screen.getByTestId("separation-question").textContent).toBe(
+      REPLACE_QUESTION,
+    );
+  });
+
+  it("asks the latest replace question when the strategy moved since the first", () => {
+    const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
+    renderCard(
+      PENDING,
+      [],
+      [
+        threadPart("data-tool-summary", {
+          toolCallId: CALL_ID,
+          summary: REPLACE_QUESTION,
+        }),
+        threadPart("data-tool-summary", { toolCallId: CALL_ID, summary: moved }),
+      ],
+    );
+
+    expect(screen.getByTestId("separation-question").textContent).toBe(moved);
+  });
+
+  it("keeps the replace question once the researcher said yes to it", () => {
+    renderCard(
+      {
+        ...CARD,
+        state: "output-available",
+        output: {},
+        approval: { id: "approval-9", approved: true },
+      },
+      [],
+      [
+        threadPart("data-tool-summary", {
+          toolCallId: CALL_ID,
+          summary: REPLACE_QUESTION,
+        }),
+        threadPart("data-tool-summary", {
+          toolCallId: CALL_ID,
+          summary: "1 step, 800 genes",
+        }),
+      ],
+    );
+
+    expect([
+      screen.getByTestId("separation-question").textContent,
+      screen.getByTestId("separation-decision").textContent,
+    ]).toEqual([REPLACE_QUESTION, "You said yes."]);
+  });
+
+  it("says the build ran unasked when no question was put to the researcher", () => {
+    renderCard(
+      { ...CARD, state: "output-available", output: {} },
+      [],
+      [
+        threadPart("data-tool-summary", {
+          toolCallId: CALL_ID,
+          summary: "1 step, 800 genes",
+        }),
+      ],
+    );
+
+    expect(screen.getByTestId("separation-decision").textContent).toBe(
+      "Built at once: no strategy was replaced, so nothing was asked.",
+    );
+  });
+
+  it("reads the answer a replayed thread recorded beside the call", () => {
+    renderCard(
+      { ...CARD, state: "output-available", output: {} },
+      [],
+      [
+        threadPart("data-tool-approval", {
+          toolCallId: CALL_ID,
+          approvalId: "approval-9",
+          approved: true,
+        }),
+      ],
+    );
+
+    expect(screen.getByTestId("separation-decision").textContent).toBe("You said yes.");
   });
 
   it("reads no card when no result carries the task", () => {

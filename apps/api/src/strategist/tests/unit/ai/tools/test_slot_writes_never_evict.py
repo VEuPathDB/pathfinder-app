@@ -15,6 +15,7 @@ from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import IntoSlot
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.standalone.stated_typing import (
     StatedAddCombineOp,
     StatedAddLeafOp,
@@ -149,7 +150,7 @@ class TestAnEdaExportIntoASlot:
             ),
         )
 
-        result = returned(answer, eda_step.EdaStepCreated)
+        result = returned(answer, EdaStepCreated)
         exported = result.step_id
         assert graph.steps["step_c1"].secondary_input_id == exported
         assert (

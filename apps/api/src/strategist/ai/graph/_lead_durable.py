@@ -12,6 +12,7 @@ from uuid import UUID
 
 from assistant_core.conversation.vercel_adapter import DeferredToolHint
 from assistant_core.graph import approvals
+from assistant_core.graph.durable import durable_tool_results
 from assistant_core.graph.turn_state import (
     DurableCall,
     DurableDeferral,
@@ -23,6 +24,7 @@ from pydantic import JsonValue
 from pydantic_ai.messages import ModelMessage, ToolReturn
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 
+from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import ControlTestRun, TurnMarkers
 from strategist.ai.lead.sub_agent_tools import WIRE_PHASE_BY_ROLE, LeadDeps
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA, pca_statistic
@@ -43,6 +45,7 @@ __all__ = [
     "inner_durable_calls",
     "outer_durable_calls",
     "pending_durable_call",
+    "record_durable_answers",
     "separations_answered",
     "split_durable_answers",
     "statistics_answered",
@@ -141,6 +144,19 @@ def with_briefs(
             metadata=separation_chunks(report, call.tool_call_id),
         )
     return DeferredToolResults(calls=calls, approvals=answered.approvals)
+
+
+def record_durable_answers(
+    parked: PendingDurableCall, state: PipelineState
+) -> DeferredToolResults:
+    reports = separations_answered(parked, state.durable_answers, state.turn_markers)
+    state.domain.separation_offers.update(
+        {str(task): r.offer for task, r in reports.items() if r.offer is not None}
+    )
+    answers = with_reports(state.durable_answers, reports)
+    state.turn_markers.record_control_tests(control_results_answered(parked, answers))
+    state.domain.record_statistics(statistics_answered(parked, answers))
+    return with_briefs(parked, durable_tool_results(parked, answers), reports)
 
 
 class ConcurrentDurableDispatchError(RuntimeError):

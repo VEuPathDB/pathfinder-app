@@ -14,6 +14,7 @@ from strategist.ai.tools.standalone._eda_step_arguments import (
     BesideRoot,
     WaitingCriterion,
 )
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
 from strategist.domain.strategy.analysis_binding import AnalysisKind
 from strategist.domain.strategy.operational_spec import (
@@ -104,7 +105,7 @@ async def test_the_waiting_criterion_becomes_the_step_where_the_tree_puts_it(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     graph = _graph(ctx)
     root = graph.steps[graph.primary_root_id() or ""]
     assert root.operator is CombineOp.INTERSECT
@@ -148,7 +149,7 @@ async def test_the_export_takes_the_waiting_criterions_id(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     spec = ctx.deps.state.domain.operational_spec
     assert spec is not None
     assert (exported.step_id, _WAITING in _graph(ctx).steps) == (_WAITING, True)
@@ -167,7 +168,7 @@ async def test_an_export_with_no_spec_states_one(
 
     answer = await eda_step.create_eda_step(ctx)
 
-    exported = returned(answer, eda_step.EdaStepCreated).step_id
+    exported = returned(answer, EdaStepCreated).step_id
     spec = ctx.deps.state.domain.operational_spec
     assert spec is not None
     assert spec.goal == "essential kinases"
@@ -252,7 +253,7 @@ async def test_the_first_export_of_a_spec_that_only_waits_is_the_strategy(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated).step_id
+    exported = returned(answer, EdaStepCreated).step_id
     assert _graph(ctx).roots == {exported}
     spec = ctx.deps.state.domain.operational_spec
     assert spec is not None
@@ -282,7 +283,7 @@ async def test_a_place_inside_a_branch_joins_the_step_that_branch_holds(
         ctx, placement=WaitingCriterion(kind="criterion", criterion_id=_WAITING)
     )
 
-    exported = returned(answer, eda_step.EdaStepCreated)
+    exported = returned(answer, EdaStepCreated)
     graph = _graph(ctx)
     assert graph.roots == {"step_c1"}
     assert shape(graph) == f"((step_k2 UNION {exported.step_id}) INTERSECT step_k1)"

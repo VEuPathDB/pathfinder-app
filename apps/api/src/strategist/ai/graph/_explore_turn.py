@@ -6,7 +6,6 @@ from typing import Any
 
 from assistant_core.conversation.vercel_adapter import DeferredToolHint
 from assistant_core.graph import approvals
-from assistant_core.graph.durable import durable_tool_results
 from assistant_core.graph.turn_state import (
     ParkedCall,
     PendingApproval,
@@ -18,7 +17,10 @@ from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.explore.readings_card import card_labels
-from strategist.ai.graph._lead_durable import pending_durable_call
+from strategist.ai.graph._lead_durable import (
+    pending_durable_call,
+    record_durable_answers,
+)
 from strategist.ai.graph._lead_exchange import answer_words
 from strategist.ai.graph._lead_turn import pending_approval
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
@@ -40,14 +42,14 @@ class ExploreTurn:
     answered: ParkedCall | None
 
 
-def explore_turn_for(state: PipelineState) -> ExploreTurn:
+def record_explore_turn(state: PipelineState) -> ExploreTurn:
     durable = state.answered_durable_call
     if durable is not None:
         return ExploreTurn(
             prompt=None,
             prompt_message_id=None,
             history=approvals.resume_history(durable),
-            results=durable_tool_results(durable, state.durable_answers),
+            results=record_durable_answers(durable, state),
             hints=tuple(approvals.durable_hints(durable)),
             answered=durable,
         )
@@ -55,6 +57,8 @@ def explore_turn_for(state: PipelineState) -> ExploreTurn:
     if approval is not None:
         results = approvals.approval_results(approval, state.approval_responses)
         if results is not None:
+            if not state.approval_responses[approval.tool_call_id].approved:
+                state.domain.replacements_asked.pop(approval.tool_call_id, None)
             return ExploreTurn(
                 prompt=None,
                 prompt_message_id=None,
@@ -75,16 +79,21 @@ def explore_turn_for(state: PipelineState) -> ExploreTurn:
 
 
 def explore_park(
-    output: DeferredToolRequests, deps: LeadDeps, messages: list[ModelMessage]
+    output: DeferredToolRequests,
+    deps: LeadDeps,
+    messages: list[ModelMessage],
+    *,
+    phase: str = EXPLORE_PHASE,
 ) -> PendingApproval | PendingDurableCall | None:
     durable = pending_durable_call(output=output, deps=deps, messages=messages)
     if durable is not None:
-        return durable.model_copy(update={"phase": EXPLORE_PHASE})
+        return durable.model_copy(update={"phase": phase})
     approval = pending_approval(output=output, deps=deps, messages=messages)
     if approval is None:
         return None
-    phase = READINGS_PHASE if approval.tool_name == _HAND_OVER_TOOL else EXPLORE_PHASE
-    return approval.model_copy(update={"phase": phase})
+    readings = approval.tool_name == _HAND_OVER_TOOL and phase == EXPLORE_PHASE
+    parked = READINGS_PHASE if readings else phase
+    return approval.model_copy(update={"phase": parked})
 
 
 def hands_over(parked: ParkedCall) -> bool:
@@ -168,7 +177,7 @@ __all__ = [
     "explore_exchange",
     "explore_park",
     "explore_state_delta",
-    "explore_turn_for",
     "hand_over_reading",
     "hands_over",
+    "record_explore_turn",
 ]

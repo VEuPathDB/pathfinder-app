@@ -4,12 +4,13 @@ import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { z } from "zod";
 
 import { ADOPTION_TOOL_NAME } from "../../rail/consultActions";
+import { askedLine, recordedApproval } from "./callRecords";
 import { answeredInALaterMessage } from "./cardAnswers";
 import { answeredDecision } from "./consultData";
 
-export type SeparationCardData = { offer: SeparationOffer } & (
+export type SeparationCardData = { offer: SeparationOffer; question: string } & (
   | { decision: "pending"; approvalId: string }
-  | { decision: "accepted" | "declined" | "answered" }
+  | { decision: "accepted" | "declined" | "answered" | "unasked" }
 );
 
 const adoptionInputSchema = z.object({ task_id: z.string() });
@@ -44,13 +45,20 @@ export function findAdoption(
     const input = adoptionInputSchema.safeParse(part.input);
     const offer = input.success ? offerOf(messages, input.data.task_id) : null;
     if (offer === null) return null;
+    const waiting = part.state === "approval-requested";
+    const question = askedLine(messages, toolCallId, waiting) ?? offer.question;
     if (part.state === "approval-requested") {
       return answeredInALaterMessage(messages, messageId)
-        ? { offer, decision: "answered" }
-        : { offer, decision: "pending", approvalId: part.approval.id };
+        ? { offer, question, decision: "answered" }
+        : { offer, question, decision: "pending", approvalId: part.approval.id };
     }
-    const decision = answeredDecision(part.state, part.approval?.approved);
-    return decision === null ? null : { offer, decision };
+    const approved =
+      part.approval?.approved ?? recordedApproval(messages, toolCallId)?.approved;
+    const decision = answeredDecision(part.state, approved);
+    if (decision === null) return null;
+    return approved === undefined
+      ? { offer, question: offer.question, decision: "unasked" }
+      : { offer, question, decision };
   }
   return null;
 }

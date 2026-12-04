@@ -10,6 +10,7 @@ from pydantic_ai import RunContext
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.eda_step_doubles import (
     DE_GENES,
@@ -84,7 +85,7 @@ async def test_an_up_only_export_keeps_group_b(
         ),
     )
 
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert result.selection == (
         "Kept 363 genes higher in 18h pbm, 36h pbm than in 24h pbm."
     )
@@ -109,7 +110,7 @@ async def test_the_step_is_named_by_the_direction(
     assert applied[0][0].step.display_name == (
         "Genes higher in 24h pbm than in 18h pbm, 36h pbm"
     )
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert result.selection == (
         "Keeps the genes higher in 24h pbm than in 18h pbm, 36h pbm."
     )
@@ -126,7 +127,7 @@ async def test_a_two_sided_export_keeps_both_sides(
         volcano=VolcanoCut(effect_size_threshold=1.0, significance_threshold=0.05),
     )
 
-    assert returned(answer, eda_step.EdaStepCreated).selection == (
+    assert returned(answer, EdaStepCreated).selection == (
         "Keeps the genes that differ between 24h pbm and 18h pbm, 36h pbm."
     )
 
@@ -139,5 +140,5 @@ async def test_a_subset_export_states_no_selection(
 
     answer = await eda_step.create_eda_step(lead_ctx)
 
-    assert returned(answer, eda_step.EdaStepCreated).selection is None
+    assert returned(answer, EdaStepCreated).selection is None
     assert applied[0][0].step.display_name == "heat shock subset"

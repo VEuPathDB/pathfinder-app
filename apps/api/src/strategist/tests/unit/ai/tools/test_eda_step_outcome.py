@@ -14,6 +14,7 @@ from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.strategy.build_outcome import StepPushFailure, built_counts
 from strategist.domain.strategy.constraints import (
     Constraint,
@@ -86,7 +87,7 @@ async def test_a_commit_with_a_wdk_url_also_emits_the_strategy_link(
 
     kinds = [c.type for c in answer.metadata]
     assert kinds == ["data-graph-snapshot", "data-strategy-link"]
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert result.wdk_strategy_id == WDK_STRATEGY_ID
 
 
@@ -146,7 +147,7 @@ async def test_the_export_records_the_build_the_turn_left(
 
     answer = await eda_step.create_eda_step(lead_ctx)
 
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     step_id = result.step_id
     state = lead_ctx.deps.state
     outcome = state.domain.last_build_outcome
@@ -189,7 +190,7 @@ async def test_the_export_records_what_the_case_remembers(
     assert export.dataset_id == DE_DATASET
     assert export.analysis_id == ANALYSIS_ID
     assert export.search_name == "GenesByEdaVizWithCompute"
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert export.step_id == result.step_id
     assert export.is_compute_backed is True
     assert export.effect_size_threshold == 1.5
@@ -213,7 +214,7 @@ async def test_a_zero_count_export_is_recorded_as_a_zero_step(
     outcome = lead_ctx.deps.state.domain.last_build_outcome
     assert outcome is not None
     assert built_counts(session.graph, session.sync_state).root_count == 0
-    result = returned(answer, eda_step.EdaStepCreated)
+    result = returned(answer, EdaStepCreated)
     assert outcome.zero_step_ids == [result.step_id]
 
 

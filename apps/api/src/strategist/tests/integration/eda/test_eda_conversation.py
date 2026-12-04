@@ -49,7 +49,7 @@ from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import eda_catalog
 from strategist.ai.tools.standalone._eda_models import EdaSubsetPreviewResult
-from strategist.ai.tools.standalone.eda_step import EdaStepCreated
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.toolsets.eda import build_toolset
 from strategist.assistants.strategist_spec import (
     _register_product_stream_parts,

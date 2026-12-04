@@ -212,3 +212,16 @@ class TestADeleteTheThreadCannotPlace:
         found = str(excinfo.value)
         assert "Nothing was removed" in found
         assert "step_3" in found
+
+    def test_the_single_agent_is_told_to_rebuild_after_asking(self) -> None:
+        graph = _two_rooted_thread()
+
+        with pytest.raises(ModelRetry) as excinfo:
+            refuse_a_delete_the_graph_cannot_place(
+                graph, None, "step_3", DeleteSurface.SINGLE
+            )
+
+        assert str(excinfo.value).endswith(
+            "or call build_strategy to replace every step, which the researcher "
+            "approves first."
+        )

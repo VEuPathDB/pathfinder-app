@@ -26,6 +26,7 @@ from strategist.ai.prompts.loader import (
     load_request_guide,
     load_system_prompt,
 )
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
 from strategist.tests._support.literal_reach import Literal, all_literals, reach
 from strategist.tests._support.sub_agents import agent_tool_names
@@ -43,6 +44,7 @@ _SUB_AGENTS = frozenset({"frame", "execution", "verification"})
 BUILT: Mapping[str, Callable[[], Agent[Any, Any]]] = {
     "lead": build_lead_agent,
     "explore": build_explore_agent,
+    "single": build_single_agent,
     "frame": build_frame_agent,
     "execution": build_execution_agent,
     "verification": build_verification_agent,
@@ -130,6 +132,7 @@ def _built_site(role: str, qualname: str) -> AgentSite:
 AGENT_SITES: tuple[AgentSite, ...] = (
     _built_site("lead", "strategist.ai.lead.lead_agent.build_lead_agent"),
     _built_site("explore", "strategist.ai.explore.explore_agent.build_explore_agent"),
+    _built_site("single", "strategist.ai.single.agent.build_single_agent"),
     _built_site("frame", "strategist.ai.agents.frame.build_frame_agent"),
     _built_site("execution", "strategist.ai.agents.execution.build_execution_agent"),
     _built_site(
