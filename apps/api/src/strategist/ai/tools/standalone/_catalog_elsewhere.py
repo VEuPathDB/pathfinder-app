@@ -15,11 +15,8 @@ from veupathdb_mcp.catalog import ExperimentMatch, UnknownExperimentError
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.domain.unread import Unread
-from strategist.services.strategies.organism_elsewhere import (
-    INDEX_DOWN,
-    reach_sentence,
-)
+from strategist.domain.unread import INDEX_DOWN, Unread
+from strategist.services.strategies.organism_elsewhere import reach_sentence
 from strategist.services.strategies.record_classes import input_classes
 
 logger = get_logger(__name__)

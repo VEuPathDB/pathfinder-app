@@ -32,11 +32,11 @@ from strategist.ai.agents.state import AgentToolState, ParamVocabSnapshot
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone._stated_values import typed_context_read
+from strategist.domain.listed_names import joined
 from strategist.domain.strategy.requirement_reports import (
     numbered_requirements,
     unlisted_numbers_sentence,
 )
-from strategist.services.strategies.organism_elsewhere import joined
 
 
 async def get_search_overview(

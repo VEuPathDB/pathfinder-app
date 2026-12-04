@@ -6,18 +6,19 @@ import pytest
 from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
 
+from strategist.platform.library_refusals import FaultRow
 from strategist.services.strategies.organism_elsewhere import (
     ElsewhereRoute,
     elsewhere_route,
 )
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests._support.recorded_searches import suite_search
-from strategist.tests._support.refused_organism import refusal_naming
 
 _ORTHOLOGS = WDKSearchResponse.model_validate(
     client_recording("search_genes_by_orthologs").json_body()
 ).search_data
 _TOXO = "Toxoplasma gondii ME49"
+_TERM = FaultRow(param="organism", value=_TOXO)
 
 
 async def test_an_organism_two_other_sites_hold_routes_to_the_portal(
@@ -26,9 +27,7 @@ async def test_an_organism_two_other_sites_hold_routes_to_the_portal(
     holders = AsyncMock(return_value=["toxodb", "veupathdb"])
     monkeypatch.setattr(catalog, "sites_holding_organism", holders)
 
-    route = await elsewhere_route(
-        "plasmodb", _ORTHOLOGS, refusal_naming("organism", _TOXO)
-    )
+    route = await elsewhere_route("plasmodb", _ORTHOLOGS, _TERM)
 
     holders.assert_awaited_once_with(_TOXO)
     assert route == ElsewhereRoute(
@@ -37,9 +36,7 @@ async def test_an_organism_two_other_sites_hold_routes_to_the_portal(
         sites=["toxodb", "veupathdb"],
         sentence=(
             "Transform by Orthology on plasmodb reaches Haemoproteidae and "
-            "Plasmodiidae; a transform to Toxoplasma gondii ME49 runs on the "
-            "VEuPathDB portal, where one strategy holds both organisms. This needs "
-            "the VEuPathDB Portal, where one strategy holds both organisms. [Open a "
+            "Plasmodiidae. This needs the VEuPathDB Portal, where one strategy holds both organisms. [Open a "
             "new conversation there](https://qa.veupathdb.org/veupathdb.qa/app/"
             "strategist/conversation); this conversation stays on PlasmoDB. Save the "
             "result there as a gene set, and a conversation on PlasmoDB can start "
@@ -55,9 +52,7 @@ async def test_an_organism_only_this_site_holds_has_no_route(
         catalog, "sites_holding_organism", AsyncMock(return_value=["plasmodb"])
     )
 
-    route = await elsewhere_route(
-        "plasmodb", _ORTHOLOGS, refusal_naming("organism", _TOXO)
-    )
+    route = await elsewhere_route("plasmodb", _ORTHOLOGS, _TERM)
 
     assert route is None
 
@@ -71,7 +66,7 @@ async def test_a_search_with_no_input_step_has_no_route(
     route = await elsewhere_route(
         "plasmodb",
         suite_search("search_genes_by_taxon"),
-        refusal_naming("organism", _TOXO),
+        _TERM,
     )
 
     assert route is None

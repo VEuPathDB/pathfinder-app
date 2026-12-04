@@ -38,6 +38,7 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.ai.agents.state import AgentToolState
+from strategist.domain.listed_names import joined
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.genome_group_steps import criterion_as_stated
 from strategist.domain.strategy.operational_spec import BoundValue
@@ -49,7 +50,6 @@ from strategist.services.site_routes import portal_route_sentence
 from strategist.services.strategies.organism_elsewhere import (
     ElsewhereRoute,
     elsewhere_route,
-    joined,
     reach_sentence,
     refused_term,
 )
@@ -154,12 +154,14 @@ async def _elsewhere(
 ) -> Problems:
     """The problems, the first term another site holds sent to the portal."""
     term = refused_term(refusal)
-    match await elsewhere_route(site_id, definition, refusal):
-        case Unread(reason=reason) if term is not None:
+    if term is None:
+        return problems
+    match await elsewhere_route(site_id, definition, term):
+        case Unread(reason=reason):
             return _beside(problems, term.param, f"Other sites not read: {reason}.")
         case ElsewhereRoute() as route:
             pass
-        case _:
+        case None:
             return problems
     state.portal_route = portal_route_sentence(site_id)
     said = (

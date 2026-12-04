@@ -17,11 +17,11 @@ from veupathdb_mcp.catalog import ParameterInfo
 from strategist.ai.agents.lookup_record import LookupRecord
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall
+from strategist.domain.listed_names import joined
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.value_binding import pick_terms
 from strategist.services.strategies.obsolete_terms import says_obsolete
-from strategist.services.strategies.organism_elsewhere import joined
 
 # WDK draws a vocabulary it means to be searched as a type-ahead box.
 _TYPEAHEAD = "typeAhead"

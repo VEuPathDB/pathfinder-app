@@ -8,3 +8,6 @@ class Unread(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     reason: str
+
+
+INDEX_DOWN = Unread(reason="the search index did not answer")

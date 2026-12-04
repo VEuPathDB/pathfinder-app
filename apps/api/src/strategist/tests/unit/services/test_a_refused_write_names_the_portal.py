@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from veupathdb.domain.strategy import StepKind, StrategyStep
+from veupathdb.errors import ValidationError
 from veupathdb.wdk import WDKSearchResponse, get_strategy_api
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import ValidatedParams
@@ -29,16 +31,24 @@ _REFUSAL = refusal_naming("organism", _TOXO)
 _SAID = f"organism has no entry {_TOXO!r}. Candidates: Plasmodium vivax P01."
 
 
-async def _refuses_the_organism(*_args: Any, **_kwargs: Any) -> ValidatedParams:
-    raise _REFUSAL
+def _refusing(refusal: ValidationError) -> Callable[..., Awaitable[ValidatedParams]]:
+    async def refuse(*_args: Any, **_kwargs: Any) -> ValidatedParams:
+        raise refusal
+
+    return refuse
 
 
 async def _commit_the_transform(
-    monkeypatch: pytest.MonkeyPatch, holders: AsyncMock
+    monkeypatch: pytest.MonkeyPatch,
+    holders: AsyncMock,
+    refusal: ValidationError = _REFUSAL,
+    definition: AsyncMock | None = None,
 ) -> list[StepPushFailure]:
-    monkeypatch.setattr(commit_tree, "validate_parameters", _refuses_the_organism)
+    monkeypatch.setattr(commit_tree, "validate_parameters", _refusing(refusal))
     monkeypatch.setattr(
-        catalog, "read_search_definition", AsyncMock(return_value=_ORTHOLOGS)
+        catalog,
+        "read_search_definition",
+        definition or AsyncMock(return_value=_ORTHOLOGS),
     )
     monkeypatch.setattr(catalog, "sites_holding_organism", holders)
     steps = {
@@ -80,9 +90,7 @@ async def test_a_refused_transform_names_the_portal(
             search_name="GenesByOrthologs",
             error=(
                 f"{_SAID} Transform by Orthology on plasmodb reaches Haemoproteidae "
-                "and Plasmodiidae; a transform to Toxoplasma gondii ME49 runs on the "
-                "VEuPathDB portal, where one strategy holds both organisms. "
-                f"{portal_route_sentence('plasmodb')}"
+                f"and Plasmodiidae. {portal_route_sentence('plasmodb')}"
             ),
             wdk_status=422,
         )
@@ -107,3 +115,17 @@ async def test_an_index_that_does_not_answer_keeps_the_bare_refusal(
     failures = await _commit_the_transform(monkeypatch, down)
 
     assert [f.error for f in failures] == [_SAID]
+
+
+async def test_a_refusal_that_names_no_value_reads_no_definition(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    definition = AsyncMock(return_value=_ORTHOLOGS)
+    holders = AsyncMock(return_value=["toxodb"])
+    bare = ValidationError(title="Invalid parameter value", detail=_SAID, errors=[])
+
+    failures = await _commit_the_transform(monkeypatch, holders, bare, definition)
+
+    assert [f.error for f in failures] == [_SAID]
+    definition.assert_not_awaited()
+    holders.assert_not_awaited()
