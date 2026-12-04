@@ -25,7 +25,6 @@ async def write_thread_mode_row(
         .values(
             conversation_id=conversation_id,
             mode=kept.mode,
-            build_agent=kept.build_agent,
         )
         .on_conflict_do_update(
             index_elements=[ConversationMode.conversation_id],

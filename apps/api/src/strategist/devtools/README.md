@@ -230,7 +230,7 @@ that raw shell can't do trivially. Run it anywhere the files are reachable
                       #   from it, the ledger constraint rows the Lead marked
                       #   source=assumed, which count other things; the step
                       #   a record was read from shows it under that step
-  turn_settings.json  # assistant id, phaseModels and phaseReasoning the run sent, and the thread's stored buildAgent
+  turn_settings.json  # assistant id, phaseModels and phaseReasoning the run sent
                       # ({} means each role at its tier's default)
 ```
 
@@ -320,7 +320,6 @@ hold what the pipeline checks. A run needs a VEuPathDB login
 | `--out FILE` | writes `EvalRunSummary` as JSON |
 | `--mode auto\|explore\|build` | the thread mode every turn of every case sends, card answers included. Default `build`, so a replay compares Build to Build unless a run names another mode |
 | `--model ID` | one catalog model for every role of every case, as `chat --model-all` sets it, the title generator, the note compactor and the injection judge included. Before the first case the run checks every role and exits with code 2 when one resolves elsewhere, when the id is not in the catalog, or with `--via-worker`. It prints the `chat roles` lines before the first case and again above the closing line |
-| `--build-agent pipeline\|single` | the build agent every thread the run opens takes: the run sets `BUILD_AGENT` for its own process while it runs. Each case is graded on the build agent its thread stored (`conversation_modes.build_agent`), and a case whose thread stored another agent than the run names is an error case, never a fail. Default `pipeline`. The summary names it (`buildAgent`) and the closing line prints `build-agent=` |
 | `--wdk-token-env NAME` | every case's WDK identity is the token in the variable NAME, with no password sign-in. An unset or empty variable, or a token that names no registered VEuPathDB login, exits with code 2 before the first case. The identity line prints before the first case and above the closing line |
 
 A case can name how it runs, each field compared or applied only when set:
@@ -333,21 +332,16 @@ A case can name how it runs, each field compared or applied only when set:
 | `attachments` | turn index to file names under `evals/corpus/files/`, sent as the composer attaches them |
 | `expected.rootCount` | `{count, build, measuredOn}`: the root count a flow recorded, the site build it held on, and the date it was read |
 | `expected.countsInGenes` | `true`: what the last turn showed states every count of the strategy's steps in genes, the unit the site counts them in, never as `N transcripts` (`reply_claims.counts_in_the_wrong_unit`) |
-| `expected.endsOn` | `none`, `consult`, `approval` or `proposal` (an offer card): the gate the last turn stopped on. On the single agent, `none` and `consult` are also met by a turn that ended on no card with at least one `add_step` row in its `data-follow-ups` part (`ExpectedOutcome.accepted_ends`, `ObservedOutcome.shown_end`); an empty part or the finish row alone is not. The labels of those rows are graded as a card's options by `consultOptionsMin` and `consultOptionMentions` |
+| `expected.endsOn` | `none`, `consult`, `approval` or `proposal` (an offer card): the gate the last turn stopped on. `none` and `consult` are also met by a turn that ended on no card with at least one `add_step` row in its `data-follow-ups` part (`ExpectedOutcome.accepted_ends`, `ObservedOutcome.shown_end`); an empty part or the finish row alone is not. The labels of those rows are graded as a card's options by `consultOptionsMin` and `consultOptionMentions` |
 | `expected.countSource` | `{builtStructure, readNames, readTools, countTools, recordType}`, with `rootCount`: the count comes from a build whose structure is `builtStructure`; from a run that built nothing whose shown text states a count a `countTools` call returned for `builtStructure`; or from one whose shown text names one of `readNames` and states a count a `readTools` call returned. Either way the count is judged for drift as `rootCount` is; on a run that built nothing, the stated sourced count nearest the recorded one is judged, and `countsInGenes` reads whether the reply names that count in `recordType` where the site counts in another noun. A call the repetition guard answered (its result opens with the guard's own answer, `diagnosis.refused`) is no source, and a `countTools` output that is not a `SearchCount` is an error case, never a fail |
-| `expected.unexpressedRequirements` | the rows of the check on the strategy that no search on the site states, counted; `0` holds a withdrawn requirement or a settled question to no gap |
-| `expected.turnFactsMentions` | turn index to phrases only the pipeline's facts part words, read as a mention is; scored on the pipeline arm only |
 | `expected.turnReplyMentions`, `expected.turnReplyOmits` | turn index to phrases. A mention is read in what that turn showed, its facts part's lines, each value beside who set it as the product shows it, then the reply it ended on after its cards; an omission is read in the reply alone, since the facts part shows a vocabulary term beside its label. `replyMentions` and `replyOmits` read the last turn the same way, and every phrase difference names the text it read |
-| `expected.assumedStated` | how many values the run applied that the request did not state and the last facts part did not show with who set them and their measurement (`domain/turn_facts.py::uncarried_assumptions`); compared only when the run counted them, and printed as `assumed=N` (`assumed=-` when uncounted) beside `refusals=` on every case line and in the run's closing line |
 
 **A verdict is `pass`, `re-measure` or `fail`.** The run reads each site's
 `buildNumber` once (`services/wdk_build.py`). Any difference but the root count
 fails: a changed tree, a missing phrase, a wrong unit, a gate that did not come.
 With only the count off, the same build fails, a new build within the larger of
 5 genes or 10 % passes, and a new build outside it is a `re-measure` (the exit
-criteria's rules for a count that moved). A run on the single agent is not graded on what only the pipeline produces:
-`verified`, `passedChecks`, `failedChecks`, `unexpressedRequirements` and
-`turnFactsMentions` (`ExpectedOutcome.graded_on`), and its `assumed` is not counted. A case whose site login did not
+criteria's rules for a count that moved). A case whose site login did not
 answer is `not-run`: it is no failure and stays out of the pass rate. The
 summary counts `reMeasure` and `notRun` beside `passed`, `failed` and `errored`. Each case carries its `observedCount` and, whenever it differs from the recorded count, `countDrift`, which names both counts with their builds, a pass inside the band included.
 

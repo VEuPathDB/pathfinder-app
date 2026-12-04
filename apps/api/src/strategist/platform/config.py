@@ -27,7 +27,6 @@ from veupathdb_mcp import ServiceTokenRegistry
 from veupathdb_mcp.embeddings import EmbeddingSettings, use_embedding_settings_source
 from veupathdb_mcp.settings import McpSettings, use_mcp_settings_source
 
-from strategist.domain.modes import BuildAgent
 from strategist.platform.identity import (
     FORMER_INTERNAL_STRATEGY_NAME_PREFIXES,
     INTERNAL_STRATEGY_NAME_PREFIX,
@@ -219,14 +218,6 @@ class Settings(RuntimeSettings, VEuPathDBSettings, McpSettings, EmbeddingSetting
             "output in full, a cache read at a tenth. A sub-agent pass the Lead "
             "dispatches carries a ceiling of its own and is not counted here. A "
             "run that reaches it ends with a reply that says so."
-        ),
-    )
-
-    build_agent: BuildAgent = Field(
-        default="pipeline",
-        description=(
-            "The agent that runs the Build turns of a thread created from now on. "
-            "A thread keeps the agent it was created with."
         ),
     )
 

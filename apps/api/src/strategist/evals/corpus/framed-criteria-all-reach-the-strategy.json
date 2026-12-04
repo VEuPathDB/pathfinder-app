@@ -11,12 +11,10 @@
     "structure": null,
     "recordType": null,
     "stepCount": null,
-    "verified": null,
     "stepIdsUnchanged": null,
     "replyMentions": [],
     "replyOmits": [],
     "countsInGenes": null,
-    "assumedStated": 0,
     "endsOn": "none"
   },
   "provenance": {

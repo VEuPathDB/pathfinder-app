@@ -8,19 +8,14 @@ from assistant_core.persistence.models import Conversation
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from strategist.domain.modes import BuildAgent, KeptThreadMode
+from strategist.domain.modes import KeptThreadMode
 from strategist.persistence.models import ConversationMode, User
 from strategist.persistence.repositories.conversation_mode import (
     read_thread_mode_row,
     write_thread_mode_row,
 )
-from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
-from strategist.services.conversations.thread_mode import (
-    keep_thread_mode,
-    open_thread_mode,
-    thread_mode_of,
-)
+from strategist.services.conversations.thread_mode import thread_mode_of
 
 pytestmark = pytest.mark.asyncio
 
@@ -54,7 +49,7 @@ async def test_a_thread_with_no_row_reads_none(
     assert (
         await read_thread_mode_row(db_session, conversation_id=conversation_id),
         await thread_mode_of(db_session, conversation_id),
-    ) == (None, KeptThreadMode(mode="auto", build_agent="pipeline"))
+    ) == (None, KeptThreadMode(mode="auto"))
 
 
 async def test_the_last_written_mode_is_read(
@@ -70,44 +65,6 @@ async def test_the_last_written_mode_is_read(
     assert await read_thread_mode_row(
         db_session, conversation_id=conversation_id
     ) == KeptThreadMode(mode="build")
-
-
-@pytest.mark.parametrize(
-    ("created_under", "flipped_to"), [("single", "pipeline"), ("pipeline", "single")]
-)
-async def test_a_thread_keeps_the_build_agent_it_was_created_with(
-    db_session: AsyncSession,
-    conversation_id: UUID,
-    monkeypatch: pytest.MonkeyPatch,
-    created_under: BuildAgent,
-    flipped_to: BuildAgent,
-) -> None:
-    monkeypatch.setattr(get_settings(), "build_agent", created_under)
-    await open_thread_mode(
-        db_session,
-        conversation_id=conversation_id,
-        assistant_id=STRATEGIST_ASSISTANT_ID,
-    )
-    await db_session.commit()
-    monkeypatch.setattr(get_settings(), "build_agent", flipped_to)
-    await keep_thread_mode(db_session, conversation_id=conversation_id, mode="explore")
-    await db_session.commit()
-    assert await thread_mode_of(db_session, conversation_id) == KeptThreadMode(
-        mode="explore", build_agent=created_under
-    )
-
-
-async def test_a_thread_with_no_row_stays_on_the_pipeline_after_the_setting_flips(
-    db_session: AsyncSession,
-    conversation_id: UUID,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(get_settings(), "build_agent", "single")
-    await keep_thread_mode(db_session, conversation_id=conversation_id, mode="build")
-    await db_session.commit()
-    assert await thread_mode_of(db_session, conversation_id) == KeptThreadMode(
-        mode="build", build_agent="pipeline"
-    )
 
 
 async def test_deleting_the_thread_deletes_its_mode(

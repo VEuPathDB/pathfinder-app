@@ -8,7 +8,6 @@ from pydantic import JsonValue
 
 from strategist.devtools.capture import tool_reads_of
 from strategist.devtools.models import CapturedToolCall
-from strategist.domain.modes import BuildAgent
 from strategist.evals.case import CountSource, EvalCase, ExpectedOutcome
 from strategist.evals.count_unit import answered_in_genes
 from strategist.evals.counted_search import UnreadCountError
@@ -17,7 +16,6 @@ from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
 from strategist.evals.store import load_case, load_corpus
 from strategist.services.experiment.search_reads import SearchCount
 from strategist.tests._support.graded_cases import (
-    ARMS,
     PROTEIN_CODING,
     a_case,
     fields,
@@ -53,19 +51,12 @@ def _count_case() -> EvalCase:
     )
 
 
-def _read(
-    reply: str, *reads: ToolRead, agent: BuildAgent = "single"
-) -> ObservedOutcome:
-    return ObservedOutcome(
-        built_strategy=False, build_agent=agent, reply_text=reply, tool_reads=[*reads]
-    )
+def _read(reply: str, *reads: ToolRead) -> ObservedOutcome:
+    return ObservedOutcome(built_strategy=False, reply_text=reply, tool_reads=[*reads])
 
 
-@pytest.mark.parametrize("agent", ARMS)
-def test_a_count_read_from_a_named_site_record_passes_and_builds_nothing(
-    agent: BuildAgent,
-) -> None:
-    observed = _read(_READ, _TABLE, agent=agent)
+def test_a_count_read_from_a_named_site_record_passes_and_builds_nothing() -> None:
+    observed = _read(_READ, _TABLE)
 
     assert (
         fields(_count_case(), observed),
@@ -110,12 +101,10 @@ def _counted(
     )
 
 
-@pytest.mark.parametrize("agent", ARMS)
-def test_a_count_the_named_search_counted_is_a_site_source(agent: BuildAgent) -> None:
+def test_a_count_the_named_search_counted_is_a_site_source() -> None:
     observed = _read(
         "P. falciparum 3D7 has 5,318 protein-coding genes.",
         _counted("GenesByGeneType"),
-        agent=agent,
     )
 
     assert (
@@ -252,12 +241,10 @@ def test_the_count_case_takes_a_step_or_a_named_site_record() -> None:
     assert (
         expected.builds_strategy,
         expected.structure,
-        expected.verified,
         expected.counts_in_genes,
         expected.root_count,
         expected.count_source,
     ) == (
-        None,
         None,
         None,
         True,

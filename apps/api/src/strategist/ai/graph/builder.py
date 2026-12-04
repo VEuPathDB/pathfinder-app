@@ -8,13 +8,10 @@ from langgraph.graph.state import CompiledStateGraph
 
 from strategist.ai.graph.apply_row_node import apply_row_node
 from strategist.ai.graph.explore_node import make_explore_node
-from strategist.ai.graph.lead_node import make_lead_node
 from strategist.ai.graph.nodes import finalize_turn_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.lead_agent import build_lead_agent
-from strategist.ai.lead.pre_turn import strategist_pre_turn
 from strategist.ai.single.agent import build_single_agent
 from strategist.domain.modes import SINGLE_PHASE
 
@@ -30,10 +27,6 @@ def build_strategist_graph(
     )
     graph.add_node("route", route_turn_node)
     graph.add_node("apply_row", apply_row_node)
-    graph.add_node(
-        "lead",
-        make_lead_node(pre_turn=strategist_pre_turn, build_agent=build_lead_agent),
-    )
     graph.add_node("explore", make_explore_node())
     graph.add_node(
         "single",

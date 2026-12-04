@@ -12,7 +12,6 @@
     "structure": "GenesByInterproDomain",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByInterproDomain": {
@@ -27,9 +26,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {
       "1": [
@@ -37,7 +33,6 @@
         "Union"
       ]
     },
-    "assumedStated": 0,
     "rootCount": null,
     "endsOn": "none"
   },

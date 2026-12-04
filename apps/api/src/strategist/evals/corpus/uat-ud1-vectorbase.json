@@ -12,7 +12,6 @@
     "structure": "GenesByDESeqUserDataset",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -23,15 +22,12 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 15,
       "build": "71",
       "measuredOn": "2026-10-18"
     },
-    "endsOn": null,
-    "assumedStated": 0
+    "endsOn": null
   },
   "provenance": {
     "site": "vectorbase",

@@ -319,14 +319,6 @@ class LeadDeps:
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
     unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
-    def __post_init__(self) -> None:
-        if (
-            self.runtime.build_agent == "single"
-            and self.state.domain.operational_spec is not None
-        ):
-            msg = "A single-agent conversation holds no operational spec"
-            raise ValueError(msg)
-
     @property
     def conversation_id(self) -> UUID | None:
         """The thread this turn belongs to, as the turn state holds it."""

@@ -32,7 +32,6 @@ from strategist.persistence.repositories.saved_strategy import (
     SavedStrategyRepository,
 )
 from strategist.platform.errors import InternalError, SiteUnavailableError
-from strategist.services.conversations.thread_mode import open_thread_mode
 from strategist.services.eda.analysis_kinds import analysis_kinds_of
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.naming import placeholder_strategy_name
@@ -186,11 +185,6 @@ async def upsert_chat(
             site_id=site_id,
             assistant_id=owner.assistant_id,
             name=spec.name,
-        )
-        await open_thread_mode(
-            conv_repo.session,
-            conversation_id=created.id,
-            assistant_id=owner.assistant_id,
         )
         write = import_write(spec, name=created.name)
         await conv_repo.update_conversation(

@@ -12,7 +12,6 @@
     "structure": "GenesByText",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -23,9 +22,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {
       "1": [
@@ -33,7 +29,6 @@
         "'InterPro OR Pfam'"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 1,
       "build": "71",

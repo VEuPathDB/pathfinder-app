@@ -446,7 +446,6 @@ async def test_the_default_expectation_repeats_the_recorded_run(
     assert expectation.builds_strategy
     assert expectation.structure == "(GenesByText INTERSECT GenesByTaxon)"
     assert expectation.step_count == 3
-    assert expectation.verified is True
 
 
 async def test_a_strategy_that_does_not_parse_does_not_stop_the_pass(

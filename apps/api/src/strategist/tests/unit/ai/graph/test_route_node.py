@@ -86,14 +86,10 @@ def live_deployment(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Budget]:
         budget.read_for.append(user_id)
         return budget.spent
 
-    async def _read(*_args: object, **_kwargs: object) -> ReadAhead:
-        return ReadAhead(route="build", fingerprint="", intent=_READ)
-
     async def _flags(*_args: object) -> ReadAhead:
         return ReadAhead(route="explore", fingerprint="", intent=_FLAGGED)
 
     monkeypatch.setattr(route_node, "spent_deployment_budget", _spent)
-    monkeypatch.setattr(route_node, "read_ahead", _read)
     monkeypatch.setattr(route_node, "read_the_flags", _flags)
     use_decisions_transport(send_decision)
     yield budget
@@ -120,7 +116,7 @@ def _routed_build() -> dict[str, Any]:
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_build_mode_never_asks_the_router() -> None:
-    assert (await route_turn_node(state("build", "m"), runtime())).goto == "lead"
+    assert (await route_turn_node(state("build", "m"), runtime())).goto == "single"
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
@@ -134,14 +130,14 @@ async def test_auto_asks_the_router_of_the_mock_deployment() -> None:
         state("auto", "Talk it through [[arc:explore]]"), runtime()
     )
     build = await route_turn_node(
-        state("auto", "Build it [[arc:build-journey]]"), runtime()
+        state("auto", "Build it [[arc:single-build]]"), runtime()
     )
-    assert [talk.goto, build.goto] == ["explore", "lead"]
+    assert [talk.goto, build.goto] == ["explore", "single"]
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_an_empty_message_in_auto_is_build() -> None:
-    assert (await route_turn_node(state("auto", ""), runtime())).goto == "lead"
+    assert (await route_turn_node(state("auto", ""), runtime())).goto == "single"
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
@@ -155,10 +151,12 @@ async def test_a_completion_turn_returns_to_the_agent_that_parked() -> None:
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_readings_card_answer_goes_to_the_lead_in_explore_mode() -> None:
+async def test_a_readings_card_answer_goes_to_the_single_agent_in_explore_mode() -> (
+    None
+):
     card = approval(phase=READINGS_PHASE, tool_name="consult_user")
     answered = state("explore", pending_approval=card, approval_responses=answer(card))
-    assert (await route_turn_node(answered, runtime())).goto == "lead"
+    assert (await route_turn_node(answered, runtime())).goto == "single"
 
 
 @pytest.mark.usefixtures("refusing_decisions")
@@ -182,7 +180,7 @@ async def test_a_typed_message_over_the_readings_card_follows_build_mode(
     card = approval(phase=READINGS_PHASE, tool_name="consult_user")
     typed = state("build", "Something else", pending_approval=card)
     command = await route_turn_node(typed, runtime())
-    assert (command.goto, update_of(command)["pending_approval"]) == ("lead", None)
+    assert (command.goto, update_of(command)["pending_approval"]) == ("single", None)
     assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "build"}}]
 
 
@@ -198,23 +196,17 @@ async def test_a_typed_message_over_the_readings_card_in_auto_asks_the_router() 
 
 
 @pytest.mark.usefixtures("refusing_decisions")
-async def test_a_typed_message_over_the_leads_own_card_goes_to_the_lead(
+async def test_a_typed_message_over_a_single_agent_card_goes_to_it(
     turn: RouteTurn,
 ) -> None:
-    card = approval(phase="lead", tool_name="consult_user")
+    card = approval(phase="single", tool_name="consult_user")
     typed = state("explore", "Something else", pending_approval=card)
     command = await route_turn_node(typed, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
-        "lead",
+        "single",
         {"mode": "build"},
         [],
     )
-
-
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_sub_agent_park_returns_to_the_lead() -> None:
-    answered = state("explore", pending_approval=approval(phase="frame"))
-    assert (await route_turn_node(answered, runtime())).goto == "lead"
 
 
 @pytest.mark.usefixtures("refusing_decisions")
@@ -237,7 +229,7 @@ async def test_a_typed_message_over_an_explore_card_follows_build_mode(
         "build", "Something else", pending_approval=approval(phase=EXPLORE_PHASE)
     )
     command = await route_turn_node(typed, runtime())
-    assert (command.goto, update_of(command)["pending_approval"]) == ("lead", None)
+    assert (command.goto, update_of(command)["pending_approval"]) == ("single", None)
     assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "build"}}]
 
 
@@ -260,15 +252,17 @@ async def test_a_typed_message_over_an_explore_card_follows_explore_mode(
 async def test_a_typed_message_over_an_explore_card_in_auto_asks_the_router() -> None:
     typed = state(
         "auto",
-        "Build it [[arc:build-journey]]",
+        "Build it [[arc:single-build]]",
         pending_approval=approval(phase=EXPLORE_PHASE),
     )
     command = await route_turn_node(typed, runtime())
-    assert (command.goto, update_of(command)["pending_approval"]) == ("lead", None)
+    assert (command.goto, update_of(command)["pending_approval"]) == ("single", None)
 
 
 def test_a_task_still_running_parks_no_route() -> None:
-    running = state("auto", "m", pending_durable_call=durable(phase="lead", task=TASK))
+    running = state(
+        "auto", "m", pending_durable_call=durable(phase="single", task=TASK)
+    )
     assert [parked_route(running)] == [None]
 
 
@@ -279,7 +273,7 @@ async def test_the_route_is_the_turns_mode_and_its_part(turn: RouteTurn) -> None
 
 
 async def test_a_resume_writes_no_route_part(turn: RouteTurn) -> None:
-    card = approval(phase="lead")
+    card = approval(phase="single")
     command = await route_turn_node(
         state("auto", pending_approval=card, approval_responses=answer(card)),
         runtime(),
@@ -296,7 +290,7 @@ async def test_the_router_runs_on_the_deployments_key_and_is_charged(
     with attach_keyring(keyring, build=wire.build):
         command = await route_turn_node(asked, runtime())
     update = update_of(command)
-    assert command.goto == "lead"
+    assert command.goto == "single"
     assert [auth for _, auth, _ in wire.sent] == [f"Bearer {DEPLOYMENT_KEY}"]
     assert update["turn_total_tokens"] == RECORDED_INPUT_TOKENS
     assert [

@@ -14,12 +14,10 @@ from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, fold, walk
 
 from strategist.domain.follow_ups import FollowUpRows
-from strategist.domain.modes import BuildAgent
 from strategist.domain.strategy.step_rationale import said_beside
 from strategist.domain.strategy.step_words import StepWords
 from strategist.evals.canonical_structure import NO_STRATEGY, canonical_structure
 from strategist.evals.case import EvalCase, ExpectedOutcome, GateEnd, ShownEnd
-from strategist.evals.check_counts import CheckCounts, check_differences
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import (
     ComparisonNode,
@@ -116,11 +114,9 @@ class ObservedOutcome(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     built_strategy: bool
-    build_agent: BuildAgent = "pipeline"
     structure: str | None = None
     record_type: str | None = None
     step_count: int | None = None
-    verified: bool | None = None
     step_ids_unchanged: bool | None = None
     tree: ComparisonNode | None = None
     step_titles: list[str] = Field(default_factory=list)
@@ -140,8 +136,6 @@ class ObservedOutcome(CamelModel):
     counts_in_genes: bool | None = None
     root_operator: str | None = None
     final_count_below_every_input: bool | None = None
-    # The checks on the site of the strategy, or None when no check judged it.
-    checks: CheckCounts | None = None
     root_count: int | None = None
     # None when the last turn stopped on a gate no card shows, such as a task.
     ends_on: GateEnd | None = None
@@ -149,8 +143,6 @@ class ObservedOutcome(CamelModel):
     tool_reads: list[ToolRead] = Field(default_factory=list)
     # The tool of each refused call over every turn of the case, in order.
     refused_tools: list[str] = Field(default_factory=list)
-    # Applied values the request did not state, or None when nothing counted them.
-    assumed: int | None = None
     consult_options: list[str] = Field(default_factory=list)
     verdicts: dict[str, ObservedVerdict] = Field(default_factory=dict)
 
@@ -169,14 +161,6 @@ class ObservedOutcome(CamelModel):
         if self.shown_end == "rows":
             return self.offered_steps
         return self.consult_options
-
-    def ran_on(self, agent: BuildAgent) -> ObservedOutcome:
-        return self.model_copy(
-            update={
-                "build_agent": agent,
-                "assumed": self.assumed if agent == "pipeline" else None,
-            }
-        )
 
 
 class CaseScore(CamelModel):
@@ -219,7 +203,6 @@ def _value_differences(
         ),
         ("recordType", expected.record_type, observed.record_type),
         ("stepCount", expected.step_count, observed.step_count),
-        ("verified", expected.verified, observed.verified),
         (
             "stepIdsUnchanged",
             expected.step_ids_unchanged,
@@ -237,7 +220,7 @@ def _value_differences(
         for field, want, got in compared
         if want is not None and want != got
     ]
-    accepted = expected.accepted_ends(observed.build_agent)
+    accepted = expected.accepted_ends()
     if accepted and observed.shown_end not in accepted:
         differences.append(
             CaseDifference(
@@ -258,14 +241,6 @@ def _value_differences(
                 expected=str(unit),
                 actual=str(observed.counts_in_genes),
             )
-        )
-    # A run that counted no assumed values says nothing about them.
-    stated, assumed = expected.assumed_stated, observed.assumed
-    if stated is not None and assumed is not None and stated != assumed:
-        differences.append(
-            CaseDifference(
-                field="assumedStated", expected=str(stated), actual=str(assumed)
-            ),
         )
     return differences
 
@@ -409,9 +384,6 @@ def score_case(
     case: EvalCase, observed: ObservedOutcome, taxonomy: PhyleticTree | None = None
 ) -> CaseScore:
     """Compare one run against its case. Every difference is reported."""
-    case = case.model_copy(
-        update={"expected": case.expected.graded_on(observed.build_agent)}
-    )
     distance = _distance(case, observed)
     build = _build_difference(case, observed)
     if build is not None:
@@ -428,7 +400,6 @@ def score_case(
         + _phrase_differences(case, observed)
         + _count_source_differences(case, observed)
         + _title_differences(case, observed)
-        + check_differences(case.expected, observed.checks)
         + record_differences(case.expected, observed.turn_record_ids)
         + verdict_differences(case.expected, observed.verdicts)
     )

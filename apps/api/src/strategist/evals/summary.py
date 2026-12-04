@@ -13,7 +13,6 @@ from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import PhyleticTree
 
-from strategist.domain.modes import BuildAgent
 from strategist.evals.case import EvalCase
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import StrategyDistance
@@ -32,8 +31,7 @@ class CaseResult(CamelModel):
     moved, not only from whether it crossed the line. ``observed_count`` is the
     root count the run produced, and ``count_drift`` names it and the build it
     was read on beside the recorded count, whenever the two differ.
-    ``refused_tools`` names the tool of each refused call, on a pass too, and
-    ``assumed`` the applied values the request did not state, None when uncounted.
+    ``refused_tools`` names the tool of each refused call, on a pass too.
     A case not run carries why in ``error``.
     """
 
@@ -48,7 +46,6 @@ class CaseResult(CamelModel):
     error: str = ""
     duration_seconds: float = 0.0
     refused_tools: list[str] = Field(default_factory=list)
-    assumed: int | None = None
 
     @computed
     def passed(self) -> bool:
@@ -75,7 +72,6 @@ def judged(
         observed_count=answered_count(case.expected, observed),
         count_drift=count_difference(case, observed, build),
         refused_tools=observed.refused_tools,
-        assumed=observed.assumed,
     )
 
 
@@ -88,7 +84,6 @@ class EvalRunSummary(CamelModel):
     provider: str
     assistant_id: str
     ran_at: str
-    build_agent: BuildAgent = "pipeline"
     cases: list[CaseResult] = Field(default_factory=list)
 
     @computed
@@ -118,11 +113,6 @@ class EvalRunSummary(CamelModel):
     @computed
     def refusals(self) -> int:
         return sum(len(case.refused_tools) for case in self.cases)
-
-    @computed
-    def assumed(self) -> int | None:
-        counted = [case.assumed for case in self.cases if case.assumed is not None]
-        return sum(counted) if counted else None
 
     @computed
     def pass_rate(self) -> float:

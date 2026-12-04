@@ -6,7 +6,6 @@ from pydantic import BaseModel, ConfigDict
 
 type ThreadMode = Literal["auto", "explore", "build"]
 type TurnRoute = Literal["explore", "build"]
-type BuildAgent = Literal["pipeline", "single"]
 
 EXPLORE_PHASE: Final = "explore"
 READINGS_PHASE: Final = "readings"
@@ -28,4 +27,3 @@ class KeptThreadMode(BaseModel):
     model_config = ConfigDict(frozen=True, from_attributes=True)
 
     mode: ThreadMode = "auto"
-    build_agent: BuildAgent = "pipeline"

@@ -27,11 +27,7 @@ def test_the_widen_card_offers_nothing_that_cannot_move_the_count() -> None:
     expected = case.expected
 
     assert (len(case.turns), case.gates) == (2, GatePlan(policy="auto"))
-    assert (expected.structure, expected.step_count, expected.assumed_stated) == (
-        "GenesWithSignalPeptide",
-        1,
-        0,
-    )
+    assert (expected.structure, expected.step_count) == ("GenesWithSignalPeptide", 1)
     assert "Protein Coding Only: all" in expected.turn_reply_omits[0]
     assert "'0' is withdrawn" in expected.turn_reply_omits[1]
     assert expected.root_count is not None

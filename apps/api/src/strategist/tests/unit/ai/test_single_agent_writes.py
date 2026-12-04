@@ -9,9 +9,7 @@ from pydantic_ai import ApprovalRequired
 from veupathdb.domain.strategy import CombineOp, StrategyAst, flatten_tree
 from veupathdb.wdk import WDKSearch
 
-from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.single import restores, tools
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.persistence.models import StrategyRevisionView
 from strategist.services.strategies import insert_saved, revision_ops
@@ -19,7 +17,6 @@ from strategist.services.strategies.insert_saved import ClonedSavedStrategy
 from strategist.tests._support.database import detached_session
 from strategist.tests._support.record_classes import recorded_searches
 from strategist.tests._support.recorded_searches import serve_stated_reads
-from strategist.tests._support.run_context import lead_run_context, turn_runtime
 from strategist.tests.unit.ai._single_turns import (
     REPLACE_QUESTION,
     Asked,
@@ -202,19 +199,6 @@ async def test_a_value_change_is_written(stub_api: StubAPI) -> None:
     )
 
     assert stub_api.search_configs() == [(104, {PERCENTILE: "80"})]
-
-
-def test_a_single_thread_holds_no_spec() -> None:
-    state = lead_run_context().deps.state
-    state.domain.operational_spec = OperationalSpec(goal="find kinases")
-
-    with pytest.raises(ValueError, match="holds no operational spec"):
-        LeadDeps(
-            state=state,
-            intent=None,
-            runtime=turn_runtime(build_agent="single"),
-            retrieved_memories=[],
-        )
 
 
 _SAVED_ID = 4410

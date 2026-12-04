@@ -11,7 +11,6 @@
     "structure": "(GenesByUserDatasetGeneList INTERSECT GenesWithSignalPeptide)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByUserDatasetGeneList": {
@@ -26,15 +25,12 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 6,
       "build": "71",
       "measuredOn": "2026-10-18"
     },
-    "endsOn": null,
-    "assumedStated": 0
+    "endsOn": null
   },
   "provenance": {
     "site": "plasmodb",

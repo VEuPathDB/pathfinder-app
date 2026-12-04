@@ -12,12 +12,9 @@ from veupathdb.domain.parameters import PhyleticTree, TaxonEntry
 
 from strategist.devtools.gates import Gate, GateConsultQuestion, GateOption
 from strategist.devtools.models import (
-    TURN_SETTINGS_FILE,
     CapturedToolCall,
-    TurnSettings,
 )
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
-from strategist.domain.modes import BuildAgent
 from strategist.evals.case import EvalCase, ExpectedOutcome
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import COMBINE_LABEL, ComparisonNode
@@ -95,9 +92,8 @@ def test_the_baseline_run_is_observed_from_its_files() -> None:
         observed.step_count,
         observed.root_count,
         observed.ends_on,
-        observed.verified,
         observed.consult_options,
-    ) == (True, "GroupsByPhyleticPattern", "group", 1, 1736, "none", False, [])
+    ) == (True, "GroupsByPhyleticPattern", "group", 1, 1736, "none", [])
     assert "1,736" in observed.reply_text
     assert observed.turn_replies == [observed.reply_text]
     assert "Phyletic Pattern: 1,736 groups" in observed.facts_text
@@ -133,8 +129,6 @@ _QUESTION = Gate(
 class _Edit:
     size: int | None = None
     expression: str | None = None
-    passed: bool | None = None
-    checked: bool = True
     gate: Gate | None = None
     reply: str | None = None
     read: bool = True
@@ -152,13 +146,6 @@ def _part(dest: Path, edit: _Edit) -> Path:
     (dest / "wdk" / _STRATEGY).write_text(json.dumps(captured))
     if not edit.read:
         shutil.rmtree(dest / "wdk")
-    snapshot = dest / "state" / "verification.json"
-    if not edit.checked:
-        snapshot.unlink()
-    elif edit.passed is not None:
-        held = json.loads(snapshot.read_text())
-        held["ledger"]["verification"]["digest"]["success"] = edit.passed
-        snapshot.write_text(json.dumps(held))
     if edit.gate is not None:
         (dest / "gate.json").write_text(edit.gate.model_dump_json(by_alias=True))
     if edit.reply is not None:
@@ -168,10 +155,10 @@ def _part(dest: Path, edit: _Edit) -> Path:
     return dest
 
 
-def test_the_last_turn_by_number_holds_the_observed_strategy_gate_and_check(
+def test_the_last_turn_by_number_holds_the_observed_strategy_and_gate(
     tmp_path: Path,
 ) -> None:
-    _part(tmp_path / "turn-2", _Edit(size=9, passed=True, gate=_QUESTION))
+    _part(tmp_path / "turn-2", _Edit(size=9, gate=_QUESTION))
     _part(tmp_path / "turn-10", _Edit())
 
     observed = observed_from_run_directory(tmp_path)
@@ -179,27 +166,8 @@ def test_the_last_turn_by_number_holds_the_observed_strategy_gate_and_check(
     assert (
         observed.root_count,
         observed.ends_on,
-        observed.verified,
         len(observed.turn_replies),
-    ) == (1736, "none", False, 2)
-
-
-def test_a_check_stands_while_the_strategy_is_the_one_it_read(
-    tmp_path: Path,
-) -> None:
-    _part(tmp_path / "turn-1", _Edit(passed=True))
-    _part(tmp_path / "turn-2", _Edit(checked=False))
-
-    assert observed_from_run_directory(tmp_path).verified is True
-
-
-def test_a_check_on_an_earlier_strategy_is_no_verdict(tmp_path: Path) -> None:
-    _part(tmp_path / "turn-1", _Edit(passed=True))
-    _part(tmp_path / "turn-2", _Edit(checked=False, expression="cand=1 AND cbov=1"))
-
-    observed = observed_from_run_directory(tmp_path)
-
-    assert (observed.verified, observed.tree is not None) == (None, True)
+    ) == (1736, "none", 2)
 
 
 def test_a_card_answer_is_read_after_its_turn(tmp_path: Path) -> None:
@@ -209,7 +177,6 @@ def test_a_card_answer_is_read_after_its_turn(tmp_path: Path) -> None:
             gate=_QUESTION,
             reply="Which reading?",
             read=False,
-            checked=False,
         ),
     )
     _part(turn / "answer-1", _Edit())
@@ -243,20 +210,18 @@ def test_a_case_stating_what_no_run_directory_holds_is_refused() -> None:
     stated = case.model_copy(
         update={
             "expected": case.expected.model_copy(
-                update={"reply_gives_its_reasons": True, "passed_checks": 1}
+                update={"reply_gives_its_reasons": True, "same_records_as": {0: 0}}
             )
         }
     )
 
     with pytest.raises(UnobservedFieldError, match="replyGivesItsReasons"):
         score_run_directory(stated, _RUN, _crypto_tree(), "8.2")
-    assert score_run_directory(case, _RUN, _crypto_tree(), "8.2").differences[
-        0
-    ].field == ("verified")
+    assert score_run_directory(case, _RUN, _crypto_tree(), "8.2").differences == []
 
 
 def test_a_run_that_read_no_strategy_built_nothing(tmp_path: Path) -> None:
-    _part(tmp_path / "turn-1", _Edit(reply="Nothing ran.", read=False, checked=False))
+    _part(tmp_path / "turn-1", _Edit(reply="Nothing ran.", read=False))
 
     observed = observed_from_run_directory(tmp_path)
 
@@ -297,7 +262,7 @@ def _counted(case: EvalCase, count: int) -> EvalCase:
 
 def test_a_root_count_off_on_the_recorded_build_fails_the_run(tmp_path: Path) -> None:
     case = _recorded_case()
-    _part(tmp_path / "turn-1", _Edit(size=0, passed=True))
+    _part(tmp_path / "turn-1", _Edit(size=0))
 
     counted = score_run_directory(_counted(case, 1), tmp_path, _crypto_tree(), "8.2")
     measured = score_run_directory(case, _RUN, _crypto_tree(), "8.2")
@@ -309,10 +274,7 @@ def test_a_root_count_off_on_the_recorded_build_fails_the_run(tmp_path: Path) ->
             field="rootCount", expected="1 (build 8.2)", actual="0 (build 8.2)"
         ),
     )
-    assert (measured.verdict, [d.field for d in measured.differences]) == (
-        "fail",
-        ["verified"],
-    )
+    assert (measured.verdict, measured.differences) == ("pass", [])
 
 
 def test_a_root_count_on_a_newer_build_drifts_as_the_database_path_judges(
@@ -320,7 +282,7 @@ def test_a_root_count_on_a_newer_build_drifts_as_the_database_path_judges(
 ) -> None:
     case = _recorded_case()
     for size in (1800, 2000):
-        _part(tmp_path / str(size) / "turn-1", _Edit(size=size, passed=True))
+        _part(tmp_path / str(size) / "turn-1", _Edit(size=size))
 
     verdicts = [
         score_run_directory(case, tmp_path / str(size), _crypto_tree(), build)
@@ -399,7 +361,6 @@ def test_a_saved_read_answer_is_graded_on_its_source_and_unit(
         _Edit(
             reply=f"The organism record lists 5,318 protein-coding {unit}.",
             read=False,
-            checked=False,
         ),
     )
     table = {"rows": [{"organism": "Plasmodium falciparum 3D7", "genecount": "5318"}]}
@@ -421,18 +382,6 @@ def test_a_saved_read_answer_is_graded_on_its_source_and_unit(
         [d.field for d in graded.differences],
         graded.observed_count,
     ) == (verdict, differences, 5318)
-
-
-def _settled_on(part: Path, agent: BuildAgent | None) -> None:
-    settings = part / TURN_SETTINGS_FILE
-    if agent is None:
-        settings.unlink()
-        return
-    settings.write_text(
-        TurnSettings(assistant_id="strategist", build_agent=agent).model_dump_json(
-            by_alias=True
-        )
-    )
 
 
 def _offering(part: Path, rows: FollowUpRows) -> None:
@@ -459,7 +408,6 @@ def test_a_saved_single_run_is_graded_on_the_rows_it_ended_on(
     tmp_path: Path, rows: FollowUpRows, wanted: list[str]
 ) -> None:
     part = _part(tmp_path / "turn-1", _Edit(reply="Which domains?", read=False))
-    _settled_on(part, "single")
     _offering(part, rows)
     case = a_case(
         ExpectedOutcome(builds_strategy=False, ends_on="consult", consult_options_min=2)
@@ -467,19 +415,4 @@ def test_a_saved_single_run_is_graded_on_the_rows_it_ended_on(
 
     observed = observed_from_run_directory(tmp_path)
 
-    assert (observed.build_agent, fields(case, observed)) == ("single", wanted)
-
-
-def test_a_saved_run_with_no_recorded_build_agent_is_refused(tmp_path: Path) -> None:
-    _settled_on(_part(tmp_path / "turn-1", _Edit()), None)
-
-    with pytest.raises(UnobservedFieldError, match="buildAgent"):
-        observed_from_run_directory(tmp_path)
-
-
-def test_a_saved_run_whose_parts_ran_two_agents_is_refused(tmp_path: Path) -> None:
-    turn = _part(tmp_path / "turn-1", _Edit())
-    _settled_on(_part(turn / "answer-1", _Edit()), "single")
-
-    with pytest.raises(UnobservedFieldError, match="buildAgent"):
-        observed_from_run_directory(tmp_path)
+    assert fields(case, observed) == wanted

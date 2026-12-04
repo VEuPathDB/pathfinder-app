@@ -11,7 +11,6 @@
     "structure": "(FromGroups(GroupsByPhyleticPattern) INTERSECT ByTaxonomy)",
     "recordType": "sequence",
     "stepCount": 4,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],

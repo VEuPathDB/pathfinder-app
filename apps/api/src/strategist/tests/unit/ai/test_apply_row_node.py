@@ -81,7 +81,7 @@ def _state(row: FollowUpRow, *, clicked: str | None = None) -> PipelineState:
 
 
 def _runtime(session: StrategySession) -> Runtime[Context]:
-    return Runtime(context=turn_runtime(strategy_session=session, build_agent="single"))
+    return Runtime(context=turn_runtime(strategy_session=session))
 
 
 def _change_organism(revision: str, row_id: str = "r1") -> FollowUpRow:

@@ -5,7 +5,6 @@ import datetime
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.domain.follow_ups import FINISH_LABEL, FollowUpRow, FollowUpRows
-from strategist.domain.modes import BuildAgent
 from strategist.evals.case import (
     CaseProvenance,
     EvalCase,
@@ -15,7 +14,6 @@ from strategist.evals.case import (
 )
 from strategist.evals.scoring import ObservedOutcome, score_case
 
-ARMS: tuple[BuildAgent, ...] = ("pipeline", "single")
 PROTEIN_CODING = RecordedCount(
     count=5318, build="71", measured_on=datetime.date(2026, 9, 24)
 )
@@ -61,7 +59,6 @@ def fields(case: EvalCase, observed: ObservedOutcome) -> list[str]:
 
 
 __all__ = [
-    "ARMS",
     "FINISH_ROW",
     "PROTEIN_CODING",
     "a_case",

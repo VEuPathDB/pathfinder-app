@@ -12,7 +12,6 @@
     "structure": "GenesByTransmembraneDomains",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": true,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByTransmembraneDomains": {
@@ -26,8 +25,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 9,
       "build": "71",

@@ -12,7 +12,6 @@
     "structure": "(GenesWithSignalPeptide MINUS GenesByTransmembraneDomains)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": true,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByTransmembraneDomains": {
@@ -27,8 +26,6 @@
     "stepTitlesOmit": [],
     "rootOperator": "MINUS",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 191,
       "build": "71",

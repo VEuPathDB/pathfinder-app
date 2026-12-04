@@ -133,7 +133,6 @@ def test_an_unstated_expectation_is_not_compared() -> None:
         structure="(A INTERSECT B)",
         record_type="transcript",
         step_count=3,
-        verified=True,
         reply_text="",
     )
 
@@ -180,20 +179,18 @@ def test_every_difference_is_reported_not_only_the_first() -> None:
             builds_strategy=True,
             structure="(A INTERSECT B)",
             step_count=3,
-            verified=True,
         ),
     )
     observed = ObservedOutcome(
         built_strategy=True,
         structure="(A UNION B)",
         step_count=5,
-        verified=False,
         reply_text="",
     )
 
     fields = [d.field for d in score_case(case, observed).differences]
 
-    assert fields == ["structure", "stepCount", "verified"]
+    assert fields == ["structure", "stepCount"]
 
 
 def test_a_case_that_wants_the_step_ids_kept_fails_when_they_moved() -> None:

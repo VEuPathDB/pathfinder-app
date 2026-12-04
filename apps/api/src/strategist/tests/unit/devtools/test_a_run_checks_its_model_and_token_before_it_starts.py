@@ -336,7 +336,7 @@ async def test_the_turn_runs_under_the_named_token_and_no_file_holds_it(
         wdk_token=await chat._optional_wdk_token(args),
     )
     capture.flush()
-    chat.write_turn_settings(args, assistant_id="strategist", build_agent="pipeline")
+    chat.write_turn_settings(args, assistant_id="strategist")
 
     written = _written(tmp_path)
     assert attached == [_TOKEN]

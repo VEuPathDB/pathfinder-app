@@ -1,29 +1,17 @@
-"""The verdict an eval reads is the one on the strategy the checkpoint holds, and an
-expression is judged against the taxonomy of the case's site."""
+"""An expression is judged against the taxonomy of the case's site."""
 
 from __future__ import annotations
 
 import datetime
-from uuid import uuid4
 
 import pytest
-from pydantic import JsonValue
 from pydantic_evals.evaluators import EvaluatorContext
 from pydantic_evals.otel import SpanTree
 from veupathdb.domain.parameters import PhyleticTree
-from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 from veupathdb.wdk import WDKAnswer, ortho_taxonomy_of
 
-from strategist.ai.graph.state import VerificationDigest
 from strategist.devtools import eval_runner
-from strategist.devtools.eval_runner import (
-    CaseVerdict,
-    checkpointed_checks,
-    checkpointed_verdict,
-)
-from strategist.domain.evidence import VerificationReview
-from strategist.domain.site_checks import SiteCheck
-from strategist.domain.strategy.revision import strategy_revision
+from strategist.devtools.eval_runner import CaseVerdict
 from strategist.evals.case import (
     CaseProvenance,
     EvalCase,
@@ -31,81 +19,9 @@ from strategist.evals.case import (
     GatePlan,
     RecordedCount,
 )
-from strategist.evals.check_counts import CheckCounts
 from strategist.evals.distance import ComparisonNode
 from strategist.evals.scoring import ObservedOutcome
-from strategist.tests.unit.ai.lead._budget_stop_turn import objection
-from strategist.tests.unit.ai.lead.conftest import pipeline_state
 from strategist.tests.unit.evals._phyletic import clade_tree
-
-
-def _tree(search_name: str) -> StrategyAst:
-    return StrategyAst(
-        record_type="transcript",
-        root=StrategyStepNode(id="step_a", search_name=search_name),
-    )
-
-
-def _checked(
-    *, then_edited: bool, digest: VerificationDigest | None = None
-) -> dict[str, JsonValue]:
-    """A checkpoint whose strategy a check judged, then a later message."""
-    state = pipeline_state(user_prompt="find the 24 h responders")
-    state.user_message_id = uuid4()
-    judged = _tree("GenesByText")
-    state.domain.answered_graph = judged
-    state.domain.record_verdict(
-        objection() if digest is None else digest,
-        revision=strategy_revision(judged),
-    )
-    state.user_message_id = uuid4()
-    if then_edited:
-        state.domain.answered_graph = _tree("GenesByGoTerm")
-    return state.model_dump(mode="json")
-
-
-def test_the_verdict_read_is_the_one_on_the_strategy_as_it_stands() -> None:
-    verdicts = {
-        "a later message": checkpointed_verdict(_checked(then_edited=False)),
-        "a later edit": checkpointed_verdict(_checked(then_edited=True)),
-    }
-
-    assert verdicts == {"a later message": False, "a later edit": None}
-
-
-def test_a_pass_with_a_pending_check_is_not_verified() -> None:
-    pending = objection().model_copy(
-        update={"success": True, "pending_checks": ["step_de"]}
-    )
-
-    assert checkpointed_verdict(_checked(then_edited=False, digest=pending)) is False
-
-
-def test_the_checks_an_eval_counts_are_the_verdicts_on_the_strategy() -> None:
-    passed = SiteCheck(
-        kind="result_count",
-        subject="the strategy on the site",
-        status="pass",
-        evidence="the result step 11 ('Signal') holds 840 records",
-    )
-    failed = passed.model_copy(update={"kind": "step_valid", "status": "fail"})
-    reviewed = objection().model_copy(
-        update={"review": VerificationReview(checks=[passed, failed])}
-    )
-
-    counted = {
-        "a later message": checkpointed_checks(
-            _checked(then_edited=False, digest=reviewed)
-        ),
-        "a later edit": checkpointed_checks(
-            _checked(then_edited=True, digest=reviewed)
-        ),
-    }
-
-    assert counted == {
-        "a later message": CheckCounts(passed=1, failed=1),
-        "a later edit": None,
-    }
 
 
 def _phyletic_case() -> EvalCase:

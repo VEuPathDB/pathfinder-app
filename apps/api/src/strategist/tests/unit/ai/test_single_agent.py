@@ -255,7 +255,6 @@ async def test_the_single_node_parks_its_card_under_its_own_phase(
         context=turn_runtime(
             user_id=state.user_id,
             strategy_session=held_strategy(),
-            build_agent="single",
         )
     )
 
@@ -281,7 +280,6 @@ async def test_a_resumed_single_turn_is_marked_as_a_build(
         context=turn_runtime(
             user_id=state.user_id,
             strategy_session=held_strategy(),
-            build_agent="single",
         )
     )
     node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)

@@ -78,9 +78,6 @@ def _install(monkeypatch: pytest.MonkeyPatch) -> _Observed:
         del conversation_id
         return set()
 
-    async def _reviewed(conversation_id: UUID) -> None:
-        del conversation_id
-
     async def _observe(
         threads: eval_runner.CaseThreads,
         turns: eval_runner.TurnsShown,
@@ -99,7 +96,6 @@ def _install(monkeypatch: pytest.MonkeyPatch) -> _Observed:
 
     monkeypatch.setattr(eval_runner, "drive_run", _drive)
     monkeypatch.setattr(eval_runner, "persisted_wdk_step_ids", _step_ids)
-    monkeypatch.setattr(eval_runner, "reviewed_checks", _reviewed)
     monkeypatch.setattr(eval_runner, "observe", _observe)
     monkeypatch.setattr(eval_runner, "forget_user", _forget)
     return observed

@@ -17,11 +17,8 @@ expressions against the taxonomy its site serves then.
 from __future__ import annotations
 
 import datetime
-import os
 import re
 import shutil
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -38,29 +35,25 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.catalog import ortho_taxonomy
 
 from strategist.ai.conversation.gene_list_marker import gene_list_marker
-from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.proposal import OFFER_TOOLS
-from strategist.devtools.capture import RunCapture, unshown_assumed_values
+from strategist.devtools.capture import RunCapture
 from strategist.devtools.chat import (
     EnvToken,
     LoginUnansweredError,
     RespondArgs,
     RunArgs,
-    checkpoint_values,
     drive_respond,
     drive_run,
     registered_token,
-    stored_build_agent,
 )
 from strategist.devtools.gates import Gate, consult_labels, gate_end
 from strategist.devtools.transcript import facts_lines
 from strategist.domain.follow_ups import FollowUpRows
-from strategist.domain.modes import BuildAgent, ThreadMode
+from strategist.domain.modes import ThreadMode
 from strategist.domain.reply_note import linked_records
 from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.written_links import unescaped_markdown
 from strategist.evals.case import EvalCase, GateAnswer, GateEnd, GatePlan
-from strategist.evals.check_counts import CheckCounts, check_counts
 from strategist.evals.count_unit import counts_in_genes, with_read_unit
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import tree_from_ast
@@ -94,41 +87,6 @@ _GENE_LIST_SUFFIXES = frozenset({".csv", ".tsv", ".txt"})
 _GENE_ID_HEADER = re.compile(r"^gene.?id$", re.IGNORECASE)
 # The cards one turn answers before it is left as it stands.
 _MAX_ANSWERS = 8
-BUILD_AGENT_VARIABLE = "BUILD_AGENT"
-
-
-@contextmanager
-def build_agent_in_force(agent: BuildAgent) -> Iterator[None]:
-    previous = os.environ.get(BUILD_AGENT_VARIABLE)
-    os.environ[BUILD_AGENT_VARIABLE] = agent
-    get_settings.cache_clear()
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop(BUILD_AGENT_VARIABLE, None)
-        else:
-            os.environ[BUILD_AGENT_VARIABLE] = previous
-        get_settings.cache_clear()
-
-
-def checkpointed_verdict(values: Mapping[str, object]) -> bool | None:
-    """The verdict on the checkpointed strategy, or None when no check judged it."""
-    verdict = PipelineState.model_validate(values).turn_verdict
-    return None if verdict is None else verdict.passed
-
-
-def checkpointed_checks(values: Mapping[str, object]) -> CheckCounts | None:
-    """The checks of the verdict on the checkpointed strategy, counted."""
-    verdict = PipelineState.model_validate(values).turn_verdict
-    if verdict is None:
-        return None
-    return check_counts(verdict.review.checks, verdict.gaps)
-
-
-async def reviewed_checks(conversation_id: UUID) -> CheckCounts | None:
-    """The checks of the verdict the thread's checkpoint holds, counted."""
-    return checkpointed_checks(await checkpoint_values(conversation_id))
 
 
 def facts_text(facts: TurnFacts | None) -> str:
@@ -152,23 +110,8 @@ async def persisted_strategy(conversation_id: UUID) -> ConversationStrategyView:
         return await ConversationRepository(session).get_strategy(conversation_id)
 
 
-class ArmMismatchError(RuntimeError):
-    pass
-
-
 class NoCaseThreadError(RuntimeError):
     pass
-
-
-async def threads_build_agent(threads: CaseThreads) -> BuildAgent:
-    agents: set[BuildAgent] = {
-        await stored_build_agent(conversation_id)
-        for conversation_id in threads.conversation_ids
-    }
-    if len(agents) != 1:
-        msg = f"the case's threads stored {', '.join(sorted(agents))}"
-        raise ArmMismatchError(msg)
-    return agents.pop()
 
 
 async def persisted_wdk_step_ids(conversation_id: UUID) -> set[int]:
@@ -203,14 +146,10 @@ async def stored_verdicts(threads: CaseThreads) -> dict[str, ObservedVerdict]:
 
 @dataclass(frozen=True)
 class TurnsShown:
-    """What the case's turns showed: each reply, the facts part beside each,
-    the last facts part any turn showed, and the counts of the latest review.
-    A review stands until a later check of the same thread replaces it."""
+    """What the case's turns showed: each reply and the facts part beside each."""
 
     replies: list[str]
     facts: list[str]
-    last_facts: TurnFacts | None = None
-    checks: CheckCounts | None = None
     record_ids: list[list[str]] = field(default_factory=list)
     consult_options: list[str] = field(default_factory=list)
     offered_rows: FollowUpRows = field(default_factory=FollowUpRows)
@@ -225,24 +164,19 @@ async def observe(
     ends_on: GateEnd | None = None,
     refused_tools: list[str],
 ) -> ObservedOutcome:
-    """What the finished turns left behind, as the scorer reads it.
-
-    The last turn is the one scored, with the counts of the latest review.
-    """
+    """What the finished turns left behind, as the scorer reads it. The last
+    turn is the one scored."""
     reply_text = turns.replies[-1] if turns.replies else ""
     last_facts = turns.facts[-1] if turns.facts else ""
     conversation_id = threads.conversation_ids[-1]
     strategy = await persisted_strategy(conversation_id)
     built = bool(strategy.strategy_ast)
     ast = StrategyAst.model_validate(strategy.strategy_ast) if built else None
-    checkpointed = await checkpoint_values(conversation_id)
     return ObservedOutcome(
         built_strategy=built,
         structure=structure_signature(ast) if ast is not None else None,
         record_type=strategy.record_type or None,
         step_count=strategy.step_count if built else None,
-        verified=checkpointed_verdict(checkpointed),
-        checks=turns.checks,
         step_ids_unchanged=step_ids_unchanged,
         tree=tree_from_ast(ast) if ast is not None else None,
         step_titles=step_titles(ast) if ast is not None else [],
@@ -260,12 +194,11 @@ async def observe(
         root_count=root_count(ast) if ast is not None else None,
         ends_on=ends_on,
         refused_tools=refused_tools,
-        assumed=unshown_assumed_values(checkpointed, turns.last_facts),
         consult_options=turns.consult_options,
         offered_rows=turns.offered_rows,
         tool_reads=turns.tool_reads,
         verdicts=await stored_verdicts(threads),
-    ).ran_on(await threads_build_agent(threads))
+    )
 
 
 def _gene_list_text(path: Path) -> str:
@@ -424,8 +357,6 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
     replies: list[str] = []
     shown_facts: list[str] = []
     record_ids: list[list[str]] = []
-    last_facts: TurnFacts | None = None
-    reviewed: CheckCounts | None = None
     rows = FollowUpRows()
     ended = Gate(kind="none")
     refused: list[str] = []
@@ -436,7 +367,6 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
         if index in case.new_conversation_before:
             conversation_id = uuid4()
             opened.append(conversation_id)
-            reviewed = None
         if index == last and last > 0:
             before = await persisted_wdk_step_ids(conversation_id)
         args = RunArgs(
@@ -472,22 +402,17 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
             refused.extend(capture.refused_tools())
             reads.extend(capture.tool_reads())
             facts = capture.turn_facts() or facts
-        last_facts = facts or last_facts
         rows = capture.offered_rows()
         rendered = capture.assistant_text()
         replies.append(unescaped_markdown(rendered))
         shown_facts.append(facts_text(facts))
         record_ids.append(records_shown(facts, rendered))
-        counted = await reviewed_checks(conversation_id)
-        reviewed = reviewed if counted is None else counted
     after = await persisted_wdk_step_ids(conversation_id)
     observed = await observe(
         CaseThreads(conversation_ids=opened, user_id=run.user_id),
         TurnsShown(
             replies=replies,
             facts=shown_facts,
-            last_facts=last_facts,
-            checks=reviewed,
             record_ids=record_ids,
             consult_options=consult_labels(ended),
             offered_rows=rows,
@@ -522,11 +447,6 @@ class CaseVerdict(Evaluator[EvalCase, ObservedOutcome, None]):
         return verdict
 
 
-def assumed_label(assumed: int | None) -> str:
-    """The count of applied values the request did not state, or a dash when uncounted."""
-    return f"assumed={'-' if assumed is None else assumed}"
-
-
 def refusals_label(refused_tools: list[str]) -> str:
     """The refusal count, and the refused tools in order when there are any."""
     named = f" ({', '.join(refused_tools)})" if refused_tools else ""
@@ -548,7 +468,7 @@ def _progress_line(
     build: str,
     taxonomy: PhyleticTree | None,
 ) -> str:
-    """One case's verdict, time, root count, assumed values, refusals and first difference."""
+    """One case's verdict, time, root count, refusals and first difference."""
     drift = count_difference(ctx.inputs, ctx.output, build)
     named = [
         *score_case(ctx.inputs, ctx.output, taxonomy).differences,
@@ -560,7 +480,7 @@ def _progress_line(
     refusals = refusals_label(ctx.output.refused_tools)
     return (
         f"{verdict} {ctx.inputs.name} {round(ctx.duration, 3)}s "
-        f"count={count} {assumed_label(ctx.output.assumed)} {refusals}  {first}"
+        f"count={count} {refusals}  {first}"
     )
 
 
@@ -594,7 +514,6 @@ class CorpusRun(BaseModel):
     via_worker: bool = False
     wdk_token: EnvToken | None = None
     mode: ThreadMode = "build"
-    build_agent: BuildAgent = "pipeline"
 
 
 _DEFAULT_RUN = CorpusRun()
@@ -607,15 +526,8 @@ async def run_corpus(
 
     Every case writes the same checkpoint store, so concurrency is one. Each
     site's build, and the taxonomy of each site whose cases state expressions,
-    is read once, before the first case. Every thread the run opens takes the
-    run's build agent. A case is graded on the agent its thread stored, and a
-    case whose thread stored another agent is an error.
+    is read once, before the first case.
     """
-    with build_agent_in_force(run.build_agent):
-        return await _run_corpus(run_root, run)
-
-
-async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
     if run.wdk_token is not None:
         await registered_token(run.wdk_token)
     cases = [case for case in load_corpus() if not run.only or case.name in run.only]
@@ -638,12 +550,6 @@ async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
         except LoginUnansweredError as exc:
             not_run[case.name] = str(exc)
             raise
-        if observed.build_agent != run.build_agent:
-            msg = (
-                f"{case.name} ran on the {observed.build_agent} agent, "
-                f"not the {run.build_agent} agent the run names"
-            )
-            raise ArmMismatchError(msg)
         return observed
 
     report = await dataset.evaluate(task, max_concurrency=1, progress=False)
@@ -673,21 +579,16 @@ async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
         harness=HARNESS,
         provider=get_settings().strategist_chat_provider,
         assistant_id=cases[0].assistant_id if cases else "",
-        build_agent=run.build_agent,
         ran_at=datetime.datetime.now(tz=datetime.UTC).isoformat(timespec="seconds"),
         cases=sorted(results, key=lambda result: result.name),
     )
 
 
 __all__ = [
-    "BUILD_AGENT_VARIABLE",
     "HARNESS",
-    "ArmMismatchError",
     "CaseThreads",
     "CorpusRun",
     "TurnsShown",
-    "assumed_label",
-    "build_agent_in_force",
     "build_dataset",
     "facts_text",
     "observe",

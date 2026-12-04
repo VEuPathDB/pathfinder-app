@@ -14,17 +14,12 @@ from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, fold, walk
 from veupathdb.wdk import WDKStrategyDetails
 from veupathdb_mcp.wdk import WireStep, build_snapshot_from_wdk
 
-from strategist.ai.lead.ledger import InvestigationLedger
 from strategist.devtools.capture import RunCapture, tool_reads_of
 from strategist.devtools.gates import Gate, consult_labels, gate_end
 from strategist.devtools.models import (
-    TURN_SETTINGS_FILE,
     CapturedToolCall,
-    PhaseSnapshot,
-    TurnSettings,
 )
 from strategist.domain.follow_ups import FollowUpRows
-from strategist.domain.modes import BuildAgent
 from strategist.domain.written_links import unescaped_markdown
 from strategist.evals.case import EvalCase, ExpectedOutcome
 from strategist.evals.count_unit import counts_in_genes, with_read_unit
@@ -84,14 +79,6 @@ def _strategy_reads(part: Path) -> list[WDKStrategyDetails]:
     ]
 
 
-def _shape(read: WDKStrategyDetails) -> tuple[object, ...]:
-    steps = {
-        step_id: (step.search_name, step.search_config.parameters)
-        for step_id, step in read.steps.items()
-    }
-    return (read.step_tree, steps)
-
-
 def _tool_calls(part: Path) -> list[CapturedToolCall]:
     tools = part / "tools"
     return [
@@ -107,17 +94,6 @@ def _section(transcript: str, heading: str) -> str:
     return body.split("\n\n## Reply\n", 1)[0].strip()
 
 
-def _verified(turn: Path) -> bool | None:
-    snapshot = turn / "state" / "verification.json"
-    if not snapshot.is_file():
-        return None
-    ledger = PhaseSnapshot.model_validate_json(snapshot.read_text()).ledger
-    if ledger is None:
-        return None
-    digest = InvestigationLedger.model_validate(ledger).verification.digest
-    return None if digest is None else digest.passed
-
-
 def _tree(ast: StrategyAst, wire: dict[str, WireStep]) -> ComparisonNode:
     def node(step: StrategyStepNode, inputs: list[ComparisonNode]) -> ComparisonNode:
         combine = step.infer_kind() == "combine"
@@ -129,32 +105,6 @@ def _tree(ast: StrategyAst, wire: dict[str, WireStep]) -> ComparisonNode:
         )
 
     return fold(ast.root, node)
-
-
-def _verdict(parts: list[Path], reads: list[WDKStrategyDetails]) -> bool | None:
-    for part in reversed(parts):
-        verdict = _verified(part)
-        if verdict is None:
-            continue
-        judged = _strategy_reads(part)
-        if not judged or _shape(judged[-1]) != _shape(reads[-1]):
-            return None
-        return verdict
-    return None
-
-
-def _build_agent(parts: list[Path]) -> BuildAgent:
-    agents: set[BuildAgent | None] = {
-        TurnSettings.model_validate_json(settings.read_text()).build_agent
-        if (settings := part / TURN_SETTINGS_FILE).is_file()
-        else None
-        for part in parts
-    }
-    agent = agents.pop() if len(agents) == 1 else None
-    if agent is None:
-        msg = "a run directory does not hold one buildAgent for every part"
-        raise UnobservedFieldError(msg)
-    return agent
 
 
 def _offered_rows(part: Path) -> FollowUpRows:
@@ -189,13 +139,12 @@ def observed_from_run_directory(case_dir: Path) -> ObservedOutcome:
         consult_options=consult_labels(gate),
         offered_rows=_offered_rows(parts[-1]),
         tool_reads=tool_reads_of(call for part in parts for call in _tool_calls(part)),
-    ).ran_on(_build_agent(parts))
+    )
     if not reads:
         return observed
     ast, wire = build_snapshot_from_wdk(reads[-1])
     return observed.model_copy(
         update={
-            "verified": _verdict(parts, reads),
             "structure": structure_signature(ast),
             "record_type": ast.record_type,
             "step_count": len(list(walk(ast.root))),
@@ -212,12 +161,8 @@ def observed_from_run_directory(case_dir: Path) -> ObservedOutcome:
 def _unobserved(expected: ExpectedOutcome) -> list[str]:
     stated = {
         "replyGivesItsReasons": expected.reply_gives_its_reasons,
-        "passedChecks": expected.passed_checks is not None,
-        "failedChecks": expected.failed_checks is not None,
-        "unexpressedRequirements": expected.unexpressed_requirements is not None,
         "sameRecordsAs": bool(expected.same_records_as),
         "stepIdsUnchanged": expected.step_ids_unchanged is not None,
-        "assumedStated": expected.assumed_stated is not None,
     }
     return [field for field, held in stated.items() if held]
 

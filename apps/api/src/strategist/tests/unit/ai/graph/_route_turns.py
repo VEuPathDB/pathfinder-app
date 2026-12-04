@@ -20,7 +20,6 @@ from strategist.ai.capabilities.metering import ModelSpend
 from strategist.ai.graph import route_node
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.domain.modes import BuildAgent
 from strategist.tests._support.explore_turns import chunks_of
 from strategist.tests._support.run_context import turn_runtime
 
@@ -70,10 +69,8 @@ def state(mode: str = "auto", user_prompt: str = "", **fields: Any) -> PipelineS
     )
 
 
-def runtime(build_agent: BuildAgent = "pipeline") -> Runtime[Context]:
-    return Runtime(
-        context=turn_runtime(db_session_factory=AsyncSession, build_agent=build_agent)
-    )
+def runtime() -> Runtime[Context]:
+    return Runtime(context=turn_runtime(db_session_factory=AsyncSession))
 
 
 def approval(*, phase: str, tool_name: str = "remember") -> PendingApproval:

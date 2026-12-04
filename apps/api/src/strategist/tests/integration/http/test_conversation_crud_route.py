@@ -9,7 +9,6 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from strategist.persistence.models import ConversationStrategy, User
-from strategist.platform.config import get_settings
 from strategist.platform.security import create_user_token
 
 pytestmark = pytest.mark.usefixtures("site_login_names_the_user")
@@ -107,22 +106,6 @@ async def test_conversation_crud_lifecycle(api_client: httpx.AsyncClient) -> Non
 
     after = await api_client.get("/api/v1/conversations", params={"siteId": "plasmodb"})
     assert conv_id not in [c["id"] for c in after.json()]
-
-
-async def test_a_created_conversation_runs_the_build_agent_of_its_creation(
-    api_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(get_settings(), "build_agent", "single")
-    created = await api_client.post(
-        "/api/v1/conversations",
-        json={"name": "Kinases", "siteId": "plasmodb", "strategyAst": _AST},
-    )
-    monkeypatch.setattr(get_settings(), "build_agent", "pipeline")
-    got = await api_client.get(f"/api/v1/conversations/{created.json()['id']}")
-    assert (created.json()["buildAgent"], got.json()["buildAgent"]) == (
-        "single",
-        "single",
-    )
 
 
 async def test_other_user_cannot_read_conversation(

@@ -15,7 +15,7 @@ from pydantic import Field
 from veupathdb.domain.strategy import StrategyAst, flatten_tree
 from veupathdb.errors import SiteNotFoundError
 
-from strategist.domain.modes import BuildAgent, KeptThreadMode, ThreadMode
+from strategist.domain.modes import KeptThreadMode, ThreadMode
 from strategist.domain.strategy.revision import (
     parse_strategy_ast,
     strategy_revision,
@@ -60,7 +60,6 @@ class ConversationResponse(CamelModel):
     strategy_revision: str = Field(default="")
     strategy_unreadable: str | None = None
     mode: ThreadMode | None = None
-    build_agent: BuildAgent | None = None
 
 
 def _compute_wdk_url(
@@ -177,7 +176,6 @@ def build_conversation_response(
         strategy_revision=strategy_revision_of_raw(strategy.strategy_ast),
         strategy_unreadable=unreadable,
         mode=kept.mode,
-        build_agent=kept.build_agent,
     )
 
 

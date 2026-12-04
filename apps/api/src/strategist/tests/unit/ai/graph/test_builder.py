@@ -34,7 +34,6 @@ def test_graph_has_the_route_and_every_agent(
         END,
         "route",
         "apply_row",
-        "lead",
         "explore",
         "single",
         "finalize_turn",
@@ -65,7 +64,7 @@ def test_the_route_reaches_every_agent(
 ) -> None:
     edges = compiled_graph.get_graph().edges
     targets_from_route = {e.target for e in edges if e.source == "route"}
-    assert targets_from_route == {"lead", "explore", "single", "apply_row"}
+    assert targets_from_route == {"explore", "single", "apply_row"}
 
 
 def test_a_clicked_row_goes_on_to_the_single_agent(

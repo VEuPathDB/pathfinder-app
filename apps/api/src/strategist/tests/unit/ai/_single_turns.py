@@ -76,13 +76,11 @@ def single_context(
     tool_call_id: str = "call-write",
     db_session_factory: DBSessionFactory = no_database,
 ) -> RunContext[LeadDeps]:
-    ctx = lead_run_context(
+    return lead_run_context(
         strategy_session=session,
         tool_call_id=tool_call_id,
         db_session_factory=db_session_factory,
     )
-    ctx.deps.runtime = replace(ctx.deps.runtime, build_agent="single")
-    return ctx
 
 
 def approved(ctx: RunContext[LeadDeps]) -> RunContext[LeadDeps]:

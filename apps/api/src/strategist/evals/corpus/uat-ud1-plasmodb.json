@@ -12,7 +12,6 @@
     "structure": "GenesByDESeqUserDataset",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -23,11 +22,8 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": null,
-    "endsOn": null,
-    "assumedStated": 0
+    "endsOn": null
   },
   "provenance": {
     "site": "plasmodb",

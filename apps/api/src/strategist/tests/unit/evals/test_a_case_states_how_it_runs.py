@@ -305,35 +305,13 @@ def test_a_uat_case_asserts_no_prose_the_model_words_its_own_way() -> None:
     }
 
 
-def test_a_uat_case_holds_the_check_to_zero_failed_checks_not_a_pass_count() -> None:
-    counted = {
-        case.name: (case.expected.passed_checks, case.expected.failed_checks)
-        for case in load_corpus()
-        if case.name.startswith("uat-")
-        and (
-            case.expected.passed_checks is not None
-            or case.expected.failed_checks is not None
-        )
-    }
-
-    assert counted == {
-        **{
-            f"uat-s2-{site}": (None, 0)
-            for site in ("fungidb", "plasmodb", "toxodb", "vectorbase", "veupathdb")
-        },
-        "uat-dry-c-piroplasmadb": (None, 0),
-    }
-
-
 def test_the_v2_case_reads_the_control_counts_in_the_reply_and_no_verdict() -> None:
     case = load_case("uat-v2-plasmodb")
 
     assert (
-        case.expected.verified,
         case.expected.reply_mentions,
         case.rationale,
     ) == (
-        None,
         ["52 of 80", "2 of 40"],
         (
             "The reply states the recovered positives and the returned negatives "
@@ -394,14 +372,12 @@ def test_the_n1_case_answers_the_card_and_builds_the_three_criteria() -> None:
         expected.root_operator,
         expected.step_count,
         expected.parameters,
-        expected.verified,
     ) == (
         [GateAnswer(card="consult_user", turn=0, picks=[])],
         True,
         "INTERSECT",
         None,
         {"GenesByOrthologPattern": {"excluded_species": "hsap"}},
-        None,
     )
 
 

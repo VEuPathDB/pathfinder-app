@@ -74,9 +74,7 @@ class SingleThread:
         self.conversation_id, self.user_id = uuid4(), uuid4()
         self.graph = builder.build_strategist_graph(InMemorySaver())
         self.config: Any = {"configurable": {"thread_id": str(self.conversation_id)}}
-        self.context = turn_runtime(
-            strategy_session=session, user_id=self.user_id, build_agent="single"
-        )
+        self.context = turn_runtime(strategy_session=session, user_id=self.user_id)
 
     async def send(
         self, message_id: UUID | None = None, **fields: Any

@@ -13,7 +13,6 @@
     "structure": "GenesByEdaVizWithCompute",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -24,9 +23,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {
       "0": [
@@ -35,7 +31,6 @@
         "listed in the result facts"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 0,
       "build": "71",

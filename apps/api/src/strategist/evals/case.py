@@ -17,7 +17,6 @@ from veupathdb.domain.parameters import PhyleticExpression
 from veupathdb.errors import ValidationError
 
 from strategist.domain.audit.verdicts import VerdictKind
-from strategist.domain.modes import BuildAgent
 from strategist.evals.counted_search import counted_search
 from strategist.evals.redaction import assert_redacted
 
@@ -180,9 +179,7 @@ class ExpectedOutcome(CamelModel):
     says why it runs its search, in the same paragraph as the step's title.
     ``root_operator`` is the root combine's operator, matched exactly, and
     ``final_count_below_every_input`` holds the root's count strictly below
-    every search step's count. ``passed_checks`` and ``failed_checks`` count
-    the checks on the site with that status, and ``unexpressed_requirements``
-    the requirements no search on the site states.
+    every search step's count.
     ``counts_in_genes`` holds the reply to stating every count of the
     strategy's steps in genes, the unit the site counts it in, never as
     ``N transcripts``. ``root_count`` is judged for drift against the site's
@@ -190,9 +187,6 @@ class ExpectedOutcome(CamelModel):
     ``count_source`` takes the root count from a build that runs its search
     or from a reply that names a site record and states a count one of its
     read tools returned.
-    ``turn_facts_mentions`` holds each turn's facts part to the pipeline's
-    wording. ``verified``, the check counts and the facts wording are what
-    only the pipeline produces, so a single-agent run is not graded on them.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -201,7 +195,6 @@ class ExpectedOutcome(CamelModel):
     structure: str | None = None
     record_type: str | None = None
     step_count: int | None = None
-    verified: bool | None = None
     step_ids_unchanged: bool | None = None
     parameters: dict[str, dict[str, str]] = Field(default_factory=dict)
     reply_mentions: list[str] = Field(default_factory=list)
@@ -212,15 +205,10 @@ class ExpectedOutcome(CamelModel):
     step_titles_omit: list[str] = Field(default_factory=list)
     root_operator: str | None = None
     final_count_below_every_input: bool | None = None
-    passed_checks: int | None = None
-    failed_checks: int | None = None
-    unexpressed_requirements: int | None = None
     turn_reply_mentions: dict[int, list[str]] = Field(default_factory=dict)
     turn_reply_omits: dict[int, list[str]] = Field(default_factory=dict)
-    turn_facts_mentions: dict[int, list[str]] = Field(default_factory=dict)
     # A later turn, and the earlier turn whose records it must show again.
     same_records_as: dict[int, int] = Field(default_factory=dict)
-    assumed_stated: int | None = Field(default=None, ge=0)
     root_count: RecordedCount | None = None
     count_source: CountSource | None = None
     ends_on: GateEnd | None = None
@@ -241,24 +229,11 @@ class ExpectedOutcome(CamelModel):
             raise ValueError(msg)
         return self
 
-    def graded_on(self, agent: BuildAgent) -> ExpectedOutcome:
-        if agent == "pipeline":
-            return self
-        return self.model_copy(
-            update={
-                "verified": None,
-                "passed_checks": None,
-                "failed_checks": None,
-                "unexpressed_requirements": None,
-                "turn_facts_mentions": {},
-            }
-        )
-
-    def accepted_ends(self, agent: BuildAgent) -> frozenset[ShownEnd]:
+    def accepted_ends(self) -> frozenset[ShownEnd]:
         if self.ends_on is None:
             return frozenset()
         ends: set[ShownEnd] = {self.ends_on}
-        if agent == "single" and self.ends_on in {"none", "consult"}:
+        if self.ends_on in {"none", "consult"}:
             ends.add("rows")
         return frozenset(ends)
 
@@ -330,7 +305,6 @@ class EvalCase(CamelModel):
             {*expected.turn_reply_mentions, *expected.turn_reply_omits},
             "a reply phrase",
         )
-        self._named_turns_exist(expected.turn_facts_mentions, "a facts phrase")
         self._named_turns_exist(
             {t for pair in expected.same_records_as.items() for t in pair},
             "a record comparison",
@@ -350,7 +324,6 @@ class EvalCase(CamelModel):
             *expected.step_titles_omit,
             *(p for phrases in expected.turn_reply_mentions.values() for p in phrases),
             *(p for phrases in expected.turn_reply_omits.values() for p in phrases),
-            *(p for phrases in expected.turn_facts_mentions.values() for p in phrases),
             *(expected.count_source.read_names if expected.count_source else []),
             *(v for values in expected.parameters.values() for v in values.values()),
             *(w for writings in expected.expressions.values() for w in writings),

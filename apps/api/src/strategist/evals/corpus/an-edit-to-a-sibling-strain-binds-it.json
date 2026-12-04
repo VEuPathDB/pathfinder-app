@@ -12,7 +12,6 @@
   "structure": null,
   "recordType": null,
   "stepCount": 4,
-  "verified": null,
   "stepIdsUnchanged": null,
   "parameters": {
    "GenesByInterproDomain": {

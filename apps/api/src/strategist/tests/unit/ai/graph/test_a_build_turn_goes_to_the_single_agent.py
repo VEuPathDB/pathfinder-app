@@ -33,31 +33,23 @@ MESSAGE = UUID(int=11)
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_build_turn_of_a_single_agent_thread_goes_to_the_single_agent() -> None:
-    command = await route_turn_node(state("build", "m"), runtime("single"))
+async def test_a_build_turn_goes_to_the_single_agent() -> None:
+    command = await route_turn_node(state("build", "m"), runtime())
     assert command.goto == "single"
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_an_explore_turn_of_a_single_agent_thread_goes_to_explore() -> None:
-    command = await route_turn_node(state("explore", "m"), runtime("single"))
+async def test_an_explore_turn_goes_to_explore() -> None:
+    command = await route_turn_node(state("explore", "m"), runtime())
     assert command.goto == "explore"
 
 
 @pytest.mark.usefixtures("turn", "reads")
-async def test_auto_sends_a_build_of_a_single_agent_thread_to_the_single_agent() -> (
-    None
-):
+async def test_auto_sends_a_build_to_the_single_agent() -> None:
     command = await route_turn_node(
-        state("auto", "Build it [[arc:build-journey]]"), runtime("single")
+        state("auto", "Build it [[arc:build-journey]]"), runtime()
     )
     assert command.goto == "single"
-
-
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_build_turn_of_a_pipeline_thread_goes_to_the_lead() -> None:
-    command = await route_turn_node(state("build", "m"), runtime("pipeline"))
-    assert command.goto == "lead"
 
 
 @pytest.mark.usefixtures("refusing_decisions")
@@ -66,7 +58,7 @@ async def test_an_answered_card_of_the_single_agent_resumes_the_single_agent(
 ) -> None:
     card = approval(phase="single", tool_name="clear_strategy")
     answered = state("auto", pending_approval=card, approval_responses=answer(card))
-    command = await route_turn_node(answered, runtime("single"))
+    command = await route_turn_node(answered, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
         "single",
         {"mode": "build"},
@@ -81,7 +73,7 @@ async def test_a_completion_turn_of_the_single_agent_returns_to_it() -> None:
         pending_durable_call=durable(phase="single", task=TASK),
         durable_result=DurableTaskResult(task_id=TASK, status="success"),
     )
-    assert (await route_turn_node(finished, runtime("single"))).goto == "single"
+    assert (await route_turn_node(finished, runtime())).goto == "single"
 
 
 def _clicked(message_id: UUID, *, clicked_on: UUID) -> PipelineState:
@@ -94,11 +86,11 @@ def _clicked(message_id: UUID, *, clicked_on: UUID) -> PipelineState:
 
 
 @pytest.mark.usefixtures("refusing_decisions")
-async def test_a_click_on_a_single_agent_thread_applies_the_row_first(
+async def test_a_click_applies_the_row_first(
     turn: RouteTurn,
 ) -> None:
     clicked = _clicked(MESSAGE, clicked_on=MESSAGE)
-    command = await route_turn_node(clicked, runtime("single"))
+    command = await route_turn_node(clicked, runtime())
     update = update_of(command)
     assert (command.goto, update["mode"], update["domain"]) == (
         "apply_row",
@@ -109,18 +101,8 @@ async def test_a_click_on_a_single_agent_thread_applies_the_row_first(
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_click_on_a_pipeline_thread_routes_as_a_typed_message() -> None:
-    command = await route_turn_node(
-        _clicked(MESSAGE, clicked_on=MESSAGE), runtime("pipeline")
-    )
-    assert command.goto == "explore"
-
-
-@pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_a_click_an_earlier_message_carried_is_not_applied_again() -> None:
-    command = await route_turn_node(
-        _clicked(MESSAGE, clicked_on=uuid4()), runtime("single")
-    )
+    command = await route_turn_node(_clicked(MESSAGE, clicked_on=uuid4()), runtime())
     assert command.goto == "explore"
 
 
@@ -132,7 +114,7 @@ async def test_a_click_over_a_parked_card_answers_the_card_and_applies_no_row(
     clicked = _clicked(MESSAGE, clicked_on=MESSAGE).model_copy(
         update={"pending_approval": card}
     )
-    command = await route_turn_node(clicked, runtime("single"))
+    command = await route_turn_node(clicked, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
         "single",
         {"mode": "build"},
@@ -148,15 +130,10 @@ _FLAGS = ReadAhead(route="explore", fingerprint="flags", intent=_INTENT)
 def reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     asked: list[str] = []
 
-    async def _reader(*_args: object, **_kwargs: object) -> ReadAhead:
-        asked.append("reader")
-        return ReadAhead(route="build", fingerprint="", intent=_INTENT)
-
     async def _flags(*_args: object) -> ReadAhead:
         asked.append("flags")
         return _FLAGS
 
-    monkeypatch.setattr(route_node, "read_ahead", _reader)
     monkeypatch.setattr(route_node, "read_the_flags", _flags)
     return asked
 
@@ -167,10 +144,10 @@ def _read_ahead(command: Command[Any]) -> ReadAhead | None:
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_build_turn_of_a_single_agent_thread_reads_only_the_flags(
+async def test_a_build_turn_reads_only_the_flags(
     reads: list[str],
 ) -> None:
-    command = await route_turn_node(state("build", "m"), runtime("single"))
+    command = await route_turn_node(state("build", "m"), runtime())
 
     assert (command.goto, reads, _read_ahead(command)) == (
         "single",
@@ -180,11 +157,11 @@ async def test_a_build_turn_of_a_single_agent_thread_reads_only_the_flags(
 
 
 @pytest.mark.usefixtures("turn")
-async def test_auto_reads_only_the_flags_beside_a_single_agent_build(
+async def test_auto_reads_only_the_flags_beside_a_build(
     reads: list[str],
 ) -> None:
     command = await route_turn_node(
-        state("auto", "Build it [[arc:build-journey]]"), runtime("single")
+        state("auto", "Build it [[arc:build-journey]]"), runtime()
     )
 
     assert (command.goto, reads, _read_ahead(command)) == (
@@ -192,12 +169,3 @@ async def test_auto_reads_only_the_flags_beside_a_single_agent_build(
         ["flags"],
         _FLAGS,
     )
-
-
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_build_turn_of_a_pipeline_thread_reads_nothing_ahead(
-    reads: list[str],
-) -> None:
-    command = await route_turn_node(state("build", "m"), runtime("pipeline"))
-
-    assert (command.goto, reads, _read_ahead(command)) == ("lead", [], None)

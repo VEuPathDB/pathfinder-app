@@ -13,7 +13,6 @@
     "structure": null,
     "recordType": "transcript",
     "stepCount": null,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -24,9 +23,6 @@
     "stepTitlesOmit": [],
     "rootOperator": "INTERSECT",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {
       "0": [
         "23"
@@ -41,7 +37,6 @@
         "23 genes, 23 genes before this turn's edit"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 21,
       "build": "71",

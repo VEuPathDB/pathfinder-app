@@ -189,7 +189,6 @@ def test_context_extends_turn_context_with_the_strategy_resources() -> None:
     assert added == {
         "strategy_session",
         "tool_sources",
-        "build_agent",
     }
 
 

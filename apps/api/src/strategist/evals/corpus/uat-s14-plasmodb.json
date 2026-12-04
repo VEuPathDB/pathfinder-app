@@ -11,7 +11,6 @@
     "structure": null,
     "recordType": null,
     "stepCount": null,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -22,8 +21,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 5318,
       "build": "71",

@@ -16,7 +16,6 @@
     "structure": null,
     "recordType": "transcript",
     "stepCount": null,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -27,9 +26,6 @@
     "stepTitlesOmit": [],
     "rootOperator": "INTERSECT",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {
       "1": [
@@ -40,7 +36,6 @@
         "GenesByGoTerm"
       ]
     },
-    "assumedStated": 0,
     "rootCount": null,
     "endsOn": "none"
   },

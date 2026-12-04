@@ -101,16 +101,9 @@ def test_both_dtos_report_the_same_revision() -> None:
 
 def test_the_detail_carries_the_threads_mode_and_the_summary_none() -> None:
     thread = _thread(_ast())
-    detail = build_conversation_response(
-        *thread, kept=KeptThreadMode(mode="explore", build_agent="single")
-    )
+    detail = build_conversation_response(*thread, kept=KeptThreadMode(mode="explore"))
     summary = build_conversation_summary(*thread)
-    assert (detail.mode, detail.build_agent, summary.mode, summary.build_agent) == (
-        "explore",
-        "single",
-        None,
-        None,
-    )
+    assert (detail.mode, summary.mode) == ("explore", None)
 
 
 def test_editing_a_parameter_moves_the_revision() -> None:

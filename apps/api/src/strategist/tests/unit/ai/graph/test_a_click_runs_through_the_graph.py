@@ -115,7 +115,7 @@ async def test_a_click_is_applied_before_the_agent_and_checkpointed(
     await graph.ainvoke(
         graph_input,
         config=config,
-        context=turn_runtime(strategy_session=session, build_agent="single"),
+        context=turn_runtime(strategy_session=session),
     )
 
     values = (await graph.aget_state(config)).values

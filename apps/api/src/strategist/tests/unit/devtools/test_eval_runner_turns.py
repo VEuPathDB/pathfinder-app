@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import datetime
 import json
-import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import NamedTuple
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import httpx
 import pytest
@@ -22,13 +21,12 @@ from strategist.devtools.chat import (
 )
 from strategist.devtools.gates import Gate, GateConsultQuestion, GateOption, gate_end
 from strategist.domain.follow_ups import FollowUpRows
-from strategist.domain.modes import BuildAgent, ThreadMode
+from strategist.domain.modes import ThreadMode
 from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.turn_facts import StepFact, TurnFacts
 from strategist.evals import store
 from strategist.evals.case import (
     CaseProvenance,
-    CountSource,
     EvalCase,
     ExpectedOutcome,
     GateAnswer,
@@ -36,10 +34,8 @@ from strategist.evals.case import (
     GatePlan,
     RecordedCount,
 )
-from strategist.evals.check_counts import CheckCounts
-from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
+from strategist.evals.scoring import ObservedOutcome, ToolRead
 from strategist.evals.store import ATTACHMENTS_DIR
-from strategist.persistence.models import ConversationStrategyView
 from strategist.platform.stage_sites import qa_sites_file
 from strategist.tests._support.graded_cases import FINISH_ROW, an_add_row, offered
 from strategist_scripted.gene_list import ParsedGeneList, parse_gene_list_marker
@@ -111,12 +107,10 @@ def _install(
     monkeypatch: pytest.MonkeyPatch,
     step_ids: list[set[int]],
     gate: Gate | None = None,
-    reviews: list[CheckCounts | None] | None = None,
 ) -> _Installed:
     driven: list[RunArgs] = []
     read: list[UUID] = []
     remaining = list(step_ids)
-    reviewed = list(reviews or [])
     ended = Gate(kind="none") if gate is None else gate
 
     async def _drive(args: RunArgs) -> tuple[_Capture, Gate]:
@@ -126,10 +120,6 @@ def _install(
     async def _step_ids(conversation_id: UUID) -> set[int]:
         read.append(conversation_id)
         return remaining.pop(0)
-
-    async def _reviewed(conversation_id: UUID) -> CheckCounts | None:
-        del conversation_id
-        return reviewed.pop(0) if reviewed else None
 
     async def _observe(
         threads: eval_runner.CaseThreads,
@@ -145,7 +135,6 @@ def _install(
             reply_text=turns.replies[-1],
             turn_replies=turns.replies,
             turn_record_ids=turns.record_ids,
-            checks=turns.checks,
             step_ids_unchanged=step_ids_unchanged,
             ends_on=ends_on,
             refused_tools=refused_tools,
@@ -160,7 +149,6 @@ def _install(
     monkeypatch.setattr(eval_runner, "drive_run", _drive)
     monkeypatch.setattr(eval_runner, "persisted_wdk_step_ids", _step_ids)
     monkeypatch.setattr(eval_runner, "observe", _observe)
-    monkeypatch.setattr(eval_runner, "reviewed_checks", _reviewed)
     monkeypatch.setattr(eval_runner, "forget_user", _forget)
     return _Installed(driven=driven, read=read, drive=_drive, step_ids=_step_ids)
 
@@ -919,18 +907,18 @@ def test_each_verdict_is_printed_as_it_is_known_before_the_summary(
     assert (printed_before_each_case[0], first[:2], first[3:]) == (
         "",
         ["pass", "uat-s1-plasmodb"],
-        ["count=479", "assumed=-", "refusals=0", "-"],
+        ["count=479", "refusals=0", "-"],
     )
     assert (second.split()[:2], second.split()[3:], difference) == (
         ["fail", "uat-s2-plasmodb"],
-        ["count=140", "assumed=-", "refusals=0"],
+        ["count=140", "refusals=0"],
         "rootCount: expected '116 (build 71)', got '140 (build 71)'",
     )
     assert (after[1].split()[:2], after[-1].split()[:6]) == (
         ["PASS", "uat-s1-plasmodb"],
         ["---", "1/2", "passed", "(re-measure", "0,", "failed"],
     )
-    assert "errored 0, not run 0) refusals=0 assumed=- harness=" in after[-1]
+    assert "errored 0, not run 0) refusals=0 harness=" in after[-1]
 
 
 @pytest.mark.usefixtures("restored_sites_file")
@@ -961,7 +949,6 @@ def test_a_passing_case_prints_its_refusals_on_every_line(
             built_strategy=True,
             root_count=479,
             refused_tools=["frame_problem", "read_gene_record"],
-            assumed=0,
         )
 
     monkeypatch.setattr(eval_runner, "load_corpus", lambda: cases)
@@ -978,7 +965,6 @@ def test_a_passing_case_prints_its_refusals_on_every_line(
     assert (progress.split()[3:], first) == (
         [
             "count=479",
-            "assumed=0",
             "refusals=2",
             "(frame_problem,",
             "read_gene_record)",
@@ -990,17 +976,15 @@ def test_a_passing_case_prints_its_refusals_on_every_line(
         "uat-s1-plasmodb",
         [
             "count 479",
-            "assumed=0",
             "refusals=2 (frame_problem, read_gene_record)",
         ],
     )
-    assert "errored 0, not run 0) refusals=2 assumed=0 harness=" in lines[-2]
+    assert "errored 0, not run 0) refusals=2 harness=" in lines[-2]
     payload = json.loads(out.read_text())
     assert (payload["refusals"], payload["cases"][0]["refusedTools"]) == (
         2,
         ["frame_problem", "read_gene_record"],
     )
-    assert (payload["assumed"], payload["cases"][0]["assumed"]) == (0, 0)
 
 
 async def test_a_gene_list_file_reaches_the_turn_as_the_composer_writes_it(
@@ -1098,7 +1082,6 @@ async def test_a_turn_is_observed_as_its_reply_and_the_facts_part_beside_it(
         eval_runner.TurnsShown(
             replies=["The count is shown beside this reply."],
             facts=["Strategy\nGO Term: 74 genes"],
-            last_facts=shown,
             record_ids=[[]],
         )
     ]
@@ -1137,38 +1120,6 @@ def test_the_facts_text_shows_who_set_each_value() -> None:
         "  Organism: Giardia muris strain Roberts-Thomson (stated)",
         "  Fields: product, Notes (Product description, Notes from annotators) (chosen)",
     ]
-
-
-async def test_the_latest_review_stands_through_a_turn_that_ran_no_check(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    reviewed = CheckCounts(passed=2, failed=0, unexpressed=0)
-    _install(monkeypatch, [{100}, {100}], reviews=[reviewed, None])
-    case = _case(
-        "build it",
-        "summarize the session",
-        expected=ExpectedOutcome(builds_strategy=True, unexpressed_requirements=0),
-    )
-
-    observed = await eval_runner.run_one_case(case, run_root=tmp_path)
-
-    assert observed.checks == reviewed
-    assert score_case(case, observed).differences == []
-
-
-async def test_a_new_conversation_drops_the_review_of_the_last_one(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    _install(
-        monkeypatch,
-        [{100}, {100}],
-        reviews=[CheckCounts(passed=1), None],
-    )
-    case = _case("build it", "build again", new_conversation_before=[1])
-
-    observed = await eval_runner.run_one_case(case, run_root=tmp_path)
-
-    assert [observed.checks] == [None]
 
 
 async def test_a_case_runs_where_no_earlier_run_left_its_events(
@@ -1288,57 +1239,6 @@ async def test_the_rows_the_last_turn_offered_are_observed(
     assert (first.offered_rows, second.offered_rows) == (offered(), rows)
 
 
-async def test_the_corpus_runs_on_the_build_agent_it_names(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.delenv(eval_runner.BUILD_AGENT_VARIABLE, raising=False)
-    seen: list[str | None] = []
-
-    async def _site_build(site_id: str) -> str:
-        del site_id
-        return "71"
-
-    async def _run_one_case(
-        case: EvalCase,
-        *,
-        run_root: Path,
-        effort: str | None,
-        via_worker: bool,
-        wdk_token: EnvToken | None,
-        mode: ThreadMode,
-    ) -> ObservedOutcome:
-        del case, run_root, effort, via_worker, wdk_token, mode
-        agent = os.environ.get(eval_runner.BUILD_AGENT_VARIABLE)
-        seen.append(agent)
-        return ObservedOutcome(
-            built_strategy=True,
-            verified=None,
-            build_agent="single" if agent == "single" else "pipeline",
-        )
-
-    verified = _case("build it").model_copy(
-        update={
-            "name": "uat-s1-plasmodb",
-            "expected": ExpectedOutcome(builds_strategy=True, verified=True),
-        }
-    )
-    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [verified])
-    monkeypatch.setattr(eval_runner, "site_build", _site_build)
-    monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
-
-    single = await eval_runner.run_corpus(
-        run_root=tmp_path, run=eval_runner.CorpusRun(build_agent="single")
-    )
-    pipeline = await eval_runner.run_corpus(run_root=tmp_path)
-
-    assert seen == ["single", "pipeline"]
-    assert os.environ.get(eval_runner.BUILD_AGENT_VARIABLE) is None
-    assert [
-        (summary.build_agent, summary.cases[0].verdict)
-        for summary in (single, pipeline)
-    ] == [("single", "pass"), ("pipeline", "fail")]
-
-
 async def test_the_reads_of_every_turn_and_answer_are_observed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -1353,197 +1253,3 @@ async def test_the_reads_of_every_turn_and_answer_are_observed(
     observed = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
 
     assert observed.tool_reads == [table, table]
-
-
-async def test_a_case_whose_thread_ran_another_agent_is_an_error_case(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    async def _site_build(site_id: str) -> str:
-        del site_id
-        return "71"
-
-    async def _run_one_case(
-        case: EvalCase,
-        *,
-        run_root: Path,
-        effort: str | None,
-        via_worker: bool,
-        wdk_token: EnvToken | None,
-        mode: ThreadMode,
-    ) -> ObservedOutcome:
-        del case, run_root, effort, via_worker, wdk_token, mode
-        return ObservedOutcome(built_strategy=True, build_agent="pipeline")
-
-    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [_case("build it")])
-    monkeypatch.setattr(eval_runner, "site_build", _site_build)
-    monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
-
-    summary = await eval_runner.run_corpus(
-        run_root=tmp_path, run=eval_runner.CorpusRun(build_agent="single")
-    )
-
-    (result,) = summary.cases
-    assert (summary.errored, summary.failed) == (1, 0)
-    assert "pipeline" in result.error
-    assert "single" in result.error
-
-
-def _stored_thread(monkeypatch: pytest.MonkeyPatch, agent: BuildAgent) -> list[UUID]:
-    read: list[UUID] = []
-
-    async def _strategy(conversation_id: UUID) -> ConversationStrategyView:
-        del conversation_id
-        return ConversationStrategyView()
-
-    async def _checkpoint(conversation_id: UUID) -> dict[str, object]:
-        return {
-            "conversation_id": conversation_id,
-            "user_id": conversation_id,
-            "site_id": "plasmodb",
-            "mode": "strategy",
-        }
-
-    async def _verdicts(threads: eval_runner.CaseThreads) -> dict[str, object]:
-        del threads
-        return {}
-
-    async def _agent(conversation_id: UUID) -> BuildAgent:
-        read.append(conversation_id)
-        return agent
-
-    monkeypatch.setattr(eval_runner, "persisted_strategy", _strategy)
-    monkeypatch.setattr(eval_runner, "checkpoint_values", _checkpoint)
-    monkeypatch.setattr(eval_runner, "stored_verdicts", _verdicts)
-    monkeypatch.setattr(eval_runner, "stored_build_agent", _agent)
-    return read
-
-
-@pytest.mark.parametrize(("agent", "assumed"), [("pipeline", 0), ("single", None)])
-async def test_a_thread_is_observed_on_the_build_agent_it_stored(
-    monkeypatch: pytest.MonkeyPatch, agent: BuildAgent, assumed: int | None
-) -> None:
-    read = _stored_thread(monkeypatch, agent)
-    first, last = uuid4(), uuid4()
-
-    observed = await eval_runner.observe(
-        eval_runner.CaseThreads(conversation_ids=[first, last], user_id=uuid4()),
-        eval_runner.TurnsShown(replies=["a reply"], facts=[""]),
-        refused_tools=[],
-    )
-
-    assert (observed.build_agent, observed.assumed, read) == (
-        agent,
-        assumed,
-        [first, last],
-    )
-
-
-async def test_a_case_whose_threads_stored_two_agents_is_refused(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _stored_thread(monkeypatch, "single")
-    first, last = uuid4(), uuid4()
-    stored: dict[UUID, BuildAgent] = {first: "pipeline", last: "single"}
-
-    async def _agent(conversation_id: UUID) -> BuildAgent:
-        return stored[conversation_id]
-
-    monkeypatch.setattr(eval_runner, "stored_build_agent", _agent)
-
-    with pytest.raises(eval_runner.ArmMismatchError, match="pipeline"):
-        await eval_runner.observe(
-            eval_runner.CaseThreads(conversation_ids=[first, last], user_id=uuid4()),
-            eval_runner.TurnsShown(replies=["a reply"], facts=[""]),
-            refused_tools=[],
-        )
-
-
-async def test_a_case_that_opened_no_thread_is_refused(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _stored_thread(monkeypatch, "single")
-
-    with pytest.raises(eval_runner.NoCaseThreadError, match="opened no thread"):
-        await eval_runner.observe(
-            eval_runner.CaseThreads(conversation_ids=[], user_id=uuid4()),
-            eval_runner.TurnsShown(replies=["a reply"], facts=[""]),
-            refused_tools=[],
-        )
-
-
-def _count_case() -> EvalCase:
-    return _case("How many?").model_copy(
-        update={
-            "expected": ExpectedOutcome(
-                builds_strategy=None,
-                root_count=RecordedCount(
-                    count=5318, build="71", measured_on=datetime.date(2026, 9, 24)
-                ),
-                count_source=CountSource(
-                    built_structure="GenesByGeneType",
-                    read_names=["organism record"],
-                    read_tools=["read_search_table"],
-                    count_tools=["count_search"],
-                    record_type="transcript",
-                ),
-            )
-        }
-    )
-
-
-def _observing(monkeypatch: pytest.MonkeyPatch, reply: str, read: ToolRead) -> None:
-    _install(monkeypatch, [{100}])
-
-    async def _observe(
-        threads: eval_runner.CaseThreads,
-        turns: eval_runner.TurnsShown,
-        *,
-        step_ids_unchanged: bool | None,
-        ends_on: GateEnd | None,
-        refused_tools: list[str],
-    ) -> ObservedOutcome:
-        del threads, turns, step_ids_unchanged, ends_on, refused_tools
-        return ObservedOutcome(
-            built_strategy=False, reply_text=reply, tool_reads=[read]
-        )
-
-    monkeypatch.setattr(eval_runner, "observe", _observe)
-
-
-async def test_a_count_read_is_observed_in_the_unit_the_reply_states(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    _observing(
-        monkeypatch,
-        "The organism record lists 5,318 protein-coding transcripts.",
-        ToolRead(tool="read_search_table", output='{"genecount": "5318"}'),
-    )
-
-    observed = await eval_runner.run_one_case(_count_case(), run_root=tmp_path)
-
-    assert observed.counts_in_genes is False
-
-
-async def test_a_count_the_grader_cannot_read_is_an_error_case(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    async def _site_build(site_id: str) -> str:
-        del site_id
-        return "71"
-
-    _observing(
-        monkeypatch,
-        "3D7 has 5,318 protein-coding genes.",
-        ToolRead(
-            tool="count_search",
-            output='{"searchName": "GenesByGeneType", "geneCount": "many"}',
-        ),
-    )
-    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [_count_case()])
-    monkeypatch.setattr(eval_runner, "site_build", _site_build)
-
-    summary = await eval_runner.run_corpus(run_root=tmp_path)
-
-    (result,) = summary.cases
-    assert (summary.errored, summary.failed, result.error is not None) == (1, 0, True)
-    assert "count_search" in (result.error or "")

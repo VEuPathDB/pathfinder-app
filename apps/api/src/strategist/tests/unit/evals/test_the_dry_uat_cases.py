@@ -58,12 +58,11 @@ def test_a_dry_case_holds_the_unit_and_no_unstated_value(case: EvalCase) -> None
         (False, "consult", None),
     }
     assert (
-        expected.assumed_stated,
         case.effort,
         case.provenance.origin,
         case.provenance.reference.startswith("uat/flows-dry-uat.md#u"),
         case.assert_de_identified(),
-    ) == (0, "medium", "uat-flow", True, True)
+    ) == ("medium", "uat-flow", True, True)
 
 
 def test_the_toxodb_case_leaves_no_gap_for_the_withdrawn_cutoff() -> None:
@@ -77,13 +76,11 @@ def test_the_toxodb_case_leaves_no_gap_for_the_withdrawn_cutoff() -> None:
     assert (
         expected.structure,
         expected.parameters,
-        expected.unexpressed_requirements,
         expected.reply_mentions,
         expected.root_count,
     ) == (
         "(GenesWithSignalPeptide INTERSECT GenesByTransmembraneDomains)",
         {"GenesByTransmembraneDomains": {"min_tm": "0", "max_tm": "0"}},
-        0,
         ["ME49 signal peptide, no transmembrane domain"],
         _count(461),
     )
@@ -225,14 +222,12 @@ def test_the_plasmodb_case_summarises_the_set_this_conversation_saved() -> None:
     assert (
         case.turns[0][-63:],
         expected.reply_mentions,
-        expected.unexpressed_requirements,
         expected.turn_reply_mentions,
         expected.turn_reply_omits,
         expected.root_count,
     ) == (
         "or at least one transmembrane domain, expressed in sporozoites.",
         ["vaccine candidates draft", "288"],
-        0,
         {5: ["884"]},
         {9: ["step_"]},
         _count(288),
@@ -246,14 +241,12 @@ def test_the_vectorbase_case_leaves_no_gap_for_the_settled_question() -> None:
     assert (len(case.turns), case.gates) == (4, GatePlan(policy="auto"))
     assert (
         expected.root_operator,
-        expected.unexpressed_requirements,
         expected.step_count,
         expected.root_count,
         expected.structure,
         sorted(expected.parameters),
     ) == (
         "MINUS",
-        0,
         5,
         None,
         None,
@@ -315,10 +308,9 @@ def test_the_knowlesi_case_holds_no_records_gap_and_the_stated_exclusion() -> No
         expected.ends_on,
         expected.structure,
         expected.parameters,
-        expected.failed_checks,
         expected.reply_mentions,
         expected.root_count,
-    ) == (False, "consult", None, {}, None, [], None)
+    ) == (False, "consult", None, {}, [], None)
 
 
 def test_the_winnie_case_drops_the_anchor_no_search_states() -> None:
@@ -333,8 +325,7 @@ def test_the_winnie_case_drops_the_anchor_no_search_states() -> None:
         expected.structure,
         expected.step_count,
         expected.root_operator,
-        expected.failed_checks,
         expected.reply_mentions,
-    ) == ("GenesWithSignalPeptide", 1, None, 0, ["GPI anchor", "is withdrawn"])
+    ) == ("GenesWithSignalPeptide", 1, None, ["GPI anchor", "is withdrawn"])
     assert expected.root_count is not None
     assert expected.root_count.count == 288

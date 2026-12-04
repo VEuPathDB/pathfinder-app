@@ -31,6 +31,5 @@ def test_the_location_case_shows_the_placeholder_as_not_set() -> None:
     expected = case.expected
 
     assert len(case.turns) == 4
-    assert expected.turn_facts_mentions[0] == ["not set (site placeholder)"]
     assert expected.root_count is not None
     assert expected.root_count.count == 9

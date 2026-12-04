@@ -12,7 +12,6 @@
     "structure": "(GenesWithSignalPeptide INTERSECT GenesByExportPrediction)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": true,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -23,8 +22,6 @@
     "stepTitlesOmit": [],
     "rootOperator": "INTERSECT",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 47,
       "build": "71",

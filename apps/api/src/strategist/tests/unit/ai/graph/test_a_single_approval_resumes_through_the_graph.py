@@ -144,9 +144,7 @@ async def test_a_yes_to_a_parked_build_resumes_the_single_agent_and_replaces_onc
 ) -> None:
     session = held_strategy()
     conversation_id, user_id = uuid4(), uuid4()
-    context = turn_runtime(
-        strategy_session=session, user_id=user_id, build_agent="single"
-    )
+    context = turn_runtime(strategy_session=session, user_id=user_id)
     graph = builder.build_strategist_graph(InMemorySaver())
     config: Any = {"configurable": {"thread_id": str(conversation_id)}}
 
@@ -190,9 +188,7 @@ async def test_a_yes_after_the_site_s_strategy_moved_asks_again_through_the_grap
 ) -> None:
     session = held_strategy()
     conversation_id, user_id = uuid4(), uuid4()
-    context = turn_runtime(
-        strategy_session=session, user_id=user_id, build_agent="single"
-    )
+    context = turn_runtime(strategy_session=session, user_id=user_id)
     graph = builder.build_strategist_graph(InMemorySaver())
     config: Any = {"configurable": {"thread_id": str(conversation_id)}}
     await _nodes(

@@ -12,7 +12,6 @@
     "structure": "((GenesWithSignalPeptide INTERSECT GenesByTransmembraneDomains) INTERSECT GenesByOrthologs(GenesByOrthologs((GenesWithSignalPeptide INTERSECT GenesByTransmembraneDomains))))",
     "recordType": null,
     "stepCount": null,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByOrthologs": {

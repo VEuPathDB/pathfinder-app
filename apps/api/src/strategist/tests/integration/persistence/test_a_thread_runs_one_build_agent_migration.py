@@ -19,8 +19,8 @@ from strategist.tests.integration.persistence._migration_db import (
     rows,
 )
 
-PREVIOUS_REVISION = "2026_11_24_0001"
-REVISION = "2026_12_04_0001"
+PREVIOUS_REVISION = "2026_12_04_0001"
+REVISION = "2026_12_04_0002"
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def database(
 ) -> Iterator[str]:
     del database_url, postgres_container
     base_url = os.environ["DATABASE_URL"]
-    name = "strategist_test_build_agent"
+    name = "strategist_test_one_build_agent"
     url = create_database(base_url, name)
     command.upgrade(alembic_config(url), PREVIOUS_REVISION)
     yield url
@@ -47,26 +47,36 @@ def _thread_with_mode(database: str) -> str:
             (conversation_id, user_id, STRATEGIST_ASSISTANT_ID),
         )
         connection.execute(
-            "INSERT INTO conversation_modes (conversation_id, mode) VALUES (%s, 'build')",
+            "INSERT INTO conversation_modes (conversation_id, mode, build_agent) "
+            "VALUES (%s, 'build', 'pipeline')",
             (conversation_id,),
         )
     return conversation_id
 
 
-def test_a_thread_kept_before_runs_the_pipeline(database: str) -> None:
+def test_the_upgrade_keeps_the_mode_and_drops_the_build_agent(database: str) -> None:
     conversation_id = _thread_with_mode(database)
 
     command.upgrade(alembic_config(database), REVISION)
 
-    assert rows(
-        database,
-        "SELECT mode, build_agent FROM conversation_modes WHERE conversation_id = %s",
-        (conversation_id,),
-    ) == [("build", "pipeline")]
+    assert (
+        rows(
+            database,
+            "SELECT mode FROM conversation_modes WHERE conversation_id = %s",
+            (conversation_id,),
+        ),
+        "build_agent" in columns(database, "conversation_modes"),
+    ) == ([("build",)], False)
 
 
-def test_the_downgrade_drops_the_column(database: str) -> None:
+def test_the_downgrade_gives_every_thread_the_single_agent(database: str) -> None:
+    conversation_id = _thread_with_mode(database)
     command.upgrade(alembic_config(database), REVISION)
+
     command.downgrade(alembic_config(database), PREVIOUS_REVISION)
 
-    assert "build_agent" not in columns(database, "conversation_modes")
+    assert rows(
+        database,
+        "SELECT build_agent FROM conversation_modes WHERE conversation_id = %s",
+        (conversation_id,),
+    ) == [("single",)]

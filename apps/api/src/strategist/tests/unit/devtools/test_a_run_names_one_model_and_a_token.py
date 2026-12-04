@@ -180,9 +180,7 @@ def test_the_requests_a_pinned_run_sends_pin_every_role(tmp_path: Path) -> None:
     args = chat.parse_run_args(["hi", "--site", "orthomcl", "--run-dir", str(tmp_path)])
 
     with run_models.pin_every_role(LUNA):
-        chat.write_turn_settings(
-            args, assistant_id="strategist", build_agent="pipeline"
-        )
+        chat.write_turn_settings(args, assistant_id="strategist")
 
     sent = json.loads((tmp_path / TURN_SETTINGS_FILE).read_text())
     assert sent["phaseModels"] == {
@@ -513,7 +511,6 @@ async def test_the_eval_driver_attaches_the_named_token_on_every_turn_and_answer
     monkeypatch.setattr(eval_runner, "drive_run", _drive)
     monkeypatch.setattr(eval_runner, "drive_respond", _respond)
     monkeypatch.setattr(eval_runner, "persisted_wdk_step_ids", _no_steps)
-    monkeypatch.setattr(eval_runner, "reviewed_checks", _nothing)
     monkeypatch.setattr(eval_runner, "observe", _observe)
     monkeypatch.setattr(eval_runner, "forget_user", _nothing)
 

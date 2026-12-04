@@ -41,7 +41,6 @@ from strategist.tests._support.scripted import scripted_with
 
 _READER_TOKENS = 40
 _FLAG_TOKENS = 300
-_SLOW_ANSWER_SECONDS = 5
 
 
 @dataclass
@@ -150,32 +149,6 @@ def _routing(monkeypatch: pytest.MonkeyPatch, ask: DecisionsTransport) -> None:
     monkeypatch.setattr(route_node, "scripted", scripted_with(route=lambda prompt: ask))
 
 
-def _after_the_reader_starts(reader: _Reader, route: str) -> DecisionsTransport:
-    async def ask(request: DecisionRequest) -> DecisionResponse | None:
-        del request
-        async with asyncio.timeout(_SLOW_ANSWER_SECONDS):
-            await reader.started.wait()
-        build = 1.0 if route == "build" else 0.0
-        return DecisionResponse.model_validate(
-            {
-                "answers": [
-                    {
-                        "type": "choice",
-                        "name": "mode",
-                        "choice": route,
-                        "probabilities": [
-                            {"value": "build", "probability": build},
-                            {"value": "explore", "probability": 1.0 - build},
-                        ],
-                        "confidence": 1.0,
-                    }
-                ]
-            }
-        )
-
-    return ask
-
-
 def _never_asked(request: DecisionRequest) -> NoReturn:
     pytest.fail(f"the router was asked: {request.input[-80:]!r}")
 
@@ -199,49 +172,6 @@ def _read_ahead(update: dict[str, Any]) -> ReadAhead:
     read = update["domain"].turn_markers.read_ahead
     assert isinstance(read, ReadAhead)
     return read
-
-
-def _flag_names(request: DecisionRequest) -> list[str]:
-    return [q.name for q in request.questions if isinstance(q, PredicateQuestion)]
-
-
-async def test_an_auto_build_turn_starts_the_reader_before_the_route_is_decided(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags, reader: _Reader
-) -> None:
-    _routing(monkeypatch, _after_the_reader_starts(reader, "build"))
-    asked = _state("auto", "Find the exported kinases")
-
-    command = await route_turn_node(asked, _runtime())
-
-    read = _read_ahead(update_of(command))
-    assert command.goto == "lead"
-    assert (read.route, reader.calls, reader.ended) == ("build", 1, ["read"])
-    assert update_of(command)["domain"].turn_markers.message_id == (
-        asked.user_message_id
-    )
-    assert read.intent is not None
-    assert read.intent.classification is IntentClassification.NEW_STRATEGY
-    assert turn.routes() == [{"type": "data-turn-route", "data": {"route": "build"}}]
-
-
-async def test_an_auto_explore_turn_cancels_the_reader_and_charges_what_it_spent(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags, reader: _Reader
-) -> None:
-    reader.blocks = True
-    _routing(monkeypatch, _after_the_reader_starts(reader, "explore"))
-
-    command = await route_turn_node(
-        _state("auto", "How do kinases reach the host?"), _runtime()
-    )
-
-    read = _read_ahead(update_of(command))
-    assert command.goto == "explore"
-    assert reader.ended == ["cancelled"]
-    assert [s.tokens for s in turn.charged] == [_READER_TOKENS]
-    assert read.route == "explore"
-    assert read.intent is not None
-    assert read.intent.classification is IntentClassification.FOLLOW_UP_QUESTION
-    assert [_flag_names(r) for r in flags.asked] == [["off_topic"]]
 
 
 async def test_explore_mode_asks_only_the_flags(
@@ -304,20 +234,6 @@ async def test_flags_the_service_did_not_answer_flag_nothing(
     assert read.intent.classification is IntentClassification.FOLLOW_UP_QUESTION
 
 
-async def test_build_mode_reads_nothing_ahead(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags, reader: _Reader
-) -> None:
-    _routing(monkeypatch, _never_asked)
-
-    command = await route_turn_node(_state("build", "Find kinases"), _runtime())
-
-    assert (command.goto, update_of(command)["domain"].turn_markers.read_ahead) == (
-        "lead",
-        None,
-    )
-    assert (reader.calls, flags.asked, turn.charged) == (0, [], [])
-
-
 async def test_the_flags_decision_is_charged_to_the_key_that_pays(
     monkeypatch: pytest.MonkeyPatch, turn: _Turn, reader: _Reader
 ) -> None:
@@ -352,29 +268,3 @@ async def test_the_flags_decision_is_charged_to_the_key_that_pays(
     )
     assert (len(wire.sent), turn.charged, reader.calls) == (1, [decided], 0)
     assert update_of(command)["turn_total_tokens"] == _FLAG_TOKENS
-
-
-async def test_a_turn_stopped_while_it_is_routed_still_charges_what_the_reader_spent(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags, reader: _Reader
-) -> None:
-    reader.blocks = True
-
-    async def never_decided(request: DecisionRequest) -> DecisionResponse | None:
-        del request
-        await asyncio.Event().wait()
-        return None
-
-    _routing(monkeypatch, never_decided)
-    routing = asyncio.create_task(
-        route_turn_node(_state("auto", "Find the exported kinases"), _runtime())
-    )
-    async with asyncio.timeout(_SLOW_ANSWER_SECONDS):
-        await reader.started.wait()
-    routing.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await routing
-
-    assert (reader.ended, [s.tokens for s in turn.charged]) == (
-        ["cancelled"],
-        [_READER_TOKENS],
-    )

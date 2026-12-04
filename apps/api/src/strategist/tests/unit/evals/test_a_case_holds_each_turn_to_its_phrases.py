@@ -1,5 +1,4 @@
-"""A case states how many applied values the request did not state, the gap rows
-the check may leave, and the phrases a reply of an earlier turn must carry."""
+"""A case states the phrases a reply of an earlier turn must carry."""
 
 from __future__ import annotations
 
@@ -7,10 +6,8 @@ import pytest
 from pydantic import ValidationError
 
 from strategist.evals.case import CaseProvenance, EvalCase, ExpectedOutcome, GatePlan
-from strategist.evals.check_counts import CheckCounts
 from strategist.evals.difference import CaseDifference
 from strategist.evals.scoring import ObservedOutcome, score_case
-from strategist.evals.summary import CaseResult, EvalRunSummary
 
 
 def _case(expected: ExpectedOutcome, *turns: str) -> EvalCase:
@@ -19,7 +16,7 @@ def _case(expected: ExpectedOutcome, *turns: str) -> EvalCase:
         turns=list(turns) or ["P. falciparum 3D7 genes with a signal peptide"],
         site_id="plasmodb",
         assistant_id="strategist",
-        rationale="pins the assumed values",
+        rationale="pins the turn phrases",
         expected=expected,
         gates=GatePlan(policy="leave"),
         provenance=CaseProvenance(
@@ -30,41 +27,6 @@ def _case(expected: ExpectedOutcome, *turns: str) -> EvalCase:
             added_at="2026-09-28",
         ),
     )
-
-
-def test_a_run_that_applied_an_unstated_value_is_named_on_assumed_stated() -> None:
-    case = _case(ExpectedOutcome(builds_strategy=True, assumed_stated=0))
-
-    score = score_case(case, ObservedOutcome(built_strategy=True, assumed=2))
-
-    assert score.differences == [
-        CaseDifference(field="assumedStated", expected="0", actual="2")
-    ]
-
-
-def test_assumed_values_are_compared_only_when_the_run_counted_them() -> None:
-    case = _case(ExpectedOutcome(builds_strategy=True, assumed_stated=0))
-
-    scores = [
-        score_case(case, ObservedOutcome(built_strategy=True, assumed=assumed))
-        for assumed in (None, 0)
-    ]
-
-    assert [score.passed for score in scores] == [True, True]
-
-
-def test_the_gap_rows_no_search_states_are_compared_like_the_unmet_rows() -> None:
-    case = _case(ExpectedOutcome(builds_strategy=True, unexpressed_requirements=0))
-
-    scores = [
-        score_case(case, ObservedOutcome(built_strategy=True, checks=counted))
-        for counted in (CheckCounts(passed=4, unexpressed=1), None)
-    ]
-
-    assert [score.differences for score in scores] == [
-        [CaseDifference(field="unexpressedRequirements", expected="0", actual="1")],
-        [CaseDifference(field="unexpressedRequirements", expected="0", actual="None")],
-    ]
 
 
 def test_an_earlier_turn_reply_is_held_to_its_own_phrases() -> None:
@@ -152,26 +114,3 @@ def test_the_turn_phrases_are_de_identified_text() -> None:
 
     with pytest.raises(ValueError, match="email"):
         case.assert_de_identified()
-
-
-def test_the_run_totals_the_assumed_values_its_cases_counted() -> None:
-    def summary(*assumed: int | None) -> EvalRunSummary:
-        return EvalRunSummary(
-            harness="pydantic-evals",
-            provider="mock",
-            assistant_id="strategist",
-            ran_at="2026-09-28T00:00:00+00:00",
-            cases=[
-                CaseResult(name=f"c{i}", verdict="pass", assumed=value)
-                for i, value in enumerate(assumed)
-            ],
-        )
-
-    counted = summary(0, 2, None).model_dump(by_alias=True, mode="json")
-    uncounted = summary(None).model_dump(by_alias=True, mode="json")
-
-    assert (counted["assumed"], [c["assumed"] for c in counted["cases"]]) == (
-        2,
-        [0, 2, None],
-    )
-    assert uncounted["assumed"] is None

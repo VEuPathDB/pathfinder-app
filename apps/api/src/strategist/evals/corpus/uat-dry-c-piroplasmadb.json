@@ -11,7 +11,6 @@
     "structure": "GenesWithSignalPeptide",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [
@@ -25,12 +24,8 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": 0,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {},
-    "assumedStated": 0,
     "rootCount": {
       "count": 288,
       "build": "71",

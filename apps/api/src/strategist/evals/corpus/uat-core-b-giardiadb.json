@@ -13,7 +13,6 @@
     "structure": "(GenesByText MINUS GenesByTransmembraneDomains)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByText": {
@@ -32,17 +31,8 @@
     "stepTitlesOmit": [],
     "rootOperator": "MINUS",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {},
-    "turnFactsMentions": {
-      "0": [
-        "Roberts-Thomson (stated)"
-      ]
-    },
-    "assumedStated": 0,
     "rootCount": null,
     "endsOn": "none"
   },

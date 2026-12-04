@@ -132,7 +132,6 @@ def phrase_differences(
     by_turn = (
         ("turnReplyMentions", expected.turn_reply_mentions, False),
         ("turnReplyOmits", expected.turn_reply_omits, True),
-        ("turnFactsMentions", expected.turn_facts_mentions, False),
     )
     for field, phrases_of, omits in by_turn:
         for turn, phrases in sorted(phrases_of.items()):

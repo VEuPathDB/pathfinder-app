@@ -21,7 +21,6 @@ from strategist.assistants import strategist_spec
 from strategist.assistants.registry import get_assistant_registry
 from strategist.assistants.strategist_spec import build_strategist_spec
 from strategist.domain.memory import MEMORY_KINDS
-from strategist.domain.modes import KeptThreadMode
 from strategist.persistence.models import ConversationStrategyView
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.tool_sources import RESEARCH_MCP_SOURCE_ID
@@ -36,10 +35,10 @@ def test_the_registry_serves_strategist_by_default() -> None:
     assert registry.resolve(STRATEGIST_ASSISTANT_ID).assistant_id == "strategist"
 
 
-def test_its_graph_factory_builds_the_two_node_graph() -> None:
+def test_its_graph_factory_builds_the_single_agent_graph() -> None:
     compiled = build_strategist_spec().build_graph(InMemorySaver())
 
-    assert set(compiled.get_graph().nodes) >= {"lead", "finalize_turn"}
+    assert set(compiled.get_graph().nodes) >= {"single", "finalize_turn"}
 
 
 def test_its_initial_state_is_a_pipeline_state() -> None:
@@ -80,12 +79,8 @@ def _install_strategy(
         ) -> ConversationStrategyView:
             return strategy
 
-    async def _kept(_session: _Session, _conversation_id: UUID) -> KeptThreadMode:
-        return KeptThreadMode(mode="build", build_agent="single")
-
     monkeypatch.setattr(strategist_spec, "async_session_factory", _Session)
     monkeypatch.setattr(strategist_spec, "ConversationRepository", _Repo)
-    monkeypatch.setattr(strategist_spec, "thread_mode_of", _kept)
 
 
 async def test_its_turn_context_is_the_product_context(
@@ -111,7 +106,6 @@ async def test_its_turn_context_is_the_product_context(
     assert context.strategy_session is not None
     assert context.phase_models == {"lead": DEFAULT_MODEL}
     assert context.tool_sources == sources
-    assert context.build_agent == "single"
 
 
 def test_it_declares_the_research_source_by_the_id_this_deployment_admits() -> None:

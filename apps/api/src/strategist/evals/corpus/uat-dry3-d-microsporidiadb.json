@@ -15,7 +15,6 @@
     "structure": "GenesByText",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByText": {
@@ -31,9 +30,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {
       "0": [
         "EBI_26400"
@@ -52,7 +48,6 @@
         "start over"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 1,
       "build": "71",

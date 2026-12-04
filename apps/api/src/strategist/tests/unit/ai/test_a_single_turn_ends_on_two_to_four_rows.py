@@ -138,7 +138,6 @@ async def test_a_single_turn_that_replies_without_rows_is_sent_to_offer_them(
         context=turn_runtime(
             user_id=state.user_id,
             strategy_session=held_strategy(),
-            build_agent="single",
         )
     )
 

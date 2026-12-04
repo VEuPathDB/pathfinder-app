@@ -14,7 +14,6 @@
     "structure": "GenesByOrthologs(GenesByGoTerm)",
     "recordType": "transcript",
     "stepCount": 2,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByOrthologs": {
@@ -35,9 +34,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {
       "0": [
         "429"
@@ -48,7 +44,6 @@
         "GenesByGoTerm"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 7,
       "build": "71",

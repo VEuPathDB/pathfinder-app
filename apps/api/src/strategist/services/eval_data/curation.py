@@ -53,12 +53,10 @@ def default_expectation(row: EvalStagedCase) -> ExpectedOutcome:
         return ExpectedOutcome(builds_strategy=None)
     extract = staged_extract(row)
     strategy = extract.strategy
-    verification = extract.verification
     return ExpectedOutcome(
         builds_strategy=strategy is not None,
         structure=None if strategy is None else strategy.structure,
         step_count=None if strategy is None else strategy.step_count,
-        verified=None if verification is None else verification.passed,
     )
 
 

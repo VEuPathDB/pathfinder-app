@@ -16,7 +16,6 @@
     "structure": "(GenesByOrthologPattern INTERSECT GenesWithSignalPeptide)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByOrthologPattern": {
@@ -36,9 +35,6 @@
     "stepTitlesOmit": [],
     "rootOperator": "INTERSECT",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {
       "2": [
         "497"
@@ -48,7 +44,6 @@
       ]
     },
     "turnReplyOmits": {},
-    "assumedStated": 0,
     "rootCount": {
       "count": 68,
       "build": "71",

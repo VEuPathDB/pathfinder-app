@@ -14,7 +14,6 @@
     "structure": "(GenesWithSignalPeptide UNION GenesByTransmembraneDomains)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": null,
     "stepIdsUnchanged": true,
     "parameters": {},
     "replyMentions": [],
@@ -24,8 +23,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 1203,
       "build": "71",

@@ -12,7 +12,6 @@
     "structure": "(GenesWithSignalPeptide INTERSECT GenesByTransmembraneDomains)",
     "recordType": "transcript",
     "stepCount": 3,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -23,8 +22,6 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
     "rootCount": {
       "count": 116,
       "build": "71",

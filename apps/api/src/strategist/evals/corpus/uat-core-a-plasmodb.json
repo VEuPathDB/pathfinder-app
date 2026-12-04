@@ -12,7 +12,6 @@
     "structure": "GenesBySubcellularLocalizationpfal3D7_subcellular_localization_ApicoplastTargeting_RSRC",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -23,16 +22,12 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {
       "1": [
         "nothing in the strategy answers it"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 495,
       "build": "71",

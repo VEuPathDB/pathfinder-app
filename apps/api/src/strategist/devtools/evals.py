@@ -9,7 +9,7 @@ Usage::
     python -m strategist.devtools.evals corpus
     python -m strategist.devtools.evals run --sites FILE [--only NAME ...] \\
         [--out FILE] [--effort EFFORT] [--via-worker] [--mode MODE] \\
-        [--model ID] [--wdk-token-env NAME] [--build-agent AGENT]
+        [--model ID] [--wdk-token-env NAME]
 
 ``promote`` writes the corpus file and ends the association: the staged row
 keeps its content hash and loses its user, its thread and its extract.
@@ -22,7 +22,6 @@ import asyncio
 import json
 import sys
 from pathlib import Path
-from typing import get_args
 from uuid import UUID
 
 from assistant_core.platform.db import async_session_factory
@@ -31,11 +30,9 @@ from strategist.devtools import chat, run_models
 from strategist.devtools.chat import route_framework_logs_to_stderr
 from strategist.devtools.eval_runner import (
     CorpusRun,
-    assumed_label,
     refusals_label,
     run_corpus,
 )
-from strategist.domain.modes import BuildAgent
 from strategist.evals.case import ExpectedOutcome, GatePlan
 from strategist.evals.store import CORPUS_DIR, load_corpus
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
@@ -208,7 +205,6 @@ def _run_and_print(
                 via_worker=args.via_worker,
                 wdk_token=token,
                 mode=args.mode,
-                build_agent=args.build_agent,
             ),
         ),
     )
@@ -218,12 +214,8 @@ def _run_and_print(
     for case in summary.cases:
         mark = "ERROR" if case.errored else _MARKS[case.verdict]
         count = "" if case.observed_count is None else f"  count {case.observed_count}"
-        assumed = assumed_label(case.assumed)
         refusals = refusals_label(case.refused_tools)
-        print(
-            f"{mark}  {case.name}  {case.duration_seconds}s{count}  "
-            f"{assumed}  {refusals}"
-        )
+        print(f"{mark}  {case.name}  {case.duration_seconds}s{count}  {refusals}")
         if case.distance is not None:
             print(
                 f"      distance: topology {case.distance.topology}, "
@@ -248,9 +240,7 @@ def _run_and_print(
         f"(re-measure {summary.re_measure}, failed {summary.failed}, "
         f"errored {summary.errored}, not run {summary.not_run}) "
         f"refusals={summary.refusals} "
-        f"{assumed_label(summary.assumed)} "
-        f"harness={summary.harness} provider={summary.provider} "
-        f"build-agent={summary.build_agent}",
+        f"harness={summary.harness} provider={summary.provider}",
     )
     if args.out:
         print(f"summary -> {args.out}")
@@ -347,12 +337,6 @@ def _build_parser() -> argparse.ArgumentParser:
             "one catalog model for every role of every case, the title generator, "
             "the note compactor and the injection judge included"
         ),
-    )
-    run.add_argument(
-        "--build-agent",
-        choices=get_args(BuildAgent.__value__),
-        default="pipeline",
-        help="the agent every thread the run opens builds with; each case is graded on it",
     )
     run.add_argument(
         "--wdk-token-env",

@@ -145,9 +145,7 @@ async def test_a_single_turn_parks_the_clear_card(
     )
     session = held_strategy()
     runtime = Runtime(
-        context=turn_runtime(
-            user_id=state.user_id, strategy_session=session, build_agent="single"
-        )
+        context=turn_runtime(user_id=state.user_id, strategy_session=session)
     )
 
     node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)

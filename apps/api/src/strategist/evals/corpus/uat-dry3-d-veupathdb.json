@@ -14,7 +14,6 @@
     "structure": "GenesByGoTerm",
     "recordType": "transcript",
     "stepCount": 1,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByGoTerm": {
@@ -29,16 +28,12 @@
     "stepTitlesOmit": [],
     "rootOperator": null,
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": null,
     "turnReplyMentions": {},
     "turnReplyOmits": {
       "3": [
         "budget of 80 model calls"
       ]
     },
-    "assumedStated": 0,
     "rootCount": {
       "count": 115,
       "build": "71",

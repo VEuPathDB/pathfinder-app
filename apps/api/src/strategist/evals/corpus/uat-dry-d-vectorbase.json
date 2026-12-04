@@ -14,7 +14,6 @@
     "structure": null,
     "recordType": "transcript",
     "stepCount": 5,
-    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {
       "GenesByRNASeqaaegLVP_AGWG_SRP171130_ebi_rnaSeq_RSRCPercentile": {
@@ -29,12 +28,8 @@
     "stepTitlesOmit": [],
     "rootOperator": "MINUS",
     "finalCountBelowEveryInput": null,
-    "passedChecks": null,
-    "failedChecks": null,
-    "unexpressedRequirements": 0,
     "turnReplyMentions": {},
     "turnReplyOmits": {},
-    "assumedStated": 0,
     "rootCount": null,
     "endsOn": "none"
   },
