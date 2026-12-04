@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -8,34 +8,19 @@ from typing import Any, NoReturn
 from uuid import UUID, uuid4
 
 import pytest
-from assistant_core.graph.turn_state import (
-    DurableCall,
-    DurableTaskResult,
-    PendingApproval,
-    PendingDurableCall,
-)
+from assistant_core.graph.turn_state import DurableTaskResult
 from assistant_core.platform.types import PaidBy
 from assistant_core.quota import QuotaStatus
-from langgraph.runtime import Runtime
 from pydantic import SecretStr
-from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
-from veupathdb_mcp.catalog import (
-    DecisionRequest,
-    DecisionsTransport,
-    post_decision,
-    use_decisions_transport,
-)
+from veupathdb_mcp.catalog import post_decision, use_decisions_transport
 
 from strategist.ai.capabilities import decisions_spend
 from strategist.ai.capabilities.decisions_spend import send_decision
-from strategist.ai.capabilities.metering import ModelSpend
 from strategist.ai.graph import route_node
 from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.route_node import parked_route, route_turn_node
-from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
 from strategist.domain.provider_keys import KeyRefusal, ProviderKeyring
@@ -49,8 +34,19 @@ from strategist.platform.errors import (
 from strategist.platform.model_catalog import install_catalog_prices
 from strategist.platform.model_keys import attach_keyring
 from strategist.tests._support.decisions_wire import DecisionsWire, recorded_decision
-from strategist.tests._support.explore_turns import chunks_of, update_of
-from strategist.tests._support.run_context import turn_runtime
+from strategist.tests._support.explore_turns import update_of
+from strategist.tests.unit.ai.graph._route_turns import (
+    RouteTurn,
+    answer,
+    approval,
+    durable,
+    refusing_decisions,
+    runtime,
+    state,
+    turn,
+)
+
+__all__ = ["refusing_decisions", "turn"]
 
 RECORDED = recorded_decision("interpro_pick.json")
 RECORDED_INPUT_TOKENS = 711
@@ -69,40 +65,6 @@ SPENT = QuotaStatus(
     percent=1.0,
     resets_at=datetime(2026, 11, 1, tzinfo=UTC),
 )
-
-
-@dataclass
-class _Turn:
-    payloads: list[object] = field(default_factory=list)
-    charged: list[tuple[UUID, list[ModelSpend]]] = field(default_factory=list)
-
-    def chunks(self) -> list[dict[str, Any]]:
-        return chunks_of(self.payloads)
-
-
-@pytest.fixture
-def turn(monkeypatch: pytest.MonkeyPatch) -> _Turn:
-    recorded = _Turn()
-
-    async def _charge(
-        session_factory: object, *, user_id: UUID, spent: Sequence[ModelSpend]
-    ) -> None:
-        del session_factory
-        recorded.charged.append((user_id, list(spent)))
-
-    monkeypatch.setattr(route_node, "charge_spend", _charge)
-    monkeypatch.setattr(
-        route_node, "get_stream_writer", lambda: recorded.payloads.append
-    )
-    return recorded
-
-
-@pytest.fixture
-def refusing_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _refuse(request: DecisionRequest, ask: DecisionsTransport) -> str:
-        pytest.fail(f"the router was asked: {request.input[-80:]!r}")
-
-    monkeypatch.setattr(route_node, "decided_route", _refuse)
 
 
 @dataclass
@@ -156,47 +118,6 @@ def _routed_build() -> dict[str, Any]:
     }
 
 
-def state(mode: str = "auto", user_prompt: str = "", **fields: Any) -> PipelineState:
-    return PipelineState(
-        conversation_id=uuid4(),
-        user_id=uuid4(),
-        site_id="plasmodb",
-        mode=mode,
-        user_prompt=user_prompt,
-        **fields,
-    )
-
-
-def runtime() -> Runtime[Context]:
-    return Runtime(context=turn_runtime(db_session_factory=AsyncSession))
-
-
-def approval(*, phase: str, tool_name: str = "remember") -> PendingApproval:
-    return PendingApproval(
-        phase=phase, tool_call_id=f"call-{tool_name}", tool_name=tool_name
-    )
-
-
-def answer(card: PendingApproval) -> dict[str, ToolApprovalResponded]:
-    return {card.tool_call_id: ToolApprovalResponded(id="approval-1", approved=True)}
-
-
-def durable(*, phase: str, task: UUID) -> PendingDurableCall:
-    return PendingDurableCall(
-        phase=phase,
-        tool_call_id="call-pca",
-        tool_name="run_eda_dimensionality_reduction",
-        durable_calls=[
-            DurableCall(
-                tool_call_id="call-pca",
-                tool_name="run_eda_dimensionality_reduction",
-                task_id=task,
-                durable_tool_name="run_eda_dimensionality_reduction",
-            )
-        ],
-    )
-
-
 @pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_build_mode_never_asks_the_router() -> None:
     assert (await route_turn_node(state("build", "m"), runtime())).goto == "lead"
@@ -242,7 +163,7 @@ async def test_a_readings_card_answer_goes_to_the_lead_in_explore_mode() -> None
 
 @pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_the_readings_card_follows_explore_mode(
-    turn: _Turn,
+    turn: RouteTurn,
 ) -> None:
     card = approval(phase=READINGS_PHASE, tool_name="consult_user")
     typed = state("explore", "Something else", pending_approval=card)
@@ -256,7 +177,7 @@ async def test_a_typed_message_over_the_readings_card_follows_explore_mode(
 
 @pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_the_readings_card_follows_build_mode(
-    turn: _Turn,
+    turn: RouteTurn,
 ) -> None:
     card = approval(phase=READINGS_PHASE, tool_name="consult_user")
     typed = state("build", "Something else", pending_approval=card)
@@ -278,14 +199,14 @@ async def test_a_typed_message_over_the_readings_card_in_auto_asks_the_router() 
 
 @pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_the_leads_own_card_goes_to_the_lead(
-    turn: _Turn,
+    turn: RouteTurn,
 ) -> None:
     card = approval(phase="lead", tool_name="consult_user")
     typed = state("explore", "Something else", pending_approval=card)
     command = await route_turn_node(typed, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
         "lead",
-        {"mode": "build"},
+        {"mode": "build", "build_agent": "pipeline"},
         [],
     )
 
@@ -297,20 +218,20 @@ async def test_a_sub_agent_park_returns_to_the_lead() -> None:
 
 
 @pytest.mark.usefixtures("refusing_decisions")
-async def test_an_answered_explore_card_resumes_explore(turn: _Turn) -> None:
+async def test_an_answered_explore_card_resumes_explore(turn: RouteTurn) -> None:
     card = approval(phase=EXPLORE_PHASE)
     answered = state("build", pending_approval=card, approval_responses=answer(card))
     command = await route_turn_node(answered, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
         "explore",
-        {"mode": "explore"},
+        {"mode": "explore", "build_agent": "pipeline"},
         [],
     )
 
 
 @pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_an_explore_card_follows_build_mode(
-    turn: _Turn,
+    turn: RouteTurn,
 ) -> None:
     typed = state(
         "build", "Something else", pending_approval=approval(phase=EXPLORE_PHASE)
@@ -322,7 +243,7 @@ async def test_a_typed_message_over_an_explore_card_follows_build_mode(
 
 @pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_an_explore_card_follows_explore_mode(
-    turn: _Turn,
+    turn: RouteTurn,
 ) -> None:
     typed = state(
         "explore", "Something else", pending_approval=approval(phase=EXPLORE_PHASE)
@@ -351,13 +272,13 @@ def test_a_task_still_running_parks_no_route() -> None:
     assert [parked_route(running)] == [None]
 
 
-async def test_the_route_is_the_turns_mode_and_its_part(turn: _Turn) -> None:
+async def test_the_route_is_the_turns_mode_and_its_part(turn: RouteTurn) -> None:
     command = await route_turn_node(state("explore", "m"), runtime())
     assert update_of(command)["mode"] == "explore"
     assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
 
 
-async def test_a_resume_writes_no_route_part(turn: _Turn) -> None:
+async def test_a_resume_writes_no_route_part(turn: RouteTurn) -> None:
     card = approval(phase="lead")
     command = await route_turn_node(
         state("auto", pending_approval=card, approval_responses=answer(card)),
@@ -367,7 +288,7 @@ async def test_a_resume_writes_no_route_part(turn: _Turn) -> None:
 
 
 async def test_the_router_runs_on_the_deployments_key_and_is_charged(
-    turn: _Turn, live_deployment: _Budget
+    turn: RouteTurn, live_deployment: _Budget
 ) -> None:
     wire = DecisionsWire(_routed_build())
     asked = state("auto", "Count the genes with a signal peptide", turn_total_tokens=0)
@@ -386,7 +307,7 @@ async def test_the_router_runs_on_the_deployments_key_and_is_charged(
 
 
 async def test_a_spent_monthly_allowance_explores_without_asking(
-    turn: _Turn, live_deployment: _Budget
+    turn: RouteTurn, live_deployment: _Budget
 ) -> None:
     live_deployment.spent = SPENT
     wire = DecisionsWire(_routed_build())
@@ -401,7 +322,7 @@ async def test_a_spent_monthly_allowance_explores_without_asking(
 
 @pytest.mark.usefixtures("live_deployment")
 async def test_a_deployment_with_no_openai_key_explores_without_asking(
-    turn: _Turn, monkeypatch: pytest.MonkeyPatch
+    turn: RouteTurn, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(get_settings(), "openai_api_key", "")
     wire = DecisionsWire(_routed_build())
@@ -422,7 +343,7 @@ async def test_a_deployment_with_no_openai_key_explores_without_asking(
 )
 @pytest.mark.usefixtures("live_deployment")
 async def test_a_key_refusal_on_the_router_call_explores(
-    turn: _Turn, monkeypatch: pytest.MonkeyPatch, refusal: ProviderKeyError
+    turn: RouteTurn, monkeypatch: pytest.MonkeyPatch, refusal: ProviderKeyError
 ) -> None:
     def _refuse(model_id: str) -> NoReturn:
         del model_id

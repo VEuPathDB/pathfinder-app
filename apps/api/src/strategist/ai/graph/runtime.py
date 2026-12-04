@@ -18,6 +18,7 @@ from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.lead.intent import IntentClassification
 from strategist.domain.evidence import EvidenceCard, NamedControlSet
 from strategist.domain.exchanges import Exchange
+from strategist.domain.modes import BuildAgent
 from strategist.domain.separation import AttachedControls
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy.spec_edit_guard import spec_stated_values
@@ -83,6 +84,7 @@ class Context(TurnContext):
     strategy_session: StrategySession
     # The declared tool sources this turn resolved, keyed by their local name.
     tool_sources: Mapping[str, AbstractToolset[Any]] = field(default_factory=dict)
+    build_agent: BuildAgent = "pipeline"
 
 
 class VerificationScope(CamelModel):

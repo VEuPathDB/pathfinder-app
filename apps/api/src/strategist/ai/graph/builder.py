@@ -31,6 +31,7 @@ def build_strategist_graph(
         make_lead_node(pre_turn=strategist_pre_turn, build_agent=build_lead_agent),
     )
     graph.add_node("explore", make_explore_node())
+    graph.add_node("single", make_explore_node())
     graph.add_node("finalize_turn", finalize_turn_node)
     graph.add_edge(START, "route")
     return graph.compile(checkpointer=checkpointer)

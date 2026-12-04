@@ -33,15 +33,21 @@ from strategist.ai.scripted import scripted
 from strategist.domain.modes import (
     EXPLORE_PHASE,
     READINGS_PHASE,
+    BuildAgent,
     TurnRoute,
     route_of_parked_phase,
 )
 from strategist.platform.model_keys import is_mock_deployment
 from strategist.services.turn_payment import spent_deployment_budget
 
-type _Agent = Literal["lead", "explore"]
+type _Agent = Literal["lead", "explore", "single"]
 
-_AGENT_OF: Final[dict[TurnRoute, _Agent]] = {"build": "lead", "explore": "explore"}
+_AGENT_OF: Final[dict[tuple[TurnRoute, BuildAgent], _Agent]] = {
+    ("build", "pipeline"): "lead",
+    ("build", "single"): "single",
+    ("explore", "pipeline"): "explore",
+    ("explore", "single"): "explore",
+}
 _NEW_TURN: Final = frozenset({EXPLORE_PHASE, READINGS_PHASE})
 
 
@@ -122,10 +128,14 @@ async def _routed(
 
 async def route_turn_node(
     state: PipelineState, runtime: Runtime[Context]
-) -> Command[Literal["lead", "explore"]]:
+) -> Command[Literal["lead", "explore", "single"]]:
+    build_agent = runtime.context.build_agent
     parked = parked_route(state)
     if parked is not None:
-        return Command(goto=_AGENT_OF[parked], update={"mode": parked})
+        return Command(
+            goto=_AGENT_OF[parked, build_agent],
+            update={"mode": parked, "build_agent": build_agent},
+        )
     writer = get_stream_writer()
     meter = SpendMeter()
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
@@ -143,9 +153,10 @@ async def route_turn_node(
     emit_chunk(writer, turn_route_event(route))
     totals = turn_with_spend(state, meter, writer)
     return Command(
-        goto=_AGENT_OF[route],
+        goto=_AGENT_OF[route, build_agent],
         update={
             "mode": route,
+            "build_agent": build_agent,
             "pending_approval": None,
             "domain": handed.domain,
             "turn_total_tokens": totals.turn_total_tokens,

@@ -15,7 +15,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode, 
 from veupathdb.wdk import StrategyAPI
 from veupathdb_mcp.wdk import WireStep
 
-from strategist.domain.modes import ThreadMode
+from strategist.domain.modes import KeptThreadMode
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
@@ -248,8 +248,8 @@ def install_the_site(monkeypatch: pytest.MonkeyPatch, site: dict[str, Any]) -> R
             ),
         )
 
-    async def _no_mode_kept(*_args: Any, **_kwargs: Any) -> ThreadMode:
-        return "auto"
+    async def _no_mode_kept(*_args: Any, **_kwargs: Any) -> KeptThreadMode:
+        return KeptThreadMode()
 
     monkeypatch.setattr(strategy_ops, "get_owned_thread", _owned)
     monkeypatch.setattr(strategy_ops, "thread_mode_of", _no_mode_kept)

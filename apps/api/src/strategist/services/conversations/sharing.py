@@ -265,7 +265,7 @@ async def shared_context(
     detail = build_conversation_response(
         conversation,
         await ConversationRepository(session).get_strategy(conversation.id),
-        mode=await thread_mode_of(session, conversation.id),
+        kept=await thread_mode_of(session, conversation.id),
     )
     strategy, private_inputs = viewer_strategy(
         detail, token=token, include_account_reads=share.include_account_reads

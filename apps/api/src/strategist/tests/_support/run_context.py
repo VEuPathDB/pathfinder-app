@@ -14,6 +14,7 @@ from pydantic_ai.usage import RunUsage
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.domain.modes import BuildAgent
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.database import no_database
 
@@ -39,6 +40,7 @@ def turn_runtime(
     strategy_session: StrategySession | None = None,
     user_id: UUID | None = None,
     memory_store: AsyncPostgresStore | None = None,
+    build_agent: BuildAgent = "pipeline",
 ) -> Context:
     """The runtime one turn carries, on the site a test names."""
     return Context(
@@ -48,6 +50,7 @@ def turn_runtime(
         db_session_factory=db_session_factory,
         cancel_event=asyncio.Event(),
         memory_store=memory_store,
+        build_agent=build_agent,
     )
 
 

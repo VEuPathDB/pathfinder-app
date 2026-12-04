@@ -25,6 +25,14 @@ per thread, keyed by conversation id, cascade on delete). It writes nothing on a
 resume. `ConversationResponse.mode` reads the row back, and a thread with no row reads `auto`.
 A branch or a copy opens on the source thread's mode, and a revert keeps it.
 
+**The thread's build agent.** The same row holds `build_agent` (`BuildAgent`, `pipeline` or
+`single`). The row takes the deployment's `BUILD_AGENT` setting when it is created, and a later
+message never changes it, so a thread runs one build agent for its whole life. A thread with no
+row, and every row written before the column, runs the pipeline. The turn context reads the row
+(`Context.build_agent`), and the route node writes it into `PipelineState.build_agent`. A Build
+turn of a `single` thread goes to the `single` node instead of the Lead; Explore turns are the
+same for both. `ConversationResponse.buildAgent` reads the row back.
+
 **Who answers a turn.** The route node decides in this order:
 
 1. A resume goes to the agent that parked the call (`parked_route`): a completion turn that
@@ -37,8 +45,12 @@ A branch or a copy opens on the source thread's mode, and a revert keeps it.
    answer the card as a note. Over a card whose question takes no note, such as the readings
    card, the words are sent as a new message (`takesTypedNotes` in
    `features/conversation/content/parts/consultDraft.ts`).
-2. Mode `explore` goes to Explore and mode `build` to the Lead.
-3. In Auto, a turn with no words goes to the Lead, and the router decides every other turn.
+2. Mode `explore` goes to Explore and mode `build` to the thread's build agent.
+3. In Auto, a turn with no words goes to the build agent, and the router decides every other
+   turn.
+
+A resume of a card or a task that a build agent parked goes back to the thread's build agent,
+so the `single` agent parks under a phase other than `explore` and `readings`.
 
 **The router.** `ai/graph/turn_route.py` asks the OpenAI Decisions API on `gpt-6-luna` one
 choice question, `build` or `explore`. The request holds the measured instructions, the last

@@ -6,6 +6,7 @@ from uuid import UUID
 import pytest
 from assistant_core.persistence.models import Conversation
 
+from strategist.domain.modes import KeptThreadMode
 from strategist.domain.unread import Unread
 from strategist.persistence.models import ConversationStrategyView
 from strategist.platform.errors import AppError, ErrorCode
@@ -71,7 +72,7 @@ def test_a_build_on_an_unreadable_plan_is_refused() -> None:
 def test_the_detail_view_shows_the_plan_unreadable_with_its_reason() -> None:
     conversation, strategy = _thread()
 
-    shown = build_conversation_response(conversation, strategy, mode="auto")
+    shown = build_conversation_response(conversation, strategy, kept=KeptThreadMode())
 
     assert (shown.steps, shown.strategy_unreadable) == (
         [],

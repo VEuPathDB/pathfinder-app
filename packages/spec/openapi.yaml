@@ -4253,6 +4253,11 @@ components:
       - isNew
       - name
       title: BeginConversationResponse
+    BuildAgent:
+      type: string
+      enum:
+      - pipeline
+      - single
     BuildGoldRequest:
       properties:
         goldId:
@@ -4924,6 +4929,10 @@ components:
         mode:
           anyOf:
           - $ref: '#/components/schemas/ThreadMode'
+          - type: 'null'
+        buildAgent:
+          anyOf:
+          - $ref: '#/components/schemas/BuildAgent'
           - type: 'null'
       type: object
       required:

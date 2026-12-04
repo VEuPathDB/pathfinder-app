@@ -67,7 +67,7 @@ from strategist.domain.audit.verdicts import (
     VerdictOrigin,
 )
 from strategist.domain.message_rating import Rating, WithheldCase
-from strategist.domain.modes import ThreadMode
+from strategist.domain.modes import BuildAgent, ThreadMode
 from strategist.domain.strategy.generated_name import NameSeed
 
 
@@ -430,6 +430,9 @@ class ConversationMode(Base):
         primary_key=True,
     )
     mode: Mapped[ThreadMode] = mapped_column(String(16), nullable=False)
+    build_agent: Mapped[BuildAgent] = mapped_column(
+        String(16), nullable=False, server_default="pipeline"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

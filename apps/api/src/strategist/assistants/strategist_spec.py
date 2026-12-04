@@ -29,6 +29,7 @@ from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.ai.scripted import scripted
 from strategist.ai.strategy_stream_parts import register_strategy_stream_parts
 from strategist.domain.memory import MEMORY_KINDS
+from strategist.domain.modes import KeptThreadMode
 from strategist.domain.separation import AttachedControls, SeparationOffer
 from strategist.domain.strategy.build_outcome import (
     BuildOutcome,
@@ -42,6 +43,7 @@ from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
 from strategist.services.conversations.responses import conversation_strategy_revision
+from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.conversations.turns import turn_start_revision_id
 from strategist.services.memory_setting import the_researchers_store
 from strategist.services.strategies.session_factory import (
@@ -78,11 +80,13 @@ def build_initial_state(start: TurnStart) -> PipelineState:
 async def build_turn_context(request: TurnContextRequest) -> Context:
     conversation = request.conversation
     strategy = None
+    kept = KeptThreadMode()
     if conversation is not None:
         async with async_session_factory() as session:
             strategy = await ConversationRepository(session).get_strategy(
                 conversation.id,
             )
+            kept = await thread_mode_of(session, conversation.id)
     return Context(
         site_id=request.site_id,
         user_id=request.user_id,
@@ -97,6 +101,7 @@ async def build_turn_context(request: TurnContextRequest) -> Context:
         memory_store=await the_researchers_store(request.memory_store, request.user_id),
         phase_models=dict(request.phase_models),
         phase_reasoning=dict(request.phase_reasoning),
+        build_agent=kept.build_agent,
     )
 
 

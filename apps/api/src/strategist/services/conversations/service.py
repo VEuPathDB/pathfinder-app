@@ -127,7 +127,7 @@ class ConversationService:
         return build_conversation_response(
             conversation,
             strategy,
-            mode=await thread_mode_of(self._session, conversation.id),
+            kept=await thread_mode_of(self._session, conversation.id),
         )
 
     async def get_detail(
@@ -149,7 +149,7 @@ class ConversationService:
         return build_conversation_response(
             conversation,
             strategy,
-            mode=await thread_mode_of(self._session, conversation.id),
+            kept=await thread_mode_of(self._session, conversation.id),
             total_tokens=total_tokens,
             total_cost_usd=total_cost,
         )
@@ -187,7 +187,7 @@ class ConversationService:
         return build_conversation_response(
             updated,
             strategy,
-            mode=await thread_mode_of(self._session, updated.id),
+            kept=await thread_mode_of(self._session, updated.id),
         )
 
     async def fork(

@@ -32,6 +32,7 @@ CONVERSATION_SHOWN: Final[frozenset[str]] = frozenset(
         "strategy_revision",
         "strategy_unreadable",
         "mode",
+        "build_agent",
     }
 )
 CONVERSATION_CLEARED: Final[Mapping[str, object]] = {

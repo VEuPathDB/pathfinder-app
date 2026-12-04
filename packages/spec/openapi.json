@@ -6854,6 +6854,13 @@
         ],
         "title": "BeginConversationResponse"
       },
+      "BuildAgent": {
+        "type": "string",
+        "enum": [
+          "pipeline",
+          "single"
+        ]
+      },
       "BuildGoldRequest": {
         "properties": {
           "goldId": {
@@ -7776,6 +7783,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ThreadMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buildAgent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildAgent"
               },
               {
                 "type": "null"

@@ -16,6 +16,7 @@ from assistant_core.persistence.models import Conversation
 from assistant_core.spec import TurnContextRequest
 
 from strategist.assistants import strategist_spec
+from strategist.domain.modes import KeptThreadMode
 from strategist.domain.unread import Unread
 from strategist.jobs import runtime
 from strategist.persistence.models import ConversationStrategyView
@@ -78,9 +79,13 @@ def _install(monkeypatch: pytest.MonkeyPatch, strategy_ast: dict[str, Any]) -> N
         ) -> tuple[Conversation, ConversationStrategyView]:
             return conversation, strategy
 
+    async def _kept(_session: _Session, _conversation_id: UUID) -> KeptThreadMode:
+        return KeptThreadMode()
+
     for module in (strategist_spec, runtime):
         monkeypatch.setattr(module, "async_session_factory", _Session)
         monkeypatch.setattr(module, "ConversationRepository", _Repo)
+    monkeypatch.setattr(strategist_spec, "thread_mode_of", _kept)
 
 
 def _turn_request() -> TurnContextRequest:

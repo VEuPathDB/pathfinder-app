@@ -37,6 +37,7 @@ from strategist.domain.eda_thread import EdaAnalysisFacts, OpenEdaAnalysis
 from strategist.domain.evidence import EvidenceCard, NamedControlSet, VerificationReview
 from strategist.domain.exchanges import Exchange, kept_exchanges
 from strategist.domain.memory import MemoryKind
+from strategist.domain.modes import BuildAgent
 from strategist.domain.omitted_from_input import OmittedFromInput
 from strategist.domain.record_facts import SourceFact
 from strategist.domain.separation import AttachedControls, SeparationOffer
@@ -426,6 +427,8 @@ class StrategyDomainState(PlanState):
 
 class PipelineState(TurnState):
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="ignore")
+
+    build_agent: BuildAgent = "pipeline"
 
     domain: Annotated[StrategyDomainState, WrapValidator(read_by_this_build)] = Field(
         default_factory=StrategyDomainState

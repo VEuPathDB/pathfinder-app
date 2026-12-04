@@ -1,5 +1,13 @@
 # Log
 
+## 2026-12-04
+
+* **A thread keeps the build agent it was created with.** `conversation_modes` gains
+  `build_agent` (`pipeline` or `single`), written from the `BUILD_AGENT` setting only when the
+  row is created. The route node sends a Build turn of a `single` thread, and a resume it
+  parked, to the `single` node; Explore turns are unchanged
+  ([a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
+
 ## 2026-12-02
 
 * **Both bounds of a range are held.** A stated range is two requirements with one side each.

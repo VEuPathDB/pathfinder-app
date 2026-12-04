@@ -199,7 +199,7 @@ async def apply_operation(
         return build_conversation_response(
             conversation,
             strategy,
-            mode=await thread_mode_of(locked, conversation.id),
+            kept=await thread_mode_of(locked, conversation.id),
         )
 
 
@@ -274,7 +274,7 @@ async def refresh_counts(
         return build_conversation_response(
             conversation,
             strategy,
-            mode=await thread_mode_of(locked, conversation.id),
+            kept=await thread_mode_of(locked, conversation.id),
         )
 
 
