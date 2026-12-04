@@ -32,6 +32,7 @@ from strategist.devtools.models import (
     sub_agent_step_data,
 )
 from strategist.devtools.transcript import assumed_lines, facts_lines
+from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
 from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.uncarried_assumptions import uncarried_assumptions
 from strategist.domain.value_caveats import assumed_value_caveats
@@ -126,8 +127,6 @@ def reset_run_dir(run_dir: Path) -> None:
         (run_dir / name).unlink(missing_ok=True)
     run_dir.mkdir(parents=True, exist_ok=True)
 
-
-FOLLOW_UPS_PART = "data-follow-ups"
 
 _SILENT_TYPES = {
     "data-turn-usage",
@@ -237,17 +236,29 @@ class RunCapture:
         self._has_error = False
         self._reply = ShownText()
         self._facts: TurnFacts | None = None
-        self._rows_shown = False
+        self._rows = FollowUpRows()
         self._unshown_assumed: int | None = None
         self._terminal_error: str | None = None
         self._pending: tuple[str, str] | None = None
         self._started = time.time()
 
-    async def write(self, chunk: dict[str, Any]) -> int:
+    def replay(self, run_dir: Path) -> None:
+        events = run_dir / "events.jsonl"
+        if not events.is_file():
+            return
+        for line in events.read_text().splitlines():
+            if line.strip():
+                self._take(json.loads(line))
+
+    def _take(self, chunk: dict[str, Any]) -> tuple[int, Chunk]:
         event_id = next(self._ids)
         self._events.append(chunk)
         env = Chunk.model_validate(chunk)
         self._accumulate(env)
+        return event_id, env
+
+    async def write(self, chunk: dict[str, Any]) -> int:
+        event_id, env = self._take(chunk)
         if not self.quiet:
             line = self._render(env)
             if line is not None:
@@ -345,8 +356,7 @@ class RunCapture:
             self._facts = TurnFacts.model_validate(env.data)
 
     def _on_follow_ups(self, env: Chunk) -> None:
-        del env
-        self._rows_shown = True
+        self._rows = FollowUpRows.model_validate(env.data)
 
     def _on_tool_input(self, env: Chunk) -> None:
         if not env.tool_call_id:
@@ -428,8 +438,8 @@ class RunCapture:
         """The facts part the turn showed beside its reply, or None."""
         return self._facts
 
-    def offered_rows(self) -> bool:
-        return self._rows_shown
+    def offered_rows(self) -> FollowUpRows:
+        return self._rows
 
     def tool_reads(self) -> list[ToolRead]:
         return tool_reads_of(self.tool_calls())

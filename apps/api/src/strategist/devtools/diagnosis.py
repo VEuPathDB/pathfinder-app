@@ -3,12 +3,9 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from typing import Any
+from typing import Any, get_args
 
-from assistant_core.capabilities.repetition_guard import (
-    CALL_CAP_MARKER,
-    REPETITION_MARKER,
-)
+from assistant_core.capabilities.repetition_guard import BlockRule, RepetitionBlock
 
 from strategist.devtools.models import (
     Anomaly,
@@ -29,6 +26,7 @@ _SERVICE_ERROR_RE = re.compile(
     r"temporarily unavailable",
     re.IGNORECASE,
 )
+_COUNT = re.compile(r"(?<!\d)\d{1,9}(?!\d)")
 _ZERO_RESULT_RE = re.compile(
     r"\b(?:0|no|zero|none|empty)\b[^.]{0,40}?"
     r"\b(?:gene|transcript|result|record|hit|row|overlap|match)|"
@@ -81,9 +79,17 @@ def _catch_22(calls: list[CapturedToolCall]) -> list[Anomaly]:
 
 def _guard_refused(call: CapturedToolCall) -> bool:
     """Did the repetition guard produce this call's result?"""
-    if call.result is None:
-        return False
-    return REPETITION_MARKER in call.result or CALL_CAP_MARKER in call.result
+    result = call.result or ""
+    return any(
+        result.startswith(
+            RepetitionBlock(
+                tool_name=call.tool, count=int(count), escalated=escalated, rule=rule
+            ).message
+        )
+        for count in _COUNT.findall(result.partition(".")[0])
+        for escalated in (False, True)
+        for rule in get_args(BlockRule.__value__)
+    )
 
 
 def refused(call: CapturedToolCall) -> bool:

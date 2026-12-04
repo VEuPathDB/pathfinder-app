@@ -46,7 +46,9 @@ curator's judgment outranks this rubric; when it does, the case records why.
    pipeline's facts part writes goes in `turnFactsMentions`, and `verified`
    and the check counts are filled only by the pipeline's check; a run on the
    single agent is graded on neither. A refusal a card makes is typed as the
-   researcher's next message, so both agents read the same conversation.
+   researcher's next message, so both agents read the same conversation. A
+   question is met by a card or by the single agent's `add_step` rows, and
+   both are graded by the same option checks.
 
 ## Mechanics
 

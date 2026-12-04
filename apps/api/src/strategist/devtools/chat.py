@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 import os
 import re
 import sys
@@ -67,9 +66,9 @@ from strategist.devtools.gates import (
     detect_gate,
     user_body,
 )
-from strategist.devtools.models import Chunk
+from strategist.devtools.models import TURN_SETTINGS_FILE, Chunk, TurnSettings
 from strategist.devtools.turn_arc import TurnArc, read_arc
-from strategist.domain.modes import ThreadMode
+from strategist.domain.modes import BuildAgent, ThreadMode
 from strategist.jobs.app import procrastinate_app
 from strategist.jobs.auth_context import attach_application, attach_wdk_auth
 from strategist.jobs.job_context import TurnJobContext
@@ -87,6 +86,7 @@ from strategist.platform.stage_sites import (
 from strategist.platform.tiers import KNOWN_ROLES
 from strategist.platform.tool_sources import admitted_tool_sources
 from strategist.services.conversations.begin import begin_conversation
+from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.wdk_identity import require_registered_wdk_login
 from strategist.transport.http.routers.chat import refuse_unreadable_attachments
 
@@ -95,7 +95,6 @@ RUN_ROOT = Path(os.environ.get("PF_RUN_ROOT", "/data/pf-runs"))
 _MAX_RESUMES = 8
 EFFORTS = get_args(ReasoningEffort.__value__)
 MODES = get_args(ThreadMode.__value__)
-TURN_SETTINGS_FILE = "turn_settings.json"
 
 
 class MissingCredentialsError(RuntimeError):
@@ -480,19 +479,30 @@ def _body_ctx(args: RunArgs) -> BodyCtx:
     )
 
 
-def write_turn_settings(args: RunArgs, *, assistant_id: str) -> None:
+def write_turn_settings(
+    args: RunArgs, *, assistant_id: str, build_agent: BuildAgent
+) -> None:
     """Record the assistant, the models and the efforts the run asked for.
 
     An empty map means each role runs at its tier's default.
     """
     ctx = _body_ctx(args)
-    settings = {
-        "assistantId": assistant_id,
-        "phaseModels": ctx.phase_models,
-        "phaseReasoning": ctx.phase_reasoning,
-    }
+    settings = TurnSettings(
+        assistant_id=assistant_id,
+        phase_models=ctx.phase_models,
+        phase_reasoning=ctx.phase_reasoning,
+        build_agent=build_agent,
+    )
     args.run_dir.mkdir(parents=True, exist_ok=True)
-    (args.run_dir / TURN_SETTINGS_FILE).write_text(json.dumps(settings, indent=2))
+    (args.run_dir / TURN_SETTINGS_FILE).write_text(
+        settings.model_dump_json(by_alias=True, indent=2)
+    )
+
+
+async def stored_build_agent(conversation_id: UUID) -> BuildAgent:
+    async with async_session_factory() as session:
+        kept = await thread_mode_of(session, conversation_id)
+    return kept.build_agent
 
 
 def _current_gate(capture: RunCapture) -> Gate:
@@ -766,22 +776,6 @@ async def _drive_conversation(
     return _current_gate(capture)
 
 
-async def _replay_run_dir(capture: RunCapture, run_dir: Path) -> None:
-    """Rebuilds the capture state from a prior step's event log, so the next step keeps
-    the full conversation context and the pending gate."""
-    events_path = run_dir / "events.jsonl"
-    if not events_path.is_file():
-        return
-    was_quiet = capture.quiet
-    capture.quiet = True
-    try:
-        for line in events_path.read_text().splitlines():
-            if line.strip():
-                await capture.write(json.loads(line))
-    finally:
-        capture.quiet = was_quiet
-
-
 async def drive_run(args: RunArgs) -> tuple[RunCapture, Gate]:
     """Run one prompt to completion or to a gate, and return the capture.
 
@@ -819,7 +813,11 @@ async def drive_run(args: RunArgs) -> tuple[RunCapture, Gate]:
             quiet=args.quiet,
         )
         reset_run_dir(args.run_dir)
-        write_turn_settings(args, assistant_id=spec.assistant_id)
+        write_turn_settings(
+            args,
+            assistant_id=spec.assistant_id,
+            build_agent=await stored_build_agent(args.conversation_id),
+        )
         if not args.quiet:
             print(f"conversation={args.conversation_id}")
             print(f"run-dir={args.run_dir}")
@@ -929,8 +927,12 @@ async def drive_respond(args: RespondArgs) -> tuple[RunCapture, Gate] | None:
             run_dir=args.run_dir,
             quiet=args.quiet,
         )
-        await _replay_run_dir(capture, args.run_dir)
-        write_turn_settings(args, assistant_id=spec.assistant_id)
+        capture.replay(args.run_dir)
+        write_turn_settings(
+            args,
+            assistant_id=spec.assistant_id,
+            build_agent=await stored_build_agent(args.conversation_id),
+        )
         gate = await _gate_from_checkpoint(
             args.conversation_id,
             settings.database_url,

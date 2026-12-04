@@ -199,8 +199,8 @@ beside the run directory; no image build reads it.
 
 Every case line carries a refusal column, `refusals=N (tool, tool)`, and the
 summary JSON carries it as `refusedTools` per case and `refusals` for the run.
-It counts each Lead or sub-agent call that came back as a retry prompt or as
-the repetition guard's text. The column is read on a `pass` too: a rule that
+It counts each Lead or sub-agent call that came back as a retry prompt or with
+a result that opens with the repetition guard's own answer. The column is read on a `pass` too: a rule that
 fires on a passing case shows only there.
 
 What a release's acceptance reads from a corpus run is the triage of every

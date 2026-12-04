@@ -16,8 +16,10 @@ from strategist.devtools.capture import (
     reset_run_dir,
 )
 from strategist.devtools.diagnosis import LOOP_THRESHOLD
+from strategist.domain.follow_ups import FOLLOW_UPS_PART
 from strategist.evals.scoring import ToolRead
 from strategist.platform.durable_worker import durable_call_refusal
+from strategist.tests._support.graded_cases import FINISH_ROW, an_add_row, offered
 
 
 def _write(cap: RunCapture, chunk: JSONObject) -> None:
@@ -603,11 +605,15 @@ def test_flush_writes_the_turns_wall_time(tmp_path: Path) -> None:
     assert timing["wall_seconds"] == round(timing["ended"] - timing["started"], 3)
 
 
-def test_a_turn_that_shows_follow_up_rows_offered_rows(tmp_path: Path) -> None:
-    quiet, offered = _new(tmp_path / "quiet"), _new(tmp_path / "offered")
-    _write(offered, {"type": "data-follow-ups", "data": {"rows": []}})
+def test_a_turn_offers_the_rows_its_follow_ups_part_carries(tmp_path: Path) -> None:
+    rows = offered(an_add_row("r1", "Keep those with a Pfam domain"), FINISH_ROW)
+    quiet, shown = _new(tmp_path / "quiet"), _new(tmp_path / "shown")
+    _write(
+        shown,
+        {"type": FOLLOW_UPS_PART, "data": rows.model_dump(by_alias=True, mode="json")},
+    )
 
-    assert (quiet.offered_rows(), offered.offered_rows()) == (False, True)
+    assert (quiet.offered_rows(), shown.offered_rows()) == (offered(), rows)
 
 
 def test_the_reads_are_the_completed_calls_and_what_they_returned(

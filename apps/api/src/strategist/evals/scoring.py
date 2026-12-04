@@ -13,6 +13,7 @@ from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, fold, walk
 
+from strategist.domain.follow_ups import FollowUpRows
 from strategist.domain.modes import BuildAgent
 from strategist.domain.strategy.step_rationale import said_beside
 from strategist.domain.strategy.step_words import StepWords
@@ -35,6 +36,7 @@ from strategist.evals.phrases import (
     stated_counts,
     states_count,
 )
+from strategist.evals.record_scoring import record_differences
 from strategist.evals.verdict_scoring import ObservedVerdict, verdict_differences
 
 
@@ -143,7 +145,7 @@ class ObservedOutcome(CamelModel):
     root_count: int | None = None
     # None when the last turn stopped on a gate no card shows, such as a task.
     ends_on: GateEnd | None = None
-    offered_rows: bool = False
+    offered_rows: FollowUpRows = Field(default_factory=FollowUpRows)
     tool_reads: list[ToolRead] = Field(default_factory=list)
     # The tool of each refused call over every turn of the case, in order.
     refused_tools: list[str] = Field(default_factory=list)
@@ -153,10 +155,20 @@ class ObservedOutcome(CamelModel):
     verdicts: dict[str, ObservedVerdict] = Field(default_factory=dict)
 
     @property
+    def offered_steps(self) -> list[str]:
+        return [row.label for row in self.offered_rows.rows if row.kind == "add_step"]
+
+    @property
     def shown_end(self) -> ShownEnd | None:
-        if self.ends_on == "none" and self.offered_rows:
+        if self.ends_on == "none" and self.offered_steps:
             return "rows"
         return self.ends_on
+
+    @property
+    def shown_options(self) -> list[str]:
+        if self.shown_end == "rows":
+            return self.offered_steps
+        return self.consult_options
 
     def ran_on(self, agent: BuildAgent) -> ObservedOutcome:
         return self.model_copy(
@@ -269,7 +281,7 @@ def _phrase_differences(
             facts=observed.facts_text,
             turn_replies=observed.turn_replies,
             turn_facts=observed.turn_facts,
-            consult_options=observed.consult_options,
+            consult_options=observed.shown_options,
         ),
     )
 
@@ -386,28 +398,6 @@ def _title_differences(
     return differences
 
 
-def _record_differences(
-    case: EvalCase,
-    observed: ObservedOutcome,
-) -> list[CaseDifference]:
-    """Each turn that shows other records than the earlier turn it names, or
-    names a turn that showed none."""
-    shown = observed.turn_record_ids
-
-    def ids(turn: int) -> list[str]:
-        return shown[turn] if turn < len(shown) else []
-
-    return [
-        CaseDifference(
-            field=f"sameRecordsAs[{turn}]",
-            expected=", ".join(ids(earlier)),
-            actual=", ".join(ids(turn)),
-        )
-        for turn, earlier in sorted(case.expected.same_records_as.items())
-        if not ids(earlier) or set(ids(turn)) != set(ids(earlier))
-    ]
-
-
 def _distance(case: EvalCase, observed: ObservedOutcome) -> StrategyDistance | None:
     wanted = expected_tree(case.expected)
     if wanted is None or observed.tree is None:
@@ -439,7 +429,7 @@ def score_case(
         + _count_source_differences(case, observed)
         + _title_differences(case, observed)
         + check_differences(case.expected, observed.checks)
-        + _record_differences(case, observed)
+        + record_differences(case.expected, observed.turn_record_ids)
         + verdict_differences(case.expected, observed.verdicts)
     )
     return CaseScore(

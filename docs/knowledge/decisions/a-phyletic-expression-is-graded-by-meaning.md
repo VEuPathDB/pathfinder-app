@@ -58,6 +58,10 @@ reply replaces its turn's. The strategy is the last strategy read across them, t
 last one, and the last check's verdict stands only while the final strategy read has the steps,
 parameters and tree of the read in the directory that holds that check. A temporary database
 used for a run is removed when the run ends, so the run directory is what remains to grade.
+The build agent is the one every part's `turn_settings.json` records from the thread's stored
+row, and the follow-up rows are those the last part's `events.jsonl` replays into a capture, so
+a saved run is graded on its own agent as a live one is. A directory whose parts record no
+agent, or two, is refused.
 `score_run_directory` refuses a case that states what no run directory holds (step reasons,
 requirement rows, records shown, kept step ids, assumed values), and it takes the site build so a
 root count off the recorded one is a difference, as `count_difference` reports it for a run read

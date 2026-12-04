@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from assistant_core.capabilities.repetition_guard import REPETITION_MARKER
+from assistant_core.capabilities.repetition_guard import RepetitionBlock
 from pydantic import JsonValue
 
 from strategist.devtools.capture import tool_reads_of
@@ -303,7 +303,12 @@ def test_a_call_the_repetition_guard_answered_is_no_source() -> None:
         tool="count_search",
         tool_call_id="t1",
         status="completed",
-        result=f"Refused: {REPETITION_MARKER} and no intervening state change.",
+        result=RepetitionBlock(
+            tool_name="count_search",
+            count=3,
+            escalated=False,
+            rule="identical_arguments",
+        ).message,
     )
 
     reads = tool_reads_of([guarded])

@@ -22,6 +22,8 @@ from strategist.devtools import chat, eval_runner, evals, run_models
 from strategist.devtools.chat import EnvToken, RespondArgs, RunArgs
 from strategist.devtools.eval_runner import CorpusRun
 from strategist.devtools.gates import Gate
+from strategist.devtools.models import TURN_SETTINGS_FILE
+from strategist.domain.follow_ups import FollowUpRows
 from strategist.evals.case import (
     CaseProvenance,
     EvalCase,
@@ -178,9 +180,11 @@ def test_the_requests_a_pinned_run_sends_pin_every_role(tmp_path: Path) -> None:
     args = chat.parse_run_args(["hi", "--site", "orthomcl", "--run-dir", str(tmp_path)])
 
     with run_models.pin_every_role(LUNA):
-        chat.write_turn_settings(args, assistant_id="strategist")
+        chat.write_turn_settings(
+            args, assistant_id="strategist", build_agent="pipeline"
+        )
 
-    sent = json.loads((tmp_path / chat.TURN_SETTINGS_FILE).read_text())
+    sent = json.loads((tmp_path / TURN_SETTINGS_FILE).read_text())
     assert sent["phaseModels"] == {
         "lead": LUNA,
         "frame": LUNA,
@@ -447,8 +451,8 @@ class _Capture:
     def refused_tools(self) -> list[str]:
         return []
 
-    def offered_rows(self) -> bool:
-        return False
+    def offered_rows(self) -> FollowUpRows:
+        return FollowUpRows()
 
     def tool_reads(self) -> list[ToolRead]:
         return []

@@ -2,12 +2,23 @@ from __future__ import annotations
 
 import pytest
 
+from strategist.domain.follow_ups import FollowUpRows
 from strategist.domain.modes import BuildAgent
 from strategist.evals.case import EvalCase, ExpectedOutcome, GatePlan
 from strategist.evals.check_counts import CheckCounts
 from strategist.evals.scoring import ObservedOutcome
 from strategist.evals.store import load_case
-from strategist.tests._support.graded_cases import ARMS, a_case, fields
+from strategist.tests._support.graded_cases import (
+    ARMS,
+    FINISH_ROW,
+    a_case,
+    an_add_row,
+    fields,
+    offered,
+)
+
+_PFAM = an_add_row("r1", "Keep those with a Pfam domain PF00001")
+_INTERPRO = an_add_row("r2", "Keep those with an InterPro domain IPR000001")
 
 
 def _pipeline_only() -> EvalCase:
@@ -99,14 +110,22 @@ def test_a_facts_phrase_names_a_turn_the_case_has() -> None:
 @pytest.mark.parametrize(
     ("agent", "rows", "wanted"),
     [
-        ("pipeline", False, ["endsOn"]),
-        ("pipeline", True, ["endsOn"]),
-        ("single", False, ["endsOn"]),
-        ("single", True, []),
+        ("pipeline", offered(), ["endsOn"]),
+        ("pipeline", offered(_PFAM, FINISH_ROW), ["endsOn"]),
+        ("single", offered(), ["endsOn"]),
+        ("single", offered(FINISH_ROW), ["endsOn"]),
+        ("single", offered(_PFAM, FINISH_ROW), []),
+    ],
+    ids=[
+        "pipeline-no-rows",
+        "pipeline-rows",
+        "single-empty-rows",
+        "single-finish-only",
+        "single-a-step-row",
     ],
 )
-def test_the_single_agent_asks_a_question_with_rows(
-    agent: BuildAgent, rows: bool, wanted: list[str]
+def test_the_single_agent_asks_a_question_with_step_rows(
+    agent: BuildAgent, rows: FollowUpRows, wanted: list[str]
 ) -> None:
     case = a_case(ExpectedOutcome(builds_strategy=False, ends_on="consult"))
     observed = ObservedOutcome(
@@ -114,6 +133,36 @@ def test_the_single_agent_asks_a_question_with_rows(
     )
 
     assert fields(case, observed) == wanted
+
+
+@pytest.mark.parametrize(
+    ("rows", "wanted"),
+    [
+        (offered(_PFAM, FINISH_ROW), ["consultOptionsMin", "consultOptionMentions"]),
+        (offered(_PFAM, _INTERPRO, FINISH_ROW), []),
+    ],
+    ids=["one-step-row", "two-step-rows"],
+)
+def test_the_step_rows_are_graded_as_the_options_of_a_card(
+    rows: FollowUpRows, wanted: list[str]
+) -> None:
+    case = a_case(
+        ExpectedOutcome(
+            builds_strategy=False,
+            ends_on="consult",
+            consult_options_min=2,
+            consult_option_mentions=["InterPro"],
+        )
+    )
+    observed = ObservedOutcome(
+        built_strategy=False, build_agent="single", ends_on="none", offered_rows=rows
+    )
+
+    assert fields(case, observed) == wanted
+
+
+def test_the_dry_a_case_asks_for_alternatives_on_either_arm() -> None:
+    assert load_case("uat-dry-a-plasmodb").expected.consult_options_min == 2
 
 
 @pytest.mark.parametrize("agent", ARMS)
@@ -125,7 +174,7 @@ def test_a_turn_that_ends_on_no_card_meets_none_with_or_without_rows(
         built_strategy=False,
         build_agent=agent,
         ends_on="none",
-        offered_rows=agent == "single",
+        offered_rows=offered(FINISH_ROW) if agent == "single" else offered(),
     )
 
     assert fields(case, observed) == []

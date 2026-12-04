@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from assistant_core.capabilities.repetition_guard import RepetitionBlock
+import pytest
+from assistant_core.capabilities.repetition_guard import BlockRule, RepetitionBlock
 from assistant_core.platform.types import JSONObject
 
 from strategist.devtools.diagnosis import diagnose, refused
@@ -94,10 +95,14 @@ def test_the_loop_says_when_the_repetition_guard_refused_the_call() -> None:
             2,
             "get_strategy",
             "failed",
-            result=(
-                "You have called get_strategy 3 times with identical arguments "
-                "and no intervening state change."
-            ),
+            result=RepetitionBlock(
+                tool_name="get_strategy",
+                count=3,
+                escalated=False,
+                rule="identical_arguments",
+            ).message
+            + " get_strategy answered these arguments in call c1, and nothing "
+            "has changed since, so it did not run again and cost nothing.",
         ),
     ]
 
@@ -129,6 +134,35 @@ def test_a_retry_and_a_guard_refusal_are_refused_and_an_answer_is_not() -> None:
     ]
 
     assert [refused(call) for call in calls] == [True, True, True, False, False]
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        "The two calls sent identical arguments to the site.",
+        "Paper: Spending the call budget of a cell.",
+        "Note: "
+        + RepetitionBlock(
+            tool_name="read_gene_record", count=9, escalated=False, rule="call_cap"
+        ).message,
+        "9" * 5000 + " bases. " + "8" * 5000,
+    ],
+    ids=["repetition words", "cap words", "a quoted answer", "a long digit run"],
+)
+def test_an_answer_that_holds_the_guards_words_is_not_refused(output: str) -> None:
+    assert refused(_call(1, "read_gene_record", "completed", result=output)) is False
+
+
+@pytest.mark.parametrize("escalated", [False, True])
+@pytest.mark.parametrize("rule", ["identical_arguments", "call_cap"])
+def test_every_answer_the_guard_gives_is_refused(
+    rule: BlockRule, escalated: bool
+) -> None:
+    block = RepetitionBlock(
+        tool_name="count_search", count=12, escalated=escalated, rule=rule
+    )
+
+    assert refused(_call(1, "count_search", "completed", result=block.message))
 
 
 def test_detects_silent_zero_from_ledger() -> None:

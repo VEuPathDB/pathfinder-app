@@ -1,0 +1,6 @@
+{
+  "assistantId": "strategist",
+  "phaseModels": {},
+  "phaseReasoning": {},
+  "buildAgent": "pipeline"
+}
