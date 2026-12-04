@@ -4,6 +4,7 @@ import {
   type TurnRequestBody,
 } from "@veupathdb/assistant-client";
 
+import type { ChatRequestBody } from "@strategist/shared/generated/types/ChatRequestBody";
 import type { ThreadMode } from "@strategist/shared/generated/types/ThreadMode";
 import type { PhaseModelMap, PhaseReasoningMap } from "@/state/useSettingsStore";
 
@@ -35,6 +36,12 @@ function withFilesOnLastOnly(messages: UIMessage[]): UIMessage[] {
       ? message
       : { ...message, parts: message.parts.filter((part) => part.type !== "file") },
   );
+}
+
+export function clickedRowRequest(rowId: string): {
+  body: Required<Pick<ChatRequestBody, "rowId">>;
+} {
+  return { body: { rowId } };
 }
 
 export function buildChatRequestBody(

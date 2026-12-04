@@ -3,7 +3,7 @@ import { beforeEach, describe, it, expect } from "vitest";
 
 import { useConsultAnswersStore } from "@/state/useConsultAnswersStore";
 
-import { buildChatRequestBody } from "./buildRequestBody";
+import { buildChatRequestBody, clickedRowRequest } from "./buildRequestBody";
 import { ANTHROPIC_SMALL, OPENAI_FLAGSHIP } from "@/lib/models/__fixtures__/models";
 
 describe("buildChatRequestBody", () => {
@@ -245,6 +245,34 @@ describe("the answers an approved consult carries", () => {
       mode: "auto",
     });
     expect(out.messages).toEqual([plain]);
+  });
+});
+
+describe("the row a click names", () => {
+  it("rides the body of the message the click sends", () => {
+    const out = buildChatRequestBody({
+      conversationId: "c1",
+      siteId: "plasmodb",
+      id: "x",
+      trigger: "submit-message",
+      messages: [],
+      baseBody: clickedRowRequest("r7").body,
+      mode: "build",
+    });
+    expect(out["rowId"]).toBe("r7");
+  });
+
+  it("is absent from a typed message", () => {
+    const out = buildChatRequestBody({
+      conversationId: "c1",
+      siteId: "plasmodb",
+      id: "x",
+      trigger: "submit-message",
+      messages: [],
+      baseBody: undefined,
+      mode: "build",
+    });
+    expect("rowId" in out).toBe(false);
   });
 });
 

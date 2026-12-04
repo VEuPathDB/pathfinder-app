@@ -60,6 +60,14 @@ root less them, UNION the root plus the search less them. A row shows no count w
 search is an expensive one (`runs_an_expensive_search`) or one this process measured as slow
 (`counts_slowly`), when either read was partial, and for every other kind.
 
+**The web.** The rows of a reply's last `data-follow-ups` part are drawn under the reply text,
+wherever the part arrived in the message (`content/parts/DataFollowUps.tsx`); the inline map
+keeps the kind at `noRender`. A row shows its count only when code measured one. A click sends
+the label as the text and `runtime/buildRequestBody.ts::clickedRowRequest` as the request
+options, so `rowId` reaches the body through the one builder. The rows of a reply that is not
+the thread's last, and every row while a turn runs, a card waits for an answer or the thread
+is a shared view, take no click.
+
 **The ids.** `suggest_next_steps` numbers rows on from the last id the thread issued
 (`FollowUpRows.issued`), so the rows of one reply never share an id with the rows of another.
 
