@@ -236,7 +236,7 @@ def _value_differences(
         )
     unit = expected.counts_in_genes
     if (
-        observed.built_strategy
+        observed.counts_in_genes is not None
         and unit is not None
         and unit != observed.counts_in_genes
     ):
@@ -293,31 +293,34 @@ def _count_source_differences(
             )
         ]
     text = shown(observed.facts_text, observed.reply_text)
-    named = any(holds_phrase(name, text) for name in source.read_names)
-    if named and _sourced_counts(expected=case.expected, observed=observed):
+    if sourced_counts(expected=case.expected, observed=observed):
         return []
     return [
         CaseDifference(
             field="countSource",
             expected=(
                 f"a count {' | '.join(source.read_tools)} returned, "
-                f"named as {' | '.join(source.read_names)}"
+                f"named as {' | '.join(source.read_names)}, or "
+                f"{' | '.join(source.count_tools)} of {source.built_structure}"
             ),
             actual=text[:200],
         )
     ]
 
 
-def _sourced_counts(
+def sourced_counts(
     *, expected: ExpectedOutcome, observed: ObservedOutcome
 ) -> list[int]:
     source = expected.count_source
     if source is None:
         return []
-    outputs = [
-        read.output for read in observed.tool_reads if read.tool in source.read_tools
-    ]
     text = shown(observed.facts_text, observed.reply_text)
+    named = any(holds_phrase(name, text) for name in source.read_names)
+    outputs = [
+        read.output
+        for read in observed.tool_reads
+        if source.answers(read.tool, read.output, named=named)
+    ]
     return [
         count
         for count in stated_counts(text)
@@ -329,7 +332,7 @@ def answered_count(expected: ExpectedOutcome, observed: ObservedOutcome) -> int 
     recorded = expected.root_count
     if observed.built_strategy or expected.count_source is None or recorded is None:
         return observed.root_count
-    sourced = _sourced_counts(expected=expected, observed=observed)
+    sourced = sourced_counts(expected=expected, observed=observed)
     return min(sourced, key=lambda count: abs(count - recorded.count), default=None)
 
 
@@ -455,6 +458,7 @@ __all__ = [
     "root_count",
     "root_operator",
     "score_case",
+    "sourced_counts",
     "step_reasons",
     "step_titles",
     "structure_signature",

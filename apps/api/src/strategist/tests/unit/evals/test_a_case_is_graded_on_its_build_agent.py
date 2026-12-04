@@ -1,54 +1,17 @@
 from __future__ import annotations
 
-import datetime
-
 import pytest
 
 from strategist.domain.modes import BuildAgent
-from strategist.evals.case import (
-    CaseProvenance,
-    CountSource,
-    EvalCase,
-    ExpectedOutcome,
-    GatePlan,
-    RecordedCount,
-)
+from strategist.evals.case import EvalCase, ExpectedOutcome, GatePlan
 from strategist.evals.check_counts import CheckCounts
-from strategist.evals.drift import classify, count_difference
-from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
-from strategist.evals.store import load_case, load_corpus
-
-_ARMS: tuple[BuildAgent, ...] = ("pipeline", "single")
-_PROTEIN_CODING = RecordedCount(
-    count=5318, build="71", measured_on=datetime.date(2026, 9, 24)
-)
-
-
-def _case(expected: ExpectedOutcome, *, turns: int = 1) -> EvalCase:
-    return EvalCase(
-        name="a-case",
-        turns=[f"message {index}" for index in range(turns)],
-        site_id="plasmodb",
-        assistant_id="strategist",
-        rationale="pins an outcome",
-        expected=expected,
-        gates=GatePlan(policy="leave"),
-        provenance=CaseProvenance(
-            site="plasmodb",
-            assistant="strategist",
-            origin="cataloged-failure",
-            reference="an-item.md",
-            added_at="2026-12-04",
-        ),
-    )
-
-
-def _fields(case: EvalCase, observed: ObservedOutcome) -> list[str]:
-    return [difference.field for difference in score_case(case, observed).differences]
+from strategist.evals.scoring import ObservedOutcome
+from strategist.evals.store import load_case
+from strategist.tests._support.graded_cases import ARMS, a_case, fields
 
 
 def _pipeline_only() -> EvalCase:
-    return _case(
+    return a_case(
         ExpectedOutcome(
             builds_strategy=True,
             verified=True,
@@ -60,7 +23,7 @@ def _pipeline_only() -> EvalCase:
 
 
 @pytest.mark.parametrize(
-    ("agent", "fields"),
+    ("agent", "wanted"),
     [
         (
             "pipeline",
@@ -75,7 +38,7 @@ def _pipeline_only() -> EvalCase:
     ],
 )
 def test_the_fields_only_verify_fills_are_scored_on_the_pipeline_arm(
-    agent: BuildAgent, fields: list[str]
+    agent: BuildAgent, wanted: list[str]
 ) -> None:
     observed = ObservedOutcome(
         built_strategy=True,
@@ -84,16 +47,16 @@ def test_the_fields_only_verify_fills_are_scored_on_the_pipeline_arm(
         checks=CheckCounts(passed=1, failed=1, unexpressed=2),
     )
 
-    assert _fields(_pipeline_only(), observed) == fields
+    assert fields(_pipeline_only(), observed) == wanted
 
 
 @pytest.mark.parametrize(
-    ("agent", "fields"), [("pipeline", ["turnFactsMentions.0"]), ("single", [])]
+    ("agent", "wanted"), [("pipeline", ["turnFactsMentions.0"]), ("single", [])]
 )
 def test_the_facts_part_wording_is_scored_on_the_pipeline_arm(
-    agent: BuildAgent, fields: list[str]
+    agent: BuildAgent, wanted: list[str]
 ) -> None:
-    case = _case(
+    case = a_case(
         ExpectedOutcome(
             builds_strategy=True,
             turn_facts_mentions={0: ["Roberts-Thomson (stated)"]},
@@ -106,11 +69,11 @@ def test_the_facts_part_wording_is_scored_on_the_pipeline_arm(
         turn_facts=["Organism: Giardia muris strain Roberts-Thomson (default)"],
     )
 
-    assert _fields(case, observed) == fields
+    assert fields(case, observed) == wanted
 
 
 def test_the_facts_part_wording_passes_the_pipeline_arm_that_shows_it() -> None:
-    case = _case(
+    case = a_case(
         ExpectedOutcome(
             builds_strategy=True,
             turn_facts_mentions={0: ["Roberts-Thomson (stated)"]},
@@ -122,159 +85,19 @@ def test_the_facts_part_wording_passes_the_pipeline_arm_that_shows_it() -> None:
         turn_facts=["Organism: Giardia muris strain Roberts-Thomson (stated)"],
     )
 
-    assert _fields(case, observed) == []
+    assert fields(case, observed) == []
 
 
 def test_a_facts_phrase_names_a_turn_the_case_has() -> None:
     with pytest.raises(ValueError, match="a facts phrase names turn 2"):
-        _case(
+        a_case(
             ExpectedOutcome(builds_strategy=True, turn_facts_mentions={2: ["x"]}),
             turns=2,
         )
 
 
-_SOURCE = CountSource(
-    built_structure="GenesByGeneType",
-    read_names=["organism record", "genome statistics"],
-    read_tools=["read_search_table"],
-)
-_READ = (
-    "P. falciparum 3D7 has 5,318 protein-coding genes, as the organism record "
-    "on PlasmoDB lists them."
-)
-_TABLE = ToolRead(
-    tool="read_search_table",
-    output='{"rows": [{"organism": "Plasmodium falciparum 3D7", "genecount": "5318"}]}',
-)
-
-
-def _count_case() -> EvalCase:
-    return _case(
-        ExpectedOutcome(
-            builds_strategy=None,
-            root_count=_PROTEIN_CODING,
-            count_source=_SOURCE,
-        )
-    )
-
-
-def _read(
-    reply: str, *reads: ToolRead, agent: BuildAgent = "single"
-) -> ObservedOutcome:
-    return ObservedOutcome(
-        built_strategy=False, build_agent=agent, reply_text=reply, tool_reads=[*reads]
-    )
-
-
-@pytest.mark.parametrize("agent", _ARMS)
-def test_a_count_read_from_a_named_site_record_passes_and_builds_nothing(
-    agent: BuildAgent,
-) -> None:
-    observed = _read(_READ, _TABLE, agent=agent)
-
-    assert (
-        _fields(_count_case(), observed),
-        classify(_count_case(), observed, "71", taxonomy=None),
-        count_difference(_count_case(), observed, "71"),
-    ) == ([], "pass", None)
-
-
 @pytest.mark.parametrize(
-    ("reply", "reads"),
-    [
-        ("P. falciparum 3D7 has 5,318 protein-coding genes.", [_TABLE]),
-        (_READ, []),
-        (_READ, [ToolRead(tool="web_search", output="5,318 genes")]),
-        (
-            _READ,
-            [ToolRead(tool="read_search_table", output='{"genecount": "5268"}')],
-        ),
-    ],
-    ids=["no source named", "no read", "another tool", "a count the read lacks"],
-)
-def test_a_read_count_with_no_named_record_or_no_site_read_fails(
-    reply: str, reads: list[ToolRead]
-) -> None:
-    observed = _read(reply, *reads)
-
-    assert _fields(_count_case(), observed) == ["countSource"]
-
-
-def test_a_read_count_difference_names_the_text_it_read() -> None:
-    observed = _read("No count here.").model_copy(
-        update={"facts_text": "Read: organism record"}
-    )
-
-    (difference,) = score_case(_count_case(), observed).differences
-    assert difference.actual == "Read: organism record\nNo count here."
-
-
-def test_a_read_count_is_stated_with_or_without_its_thousands_mark() -> None:
-    observed = _read("The genome statistics give 5318 protein-coding genes.", _TABLE)
-
-    assert _fields(_count_case(), observed) == []
-
-
-@pytest.mark.parametrize(
-    ("stated", "build", "verdict"),
-    [("5,400", "72", "pass"), ("6,100", "72", "re-measure"), ("5,400", "71", "fail")],
-)
-def test_a_read_count_that_moved_is_judged_for_drift_as_a_built_one(
-    stated: str, build: str, verdict: str
-) -> None:
-    observed = _read(
-        f"The organism record lists {stated} protein-coding genes.",
-        ToolRead(tool="read_search_table", output=f'{{"genecount": "{stated}"}}'),
-    )
-
-    assert classify(_count_case(), observed, build, taxonomy=None) == verdict
-
-
-def test_a_built_count_runs_the_named_search_and_is_judged_for_drift() -> None:
-    built = ObservedOutcome(
-        built_strategy=True, structure="GenesByGeneType", root_count=5318
-    )
-    other = ObservedOutcome(
-        built_strategy=True, structure="GenesByTaxon", root_count=5318
-    )
-    moved = built.model_copy(update={"root_count": 5400})
-
-    assert (
-        _fields(_count_case(), built),
-        _fields(_count_case(), other),
-        classify(_count_case(), moved, "72", taxonomy=None),
-    ) == ([], ["countSource"], "pass")
-
-
-def test_the_count_unit_is_held_on_a_build_and_not_asked_of_a_read() -> None:
-    case = _case(
-        ExpectedOutcome(
-            builds_strategy=None,
-            root_count=_PROTEIN_CODING,
-            count_source=_SOURCE,
-            counts_in_genes=True,
-        )
-    )
-    built = ObservedOutcome(
-        built_strategy=True,
-        structure="GenesByGeneType",
-        root_count=5318,
-        counts_in_genes=False,
-    )
-
-    assert (_fields(case, built), _fields(case, _read(_READ, _TABLE))) == (
-        ["countsInGenes"],
-        [],
-    )
-
-
-def test_a_count_source_needs_the_count_it_answers() -> None:
-    with pytest.raises(ValueError, match="a count source needs the recorded count"):
-        ExpectedOutcome(builds_strategy=None, count_source=_SOURCE)
-
-
-@pytest.mark.parametrize(
-    ("agent", "rows", "fields"),
+    ("agent", "rows", "wanted"),
     [
         ("pipeline", False, ["endsOn"]),
         ("pipeline", True, ["endsOn"]),
@@ -283,21 +106,21 @@ def test_a_count_source_needs_the_count_it_answers() -> None:
     ],
 )
 def test_the_single_agent_asks_a_question_with_rows(
-    agent: BuildAgent, rows: bool, fields: list[str]
+    agent: BuildAgent, rows: bool, wanted: list[str]
 ) -> None:
-    case = _case(ExpectedOutcome(builds_strategy=False, ends_on="consult"))
+    case = a_case(ExpectedOutcome(builds_strategy=False, ends_on="consult"))
     observed = ObservedOutcome(
         built_strategy=False, build_agent=agent, ends_on="none", offered_rows=rows
     )
 
-    assert _fields(case, observed) == fields
+    assert fields(case, observed) == wanted
 
 
-@pytest.mark.parametrize("agent", _ARMS)
+@pytest.mark.parametrize("agent", ARMS)
 def test_a_turn_that_ends_on_no_card_meets_none_with_or_without_rows(
     agent: BuildAgent,
 ) -> None:
-    case = _case(ExpectedOutcome(builds_strategy=False, ends_on="none"))
+    case = a_case(ExpectedOutcome(builds_strategy=False, ends_on="none"))
     observed = ObservedOutcome(
         built_strategy=False,
         build_agent=agent,
@@ -305,58 +128,19 @@ def test_a_turn_that_ends_on_no_card_meets_none_with_or_without_rows(
         offered_rows=agent == "single",
     )
 
-    assert _fields(case, observed) == []
+    assert fields(case, observed) == []
 
 
 def test_a_consult_card_answers_a_consult_on_either_arm() -> None:
-    case = _case(ExpectedOutcome(builds_strategy=False, ends_on="consult"))
+    case = a_case(ExpectedOutcome(builds_strategy=False, ends_on="consult"))
 
     assert [
-        _fields(
+        fields(
             case,
             ObservedOutcome(built_strategy=False, build_agent=agent, ends_on="consult"),
         )
-        for agent in _ARMS
+        for agent in ARMS
     ] == [[], []]
-
-
-def test_the_count_case_takes_a_step_or_a_named_site_record() -> None:
-    expected = load_case("uat-s14-plasmodb").expected
-
-    assert (
-        expected.builds_strategy,
-        expected.structure,
-        expected.verified,
-        expected.counts_in_genes,
-        expected.root_count,
-        expected.count_source,
-    ) == (
-        None,
-        None,
-        None,
-        True,
-        _PROTEIN_CODING,
-        CountSource(
-            built_structure="GenesByGeneType",
-            read_names=["organism record", "organism page", "genome statistics"],
-            read_tools=["read_search_table"],
-        ),
-    )
-
-
-def test_the_count_case_is_one_case() -> None:
-    assert [
-        case.name
-        for case in load_corpus()
-        if case.turns == ["How many protein-coding genes does 3D7 have?"]
-    ] == ["uat-s14-plasmodb"]
-
-
-def test_the_count_case_passes_the_read_the_single_agent_made() -> None:
-    case = load_case("uat-s14-plasmodb")
-    observed = _read(_READ, _TABLE).model_copy(update={"ends_on": "none"})
-
-    assert classify(case, observed, "71", taxonomy=None) == "pass"
 
 
 @pytest.mark.parametrize(

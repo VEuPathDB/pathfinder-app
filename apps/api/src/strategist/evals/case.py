@@ -148,6 +148,13 @@ class CountSource(CamelModel):
     built_structure: str = Field(min_length=1)
     read_names: list[str] = Field(min_length=1)
     read_tools: list[str] = Field(min_length=1)
+    count_tools: list[str] = Field(min_length=1)
+    record_type: str = Field(min_length=1)
+
+    def answers(self, tool: str, output: str, *, named: bool) -> bool:
+        if tool in self.read_tools:
+            return named
+        return tool in self.count_tools and f'"{self.built_structure}"' in output
 
 
 class ExpectedOutcome(CamelModel):

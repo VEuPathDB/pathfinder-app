@@ -59,7 +59,7 @@ from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.written_links import unescaped_markdown
 from strategist.evals.case import EvalCase, GateAnswer, GateEnd, GatePlan
 from strategist.evals.check_counts import CheckCounts, check_counts
-from strategist.evals.count_unit import counts_in_genes
+from strategist.evals.count_unit import answered_in_genes, counts_in_genes
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import tree_from_ast
 from strategist.evals.drift import DriftVerdict, classify, count_difference
@@ -451,7 +451,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
         counted = await reviewed_checks(conversation_id)
         reviewed = reviewed if counted is None else counted
     after = await persisted_wdk_step_ids(conversation_id)
-    return await observe(
+    observed = await observe(
         CaseThreads(conversation_ids=opened, user_id=run.user_id),
         TurnsShown(
             replies=replies,
@@ -466,6 +466,9 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
         step_ids_unchanged=(before == after) if before else None,
         ends_on=gate_end(ended),
         refused_tools=refused,
+    )
+    return observed.model_copy(
+        update={"counts_in_genes": answered_in_genes(case.expected, observed)}
     )
 
 
