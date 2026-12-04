@@ -20543,57 +20543,6 @@
         },
         "type": "array"
       },
-      "AcceptedReading": {
-        "properties": {
-          "reading": {
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Reading",
-            "type": "string"
-          },
-          "caveat": {
-            "default": "",
-            "maxLength": 300,
-            "title": "Caveat",
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "minProperties": 1,
-            "title": "Params",
-            "type": "object"
-          },
-          "replaces": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Replaces",
-            "type": "array"
-          },
-          "namesNoRequirement": {
-            "default": false,
-            "title": "Namesnorequirement",
-            "type": "boolean"
-          },
-          "standIn": {
-            "default": "",
-            "title": "Standin",
-            "type": "string"
-          },
-          "chosenBy": {
-            "$ref": "#/components/schemas/ReadingChooser",
-            "default": "assistant"
-          }
-        },
-        "required": [
-          "reading",
-          "params"
-        ],
-        "title": "AcceptedReading",
-        "type": "object"
-      },
       "AnalysisBinding": {
         "description": "The genes one exported analysis selects, and the document that selects them.\n\n``step_parameters`` is the step's own document, carried as an opaque value\nlike a saved strategy's subtree. ``value_entity_id`` and ``value_variable``\nname the variable the compute measured; a variable id is scoped to its entity.\n``effect_size_label`` is the unit of the effect size, as the compute named it.",
         "properties": {
@@ -20765,11 +20714,6 @@
             },
             "title": "Shownsubset",
             "type": "array"
-          },
-          "valueVariableName": {
-            "default": "",
-            "title": "Valuevariablename",
-            "type": "string"
           },
           "tallies": {
             "anyOf": [
@@ -21081,28 +21025,6 @@
             "default": "",
             "title": "Words",
             "type": "string"
-          },
-          "publishedMin": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Publishedmin"
-          },
-          "publishedMax": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Publishedmax"
           },
           "choice": {
             "anyOf": [
@@ -21434,7 +21356,6 @@
           "organism",
           "record_type",
           "percentile",
-          "combination",
           "count",
           "ortholog",
           "text",
@@ -22010,13 +21931,6 @@
             "title": "Resolvedparams",
             "type": "object"
           },
-          "paramDisplayNames": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Paramdisplaynames",
-            "type": "object"
-          },
           "measurements": {
             "items": {
               "$ref": "#/components/schemas/Measurement"
@@ -22029,18 +21943,6 @@
               "$ref": "#/components/schemas/OpenSlot"
             },
             "title": "Openparams",
-            "type": "array"
-          },
-          "confidence": {
-            "default": 0.0,
-            "title": "Confidence",
-            "type": "number"
-          },
-          "alternatives": {
-            "items": {
-              "$ref": "#/components/schemas/ParameterAlternatives"
-            },
-            "title": "Alternatives",
             "type": "array"
           },
           "resultCount": {
@@ -22100,16 +22002,6 @@
             ],
             "title": "Rationale"
           },
-          "acceptedReading": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AcceptedReading"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "genomeGroup": {
             "anyOf": [
               {
@@ -22119,11 +22011,6 @@
                 "type": "null"
               }
             ]
-          },
-          "requiredGenomesName": {
-            "default": "",
-            "title": "Requiredgenomesname",
-            "type": "string"
           },
           "absenceOf": {
             "default": "",
@@ -22172,23 +22059,13 @@
           "retainedDown": {
             "title": "Retaineddown",
             "type": "integer"
-          },
-          "atAnyEffect": {
-            "title": "Atanyeffect",
-            "type": "integer"
-          },
-          "atAnySignificance": {
-            "title": "Atanysignificance",
-            "type": "integer"
           }
         },
         "required": [
           "tested",
           "retained",
           "retainedUp",
-          "retainedDown",
-          "atAnyEffect",
-          "atAnySignificance"
+          "retainedDown"
         ],
         "title": "CutTallies",
         "type": "object"
@@ -23700,7 +23577,7 @@
         "type": "object"
       },
       "Measurement": {
-        "description": "A count the site returned for another reading of one bound value, a\nlabel, the options a pick did not take, or why the value has no reading.\n\n``reading`` is that other reading as the reply may show it, or for\n``not_measurable`` the reason. ``count`` is None for a reading the site\nanswers as words and for a reading whose count did not arrive.\n``unchosen`` lists the labels of the options not taken while the\nvocabulary is small enough to list; ``unchosen_count`` counts them always.",
+        "description": "A count the site returned for another reading of one bound value, a\nlabel, the options a pick did not take, or why the value has no reading.\n\n``reading`` is that other reading as the reply may show it, or for\n``not_measurable`` the reason. ``count`` is None for a reading the site\nanswers as words and for a reading whose count did not arrive.",
         "properties": {
           "kind": {
             "enum": [
@@ -23747,18 +23624,6 @@
             "default": "",
             "title": "Reading",
             "type": "string"
-          },
-          "unchosen": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Unchosen",
-            "type": "array"
-          },
-          "unchosenCount": {
-            "default": 0,
-            "title": "Unchosencount",
-            "type": "integer"
           }
         },
         "required": [
@@ -23951,22 +23816,6 @@
             "title": "Goal",
             "type": "string"
           },
-          "interpretedGoal": {
-            "default": "",
-            "title": "Interpretedgoal",
-            "type": "string"
-          },
-          "organismScope": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Organismscope"
-          },
           "title": {
             "default": "",
             "title": "Title",
@@ -24003,13 +23852,6 @@
             "title": "Openslots",
             "type": "array"
           },
-          "constraints": {
-            "items": {
-              "$ref": "#/components/schemas/Constraint"
-            },
-            "title": "Constraints",
-            "type": "array"
-          },
           "operatorReads": {
             "items": {
               "$ref": "#/components/schemas/OperatorReading"
@@ -24044,23 +23886,6 @@
             ],
             "title": "Read",
             "type": "string"
-          },
-          "readOperator": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CombineOp"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "confidence": {
-            "default": 0.0,
-            "maximum": 1,
-            "minimum": 0,
-            "title": "Confidence",
-            "type": "number"
           },
           "branches": {
             "items": {
@@ -24142,17 +23967,6 @@
             "title": "Organisms",
             "type": "array"
           },
-          "syntenic": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Syntenic"
-          },
           "result": {
             "anyOf": [
               {
@@ -24208,40 +24022,6 @@
           "jaccard"
         ],
         "title": "PairwiseOverlap",
-        "type": "object"
-      },
-      "ParameterAlternatives": {
-        "description": "A vocabulary parameter of a binding, and the values it did not take.",
-        "properties": {
-          "paramName": {
-            "title": "Paramname",
-            "type": "string"
-          },
-          "bound": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Bound",
-            "type": "array"
-          },
-          "optionCount": {
-            "title": "Optioncount",
-            "type": "integer"
-          },
-          "otherOptions": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Otheroptions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "paramName",
-          "bound",
-          "optionCount"
-        ],
-        "title": "ParameterAlternatives",
         "type": "object"
       },
       "PercentileEnd": {
@@ -24352,14 +24132,6 @@
         ],
         "title": "ReadRow",
         "type": "object"
-      },
-      "ReadingChooser": {
-        "enum": [
-          "researcher_on_a_card",
-          "assistant"
-        ],
-        "title": "ReadingChooser",
-        "type": "string"
       },
       "RecalledMemoriesPayload": {
         "properties": {
@@ -25323,16 +25095,11 @@
           "displayName": {
             "title": "Displayname",
             "type": "string"
-          },
-          "transformsOnly": {
-            "title": "Transformsonly",
-            "type": "boolean"
           }
         },
         "required": [
           "wdkStepId",
-          "displayName",
-          "transformsOnly"
+          "displayName"
         ],
         "title": "StepAbove",
         "type": "object"

@@ -13477,45 +13477,6 @@ components:
       items:
         $ref: '#/components/schemas/JsonValue'
       type: array
-    AcceptedReading:
-      properties:
-        reading:
-          maxLength: 120
-          minLength: 1
-          title: Reading
-          type: string
-        caveat:
-          default: ''
-          maxLength: 300
-          title: Caveat
-          type: string
-        params:
-          additionalProperties:
-            type: string
-          minProperties: 1
-          title: Params
-          type: object
-        replaces:
-          items:
-            type: string
-          title: Replaces
-          type: array
-        namesNoRequirement:
-          default: false
-          title: Namesnorequirement
-          type: boolean
-        standIn:
-          default: ''
-          title: Standin
-          type: string
-        chosenBy:
-          $ref: '#/components/schemas/ReadingChooser'
-          default: assistant
-      required:
-      - reading
-      - params
-      title: AcceptedReading
-      type: object
     AnalysisBinding:
       description: 'The genes one exported analysis selects, and the document that selects them.
 
@@ -13618,10 +13579,6 @@ components:
             type: string
           title: Shownsubset
           type: array
-        valueVariableName:
-          default: ''
-          title: Valuevariablename
-          type: string
         tallies:
           anyOf:
           - $ref: '#/components/schemas/CutTallies'
@@ -13838,16 +13795,6 @@ components:
           default: ''
           title: Words
           type: string
-        publishedMin:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Publishedmin
-        publishedMax:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Publishedmax
         choice:
           anyOf:
           - $ref: '#/components/schemas/NamedChoice'
@@ -14065,7 +14012,6 @@ components:
       - organism
       - record_type
       - percentile
-      - combination
       - count
       - ortholog
       - text
@@ -14466,11 +14412,6 @@ components:
             $ref: '#/components/schemas/BoundValue'
           title: Resolvedparams
           type: object
-        paramDisplayNames:
-          additionalProperties:
-            type: string
-          title: Paramdisplaynames
-          type: object
         measurements:
           items:
             $ref: '#/components/schemas/Measurement'
@@ -14480,15 +14421,6 @@ components:
           items:
             $ref: '#/components/schemas/OpenSlot'
           title: Openparams
-          type: array
-        confidence:
-          default: 0.0
-          title: Confidence
-          type: number
-        alternatives:
-          items:
-            $ref: '#/components/schemas/ParameterAlternatives'
-          title: Alternatives
           type: array
         resultCount:
           anyOf:
@@ -14516,18 +14448,10 @@ components:
             - $ref: '#/components/schemas/ControlsRationale'
           - type: 'null'
           title: Rationale
-        acceptedReading:
-          anyOf:
-          - $ref: '#/components/schemas/AcceptedReading'
-          - type: 'null'
         genomeGroup:
           anyOf:
           - $ref: '#/components/schemas/GenomeGroup'
           - type: 'null'
-        requiredGenomesName:
-          default: ''
-          title: Requiredgenomesname
-          type: string
         absenceOf:
           default: ''
           title: Absenceof
@@ -14570,19 +14494,11 @@ components:
         retainedDown:
           title: Retaineddown
           type: integer
-        atAnyEffect:
-          title: Atanyeffect
-          type: integer
-        atAnySignificance:
-          title: Atanysignificance
-          type: integer
       required:
       - tested
       - retained
       - retainedUp
       - retainedDown
-      - atAnyEffect
-      - atAnySignificance
       title: CutTallies
       type: object
     DataKind:
@@ -15662,11 +15578,7 @@ components:
 
         ``not_measurable`` the reason. ``count`` is None for a reading the site
 
-        answers as words and for a reading whose count did not arrive.
-
-        ``unchosen`` lists the labels of the options not taken while the
-
-        vocabulary is small enough to list; ``unchosen_count`` counts them always.'
+        answers as words and for a reading whose count did not arrive.'
       properties:
         kind:
           enum:
@@ -15703,15 +15615,6 @@ components:
           default: ''
           title: Reading
           type: string
-        unchosen:
-          items:
-            type: string
-          title: Unchosen
-          type: array
-        unchosenCount:
-          default: 0
-          title: Unchosencount
-          type: integer
       required:
       - kind
       - param
@@ -15868,15 +15771,6 @@ components:
           default: ''
           title: Goal
           type: string
-        interpretedGoal:
-          default: ''
-          title: Interpretedgoal
-          type: string
-        organismScope:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Organismscope
         title:
           default: ''
           title: Title
@@ -15899,11 +15793,6 @@ components:
           items:
             $ref: '#/components/schemas/OpenSlot'
           title: Openslots
-          type: array
-        constraints:
-          items:
-            $ref: '#/components/schemas/Constraint'
-          title: Constraints
           type: array
         operatorReads:
           items:
@@ -15931,16 +15820,6 @@ components:
           - picked
           title: Read
           type: string
-        readOperator:
-          anyOf:
-          - $ref: '#/components/schemas/CombineOp'
-          - type: 'null'
-        confidence:
-          default: 0.0
-          maximum: 1
-          minimum: 0
-          title: Confidence
-          type: number
         branches:
           items:
             items:
@@ -16000,11 +15879,6 @@ components:
           minItems: 1
           title: Organisms
           type: array
-        syntenic:
-          anyOf:
-          - type: boolean
-          - type: 'null'
-          title: Syntenic
         result:
           anyOf:
           - $ref: '#/components/schemas/OrthologResult'
@@ -16039,31 +15913,6 @@ components:
       - shared
       - jaccard
       title: PairwiseOverlap
-      type: object
-    ParameterAlternatives:
-      description: A vocabulary parameter of a binding, and the values it did not take.
-      properties:
-        paramName:
-          title: Paramname
-          type: string
-        bound:
-          items:
-            type: string
-          title: Bound
-          type: array
-        optionCount:
-          title: Optioncount
-          type: integer
-        otherOptions:
-          items:
-            type: string
-          title: Otheroptions
-          type: array
-      required:
-      - paramName
-      - bound
-      - optionCount
-      title: ParameterAlternatives
       type: object
     PercentileEnd:
       enum:
@@ -16144,12 +15993,6 @@ components:
       - value
       title: ReadRow
       type: object
-    ReadingChooser:
-      enum:
-      - researcher_on_a_card
-      - assistant
-      title: ReadingChooser
-      type: string
     RecalledMemoriesPayload:
       properties:
         memories:
@@ -16829,13 +16672,9 @@ components:
         displayName:
           title: Displayname
           type: string
-        transformsOnly:
-          title: Transformsonly
-          type: boolean
       required:
       - wdkStepId
       - displayName
-      - transformsOnly
       title: StepAbove
       type: object
     StepFact:
