@@ -89,6 +89,7 @@ from strategist.ai.tools.standalone.step_tally import (
 from strategist.ai.tools.standalone.strategy_graph import StrategySummaryResponse
 from strategist.ai.tools.standalone.strategy_rename import rename_strategy
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
+from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.platform.refusals import KeyedRefusalToolset
 
@@ -306,6 +307,8 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             consult_tool(description=CONSULT_DESCRIPTION),
         ],
     )
-    return KeyedRefusalToolset(
-        wrapped=RefusalMemoryToolset(wrapped=base, reads=READ_ONLY_TOOLS)
+    return StrategyWritesToolset(
+        wrapped=KeyedRefusalToolset(
+            wrapped=RefusalMemoryToolset(wrapped=base, reads=READ_ONLY_TOOLS)
+        )
     )

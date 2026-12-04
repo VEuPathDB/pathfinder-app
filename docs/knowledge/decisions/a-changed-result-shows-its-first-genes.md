@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A changed result shows its first genes
-description: On a single-agent turn whose strategy changed, the node reads the root's first ten records once through the turn's reads (id, product and organism) and writes one data-gene-preview part with them and the link to the site's result table; the web draws it under the follow-up rows. A turn that changed nothing, or a strategy with no root, writes none, and a read the site did not answer writes the reason and no genes. A sampled page, a read on every turn, the turn markers as the change signal and a count in place of the genes were rejected.
+description: On a single-agent turn whose strategy changed, the node reads the root's first ten records once through the turn's reads (id, product and organism) and writes one data-gene-preview part with them and the link to the site's result table; the web draws it under the follow-up rows. A turn that changed nothing, or a strategy with no root, writes none, and a read the site did not answer writes the reason and no genes. A sampled page, a read on every turn, a revision the seat keeps apart from the turn markers and a count in place of the genes were rejected.
 tags: [single-agent, web, chat, wdk]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
 status: stable
@@ -10,12 +10,16 @@ status: stable
 # What was decided
 
 **When.** The site's result table is not beside the chat in the silent beta, so a turn that
-changes the result shows its first genes. The `single` seat of the Explore node
-(`ai/graph/_result_preview.py::ResultPreview`) keeps the strategy's revision
-(`domain/strategy/revision.py::strategy_revision`) when the turn starts. When the turn ends, the
-seat writes a preview if the revision moved or a clicked row applied before the agent ran. A
-move the researcher made on the site, which the turn's reads take onto the graph, counts as a
-change. Explore turns and pipeline turns write no preview.
+changes the result shows its first genes. The turn markers are the one record of a change
+(`ai/graph/turn_records.py::TurnMarkers.changed_strategy`). Every call of the single agent
+outside the reads goes through `ai/tools/toolsets/_strategy_writes.py::StrategyWritesToolset`,
+which compares the written strategy (`services/strategies/written.py::written_strategy`, the
+revision and the WDK step ids) before and after the call and records a strategy write when it
+moved; the EDA toolset carries the same wrapper, so an export is marked the same way. A clicked
+row that applied is a change on the markers themselves. When a run of the `single` seat ends,
+it writes a preview for each change the markers hold that no earlier run of the same message
+previewed (`TurnMarkers.take_unpreviewed_change`), so a resumed run that writes nothing shows
+no second preview. Explore turns and pipeline turns write no preview.
 
 **The read.** `services/strategies/gene_preview.py::read_gene_preview` sends one standard
 report on the root step through the client, so the turn's reads (`turn_reads`) hold it like
@@ -51,8 +55,10 @@ a failed read.
 
 **A read on every turn.** A turn that changed nothing shows the same genes as the turn before.
 
-**The turn markers as the change signal.** The single agent's writes record no build marker,
-and a move made on the site between turns is a change the researcher should see.
+**A revision the seat keeps apart from the turn markers.** It is a second home for "this turn
+changed the strategy": the stop reply, the budget report and the facts read the markers, and
+they would disagree with the preview on every single-agent write. A move the researcher made on
+the site is shown on the site and is not this turn's change.
 
 **A count when the genes were not read.** The facts already state the count; a preview that
 replaces the genes with something else hides the failure.

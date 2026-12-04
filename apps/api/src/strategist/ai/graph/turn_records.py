@@ -206,9 +206,10 @@ class TurnMarkers(CamelModel):
     read_ahead: ReadAhead | None = None
     framed: bool = False
     built: bool = False
-    # A write this turn made outside a build: a clear, or an export the site
-    # did not take.
+    # A write this turn made to the strategy outside a build.
     edited: bool = False
+    strategy_writes: int = 0
+    previewed_changes: int = 0
     verified: bool = False
     verification_dispatched: bool = False
     # The last check of this turn has no digest: it stopped, raised or still runs.
@@ -298,7 +299,22 @@ class TurnMarkers(CamelModel):
     @property
     def changed_strategy(self) -> bool:
         """Whether this turn wrote to the strategy."""
-        return self.built or self.edited
+        return self.built or self.edited or self._row_applied
+
+    @property
+    def _row_applied(self) -> bool:
+        return self.row_outcome is not None and self.row_outcome.applied
+
+    def record_strategy_write(self) -> None:
+        self.strategy_writes += 1
+        self.edited = True
+
+    def take_unpreviewed_change(self) -> bool:
+        changes = self.strategy_writes + int(self._row_applied)
+        if not self.changed_strategy or changes <= self.previewed_changes:
+            return False
+        self.previewed_changes = changes
+        return True
 
     @property
     def build_unverified(self) -> bool:

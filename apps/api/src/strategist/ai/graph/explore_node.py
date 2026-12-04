@@ -73,7 +73,7 @@ from strategist.ai.graph._reply_stream import (
     ReplyStream,
     admitted,
 )
-from strategist.ai.graph._result_preview import ResultPreview
+from strategist.ai.graph._result_preview import show_a_changed_result
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -298,11 +298,6 @@ async def _run_explore_turn(
     context = runtime.context
     turn = record_explore_turn(state)
     fresh = turn.answered is None
-    preview = (
-        ResultPreview.at_turn_start(context.strategy_session)
-        if seat.phase == SINGLE_PHASE
-        else None
-    )
     if not fresh:
         emit_chunk(writer, turn_route_event(route_of_parked_phase(seat.phase)))
     memories = (
@@ -357,8 +352,10 @@ async def _run_explore_turn(
             writer,
         )
         reply = _show_the_reply(writer, deps, run, shown)
-        if preview is not None:
-            await preview.show(writer, state, fresh=fresh)
+        if seat.phase == SINGLE_PHASE:
+            await show_a_changed_result(
+                writer, context.strategy_session, state.turn_markers
+            )
         _offer_the_build(writer, run.parked, proposals(deps))
         if run.parked is not None and hands_over(run.parked):
             hand_over_reading(state.domain, run.parked)

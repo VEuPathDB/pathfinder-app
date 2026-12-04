@@ -207,7 +207,6 @@ def export_landed(
         ),
     )
     ctx.deps.state.turn_markers.eda_export = created
-    ctx.deps.state.turn_markers.edited = True
     _record_the_build(ctx, result)
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:

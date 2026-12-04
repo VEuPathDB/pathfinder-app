@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+* **A single agent's writes mark the turn.** Every call of the single agent outside the reads,
+  and every EDA export, records a strategy write on the turn markers when the written strategy
+  moved, and a clicked row that applied counts as a change. The stop reply, the budget report,
+  the "not saved" fact and the gene preview all read the markers
+  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
 * **A changed result shows its first genes.** A single-agent turn whose strategy changed
   writes a `data-gene-preview` part: the root's first ten genes with product and organism,
   read once through the turn's reads, and the link to the site's result table, drawn under

@@ -59,10 +59,8 @@ from strategist.domain.strategy.orthology import (
     round_trip_refusal,
 )
 from strategist.domain.strategy.requirement_coverage import requirements_no_step_meets
-from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import (
     StrategyGraph,
-    StrategySession,
     strategy_root_id,
 )
 from strategist.domain.strategy.spec_fold import (
@@ -91,6 +89,7 @@ from strategist.services.strategies.spec_build import (
     outcome_of,
 )
 from strategist.services.strategies.sync_state import ensure_sync_state
+from strategist.services.strategies.written import written_strategy
 
 
 async def build_strategy(ctx: RunContext[LeadDeps]) -> ExecuteDelta:
@@ -278,7 +277,7 @@ async def run_recovery(
     ]
     work_order = "\n".join(work_order_parts)
     session = deps.runtime.strategy_session
-    before = _written_strategy(session)
+    before = written_strategy(session)
     tree_before = live_tree(session.get_graph(None))
     agent_deps = agent_deps_for(deps)
     streamed = await stream_sub_agent(
@@ -302,7 +301,7 @@ async def run_recovery(
         graph=session.get_graph(None),
         before=tree_before,
     )
-    if _written_strategy(session) == before:
+    if written_strategy(session) == before:
         deps.state.record_resync(resynced)
     else:
         deps.state.record_build(resynced)
@@ -330,25 +329,6 @@ async def recover_failed_steps(
     if isinstance(result, SubAgentApprovalWait):
         defer_dispatch(ctx.deps, tool_call_id, result)
     return result
-
-
-@dataclass(frozen=True)
-class _WrittenStrategy:
-    """What the thread plans and what VEuPathDB holds of it.
-
-    A pass that leaves both alone wrote nothing, whatever it reported.
-    """
-
-    revision: str
-    wdk_step_ids: tuple[tuple[str, int], ...]
-
-
-def _written_strategy(session: StrategySession) -> _WrittenStrategy:
-    graph = session.get_graph(None)
-    return _WrittenStrategy(
-        revision="" if graph is None else strategy_revision(graph.to_strategy_ast()),
-        wdk_step_ids=tuple(sorted(ensure_sync_state(session).wdk_step_ids.items())),
-    )
 
 
 def _records_organism(

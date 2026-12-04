@@ -20,12 +20,14 @@ from strategist.ai.tools.standalone._eda_step_export import (
     EdaStepCreated,
     export_context,
 )
+from strategist.ai.tools.toolsets import eda
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
     SpecStructure,
     StructureNode,
 )
+from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda.gene_subset import GeneCount
 from strategist.services.strategies.commit import CommitResult
@@ -383,18 +385,28 @@ async def test_a_step_outside_the_main_tree_states_no_criterion(
     assert [c.id for c in spec.criteria] == ["step_k1", "step_k2"]
 
 
+async def _export_through_the_toolset(ctx: RunContext[LeadDeps]) -> None:
+    toolset = eda.build_toolset()
+    tool = (await toolset.get_tools(ctx))["create_eda_step"]
+    await toolset.call_tool("create_eda_step", {}, ctx, tool)
+
+
 async def test_an_export_the_site_did_not_take_still_marks_the_turn(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     """A detached export changed the canvas, so the turn wrote to the strategy."""
 
+    graph = lead_ctx.deps.runtime.strategy_session.get_graph(None)
+    assert graph is not None
+
     async def unsynced_commit(*, deps: object, ops: list[Any]) -> CommitResult:
-        del deps, ops
+        del deps
+        apply_operation(graph, ops[0])
         return CommitResult(description="added a step")
 
     _wire(monkeypatch, detail=phenotype_subset(), commit=unsynced_commit)
 
-    await eda_step.create_eda_step(lead_ctx)
+    await _export_through_the_toolset(lead_ctx)
 
     markers = lead_ctx.deps.state.turn_markers
     assert markers.built is False
@@ -414,11 +426,10 @@ async def test_an_export_the_site_took_records_the_build(
         ),
     )
 
-    await eda_step.create_eda_step(lead_ctx)
+    await _export_through_the_toolset(lead_ctx)
 
     markers = lead_ctx.deps.state.turn_markers
-    assert markers.built is True
-    assert markers.edited is True
+    assert (markers.built, markers.edited, markers.strategy_writes) == (True, True, 1)
 
 
 async def test_a_subset_that_selects_no_genes_is_not_exported(

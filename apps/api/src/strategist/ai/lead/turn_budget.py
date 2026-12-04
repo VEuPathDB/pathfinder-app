@@ -215,7 +215,7 @@ def budget_stop_report(
             spent,
             limits,
             token_limit=get_settings().lead_turn_token_limit,
-            built=turn.built or turn.changed_strategy,
+            built=turn.changed_strategy,
             checked=ledger.verification.digest is not None,
         ),
     ]

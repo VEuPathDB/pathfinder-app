@@ -22,6 +22,7 @@ from strategist.ai.tools.standalone.eda_statistics import (
 )
 from strategist.ai.tools.standalone.eda_step import create_eda_step
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
+from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
 from strategist.platform.refusals import KeyedRefusalToolset
 
 
@@ -51,4 +52,6 @@ def toolset_exporting(export: Tool[LeadDeps]) -> AbstractToolset[LeadDeps]:
             ask_eda_cut,
         ],
     )
-    return KeyedRefusalToolset(wrapped=RefusalMemoryToolset(wrapped=toolset))
+    return StrategyWritesToolset(
+        wrapped=KeyedRefusalToolset(wrapped=RefusalMemoryToolset(wrapped=toolset))
+    )
