@@ -21,7 +21,7 @@ describe("state/useSettingsStore", () => {
   it("has correct defaults", () => {
     const s = useSettingsStore.getState();
     expect(s.showRawToolCalls).toBe(false);
-    expect(s.showTokenUsage).toBe(true);
+    expect(s.showTokenUsage).toBe(false);
     expect(s.deleteFromWdk).toBe(false);
     expect(s.phaseModels).toEqual({});
     expect(s.phaseReasoning).toEqual({});
@@ -76,8 +76,8 @@ describe("state/useSettingsStore", () => {
   });
 
   it("setShowTokenUsage updates state", () => {
-    useSettingsStore.getState().setShowTokenUsage(false);
-    expect(useSettingsStore.getState().showTokenUsage).toBe(false);
+    useSettingsStore.getState().setShowTokenUsage(true);
+    expect(useSettingsStore.getState().showTokenUsage).toBe(true);
   });
 
   it("setDeleteFromWdk updates state", () => {

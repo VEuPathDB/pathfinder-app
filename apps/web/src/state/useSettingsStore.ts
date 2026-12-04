@@ -36,7 +36,7 @@ interface SettingsState {
 
 const DEFAULTS = {
   showRawToolCalls: false,
-  showTokenUsage: true,
+  showTokenUsage: false,
   deleteFromWdk: false,
   firstRunHintDismissed: false,
   phaseModels: {} as PhaseModelMap,

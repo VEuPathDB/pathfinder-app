@@ -72,6 +72,6 @@ This is the sweep of `H1` in the [runner checklist](runner-checklist.md).
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | Settings, `Advanced` | Turn off `Show token usage` | The trace header loses its usage; the composer usage pill stays |
+| 1 | Settings, `Advanced` | Read, then turn on `Show token usage` | The switch starts off; the work line of each turn gains the model, tokens and cost; the composer spend ring stays as it was |
 | 2 | Same | Turn on `Show raw tool calls` | Each trace row gains a `Raw` toggle showing `Parameters` and `Result` |
 | 3 | Same | Turn on `Also delete on VEuPathDB`, then delete a conversation from the sidebar | The dialog's own checkbox still decides; this toggle changes nothing today (record a minor if so) |
