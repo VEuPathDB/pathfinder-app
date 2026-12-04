@@ -48,6 +48,8 @@ from ._strategy_edit_stubs import (
     session_with,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("__combine__")
+
 _EDA_WDK_IDS = {"step_k1": 101, "step_k2": 102, "step_c1": 301}
 _BATCH_WDK_IDS = {"step_k1": 101, "step_k2": 102, "step_ms": 105}
 

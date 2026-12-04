@@ -28,6 +28,8 @@ from strategist.tests._support.tool_returns import returned
 
 from ._strategy_edit_stubs import StubAPI, combine, ctx, install_stub_api, session_with
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByGoTerm", "GenesByInterpro")
+
 _TEXT_NAME = "Text (product name, notes, etc.)"
 
 

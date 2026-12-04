@@ -16,6 +16,8 @@ from strategist.tests.unit.services.strategies.test_commit_reroots_the_strategy 
     api,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByMolecularWeight")
+
 __all__ = ["api"]
 
 

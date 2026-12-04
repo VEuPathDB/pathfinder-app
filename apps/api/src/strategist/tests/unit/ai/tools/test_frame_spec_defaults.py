@@ -36,6 +36,8 @@ from strategist.tests.unit.ai.tools.test_frame_spec import (
     set_criterion_as_read,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByMicroarray")
+
 
 def _transcript_session() -> StrategySession:
     """A session holding one transcript graph, which every criterion binds on."""

@@ -178,8 +178,7 @@ def _named(step: AddedSearch) -> str:
 def _this_turn(turn: TurnMarkers, session: StrategySession) -> str:
     """What this turn wrote to the strategy, naming each search step it added
     that the strategy still holds."""
-    graph = session.graph
-    added = turn.searches_standing(() if graph is None else graph.steps)
+    added = turn.searches_standing(session.step_ids())
     if added:
         named = "; ".join(_named(step) for step in added)
         return f"This turn added {count_noun(len(added), 'search step')}: {named}."

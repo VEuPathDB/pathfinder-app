@@ -49,7 +49,10 @@ from strategist.tests._support.recording_wdk import (
 )
 
 # A strategy write defers the gene-set refresh onto the job queue.
-pytestmark = pytest.mark.usefixtures("open_job_queue")
+pytestmark = [
+    pytest.mark.usefixtures("open_job_queue"),
+    pytest.mark.unrecorded_searches("GenesByGoTerm"),
+]
 
 WDK_IDS = {"step_text": 100, "step_go": 200, "step_join": 300}
 

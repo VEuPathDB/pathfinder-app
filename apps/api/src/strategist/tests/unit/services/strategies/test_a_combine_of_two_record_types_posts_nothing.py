@@ -19,6 +19,8 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     session_with,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GroupsByPhyleticPattern")
+
 _REFUSAL = (
     "The INTERSECT of Protein ID(s) or VEuPathDB GeneID(s) (Proteins) and "
     "step_mammals (Ortholog Groups) joins two record types. WDK combines only "

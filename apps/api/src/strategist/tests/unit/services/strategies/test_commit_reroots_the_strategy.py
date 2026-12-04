@@ -27,6 +27,10 @@ from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_
 from strategist.tests._support.recording_wdk import Call, RecordingWDK
 from strategist.tests._support.wdk_write_stubs import serve_the_site
 
+pytestmark = pytest.mark.unrecorded_searches(
+    "GenesByMicroarrayBirkholtz", "GenesByMolecularWeight"
+)
+
 STRATEGY_ID = 330643473
 
 

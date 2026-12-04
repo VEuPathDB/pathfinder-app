@@ -29,6 +29,8 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     session_with,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByEdaVizWithCompute")
+
 _DOMAIN = "GenesByInterproDomain"
 _ACCESSION = "domain_accession"
 _WDK_IDS = {"domain": 441344653, "study": 441344663, "both": 441344683}

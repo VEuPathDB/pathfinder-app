@@ -210,10 +210,10 @@ async def build_the_minted(
     deps.state.domain.data_marks = await read_data_marks(agent_deps.site_id, [spec])
     deps.state.record_build(outcome)
     added = added_searches(spec, [c.id for c in spec.criteria])
-    graph = agent_deps.strategy_session.get_graph(None)
     deps.state.turn_markers.record_added_searches(
-        added, standing=() if graph is None else graph.steps
+        added, standing=agent_deps.strategy_session.step_ids()
     )
+    graph = agent_deps.strategy_session.get_graph(None)
     # The whole local tree is persisted even when a push fails part way, so
     # the spec is what the strategy answers to either way.
     the_strategy_now_answers_to(deps.state, spec, graph)

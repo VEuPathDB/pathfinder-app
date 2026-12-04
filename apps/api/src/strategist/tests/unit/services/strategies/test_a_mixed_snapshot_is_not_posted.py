@@ -14,6 +14,8 @@ from strategist.tests._support.orthomcl_record_classes import (
 )
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
 
+pytestmark = pytest.mark.unrecorded_searches("GroupsByPhyleticPattern")
+
 
 async def test_a_snapshot_that_joins_two_record_types_keeps_the_plan_and_the_refusal(
     monkeypatch: pytest.MonkeyPatch,

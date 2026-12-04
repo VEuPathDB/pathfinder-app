@@ -49,8 +49,7 @@ class StrategyWritesToolset[DepsT: HoldsTheStrategy](WrapperToolset[DepsT]):
             if written_strategy(session) != before:
                 markers = ctx.deps.turn_markers
                 markers.record_strategy_write()
-                graph = session.get_graph(None)
                 markers.record_added_searches(
                     searches_added_since(session, before),
-                    standing=() if graph is None else graph.steps,
+                    standing=session.step_ids(),
                 )

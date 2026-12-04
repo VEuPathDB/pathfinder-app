@@ -28,6 +28,8 @@ from strategist.tests._support.recording_wdk import (
 )
 from strategist.tests._support.wdk_write_stubs import serve_the_site
 
+pytestmark = pytest.mark.unrecorded_searches("geneById")
+
 _STILL_REFERENCED = "409: step belongs to a strategy"
 
 

@@ -318,9 +318,8 @@ async def _push_the_edit(
     )
     deps.state.record_build(outcome)
     searches = added_searches(planned, added)
-    held = agent_deps.strategy_session.get_graph(None)
     deps.state.turn_markers.record_added_searches(
-        searches, standing=() if held is None else held.steps
+        searches, standing=agent_deps.strategy_session.step_ids()
     )
     _emit_graph_snapshot(agent_deps)
     # A push VEuPathDB did not take is the answer. The applied-operation line

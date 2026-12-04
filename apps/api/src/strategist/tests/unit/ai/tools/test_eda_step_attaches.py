@@ -44,6 +44,8 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
 )
 from strategist.tests.unit.ai.tools.conftest import summary_of
 
+pytestmark = pytest.mark.unrecorded_searches("__combine__")
+
 _GOAL = "essential kinases"
 
 

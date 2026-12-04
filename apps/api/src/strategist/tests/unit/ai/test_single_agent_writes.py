@@ -42,6 +42,8 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     stated_leaf,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GroupsByPhyleticPattern")
+
 __all__ = ["asked", "stub_api"]
 
 _PHYLETIC_SEARCH = "GroupsByPhyleticPattern"

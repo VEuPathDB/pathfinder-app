@@ -48,6 +48,8 @@ from strategist.tests.unit.domain.strategy._builders import (
     spec_leaf,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("geneById", "GenesByEdaSubset")
+
 _WAITING = "c_essential"
 _ESSENTIAL = (
     "c_essential_pkno",

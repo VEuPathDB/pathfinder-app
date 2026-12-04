@@ -46,6 +46,11 @@ from strategist.tests._support.analysis_catalog import DESEQ_SEARCH, serve_the_c
 from strategist.tests.unit.ai.lead._analysis_thread import document
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
 
+pytestmark = pytest.mark.unrecorded_searches(
+    "GenesByGoTerm",
+    "GenesByRNASeqpfal3D7_Pfal3D7_Febrile_temps_RNASeq_ebi_rnaSeq_RSRCDESeq",
+)
+
 _DATASET = "DS_e973eadd57"
 
 

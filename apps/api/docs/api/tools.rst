@@ -120,11 +120,6 @@ step, inspect the graph, and attach a filter, analysis or report to a step.
    :undoc-members:
    :show-inheritance:
 
-.. automodule:: strategist.ai.tools.standalone.strategy_attach
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 Execution and Results
 ---------------------
 

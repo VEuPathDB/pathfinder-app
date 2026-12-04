@@ -55,6 +55,8 @@ from ._strategy_edit_stubs import (
     session_with,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByMolecularWeight")
+
 _CRITERIA = {
     "step_k1": "kinase domain, PlasmoDB",
     "step_k2": "protein kinase InterPro",

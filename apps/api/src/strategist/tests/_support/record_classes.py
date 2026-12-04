@@ -49,30 +49,41 @@ async def _recorded_details(
     return WDKSearchResponse(search_data=search, validation=validation), ctx.record_type
 
 
-def _published(search_name: str) -> WDKSearch:
-    return recorded_searches().get(search_name) or WDKSearch(url_segment=search_name)
-
-
-async def _published_details(
-    ctx: SearchContext, **_kw: object
-) -> tuple[WDKSearchResponse, str]:
-    validation = StepValidation(level="NONE", is_valid=False)
-    search = _published(ctx.search_name)
-    return WDKSearchResponse(search_data=search, validation=validation), ctx.record_type
-
-
-def _published_fetch_at(
-    _site_id: str, _record_type: str, search_name: str
-) -> Callable[[dict[str, str]], Awaitable[list[WDKParameter]]]:
-    async def fetch_at(_context: dict[str, str]) -> list[WDKParameter]:
-        return list(_published(search_name).parameters or [])
-
-    return fetch_at
+UNRECORDED_MARK = "unrecorded_searches"
+unrecorded_by_the_test: frozenset[str] = frozenset()
 
 
 def _serve_published_sheets(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sheet_params, "fetch_search_details", _published_details)
-    monkeypatch.setattr(sheet_params, "wdk_fetch_under_parents_at", _published_fetch_at)
+    def _published(search_name: str) -> WDKSearch:
+        recorded = recorded_searches().get(search_name)
+        if recorded is not None:
+            return recorded
+        if search_name not in unrecorded_by_the_test:
+            pytest.fail(
+                f"no recording of {search_name}; mark the test "
+                f"{UNRECORDED_MARK}({search_name!r}) to serve it bare"
+            )
+        return WDKSearch(url_segment=search_name)
+
+    async def _details(
+        ctx: SearchContext, **_kw: object
+    ) -> tuple[WDKSearchResponse, str]:
+        validation = StepValidation(level="NONE", is_valid=False)
+        search = _published(ctx.search_name)
+        return WDKSearchResponse(search_data=search, validation=validation), (
+            ctx.record_type
+        )
+
+    def _fetch_at(
+        _site_id: str, _record_type: str, search_name: str
+    ) -> Callable[[dict[str, str]], Awaitable[list[WDKParameter]]]:
+        async def fetch_at(_context: dict[str, str]) -> list[WDKParameter]:
+            return list(_published(search_name).parameters or [])
+
+        return fetch_at
+
+    monkeypatch.setattr(sheet_params, "fetch_search_details", _details)
+    monkeypatch.setattr(sheet_params, "wdk_fetch_under_parents_at", _fetch_at)
 
 
 def serve_record_classes(monkeypatch: pytest.MonkeyPatch) -> None:

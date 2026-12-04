@@ -245,6 +245,9 @@ class StrategySession:
             return []
         return sorted(set(self.sync_state.wdk_step_ids.values()))
 
+    def step_ids(self) -> frozenset[str]:
+        return frozenset() if self.graph is None else frozenset(self.graph.steps)
+
     def get_graph(self, graph_id: str | None) -> StrategyGraph | None:
         """Return the graph with this id, or the active graph when the id is
         ``None``."""

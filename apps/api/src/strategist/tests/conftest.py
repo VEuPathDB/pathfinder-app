@@ -82,6 +82,7 @@ from strategist.platform.model_catalog import install_catalog_prices
 from strategist.platform.security import create_user_token, limiter
 from strategist.services import wdk_identity
 from strategist.services.eda import catalog
+from strategist.tests._support import record_classes
 from strategist.tests._support.boundary_guard import guard_the_model_boundary
 from strategist.tests._support.database import create_checkpoint_tables
 
@@ -212,6 +213,15 @@ def _messages_name_only_offered_tools(
     yield
     if refused:
         pytest.fail("\n".join(refused))
+
+
+@pytest.fixture(autouse=True)
+def _unrecorded_searches_the_test_lists(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    marks = request.node.iter_markers(record_classes.UNRECORDED_MARK)
+    listed = frozenset(name for mark in marks for name in mark.args)
+    monkeypatch.setattr(record_classes, "unrecorded_by_the_test", listed)
 
 
 @pytest.fixture(autouse=True)

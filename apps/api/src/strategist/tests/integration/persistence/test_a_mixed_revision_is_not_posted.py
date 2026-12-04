@@ -35,6 +35,8 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     install_stub_api,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GroupsByPhyleticPattern")
+
 
 @pytest.fixture(scope="module", autouse=True)
 async def _langgraph_checkpoint_tables(
