@@ -20,8 +20,8 @@ from veupathdb_mcp.records import (
 )
 
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.tools.standalone._catalog_elsewhere import INDEX_DOWN
 from strategist.domain.read_facts import ReadFact, ReadRow
+from strategist.domain.unread import INDEX_DOWN
 
 PORTAL = "veupathdb"
 _GENES = "transcript"

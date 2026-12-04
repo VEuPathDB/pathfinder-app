@@ -15,8 +15,8 @@ from veupathdb_mcp.catalog import ResolveContext
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.agents.state import AgentToolState
-from strategist.ai.lead.site_routes import portal_route_sentence
 from strategist.ai.tools.standalone._frame_proposals import CriterionCall, read_call
+from strategist.services.site_routes import portal_route_sentence
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests._support.recorded_searches import suite_search
 

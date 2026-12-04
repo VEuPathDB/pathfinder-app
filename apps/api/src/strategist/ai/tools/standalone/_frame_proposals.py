@@ -18,7 +18,6 @@ from veupathdb.domain.parameters import (
 )
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import WDKSearch
-from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import (
     RADIO_OFF,
     BoundValues,
@@ -37,28 +36,23 @@ from veupathdb_mcp.catalog import (
     resolve_params_with_intent,
     unread_quantity,
 )
-from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.agents.state import AgentToolState
-from strategist.ai.lead.site_routes import portal_route_sentence
-from strategist.ai.tools.standalone._catalog_elsewhere import (
-    INDEX_DOWN,
-    joined,
-    reach_sentence,
-    tree_tops,
-)
+from strategist.domain.listed_names import joined
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.genome_group_steps import criterion_as_stated
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.value_binding import pick_terms
 from strategist.domain.unread import Unread
-from strategist.platform.library_refusals import (
-    FaultRow,
-    library_problems,
-    library_rows,
-)
+from strategist.platform.library_refusals import library_problems
 from strategist.platform.refusals import ProblemsRefusal, refuse_problems
-from strategist.services.strategies.record_classes import takes_an_input_step
+from strategist.services.site_routes import portal_route_sentence
+from strategist.services.strategies.organism_elsewhere import (
+    ElsewhereRoute,
+    elsewhere_route,
+    reach_sentence,
+    refused_term,
+)
 
 
 @dataclass(frozen=True)
@@ -154,29 +148,29 @@ def _filter_reads(search: SearchContext) -> FilterReads:
 async def _elsewhere(
     definition: WDKSearch,
     problems: Problems,
-    rows: list[FaultRow],
+    refusal: ValidationError,
     state: AgentToolState,
     site_id: str,
 ) -> Problems:
     """The problems, the first term another site holds sent to the portal."""
-    first = next((row for row in rows if row.value), None)
-    if first is None:
+    term = refused_term(refusal)
+    if term is None:
         return problems
-    match await _other_sites_holding(site_id, definition, first.param, first.value):
+    match await elsewhere_route(site_id, definition, term):
         case Unread(reason=reason):
-            return _beside(problems, first.param, f"Other sites not read: {reason}.")
-        case []:
-            return problems
-        case others:
+            return _beside(problems, term.param, f"Other sites not read: {reason}.")
+        case ElsewhereRoute() as route:
             pass
+        case None:
+            return problems
     state.portal_route = portal_route_sentence(site_id)
-    route = (
-        f"{reach_sentence(definition, first.param, site_id, first.value)} "
-        f"{first.value} is on {joined(others)}. A conversation stays on its site, "
-        "and the reply sends the researcher to the portal: bind nothing for this "
-        "criterion and ask no question about it."
+    said = (
+        f"{reach_sentence(definition, route.param, site_id, route.value)} "
+        f"{route.value} is on {joined(route.sites)}. A conversation stays on its "
+        "site, and the reply sends the researcher to the portal: bind nothing for "
+        "this criterion and ask no question about it."
     )
-    return _beside(problems, first.param, route)
+    return _beside(problems, route.param, said)
 
 
 def _beside(problems: Problems, param: str, said: str) -> Problems:
@@ -220,7 +214,7 @@ async def read_call(
         problems = await _elsewhere(
             definition,
             library_problems(exc, RefusalKey(check=Check.STATED_VALUE)),
-            library_rows(exc),
+            exc,
             state,
             search.site_id,
         )
@@ -247,24 +241,6 @@ def left_to_the_site(
     ]
     params = {n: v for n, v in call.params.items() if n not in site_set}
     return replace(call, params=params), corrections
-
-
-async def _other_sites_holding(
-    site_id: str, definition: WDKSearch, param_name: str, value: str
-) -> list[str] | Unread:
-    """The other sites that hold an organism this transform cannot reach.
-
-    Only a transform's organism tree names organisms, so nothing else asks.
-    """
-    if not takes_an_input_step(definition):
-        return []
-    if not tree_tops(definition, param_name):
-        return []
-    try:
-        holders = await catalog.sites_holding_organism(value)
-    except SemanticIndexUnavailableError:
-        return INDEX_DOWN
-    return [held for held in holders if held != site_id]
 
 
 def _said(value: ParamValue) -> str | list[str]:

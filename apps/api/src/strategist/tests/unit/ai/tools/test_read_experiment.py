@@ -17,10 +17,10 @@ from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_elsewhere import (
     ExperimentRead,
     read_experiment,
-    tree_tops,
 )
 from strategist.ai.tools.standalone._frame_rationale import sources_retrieved
 from strategist.domain.refusal import Problems
+from strategist.services.strategies.organism_elsewhere import tree_tops
 from strategist.tests._support.experiment_cards import (
     CRYPTO_CARD,
     CRYPTO_SEARCH,
