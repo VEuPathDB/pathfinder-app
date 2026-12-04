@@ -5,10 +5,10 @@ description: The model reads the whole parameter sheet and proposes a value or a
 tags: [agents, parameters, architecture, measurement]
 generated: { by: claude-code/fable-5, at: 2026-08-17T00:00:00Z }
 verified: { by: claude-code/fable-5, at: 2026-08-17T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): FRAME, the proposer this decision named, is deleted.
 
 # What was decided
 

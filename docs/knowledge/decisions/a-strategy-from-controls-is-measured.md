@@ -1,19 +1,17 @@
 ---
 type: Decision
 title: A strategy from controls is measured, and every number on its card is a WDK count
-description: The separate_controls durable tool takes a positive and a negative gene list, a mode and a request budget, and refuses before its card control counts no search can tell apart; the tool server measures candidate searches from five sources with one real intersection each, keeps the ones whose returned controls beat chance, assembles a greedy AND/OR/MINUS and reads the tree back from the site. Strategist offers the result on its own card, builds the measured spec on a yes with no model in between, attaches the controls to VERIFY, and shows each criterion's contribution by set algebra. Model-estimated scores, candidates built outside WDK, a fixed candidate list, propose_changes as the adoption, two intersections per candidate, the unpersisted report, one scalar score, an exhaustive search, a genome population read and literature search in the worker were rejected.
+description: The separate_controls durable tool takes a positive and a negative gene list, a mode and a request budget, and refuses before its card control counts no search can tell apart; the tool server measures candidate searches from five sources with one real intersection each, keeps the ones whose returned controls beat chance, assembles a greedy AND/OR/MINUS and reads the tree back from the site. Strategist offers the result on its own card, builds the measured spec on a yes with no model in between, attaches the controls to the conversation, and shows each criterion's contribution by set algebra. Model-estimated scores, candidates built outside WDK, a fixed candidate list, an adoption the model writes, two intersections per candidate, the unpersisted report, one scalar score, an exhaustive search, a genome population read and literature search in the worker were rejected.
 tags: [separation, controls, durable, evidence, strategy, wdk]
 generated: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
 status: stable
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
-
 # What was decided
 
 **The run.** `separate_controls` (`ai/tools/standalone/separation.py`) is a
-durable, approval-gated Lead tool. It takes two gene lists, a mode (`exact`:
+durable, approval-gated tool of the single agent. It takes two gene lists, a mode (`exact`:
 every positive and no negative; `similar`: every positive in a result whose
 returned controls are rich in positives), up to eight literature queries each
 with the reference it was read from, and a budget. The budget is an estimate of
@@ -37,7 +35,7 @@ report carries its sentence as the shortfall, with no offer.
 **The measurement** belongs to the tool server (`veupathdb_mcp.separation`),
 because it reads WDK searches, parameters and the semantic index. It resolves
 both lists, uploads the controls as one dataset, collects candidates from five
-sources (the thread's own leaves, the Lead's literature queries, the site's GO
+sources (the thread's own leaves, the agent's literature queries, the site's GO
 and pathway enrichment of the positives, the positives' product phrases, and the
 catalog searches that bind from the organism alone), skips each one WDK cannot
 intersect with a gene list (WDK-MAP-010), and measures each survivor with one
@@ -69,17 +67,15 @@ Its card question is written from the site's read, and the adoption tool takes
 the task id alone. A literature reference stays on a criterion only when a read
 of the message returned it.
 
-**The adoption.** `adopt_separating_strategy` is a card like `propose_changes`.
-A yes clears a strategy the thread holds through the path `clear_strategy` runs,
-so a revert restores it, then builds the offer's spec through `build_the_minted`,
-the body `build_strategy` runs. The spec is minted and checked before the clear, so
-an offer the build refuses leaves the strategy standing. It saves the controls as a control set with source
-`separation` and attaches the set to the conversation beside any set attached
-before, which the clear keeps (the researcher's own clear empties them): VERIFY's work order names
-that set by its `control_set_id` and runs `run_control_tests_on_step` on the root
-with it, so the evidence card holds the site's own read of the adopted strategy. A
-control test runs only on a set attached to the conversation it runs in. A no ends the
-turn with no model call, records the card as declined, and keeps the offer.
+**The adoption.** `adopt_separating_strategy` (`ai/single/restores.py`) takes the task
+id, mints the offer's spec into a tree first, so an offer that mints nothing leaves the
+strategy standing, and asks before it replaces a strategy the thread holds
+(`ai/single/replacing.py::ask_before_replacing`). A yes writes the tree, so
+`undo_last_change` restores the strategy before it. It saves the controls as a control set
+with source `separation` and attaches the set to the conversation beside any set attached
+before (`ai/single/adoption.py::attach_the_controls`), so `run_control_tests_on_step` on the
+root reads the adopted strategy against them. A control test runs only on a set attached to
+the conversation it runs in. A no records the card as declined and keeps the offer.
 
 **The ablation.** Each criterion's contribution is read by dropping its leaf and
 evaluating the rest of the tree over the measured control sets: the positives
@@ -87,7 +83,7 @@ only it recovers, the negatives it alone removes, and their opposites. It costs
 no WDK request, and it is a prediction from the measured sets, as the assembly
 is; the confirm read covers only the whole tree.
 
-**What the Lead reads.** The model is answered with the run's brief
+**What the agent reads.** The model is answered with the run's brief
 (`domain/separation_brief.py::brief_of`): the summary, the card's question, the offer's counts
 and each criterion's, the informative and skipped counts, and the task id. It
 names no gene. The whole report rides the `data-separation-result` part.
@@ -108,8 +104,8 @@ is asked to restate none of them, and no check reads its words.
 - **A fixed candidate list per site**: the searches are a property of each
   deployment, a list goes stale, and it cannot hold the thread's searches or a
   paper's hypothesis.
-- **`propose_changes` as the adoption**: its yes re-derives the edit from prose
-  through FRAME, so a model would re-bind the measured parameters.
+- **An adoption the model writes as an edit**: a model would re-bind the measured
+  parameters, where the tool builds the measured spec as it stands.
 - **Two intersections per candidate**, one per control list: one dataset of all
   the controls and one intersection read both lists.
 - **The unpersisted report per candidate**: it reads every row of a search's
@@ -124,7 +120,7 @@ is asked to restate none of them, and no check reads its words.
   every positive the genome-level tail orders as the result size does.
 - **Literature search in the worker**: the research server is the turn's tool
   source, and turning a paper into catalog words needs the model the worker does
-  not run. The Lead reads and passes queries with their references.
+  not run. The agent reads and passes queries with their references.
 - **A yes-or-no informativeness flag**: it cannot tell a candidate rich in
   negatives, which a MINUS needs, from one that tells nothing.
 
@@ -133,8 +129,8 @@ is asked to restate none of them, and no check reads its words.
 `domain/separation.py`, `domain/strategy/step_rationale.py`
 (`ControlsRationale`), `services/separation/`, `services/evidence/separation.py`,
 `services/evidence/control_enrichment.py`, `ai/tools/standalone/separation.py`,
-`jobs/impls/separate_controls_impl.py`, `ai/lead/lead_adoption.py`,
-`ai/graph/_lead_offers.py`, `ai/graph/_lead_durable.py`, `ai/lead/verify_dispatch.py`,
+`jobs/impls/separate_controls_impl.py`, `ai/single/restores.py`, `ai/single/adoption.py`,
+`ai/graph/_lead_durable.py`,
 and in the web `features/conversation/content/parts/DataSeparationResult.tsx` and
 `SeparationCard.tsx`. The live check is
 `apps/api/src/strategist/tests/live/test_a_strategy_from_controls.py`.

@@ -4,10 +4,10 @@ title: A search is bound under the record type the site lists it under
 description: Every read of a search's definition (set_criterion, the qualifier comparison, the Lead's sheets and the analysis kinds) uses the record type the site's catalog lists the search under; a search the catalog lists under none has no sheet and no kind, and the read names it; set_criterion refuses a name the catalog lists under none; a 404 on the search's own lookup is the site's refusal, recorded for the pass and refused by name after that without a site read; past the repetition threshold the pass stops with its own reason, "stopped on a search the site does not serve"; an input-dataset parameter takes a list of ids saved as the site's ID list, or a dataset id. The root's record type (also as the fallback for an unlisted search), a fix-your-arguments directive, a cap on set_criterion and a named budget in the runtime's guard were rejected.
 tags: [agents, frame, parameters, wdk]
 generated: { by: claude-code/opus-5.5, at: 2026-10-22T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): `set_criterion`, the Lead's sheets and the criteria this decision bound are deleted with FRAME.
 
 # What was decided
 

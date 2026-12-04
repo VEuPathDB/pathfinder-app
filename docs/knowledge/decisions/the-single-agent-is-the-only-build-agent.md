@@ -12,8 +12,15 @@ status: stable
 The turn graph is `route -> apply_row | explore | single -> finalize_turn`. The route node
 sends every Build turn to the `single` node, and a card or a durable call parked under any
 phase other than Explore's resumes there. A thread has no build agent of its own:
-`conversation_modes.build_agent` is dropped by a migration, `BUILD_AGENT` is gone from the
-settings, and the eval runner stamps no arm.
+`conversation_modes` holds no `build_agent` column, `BUILD_AGENT` is gone from the settings,
+and the eval runner stamps no arm. The column never reached a release, so no migration adds or
+drops it. `conversation_analyses.subset_previewed`, which only the Lead's preview read, is
+dropped by `2026_12_04_0001`.
+
+The researcher's VDI uploads are no longer offered per turn. The single agent finds an
+uploaded id list through `list_gene_sets`, which lists the uploaded lists on the site beside the
+saved gene sets, each with the search, parameter and value that select it, so the agent builds
+the step from that search.
 
 What only the pipeline read is deleted with it: `ai/lead/lead_agent.py` and its node, the
 sub-agent dispatch and tools, the FRAME, execution and verification roles and their

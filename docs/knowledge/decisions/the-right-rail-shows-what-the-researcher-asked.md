@@ -4,10 +4,10 @@ title: The right rail shows what the researcher asked
 description: The right rail holds Strategy, Review and a Study panel that appears with a study; Review states the question, whether each stated requirement is met, build problems, the spot check, the values chosen for the researcher and the caveats; six panels of pipeline state were rejected.
 tags: [web, rail]
 generated: { by: claude-code/opus-5.5, at: 2026-11-09T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the ledger, the requirements and the evidence card the Review panel read are deleted; Review shows the strategy as built and whether it was checked.
 
 # What was decided
 

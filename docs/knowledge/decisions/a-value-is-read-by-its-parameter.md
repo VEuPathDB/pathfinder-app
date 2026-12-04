@@ -4,10 +4,10 @@ title: A value is read by its parameter
 description: The WDK parameter declaration says what JSON a model states for it, reads that statement, writes the wire string and gives the one refusal; every tool takes native values and the typed wrapper stays for HTTP, storage and the web. A static discriminated union in the tool signature and the typed wrapper for the model were rejected.
 tags: [parameters, wdk-alignment, frame, agents]
 generated: { by: claude-code/opus-5.5, at: 2026-11-21T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): FRAME and its proposals, the sheets this decision governed, are deleted.
 
 # What was decided
 

@@ -4,10 +4,10 @@ title: Another site's experiment informs a criterion and never binds
 description: search_for_searches answers the own site's searches exactly as before and appends one otherSites entry with up to three experiments from other VEuPathDB sites, each labelled with its site. None of them is a catalog hit, so none is a set_criterion candidate; a value one of them carries is refused with the three routes that are legitimate. read_experiment reads one card and records its record URL and PMIDs as retrieved, so FRAME may cite it. Rejected - one index over every site, binding another site's search, composing the lanes inside the tool server, and indexing other sites' searches instead of their datasets.
 tags: [agents, catalog, frame, cross-site]
 generated: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the criteria this decision bound are deleted with FRAME.
 
 # What was decided
 

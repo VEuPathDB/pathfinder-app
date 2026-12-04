@@ -5,10 +5,10 @@ description: Every turn that holds a fact writes a typed facts part before the r
 tags: [agents, lead, turn-contract, reply, facts]
 generated: { by: claude-code/opus-5, at: 2026-09-28T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-10-30T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the spec and ledger rows of the facts part are deleted with the pipeline.
 
 # What was decided
 

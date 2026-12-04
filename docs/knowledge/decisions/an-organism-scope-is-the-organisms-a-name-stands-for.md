@@ -5,10 +5,10 @@ description: The check that refuses an INTERSECT of two organism scopes and VERI
 tags: [strategy, organism, validation, frame, commit]
 generated: { by: claude-code/opus-5.5, at: 2026-10-12T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-11-12T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the organism criteria FRAME wrote and the VERIFY checks on them are deleted.
 
 # What was decided
 

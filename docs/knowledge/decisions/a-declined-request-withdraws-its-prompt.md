@@ -8,8 +8,6 @@ verified: { by: claude-code/opus-5, at: 2026-10-09T00:00:00Z }
 status: stable
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
-
 # What a decline did
 
 A provider declines a request with a refusal stop reason and no output:
@@ -18,7 +16,7 @@ Anthropic's `stop_reason: "refusal"`, which pydantic-ai maps to
 response carries nothing else. OpenAI's content filter takes the same path.
 
 Measured on the recorded Anthropic wire
-(`tests/_support/provider_wire.py::anthropic_declining_stream`), a Lead turn on
+(`tests/_support/provider_wire.py::anthropic_declining_stream`), a Build turn on
 Claude Sonnet 5.5 that met one such answer:
 
 - wrote one `error` chunk of 1090 characters: `Content filter triggered.
@@ -46,23 +44,23 @@ past a run that raised, so the prompt is not in its next request.
 
 **Every agent of this deployment carries the wording.**
 `platform/declined.py::DeclinedRequests` is one of `agent_capabilities`, so
-the Lead, FRAME, BUILD and VERIFY all turn a `ContentFilterError`
+the single agent, Explore and the strategy check all turn a `ContentFilterError`
 into `ModelDeclinedError`. The text names the model by its catalog name, says
 the provider's biological safety filters blocked it (safety filters when the
 provider names another category), says the filters have false positives, and
 offers rephrasing or another model in Settings. The provider's explanation is
 quoted only when it is one line of printable ASCII of 200 characters or fewer.
-`ServiceRefusalRetry` and `ToolResilience` pass the error on, so a sub-agent's
-decline ends the Lead's run instead of becoming a retry.
+`ServiceRefusalRetry` and `ToolResilience` pass the error on, so a decline
+ends the run instead of becoming a retry.
 
-**A declined Lead turn commits nothing of its conversation**, whether it opened
-on a prompt or resumed a parked call. The Lead writes no
-reply, records no exchange, emits no ledger, and hands back the domain state
-the turn entered with, so the request text, the intent and the open questions
+**A declined turn commits nothing of its conversation**, whether it opened
+on a prompt or resumed a parked call. The agent's node raises, so it writes no
+reply, records no exchange, and the checkpoint keeps the domain state
+the turn entered with, so the request text and the open questions
 of the declined prompt never reach a later instruction. The turn markers
 rotate on the next message id, so finalize finds no check and writes no
 memory. The parked call it answered is cleared, so no card reopens to send the same run
-again. A strategy change a sub-agent landed before the decline stays on the
+again. A strategy change a tool landed before the decline stays on the
 site and reaches the next turn as a change written outside the thread. The
 thread is not named from a withdrawn prompt, an eval extract skips it, and a
 fork carries the withdrawal into its own id space.

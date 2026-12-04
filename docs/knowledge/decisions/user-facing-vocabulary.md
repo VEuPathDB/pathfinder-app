@@ -8,13 +8,11 @@ verified: { by: claude-code/fable-5, at: 2026-08-30T00:00:00Z }
 status: stable
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
-
 ## The rule
 
 A researcher reads about their science and the site they use. Strategist's
-internal architecture (the EDA service, the WDK service, the three phases,
-the Lead, sub-agents, the ledger) is not vocabulary they own, so it never
+internal architecture (the EDA service, the WDK service, the agents and their
+roles) is not vocabulary they own, so it never
 appears in copy. Identifiers (`DS_...`, `ENT_...`, `VAR_...`, WDK step ids)
 appear only where the user typed them or where a link needs them.
 
@@ -65,13 +63,8 @@ appear only where the user typed them or where a link needs them.
   from the same facts: `detail` for the researcher and `retry` for the model,
   which alone may name a tool or an id (`NoGeneSubsetError`).
 - `strategist.ai.agents.vocabulary.USER_FACING_VOCABULARY` is the rule's one
-  text. The Lead and all three sub-agents append it through
-  `with_vocabulary()`, so the digest prose, the spec summary and the result
-  summaries the rail renders obey it too; the gate asserts its presence in
-  each of the four instruction sets. Recovery runs on the execution agent, so
-  four surfaces cover five roles.
-- The Lead's instructions tell the model the same rule for its prose and
-  its consult questions.
+  text. The single agent and Explore append it through `with_vocabulary()`, so
+  their prose and their consult questions obey it too.
 
 ## Rejected
 

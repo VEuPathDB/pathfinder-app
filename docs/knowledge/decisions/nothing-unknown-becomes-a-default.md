@@ -4,10 +4,10 @@ title: Nothing unknown becomes a default
 description: What Strategist cannot compute, parse, verify or read is refused or shown as missing with a reason; it never becomes a default value, a silent choice or a reply that claims more than the turn did. Defaults per caller, prose matching, a model call to choose among same-named entries, a transform read by record type, a classifier of every body ValidationError and a generic unknown at every call site were rejected.
 tags: [agents, honesty, wdk, verification]
 generated: { by: claude-code/opus-5.5, at: 2026-11-24T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME reports, the stated value sources, the edit deltas and the VERIFY decode these rules held are deleted.
 
 # What was decided
 

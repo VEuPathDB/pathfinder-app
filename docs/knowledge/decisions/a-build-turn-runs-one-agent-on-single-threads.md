@@ -4,10 +4,10 @@ title: A build turn runs one agent
 description: A Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces or empties the whole strategy (the asked revision rides the checkpoint, so a moved strategy asks again) and before a sweep, parks its cards under its own phase, undoes through the Lead's undo target, and writes a phyletic expression as text. The Lead's spec checks on these writes, a second approval path for the measured strategy, and a handle for the phyletic expression were rejected.
 tags: [agents, single-agent, approvals, graph, rows]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): every Build turn runs the single agent, and no thread keeps a build agent of its own.
 
 # What was decided
 

@@ -13,8 +13,14 @@
   is written from the built strategy and the check, and a picked reading reaches the single
   agent as its message
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
-  Thirty-seven decisions that governed only the pipeline are superseded, and the others that
-  name it carry a note. The e2e specs that covered only pipeline cards are deleted and the
+  Thirty-seven decisions that governed only the pipeline are superseded; of the 35 others that
+  named it, 20 more are superseded and 15 are rewritten for the single agent. Every tool the
+  single agent holds writes a tool summary. An EDA export's cut is on the scale the compute's
+  effect-size label names, which the tool's description and its argument say, and the agent
+  states the researcher's cut on that scale. A gene set note waits for a checked turn, as a
+  case does. `conversation_analyses.subset_previewed` is dropped with the Lead's preview read,
+  and the `build_agent` column never reached a release. Code the deletion left with no caller
+  is deleted, its tests with it. The e2e specs that covered only pipeline cards are deleted and the
   rest wait on a recording
   ([the e2e specs follow the single agent](backlog/the-e2e-specs-follow-the-single-agent.md)).
 * **A clicked row that wrote and then failed records the write.** `apply_row` reads the

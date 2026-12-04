@@ -5,10 +5,10 @@ description: A search or transform step is titled by the search it runs, with th
 tags: [strategy-graph, naming, frame, turn-contract, catalog]
 generated: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): `set_criterion`, its sheets and the criterion text a step carried are deleted with FRAME.
 
 # What was decided
 

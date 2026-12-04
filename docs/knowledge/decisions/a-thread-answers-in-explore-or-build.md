@@ -1,24 +1,21 @@
 ---
 type: Decision
 title: A thread answers in Explore or Build
-description: Each Strategist turn runs one of two agents in one graph, Explore or the Lead (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers one on a Build it button and two or more on a readings card, and the picked plan is written into the text FRAME frames from, while words typed over that card are a new message, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
-tags: [modes, explore, router, decisions, lead, graph, persistence]
+description: Each Strategist turn runs one of two agents in one graph, Explore or the single agent (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers one on a Build it button and two or more on a readings card, and the picked plan is pinned to the single agent as the plan to build, while words typed over that card are a new message, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
+tags: [modes, explore, router, decisions, single-agent, graph, persistence]
 generated: { by: claude-code/opus-5.5, at: 2026-11-06T00:00:00Z }
 status: stable
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
-
 # What was decided
 
-**One graph, two agents.** Strategist's graph is `route -> lead | explore -> finalize_turn`
-(`ai/graph/builder.py`). The route node (`ai/graph/route_node.py::route_turn_node`) picks the
+**One graph, two agents.** Strategist's graph is
+`route -> apply_row | explore | single -> finalize_turn` (`ai/graph/builder.py`). The route node (`ai/graph/route_node.py::route_turn_node`) picks the
 agent, writes the route into the turn state's `mode`, and on a fresh turn emits a
 `data-turn-route` part, which the web reads to mark a reply "Explore". On a resumed turn the
 Explore node emits the part itself (`ai/graph/explore_node.py`), so every reply Explore wrote
-carries the mark. The Lead node and its toolsets are unchanged. The Lead's instructions gain
-one line, `LEAD_MODE_LINE`, that names the three modes. `finalize_turn` runs after either
-agent. Explore runs no check, so it writes no case memory.
+carries the mark. `finalize_turn` runs after either agent. Explore runs no check, so it
+writes no case memory.
 
 **The thread's mode.** `ChatRequestBody.mode` is `ThreadMode` (`auto`, `explore`, `build`;
 default `auto`, `domain/modes.py`). Any other value is refused with 422, the retired `strategy`
@@ -27,20 +24,9 @@ per thread, keyed by conversation id, cascade on delete). It writes nothing on a
 resume. `ConversationResponse.mode` reads the row back, and a thread with no row reads `auto`.
 A branch or a copy opens on the source thread's mode, and a revert keeps it.
 
-**The thread's build agent.** The same row holds `build_agent` (`BuildAgent`, `pipeline` or
-`single`). Only a request that creates a thread reads the deployment's `BUILD_AGENT` setting:
-`services/conversations/thread_mode.py::open_thread_mode` writes the row when
-`begin_conversation`, the create route, an open with no ids or a WDK strategy synced into a new
-thread makes the thread. A thread of another assistant stores `pipeline`. Every other row is
-written by `keep_thread_mode` with `pipeline`, and a later message changes only the mode. So a
-thread runs one build agent for its whole life, and a thread made before the column, or a fork
-or a copy of a thread with no row, runs the pipeline. A fork or a copy of a thread with a row
-takes its row. The turn context reads the row (`Context.build_agent`), which is the one place
-routing reads it. A Build turn of a `single` thread goes to the `single` node instead of the
-Lead; Explore turns are the same for both. A click on a follow-up row of a `single` thread
+**Build.** A Build turn goes to the `single` node. A click on a follow-up row
 (`ChatRequestBody.rowId`) goes to the `apply_row` node, which applies the stored row by id, and
-then to `single`; a pipeline thread reads the click as a typed message.
-`ConversationResponse.buildAgent` reads the row back.
+then to `single`.
 
 **Who answers a turn.** The route node decides in this order:
 
@@ -48,18 +34,17 @@ then to `single`; a pipeline thread reads the click as a typed message.
    carries the parked durable call's answer, and an answer to the parked card. A typed message
    over a card Explore parked is a new message: it routes by the mode (the router in Auto), and
    the card closes. This holds for the readings card (phase `readings`), a preference to
-   remember and a sweep. A typed message over any other card the Lead parked (its own consult
-   cards, a FRAME, BUILD or VERIFY card) goes to the Lead, which reads it on its own
-   typed-reply path. In the web, typed words over a consult card whose question allows notes
+   remember and a sweep. A typed message over a card the single agent parked goes to the
+   single agent, which reads it as its next message, and the card closes. In the web, typed words over a consult card whose question allows notes
    answer the card as a note. Over a card whose question takes no note, such as the readings
    card, the words are sent as a new message (`takesTypedNotes` in
    `features/conversation/content/parts/consultDraft.ts`).
-2. Mode `explore` goes to Explore and mode `build` to the thread's build agent.
-3. In Auto, a turn with no words goes to the build agent, and the router decides every other
+2. Mode `explore` goes to Explore and mode `build` to the single agent.
+3. In Auto, a turn with no words goes to the single agent, and the router decides every other
    turn.
 
-A resume of a card or a task that a build agent parked goes back to the thread's build agent,
-so the `single` agent parks under a phase other than `explore` and `readings`.
+A resume of a card or a task parked under any phase but `explore` goes to the single agent
+(`domain/modes.py::route_of_parked_phase`), so the single agent parks under its own phase.
 
 **The router.** `ai/graph/turn_route.py` asks the OpenAI Decisions API on `gpt-6-luna` one
 choice question, `build` or `explore`. The request holds the measured instructions, the last
@@ -85,16 +70,16 @@ consequences:
 A researcher who wants Build then picks Build. A database error on that read fails the turn.
 
 **Explore.** `ai/explore/explore_agent.py` runs on `LeadDeps`, so Explore shares the thread's
-exchanges, the stated words, the memory store and the site with the Lead. None of its tools
+exchanges, the stated words, the memory store and the site with the single agent. None of its tools
 writes the strategy. Its own toolset holds the catalog reads, gene records, the live strategy
 state, the gene set listing, the memories, `propose_readings` (counts readings without a step)
 and `consult_user`. The catalog reads are `search_for_searches`, `get_search_overview`,
 `get_parameter_options`, `get_record_types` and `read_experiment`, each with a description
-written for Explore (`ai/explore/explore_tools.py`), never FRAME's. `read_experiment` reads only
+written for Explore (`ai/explore/explore_tools.py`). `read_experiment` reads only
 another site's experiment that one of Explore's own searches showed this turn
 (`LeadDeps.shown_experiments`). Every text Explore receives names only tools Explore holds, so
 no text points it at a tool that writes the strategy. Explore is pinned the open EDA filter
-sheet (`pinned_eda_sheet`, the Lead's pin) so it writes filters from the values it can see; it
+sheet (`pinned_eda_sheet`) so it writes filters from the values it can see; it
 holds no `ask_eda_cut`, and where no message states a cut it chooses one and says which in the
 reply. From the EDA and sweep toolsets it takes only the names in an allowlist
 (`_SHARED_TOOLS`): the EDA reads and analyses and the parameter sweep, so a tool added to
@@ -102,27 +87,26 @@ either toolset later does not reach Explore. The research tool source (literatur
 search, with no tool that writes) is admitted whole.
 `test_explore_holds_no_tool_that_writes_the_strategy` pins the 28 static tool names; the
 research source's tools are served at run time and are not in that set. An Explore turn runs
-under the Lead's per-turn limits, `lead_usage_limits()` (requests, tool calls and tokens), and
-reuses the Lead's stop replies and its model usage part.
+under the per-turn limits `lead_usage_limits()` (requests, tool calls and tokens), with the
+stop replies and the model usage part a Build turn uses.
 
-A new Explore message is not read by the Lead's message reader. The route node asks one
-Decisions question, the reader's own `off_topic` flag from `message_reading.md`
-(`ai/graph/_lead_reading.py::read_the_flags`, metered to the turn on the key that pays), and
-keeps the answer on the message's turn markers; Explore takes it as the turn's classification
-and keeps no requirement and names no organism. A check the service does not answer flags
+The route node asks one Decisions question of a new message, the `off_topic` flag from
+`message_reading.md` (`ai/graph/off_topic.py::read_off_topic`, metered to the turn on the key
+that pays), and keeps the answer on the message's turn markers; the agent takes it as the
+turn's classification. A check the service does not answer flags
 nothing, as a flag the reader's Decisions view does not answer is false. A
 message read as `off_topic` keeps its tools
 (`test_an_off_topic_turn_keeps_its_catalog_read_and_the_redirect`) and is pinned the instruction to answer in two
-sentences with what Strategist does (`EXPLORE_OFF_TOPIC_REDIRECT`), as the Lead's is; a reply
-longer than the Lead's redirect cap (`OFF_TOPIC_REPLY_MAX_CHARS`) is refused once through the
-Lead's own correction (`turn_contract.py::correct_once`). An empty tool list under instructions
+sentences with what Strategist does (`EXPLORE_OFF_TOPIC_REDIRECT`), as the single agent's is;
+a reply longer than the redirect cap (`OFF_TOPIC_REPLY_MAX_CHARS`) is refused once through
+`ai/lead/turn_contract.py::correct_once`. An empty tool list under instructions
 that still name tools made the model write tool calls as text. The reader keeps the pathogens,
 hosts and vectors the sites cover, their biology and the literature about them in scope, so a
 literature question is not `off_topic` (`message_reading.md`). The research reads are named
 only by an instruction pinned when this turn resolved the `research` source
 (`ai/agents/research_reads.py`); a turn without it is pinned that literature and web search are
-unavailable, so the reply says so instead of answering from memory. The Lead and VERIFY pin
-theirs the same way.
+unavailable, so the reply says so instead of answering from memory. The single agent pins
+its own the same way.
 Explore writes markdown, and links a paper or a page only by the exact url a research read of
 the turn returned; see
 [the product renders the facts](the-product-renders-the-facts-the-reply-narrates.md).
@@ -168,18 +152,15 @@ generated plan, gene count or none, `also`), shown under the last reply as a Bui
 `Build "<label>".` With two or more alternatives Explore ends on `consult_user`; its validator
 (`ai/explore/readings_card.py`) admits one untyped question whose options are this turn's
 proposals, with no note and no replaced requirement. The card parks under the `readings` phase
-(`READINGS_PHASE`, `domain/modes.py`), which routes to the Lead, so a pick resumes in Build,
-while a typed message over it routes by the mode. When the card parks, `hand_over_reading`
-records its labels as one named reading, and the Lead's consult path (`ai/lead/lead_consult.py`)
-states the pick as a requirement.
+(`READINGS_PHASE`, `domain/modes.py`), which routes to the single agent, so a pick resumes in
+Build, while a typed message over it routes by the mode.
 
 Build is not bypassed. The plan a `Build "<label>".` message names, else the one a card answer
-picked last (`picked_offer`), is written out into the text FRAME frames from
-(`dispatch_context.framing_goal`, `reading_plan.picked_plan_text`): each search with its wire
-values and the structure, with Explore's words after it. FRAME frames it as stated and changes it
-only where a requirement or the site disagrees, and the Lead checks, builds and verifies it as
-any request. Explore writes its exchange and the researcher's words into the shared state, and
-never writes `requirements`, `operational_spec` or `original_request`.
+picked (`picked_offer`), is pinned to the single agent as the plan to build
+(`ai/single/agent.py::pinned_picked_reading`, `reading_plan.picked_plan_text`): each search with
+its wire values and the structure, with Explore's words after it. The single agent builds it
+and checks it with `check_strategy` as any request. Explore writes its exchange and the
+researcher's words into the shared state.
 
 # Why
 
@@ -207,12 +188,12 @@ other agent, the answer finds no call to resume.
 
 # Rejected
 
-**A Build it button that builds the plan with no model.** It skips what Build does before a
-build: the requirement links verification checks, the organism and vocabulary checks, and the
-questions a plan leaves open. Explore runs on the faster tier and does none of them.
+**A Build it button that builds the plan with no model.** It skips what Build does around a
+build: the organism and vocabulary refusals the write tools return, the questions a plan leaves
+open, and the `check_strategy` review. Explore runs on the faster tier and does none of them.
 
 **A reading of one search.** Asked for 7-TM proteins with no ortholog in other Diptera on
-2026-11-07, Explore handed one search to Build in five of six runs, and the Lead built that half
+2026-11-07, Explore handed one search to Build in five of six runs, and Build built that half
 in both runs that reached it; one run offered the two halves as alternatives on the card, and one
 named a 7-TM search for an orthology filter it did not apply.
 

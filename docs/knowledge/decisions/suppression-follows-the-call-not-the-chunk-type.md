@@ -5,10 +5,10 @@ description: The sub-agent suppression list enumerated the chunk types seen on t
 tags: [chat, sse, crash, architecture]
 generated: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the sub-agent dispatch and its suppressed chunks are deleted.
 
 # The crash
 

@@ -5,10 +5,10 @@ description: step_columns answers reach and transforms from the site's catalog (
 tags: [lead, tools, tally, contract, verification]
 generated: { by: claude-code/opus-5.5, at: 2026-10-24T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-10-24T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the ledger, its derived requirements and the limit messages are deleted.
 
 # What was decided
 

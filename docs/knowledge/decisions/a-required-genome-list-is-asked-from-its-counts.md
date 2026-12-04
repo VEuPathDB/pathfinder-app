@@ -4,10 +4,10 @@ title: A required genome list is asked from its counts, and at least one builds 
 description: A settled phylogenetic profile that requires two genomes or more asks one card when its at-least-one count differs from its bound count, decided from the bound values alone; the answer is a binding, and at least one builds left MINUS right. One step per genome, a phyletic expression, a typed reading FRAME chooses under a prompt rule and reading the request's words were rejected.
 tags: [orthology, phyletic, frame, parameters, reading]
 generated: { by: claude-code/opus-5.5, at: 2026-11-04T00:00:00Z }
-status: stable
+status: superseded
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): FRAME, its genome questions and the requirements they bound are deleted.
 
 # What was decided
 

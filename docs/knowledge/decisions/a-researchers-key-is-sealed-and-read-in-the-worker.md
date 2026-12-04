@@ -8,8 +8,6 @@ verified: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
 status: stable
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
-
 # What was decided
 
 **Entry.** `PUT /api/v1/me/provider-keys/{provider}` (`openai`, `anthropic`,
@@ -83,8 +81,8 @@ spend ring beside Attach fills with the allowance spent, and its tooltip
 adds the own-key spend when the researcher holds a live key. Every paid call is charged
 through one writer, `charge_spend` in `ai/capabilities/metering.py`, priced through one
 wrapper, `RunPricing`, each on the row of the key its model ran on, a failed run included:
-the Lead and the sub-agents through the Lead's capture, the thread title and the notes
-compaction through a `SpendMeter`, and the calls the deployment's key always pays for (the
+the single agent, Explore, the thread title and the notes compaction through a
+`SpendMeter`, and the calls the deployment's key always pays for (the
 injection judge, each embeddings request of the runtime and of the catalog, the router's
 Decisions) through the spend scope open where they run, as paid by the deployment. The
 judgement of a message is charged to its sender in the api; a call inside a turn that no node

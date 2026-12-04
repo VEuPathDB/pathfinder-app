@@ -6,12 +6,10 @@ tags: [lead, intent, research]
 status: stable
 ---
 
-> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
-
 # The choice
 
 The message reading's guide (ai/prompts/message_reading.md, an `effect` of new or add)
-and the Lead's instructions (ai/lead/_lead_instructions.py) name the rule: "how many genes" and "which genes" ask
+and the single agent's instructions (`ai/single/instructions.py`) name the rule: "how many genes" and "which genes" ask
 for a build, whatever the grammar of the message. The turn is `new_strategy` on a thread
 with no strategy and `extend_strategy` otherwise; `follow_up_question` keeps its meaning,
 a request to explain something that changes no data. A question the record or the
@@ -24,7 +22,7 @@ of the step stays on offer. What is ruled out is a number with no site source: a
 paper, or prose. The corpus grades the count case that way (`expected.countSource`: a build
 that runs the counting search, a reply that states the count `count_search` returned for that
 search, or a reply that names the site record and states a count the turn's record read
-returned, judged for drift as a built count is), so either build agent can meet it. A count
+returned, judged for drift as a built count is), so a reply or a build can meet it. A count
 answered without a step is held to the unit the site counts in, as a built one is: the site
 counts transcripts as genes, so "5,318 transcripts" is a wrong answer even with a site source.
 
@@ -43,18 +41,16 @@ this turn's facts list, else those the latest facts part that showed records sho
 the catalog does not list is refused with what the catalog lookup finds for it, so a
 search is reported absent only when that lookup finds nothing.
 
-The Lead finds the search and the value of each side itself, with its own read-only
-catalog reads: `search_for_searches`, `get_search_overview` and `get_parameter_options`
-(`ai/lead/lead_catalog_reads.py`). Each calls the same read FRAME and Explore call,
-through `inner_context`, under a description written for the Lead. A count takes a
-vocabulary entry by its term, its label or its leading accession, so the Lead never asks
-the researcher for a value the site lists.
+The agent finds the search and the value of each side itself, with the read-only catalog
+reads `search_for_searches`, `get_search_overview` and `get_parameter_options`, the same
+reads Explore calls. A count takes a vocabulary entry by its term, its label or its leading
+accession, so the agent never asks the researcher for a value the site lists.
 
 # What was measured
 
 "Compare the number of annotated protein-coding genes across P. falciparum 3D7, T. gondii
 ME49 and C. parvum Iowa II, and say where the numbers come from" was classified
-`follow_up_question` on both models. The Lead then made twelve to twenty web and
+`follow_up_question` on both models. The agent of that build then made twelve to twenty web and
 literature calls, ended the turn with no reply three times, and when it did answer quoted
 counts from web pages. The portal catalog holds `GenesByTaxon` and `GenesByGeneType`, so
 the answer is three two-step strategies whose root sizes are the counts, built and
