@@ -5,8 +5,10 @@ description: FRAME lists the user's saved strategies through a service and binds
 tags: [decision, agents, frame, saved-strategies, wdk]
 generated: { by: claude-code/opus-5, at: 2026-08-30T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-08-30T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

@@ -5,8 +5,10 @@ description: An edit turn compares the spec it started from against the spec it 
 tags: [agents, strategy, frame]
 generated: { by: claude-code/opus-5, at: 2026-08-27T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-08-27T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # The decision
 

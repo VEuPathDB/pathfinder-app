@@ -4,8 +4,10 @@ title: A withdrawal names a held requirement by its number
 description: The classifier withdraws a requirement by the number the Lead reads it under in the numbered list of held requirements, and the thread retires exactly the requirement that number names, in the source it recorded. A withdrawal derived from the words of a classifier value and a held value was measured on 1,018 recorded classifications and kept six requirements the researcher had withdrawn; it is rejected, as are a model-declared key and a judge model per withdrawal.
 tags: [agents, lead, requirements, lifecycle]
 generated: { by: claude-code/opus-5.5, at: 2026-11-01T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

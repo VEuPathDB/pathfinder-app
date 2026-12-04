@@ -5,8 +5,10 @@ description: A FRAME pass that exhausts its call budget, or that one tool refuse
 tags: [agents, lead, frame, budget, ergonomics]
 generated: { by: claude-code/opus-5, at: 2026-09-01T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-09-25T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

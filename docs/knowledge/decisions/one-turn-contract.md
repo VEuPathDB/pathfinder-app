@@ -4,8 +4,10 @@ title: One turn contract, not seven validators
 description: The Lead's seven output validators became one typed contract - a TurnRecord built from the turn's markers, a pure reconcile that returns every mismatch, and one output validator that raises one ModelRetry carrying them all, latched once per turn. Keeping a validator per failure class, matching prose for the verbs, and a UI-only marker were rejected.
 tags: [agents, lead, honesty, validators]
 generated: { by: claude-code/opus-5, at: 2026-09-15T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 > Since 2026-10-27 the rules `blamed_the_site`, `claimed_frame`, `unrecorded_question`, `unfinished_work`, `unmade_change`, `unbacked_absence` and `unstated_reading` are removed ([a refusal rests on typed state](a-refusal-rests-on-typed-state.md)). Since 2026-10-30 `misreported_change` (with `LeadResponse.strategy_changed`), `stopped_check`, `failed_check`, `unnamed_record_organism`, `unplaced_breakdown` and `unrendered_prose` are removed too: the facts part states each fact they asked the prose to state, and the note beside it is held by `note_facts` ([the product renders the facts](the-product-renders-the-facts-the-reply-narrates.md)). What follows describes the table as it was built.
 

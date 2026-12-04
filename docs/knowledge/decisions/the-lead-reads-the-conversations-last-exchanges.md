@@ -4,8 +4,10 @@ title: The Lead reads the conversation's last exchanges
 description: Every Lead run reads the conversation's last six exchanges, each the researcher's message or card answer and the reply as the researcher read it, from a pinned section of its instructions. Replaying earlier turns as model message history and rebuilding exchanges from the event log were rejected.
 tags: [agents, lead, context, conversation]
 generated: { by: claude-code/opus-5, at: 2026-10-04T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

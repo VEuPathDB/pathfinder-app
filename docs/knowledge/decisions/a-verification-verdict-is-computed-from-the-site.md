@@ -4,9 +4,11 @@ title: A verification verdict is computed from the site
 description: Every check runs a fixed set of typed checks over the strategy as the site holds it, one per typed requirement kind and per step property, and the verdict is success exactly when none of them fails; the checker model only reads sample records and writes notes. A model-judged verdict, with model-written requirement rows that became failing gaps, was rejected because it called correct answers unmet.
 tags: [verification, evidence, wdk-alignment, requirements, trust]
 generated: { by: claude-code/opus-5.5, at: 2026-10-27T00:00:00Z }
-status: stable
+status: superseded
 supersedes: verify-reviews-the-intent-the-genes-and-the-sources.md
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

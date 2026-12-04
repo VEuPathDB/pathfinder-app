@@ -7,6 +7,8 @@ generated: { by: claude-code/opus-5.5, at: 2026-11-24T00:00:00Z }
 status: stable
 ---
 
+> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+
 # What was decided
 
 Three rules, each owned by one type or function and held by one gate: a reply is rendered

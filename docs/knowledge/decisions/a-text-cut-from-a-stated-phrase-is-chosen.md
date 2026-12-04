@@ -4,8 +4,10 @@ title: A text cut from a stated phrase is chosen
 description: Who set a free-text value is decided by the typed text requirement its criterion links to that parameter. A text unequal to a linked exact phrase is chosen; a loose phrase is met through FRAME's link; the quote is never counted as a reading.
 tags: [parameters, provenance, correctness]
 generated: { by: claude-code/opus-5.5, at: 2026-09-30T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # A text cut from a stated phrase is chosen
 

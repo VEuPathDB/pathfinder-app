@@ -5,8 +5,10 @@ description: Every finished check emits one evidence card assembled from records
 tags: [verification, evidence, controls, workbench, wdk-alignment, turn-contract]
 generated: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-24T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

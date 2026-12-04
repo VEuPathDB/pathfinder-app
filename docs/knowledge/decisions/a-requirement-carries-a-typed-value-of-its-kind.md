@@ -4,8 +4,10 @@ title: A requirement carries a typed value of its kind
 description: Constraint stays the requirement record and gains an optional value, a union discriminated by kind whose members hold the typed fields of each kind, held to the requirement's own kind by a validator. The message reading writes it; percentile, fold change and significance are compared through it against the parameter or the analysis cut their linking criterion names, a data type against what the site marks its linking criteria run on, a record type by equality with the class of the result step or of a step the tree passes through, a count against the linked parameter or the step's count, an ortholog against the organisms the linking transform targets, a text phrase against the linked parameter's value, and a property by its linking step; every requirement has a named kind and a stored `other` loads as untyped. Twelve requirement classes in place of Constraint were rejected.
 tags: [requirements, verification, lead, frame]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

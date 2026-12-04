@@ -4,8 +4,10 @@ title: An offer is a card, not prose
 description: The Lead offers further work on a proposal card (`propose_changes`) that parks the turn like a consult, and answers each requirement the message states with a change or a question, by its id. A yes runs the edit from the card's own changes and the researcher's note, a no ends the turn with no model call and records the declined card on the ledger, and the turn contract refuses any reply that ends on a question it did not record. A contract rule for approval turns alone and a proposal kind on the runtime's consult question were rejected.
 tags: [agents, lead, honesty, approvals, contract]
 generated: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 > Since 2026-10-27 `unrecorded_question` and `unfinished_work` are removed ([a refusal rests on typed state](a-refusal-rests-on-typed-state.md)); an offer is still a card by the Lead's instructions, and `open_value_in_prose` still holds a value a frame pass left open.
 

@@ -5,8 +5,10 @@ description: FRAME reads the researcher's requirements as a numbered list and re
 tags: [agents, frame, lead, requirements]
 generated: { by: claude-code/opus-5.5, at: 2026-10-12T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-10-12T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

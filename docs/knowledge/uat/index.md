@@ -147,15 +147,15 @@ Where each flow runs without a runner. The e2e spec drives the flow on the mock 
 | N4 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n4-plasmodb` | - |
 | N5 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n5-plasmodb` | `misnamed-deletion` |
 | N6 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | the `live_model` judge test in the same pre-release run | - |
-| N7 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n7-plasmodb` | `short-card-reply` (FND-14, also seen here) |
+| N7 | - (the proposal card is gone) | `uat-n7-plasmodb` | - |
 | N8 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n8-plasmodb` | the `portal-only` arc (FND-12) |
 | N9 | `apps/web/e2e/uat/strategy-exceptions.spec.ts`; step 2 on the mock stack holds that every stored step runs a search plasmodb lists; that plasmodb builds nothing is the model check's | `uat-s2-toxodb` (step 1), `uat-n9-plasmodb` (step 2) | - |
 | N10 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n10-plasmodb` | - |
 | N11 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n11-plasmodb` | - |
 | N12 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n12-toxodb` | - |
 | N13 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n13-plasmodb` | - |
-| N14 | `apps/web/e2e/uat/requirement-withdrawal.spec.ts` | - | - |
-| V1 | `apps/web/e2e/uat/verification.spec.ts` | - | `all-unclear` |
+| N14 | - (the requirement card is gone) | - | - |
+| V1 | - (the evidence card is gone) | - | - |
 | V2 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v2-plasmodb` | `repeat-control-test`, `unbacked-controls` |
 | V3 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v3-plasmodb` | `sweep-without-controls` |
 | V4 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v4-plasmodb` | - |

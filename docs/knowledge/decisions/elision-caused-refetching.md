@@ -8,6 +8,8 @@ verified: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
 status: stable
 ---
 
+> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+
 # The question that started it
 
 Was the 40K-token-per-turn bar too strict, or is the pipeline bloated?

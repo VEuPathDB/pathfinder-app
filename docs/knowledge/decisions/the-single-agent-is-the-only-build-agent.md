@@ -1,0 +1,59 @@
+---
+type: Decision
+title: The single agent is the only Build agent
+description: Every Build turn runs the single agent, and the multi-agent pipeline is deleted - the Lead, the FRAME, execution and verification sub-agents, the investigation ledger, the operational spec checks on the write tools, the thread's requirements, `propose_changes`, the evidence card and the `build_agent` setting with its column. Keeping the pipeline as a fallback behind the setting was rejected.
+tags: [agents, single-agent, graph, architecture]
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
+status: stable
+---
+
+# What was decided
+
+The turn graph is `route -> apply_row | explore | single -> finalize_turn`. The route node
+sends every Build turn to the `single` node, and a card or a durable call parked under any
+phase other than Explore's resumes there. A thread has no build agent of its own:
+`conversation_modes.build_agent` is dropped by a migration, `BUILD_AGENT` is gone from the
+settings, and the eval runner stamps no arm.
+
+What only the pipeline read is deleted with it: `ai/lead/lead_agent.py` and its node, the
+sub-agent dispatch and tools, the FRAME, execution and verification roles and their
+instructions, `InvestigationLedger`, `ThreadRequirements` and the requirement lifecycle,
+`propose_changes` and its card, the evidence card, the spec checks inside the write tools
+(`build_strategy_from_spec`, the refusal of a write the spec did not state, and the criteria
+cleanup in `delete_step`), and the scripted mock's Lead, FRAME, BUILD and VERIFY arcs. The
+web drops the part kinds only the Lead emitted (`data-sub-agent-call`, `data-sub-agent-step`,
+`data-ledger-update`, `data-evidence-card`, `data-delete-cascade`), the rail's requirement
+review, the trace's phase groups and the Settings rows for the removed roles; the `explore`
+role is the one model a researcher picks, and the composer reads attachments with it.
+
+What the pipeline did that a researcher sees and the single agent keeps is ported, not lost:
+the strategy a turn found before a clicked row applies is recorded, so the facts show the
+count a step held before; the case memory is written from the built strategy and the
+`check_strategy` verdict; a picked reading or a build offer from Explore reaches the single
+agent as the message it builds from.
+
+# What researchers lose
+
+The facts part no longer lists each step's parameters with who set each value, the searches
+a step was chosen over, the requirements the turn could not state and the ones withdrawn,
+or a stopped or failed check. These rows were written from the operational spec and the
+ledger, which the single agent does not keep. The rail's review no longer lists the
+requirements and the sampled-gene spot check; it shows the strategy as built and not yet
+checked. A thread the pipeline answered still opens, but its sub-agent, ledger, evidence and
+cascade parts are kinds the web no longer knows.
+
+# Why
+
+The owner chose the single agent for Build after a spike scored it at the pipeline's level
+for less than half the cost. A fallback keeps two write paths and two sets of checks alive,
+and every rule then has two homes. The head-to-head that follows compares this branch with
+the pipeline on main, so no arm is needed inside one deployment.
+
+# Rejected
+
+- **Keep the pipeline behind `BUILD_AGENT`.** Two Build agents double every change to the
+  write tools and the facts, and the setting would be read on every turn of every thread to
+  pick a path that is never taken.
+- **Keep the spec checks in the write tools for a later agent.** They refuse writes the
+  researcher asked for when no spec states them; the rules they held now live in the tools
+  they protect.

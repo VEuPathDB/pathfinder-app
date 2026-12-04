@@ -4,8 +4,10 @@ title: A requirement is the researcher's when it quotes their words
 description: A requirement is stated, and so the researcher's, when it carries a verbatim quote that is an exact casefolded substring of a researcher message; without one it is assumed. This records provenance, not meaning. No connective is read: a combination is the researcher's only by its own quote, and its operator is FRAME's tree. The word-containment test on model-written values was measured on 1,018 recorded classifications and called 60 distinct stated requirements assumed; it is rejected, as are the value itself as the quote and a model that judges meaning.
 tags: [agents, lead, requirements, provenance]
 generated: { by: claude-code/opus-5.5, at: 2026-11-01T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

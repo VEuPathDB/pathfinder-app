@@ -5,8 +5,10 @@ description: The Lead's `edit_strategy` dispatch computes a spec diff, turns it 
 tags: [agents, strategy, wdk, graph-ownership]
 generated: { by: claude-code/opus-5, at: 2026-08-28T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-01T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # The decision
 

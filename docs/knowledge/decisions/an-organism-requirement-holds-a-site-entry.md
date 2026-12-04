@@ -4,8 +4,10 @@ title: An organism requirement holds a site entry
 description: An organism requirement's typed value is one entry of the site's organism list, compared by equality wherever an organism is compared, and met only by that entry or entries under it, never by a broader node. The request reader is given the organisms the site lists and the taxa of its organism tree, and writes the name the words mean; code binds that name when it is an entry, asks the card over the entries under it when it is a taxon, and holds no entry when the site lists neither. Settling a Decisions choice at a floor, matching the message's words against the list, keeping the word readings as the comparison, offering the entries nearest the words by spelling, and refusing an ortholog organism the site's own list lacks were rejected.
 tags: [requirements, verification, frame, decisions, organisms]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

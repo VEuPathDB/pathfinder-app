@@ -1,15 +1,17 @@
 ---
 type: Decision
-title: A build turn runs one agent on single threads
-description: On a thread created with the single build agent, a Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces or empties the whole strategy (the asked revision rides the checkpoint, so a moved strategy asks again) and before a sweep, parks its cards under its own phase, undoes through the Lead's undo target, and writes a phyletic expression as text. The Lead's spec checks on these writes, a second approval path for the measured strategy, and a handle for the phyletic expression were rejected.
+title: A build turn runs one agent
+description: A Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces or empties the whole strategy (the asked revision rides the checkpoint, so a moved strategy asks again) and before a sweep, parks its cards under its own phase, undoes through the Lead's undo target, and writes a phyletic expression as text. The Lead's spec checks on these writes, a second approval path for the measured strategy, and a handle for the phyletic expression were rejected.
 tags: [agents, single-agent, approvals, graph, rows]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
 status: stable
 ---
 
+> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+
 # What was decided
 
-**The node.** The graph holds a `single` node beside `lead` and `explore`. It is the Explore
+**The node.** The graph holds a `single` node beside `explore`. It is the Explore
 node's runner (`ai/graph/explore_node.py::make_explore_node`) handed another agent
 (`ai/single/agent.py::build_single_agent`) and another parked phase (`domain/modes.py::SINGLE_PHASE`).
 A card or a durable call it parks carries phase `single`, and `route_of_parked_phase` reads

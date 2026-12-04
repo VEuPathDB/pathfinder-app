@@ -5,8 +5,10 @@ description: The thread records the last spec the strategy was made to answer to
 tags: [agents, strategy, wdk, graph-ownership]
 generated: { by: claude-code/opus-5, at: 2026-09-21T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # The decision
 

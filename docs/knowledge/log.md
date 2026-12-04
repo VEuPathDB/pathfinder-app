@@ -2,6 +2,31 @@
 
 ## 2026-12-04
 
+* **The single agent is the only Build agent.** The graph is `route -> apply_row | explore |
+  single -> finalize_turn`; the Lead, the FRAME, execution and verification sub-agents, the
+  investigation ledger, the thread's requirements, `propose_changes`, the evidence card, the
+  spec checks inside the write tools, the scripted pipeline arcs and the `build_agent` setting
+  with its column are deleted. The web drops the part kinds only the Lead emitted, the rail's
+  requirement review, the trace's phase groups and the Settings rows for the removed roles;
+  `explore` is the one role a researcher picks, and the composer reads attachments with its
+  model. The strategy a turn found is recorded before a clicked row applies, the case memory
+  is written from the built strategy and the check, and a picked reading reaches the single
+  agent as its message
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+  Thirty-seven decisions that governed only the pipeline are superseded, and the others that
+  name it carry a note. The e2e specs that covered only pipeline cards are deleted and the
+  rest wait on a recording
+  ([the e2e specs follow the single agent](backlog/the-e2e-specs-follow-the-single-agent.md)).
+* **A clicked row that wrote and then failed records the write.** `apply_row` reads the
+  written strategy before and after the row, as the write wrapper does, through one function
+  (`record_writes_since`), so the preview, the budget text and the snapshot see a partial
+  write; an applied row counts as one write.
+* **A criterion the site lacks outlives a park.** The lookup records it on the checkpointed
+  `TurnMarkers.unavailable_criteria`, and `check_strategy` reads it there.
+* **Every unnamed search step is named at commit.** The commit, the tree build and the
+  materialize path title each search step no one named from its search's sheet
+  (`services/strategies/step_names.py`), on every agent, so a commit is refused when a sheet
+  does not read.
 * **A single Build turn ends on two to four rows.** `suggest_next_steps` refuses another
   count as a validation retry, and the single agent's output validator `end_on_rows` sends a
   reply back until the turn offered rows (`TurnMarkers.rows_offered`). The live single-agent
@@ -106,7 +131,7 @@
   and values in the site's display words (read through `bind_values` on the search's sheet,
   its dependent vocabularies read under the step's values), refuses a stated value the reader
   gives back nothing for, reads every row's values by the site's rules, names the step an add
-  or replace row writes by the spec's naming rule (`bound_title`), and measures an add row's
+  or replace row writes at commit as every unnamed search step is named, and measures an add row's
   joined count on the built root; an expensive or slow search shows no count. A copy for
   another account drops the rows. A click rides `ChatRequestBody.rowId`; on a `single` thread
   the route node sends it to `apply_row` (`ai/graph/apply_row_node.py`), which reads the
@@ -2250,7 +2275,7 @@
   researcher's messages or the site's data, never from a model-written value to
   decide a requirement. The backlog item is done and removed; its open
   measurement is
-  [typed requirements are measured](backlog/typed-requirements-are-measured.md),
+  typed requirements are measured, an item removed with the pipeline,
   and the property and text question is the condition in
   [a requirement carries a typed value of its kind](decisions/a-requirement-carries-a-typed-value-of-its-kind.md).
 

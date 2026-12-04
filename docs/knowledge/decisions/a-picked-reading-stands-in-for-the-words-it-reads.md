@@ -4,8 +4,10 @@ title: A picked reading stands in for the words it reads
 description: A question about a free-text or range parameter offers two or three readings the site validates, each an option that binds its value under the count the site returned for it, and names by number the requirements they approximate. A reading the researcher picks, or one FRAME binds from their answer in words to a question that offered it, is recorded on the criterion as its accepted reading, replaces those requirements by id with a stand-in, holds only while the criterion binds its values, and is judged by VERIFY as met by the parameter, its caveat a caveat and never an unmet row; when it ends, its stand-in is withdrawn. Judging the original words, matching requirements by the criterion's text and letting FRAME declare a reading on its own were rejected.
 tags: [agents, lead, frame, verification, parameters]
 generated: { by: claude-code/opus-5.5, at: 2026-10-21T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

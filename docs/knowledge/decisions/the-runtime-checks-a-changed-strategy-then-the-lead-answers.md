@@ -4,8 +4,10 @@ title: The runtime checks a changed strategy, then the Lead answers once
 description: When the Lead answers a turn that changed the strategy and dispatched no check, the Lead node makes the verify_strategy call in its place and resumes the Lead once with the verdict. The refusal that asked for a check, and the free-text unverifiedReason it accepted, are deleted. Asking once, a hard block, a check after the reply and instruction prose were rejected.
 tags: [agents, lead, verification, honesty]
 generated: { by: claude-code/opus-5.5, at: 2026-11-24T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

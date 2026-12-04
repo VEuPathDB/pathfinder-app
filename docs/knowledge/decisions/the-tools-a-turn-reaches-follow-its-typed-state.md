@@ -4,8 +4,10 @@ title: The tools a turn reaches follow its typed state, never its classification
 description: The Lead's classification is a typed record the turn and FRAME read, and the tools a turn reaches are decided by typed preconditions alone; withholding the building tools by the classification's label, refusing a reclassification and holding a classification to word heuristics were rejected.
 tags: [lead, intent, tools, classification]
 generated: { by: claude-code/opus-5.5, at: 2026-10-27T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

@@ -4,8 +4,10 @@ title: A message is read before the Lead runs
 description: Each researcher message is read once before the Lead's run, by two Decisions views and a quote extraction call, into a typed reading and a stated request the turn's intent is derived from; the Lead's classify tool, its refusal loop and a mid-turn re-read were rejected.
 tags: [lead, intent, classification, decisions, requirements]
 generated: { by: claude-code/opus-5.5, at: 2026-11-02T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

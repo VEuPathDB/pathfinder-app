@@ -5,8 +5,10 @@ description: FRAME's set_structure took a flat list and left-folded it, so a UNI
 tags: [agents, frame, wdk-alignment, strategy-graph]
 generated: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # How it surfaced
 

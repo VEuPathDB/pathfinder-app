@@ -5,8 +5,10 @@ description: An exported EDA step is a criterion that carries an AnalysisBinding
 tags: [eda, agents, strategy, spec]
 generated: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

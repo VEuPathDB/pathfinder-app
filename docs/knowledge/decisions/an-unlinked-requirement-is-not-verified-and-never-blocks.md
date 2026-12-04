@@ -4,8 +4,10 @@ title: An unlinked requirement is not verified, and one the steps' values show u
 description: A hard requirement the verdict has no typed way to compare, because it is untyped or no criterion links it to a parameter or an analysis field, gives an unchecked check with its reason, is shown to the researcher as "not verified", and neither passes nor fails the verdict. One the steps' values show unmet blocks the build and the answer, which say plainly that no step meets it; a missing link alone never blocks. Grounding such a requirement by reading its words with patterns was rejected.
 tags: [verification, requirements, trust]
 generated: { by: claude-code/opus-5.5, at: 2026-11-01T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

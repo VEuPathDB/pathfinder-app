@@ -4,8 +4,10 @@ title: A criterion links the requirement it answers
 description: FRAME writes on each criterion it binds the numbers of the held requirements the criterion answers, with the parameter that carries each value, and the tool maps each number to the requirement's id. A link follows the requirement that replaced the one it named, and FRAME's workspace shows each criterion's links. A delete, the organism fold, the withdraw offer on a question and the gap rows read those links and do nothing without one. Word overlap between a criterion's text and a requirement's value, a link the model writes with no validation, and links held on the requirement instead of the criterion were rejected.
 tags: [agents, frame, lead, requirements, verification]
 generated: { by: claude-code/opus-5.5, at: 2026-11-02T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

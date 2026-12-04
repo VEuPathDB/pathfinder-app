@@ -6,6 +6,8 @@ tags: [lead, verification, tools, cost]
 status: stable
 ---
 
+> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+
 # The choice
 
 `ai/capabilities/read_once.py::ReadOnce` is a capability of every agent of a turn: the

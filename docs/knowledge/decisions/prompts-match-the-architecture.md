@@ -8,6 +8,8 @@ verified: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
 status: stable
 ---
 
+> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+
 # What was wrong
 
 FRAME/BUILD/VERIFY replaced the five-phase pipeline in code. `system.md` did not follow. It told every agent:

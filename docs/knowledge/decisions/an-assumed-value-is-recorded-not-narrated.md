@@ -5,8 +5,10 @@ description: Every bound value records who set it (stated, chosen, default, card
 tags: [agents, frame, parameters, ledger]
 generated: { by: claude-code/opus-5, at: 2026-08-30T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-09-30T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

@@ -4,8 +4,10 @@ title: A record type's role is read with its class
 description: The message reading writes a record type's role, answer or through, beside its record class on the typed value, and the record-type check reads it there. FRAME stating a role for each record-type requirement on every pass, kept by requirement id on the thread, was rejected.
 tags: [requirements, verification, frame, lead]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

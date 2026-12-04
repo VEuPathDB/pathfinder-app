@@ -4,8 +4,10 @@ title: A reading says who chose it
 description: Every reading a criterion holds and every reading a framing pass built without asking carries who chose it, the researcher on a recorded card or the assistant, and the ledger the Lead and each sub-agent read states it; refusing a reply whose words claim an approval was rejected.
 tags: [lead, ledger, readings, provenance]
 generated: { by: claude-code/opus-5.5, at: 2026-10-31T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

@@ -4,8 +4,10 @@ title: The default effort is medium and VERIFY checks at high
 description: The default tier runs every role on the provider's default model at medium and VERIFY at high; max as the default was measured on the benchmark cases and rejected for the wait it adds.
 tags: [models, effort, tiers]
 generated: { by: claude-code/opus-5, at: 2026-10-04T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

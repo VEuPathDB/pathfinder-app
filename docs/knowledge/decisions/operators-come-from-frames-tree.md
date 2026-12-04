@@ -4,8 +4,10 @@ title: Operators come from FRAME's tree, read against the researcher's words
 description: How requirements combine is the tree FRAME builds; after each framing pass one Decisions question per combine reads the researcher's messages and the two branches' quotes, a confident other operator is asked on the card, and a combine shows who chose its operator. A model-written combination requirement, reading connective words and asking on every combine were rejected.
 tags: [frame, lead, consult, decisions, requirements, structure]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 

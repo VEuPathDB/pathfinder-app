@@ -8,6 +8,8 @@ verified: { by: claude-code/fable-5, at: 2026-08-30T00:00:00Z }
 status: stable
 ---
 
+> Amended by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead, its sub-agents, the ledger and the requirements this page names are deleted, and a Build turn runs the single agent.
+
 ## The rule
 
 A researcher reads about their science and the site they use. Strategist's

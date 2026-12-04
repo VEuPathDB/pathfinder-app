@@ -5,8 +5,10 @@ description: A typed requirement that states one side of a range binds the other
 tags: [parameters, ranges, requirements, wdk]
 generated: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-11-03T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
 
 # What was decided
 
