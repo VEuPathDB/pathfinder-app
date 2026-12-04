@@ -40,6 +40,7 @@ what left.
 26. [A join under a saved-strategy branch is not measured](a-join-under-a-saved-strategy-branch-is-not-measured.md) - a combine added above a step inside an inserted saved strategy may land inside the nested strategy on the site; measure the WDK tree, then write the six headings.
 27. [Why a DESeq job with replicates failed](why-a-deseq-job-with-replicates-failed.md) - a hostdb DESeq job with 4 and 31 samples failed and the job's files hold no R message; nothing waits on this. Reproduce it from the subset, or ask the team that owns the service.
 28. [Gemini 4 Argon's price changes on 2026-12-01](gemini-4-argons-price-changes-on-2026-12-01.md) - the catalog shows Argon's introductory 2.00 / 0.10 / 10.00 per MTok; from 2026-12-01 Google charges 4.00 / 0.20 / 20.00, which the price snapshot already meters, so edit the entry and `PRICES_AS_OF` on that day.
+29. [One function refuses a phyletic write that selects nothing](one-function-refuses-a-phyletic-write-that-selects-nothing.md) - `param_dag`, `param_validation` and Strategist's variant path each turn an empty `phyletic_values_of` result into the no-selection refusal; give the library one function that returns the values or raises it, and point all three at it.
 
 ## Known and accepted
 
