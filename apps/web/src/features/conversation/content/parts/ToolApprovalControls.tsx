@@ -12,8 +12,6 @@ import { toast } from "sonner";
 import type { AuditStartCard } from "@strategist/shared/generated/types/AuditStartCard";
 import { auditStartCardSchema } from "@strategist/shared/generated/zod/auditStartCardSchema";
 import { deleteCascadePayloadSchema } from "@strategist/shared/generated/zod/deleteCascadePayloadSchema";
-import { toolApprovalPayloadSchema } from "@strategist/shared/generated/zod/toolApprovalPayloadSchema";
-import { toolSummaryPayloadSchema } from "@strategist/shared/generated/zod/toolSummaryPayloadSchema";
 
 import { recordProductEvent } from "@/lib/api/productEvents";
 import {
@@ -32,6 +30,7 @@ import {
 } from "../../rail/consultActions";
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { useThreadDevMode } from "../../thread/useThreadDevMode";
+import { askedLine, recordedApproval } from "./callRecords";
 import { answeredInALaterMessage, isOpenCard } from "./cardAnswers";
 import { ACCOUNT_READ_TOOL, AccountReadCard, accountReadWhat } from "./AccountReadCard";
 import { AuditStartDetails } from "./AuditStartDetails";
@@ -71,19 +70,6 @@ function decisionOf(part: ToolUIPart | DynamicToolUIPart): ApprovalDecision {
   }
 }
 
-function firstSummaryLine(messages: UIMessage[], toolCallId: string): string | null {
-  for (const message of messages) {
-    for (const part of message.parts) {
-      if (part.type !== "data-tool-summary") continue;
-      const parsed = toolSummaryPayloadSchema.safeParse(part.data);
-      if (parsed.success && parsed.data.toolCallId === toolCallId) {
-        return parsed.data.summary;
-      }
-    }
-  }
-  return null;
-}
-
 function removedSteps(messages: UIMessage[], toolCallId: string): string[] {
   for (const message of messages) {
     for (const part of message.parts) {
@@ -117,19 +103,13 @@ function recordedAnswer(
   messages: UIMessage[],
   toolCallId: string,
 ): { approvalId: string; decision: ApprovalDecision } | null {
-  for (const message of messages) {
-    for (const part of message.parts) {
-      if (part.type !== "data-tool-approval") continue;
-      const parsed = toolApprovalPayloadSchema.safeParse(part.data);
-      if (parsed.success && parsed.data.toolCallId === toolCallId) {
-        return {
-          approvalId: parsed.data.approvalId,
-          decision: parsed.data.approved ? "approved" : "denied",
-        };
-      }
-    }
-  }
-  return null;
+  const recorded = recordedApproval(messages, toolCallId);
+  return recorded === null
+    ? null
+    : {
+        approvalId: recorded.approvalId,
+        decision: recorded.approved ? "approved" : "denied",
+      };
 }
 
 /** The approval carried by one tool call, across every message in the thread. */
@@ -156,7 +136,7 @@ export function findToolApproval(
         ...answer,
         toolName: getToolName(part),
         input: part.input,
-        asked: firstSummaryLine(messages, toolCallId),
+        asked: askedLine(messages, toolCallId, part.state === "approval-requested"),
         removes: removedSteps(messages, toolCallId),
         auditStart: auditStartCardOf(messages, toolCallId),
       };

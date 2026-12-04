@@ -23,6 +23,7 @@ from pydantic_ai.models.function import (
     FunctionModel,
 )
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
+from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.explore.explore_agent import ExploreAgent
 from strategist.ai.graph import builder, explore_node, nodes, route_node
@@ -181,3 +182,48 @@ async def test_a_yes_to_a_parked_build_resumes_the_single_agent_and_replaces_onc
     )
     assert (len(graph_now.steps), {"a", "b", "c"} & set(graph_now.steps)) == (1, set())
     assert stub_api.created_searches() == ["GenesByTaxon"]
+
+
+@pytest.mark.usefixtures("single_turn")
+async def test_a_yes_after_the_site_s_strategy_moved_asks_again_through_the_graph(
+    asked: Asked, stub_api: StubAPI
+) -> None:
+    session = held_strategy()
+    conversation_id, user_id = uuid4(), uuid4()
+    context = turn_runtime(
+        strategy_session=session, user_id=user_id, build_agent="single"
+    )
+    graph = builder.build_strategist_graph(InMemorySaver())
+    config: Any = {"configurable": {"thread_id": str(conversation_id)}}
+    await _nodes(
+        graph,
+        _turn(conversation_id, user_id, user_prompt="Start over with every gene"),
+        config,
+        context,
+    )
+    held = session.graph
+    assert held is not None
+    held.steps["c"].operator = CombineOp.UNION
+
+    await _nodes(
+        graph,
+        _turn(
+            conversation_id,
+            user_id,
+            approval_responses={_CALL: ToolApprovalResponded(id="a-1", approved=True)},
+        ),
+        config,
+        context,
+    )
+
+    park = (await graph.aget_state(config)).values["pending_approval"]
+    assert (park.phase, park.tool_name, park.tool_call_id) == (
+        SINGLE_PHASE,
+        "build_strategy",
+        _CALL,
+    )
+    assert (asked.summaries(), stub_api.created_searches(), set(held.steps)) == (
+        [REPLACE_QUESTION, REPLACE_QUESTION],
+        [],
+        {"a", "b", "c"},
+    )

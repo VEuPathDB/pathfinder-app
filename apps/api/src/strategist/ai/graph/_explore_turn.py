@@ -18,8 +18,8 @@ from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.explore.readings_card import card_labels
 from strategist.ai.graph._lead_durable import (
-    answered_durable_results,
     pending_durable_call,
+    record_durable_answers,
 )
 from strategist.ai.graph._lead_exchange import answer_words
 from strategist.ai.graph._lead_turn import pending_approval
@@ -42,14 +42,14 @@ class ExploreTurn:
     answered: ParkedCall | None
 
 
-def explore_turn_for(state: PipelineState) -> ExploreTurn:
+def record_explore_turn(state: PipelineState) -> ExploreTurn:
     durable = state.answered_durable_call
     if durable is not None:
         return ExploreTurn(
             prompt=None,
             prompt_message_id=None,
             history=approvals.resume_history(durable),
-            results=answered_durable_results(durable, state),
+            results=record_durable_answers(durable, state),
             hints=tuple(approvals.durable_hints(durable)),
             answered=durable,
         )
@@ -57,6 +57,8 @@ def explore_turn_for(state: PipelineState) -> ExploreTurn:
     if approval is not None:
         results = approvals.approval_results(approval, state.approval_responses)
         if results is not None:
+            if not state.approval_responses[approval.tool_call_id].approved:
+                state.domain.replacements_asked.pop(approval.tool_call_id, None)
             return ExploreTurn(
                 prompt=None,
                 prompt_message_id=None,
@@ -175,7 +177,7 @@ __all__ = [
     "explore_exchange",
     "explore_park",
     "explore_state_delta",
-    "explore_turn_for",
     "hand_over_reading",
     "hands_over",
+    "record_explore_turn",
 ]

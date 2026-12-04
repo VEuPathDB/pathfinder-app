@@ -196,6 +196,26 @@ describe("findToolApproval", () => {
     expect(screen.queryByTestId("tool-approval-approve")).toBeNull();
   });
 
+  it("asks the latest question a call wrote when it asked again", () => {
+    const first = "Replace the current strategy (3 steps, 410 genes) with a new one?";
+    const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
+    const summary = (text: string): UIMessage["parts"][number] => ({
+      type: "data-tool-summary",
+      data: { toolCallId: "call-1", summary: text },
+    });
+    const view = findToolApproval(
+      [
+        assistantMessage([
+          pendingPart("tool-build_strategy"),
+          summary(first),
+          summary(moved),
+        ]),
+      ],
+      "call-1",
+    );
+    expect(view?.asked).toBe(moved);
+  });
+
   it("ignores tool parts that carry no approval and unmatched call ids", () => {
     const parts: UIMessage["parts"] = [
       {

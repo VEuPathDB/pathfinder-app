@@ -31,13 +31,13 @@ from strategist.ai.lead._lead_instructions import (
     LEAD_RESEARCH_READS,
 )
 from strategist.ai.lead.card_contract import hold_the_contract_on_a_card
+from strategist.ai.lead.consult_tool import consult_tool
 from strategist.ai.lead.edit_dispatch import edit_strategy
 from strategist.ai.lead.frame_dispatch import frame_problem
 from strategist.ai.lead.guarantees import machine_guarantees_pin, registered_tools
 from strategist.ai.lead.intent_gate import withheld_tools_pin, withhold_by_turn_state
 from strategist.ai.lead.lead_adoption import adopt_separating_strategy
 from strategist.ai.lead.lead_catalog_reads import catalog_reads
-from strategist.ai.lead.lead_consult import consult_can_ask, consult_user
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_pins import (
     pinned_conversation,
@@ -98,10 +98,7 @@ from strategist.ai.tools.standalone.record_reads import (
 )
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
-from strategist.ai.tools.standalone.separation import (
-    separate_controls,
-    separation_can_run,
-)
+from strategist.ai.tools.standalone.separation import separation_tool
 from strategist.ai.tools.standalone.step_ids import read_step_ids
 from strategist.ai.tools.standalone.step_tally import (
     count_step_by_column,
@@ -183,18 +180,12 @@ def build_lead_toolset() -> AbstractToolset[LeadDeps]:
             Tool(rename_strategy),
             Tool(clear_strategy, requires_approval=True),
             Tool(delete_step, requires_approval=True),
-            Tool(consult_user, requires_approval=True, args_validator=consult_can_ask),
+            consult_tool(),
             Tool(
                 propose_changes,
                 requires_approval=True,
             ),
-            Tool(
-                separate_controls,
-                sequential=True,
-                requires_approval=True,
-                max_retries=3,
-                args_validator=separation_can_run,
-            ),
+            separation_tool(),
             Tool(adopt_separating_strategy, requires_approval=True),
         ],
     )

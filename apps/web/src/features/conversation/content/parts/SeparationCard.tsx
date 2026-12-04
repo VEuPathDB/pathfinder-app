@@ -16,6 +16,7 @@ const DECISION_TEXT = {
   accepted: "You said yes.",
   declined: "You said no.",
   answered: "You answered in your next message.",
+  unasked: "Built at once: no strategy was replaced, so nothing was asked.",
 } as const;
 
 /** The card that offers a separation run's strategy. Its question is the
@@ -48,7 +49,7 @@ export function SeparationCardView({
           className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           aria-hidden
         />
-        <p data-testid="separation-question">{card.offer.question}</p>
+        <p data-testid="separation-question">{card.question}</p>
       </div>
       {card.decision === "pending" ? (
         <>

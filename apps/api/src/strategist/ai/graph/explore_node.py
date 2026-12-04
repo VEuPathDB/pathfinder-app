@@ -45,9 +45,9 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    explore_turn_for,
     hand_over_reading,
     hands_over,
+    record_explore_turn,
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture, emit_lead_usage
 from strategist.ai.graph._lead_card_hold import CardHold
@@ -291,7 +291,7 @@ async def _run_explore_turn(
     writer = get_stream_writer()
     state = rebuilt_state(state)
     context = runtime.context
-    turn = explore_turn_for(state)
+    turn = record_explore_turn(state)
     fresh = turn.answered is None
     if not fresh:
         emit_chunk(writer, turn_route_event(route_of_parked_phase(seat.phase)))

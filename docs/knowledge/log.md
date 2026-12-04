@@ -17,7 +17,11 @@
   `export_the_analysis`, and asks through `consult_user` and `ask_eda_cut`. Every write that
   replaces the whole strategy asks through `ask_before_replacing`, which keeps the asked
   revision on the checkpoint and asks again when the strategy moved. The mock model has a
-  `single` role and three arcs (`single-build`, `single-row`, `single-replace`).
+  `single` role and three arcs (`single-build`, `single-row`, `single-replace`); a mock
+  thread builds, clicks a row and applies it, and replaces a strategy after a yes. The web
+  shows the question the api wrote, its latest while the call waits, on the generic approval
+  card and on the separation card, and says when an adopt ran unasked. A no drops the asked
+  revision. The undo rebuilds the stored tree and asks nothing.
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

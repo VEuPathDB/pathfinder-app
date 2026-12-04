@@ -10,7 +10,7 @@ from assistant_core.graph.tool_summary import summary_chunks
 from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
 from pydantic import Field
-from pydantic_ai import ModelRetry, RunContext
+from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 from veupathdb_mcp.separation import (
     MAX_CONTROLS,
@@ -137,3 +137,13 @@ async def separation_can_run(
         "and do not call separate_controls again with these lists."
     )
     raise ModelRetry(msg)
+
+
+def separation_tool() -> Tool[LeadDeps]:
+    return Tool(
+        separate_controls,
+        sequential=True,
+        requires_approval=True,
+        max_retries=3,
+        args_validator=separation_can_run,
+    )

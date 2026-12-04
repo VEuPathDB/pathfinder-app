@@ -257,6 +257,12 @@ describe("approvalPromptFor", () => {
     );
   });
 
+  it("asks a whole-strategy replacement in the words the api wrote", () => {
+    const asked = "Replace the current strategy (3 steps, 120 genes) with a new one?";
+    expect(approvalPromptFor("build_strategy", asked)).toBe(asked);
+    expect(approvalPromptFor("insert_saved_strategy", asked)).toBe(asked);
+  });
+
   it("asks an audit start in the words the api wrote", () => {
     expect(approvalPromptFor("start_gene_model_audit", "Start this audit?")).toBe(
       "Start this audit?",

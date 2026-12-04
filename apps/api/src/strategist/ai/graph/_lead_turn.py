@@ -34,9 +34,9 @@ from strategist.ai.graph._lead_answers import (
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture
 from strategist.ai.graph._lead_durable import (
-    answered_durable_results,
     inner_durable_calls,
     outer_durable_calls,
+    record_durable_answers,
     split_durable_answers,
 )
 from strategist.ai.graph._lead_offers import (
@@ -187,7 +187,7 @@ async def _resume_durable_call(
     parked = state.answered_durable_call
     if parked is None:
         return TurnResumption(still_durable=state.pending_durable_call)
-    answered = answered_durable_results(parked, state)
+    answered = record_durable_answers(parked, state)
     sub_agent = parked.sub_agent
     if sub_agent is None:
         return TurnResumption(parked=parked, results=answered)

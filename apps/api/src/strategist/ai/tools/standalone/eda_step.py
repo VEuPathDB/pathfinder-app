@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
@@ -44,12 +44,13 @@ from strategist.ai.tools.standalone._eda_step_spec import (
     state_the_exported_step,
     structure_states_the_graph,
 )
-from strategist.ai.tools.standalone._eda_step_write import export_write
+from strategist.ai.tools.standalone._eda_step_write import ExportJoin, export_write
 from strategist.ai.tools.standalone._validation_helpers import validation_model_retry
 from strategist.ai.tools.standalone.strategy_refusals import (
     departures_refused,
     operation_refused_message,
 )
+from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.operations import GraphOperation
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.session import StrategyGraph
@@ -60,7 +61,6 @@ from strategist.services.strategies.commit import (
     CommitResult,
     apply_operations_and_commit,
 )
-from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.data_marks import read_data_marks
 from strategist.services.strategies.organism_params import step_dataset_organisms
 from strategist.services.strategies.record_classes import search_record_types
@@ -165,15 +165,10 @@ async def create_eda_step(
         placement: Where the step goes; unset adds it as a new root.
         volcano: The volcano cut to export; unset exports the subset.
     """
-    cut = await _cut(ctx, volcano)
+    opened = await _open_the_export(ctx, volcano, placement)
+    cut, graph, replace_step_id = opened.cut, opened.graph, opened.replace_step_id
     plan = cut.plan
     node = plan.node
-    graph = the_graph(ctx.deps.runtime.strategy_session)
-    replace_step_id = replaced_step(placement)
-    if replace_step_id is not None:
-        refuse_a_recut_of_another_dataset(
-            graph, replace_step_id, cut.binding.dataset_id
-        )
     spec = ctx.deps.state.domain.operational_spec
     waiting = export_placement(
         spec, graph, placement, dataset_id=cut.binding.dataset_id
@@ -196,11 +191,7 @@ async def create_eda_step(
         else spec_after_the_replacement(ctx, graph, node, replace_step_id, plan.binding)
     )
 
-    result = await _commit_the_export(
-        export_context(ctx, stated, {node.id: plan.stamped}),
-        write.ops,
-        search_name=node.search_name,
-    )
+    result = await _commit_the_export(ctx, stated, plan, write.ops)
     if replace_step_id is None:
         _state_the_export(ctx, graph, plan, waiting)
     else:
@@ -221,15 +212,7 @@ async def create_eda_step(
     ctx.deps.state.domain.data_marks = await read_data_marks(
         ctx.deps.site_id, [ctx.deps.state.domain.operational_spec]
     )
-    return export_landed(
-        ctx,
-        replace(cut, plan=plan),
-        node=node,
-        graph=graph,
-        result=result,
-        replace_step_id=replace_step_id,
-        join=write.join,
-    )
+    return opened.landed(ctx, replace(cut, plan=plan), result, write.join)
 
 
 async def export_the_analysis(
@@ -238,29 +221,50 @@ async def export_the_analysis(
     placement: StrategyPlacement | None = None,
     volcano: VolcanoCut | None = None,
 ) -> ToolReturn[EdaStepCreated | ToolErrorPayload]:
+    opened = await _open_the_export(ctx, volcano, placement)
+    plan = opened.cut.plan
+    write = export_write(ctx, opened.graph, plan.node, placement=placement, join=None)
+    result = await _commit_the_export(ctx, None, plan, write.ops)
+    return opened.landed(ctx, opened.cut, result, write.join)
+
+
+@dataclass(frozen=True)
+class _OpenedExport:
+    cut: ExportCut
+    graph: StrategyGraph
+    replace_step_id: str | None
+
+    def landed(
+        self,
+        ctx: RunContext[LeadDeps],
+        cut: ExportCut,
+        result: CommitResult,
+        join: ExportJoin | None,
+    ) -> ToolReturn[EdaStepCreated | ToolErrorPayload]:
+        return export_landed(
+            ctx,
+            cut,
+            node=cut.plan.node,
+            graph=self.graph,
+            result=result,
+            replace_step_id=self.replace_step_id,
+            join=join,
+        )
+
+
+async def _open_the_export(
+    ctx: RunContext[LeadDeps],
+    volcano: VolcanoCut | None,
+    placement: ExportPlacement | None,
+) -> _OpenedExport:
     cut = await _cut(ctx, volcano)
-    node = cut.plan.node
     graph = the_graph(ctx.deps.runtime.strategy_session)
     replace_step_id = replaced_step(placement)
     if replace_step_id is not None:
         refuse_a_recut_of_another_dataset(
             graph, replace_step_id, cut.binding.dataset_id
         )
-    write = export_write(ctx, graph, node, placement=placement, join=None)
-    result = await _commit_the_export(
-        export_context(ctx, None, {node.id: cut.plan.stamped}),
-        write.ops,
-        search_name=node.search_name,
-    )
-    return export_landed(
-        ctx,
-        cut,
-        node=node,
-        graph=graph,
-        result=result,
-        replace_step_id=replace_step_id,
-        join=write.join,
-    )
+    return _OpenedExport(cut=cut, graph=graph, replace_step_id=replace_step_id)
 
 
 async def _cut(ctx: RunContext[LeadDeps], volcano: VolcanoCut | None) -> ExportCut:
@@ -279,13 +283,17 @@ async def _cut(ctx: RunContext[LeadDeps], volcano: VolcanoCut | None) -> ExportC
 
 
 async def _commit_the_export(
-    deps: StrategyMutationContext, ops: Sequence[GraphOperation], *, search_name: str
+    ctx: RunContext[LeadDeps],
+    stated: OperationalSpec | None,
+    plan: EdaStepPlan,
+    ops: Sequence[GraphOperation],
 ) -> CommitResult:
+    deps = export_context(ctx, stated, {plan.node.id: plan.stamped})
     try:
         with departures_refused():
             return await apply_operations_and_commit(deps=deps, ops=ops)
     except ValidationError as exc:
-        raise validation_model_retry(exc, searchName=search_name) from exc
+        raise validation_model_retry(exc, searchName=plan.node.search_name) from exc
     except ApplyError as exc:
         msg = operation_refused_message(str(exc), wrote="export")
         raise ModelRetry(msg) from exc

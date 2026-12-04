@@ -40,9 +40,19 @@ root ask first, and so do `insert_saved_strategy` with no target step and
 `data-tool-summary` part asks "Replace the current strategy (N steps, M genes) with a new
 one?". The question keeps the strategy revision it asked about on
 `StrategyDomainState.replacements_asked`, keyed by the call; a yes writes only when the
-strategy still holds that revision, and otherwise asks again. `consult_user` asks for a real
-blocker only. A first build, a delete and
-a replace of one step run at once. `optimize_search_parameters` and `ask_to_read_the_account`
+strategy still holds that revision, and otherwise asks again; a no drops the revision, and
+so does a copy of the thread for another account. The web shows the latest question the call
+wrote while it waits (`content/parts/callRecords.ts::askedLine`), for the generic approval card
+and for the separation card alike, and a separation card whose adopt ran unasked says it was
+built at once. `consult_user` registers with the Lead's `consult_can_ask` (`consult_tool`),
+`separate_controls` with the Lead's options (`separation_tool`), and asks for a real blocker
+only. A first build, a delete and a replace of one step run at once.
+
+**The undo.** `undo_last_change` rebuilds the whole stored tree through `write_tree` and asks
+nothing. The researcher asked for the undo, so a question would ask them twice. This agent
+holds no spec to diff against the stored revision, so it cannot push only the difference the
+Lead pushes; a rebuild may mint WDK steps again that the change did not touch, and the restored
+strategy is still the stored revision. `optimize_search_parameters` and `ask_to_read_the_account`
 ask as they do for Explore. A delete the graph cannot place names `build_strategy`
 (`DeleteSurface.SINGLE`), the way out this agent holds.
 
@@ -54,7 +64,9 @@ copies that state for each call, so a handle built in one call is gone in the ne
 
 A spike measured one agent against the pipeline at the same score for less than half the
 cost. The pipeline's checks read the operational spec FRAME writes; this agent writes none, so
-those checks would refuse writes the researcher asked for.
+those checks would refuse writes the researcher asked for. A single thread loses no capability
+the Lead offers: every write the Lead makes has a tool here. `LeadDeps` refuses a single
+thread that holds a spec.
 
 # What was rejected
 
@@ -64,6 +76,9 @@ with no FRAME pass they compare it with nothing the researcher said.
 **A second approval path for the measured strategy.** The Lead's adopt card is its own
 approval; on this agent the adopt asks through the same replacement check as every other
 whole-strategy write, so a researcher meets one question.
+
+**An undo that pushes only the difference.** It needs the stated spec of both revisions,
+which this agent never writes.
 
 **A handle for the expression.** Each call's state is a copy, so the handle is not there for
 the write that binds it.

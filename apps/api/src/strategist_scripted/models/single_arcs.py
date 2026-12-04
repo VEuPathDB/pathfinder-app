@@ -27,27 +27,32 @@ REPLACED_REPLY: Final = (
     "[mock] The new strategy replaced the one the conversation held, as you approved."
 )
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
-ROWS: Final = (
-    "Explain how the count was reached",
-    "Compare it with the signal peptide genes",
-)
+KEEP_ROW: Final = "Keep those of the same organism"
+ROWS: Final = (KEEP_ROW, "Explain how the count was reached")
+
+
+def _organism() -> list[str]:
+    return [SiteValues.for_site(current_scope_id.get()).organism]
 
 
 def _rows() -> ToolCallPart:
+    keep: dict[str, Any] = {
+        "label": KEEP_ROW,
+        "kind": "add_step",
+        "search_name": TAXON,
+        "parameters": {"organism": _organism()},
+        "operator": "INTERSECT",
+    }
     return scripted_call(
         "suggest_next_steps",
-        {
-            "rows": [{"label": label, "kind": "other"} for label in ROWS],
-            "offer_finish": False,
-        },
+        {"rows": [keep, {"label": ROWS[1], "kind": "other"}], "offer_finish": False},
     )
 
 
 def _build() -> ToolCallPart:
-    organism = SiteValues.for_site(current_scope_id.get()).organism
     root: dict[str, Any] = {
         "searchName": TAXON,
-        "parameters": {"organism": [organism]},
+        "parameters": {"organism": _organism()},
     }
     return scripted_call("build_strategy", {"root": root})
 

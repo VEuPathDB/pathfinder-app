@@ -25,7 +25,8 @@ pytestmark = [pytest.mark.live_wdk, pytest.mark.live_model]
 _SITE = "plasmodb"
 _PROMPT = "Find Plasmodium falciparum 3D7 genes with a predicted signal peptide"
 _BROAD_PROMPT = (
-    "Find Plasmodium falciparum 3D7 genes that could make good vaccine candidates"
+    "P. falciparum 3D7 genes that are secreted, expressed in blood stages and "
+    "conserved across Plasmodium"
 )
 _TOKEN_VARIABLE = "STRATEGIST_LIVE_WDK_TOKEN"
 

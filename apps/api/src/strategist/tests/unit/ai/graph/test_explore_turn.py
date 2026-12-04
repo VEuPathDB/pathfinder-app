@@ -28,8 +28,8 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    explore_turn_for,
     hand_over_reading,
+    record_explore_turn,
 )
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.sub_agent_tools import LeadDeps
@@ -147,7 +147,7 @@ def durable_call() -> ToolCallPart:
 
 
 def test_a_fresh_message_runs_on_its_prompt_and_no_history() -> None:
-    turn = explore_turn_for(state(user_prompt="Which stages express these genes?"))
+    turn = record_explore_turn(state(user_prompt="Which stages express these genes?"))
 
     assert turn.prompt == "Which stages express these genes?"
     assert (turn.history, turn.results, turn.answered, turn.hints) == (
@@ -161,7 +161,7 @@ def test_a_fresh_message_runs_on_its_prompt_and_no_history() -> None:
 def test_a_fresh_message_names_its_message_on_the_stream() -> None:
     message_id = uuid4()
 
-    turn = explore_turn_for(
+    turn = record_explore_turn(
         state(user_prompt=EXPLORE_PROMPT, user_message_id=message_id)
     )
 
@@ -173,7 +173,7 @@ def test_an_answered_preference_card_resumes_the_parked_run() -> None:
         phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS
     )
 
-    turn = explore_turn_for(
+    turn = record_explore_turn(
         state(
             pending_approval=parked,
             approval_responses={parked.tool_call_id: responded(True)},
@@ -194,7 +194,7 @@ def test_a_typed_message_over_a_card_starts_fresh() -> None:
         phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS
     )
 
-    turn = explore_turn_for(
+    turn = record_explore_turn(
         state(pending_approval=parked, user_prompt="What about orthologs?")
     )
 
@@ -205,7 +205,7 @@ def test_a_typed_message_over_a_card_starts_fresh() -> None:
 def test_a_finished_task_resumes_the_parked_run() -> None:
     parked = pending_durable(task_id=TASK)
 
-    turn = explore_turn_for(
+    turn = record_explore_turn(
         state(
             pending_durable_call=parked,
             durable_result=DurableTaskResult(
@@ -224,7 +224,7 @@ def test_a_finished_task_resumes_the_parked_run() -> None:
 def test_a_task_still_running_leaves_a_fresh_turn() -> None:
     parked = pending_durable(task_id=TASK)
 
-    turn = explore_turn_for(
+    turn = record_explore_turn(
         state(pending_durable_call=parked, user_prompt=EXPLORE_PROMPT)
     )
 
@@ -473,3 +473,39 @@ def test_the_delta_adds_the_spend_to_the_turn() -> None:
     )
     assert delta["domain"] is held.domain
     assert delta["retrieved_memories"] == []
+
+
+def test_a_no_to_a_replacement_forgets_the_revision_it_asked_about() -> None:
+    parked = parked_approval(
+        phase=SINGLE_PHASE,
+        tool_name="build_strategy",
+        root={"searchName": "GenesByTaxon"},
+    )
+    held = state(
+        pending_approval=parked,
+        approval_responses={parked.tool_call_id: responded(False)},
+        domain=StrategyDomainState(
+            replacements_asked={parked.tool_call_id: "rev-1", "other-call": "rev-2"}
+        ),
+    )
+
+    record_explore_turn(held)
+
+    assert held.domain.replacements_asked == {"other-call": "rev-2"}
+
+
+def test_a_yes_to_a_replacement_keeps_the_revision_for_the_tool_to_compare() -> None:
+    parked = parked_approval(
+        phase=SINGLE_PHASE,
+        tool_name="build_strategy",
+        root={"searchName": "GenesByTaxon"},
+    )
+    held = state(
+        pending_approval=parked,
+        approval_responses={parked.tool_call_id: responded(True)},
+        domain=StrategyDomainState(replacements_asked={parked.tool_call_id: "rev-1"}),
+    )
+
+    record_explore_turn(held)
+
+    assert held.domain.replacements_asked == {parked.tool_call_id: "rev-1"}

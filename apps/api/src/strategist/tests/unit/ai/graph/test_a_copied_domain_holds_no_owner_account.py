@@ -22,6 +22,7 @@ def _owners_domain() -> StrategyDomainState:
         control_sets=[NamedControlSet(id="cs-1", name="owner controls")],
         memory_index={"case": 3, "knowledge": 1},
         shown_memories=["case:9b73"],
+        replacements_asked={"call-build": "rev-1"},
         follow_ups=FollowUpRows().replaced_by(
             [
                 FollowUpRow(
@@ -47,6 +48,7 @@ def test_a_copy_for_another_account_drops_what_names_the_owners_account() -> Non
     assert copied.memory_index == {}
     assert copied.shown_memories == []
     assert copied.follow_ups == FollowUpRows(issued=1)
+    assert copied.replacements_asked == {}
 
 
 def test_a_copy_for_another_account_keeps_the_research() -> None:

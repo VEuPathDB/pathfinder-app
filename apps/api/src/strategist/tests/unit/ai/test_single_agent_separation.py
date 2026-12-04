@@ -8,7 +8,7 @@ from pydantic_ai import ApprovalRequired
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
-from strategist.ai.graph._explore_turn import explore_turn_for
+from strategist.ai.graph._explore_turn import record_explore_turn
 from strategist.ai.lead import lead_adoption
 from strategist.ai.lead.sub_agent_dispatch import minted_spec
 from strategist.ai.single import restores
@@ -92,7 +92,7 @@ def _offered(session: StrategySession) -> Any:
 def test_a_resumed_separation_keeps_its_offer_on_the_thread() -> None:
     state = lead_answered_by_a_separation(recorded_separation(SIGNAL_PEPTIDE)).state
 
-    explore_turn_for(state)
+    record_explore_turn(state)
 
     assert list(state.domain.separation_offers) == [str(TASK_ID)]
 

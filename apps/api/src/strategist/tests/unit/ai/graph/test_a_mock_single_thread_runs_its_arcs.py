@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.spec import turn_input
@@ -9,18 +10,22 @@ from langgraph.checkpoint.memory import InMemorySaver
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
 from strategist.ai.explore import explore_model
-from strategist.ai.graph import builder, nodes, route_node
+from strategist.ai.graph import apply_row_node, builder, nodes, route_node
 from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.message_intent import flagged_intent
+from strategist.ai.single import rows
+from strategist.domain.follow_ups import ClickedRow, FollowUpRow
 from strategist.domain.message_reading import MessageFlags
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.strategy.session import StrategySession
+from strategist.services.strategies.live_counts import SiteRead
 from strategist.tests._support.explore_turns import (
     ExploreDoubles,
     install_explore_doubles,
 )
 from strategist.tests._support.run_context import turn_runtime
+from strategist.tests.unit.ai._row_catalog import install_row_catalog
 from strategist.tests.unit.ai._single_turns import (
     REPLACE_QUESTION,
     Asked,
@@ -34,10 +39,12 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
 )
 from strategist_scripted.models.single_arcs import (
     BUILT_REPLY,
+    KEEP_ROW,
     REPLACED_REPLY,
     ROW_REPLY,
     ROWS,
     SINGLE_BUILD_ARC,
+    SINGLE_ECHO,
     SINGLE_REPLACE_ARC,
     SINGLE_ROW_ARC,
 )
@@ -66,7 +73,20 @@ def mock_turn(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     monkeypatch.setattr(route_node, "read_the_flags", _flags)
     monkeypatch.setattr(route_node, "charge_spend", _nothing)
     monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)
+
+    async def _read(**_seat: object) -> SiteRead:
+        return SiteRead()
+
+    async def _uncounted(
+        _ctx: object, stated: Sequence[FollowUpRow], _graph: object
+    ) -> list[int | None]:
+        return [None for _ in stated]
+
+    install_row_catalog(monkeypatch)
+    monkeypatch.setattr(rows, "measured_counts", _uncounted)
+
     monkeypatch.setattr(nodes, "write_turn_message", _nothing)
+    monkeypatch.setattr(apply_row_node, "read_the_site_into_the_thread", _read)
     return doubles
 
 
@@ -80,14 +100,16 @@ class _Thread:
             strategy_session=session, user_id=self.user_id, build_agent="single"
         )
 
-    async def send(self, **fields: Any) -> dict[str, Any]:
+    async def send(
+        self, message_id: UUID | None = None, **fields: Any
+    ) -> dict[str, Any]:
         update: Any = turn_input(
             PipelineState(
                 conversation_id=self.conversation_id,
                 user_id=self.user_id,
                 site_id="plasmodb",
                 mode="build",
-                user_message_id=uuid4(),
+                user_message_id=message_id or uuid4(),
                 **fields,
             )
         )
@@ -151,3 +173,30 @@ async def test_a_mock_build_over_a_strategy_asks_and_replaces_on_a_yes(
     )
     assert {"a", "b", "c"} & set(graph.steps) == set()
     assert REPLACED_REPLY in _replies(mock_turn)
+
+
+@pytest.mark.usefixtures("mock_turn")
+async def test_a_clicked_row_is_applied_before_the_mock_agent_answers(
+    mock_turn: ExploreDoubles, stub_api: StubAPI
+) -> None:
+    session = empty_strategy()
+    thread = _Thread(session)
+    built = await thread.send(user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]")
+    row = built["domain"].follow_ups.rows[0]
+    message_id = uuid4()
+
+    clicked = await thread.send(
+        message_id=message_id,
+        user_prompt=KEEP_ROW,
+        clicked_row=ClickedRow(row_id=row.id, message_id=message_id),
+    )
+
+    outcome = clicked["domain"].markers_for(message_id).row_outcome
+    graph = session.graph
+    assert graph is not None
+    assert (row.label, outcome.applied, outcome.row.id) == (KEEP_ROW, True, row.id)
+    assert (stub_api.created_searches(), len(graph.steps)) == (
+        ["GenesByTaxon", "GenesByTaxon"],
+        3,
+    )
+    assert SINGLE_ECHO in _replies(mock_turn)

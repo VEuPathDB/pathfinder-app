@@ -152,6 +152,8 @@ export const TOOL_APPROVAL_PROMPTS: Record<string, string> = {
  * strategy, as the call's first summary line.
  */
 const ASKED_BY_THE_API: ReadonlySet<string> = new Set([
+  "build_strategy",
+  "insert_saved_strategy",
   "delete_step",
   "replace_subtree",
   "remember",

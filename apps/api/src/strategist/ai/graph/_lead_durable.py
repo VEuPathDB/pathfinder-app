@@ -40,12 +40,12 @@ from strategist.domain.statistic_facts import StatisticFact
 
 __all__ = [
     "ConcurrentDurableDispatchError",
-    "answered_durable_results",
     "control_results_answered",
     "durable_resume_hints",
     "inner_durable_calls",
     "outer_durable_calls",
     "pending_durable_call",
+    "record_durable_answers",
     "separations_answered",
     "split_durable_answers",
     "statistics_answered",
@@ -146,7 +146,7 @@ def with_briefs(
     return DeferredToolResults(calls=calls, approvals=answered.approvals)
 
 
-def answered_durable_results(
+def record_durable_answers(
     parked: PendingDurableCall, state: PipelineState
 ) -> DeferredToolResults:
     reports = separations_answered(parked, state.durable_answers, state.turn_markers)
