@@ -8,9 +8,7 @@
     "mode": "exact",
     "spec": {
       "goal": "Separate 80 positive genes from 40 negative genes",
-      "interpretedGoal": "",
       "recordType": "transcript",
-      "organismScope": "Plasmodium falciparum 3D7",
       "title": "",
       "criteria": [
         {
@@ -109,11 +107,8 @@
               "taxon": null
             }
           },
-          "paramDisplayNames": {},
           "measurements": [],
           "openParams": [],
-          "confidence": 1.0,
-          "alternatives": [],
           "resultCount": null,
           "analysis": null,
           "needsAnalysisOn": null,
@@ -231,11 +226,8 @@
               "taxon": null
             }
           },
-          "paramDisplayNames": {},
           "measurements": [],
           "openParams": [],
-          "confidence": 1.0,
-          "alternatives": [],
           "resultCount": null,
           "analysis": null,
           "needsAnalysisOn": null,
@@ -302,11 +294,8 @@
               "taxon": null
             }
           },
-          "paramDisplayNames": {},
           "measurements": [],
           "openParams": [],
-          "confidence": 1.0,
-          "alternatives": [],
           "resultCount": null,
           "analysis": null,
           "needsAnalysisOn": null,
@@ -364,8 +353,7 @@
         }
       },
       "dropped": [],
-      "openSlots": [],
-      "constraints": []
+      "openSlots": []
     },
     "positive": {
       "returned": [
@@ -1305,7 +1293,7 @@
     {
       "candidateId": "c16",
       "searchName": "GenesByRNASeqpberANKA_Mancio_Silva_dietary_transcriptome_ebi_rnaSeq_RSRCSenseAntisense",
-      "displayName": "P. berghei ANKA Dietary restriction of P berghei WT and \u0394kin parasites changes in sense and antisense transcripts",
+      "displayName": "P. berghei ANKA Dietary restriction of P berghei WT and Δkin parasites changes in sense and antisense transcripts",
       "source": "catalog",
       "basis": "the site's catalog",
       "reference": null,

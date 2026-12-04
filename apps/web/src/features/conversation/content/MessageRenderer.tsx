@@ -133,7 +133,6 @@ const contentComponents = {
   Reasoning: ReasoningPart,
   tools: {
     by_name: {
-      think: TraceAnchor,
       consult_user: ConsultUserToolPart,
       adopt_separating_strategy: AdoptSeparationToolPart,
     },
