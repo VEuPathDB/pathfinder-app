@@ -13,8 +13,9 @@
   (`ai/single/rows.py`) stores the turn's rows on the thread (`domain/follow_ups.py`,
   `FollowUpRows`), replacing the rows shown before, and writes one `data-follow-ups` part. Row
   ids run on across the thread, so a click from an older reply never names a newer row. Code
-  appends the finish row, sets each change row's `target_revision` and `target_name` from its
-  step, refuses a label that does not open with the words code builds from the row's action,
+  appends the finish row, sets each change row's `target_revision` and `action_words` from its
+  step, refuses a label that does not open with the words code builds from the row's action
+  and values in the site's display words, reads every row's values by the site's rules,
   and measures an add row's joined count on the built root; an expensive or slow search shows
   no count. A copy for another account drops the rows. A click rides
   `ChatRequestBody.rowId`; on a `single` thread the route node sends it to `apply_row`

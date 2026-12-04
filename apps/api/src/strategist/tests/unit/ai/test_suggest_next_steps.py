@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
@@ -14,6 +16,7 @@ from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.explore_turns import chunks_of
 from strategist.tests._support.run_context import lead_run_context
+from strategist.tests.unit.ai._row_catalog import RowCatalog, install_row_catalog
 
 _KEEP = FollowUpRowIn(
     label="Keep those expressed in blood stages",
@@ -23,7 +26,7 @@ _KEEP = FollowUpRowIn(
     operator=CombineOp.INTERSECT,
 )
 _CHANGE = FollowUpRowIn(
-    label="Set organism to Plasmodium vivax P01 in Organism",
+    label="Set Organism to Plasmodium vivax P01 in Organism",
     kind="change_value",
     target_step_id="step_a",
     parameters={"organism": ["Plasmodium vivax P01"]},
@@ -41,6 +44,11 @@ def written(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     payloads: list[object] = []
     monkeypatch.setattr(rows, "get_stream_writer", lambda: payloads.append)
     return payloads
+
+
+@pytest.fixture(autouse=True)
+def catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
+    return install_row_catalog(monkeypatch)
 
 
 def _context() -> RunContext[LeadDeps]:
@@ -109,18 +117,61 @@ async def test_a_change_row_holds_the_revision_of_its_step(
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     assert graph is not None
     (row,) = _stored(ctx).rows
-    assert (row.target_revision, row.target_name) == (
+    assert (row.target_revision, row.action_words) == (
         step_revision(graph.steps, "step_a"),
-        "Organism",
+        "Set Organism to Plasmodium vivax P01 in Organism",
     )
     assert row.target_revision != ""
+
+
+async def test_a_replace_label_must_name_the_search_and_values_it_writes(
+    written: list[object],
+) -> None:
+    ctx = _context()
+    berghei = FollowUpRowIn(
+        label="Replace Organism with P. vivax genes",
+        kind="replace_step",
+        search_name="GenesByTaxon",
+        display_name="P. vivax genes",
+        parameters={"organism": ["Plasmodium berghei ANKA"]},
+        target_step_id="step_a",
+    )
+    opening = "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)"
+    with pytest.raises(ModelRetry, match=re.escape(f"starts with {opening!r}")):
+        await suggest_next_steps(ctx, [berghei], offer_finish=False)
+    said = berghei.model_copy(update={"label": f"{opening}, the rodent model"})
+    await suggest_next_steps(ctx, [said], offer_finish=False)
+    assert [row.action_words for row in _stored(ctx).rows] == [opening]
+
+
+async def test_every_row_s_values_are_read_by_the_site_s_rules(
+    written: list[object], catalog: RowCatalog
+) -> None:
+    del written
+    ctx = _context()
+    await suggest_next_steps(ctx, [_KEEP, _REMOVE, _CHANGE], offer_finish=True)
+    assert catalog.reads == [
+        ("GenesByRNASeqEvidence", {"stage": ["blood"]}),
+        ("GenesByOrthologPattern", {}),
+        ("GenesByTaxon", {"organism": ["Plasmodium vivax P01"]}),
+    ]
+
+
+async def test_an_unmeasured_row_with_a_value_the_site_refuses_is_retried(
+    written: list[object], catalog: RowCatalog
+) -> None:
+    catalog.refused.add("GenesByOrthologPattern")
+    ctx = _context()
+    with pytest.raises(ModelRetry, match="GenesByOrthologPattern: the site holds no"):
+        await suggest_next_steps(ctx, [_KEEP, _REMOVE], offer_finish=False)
+    assert (_stored(ctx), written) == (FollowUpRows(), [])
 
 
 @pytest.mark.parametrize(
     "stated",
     [
         FollowUpRowIn(
-            label="Set organism to Plasmodium vivax P01 in Organism",
+            label="Set Organism to Plasmodium vivax P01 in Organism",
             kind="remove_step",
             target_step_id="step_a",
         ),
@@ -131,10 +182,10 @@ async def test_a_change_row_holds_the_revision_of_its_step(
             parameters={"organism": ["Plasmodium vivax P01"]},
         ),
         FollowUpRowIn(
-            label="Replace Organism with P. vivax genes",
+            label="Replace Organism with Organism (Organism: Plasmodium vivax P01)",
             kind="replace_step",
             search_name="GenesByTaxon",
-            display_name="P. berghei genes",
+            parameters={"organism": ["Plasmodium berghei ANKA"]},
             target_step_id="step_a",
         ),
     ],
@@ -185,6 +236,6 @@ def test_a_stored_row_holds_every_value_the_model_stated_and_no_count() -> None:
     assert set(FollowUpRowIn.model_fields) == set(FollowUpRow.model_fields) - {
         "id",
         "target_revision",
-        "target_name",
+        "action_words",
         "count",
     }

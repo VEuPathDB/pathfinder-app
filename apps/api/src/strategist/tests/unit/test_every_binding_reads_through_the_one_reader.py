@@ -42,6 +42,7 @@ TOOLS: dict[str, frozenset[str]] = {
         {
             "ai/tools/standalone/strategy.py:apply_operations",
             "ai/single/row_writes.py:row_operations",
+            "ai/single/rows.py:_value_words",
         }
     ),
     "options_read": frozenset(
@@ -56,7 +57,10 @@ TOOLS: dict[str, frozenset[str]] = {
         }
     ),
     "control_test": frozenset(
-        {"ai/tools/standalone/experiment.py:run_control_tests_on_search"}
+        {
+            "ai/tools/standalone/experiment.py:run_control_tests_on_search",
+            "ai/single/rows.py:_action_words",
+        }
     ),
 }
 

@@ -4,16 +4,28 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from veupathdb.domain.parameters import StringValue
+from veupathdb.domain.parameters import (
+    MultiPickValue,
+    ParamValue,
+    SinglePickValue,
+    StringValue,
+)
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
+from veupathdb.wdk import WDKSearch
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.domain.follow_ups import (
     FINISH_LABEL,
     FollowUpRow,
     FollowUpRows,
+    ValueWords,
+    change_words,
     joined_count,
+    value_words,
 )
 from strategist.domain.strategy.revision import step_revision
+from strategist.tests._support.param_infos import sheet_of
+from strategist.tests._support.recorded_searches import suite_search
 
 
 def _row(row_id: str = "r1", **fields: Any) -> FollowUpRow:
@@ -78,17 +90,27 @@ def test_an_add_step_row_joins_only_by_intersect_union_or_minus() -> None:
         _row(operator=CombineOp.COLOCATE, label="Keep those near")
 
 
+_TAXON = suite_search("search_genes_by_taxon")
+_PERCENTILE = suite_search("search_genes_by_rnaseq_gomez_diaz_percentile")
+_BERGHEI = {"organism": MultiPickValue(values=["Plasmodium berghei ANKA"])}
+
+
+def _sheet(search: WDKSearch) -> list[ParameterInfo]:
+    return sheet_of(list(search.parameters or []))
+
+
 _CHANGE_ROWS: dict[str, dict[str, Any]] = {
     "replace_step": {
-        "label": "Replace Organism with P. vivax genes",
+        "label": "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
         "search_name": "GenesByTaxon",
-        "display_name": "P. vivax genes",
-        "parameters": {"organism": ["PvP01"]},
+        "parameters": {"organism": ["Plasmodium berghei ANKA"]},
+        "action_words": "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
     },
-    "remove_step": {"label": "Drop Organism"},
+    "remove_step": {"label": "Drop Organism", "action_words": "Drop Organism"},
     "change_value": {
-        "label": "Set organism to PvP01, PfHB3 in Organism",
-        "parameters": {"organism": ["PvP01", "PfHB3"]},
+        "label": "Set Organism to Plasmodium berghei ANKA in Organism",
+        "parameters": {"organism": ["Plasmodium berghei ANKA"]},
+        "action_words": "Set Organism to Plasmodium berghei ANKA in Organism",
     },
 }
 
@@ -99,7 +121,6 @@ def _change(kind: str, **fields: Any) -> FollowUpRow:
         "search_name": None,
         "operator": None,
         "target_step_id": "step_a",
-        "target_name": "Organism",
         "target_revision": "abc",
         **_CHANGE_ROWS[kind],
         **fields,
@@ -109,50 +130,77 @@ def _change(kind: str, **fields: Any) -> FollowUpRow:
 
 @pytest.mark.parametrize("kind", sorted(_CHANGE_ROWS))
 @pytest.mark.parametrize(
-    "left_out", ["target_step_id", "target_name", "target_revision"]
+    "left_out", ["target_step_id", "action_words", "target_revision"]
 )
-def test_a_change_row_names_its_target_and_revision(kind: str, left_out: str) -> None:
-    with pytest.raises(ValidationError, match="target step, its name and its revision"):
+def test_a_change_row_names_its_target_its_words_and_revision(
+    kind: str, left_out: str
+) -> None:
+    with pytest.raises(
+        ValidationError, match="target step, its action words and its revision"
+    ):
         _change(kind, **{left_out: None})
 
 
-@pytest.mark.parametrize("kind", sorted(_CHANGE_ROWS))
-def test_a_change_row_label_opens_with_the_words_code_builds(kind: str) -> None:
-    row = _change(kind, label=_CHANGE_ROWS[kind]["label"] + " for the blood stages")
-    assert row.label.startswith(row.opening())
-    assert (
-        row.opening()
-        == {
-            "replace_step": "Replace Organism with P. vivax genes",
-            "remove_step": "Drop Organism",
-            "change_value": "Set organism to PvP01, PfHB3 in Organism",
-        }[kind]
-    )
-
-
 @pytest.mark.parametrize(
-    ("kind", "label"),
+    ("kind", "words"),
     [
-        ("replace_step", "Replace Organism with P. falciparum genes"),
         ("replace_step", "Drop Organism"),
-        ("remove_step", "Drop Expression"),
-        ("remove_step", "Keep those in Organism"),
-        ("change_value", "Set organism to PfHB3 in Organism"),
-        ("change_value", "Set organism to PvP01, PfHB3 in Expression"),
+        ("remove_step", "Set Organism to x in Organism"),
+        ("change_value", "Replace Organism with Organism"),
     ],
 )
-def test_a_change_row_label_that_says_another_action_is_refused(
-    kind: str, label: str
-) -> None:
-    with pytest.raises(ValidationError, match=f"this {kind} row starts with"):
-        _change(kind, label=label)
+def test_action_words_of_another_kind_are_refused(kind: str, words: str) -> None:
+    with pytest.raises(ValidationError, match=f"a {kind} row's action words open"):
+        _change(kind, label=words, action_words=words)
 
 
-def test_a_replace_row_without_a_display_name_names_its_search() -> None:
-    row = _change(
-        "replace_step", display_name=None, label="Replace Organism with GenesByTaxon"
+def test_the_value_words_are_the_display_names_the_sheet_gives() -> None:
+    values: dict[str, ParamValue] = {
+        "protein_coding_only": SinglePickValue(value="yes"),
+        "min_expression_percentile": StringValue(value="50"),
+    }
+    assert value_words(values, _sheet(_PERCENTILE)) == [
+        ValueWords(parameter="Protein Coding Only", value="protein coding"),
+        ValueWords(parameter="Minimum expression percentile", value="50"),
+    ]
+
+
+def test_each_change_kind_says_its_action_in_display_words() -> None:
+    berghei = value_words(_BERGHEI, _sheet(_TAXON))
+    assert [
+        change_words(
+            "replace_step", target="Organism", search="Organism", values=berghei
+        ),
+        change_words("remove_step", target="Organism"),
+        change_words("change_value", target="Organism", values=berghei),
+    ] == [
+        "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
+        "Drop Organism",
+        "Set Organism to Plasmodium berghei ANKA in Organism",
+    ]
+
+
+def test_a_replace_label_that_names_another_organism_than_its_values_is_refused() -> (
+    None
+):
+    words = change_words(
+        "replace_step",
+        target="Organism",
+        search=_TAXON.display_name,
+        values=value_words(_BERGHEI, _sheet(_TAXON)),
     )
-    assert row.opening() == "Replace Organism with GenesByTaxon"
+    with pytest.raises(ValidationError, match="this replace_step row starts with"):
+        _change(
+            "replace_step",
+            label="Replace Organism with P. vivax genes",
+            action_words=words,
+        )
+
+
+@pytest.mark.parametrize("kind", sorted(_CHANGE_ROWS))
+def test_a_change_row_label_opens_with_its_action_words(kind: str) -> None:
+    row = _change(kind, label=_CHANGE_ROWS[kind]["label"] + " for the blood stages")
+    assert row.opening() == _CHANGE_ROWS[kind]["action_words"]
 
 
 @pytest.mark.parametrize(

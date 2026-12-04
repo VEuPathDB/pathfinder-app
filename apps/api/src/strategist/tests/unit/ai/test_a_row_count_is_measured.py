@@ -21,6 +21,7 @@ from strategist.services.gene_sets.step_genes import StepIds
 from strategist.services.strategies import slow_searches
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.run_context import lead_run_context
+from strategist.tests.unit.ai._row_catalog import install_row_catalog
 
 _ROOT_IDS = [f"PF3D7_{n:07d}" for n in range(100)]
 
@@ -38,6 +39,7 @@ class _Site:
 
 @pytest.fixture
 def site(monkeypatch: pytest.MonkeyPatch) -> _Site:
+    install_row_catalog(monkeypatch)
     held = _Site()
     monkeypatch.setattr(rows, "get_stream_writer", lambda: lambda _chunk: None)
 
@@ -126,10 +128,7 @@ async def test_an_add_row_holds_the_count_code_measured_on_the_root(
 ) -> None:
     stated = [_add(CombineOp.INTERSECT), _add(CombineOp.MINUS), _add(CombineOp.UNION)]
     assert await _counts(_context(), stated) == [30, 70, 270, None]
-    assert (site.lists, site.asked) == (
-        [100, 100, 100],
-        [("GenesByRNASeqEvidence", 100)] * 3,
-    )
+    assert (site.lists, site.asked) == ([100], [("GenesByRNASeqEvidence", 100)] * 3)
 
 
 async def test_an_expensive_or_slow_search_shows_no_count(
@@ -150,17 +149,20 @@ async def test_an_expensive_or_slow_search_shows_no_count(
 async def test_a_root_read_in_part_shows_no_count(site: _Site) -> None:
     site.listed = StepIds(gene_ids=_ROOT_IDS, total=6000)
     assert await _counts(_context(), [_add(CombineOp.INTERSECT)]) == [None, None]
-    assert site.asked == []
+    assert (site.lists, site.asked) == ([100], [])
 
 
 async def test_a_search_read_in_part_shows_no_count(site: _Site) -> None:
     site.unread = ["PF3D7_0000099"]
     assert await _counts(_context(), [_add(CombineOp.UNION)]) == [None, None]
+    assert (site.lists, site.asked) == ([100], [("GenesByRNASeqEvidence", 100)])
 
 
-async def test_a_strategy_with_no_built_root_shows_no_count(site: _Site) -> None:
-    assert await _counts(_context(built=False), [_add(CombineOp.INTERSECT)]) == [
-        None,
-        None,
-    ]
-    assert (site.lists, site.asked) == ([], [])
+@pytest.mark.parametrize(
+    ("built", "counts", "lists"), [(True, [30, None], [100]), (False, [None, None], [])]
+)
+async def test_only_a_strategy_with_a_built_root_shows_a_count(
+    site: _Site, *, built: bool, counts: list[int | None], lists: list[int]
+) -> None:
+    assert await _counts(_context(built=built), [_add(CombineOp.INTERSECT)]) == counts
+    assert site.lists == lists

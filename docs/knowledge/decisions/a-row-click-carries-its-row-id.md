@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A row click carries its row id
-description: A click on a follow-up row sends the row's words as a message and its id as rowId, this host's one request extension; a graph node applies the stored row by id before the agent runs, ids run on across the thread, a row whose step moved or whose site did not answer applies nothing, every label opens with words code builds from the row's action, and code measures a row's count. Text alone, the id in a message part, the id in PROTOCOL.md, ids that restart each turn and a count the model states were rejected.
+description: A click on a follow-up row sends the row's words as a message and its id as rowId, this host's one request extension; a graph node applies the stored row by id before the agent runs, ids run on across the thread, a row whose step moved or whose site did not answer applies nothing, every label opens with words code builds from the row's action and values in the site's display words, and code measures a row's count. Text alone, the id in a message part, the id in PROTOCOL.md, ids that restart each turn and a count the model states were rejected.
 tags: [protocol, chat, rows, single-agent, graph]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
 status: stable
@@ -36,14 +36,20 @@ typed message. A pipeline thread reads a click as a typed message. A click while
 parked answers that card as typed words and applies no row; the row stays open.
 
 **The label.** A click applies with no card, so the words the researcher clicks must say what
-the row does. `FollowUpRow.opening` builds the opening words from the row's action: the
-operator's words for an add row ("Keep those", "Add", "Remove those"), "Drop <step>" for a
-remove, "Replace <step> with <new step>" for a replace and "Set <parameter> to <value> in
-<step>" for a value change, with `<step>` the target step's name as code reads it from the
-strategy. A label that does not open with those words is refused.
+the row does. The operator's words open an add row ("Keep those", "Add", "Remove those").
+For a change row, `suggest_next_steps` reads the row's values by the site's rules and builds
+the opening in code (`domain/follow_ups.py::change_words`), in the words the site shows: the
+target step's name, the new search's display name, each parameter's display name and each
+value's vocabulary label (`value_words`). A remove opens "Drop <step>", a replace "Replace
+<step> with <search> (<parameter>: <value>, ...)" and a value change "Set <parameter> to
+<value>, ... in <step>". The row stores these words as `action_words`, and a label that does
+not open with them is refused, so a label cannot name another search or value than the one
+the row writes. Only the opening is checked: the model's own words may follow it, and they
+add to the action without changing it. Every row's values are read by the site's rules when
+it is stored, measured or not, so a stored row holds values the site accepts.
 
 **The count.** The model states no count. For an add row joined onto a built root, code reads
-the root's gene ids and which of them the row's search holds (`ai/single/row_counts.py`,
+the root's gene ids once per call and which of them each row's search holds (`ai/single/row_counts.py`,
 through the evidence facade) and stores the joined count: INTERSECT is the held ids, MINUS the
 root less them, UNION the root plus the search less them. A row shows no count when its
 search is an expensive one (`runs_an_expensive_search`) or one this process measured as slow

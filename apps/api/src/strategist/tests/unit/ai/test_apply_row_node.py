@@ -87,10 +87,10 @@ def _runtime(session: StrategySession) -> Runtime[Context]:
 def _change_organism(revision: str, row_id: str = "r1") -> FollowUpRow:
     return FollowUpRow(
         id=row_id,
-        label="Set organism to Plasmodium vivax P01 in GenesByTaxon",
+        label="Set Organism to Plasmodium vivax P01 in GenesByTaxon",
         kind="change_value",
         target_step_id="a",
-        target_name="GenesByTaxon",
+        action_words="Set Organism to Plasmodium vivax P01 in GenesByTaxon",
         parameters={"organism": ["Plasmodium vivax P01"]},
         target_revision=revision,
     )
@@ -261,7 +261,7 @@ async def test_a_remove_step_click_runs_without_an_approval_card(
         label="Drop GenesByTaxon",
         kind="remove_step",
         target_step_id="b",
-        target_name="GenesByTaxon",
+        action_words="Drop GenesByTaxon",
         target_revision=step_revision(graph.steps, "b"),
     )
 
@@ -285,13 +285,13 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
     assert graph is not None
     row = FollowUpRow(
         id="r1",
-        label="Replace GenesByTaxon with P. vivax genes",
+        label="Replace GenesByTaxon with Organism (Organism: Plasmodium vivax P01)",
         kind="replace_step",
         search_name="GenesByTaxon",
         display_name="P. vivax genes",
         parameters={"organism": ["Plasmodium vivax P01"]},
         target_step_id="b",
-        target_name="GenesByTaxon",
+        action_words="Replace GenesByTaxon with Organism (Organism: Plasmodium vivax P01)",
         target_revision=step_revision(graph.steps, "b"),
     )
 
@@ -331,10 +331,10 @@ async def test_a_change_value_on_a_combine_is_refused_by_the_stated_op_reader(
     assert graph is not None
     row = FollowUpRow(
         id="r5",
-        label="Set organism to Plasmodium vivax P01 in Combine",
+        label="Set Organism to Plasmodium vivax P01 in Combine",
         kind="change_value",
         target_step_id="c",
-        target_name="Combine",
+        action_words="Set Organism to Plasmodium vivax P01 in Combine",
         parameters={"organism": ["Plasmodium vivax P01"]},
         target_revision=step_revision(graph.steps, "c"),
     )

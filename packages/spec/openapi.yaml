@@ -16056,11 +16056,11 @@ components:
           - type: string
           - type: 'null'
           title: Targetstepid
-        targetName:
+        actionWords:
           anyOf:
           - type: string
           - type: 'null'
-          title: Targetname
+          title: Actionwords
         count:
           anyOf:
           - minimum: 0

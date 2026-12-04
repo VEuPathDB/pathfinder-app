@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
 
 from assistant_core.platform.logging import get_logger
-from pydantic import JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamValue, to_wire
 from veupathdb.errors import VEuPathDBError
@@ -86,11 +86,33 @@ async def _parameters_read(
             )
             sheets[search_name] = Unread(reason=site_words(exc))
             continue
-        declarations = definition.parameters or []
-        sheets[search_name] = format_param_info_typed(
-            declarations, organism=await organism_parameter_of(site_id, declarations)
-        )
+        sheets[search_name] = await _sheet_of(site_id, definition)
     return sheets
+
+
+async def _sheet_of(site_id: str, definition: WDKSearch) -> list[ParameterInfo]:
+    declarations = definition.parameters or []
+    return format_param_info_typed(
+        declarations, organism=await organism_parameter_of(site_id, declarations)
+    )
+
+
+class SearchSheet(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    display_name: str
+    parameters: list[ParameterInfo]
+
+
+async def search_sheet(site_id: str, search_name: str) -> SearchSheet | None:
+    listed_under = await _listed_under(site_id, search_name)
+    if listed_under is None:
+        return None
+    definition = await catalog_search_definition(site_id, listed_under, search_name)
+    return SearchSheet(
+        display_name=definition.display_name or search_name,
+        parameters=await _sheet_of(site_id, definition),
+    )
 
 
 def unread_sheets(reads: SheetReads) -> dict[str, Unread]:

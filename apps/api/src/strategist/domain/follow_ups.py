@@ -1,15 +1,18 @@
 from __future__ import annotations
 
-import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Final, Literal, Self
 from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, JsonValue, model_validator
+from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStep
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.domain.strategy.revision import step_revision
+from strategist.domain.strategy.value_binding import plain_value
+from strategist.domain.strategy.value_label import value_label
 
 type RowKind = Literal[
     "add_step", "replace_step", "remove_step", "change_value", "finish", "other"
@@ -25,21 +28,58 @@ _OPENING_OF: Final[dict[CombineOp, str]] = {
     CombineOp.UNION: "Add ",
     CombineOp.MINUS: "Remove those ",
 }
-_CHANGES: Final = frozenset({"replace_step", "remove_step", "change_value"})
+type ChangeKind = Literal["replace_step", "remove_step", "change_value"]
+
+_VERB_OF: Final[dict[str, str]] = {
+    "replace_step": "Replace ",
+    "remove_step": "Drop ",
+    "change_value": "Set ",
+}
 
 
 def _refuse(message: str) -> None:
     raise ValueError(message)
 
 
-def _shown(value: JsonValue) -> str:
-    match value:
-        case str():
-            return value
-        case list():
-            return ", ".join(_shown(item) for item in value)
-        case _:
-            return json.dumps(value)
+class ValueWords(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    parameter: str
+    value: str
+
+
+def value_words(
+    values: Mapping[str, ParamValue], sheet: Sequence[ParameterInfo]
+) -> list[ValueWords]:
+    by_name = {info.name: info for info in sheet}
+    words: list[ValueWords] = []
+    for name, value in values.items():
+        info = by_name.get(name)
+        label = "" if info is None else value_label(value, info, sheet)
+        shown = label or plain_value(value)
+        parameter = name if info is None else info.display_name.rstrip(" :")
+        words.append(ValueWords(parameter=parameter or name, value=shown))
+    return words
+
+
+def change_words(
+    kind: ChangeKind,
+    *,
+    target: str,
+    search: str = "",
+    values: Sequence[ValueWords] = (),
+) -> str:
+    match kind:
+        case "remove_step":
+            return f"Drop {target}"
+        case "replace_step":
+            settings = ", ".join(f"{v.parameter}: {v.value}" for v in values)
+            return f"Replace {target} with {search}" + (
+                f" ({settings})" if settings else ""
+            )
+        case "change_value":
+            changes = ", ".join(f"{v.parameter} to {v.value}" for v in values)
+            return f"Set {changes} in {target}"
 
 
 def joined_count(operator: CombineOp, *, root: int, search: int, held: int) -> int:
@@ -66,20 +106,14 @@ class FollowUpRow(CamelModel):
     operator: CombineOp | None = None
     display_name: str | None = None
     target_step_id: str | None = None
-    target_name: str | None = None
+    action_words: str | None = None
     count: int | None = Field(default=None, ge=0)
     target_revision: str | None = None
 
     @model_validator(mode="after")
     def _holds_what_its_kind_applies(self) -> Self:
-        if self.kind in _CHANGES and None in (
-            self.target_step_id,
-            self.target_name,
-            self.target_revision,
-        ):
-            _refuse(
-                f"a {self.kind} row names its target step, its name and its revision"
-            )
+        if self.kind in _VERB_OF:
+            self._names_its_change()
         match self.kind:
             case "add_step":
                 self._joins_by_a_set_operator()
@@ -96,6 +130,17 @@ class FollowUpRow(CamelModel):
             _refuse(f"this {self.kind} row starts with {opening!r}")
         return self
 
+    def _names_its_change(self) -> None:
+        if None in (self.target_step_id, self.action_words, self.target_revision):
+            _refuse(
+                f"a {self.kind} row names its target step, its action words "
+                "and its revision"
+            )
+        elif not (self.action_words or "").startswith(_VERB_OF[self.kind]):
+            _refuse(
+                f"a {self.kind} row's action words open with {_VERB_OF[self.kind]!r}"
+            )
+
     def _joins_by_a_set_operator(self) -> None:
         if self.search_name is None or self.operator is None:
             _refuse("an add_step row names its search and its operator")
@@ -103,20 +148,12 @@ class FollowUpRow(CamelModel):
             _refuse("an add_step row joins by INTERSECT, UNION or MINUS")
 
     def opening(self) -> str:
-        named, operator = self.target_name or "", self.operator
+        operator = self.operator
         match self.kind:
             case "add_step" if operator is not None and operator in _OPENING_OF:
                 return _OPENING_OF[operator]
-            case "remove_step":
-                return f"Drop {named}"
-            case "replace_step":
-                return f"Replace {named} with {self.display_name or self.search_name}"
-            case "change_value":
-                values = ", ".join(
-                    f"{name} to {_shown(value)}"
-                    for name, value in self.parameters.items()
-                )
-                return f"Set {values} in {named}"
+            case "replace_step" | "remove_step" | "change_value":
+                return self.action_words or ""
             case "finish":
                 return FINISH_LABEL
             case _:

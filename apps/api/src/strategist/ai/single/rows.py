@@ -9,18 +9,24 @@ from pydantic import Field, JsonValue, ValidationError
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
+from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.ai.lead.sub_agent_tools import LeadDeps
-from strategist.ai.single.row_counts import measured_count
+from strategist.ai.single.row_counts import measured_counts
+from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.follow_ups import (
     FINISH_LABEL,
     FOLLOW_UPS_PART,
     FollowUpRow,
     FollowUpRows,
+    ValueWords,
+    change_words,
+    value_words,
 )
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
+from strategist.services.strategies.sheet_params import search_sheet
 
 
 class FollowUpRowIn(CamelModel):
@@ -53,18 +59,73 @@ def follow_ups_event(rows: FollowUpRows) -> DataChunk:
     )
 
 
-def _row(
-    stated: FollowUpRowIn, row_id: str, steps: dict[str, StrategyStep]
-) -> FollowUpRow:
+def _target(
+    stated: FollowUpRowIn, steps: dict[str, StrategyStep]
+) -> StrategyStep | None:
     target = stated.target_step_id
-    if target is not None and target not in steps:
+    if target is None:
+        return None
+    if target not in steps:
         raise ModelRetry(not_a_step(target, steps))
-    step = None if target is None else steps[target]
+    return steps[target]
+
+
+async def _value_words(
+    ctx: RunContext[LeadDeps],
+    search_name: str,
+    stated: dict[str, JsonValue],
+    held: dict[str, ParamValue],
+) -> tuple[str, list[ValueWords]]:
+    about = ctx.deps.resolving()
+    values = await typed_values(about, search_name, stated, bound=held)
+    sheet = await search_sheet(about.site_id, search_name)
+    if sheet is None:
+        msg = f"{about.site_id} lists no search {search_name}."
+        raise ModelRetry(msg)
+    read = {name: values[name] for name in stated if name in values}
+    return sheet.display_name, value_words(read, sheet.parameters)
+
+
+async def _action_words(
+    ctx: RunContext[LeadDeps], stated: FollowUpRowIn, step: StrategyStep | None
+) -> str | None:
+    search_name = stated.search_name
+    match stated.kind, step:
+        case "add_step", _ if search_name is not None:
+            await typed_values(ctx.deps.resolving(), search_name, stated.parameters)
+            return None
+        case "remove_step", StrategyStep():
+            return change_words("remove_step", target=step.display_label)
+        case "replace_step", StrategyStep() if search_name is not None:
+            search, values = await _value_words(ctx, search_name, stated.parameters, {})
+            return change_words(
+                "replace_step", target=step.display_label, search=search, values=values
+            )
+        case "change_value", StrategyStep(search_name=str(held_search)):
+            _, values = await _value_words(
+                ctx, held_search, stated.parameters, step.parameters
+            )
+            return change_words(
+                "change_value", target=step.display_label, values=values
+            )
+        case _:
+            return None
+
+
+async def _row(
+    ctx: RunContext[LeadDeps],
+    stated: FollowUpRowIn,
+    row_id: str,
+    steps: dict[str, StrategyStep],
+) -> FollowUpRow:
+    step = _target(stated, steps)
+    target = stated.target_step_id
+    words = await _action_words(ctx, stated, step)
     try:
         return FollowUpRow(
             **stated.model_dump(),
             id=row_id,
-            target_name=None if step is None else step.display_label,
+            action_words=words,
             target_revision=None if target is None else step_revision(steps, target),
         )
     except ValidationError as exc:
@@ -81,13 +142,13 @@ async def suggest_next_steps(
     store = deps.state.domain.follow_ups
     ids = store.ids_for(len(rows) + int(offer_finish))
     stated_rows = [
-        _row(stated, row_id, steps) for stated, row_id in zip(rows, ids, strict=False)
+        await _row(ctx, stated, row_id, steps)
+        for stated, row_id in zip(rows, ids, strict=False)
     ]
+    counts = await measured_counts(ctx, stated_rows, graph)
     stored = [
-        row
-        if graph is None
-        else row.model_copy(update={"count": await measured_count(ctx, row, graph)})
-        for row in stated_rows
+        row.model_copy(update={"count": count})
+        for row, count in zip(stated_rows, counts, strict=True)
     ]
     if offer_finish:
         stored.append(FollowUpRow(id=ids[-1], label=FINISH_LABEL, kind="finish"))
