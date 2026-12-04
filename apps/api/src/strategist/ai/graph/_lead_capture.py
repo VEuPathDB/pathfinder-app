@@ -28,7 +28,6 @@ from strategist.ai.capabilities.metering import (
 from strategist.ai.graph._facts_parts import FactsParts
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.run_stops import ToolRefusal, refusal_of
-from strategist.ai.lead.turn_contract import LeadResponse
 from strategist.domain.turn_facts import TurnFacts
 
 
@@ -50,7 +49,6 @@ class LeadRunCapture:
     unanswered_site: SiteInfo | None = None
     # Whether the model produced any part of an answer in this run.
     model_answered: bool = False
-    response: LeadResponse | None = None
     refusals: dict[str, ToolRefusal] = field(default_factory=dict)
     lead_model: str = ""
     lead_reasoning_effort: ReasoningEffort | None = None

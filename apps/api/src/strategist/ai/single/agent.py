@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
-from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext, Tool
+from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
 from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.toolsets import AgentToolset
 
@@ -21,6 +21,7 @@ from strategist.ai.explore.explore_agent import (
     pinned_unreadable_strategy,
 )
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
+from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
     pinned_conversation,
@@ -29,12 +30,12 @@ from strategist.ai.lead.lead_pins import (
     pinned_user_prompt,
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
-from strategist.ai.single.descriptions import EXPORT_DESCRIPTION
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.tools import build_single_toolset
-from strategist.ai.tools.standalone.eda_step import export_the_analysis
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow
+from strategist.domain.modes import READINGS_PHASE
+from strategist.domain.strategy.reading_plan import label_built_by, picked_plan_text
 from strategist.platform.refusals import agent_capabilities
 
 
@@ -85,6 +86,25 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
             )
 
 
+def _picked_labels(state: PipelineState) -> list[str | None]:
+    card = state.pending_approval
+    picked = (
+        []
+        if card is None or card.phase != READINGS_PHASE
+        else state.user_question_answers.get(card.tool_call_id, [])
+    )
+    return [
+        label_built_by(state.user_prompt),
+        *(label for answer in picked for label in answer.chosen_labels),
+    ]
+
+
+def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
+    state = ctx.deps.state
+    offered = state.domain.picked_offer(_picked_labels(state))
+    return None if offered is None else picked_plan_text(offered)
+
+
 def end_on_rows(
     ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
 ) -> str | DeferredToolRequests:
@@ -103,13 +123,7 @@ def end_on_rows(
 def build_single_agent() -> ExploreAgent:
     toolsets: list[AgentToolset[LeadDeps]] = [
         build_single_toolset(),
-        eda.toolset_exporting(
-            Tool(
-                export_the_analysis,
-                name="create_eda_step",
-                description=EXPORT_DESCRIPTION,
-            )
-        ),
+        eda.build_toolset(),
         build_sweep_toolset().filtered(explore_may_call),
         turn_tool_sources,
     ]
@@ -145,6 +159,7 @@ def build_single_agent() -> ExploreAgent:
         pinned_off_topic_redirect,
         pinned_open_rows,
         pinned_row_outcome,
+        pinned_picked_reading,
     ):
         agent.instructions(fn)
     agent.output_validator(hold_the_redirect_short)

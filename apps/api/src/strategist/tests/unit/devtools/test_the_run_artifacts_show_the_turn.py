@@ -18,8 +18,6 @@ from strategist.devtools.capture import (
     worker_llm_dir,
     worker_run_root,
 )
-from strategist.domain.parameter_fact import ParameterFact
-from strategist.domain.turn_facts import StepFact, TurnFacts
 
 # A study step checked against a 1.5-fold request, as the check returns it.
 _CHECKED: JSONObject = {
@@ -46,17 +44,20 @@ def _write(capture: RunCapture, chunk: JSONObject) -> None:
     asyncio.run(capture.write(chunk))
 
 
-def _step(state: str, result: str | None = None) -> JSONObject:
+def _announced() -> JSONObject:
     return {
-        "type": "data-sub-agent-step",
-        "data": {
-            "toolName": "check_study_step",
-            "toolCallId": "call_check",
-            "parentToolCallId": "call_verify",
-            "state": state,
-            "args": {"step_id": "step_eda", "requested_fold_change": 1.5},
-            "resultSummary": result,
-        },
+        "type": "tool-input-available",
+        "toolCallId": "call_check",
+        "toolName": "check_study_step",
+        "input": {"step_id": "step_eda", "requested_fold_change": 1.5},
+    }
+
+
+def _failed() -> JSONObject:
+    return {
+        "type": "tool-output-error",
+        "toolCallId": "call_check",
+        "errorText": "1,249 records at 2.82843-fold",
     }
 
 
@@ -64,7 +65,7 @@ def _model_request(tmp_path: Path) -> None:
     llm = tmp_path / "llm"
     llm.mkdir(parents=True)
     request = {
-        "role": "verification",
+        "role": "single",
         "messages": [
             {
                 "kind": "request",
@@ -79,55 +80,14 @@ def _model_request(tmp_path: Path) -> None:
             }
         ],
     }
-    (llm / "0001-verification-request.json").write_text(json.dumps(request))
-
-
-def test_the_transcript_shows_the_facts_before_the_reply(tmp_path: Path) -> None:
-    capture = _new(tmp_path)
-    facts = TurnFacts(
-        steps=[
-            StepFact(
-                step_id="c_tm",
-                display_name="Transmembrane Domain Count",
-                count=1183,
-                parameters=[
-                    ParameterFact(
-                        name="min_tm",
-                        display_name="Minimum TM domains",
-                        value="1",
-                        source="stated",
-                    )
-                ],
-            )
-        ],
-        root_count=1183,
-    )
-    _write(
-        capture,
-        {"type": "data-facts", "data": facts.model_dump(by_alias=True, mode="json")},
-    )
-    _write(capture, {"type": "text-delta", "delta": "The step is shown beside this."})
-
-    transcript = (capture.flush() / "transcript.md").read_text()
-
-    shown = transcript.split("## Facts\n\n", 1)[1].split("\n\n## Assumed", 1)[0]
-    assert shown.splitlines() == [
-        "Strategy",
-        "Transmembrane Domain Count: 1,183 genes",
-        "  Minimum TM domains: 1 (stated)",
-        "Result: 1,183 genes",
-        "",
-        "## Reply",
-        "",
-        "The step is shown beside this.",
-    ]
+    (llm / "0001-single-request.json").write_text(json.dumps(request))
 
 
 def test_a_tool_file_holds_the_whole_value_the_model_read(tmp_path: Path) -> None:
     capture = _new(tmp_path)
     _model_request(tmp_path)
-    _write(capture, _step("started"))
-    _write(capture, _step("completed", "1,249 records at 2.82843-fold"))
+    _write(capture, _announced())
+    _write(capture, _failed())
 
     out = capture.flush()
 
@@ -139,14 +99,14 @@ def test_a_tool_file_holds_the_whole_value_the_model_read(tmp_path: Path) -> Non
 
 def test_a_tool_file_with_no_model_request_holds_no_output(tmp_path: Path) -> None:
     capture = _new(tmp_path)
-    _write(capture, _step("started"))
-    _write(capture, _step("completed", "1,249 records"))
+    _write(capture, _announced())
+    _write(capture, _failed())
 
     written = json.loads(
         (capture.flush() / "tools" / "01-check_study_step.json").read_text()
     )
 
-    assert written["result"] == "1,249 records"
+    assert written["result"] == "1,249 records at 2.82843-fold"
     assert written["output"] is None
 
 
@@ -212,8 +172,8 @@ def test_a_worker_turn_s_model_requests_reach_a_run_dir_outside_the_mount(
     )
     staged = shared / worker_llm_dir(capture.turn_id).relative_to(worker_run_root())
     _model_request(staged)
-    _write(capture, _step("started"))
-    _write(capture, _step("completed", "1,249 records at 2.82843-fold"))
+    _write(capture, _announced())
+    _write(capture, _failed())
 
     moved = collect_worker_llm(shared, capture.turn_id, run_dir)
 

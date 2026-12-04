@@ -49,7 +49,7 @@ def render_failures(run_dir: Path) -> str:
         return "No failed tool calls."
     blocks: list[str] = []
     for call in failures:
-        lines = [f"#{call.seq:02d} [{call.phase}] {call.tool}  FAILED"]
+        lines = [f"#{call.seq:02d} {call.tool}  FAILED"]
         lines.append("  args: " + json.dumps(call.args, indent=2)[:2000])
         for err in call.errors:
             where = f" on {err.search_name}" if err.search_name else ""

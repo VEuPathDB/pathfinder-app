@@ -20,23 +20,16 @@ from strategist.ai.tools.standalone.eda_statistics import (
     read_eda_statistics,
     run_eda_dimensionality_reduction,
 )
-from strategist.ai.tools.standalone.eda_step import create_eda_step
+from strategist.ai.tools.standalone.eda_step import (
+    EXPORT_DESCRIPTION,
+    export_the_analysis,
+)
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
 from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
 from strategist.platform.refusals import KeyedRefusalToolset
 
 
 def build_toolset() -> AbstractToolset[LeadDeps]:
-    """The ten EDA tools the Lead calls.
-
-    The two durable computes are registered sequential: one parked durable
-    call is checkpointed per turn, so a batch that fires two of them would
-    leave the second unanswered.
-    """
-    return toolset_exporting(Tool(create_eda_step))
-
-
-def toolset_exporting(export: Tool[LeadDeps]) -> AbstractToolset[LeadDeps]:
     toolset: FunctionToolset[LeadDeps] = FunctionToolset(
         max_retries=3,
         tools=[
@@ -48,7 +41,11 @@ def toolset_exporting(export: Tool[LeadDeps]) -> AbstractToolset[LeadDeps]:
             Tool(run_eda_compute, sequential=True, max_retries=3),
             Tool(run_eda_dimensionality_reduction, sequential=True, max_retries=3),
             read_eda_statistics,
-            export,
+            Tool(
+                export_the_analysis,
+                name="create_eda_step",
+                description=EXPORT_DESCRIPTION,
+            ),
             ask_eda_cut,
         ],
     )

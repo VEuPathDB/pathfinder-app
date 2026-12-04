@@ -8,7 +8,6 @@ from collections.abc import Iterator, Sequence
 from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import (
     FAKE_ALL_SENTINEL,
-    PhyleticTree,
     WDKTreeBoxVocabNode,
     collect_leaf_terms,
 )
@@ -75,23 +74,6 @@ class OrganismTree(CamelModel):
         return None
 
 
-class SiteOrganisms(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    entries: list[str] = Field(default_factory=list)
-    taxa: list[Taxon] = Field(default_factory=list)
-
-    def listed(self) -> list[str]:
-        grouped = [t.name for t in self.taxa if len(t.leaves) >= _FEWEST_ORGANISMS]
-        return list(dict.fromkeys([*self.entries, *grouped]))
-
-    def under(self, name: str) -> list[str]:
-        if name in self.entries:
-            return [name]
-        leaves = next((t.leaves for t in self.taxa if t.name == name), frozenset())
-        return [entry for entry in self.entries if entry in leaves]
-
-
 def _nodes(node: WDKTreeBoxVocabNode) -> Iterator[WDKTreeBoxVocabNode]:
     """Every entry under the node, the synthetic root left out."""
     if node.data.term != FAKE_ALL_SENTINEL:
@@ -150,25 +132,8 @@ def organism_trees(definition: WDKSearch) -> dict[str, OrganismTree]:
     return trees
 
 
-def phyletic_organism_tree(tree: PhyleticTree) -> OrganismTree:
-    """The taxa of a phyletic tree: each clade, then each genus of its genomes."""
-    nodes = list(tree.nodes())
-    parents = {
-        n.code: frozenset(tree.genomes_under([n.code])) for n in nodes if n.clade
-    }
-    return OrganismTree(
-        taxa=[
-            *(Taxon(name=n.label, leaves=parents[n.code]) for n in nodes if n.clade),
-            *_genera([(n.label, n.code) for n in nodes if not n.clade]),
-        ],
-        parents=parents,
-    )
-
-
 __all__ = [
     "NamedTaxon",
     "OrganismTree",
-    "SiteOrganisms",
     "organism_trees",
-    "phyletic_organism_tree",
 ]

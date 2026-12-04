@@ -30,7 +30,7 @@ from strategist.ai.tools.standalone.stated_typing import (
 )
 from strategist.domain.strategy.operations import KINDS_A_BATCH_REFUSES
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.domain.strategy.stated_shape import placeholder_names
+from strategist.domain.strategy.slot_writes import placeholder_names
 from strategist.platform.errors import ErrorCode
 from strategist.services.strategies.schemas import StepResponse
 

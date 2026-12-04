@@ -95,7 +95,7 @@ def test_a_cut_off_call_ends_the_turn_on_a_plain_sentence() -> None:
         cut_off, lead_deps(pipeline_state()), RunUsage(), UsageLimits(), {}
     )
 
-    assert stop.prose == _CUT_OFF_STOP
+    assert stop == _CUT_OFF_STOP
 
 
 async def test_a_cut_off_card_is_never_drawn_as_a_card(

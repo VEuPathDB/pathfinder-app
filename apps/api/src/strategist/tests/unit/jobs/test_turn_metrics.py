@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.conversation.stream_parts.agent_topology import (
-    SubAgentCallPayload,
     lead_usage_event,
-    sub_agent_call_event,
 )
 from assistant_core.graph.stream_events import turn_stopped_event, turn_usage_event
 from prometheus_client import REGISTRY
@@ -19,7 +17,7 @@ from strategist.jobs.turn_metrics import metered_turn
 from strategist.platform.model_keys import attach_keyring
 
 _LEAD = "openai:gpt-6.1-terra"
-_FRAME = "anthropic:claude-opus-5-5"
+_AGENT = "anthropic:claude-opus-5-5"
 _HELPER = "openai:gpt-6-luna"
 
 
@@ -61,28 +59,10 @@ def _cost(model: str, payer: str) -> float:
     return _sample("strategist_model_cost_usd_total", {"model": model, "payer": payer})
 
 
-def _frame_call(
-    state: Literal["started", "completed"], tokens: int, cost: str
-) -> dict[str, Any]:
-    return _wire(
-        sub_agent_call_event(
-            SubAgentCallPayload(
-                tool_call_id="call-frame",
-                sub_agent="frame",
-                phase="frame",
-                state=state,
-                model_id=_FRAME,
-                tokens=tokens,
-                cost_usd=cost,
-            ),
-        ),
-    )
-
-
 async def test_a_completed_turn_counts_each_model_on_the_key_that_paid() -> None:
     finished = _finished("strategist", "completed", _LEAD)
-    lead_tokens, lead_cost = _tokens(_LEAD, "deployment"), _cost(_LEAD, "deployment")
-    frame_tokens, frame_cost = _tokens(_FRAME, "user"), _cost(_FRAME, "user")
+    turn_tokens, turn_cost = _tokens(_LEAD, "deployment"), _cost(_LEAD, "deployment")
+    agent_tokens, agent_cost = _tokens(_AGENT, "user"), _cost(_AGENT, "user")
     sink = _Sink()
 
     async with metered_turn(
@@ -90,21 +70,19 @@ async def test_a_completed_turn_counts_each_model_on_the_key_that_paid() -> None
     ) as writer:
         with attach_keyring(ProviderKeyring(active={"anthropic": SecretStr("k")})):
             for chunk in (
-                _wire(lead_usage_event(model_id=_LEAD, tokens=400, cost_usd="0.008")),
-                _frame_call("started", 0, "0"),
-                _frame_call("completed", 500, "0.01"),
-                _wire(lead_usage_event(model_id=_LEAD, tokens=1000, cost_usd="0.02")),
+                _wire(lead_usage_event(model_id=_AGENT, tokens=400, cost_usd="0.008")),
+                _wire(lead_usage_event(model_id=_AGENT, tokens=1000, cost_usd="0.02")),
                 _wire(turn_usage_event(total_tokens=1500, cost_usd="0.03")),
                 _wire(FinishChunk(finish_reason="stop")),
             ):
                 await writer.write(chunk)
 
-    assert len(sink.chunks) == 6
+    assert len(sink.chunks) == 4
     assert _finished("strategist", "completed", _LEAD) == finished + 1
-    assert _tokens(_LEAD, "deployment") == lead_tokens + 1000
-    assert _cost(_LEAD, "deployment") == pytest.approx(lead_cost + 0.02)
-    assert _tokens(_FRAME, "user") == frame_tokens + 500
-    assert _cost(_FRAME, "user") == pytest.approx(frame_cost + 0.01)
+    assert _tokens(_AGENT, "user") == agent_tokens + 1000
+    assert _cost(_AGENT, "user") == pytest.approx(agent_cost + 0.02)
+    assert _tokens(_LEAD, "deployment") == turn_tokens + 500
+    assert _cost(_LEAD, "deployment") == pytest.approx(turn_cost + 0.01)
 
 
 async def test_spend_no_agent_names_is_the_turn_models() -> None:

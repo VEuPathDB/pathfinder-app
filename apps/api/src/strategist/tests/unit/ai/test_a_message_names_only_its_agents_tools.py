@@ -29,10 +29,8 @@ from strategist.tests._support.literal_reach import (
     skipped,
 )
 from strategist.tests._support.tool_names import (
-    ALLOWED,
     RETIRED_TOOLS,
     all_tool_names,
-    allowed_in,
     held_tool_names,
     named_tools,
 )
@@ -111,7 +109,7 @@ def test_every_skip_glob_matches_a_file_and_hides_no_reached_module() -> None:
             ("explore", "single"),
         ),
         (
-            "strategist.domain.strategy.staleness.StaleBuild",
+            "strategist.ai.graph.turn_records.TurnMarkers",
             ("explore", "single"),
         ),
         (
@@ -128,21 +126,6 @@ def test_the_reach_holds_completions_attribute_calls_and_node_state(
 
 def test_no_retired_name_is_a_tool() -> None:
     assert RETIRED_TOOLS & all_tool_names() == frozenset()
-
-
-def test_the_allowlist_holds_only_sentences_that_exist() -> None:
-    texts = {site.role: site.texts() for site in AGENT_SITES if site.build is None}
-    missing = [
-        (agent, sentence)
-        for agent, _, sentence, _ in ALLOWED
-        if not any(
-            sentence in text
-            for text in texts.get(agent)
-            or [literal.text for literal in reached_by(agent)]
-        )
-    ]
-
-    assert missing == []
 
 
 def test_a_name_inside_a_longer_word_is_not_a_mention() -> None:
@@ -163,11 +146,7 @@ def test_a_one_word_tool_counts_only_as_a_call_or_in_backticks() -> None:
 def test_an_agents_static_texts_name_only_its_tools(site: AgentSite) -> None:
     held = frozenset() if site.build is None else held_on_every_site(site.build())
 
-    foreign = {
-        name
-        for text in site.texts()
-        for name in named_tools(text) - held - allowed_in(text, site.role)
-    }
+    foreign = {name for text in site.texts() for name in named_tools(text) - held}
     retired = {name for text in site.texts() for name in named_tools(text)}
 
     assert sorted(foreign) == []
@@ -181,7 +160,7 @@ def test_a_literal_an_agent_can_receive_names_only_its_tools(role: str) -> None:
     foreign = [
         f"{literal.path.name}:{literal.line} {sorted(unheld)}"
         for literal in reached_by(role)
-        if (unheld := named_tools(literal.text) - held - allowed_in(literal.text, role))
+        if (unheld := named_tools(literal.text) - held)
     ]
 
     assert foreign == []

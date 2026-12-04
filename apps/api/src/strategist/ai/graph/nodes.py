@@ -18,9 +18,10 @@ from langgraph.types import Command
 from strategist.ai.agents.compactor import build_compactor_agent
 from strategist.ai.capabilities.metering import SpendMeter, charge_spend
 from strategist.ai.graph._lead_capture import turn_with_spend
-from strategist.ai.graph.expression_store import kept_comparisons, kept_expressions
+from strategist.ai.graph.expression_store import kept_comparisons
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.graph.turn_records import ZeroResultStep
 from strategist.ai.lead.memory_candidates import collect_memory_candidates
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.services.conversations.message_ratings import (
@@ -70,8 +71,9 @@ async def _write_the_notes(
         return False
     try:
         session = context.strategy_session
+        graph = session.get_graph(None)
         candidates = collect_memory_candidates(
-            state, counts=built_counts(session.get_graph(None), session.sync_state)
+            state, graph=graph, counts=built_counts(graph, session.sync_state)
         )
         async with memory_store_deadline("the memory auto-write"):
             await write_turn_memories(
@@ -93,12 +95,41 @@ async def _write_the_notes(
     return True
 
 
+def _zero_results(context: Context, state: PipelineState) -> list[ZeroResultStep]:
+    session = context.strategy_session
+    graph = session.get_graph(None)
+    held = state.domain.model_copy(
+        update={"zero_result_history": list(state.domain.zero_result_history)}
+    )
+    if graph is not None:
+        held.record_zero_results(graph, built_counts(graph, session.sync_state))
+    return held.zero_result_history
+
+
+def _domain_update(
+    context: Context | None, state: PipelineState, *, notes_written: bool
+) -> dict[str, object]:
+    domain_update: dict[str, object] = {}
+    if context is not None:
+        zeroes = _zero_results(context, state)
+        if zeroes != state.domain.zero_result_history:
+            domain_update["zero_result_history"] = zeroes
+    if notes_written and state.domain.created_gene_sets:
+        # A note in the store is not offered again, so the per-turn write does
+        # not grow with the thread.
+        domain_update["created_gene_sets"] = []
+    comparisons = kept_comparisons(state)
+    if comparisons != state.domain.computed_comparisons:
+        domain_update["computed_comparisons"] = comparisons
+    return domain_update
+
+
 async def finalize_turn_node(
     state: PipelineState, runtime: Runtime[Context]
 ) -> Command[Literal["__end__"]]:
-    verdict = state.checked_verdict
+    checked = state.turn_markers.strategy_checked
     update: dict[str, object] = {}
-    if runtime.context is not None and verdict is not None:
+    if runtime.context is not None and checked:
         compacted = await _compact_the_notes(
             runtime.context, state, runtime.stream_writer
         )
@@ -115,22 +146,12 @@ async def finalize_turn_node(
         )
 
     notes_written = False
-    if runtime.context is not None and verdict is not None and verdict.passed:
+    if runtime.context is not None and checked:
         notes_written = await _write_the_notes(
             runtime.context, state, turn_message_id=turn_message_id
         )
 
-    domain_update: dict[str, object] = {}
-    if notes_written and state.domain.created_gene_sets:
-        # A note in the store is not offered again, so the per-turn write does
-        # not grow with the thread.
-        domain_update["created_gene_sets"] = []
-    kept = kept_expressions(state)
-    if kept != state.domain.built_expressions:
-        domain_update["built_expressions"] = kept
-    comparisons = kept_comparisons(state)
-    if comparisons != state.domain.computed_comparisons:
-        domain_update["computed_comparisons"] = comparisons
+    domain_update = _domain_update(runtime.context, state, notes_written=notes_written)
     if domain_update:
         update["domain"] = state.domain.model_copy(update=domain_update)
     return Command(goto=_END, update=update or None)

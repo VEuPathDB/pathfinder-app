@@ -157,7 +157,6 @@ def _build_deps(state: TurnState, context: Context) -> LeadDeps:
     )
     return LeadDeps(
         state=pipeline,
-        intent=None,
         runtime=context,
         retrieved_memories=[],
     )

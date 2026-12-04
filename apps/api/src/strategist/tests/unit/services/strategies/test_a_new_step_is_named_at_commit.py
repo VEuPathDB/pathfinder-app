@@ -19,7 +19,7 @@ from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import sheet_params
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests._support.record_classes import recorded_searches
 from strategist.tests._support.recorded_searches import serve_recorded_definitions
 from strategist.tests._support.run_context import lead_run_context
@@ -68,7 +68,7 @@ def _percentile(display_name: str | None = None) -> StrategyStepNode:
 
 async def _built(session: StrategySession, stated: StatedStepNode) -> StrategyGraph:
     root = await typed_tree(ResolveContext(site_id="plasmodb"), stated)
-    await build_strategy_from_spec(deps=_deps(session), root=root)
+    await build_the_tree(deps=_deps(session), root=root)
     return _graph(session)
 
 

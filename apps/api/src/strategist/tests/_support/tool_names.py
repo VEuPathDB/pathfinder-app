@@ -26,32 +26,6 @@ RETIRED_TOOLS: frozenset[str] = frozenset(
     {"create_leaf_step", "combine_steps", "update_step"}
 )
 
-ALLOWED: tuple[tuple[str, str, str, str], ...] = (
-    (
-        "message-reading",
-        "remember",
-        "`remember`: the message asks to keep",
-        "an intent the message reader returns, not a tool it is told to call",
-    ),
-    (
-        "single",
-        "clear_strategy",
-        "call clear_strategy to remove every step",
-        (
-            "the Lead's branch of delete_rules._the_way_to_clear; the single "
-            "agent receives its own branch"
-        ),
-    ),
-)
-
-
-def allowed_in(text: str, role: str | None) -> frozenset[str]:
-    return frozenset(
-        tool
-        for agent, tool, sentence, _ in ALLOWED
-        if agent == role and sentence in text
-    )
-
 
 def served_tool_names() -> set[str]:
     return {

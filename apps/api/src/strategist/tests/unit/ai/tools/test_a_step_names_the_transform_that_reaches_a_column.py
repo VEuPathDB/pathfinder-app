@@ -13,7 +13,6 @@ from veupathdb_mcp.wdk import StepColumn, StepColumns, transforms_from
 from strategist.ai.tools.standalone.step_tally import StepColumnPage, step_columns
 from strategist.domain.column_reach import ReachedColumn, TransformReach
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.domain.tally_facts import TallyFact
 from strategist.services.experiment import step_tally
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.orthomcl_record_classes import (
@@ -125,30 +124,3 @@ async def test_the_asked_name_does_not_narrow_what_a_transform_reaches(
 
     assert served == [GROUP_STEP]
     assert page.transforms == [FROM_GROUPS]
-
-
-async def test_a_reach_stands_unfollowed_until_a_tally_counts(
-    served: list[int],
-) -> None:
-    ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_groups())
-    markers = ctx.deps.state.turn_markers
-
-    await step_columns(ctx, GROUP_STEP, *TURN_ONE_CALL)
-    unfollowed = markers.unfollowed_reach()
-    markers.record_tally(
-        TallyFact(
-            id="orthomcl-step-1-abbreviation",
-            title="Sequences by Taxon Code",
-            record_noun="sequence",
-            total=523795,
-            distinct=1,
-        )
-    )
-
-    assert served == [GROUP_STEP]
-    assert unfollowed is not None
-    assert (unfollowed.wdk_step_id, unfollowed.transforms) == (
-        GROUP_STEP,
-        [FROM_GROUPS],
-    )
-    assert markers.unfollowed_reach() is None

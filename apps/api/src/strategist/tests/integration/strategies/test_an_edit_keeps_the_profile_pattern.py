@@ -23,7 +23,7 @@ from strategist.persistence.models import PersistedStrategyGraph, User
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests._support.run_context import run_context_for
 from strategist.tests._support.tool_returns import returned
 
@@ -99,7 +99,7 @@ async def built(
         conversation_id=conv_id,
         db_session_factory=async_session_factory,
     )
-    outcome = await build_strategy_from_spec(deps=deps, root=_tree())
+    outcome = await build_the_tree(deps=deps, root=_tree())
     assert outcome.failed_steps == [], outcome.failed_steps
     assert outcome.wdk_strategy_id is not None
     try:

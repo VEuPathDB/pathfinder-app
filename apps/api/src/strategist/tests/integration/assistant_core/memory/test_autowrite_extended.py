@@ -49,7 +49,9 @@ async def test_auto_write_gene_sets(
             store=mem_store,
             tombstones=tombstones,
             user_id=state.user_id,
-            candidates=collect_memory_candidates(state, counts=BuiltCounts()),
+            candidates=collect_memory_candidates(
+                state, graph=None, counts=BuiltCounts()
+            ),
         )
         assert written >= 1
         sets = await mem_store.list_all(user_id=user_id, kind="gene_set_note")

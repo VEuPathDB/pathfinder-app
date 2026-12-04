@@ -7,7 +7,6 @@ from functools import reduce
 from typing import Any, Final
 
 from pydantic import Field
-from veupathdb.domain.parameters import MultiPickValue, ParamValue, SinglePickValue
 from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 
@@ -43,32 +42,11 @@ def label_built_by(message: str) -> str | None:
     return None if found is None else found["label"]
 
 
-def _picked(value: ParamValue) -> list[str]:
-    match value:
-        case MultiPickValue(values=values):
-            return list(values)
-        case SinglePickValue(value=picked):
-            return [picked]
-        case _:
-            return []
-
-
-def plan_organisms(spec: OperationalSpec) -> list[str]:
-    return [
-        organism
-        for criterion in spec.criteria
-        if criterion.organism_param is not None
-        and (bound := criterion.resolved_params.get(criterion.organism_param))
-        is not None
-        for organism in _picked(bound.value)
-    ]
-
-
 def picked_plan_text(offered: OfferedReading) -> str:
     lines = [
         (
-            "The researcher picked this plan, which Explore proposed. Frame it as "
-            "stated, and change it only where a requirement or the site disagrees:"
+            "The researcher picked this plan, which Explore proposed. Build it as "
+            "stated, and change it only where the site disagrees:"
         ),
         *plan_lines(offered.spec),
     ]
@@ -221,7 +199,6 @@ __all__ = [
     "label_built_by",
     "picked_plan_text",
     "plan_lines",
-    "plan_organisms",
     "reading_label",
     "reading_roles",
     "reading_shape_refusal",

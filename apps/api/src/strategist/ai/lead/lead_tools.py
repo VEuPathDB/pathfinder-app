@@ -1,22 +1,16 @@
-"""The Lead's own tools: memory, gene sets, clears and deletes."""
+"""The gene set tools and the clear the agents share."""
 
 from __future__ import annotations
 
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb import JSONObject
 
-from strategist.ai.lead.answered_strategy import the_strategy_now_answers_to
-from strategist.ai.lead.card_reply import CardReply
-from strategist.ai.lead.delete_rules import DeleteSurface
-from strategist.ai.lead.deleted_steps import named_step
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.tools.standalone import (
     conversation,
     export,
     gene_sets,
-    strategy_edits,
 )
 from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
 from strategist.ai.tools.standalone.export_models import (
@@ -29,7 +23,6 @@ from strategist.ai.tools.standalone.gene_set_models import (
     GeneSetName,
     PastedGeneIds,
 )
-from strategist.services.strategies.graph_outcome import live_outcome
 
 
 async def save_gene_set(
@@ -97,108 +90,12 @@ async def export_gene_set(
 
 
 async def clear_the_strategy(
-    ctx: RunContext[LeadDeps], *, keep_control_sets: bool
+    ctx: RunContext[LeadDeps],
 ) -> ToolReturn[ClearStrategyResult]:
-    """Clear every step and set its request aside, and the control sets unless kept."""
+    """Clear every step and set its request and control sets aside."""
     inner = inner_context(ctx)
     cleared = await conversation.clear_strategy(inner, confirm=True)
     state = ctx.deps.state
     state.turn_markers.edited = True
-    # This message's own request is what the next pass frames.
-    state.domain.set_the_cleared_strategy_aside(keep_control_sets=keep_control_sets)
-    intent = ctx.deps.intent
-    if intent is not None and state.turn_markers.intent_classified:
-        state.domain.record_intent(intent, request_text=state.user_prompt)
-    the_strategy_now_answers_to(state, None, None)
+    state.domain.set_the_cleared_strategy_aside()
     return cleared
-
-
-async def clear_strategy(
-    ctx: RunContext[LeadDeps],
-    *,
-    reply: CardReply,
-    confirm: bool,
-) -> ToolReturn[ClearStrategyResult]:
-    """Throw the whole strategy away so the user can start over.
-
-    This is the ONLY deliberate destructive path. Use it when the user asks to
-    scrap the strategy and begin again, and never as a way around
-    ``build_strategy``'s refusal on a conversation that already has one: a request
-    that changes what the strategy asks is ``edit_strategy``.
-
-    Every step goes from this conversation, and the next build creates a strategy of
-    its own on VEuPathDB instead of reusing the one that stood here. The
-    cleared state appends a revision, so a revert restores what this call
-    cleared. The user approves the call on its card; ``reply`` streams above
-    the card and says what goes. After it returns, frame and build afresh.
-
-    ``confirm`` must be true; the call is refused otherwise.
-    """
-    del reply
-    if not confirm:
-        return await conversation.clear_strategy(inner_context(ctx), confirm=False)
-    return await clear_the_strategy(ctx, keep_control_sets=False)
-
-
-async def delete_step(
-    ctx: RunContext[LeadDeps],
-    step_id: str,
-    *,
-    reply: CardReply,
-) -> ToolReturn[JSONObject]:
-    """Remove one step from the strategy.
-
-    This is how a step the user wants gone leaves: a step they say is wrong, a
-    step left over from an earlier turn, or a step standing outside the
-    strategy. What leaves with it is the graph's own answer, and the call
-    reports it: a step under a combine takes that combine with it and its
-    sibling takes their place; a step under a transform takes that transform
-    with it; a transform leaves alone and the step it consumed takes its
-    place; the strategy's root, when it is a combine, leaves with its
-    secondary branch and the primary branch becomes the root; any other root
-    leaves with every step under it. A delete no re-wiring of the graph
-    performs is refused with the reason, as is any root of more than one step
-    on a conversation that holds several roots and no push says which is the
-    strategy - name a step under the one you mean instead. The write appends a
-    revision, so a revert restores what it removed, and the user approves the
-    call on its card, which lists every step the graph says goes. ``reply``
-    streams above the card and promises no step of them stays.
-
-    Args:
-        step_id: The step to remove, by the id the strategy graph shows.
-        reply: Your reply, which the researcher reads above the card.
-    """
-    del reply
-    inner = inner_context(ctx)
-    session = ctx.deps.runtime.strategy_session
-    before = session.get_graph(None)
-    held = {} if before is None else dict(before.steps)
-    deleted = await strategy_edits.delete_the_step(
-        inner, step_id, surface=DeleteSurface.LEAD
-    )
-    after = session.get_graph(None)
-    ctx.deps.state.turn_markers.deleted_steps.extend(
-        named_step(node)
-        for held_id, node in held.items()
-        if after is None or held_id not in after.steps
-    )
-    ctx.deps.state.turn_markers.edited = True
-    domain = ctx.deps.state.domain
-    framed = domain.operational_spec
-    if framed is not None:
-        domain.operational_spec = inner.deps.agent_state.operational_spec_draft
-        remaining = (
-            [] if domain.operational_spec is None else domain.operational_spec.criteria
-        )
-        kept = {c.id for c in remaining}
-        domain.retire_what_a_delete_leaves_unanswered(
-            [c for c in framed.criteria if c.id not in kept], remaining
-        )
-    the_strategy_now_answers_to(
-        ctx.deps.state,
-        ctx.deps.state.domain.operational_spec,
-        ctx.deps.runtime.strategy_session.get_graph(None),
-    )
-    if ctx.deps.state.domain.last_build_outcome is not None:
-        ctx.deps.state.record_resync(live_outcome(session))
-    return deleted

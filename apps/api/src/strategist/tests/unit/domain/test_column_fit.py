@@ -3,9 +3,7 @@ its criterion binds, and the sample caveat is worded from it alone."""
 
 from __future__ import annotations
 
-from strategist.domain.caveats import SampleCaveat, measured_caveats, sample_caveat
 from strategist.domain.column_fit import ColumnFit
-from strategist.domain.evidence import VerificationReview
 
 _REFUSED = (
     "the site refused the # TM Domains (tm_count) column (HTTP 400) for "
@@ -101,35 +99,3 @@ def test_a_refused_column_carries_no_count() -> None:
     assert _fit(3, 8, refused=400).nesting_problem == (
         "a column the site refused carries no count"
     )
-
-
-def test_only_a_fit_short_of_every_gene_is_a_sample_caveat() -> None:
-    short = _fit(476, 840, at_most=618)
-
-    assert [sample_caveat(_fit(840, 840)), sample_caveat(short)] == [
-        None,
-        SampleCaveat(fit=short),
-    ]
-
-
-def test_the_sample_caveat_is_worded_by_its_fit_and_never_unclear() -> None:
-    caveats = measured_caveats(
-        build=None,
-        controls=[],
-        column_fits=[_fit(840, 840), _fit(0, 0, refused=400), _fit(12, 40)],
-    )
-
-    assert [c.sentence for c in caveats] == [
-        _REFUSED,
-        "12 of 40 transcripts fit # TM Domains (2 to 99)",
-    ]
-
-
-def test_the_review_carries_the_fits_as_texts() -> None:
-    review = VerificationReview(column_fits=[_fit(840, 840)])
-
-    assert review.texts() == [
-        "two or more transmembrane domains",
-        "# TM Domains",
-        "2 to 99",
-    ]

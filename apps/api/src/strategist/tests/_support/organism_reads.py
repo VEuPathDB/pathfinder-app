@@ -10,7 +10,6 @@ from veupathdb.wdk import WDKRecordType, WDKSearch
 
 from strategist.domain.strategy.organism_scope import SiteTaxa
 from strategist.services.strategies import (
-    data_marks,
     organism_params,
     search_sheets,
 )
@@ -65,27 +64,11 @@ UNKNOWN_STUDY = "DS_0000000000"
 STUDIES: dict[str, list[str]] = {ME49_STUDY: [ME49]}
 
 
-# The assay each curated search or study runs on, as plasmodb answers it; a
-# search or a study not named here has no mark.
-SEARCH_ASSAYS: dict[str, str] = {
-    "GenesByRNASeqpfal3D7_Gomez-Diaz_asexual_stages_ebi_rnaSeq_RSRCPercentile": "RNASeq",
-    "GenesByProfileSimilarity": "DNA Microarray Assay",
-    "GenesByRNASeqpfal3D7_Newbold_ebi_rnaSeq_RSRCPercentile": "RNASeq",
-    "GenesBySubcellularLocalizationpfal3D7_subcellular_localization_Cowman_RSRC": (
-        "Protein targeting and localization"
-    ),
-}
-STUDY_ASSAYS: dict[str, str] = dict.fromkeys(
-    ("DS_eeca6a5476", "DS_e973eadd57"), "RNASeq"
-)
-
-
 def serve_catalog_marks(monkeypatch: pytest.MonkeyPatch) -> None:
     """Answer the organism parameter of each search from ``MARKS``, the
-    organisms of the dataset it runs on from ``DATASETS``, the organisms of a
-    study from ``STUDIES``, and the assay of a curated search or study from
-    ``SEARCH_ASSAYS`` and ``STUDY_ASSAYS``. No search sheet is served: a test
-    that reads one serves it."""
+    organisms of the dataset it runs on from ``DATASETS`` and the organisms of
+    a study from ``STUDIES``. No search sheet is served: a test that reads one
+    serves it."""
 
     async def _listed(_site: str, names: Collection[str]) -> dict[str, str]:
         return dict.fromkeys(names, "transcript")
@@ -104,15 +87,6 @@ def serve_catalog_marks(monkeypatch: pytest.MonkeyPatch) -> None:
         return STUDIES.get(dataset_id, [])
 
     monkeypatch.setattr(organism_params, "study_organisms", _study)
-
-    async def _search_assay(_site: str, search_name: str) -> str | None:
-        return SEARCH_ASSAYS.get(search_name)
-
-    async def _study_assay(_site: str, dataset_id: str) -> str | None:
-        return STUDY_ASSAYS.get(dataset_id)
-
-    monkeypatch.setattr(data_marks, "dataset_assay", _search_assay)
-    monkeypatch.setattr(data_marks, "study_assay", _study_assay)
 
     async def _no_sheet(_site: str, _record_type: str, search_name: str) -> WDKSearch:
         msg = f"the unit tier serves no sheet for {search_name}"

@@ -34,7 +34,6 @@ from strategist.ai.explore.readings_card import (
 )
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.intent_gate import turn_is_off_topic
 from strategist.ai.lead.lead_consult import consult_user
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_pins import (
@@ -133,7 +132,7 @@ def pinned_unreadable_strategy(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 def pinned_off_topic_redirect(ctx: RunContext[LeadDeps]) -> str | None:
-    return EXPLORE_OFF_TOPIC_REDIRECT if turn_is_off_topic(ctx.deps) else None
+    return EXPLORE_OFF_TOPIC_REDIRECT if ctx.deps.state.turn_markers.off_topic else None
 
 
 def pinned_research_reads(ctx: RunContext[LeadDeps]) -> str:
@@ -151,7 +150,7 @@ def hold_the_redirect_short(
 ) -> str | DeferredToolRequests:
     if not isinstance(output, str):
         return output
-    sentence = off_topic_essay(output, off_topic=turn_is_off_topic(ctx.deps))
+    sentence = off_topic_essay(output, off_topic=ctx.deps.state.turn_markers.off_topic)
     found = (
         []
         if sentence is None

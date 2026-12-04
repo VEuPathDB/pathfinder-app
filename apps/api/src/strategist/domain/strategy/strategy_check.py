@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 from typing import Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
@@ -45,9 +44,8 @@ class UnavailableCriterion(CamelModel):
     reason: Literal["no_search"]
 
 
-@dataclass
-class LackingCriteria:
-    held: dict[str, UnavailableCriterion] = field(default_factory=dict)
+class LackingCriteria(CamelModel):
+    held: dict[str, UnavailableCriterion] = Field(default_factory=dict)
 
     def note(self, criterion: str, query: str, *, found: bool) -> None:
         key = plain_words(criterion)

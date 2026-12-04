@@ -2,8 +2,8 @@ Architecture Overview
 =====================
 
 This page describes the Strategist backend as it is built: how one chat turn
-travels from the HTTP route to the worker, what the Lead agent and its three
-phase sub-agents do, and which layer is allowed to call which.
+travels from the HTTP route to the worker, what the single agent and the
+Explore agent do, and which layer is allowed to call which.
 
 Installed Assistants
 --------------------
@@ -21,8 +21,8 @@ none. This deployment installs one.
      - Graph
      - Scope
    * - **strategist**
-     - ``lead`` then ``finalize_turn``
-     - The default. Strategy construction, verification and EDA.
+     - ``route``, then ``apply_row``, ``explore`` or ``single``, then ``finalize_turn``
+     - The default. Strategy construction, checks and EDA.
 
 A conversation records its assistant. The request may name one only while the
 thread is being created; naming a different one on an existing thread is
@@ -60,16 +60,13 @@ How One Chat Turn Runs
        B --> C["defer chat_turn job"]
        B --> S["SSE tail of conversation_events"]
        C --> W["Worker: turn runner"]
-       W --> G["Turn graph: lead -> finalize_turn"]
-       G --> L["Lead agent"]
-       L --> F["FRAME"]
-       L --> E["BUILD"]
-       L --> V["VERIFY"]
-       F --> LG["InvestigationLedger"]
-       E --> LG
-       V --> LG
-       LG --> L
+       W --> G["Turn graph: route"]
+       G --> R["apply_row"]
+       R --> L["Single agent"]
+       G --> L
+       G --> X["Explore agent"]
        L --> EV["conversation_events"]
+       X --> EV
        EV --> S
 
        style A fill:#2563eb,color:#fff
@@ -92,39 +89,19 @@ How One Chat Turn Runs
    Chat turns run in the worker container. A chat request that hangs with no
    chunks is a worker that is not consuming the ``chat_turn`` queue.
 
-Lead and the Phase Sub-agents
------------------------------
+The Two Agents
+--------------
 
-Strategist's graph has two nodes, ``lead`` and ``finalize_turn``. The Lead is
-the only voice the user hears and the only LLM the graph itself runs. A phase
-is a tool the Lead calls, not a node it hands control to.
+The route node picks the agent. A Build turn runs the single agent: it reads
+the catalog, writes the strategy, checks it with ``check_strategy`` and ends on
+two to four follow-up rows whose counts code measures. A clicked row is applied
+by ``apply_row`` before the agent runs. An Explore turn runs the Explore agent,
+whose tools write no strategy; it may offer a reading to build. In Auto the
+router chooses between the two.
 
-.. list-table:: Phases
-   :widths: 15 45 40
-   :header-rows: 1
-
-   * - Phase
-     - What it does
-     - Lead's tool
-   * - **FRAME**
-     - States the criteria and binds each one to a real search with resolved
-       parameters. Proposes; never writes to WDK.
-     - ``frame_problem``
-   * - **BUILD**
-     - Builds the strategy from the spec and applies atomic edits. The only
-       agent that mutates the graph.
-     - ``build_strategy``, ``edit_strategy``, ``recover_failed_steps``
-   * - **VERIFY**
-     - Control tests, parameter optimization, variant comparison, export and
-       the evidence card.
-     - ``verify_strategy``, ``compare_search_variants``
-
-Between calls the Lead reads
-:py:class:`~strategist.ai.lead.ledger.InvestigationLedger`, the typed record of
-what the turn established: the operational spec, the searches chosen, the
-counts observed and the verification digest. It does not re-read sub-agent
-transcripts. ``consult_user`` and ``clear_strategy`` require the user's
-approval before they run.
+A write that replaces the whole strategy asks first, and ``consult_user`` waits
+on the researcher's answer. A step edit runs at once, and ``undo_last_change``
+restores the revision before it.
 
 See :doc:`agents` for each agent, :doc:`tools` for the toolsets and
 :doc:`chat` for the transport.
@@ -152,22 +129,18 @@ protocol's own text, reasoning and tool parts, Strategist emits typed
 
    * - Part
      - Carries
-   * - ``data-sub-agent-call`` / ``data-sub-agent-step``
-     - Which phase is running and what it just did
-   * - ``data-ledger-update``
-     - The ledger after a phase returned
+   * - ``data-follow-ups``
+     - The rows a Build turn ends on, each with its measured count
    * - ``data-graph-snapshot`` / ``data-strategy-link``
      - The strategy graph, and its WDK id and URL once saved
    * - ``data-background-task-started`` / ``data-task-progress`` /
        ``data-task-completed``
      - A durable tool's lifecycle
-   * - ``data-evidence-card``
-     - What one check established, read from its control tests and the site
    * - ``data-eda.analysis-state`` / ``data-eda.subset-preview`` /
        ``data-eda.viz``
      - The EDA analysis, its subset and its figure
    * - ``data-turn-usage`` / ``data-lead-usage``
-     - Tokens and cost for the turn and for the Lead
+     - Tokens and cost for the turn
 
 The union of kinds the frontend knows is ``DataPartKind`` in
 ``@strategist/shared``. An unknown kind reaches the fallback renderer rather
@@ -177,10 +150,11 @@ Cross-thread Memory
 -------------------
 
 Memories live in a pgvector-backed store under ``("user", user_id, kind)`` with
-four kinds: ``gene_set``, ``strategy``, ``preference`` and ``knowledge``.
-``finalize_turn`` writes automatically when the verification digest reports
-success; ``knowledge`` is written only by the ``remember`` tool. The Lead and
-every sub-agent get the retrieved memories as a dynamic instruction.
+five kinds: ``gene_set_note``, ``strategy``, ``preference``, ``knowledge`` and
+``case``. ``finalize_turn`` writes automatically when ``check_strategy`` found
+the strategy matches the request; ``knowledge`` is written only by the
+``remember`` tool. Standing preferences are pinned into each agent's
+instructions; the other kinds are recalled with ``search_memory``.
 
 Architecture Layers
 -------------------
@@ -223,13 +197,13 @@ role stays in ``strategist.ai``.
 Design Decisions
 ~~~~~~~~~~~~~~~~
 
-.. dropdown:: Why a Lead that calls phases as tools, instead of a phase graph?
+.. dropdown:: Why one agent for a Build turn, instead of phases?
    :class-title: sd-font-weight-bold
 
-   A fixed graph of phases forces every turn through the same route, so
-   "rename this step" pays for a framing pass. The Lead classifies the intent
-   and calls only the phases the turn needs, and the ledger gives it a typed
-   view of what each call established without re-reading transcripts.
+   One agent with the catalog, the write tools and a check matched the
+   phased design on the evaluation corpus at less than half the cost. The
+   rules the phases enforced now live in the tools they protect, so they hold
+   for any caller.
 
 .. dropdown:: Why does the API process not run the agent?
    :class-title: sd-font-weight-bold
@@ -270,7 +244,7 @@ See Also
       :link: agents
       :link-type: doc
 
-      Lead agent and the FRAME, BUILD and VERIFY sub-agents.
+      The single agent and the Explore agent.
 
    .. grid-item-card:: AI Tools
       :link: tools

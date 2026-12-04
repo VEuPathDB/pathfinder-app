@@ -6,7 +6,6 @@ from uuid import uuid4
 
 import pytest
 from pydantic import JsonValue
-from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
 
 from strategist.ai.agents.state import AgentToolState
@@ -98,7 +97,7 @@ def _saved_strategy_deps() -> AgentDeps:
         site_id="plasmodb",
         strategy_session=session_with(built, wdk_ids),
         conversation_id=uuid4(),
-        agent_state=AgentToolState(operational_spec_draft=spec),
+        agent_state=AgentToolState(),
         turn_markers=TurnMarkers(),
     )
 
@@ -131,31 +130,6 @@ class TestASavedStrategyReference:
         assert len(graph.steps) == 5
         assert _names_written(stub_api) == [_TEXT_NAME]
 
-    async def test_a_replacement_that_drops_the_expansion_is_refused(
-        self, stub_api: StubAPI
-    ) -> None:
-        deps = _saved_strategy_deps()
-        graph = deps.strategy_session.graph
-        assert graph is not None
-        root_id = graph.primary_root_id()
-        assert root_id is not None
-        saved_root = graph.steps[root_id].secondary_input_id
-        assert saved_root is not None
-
-        with pytest.raises(ModelRetry) as excinfo:
-            await replace_subtree(
-                ctx(deps),
-                root_id,
-                stated_tree(
-                    StrategyStepNode(id="step_only", search_name="GenesByInterpro")
-                ),
-            )
-
-        assert saved_root in str(excinfo.value)
-        assert "the saved kinase strategy" in str(excinfo.value)
-        assert len(graph.steps) == 5
-        assert stub_api.calls == []
-
 
 def _only_saved_strategy_spec() -> OperationalSpec:
     """One criterion, a saved strategy of two searches, with no combine over it."""
@@ -187,7 +161,7 @@ def _only_saved_strategy_deps() -> AgentDeps:
         site_id="plasmodb",
         strategy_session=session_with(built, wdk_ids),
         conversation_id=uuid4(),
-        agent_state=AgentToolState(operational_spec_draft=spec),
+        agent_state=AgentToolState(),
         turn_markers=TurnMarkers(),
     )
 
@@ -226,27 +200,3 @@ class TestASavedStrategyWithNoCombineOverIt:
         assert graph.steps[go_term].display_name == "protein kinase activity"
         assert [c.name for c in stub_api.calls] == ["update_step_properties"] * 2
         assert set(_names_written(stub_api)) == {"protein kinase activity", _TEXT_NAME}
-
-    async def test_a_replacement_that_drops_the_expansion_is_refused(
-        self, stub_api: StubAPI
-    ) -> None:
-        deps = _only_saved_strategy_deps()
-        graph = deps.strategy_session.graph
-        assert graph is not None
-        root_id = graph.primary_root_id()
-        assert root_id is not None
-
-        with pytest.raises(ModelRetry) as excinfo:
-            await replace_subtree(
-                ctx(deps),
-                root_id,
-                stated_tree(
-                    StrategyStepNode(id="step_only", search_name="GenesByInterpro")
-                ),
-            )
-
-        message = str(excinfo.value)
-        assert root_id in message
-        assert "the saved kinase strategy" in message
-        assert len(graph.steps) == 3
-        assert stub_api.calls == []

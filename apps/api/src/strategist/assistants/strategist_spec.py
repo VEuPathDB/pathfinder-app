@@ -17,28 +17,14 @@ from strategist.ai.conversation.turn_stop import restore_pre_turn_strategy
 from strategist.ai.eda_stream_parts import register_eda_stream_parts
 from strategist.ai.graph.builder import build_strategist_graph
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import (
-    FailureCause,
-    PhaseDisposition,
-    PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
-)
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.graph.stream_events import strategy_revision_event
-from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.ai.scripted import scripted
 from strategist.ai.strategy_stream_parts import register_strategy_stream_parts
 from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.memory import MEMORY_KINDS
-from strategist.domain.separation import AttachedControls, SeparationOffer
-from strategist.domain.strategy.build_outcome import (
-    BuildOutcome,
-    NodeResult,
-    StepPushFailure,
-)
-from strategist.domain.strategy.constraints import ConstraintKind, ConstraintSource
+from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.operational_spec import OperationalSpec
-from strategist.domain.strategy.staleness import StaleBuild
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
@@ -53,22 +39,10 @@ from strategist.services.wdk_identity import require_registered_wdk_login
 
 STRATEGIST_CHECKPOINT_TYPES: tuple[type, ...] = (
     SearchOverview,
-    PhaseDisposition,
-    VerificationDigest,
-    FailureCause,
-    IntentClassification,
-    UserIntent,
-    BuildOutcome,
-    NodeResult,
-    StepPushFailure,
-    ConstraintKind,
-    ConstraintSource,
     CombineOp,
     OperationalSpec,
-    StaleBuild,
     StrategyDomainState,
     SeparationOffer,
-    AttachedControls,
     ClickedRow,
 )
 

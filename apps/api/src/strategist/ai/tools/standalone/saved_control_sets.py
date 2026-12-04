@@ -79,7 +79,7 @@ async def list_control_sets(
     ``control_set_id``, and on no other. An empty list means no control test
     runs. This saves nothing."""
     deps = ctx.deps
-    attached = {held.id for held in deps.verification_scope.control_sets}
+    attached = {held.id for held in deps.control_sets}
     sets = (
         await saved_control_sets(
             deps.db_session_factory, site_id=deps.site_id, user_id=deps.user_id

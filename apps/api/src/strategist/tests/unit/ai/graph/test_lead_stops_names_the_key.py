@@ -118,7 +118,7 @@ def test_a_refusal_of_the_deployment_key_after_a_checked_change_says_so() -> Non
 
     assert reply == (
         f"{_DEPLOYMENT_REFUSED} The change shown beside this reply landed and was "
-        "checked; what the check found is shown beside it."
+        "checked against your request."
     )
 
 

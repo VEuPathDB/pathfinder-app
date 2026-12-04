@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from assistant_core.platform.logging import get_logger
 from pydantic import BaseModel, ConfigDict
-from veupathdb.errors import VEuPathDBError, WDKError
+from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import WDKStrategyDetails, get_strategy_api
 
 from strategist.domain.strategy.session import StrategyGraph
@@ -20,7 +20,6 @@ from strategist.services.strategies.sync_state import WDKSyncState
 
 logger = get_logger(__name__)
 
-_GONE = 404
 
 __all__ = [
     "counts_the_site_holds",
@@ -28,7 +27,6 @@ __all__ = [
     "read_wdk_step_counts",
     "replace_counts_with_wdks",
     "take_the_sites_counts",
-    "the_site_dropped_the_strategy",
 ]
 
 
@@ -48,31 +46,6 @@ async def read_the_live_strategy(
         return Unread(
             reason=f"the strategy was not read from the site: {site_words(exc)}"
         )
-
-
-async def the_site_dropped_the_strategy(
-    sync_state: SyncStateProtocol, site_id: str
-) -> bool:
-    """Whether the site refuses the synced strategy and lists the user's
-    strategies without it, which a site that is down cannot do."""
-    strategy_id = sync_state.wdk_strategy_id
-    if strategy_id is None:
-        return False
-    api = get_strategy_api(site_id)
-    try:
-        await api.get_strategy(strategy_id)
-    except WDKError as refused:
-        if refused.status != _GONE:
-            return False
-    except VEuPathDBError, OSError:
-        return False
-    else:
-        return False
-    try:
-        listed = await api.list_strategies()
-    except VEuPathDBError, OSError:
-        return False
-    return all(summary.strategy_id != strategy_id for summary in listed)
 
 
 def counts_the_site_holds(

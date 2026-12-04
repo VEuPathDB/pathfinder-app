@@ -11,7 +11,7 @@ from pydantic_ai.exceptions import ModelRetry
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyStepNode
 
-from strategist.ai.lead.verification_scope import verification_scope
+from strategist.ai.lead.dispatch_context import agent_deps_for
 from strategist.ai.tools.standalone import (
     control_sets,
     experiment,
@@ -334,6 +334,6 @@ def test_the_check_reads_the_sets_the_conversation_holds() -> None:
     state = pipeline_state()
     state.domain.attach_control_set(_KINASES_NAMED)
 
-    scope = verification_scope(lead_deps(state), check_id="call_verify")
+    checker = agent_deps_for(lead_deps(state))
 
-    assert scope.control_sets == [_KINASES_NAMED]
+    assert checker.control_sets == [_KINASES_NAMED]

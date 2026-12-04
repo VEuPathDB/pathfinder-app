@@ -5,7 +5,6 @@ from __future__ import annotations
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
-    StepKind,
     StrategyStepNode,
     walk,
 )
@@ -17,7 +16,6 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.operations import (
     AddLeafOp,
-    ReplaceSubtreeOp,
     WireInputOp,
 )
 from strategist.domain.strategy.operations.types import (
@@ -27,16 +25,14 @@ from strategist.domain.strategy.operations.types import (
 )
 from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.spec_tree import (
-    build_step_tree,
-)
-from strategist.domain.strategy.stated_shape import (
+from strategist.domain.strategy.slot_writes import (
     SlotWrite,
     evicted_by,
     overwritten_slot,
     placeholder_names,
-    shape_after,
-    stated_shape,
+)
+from strategist.domain.strategy.spec_tree import (
+    build_step_tree,
 )
 
 from ._builders import (
@@ -47,70 +43,6 @@ from ._builders import (
     spec_leaf,
     transform,
 )
-
-
-def test_the_stated_criteria_are_the_non_combine_steps() -> None:
-    graph = graph_with([combine("c", leaf("a"), transform("t", leaf("b")))])
-
-    shape = stated_shape(
-        graph=graph, root_id="c", criteria={"a", "b", "t"}, outside=set()
-    )
-
-    assert shape.searches == ("a", "b", "t")
-    assert shape.holds is True
-
-
-def test_a_criterion_with_no_step_is_reported_lost() -> None:
-    graph = graph_with([combine("c", leaf("a"), leaf("b"))])
-
-    shape = stated_shape(
-        graph=graph, root_id="c", criteria={"a", "b", "gone"}, outside=set()
-    )
-
-    assert shape.lost == ("gone",)
-    assert shape.unstated == ()
-    assert shape.holds is False
-
-
-def test_a_step_no_criterion_states_is_reported_unstated() -> None:
-    graph = graph_with([combine("c", leaf("a"), leaf("b"))])
-
-    shape = stated_shape(graph=graph, root_id="c", criteria={"a"}, outside=set())
-
-    assert shape.unstated == ("b",)
-    assert shape.holds is False
-
-
-def test_a_step_outside_the_strategy_is_neither_adopted_nor_stranded() -> None:
-    graph = graph_with([combine("c", leaf("a"), leaf("b")), leaf("detached")])
-
-    shape = stated_shape(
-        graph=graph, root_id="c", criteria={"a", "b"}, outside={"detached"}
-    )
-
-    assert shape.adopted == ()
-    assert shape.stranded == ()
-    assert shape.holds is True
-
-
-def test_the_shape_of_a_write_leaves_the_live_graph_alone() -> None:
-    graph = graph_with([combine("c", leaf("a"), leaf("b"))])
-    op = ReplaceSubtreeOp(step_id="a", subtree=leaf("replacement"))
-
-    shape = shape_after(op, graph=graph, criteria={"a", "b"})
-
-    assert shape.lost == ("a",)
-    assert shape.unstated == ("replacement",)
-    assert set(graph.steps) == {"a", "b", "c"}
-
-
-def test_a_write_that_keeps_every_criterion_holds() -> None:
-    graph = graph_with([combine("c", leaf("a"), leaf("b"))])
-    op = ReplaceSubtreeOp(step_id="a", subtree=leaf("a", search_name="geneByLocusTag"))
-
-    shape = shape_after(op, graph=graph, criteria={"a", "b"})
-
-    assert shape.holds is True
 
 
 def test_a_placeholder_name_is_found_and_the_combine_sentinel_is_not() -> None:
@@ -165,57 +97,6 @@ def _built_over_a_saved_strategy() -> tuple[StrategyGraph, set[str]]:
     return graph_with([built]), {c.id for c in renumbered.criteria}
 
 
-def test_an_expanded_saved_strategy_counts_as_the_criterion_that_names_it() -> None:
-    graph, criteria = _built_over_a_saved_strategy()
-    root_id = graph.primary_root_id()
-    assert root_id is not None
-
-    shape = stated_shape(graph=graph, root_id=root_id, criteria=criteria, outside=set())
-
-    assert shape.lost == ()
-    assert shape.unstated == ()
-    assert shape.searches == tuple(sorted(criteria))
-    assert shape.holds is True
-
-
-def test_a_replacement_over_an_expanded_reference_keeps_the_shape() -> None:
-    graph, criteria = _built_over_a_saved_strategy()
-    interpro = next(
-        sid for sid in criteria if graph.steps[sid].search_name == "GenesByInterpro"
-    )
-
-    shape = shape_after(
-        ReplaceSubtreeOp(
-            step_id=interpro, subtree=leaf(interpro, search_name="GenesByInterpro")
-        ),
-        graph=graph,
-        criteria=criteria,
-    )
-
-    assert shape.lost == ()
-    assert shape.unstated == ()
-    assert shape.holds is True
-
-
-def test_a_replacement_that_drops_the_saved_reference_is_refused() -> None:
-    graph, criteria = _built_over_a_saved_strategy()
-    root_id = graph.primary_root_id()
-    assert root_id is not None
-    saved_root = next(
-        sid for sid in criteria if graph.steps[sid].kind is StepKind.COMBINE
-    )
-
-    shape = shape_after(
-        ReplaceSubtreeOp(step_id=root_id, subtree=leaf("only_interpro")),
-        graph=graph,
-        criteria=criteria,
-    )
-
-    assert saved_root in shape.lost
-    assert shape.unstated == ("only_interpro",)
-    assert shape.holds is False
-
-
 def test_a_display_name_of_the_sentinel_form_is_not_a_placeholder() -> None:
     """A criterion's text becomes the display name, so only the search counts."""
     named = StrategyStepNode(
@@ -261,83 +142,6 @@ def _built_over_only_a_saved_strategy() -> tuple[StrategyGraph, set[str]]:
     built = build_step_tree(spec)
     renumbered = spec
     return graph_with([built]), {c.id for c in renumbered.criteria}
-
-
-def test_a_saved_strategy_no_combine_wraps_counts_as_its_criterion() -> None:
-    graph, criteria = _built_over_only_a_saved_strategy()
-    root_id = graph.primary_root_id()
-    assert root_id is not None
-
-    shape = stated_shape(graph=graph, root_id=root_id, criteria=criteria, outside=set())
-
-    assert criteria == {root_id}
-    assert len(graph.steps) == 3
-    assert shape.searches == (root_id,)
-    assert shape.lost == ()
-    assert shape.unstated == ()
-    assert shape.holds is True
-
-
-def test_a_replacement_inside_the_only_saved_strategy_keeps_the_shape() -> None:
-    graph, criteria = _built_over_only_a_saved_strategy()
-    root_id = graph.primary_root_id()
-    assert root_id is not None
-    inside = graph.steps[root_id].primary_input_id
-    assert inside is not None
-
-    shape = shape_after(
-        ReplaceSubtreeOp(
-            step_id=inside, subtree=leaf(inside, search_name="GenesByGoTerm")
-        ),
-        graph=graph,
-        criteria=criteria,
-    )
-
-    assert shape.lost == ()
-    assert shape.unstated == ()
-    assert shape.holds is True
-
-
-def test_a_replacement_that_drops_the_only_saved_strategy_is_refused() -> None:
-    graph, criteria = _built_over_only_a_saved_strategy()
-    root_id = graph.primary_root_id()
-    assert root_id is not None
-
-    shape = shape_after(
-        ReplaceSubtreeOp(step_id=root_id, subtree=leaf("step_other")),
-        graph=graph,
-        criteria=criteria,
-    )
-
-    assert shape.lost == (root_id,)
-    assert shape.unstated == ("step_other",)
-    assert shape.holds is False
-
-
-def test_an_exported_eda_step_the_spec_states_is_no_departure() -> None:
-    """The leaf create_eda_step wires in is a criterion like any other."""
-    graph = graph_with(
-        [
-            combine(
-                "root",
-                combine("c1", leaf("k1"), leaf("k2")),
-                leaf("eda1", search_name="GenesByEdaSubset"),
-            )
-        ]
-    )
-
-    shape = shape_after(
-        ReplaceSubtreeOp(
-            step_id="k1", subtree=leaf("k1", search_name="GenesByInterpro")
-        ),
-        graph=graph,
-        criteria={"k1", "k2", "eda1"},
-    )
-
-    assert shape.searches == ("eda1", "k1", "k2")
-    assert shape.lost == ()
-    assert shape.unstated == ()
-    assert shape.holds is True
 
 
 def test_a_new_leaf_into_an_occupied_slot_names_the_step_it_overwrites() -> None:

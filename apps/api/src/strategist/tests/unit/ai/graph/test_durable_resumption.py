@@ -59,7 +59,7 @@ def _deps(state: PipelineState) -> LeadDeps:
         db_session_factory=_quota_offline,
         cancel_event=asyncio.Event(),
     )
-    return LeadDeps(state=state, intent=None, runtime=context, retrieved_memories=[])
+    return LeadDeps(state=state, runtime=context, retrieved_memories=[])
 
 
 def _call(tool_call_id: str, tool_name: str = "run_eda_compute") -> ToolCallPart:

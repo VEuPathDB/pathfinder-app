@@ -1,7 +1,7 @@
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import StrategyAst, walk
 
-from strategist.services.strategies.stated_sides import unmoved
+from strategist.services.strategies.canonical_ops import unmoved
 from strategist.services.strategies.step_push_planner import TheTurn, TurnBaseline
 from strategist.services.strategies.sync_state import WDKSyncState
 

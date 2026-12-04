@@ -23,10 +23,7 @@ from strategist.ai.capabilities.metering import ModelSpend
 from strategist.ai.conversation._turn_helpers import _extract_chunk
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
-from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.ai.lead.message_intent import flagged_intent
-from strategist.domain.message_reading import MessageFlags
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.domain.withdrawn_text import ShownText
 from strategist.services.experiment import reading_count, variant_comparison
@@ -177,13 +174,6 @@ def explore_state(prompt: str, **fields: Any) -> PipelineState:
         user_message_id=uuid4(),
         **fields,
     )
-
-
-def flagged(state: PipelineState, flags: MessageFlags) -> PipelineState:
-    state.turn_markers.read_ahead = ReadAhead(
-        route="explore", fingerprint="", intent=flagged_intent(flags)
-    )
-    return state
 
 
 async def run_explore(state: PipelineState) -> Command[Any]:

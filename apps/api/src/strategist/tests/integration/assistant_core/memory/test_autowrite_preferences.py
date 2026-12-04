@@ -40,7 +40,9 @@ async def test_a_turn_never_writes_a_preference_the_researcher_did_not_approve(
             store=mem_store,
             tombstones=TombstoneRepository(session_factory=async_session_factory),
             user_id=state.user_id,
-            candidates=collect_memory_candidates(state, counts=BuiltCounts()),
+            candidates=collect_memory_candidates(
+                state, graph=None, counts=BuiltCounts()
+            ),
         )
         preferences = await mem_store.list_all(user_id=user_id, kind="preference")
 

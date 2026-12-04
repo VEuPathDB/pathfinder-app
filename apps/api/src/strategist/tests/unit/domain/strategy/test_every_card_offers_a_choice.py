@@ -4,13 +4,8 @@ the others do not; no path builds one that offers a single option."""
 from __future__ import annotations
 
 from strategist.domain.strategy.constraints import ConstraintKind
-from strategist.domain.strategy.operational_spec import Criterion
 from strategist.domain.strategy.question_options import SetValues, TypedOption
-from strategist.domain.strategy.questions import (
-    AskedQuestion,
-    OpenQuestion,
-    SlotQuestion,
-)
+from strategist.domain.strategy.questions import AskedQuestion, OpenQuestion
 
 _TM_PROMPT = (
     "How should the strategy handle a signal peptide that may be counted as one "
@@ -68,14 +63,6 @@ def test_a_question_a_model_writes_with_one_label_is_asked_in_words() -> None:
     assert asked.options == []
 
 
-def test_a_slot_question_frame_writes_with_one_value_is_asked_in_words() -> None:
-    question = SlotQuestion(
-        question=_TM_PROMPT, criterion_id="step_tm", param_name="min_tm", options=["3"]
-    )
-
-    assert question.options == []
-
-
 def test_the_labels_of_a_question_that_binds_nothing_are_no_options() -> None:
     asked = AskedQuestion(
         question=_TM_PROMPT,
@@ -86,36 +73,3 @@ def test_the_labels_of_a_question_that_binds_nothing_are_no_options() -> None:
     ).typed()
 
     assert asked.options == []
-
-
-def test_a_fold_threshold_on_the_log2_scale_offers_both_readings_of_a_number() -> None:
-    """A number offered for a log2(Fold Change) cut binds as a fold and as a
-    log2 value."""
-    analysis = Criterion(
-        id="step_a036deb7",
-        text="Genes higher in serum at 37C than at 30C",
-        param_display_names={"effect_size_threshold": "log2(Fold Change)"},
-    )
-
-    asked = SlotQuestion(
-        question=(
-            "The differential-expression step is bound with an effect-size cutoff "
-            "of 1. Which cutoff should it use?"
-        ),
-        dimension=ConstraintKind.FOLD_CHANGE,
-        criterion_id="step_a036deb7",
-        param_name="effect_size_threshold",
-        options=["1.5", "1"],
-    ).typed(analysis, noun="gene")
-
-    def _sets(value: str) -> SetValues:
-        return SetValues(
-            criterion_id="step_a036deb7", params={"effect_size_threshold": value}
-        )
-
-    assert [(o.label, o.binding) for o in asked.options] == [
-        ("log2(Fold Change): 0.585 (1.5-fold)", _sets("0.585")),
-        ("log2(Fold Change): 1.5 (2.83-fold)", _sets("1.5")),
-        ("log2(Fold Change): 0 (1-fold)", _sets("0")),
-        ("log2(Fold Change): 1 (2-fold)", _sets("1")),
-    ]

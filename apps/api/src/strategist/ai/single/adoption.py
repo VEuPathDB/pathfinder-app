@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from strategist.ai.graph.turn_records import CreatedControlSet
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.evidence import NamedControlSet
-from strategist.domain.separation import AttachedControls, SeparationOffer
+from strategist.domain.separation import SeparationOffer
 from strategist.services.evidence.control_sets import (
     create_control_set,
     new_control_set,
@@ -21,9 +21,7 @@ def unknown_offer_message(task_id: str, offers: Mapping[str, SeparationOffer]) -
     )
 
 
-async def attach_the_controls(
-    deps: LeadDeps, offer: SeparationOffer
-) -> AttachedControls:
+async def attach_the_controls(deps: LeadDeps, offer: SeparationOffer) -> None:
     runtime = deps.runtime
     positives = sorted([*offer.positive.returned, *offer.positive.not_returned])
     negatives = sorted([*offer.negative.returned, *offer.negative.not_returned])
@@ -50,10 +48,4 @@ async def attach_the_controls(
     )
     deps.state.domain.attach_control_set(
         NamedControlSet(id=created.id, name=created.name)
-    )
-    return AttachedControls(
-        task_id=offer.task_id,
-        control_set_id=created.id,
-        positives=positives,
-        negatives=negatives,
     )

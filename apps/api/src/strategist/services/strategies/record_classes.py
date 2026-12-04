@@ -24,7 +24,6 @@ from veupathdb_mcp.catalog import (
 from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.build_outcome import StepPushFailure
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.record_class_check import (
     SearchRecordClasses,
     first_mixed_combine,
@@ -92,11 +91,6 @@ async def site_transforms(site_id: str) -> dict[str, SearchRecordClasses]:
     }
 
 
-def plan_classes(spec: OperationalSpec) -> frozenset[str] | None:
-    found = frozenset(c.record_class for c in spec.criteria if c.record_class)
-    return found or None
-
-
 class ListedTransform(CamelModel):
     model_config = ConfigDict(frozen=True)
 
@@ -106,16 +100,10 @@ class ListedTransform(CamelModel):
     record_type: str
 
 
-async def transforms_accepting(
-    site_id: str, classes: frozenset[str] | None
-) -> list[ListedTransform]:
+async def site_transform_listings(site_id: str) -> list[ListedTransform]:
     found: list[ListedTransform] = []
     for record in await get_raw_record_types(site_id):
         listed_under = record.url_segment
-        takes = {
-            search.url_segment: input_classes(search)
-            for search in await get_raw_searches(site_id, listed_under)
-        }
         found.extend(
             ListedTransform.model_validate(
                 listing.model_dump() | {"record_type": listed_under}
@@ -123,7 +111,6 @@ async def transforms_accepting(
             for listing in await tool_payloads.list_transform_listings(
                 site_id, listed_under
             )
-            if classes is None or takes.get(listing.name, frozenset()) & classes
         )
     return found
 

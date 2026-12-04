@@ -8,7 +8,7 @@ from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests._support.orthomcl_record_classes import (
     serve_orthomcl_record_classes,
 )
@@ -62,7 +62,7 @@ def _empty_session() -> StrategySession:
 
 
 async def _build(session: StrategySession, root: StrategyStepNode) -> int | None:
-    outcome = await build_strategy_from_spec(
+    outcome = await build_the_tree(
         deps=StrategyMutationContext(site_id="orthomcl", strategy_session=session),
         root=root,
     )

@@ -6,105 +6,18 @@ from pydantic import ValidationError
 from strategist.domain.comparison_facts import ComparedVariant, ComparisonFact
 from strategist.domain.control_result_facts import ControlResultFact
 from strategist.domain.membership_facts import MembershipFact
-from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.turn_facts import (
-    RetiredFact,
     SavedSetFact,
-    StepFact,
     StrategyLinkFact,
     TurnFacts,
     UnsavedSetFact,
 )
-from strategist.domain.uncarried_assumptions import uncarried_assumptions
-from strategist.domain.value_caveats import AssumedValueCaveat, UnmeasuredValueCaveat
 
 _CLAUSE = (
     "Minimum expression percentile at the site's default of 80: 1,665 genes; "
     "at 0: 8,201"
 )
-
-
-def _percentile(notes: list[str]) -> ParameterFact:
-    return ParameterFact(
-        name="min_expression_percentile",
-        display_name="Minimum expression percentile",
-        value="80",
-        source="default",
-        notes=notes,
-    )
-
-
-def _facts(notes: list[str]) -> TurnFacts:
-    return TurnFacts(
-        steps=[
-            StepFact(
-                step_id="c1",
-                display_name="Trophozoite RNA-Seq percentile",
-                count=1665,
-                parameters=[_percentile(notes)],
-            )
-        ],
-        root_count=1665,
-    )
-
-
-def _caveat() -> AssumedValueCaveat:
-    return AssumedValueCaveat(
-        criterion_id="c1",
-        param_display_name="Minimum expression percentile",
-        value="80",
-        source="default",
-        bound_count=1665,
-        reading_kind="loosest_bound",
-        reading="0",
-        reading_count=8201,
-    )
-
-
-def test_a_step_row_shows_its_count_its_values_and_their_measurements() -> None:
-    assert _facts([_CLAUSE]).lines() == [
-        "Trophozoite RNA-Seq percentile: 1,665 genes",
-        "Minimum expression percentile: 80",
-        _CLAUSE,
-        "Result: 1,665 genes",
-    ]
-
-
-def test_a_default_shown_with_its_measurement_is_carried() -> None:
-    assert uncarried_assumptions([_caveat()], _facts([_CLAUSE])) == 0
-
-
-def test_a_default_shown_without_its_measurement_is_not_carried() -> None:
-    assert uncarried_assumptions([_caveat()], _facts([])) == 1
-
-
-def test_no_facts_part_carries_nothing() -> None:
-    assert uncarried_assumptions([_caveat(), _caveat()], None) == 2
-
-
-def test_a_vocabulary_value_is_shown_with_its_label() -> None:
-    term = ParameterFact(
-        name="GoTerm",
-        display_name="GO term",
-        value="GO:0031225",
-        label="obsolete anchored component of membrane",
-        source="chosen",
-    )
-    assert term.lines() == [
-        "GO term: GO:0031225 (obsolete anchored component of membrane)"
-    ]
-
-
-def test_a_withdrawn_requirement_reads_as_withdrawn() -> None:
-    withdrawn = RetiredFact(requirement="above the 50th percentile", state="withdrawn")
-    replaced = RetiredFact(
-        requirement="organism", state="replaced", replaced_by="Toxoplasma gondii ME49"
-    )
-    assert (withdrawn.sentence, replaced.sentence) == (
-        "'above the 50th percentile' is withdrawn",
-        "'organism' is replaced by Toxoplasma gondii ME49",
-    )
 
 
 def test_a_saved_set_and_a_control_result_read_with_their_counts() -> None:
@@ -172,42 +85,6 @@ def test_a_saved_set_counts_in_its_own_records() -> None:
     )
 
     assert saved.line() == "Saved gene set singletons, 4,593 proteins"
-
-
-def test_facts_with_nothing_in_them_are_empty() -> None:
-    assert (TurnFacts().empty(), _facts([]).empty()) == (True, False)
-
-
-def test_a_value_whose_other_reading_did_not_arrive_is_not_counted() -> None:
-    unmeasured = UnmeasuredValueCaveat(
-        criterion_id="c1",
-        param_display_name="Minimum expression percentile",
-        value="80",
-        source="default",
-        reading_kind="loosest_bound",
-        reading="0",
-    )
-
-    assert uncarried_assumptions([unmeasured], None) == 0
-
-
-def test_a_measurement_a_row_shows_is_no_caveat_as_well() -> None:
-    facts = _facts([_CLAUSE]).model_copy(update={"caveats": [_caveat()]})
-    carried = TurnFacts.model_validate(facts.model_dump())
-
-    assert (carried.caveats, carried.lines().count(_CLAUSE)) == ([], 1)
-
-
-def test_a_measurement_no_row_shows_stays_a_caveat() -> None:
-    facts = _facts([]).model_copy(update={"caveats": [_caveat()]})
-    kept = TurnFacts.model_validate(facts.model_dump())
-
-    assert [c.sentence for c in kept.caveats] == [
-        (
-            "Minimum expression percentile is 80, the site's default: 1,665 genes "
-            "at that value, 8,201 at 0"
-        )
-    ]
 
 
 _SIX_FIELDS = (

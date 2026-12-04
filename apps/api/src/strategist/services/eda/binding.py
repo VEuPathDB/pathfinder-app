@@ -6,7 +6,6 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from assistant_core.platform.db import async_session_factory
-from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain import find_gene_entity
 from veupathdb.eda import (
     EdaAnalysisDetail,
@@ -19,7 +18,6 @@ from strategist.domain.eda_parts import EdaAnalysisState
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.persistence.repositories.conversation_analysis import (
     ConversationAnalysesRepository,
-    read_analysis_row,
 )
 from strategist.platform.errors import AppError, ErrorCode
 from strategist.services.eda.authoring import (
@@ -53,7 +51,6 @@ __all__ = [
     "bound_or_conflict",
     "bump_after_subset_change",
     "bump_analysis_revision",
-    "open_analysis_in",
     "open_analysis_or_conflict",
     "read_analysis",
     "read_analysis_state",
@@ -98,15 +95,6 @@ async def bound_conversation_analysis(
     conversation_id: UUID,
 ) -> ConversationAnalysisView | None:
     return await _repo().get(conversation_id=conversation_id)
-
-
-async def open_analysis_in(
-    session: AsyncSession,
-    *,
-    conversation_id: UUID,
-) -> ConversationAnalysisView | None:
-    """The thread's binding, read inside a session the caller owns."""
-    return await read_analysis_row(session, conversation_id=conversation_id)
 
 
 async def bump_after_subset_change(*, conversation_id: UUID) -> int:

@@ -76,7 +76,7 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> _Writes:
             created_at="2026-09-24T00:00:00Z",
         )
 
-    monkeypatch.setattr(strategy, "build_strategy_from_spec", _built)
+    monkeypatch.setattr(strategy, "build_the_tree", _built)
     monkeypatch.setattr(adoption, "create_control_set", _created)
     return seen
 
@@ -110,13 +110,8 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
     assert sorted(
         s.search_name for s in flatten_tree(pushed).values() if s.search_name
     ) == sorted(s.search_name for s in flatten_tree(minted).values() if s.search_name)
-    assert (domain.operational_spec, [s.source for s in writes.saved]) == (
-        None,
-        ["separation"],
-    )
-    attached = domain.attached_controls
-    assert attached is not None
-    assert attached.control_set_id == _CONTROL_SET_ID
+    assert [s.source for s in writes.saved] == ["separation"]
+    assert [held.id for held in domain.control_sets] == [_CONTROL_SET_ID]
 
 
 async def test_an_offer_over_a_strategy_asks_first(

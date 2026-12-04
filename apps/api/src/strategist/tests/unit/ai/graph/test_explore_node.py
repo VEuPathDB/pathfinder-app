@@ -71,11 +71,8 @@ async def test_an_explore_turn_writes_the_hand_over(doubles: ExploreDoubles) -> 
         f"{SECOND_READING} ({recorded_count(GENE_TYPE_REPORT)} genes)"
     )
     assert domain.exchanges[-1].reply == READINGS_REPLY
-    assert domain.reading_labels() == [FIRST_READING, SECOND_READING]
+    assert list(domain.offered_readings) == [FIRST_READING, SECOND_READING]
     assert EXPLORE_PROMPT in domain.request_messages
-    assert domain.requirements == []
-    assert domain.operational_spec is None
-    assert domain.original_request == ""
 
 
 async def test_a_turn_with_no_buildable_reading_parks_nothing(
@@ -84,7 +81,6 @@ async def test_a_turn_with_no_buildable_reading_parks_nothing(
     command = await run_explore(explore_state(NO_READING_PROMPT))
 
     assert "pending_approval" not in update_of(command)
-    assert domain_of(command).named_readings == []
     assert doubles.replies() == [NO_READING]
     assert domain_of(command).exchanges[-1].reply == NO_READING
 
@@ -110,7 +106,6 @@ async def test_a_stated_preference_parks_for_explore_with_its_question(
         "Remember in your later conversations: stated preference:"
     )
     assert domain_of(command).exchanges[-1].card == "approve remember"
-    assert domain_of(command).named_readings == []
 
 
 async def test_an_answered_preference_resumes_explore_to_the_readings_card(
@@ -135,7 +130,7 @@ async def test_an_answered_preference_resumes_explore_to_the_readings_card(
     assert (park.phase, park.tool_name) == (READINGS_PHASE, "consult_user")
     assert domain_of(resumed).exchanges[-1].kind == "card_answer"
     assert domain_of(resumed).exchanges[-1].said == "yes"
-    assert domain_of(resumed).reading_labels() == [FIRST_READING, SECOND_READING]
+    assert list(domain_of(resumed).offered_readings) == [FIRST_READING, SECOND_READING]
     assert doubles.replies()[-1] == READINGS_REPLY
 
 
@@ -152,7 +147,6 @@ async def test_one_buildable_reading_is_counted_and_offered_to_build(
     assert "pending_approval" not in update_of(command)
     assert doubles.of_type("tool-approval-request") == []
     assert doubles.replies() == [ONE_READING]
-    assert domain_of(command).named_readings == []
     assert domain_of(command).exchanges[-1].card == ""
     assert [c["data"] for c in doubles.of_type("data-build-offer")] == [
         {

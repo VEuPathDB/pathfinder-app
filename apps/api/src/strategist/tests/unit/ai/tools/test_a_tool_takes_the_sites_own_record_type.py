@@ -5,10 +5,8 @@ from typing import Any
 
 import pytest
 from pydantic_ai import Tool
-from veupathdb_mcp import MAX_CALL_SECONDS_META_KEY
-from veupathdb_mcp.server import TOOLS
 
-from strategist.ai.tools.standalone import control_sets, gene
+from strategist.ai.tools.standalone import control_sets
 from strategist.ai.tools.standalone.catalog import (
     list_transforms,
     lookup_phyletic_codes,
@@ -52,20 +50,6 @@ async def test_the_phyletic_tree_is_read_under_the_class_the_site_lists_it(
     await lookup_phyletic_codes(agent_run_context(site_id=site_id), "human")
 
     assert asked == [read_under]
-
-
-def test_one_send_of_the_read_fits_in_the_served_tools_whole_call() -> None:
-    [whole_call] = [
-        meta[MAX_CALL_SECONDS_META_KEY]
-        for row in TOOLS
-        if row.fn.__name__ == "resolve_gene_ids_to_records"
-        and (meta := row.meta) is not None
-    ]
-
-    assert (gene.RESOLVE_SEND_SECONDS, whole_call >= gene.RESOLVE_SEND_SECONDS) == (
-        120,
-        True,
-    )
 
 
 async def test_controls_on_orthomcl_are_read_as_proteins(

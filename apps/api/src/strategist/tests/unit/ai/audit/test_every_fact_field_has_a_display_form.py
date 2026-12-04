@@ -14,7 +14,7 @@ from strategist.ai.audit.deps import AuditDeps
 from strategist.ai.audit.facts import AuditRead
 from strategist.ai.audit.run_tools import build_run_toolset
 from strategist.ai.fact_sources import FACT_SOURCES
-from strategist.domain.statistic_facts import TURN_STATISTICS, StatisticKind
+from strategist.domain.statistic_facts import StatisticKind
 from strategist.domain.statistic_rows import fact_schema
 from strategist.domain.strategy.computed_groups import ComparisonFacts
 
@@ -49,17 +49,6 @@ def _tool_answers(toolset: FunctionToolset[AuditDeps]) -> set[type[BaseModel]]:
         for tool in toolset.tools.values()
         for answer in _answers(get_type_hints(tool.function)["return"])
     }
-
-
-def test_every_statistic_kind_is_hand_built_or_read_from_a_typed_answer() -> None:
-    kinds = set(get_args(StatisticKind.__value__))
-
-    assert kinds == {
-        *_HAND_BUILT,
-        *TURN_STATISTICS,
-        "group_comparison",
-    }
-    assert _HAND_BUILT.isdisjoint(TURN_STATISTICS)
 
 
 def test_the_registry_holds_every_answer_a_tool_returns_and_the_comparison() -> None:

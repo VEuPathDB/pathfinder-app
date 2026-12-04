@@ -16,7 +16,7 @@ from veupathdb.domain.strategy import (
 )
 from veupathdb.model import CamelModel
 
-from strategist.domain.strategy.constraints import Constraint, ConstraintKind
+from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.genome_group_steps import spec_with_group_steps
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
@@ -148,13 +148,6 @@ def _carry_the_option(
             m for m in carrier.measurements if m.param not in stated
         ]
     return True
-
-
-# The carrier's step meets an organism and a record type, and a combination
-# states how criteria join, never a value one leaf binds.
-_HELD_BY_THE_CARRIER = frozenset(
-    {ConstraintKind.ORGANISM, ConstraintKind.RECORD_TYPE, ConstraintKind.COMBINATION}
-)
 
 
 class OrganismDrop(CamelModel):

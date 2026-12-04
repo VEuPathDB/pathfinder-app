@@ -20,7 +20,6 @@ from veupathdb.wdk import SiteSearchResponse, get_site_router
 from veupathdb_mcp.catalog import ParameterInfo
 from veupathdb_mcp.wdk import count_search_answer
 
-from strategist.domain.strategy.text_expression import TextExpression
 from strategist.domain.strategy.value_binding import pick_terms
 from strategist.services.strategies.slow_searches import timed
 
@@ -29,13 +28,11 @@ logger = get_logger(__name__)
 CountKey = tuple[str, str, str, str]
 ReachKey = tuple[str, str, tuple[str, ...]]
 
-_MEASURED_SOURCES = frozenset({"default", "chosen"})
 # A number the site publishes no bound for is read at zero.
 _UNBOUNDED_READING = 0.0
 # Each reading of a bind, apart from the bind's own count, has this long once it
 # is sent; a reading that has not arrived by then is recorded as not measured.
 MEASUREMENT_BUDGET_SECONDS = 20.0
-_SLOW_SEARCH = "the site counts this search too slowly to count its other readings"
 
 
 @dataclass
@@ -175,16 +172,3 @@ def _bounds(value: ParamValue, info: ParameterInfo) -> list[tuple[ParamValue, st
         for bound in bounds
         if (at := _at(value, bound)) is not None
     ]
-
-
-def _quoted(value: ParamValue) -> str | None:
-    """The text with each operand of several words quoted, else None.
-
-    The text as sent matches any of its words, so the bind's own count is the
-    words reading and this is the phrase reading, whoever wrote the text.
-    """
-    match value:
-        case StringValue(value=text):
-            return TextExpression(text=text).phrase_reading()
-        case _:
-            return None

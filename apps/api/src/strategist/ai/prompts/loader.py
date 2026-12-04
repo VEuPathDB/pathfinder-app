@@ -1,4 +1,4 @@
-"""The message-reading guides the reader reads, from the files beside this module."""
+"""The message-reading guide the reader reads, from the file beside this module."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -6,15 +6,9 @@ from pathlib import Path
 _PROMPTS_DIR = Path(__file__).resolve().parent
 
 
-def _read(filename: str) -> str:
-    return (_PROMPTS_DIR / filename).read_text()
-
-
 @lru_cache(maxsize=1)
-def load_reading_guide() -> str:
-    return _read("message_reading.md")
-
-
-@lru_cache(maxsize=1)
-def load_request_guide() -> str:
-    return _read("stated_request.md")
+def load_reading_guide() -> tuple[str, str]:
+    intro, _, off_topic = (
+        (_PROMPTS_DIR / "message_reading.md").read_text().partition("\n## off_topic\n")
+    )
+    return intro.strip(), off_topic.strip()

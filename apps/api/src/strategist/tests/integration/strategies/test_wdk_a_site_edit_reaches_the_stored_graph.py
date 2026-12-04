@@ -33,7 +33,7 @@ from strategist.services.conversations.strategy_ops import (
 )
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests.integration.strategies.conftest import text_leaf
 
 pytestmark = [pytest.mark.live_wdk, pytest.mark.asyncio]
@@ -80,7 +80,7 @@ async def built(
             )
         )
         await session.commit()
-    outcome = await build_strategy_from_spec(
+    outcome = await build_the_tree(
         deps=StrategyMutationContext(
             site_id=_SITE,
             strategy_session=build_strategy_session(

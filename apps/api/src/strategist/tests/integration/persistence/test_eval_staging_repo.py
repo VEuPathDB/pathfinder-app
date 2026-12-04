@@ -14,7 +14,6 @@ from strategist.evals.extract import (
     EvalExtract,
     ExtractedStrategy,
     ExtractedTurn,
-    ExtractedVerification,
 )
 from strategist.persistence.models import EvalStagedCase, User
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
@@ -34,7 +33,6 @@ def _extract(request: str = "find kinases") -> EvalExtract:
             structure="(A INTERSECT B)",
             strategy_ast={"recordType": "transcript"},
         ),
-        verification=ExtractedVerification(success=True, reason="root size holds"),
     )
 
 

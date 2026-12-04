@@ -122,7 +122,7 @@ async def test_the_live_read_holds_the_change_the_facts_show() -> None:
 def test_a_turn_that_builds_the_first_strategy_holds_the_build() -> None:
     deps = _deps(_TEXT, {"step_text": 68})
     deps.state.turn_markers.record_change_at_arrival(None, None)
-    deps.state.turn_markers.built = True
+    deps.state.turn_markers.edited = True
 
     assert turn_facts(deps).last_change == LastChange(
         before=None, after=68, what="built the strategy"

@@ -11,8 +11,6 @@ from pydantic_ai import ModelRetry, RunContext
 from strategist.ai.lead.card_question import CardQuestion
 from strategist.ai.lead.card_reply import CardReply
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.lead_consult import consult_can_ask
-from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.reading_plan import OfferedReading
 
 _LEAST_READINGS = 2
@@ -53,16 +51,8 @@ def _form_refusal(question: CardQuestion) -> str | None:
         refusal
         for broken, refusal in (
             (
-                question.dimension is not ConstraintKind.UNTYPED,
-                "The readings card states no dimension. Leave dimension at untyped.",
-            ),
-            (
                 question.allow_notes,
                 "The readings card takes no note. Set allowNotes to false.",
-            ),
-            (
-                bool(question.replaces),
-                "The readings card replaces no requirement. Leave replaces empty.",
             ),
         )
         if broken
@@ -101,7 +91,6 @@ async def readings_card_can_ask(
     refusal = _refusal(questions, proposal_counts(ctx.deps))
     if refusal is not None:
         raise ModelRetry(refusal)
-    await consult_can_ask(ctx, questions, reply=reply)
 
 
 def card_labels(args: Mapping[str, JsonValue]) -> list[str]:

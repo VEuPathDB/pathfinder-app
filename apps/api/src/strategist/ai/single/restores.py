@@ -81,5 +81,5 @@ async def adopt_separating_strategy(
         raise ModelRetry(OFFER_NOT_BUILT)
     ask_before_replacing(ctx)
     built = await strategy.write_tree(inner_context(ctx), root)
-    ctx.deps.state.domain.attached_controls = await attach_the_controls(ctx.deps, offer)
+    await attach_the_controls(ctx.deps, offer)
     return built

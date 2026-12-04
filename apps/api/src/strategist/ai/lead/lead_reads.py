@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Literal
-
 from assistant_core.graph.tool_summary import with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
@@ -12,8 +10,6 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.live_state import LiveStrategyState, read_live_state
 from strategist.ai.tools.standalone.graph_helpers import count_summary
-
-LedgerSectionName = Literal["frame", "build", "verification"]
 
 
 async def get_live_strategy_state(

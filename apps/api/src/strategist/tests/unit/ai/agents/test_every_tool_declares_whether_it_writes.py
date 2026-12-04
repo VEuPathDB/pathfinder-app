@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from strategist.ai.agents.tool_vocabulary import (
-    BUILDING_TOOLS,
     READ_ONLY_TOOLS,
     TOOL_EFFECTS,
     ToolEffect,
@@ -39,12 +38,3 @@ def test_a_read_of_a_running_audit_is_never_held_as_answered() -> None:
         {name: TOOL_EFFECTS[name] for name in _AUDIT_STATE_READS},
         _AUDIT_STATE_READS & READ_ONLY_TOOLS,
     ) == (dict.fromkeys(_AUDIT_STATE_READS, ToolEffect.WATCHES), frozenset())
-
-
-def test_the_reads_hold_no_writing_or_building_tool() -> None:
-    assert (
-        _READS <= READ_ONLY_TOOLS,
-        (_WRITES | _BUILDS) & READ_ONLY_TOOLS,
-        _BUILDS <= BUILDING_TOOLS,
-        (_WRITES | _READS) & BUILDING_TOOLS,
-    ) == (True, frozenset(), True, frozenset())

@@ -37,11 +37,10 @@ from strategist.ai.tools.standalone import (
     stated_typing,
 )
 from strategist.services.strategies import (
+    canonical_ops,
     commit_tree,
     record_classes,
     sheet_params,
-    spec_build,
-    stated_sides,
 )
 from strategist.tests._support.catalog_builders import serve_search_details
 from strategist.tests._support.filter_reads import NoFilterReads
@@ -150,7 +149,7 @@ def _recorded_validation_callbacks() -> ValidationCallbacks:
 def serve_recorded_record_types(monkeypatch: pytest.MonkeyPatch) -> None:
     """Find each search's record type in plasmodb's recorded listing, wherever
     a binding, a write or a push asks the catalog."""
-    for module in (stated_sides, commit_tree, spec_build):
+    for module in (canonical_ops, commit_tree):
         monkeypatch.setattr(
             module,
             "make_validation_callbacks",

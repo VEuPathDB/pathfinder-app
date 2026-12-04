@@ -14,7 +14,7 @@ from strategist.domain.turn_facts import TurnFacts
 
 
 def _facts_now(deps: LeadDeps, capture: LeadRunCapture) -> TurnFacts:
-    refusal = shown_refusal(capture.run_error) or deps.state.turn_markers.unbound_edit
+    refusal = shown_refusal(capture.run_error)
     return turn_facts(deps, refusal=refusal)
 
 

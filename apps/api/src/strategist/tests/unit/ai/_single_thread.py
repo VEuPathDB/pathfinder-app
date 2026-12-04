@@ -10,12 +10,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from strategist.ai.explore import explore_model
 from strategist.ai.graph import apply_row_node, builder, nodes, route_node
-from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.message_intent import flagged_intent
 from strategist.ai.single import rows
 from strategist.domain.follow_ups import FollowUpRow
-from strategist.domain.message_reading import MessageFlags
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.live_counts import SiteRead
 from strategist.tests._support.explore_turns import (
@@ -39,16 +36,14 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
 def mock_turn(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     doubles = install_explore_doubles(monkeypatch)
 
-    async def _flags(*_args: object) -> ReadAhead:
-        return ReadAhead(
-            route="build", fingerprint="", intent=flagged_intent(MessageFlags())
-        )
+    async def _on_topic(*_args: object) -> bool:
+        return False
 
     async def _nothing(*_args: object, **_kwargs: object) -> None:
         return None
 
     monkeypatch.setattr(explore_model, "is_mock_deployment", lambda: True)
-    monkeypatch.setattr(route_node, "read_the_flags", _flags)
+    monkeypatch.setattr(route_node, "read_off_topic", _on_topic)
     monkeypatch.setattr(route_node, "charge_spend", _nothing)
     monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)
 

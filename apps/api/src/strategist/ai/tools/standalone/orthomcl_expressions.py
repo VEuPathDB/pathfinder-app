@@ -91,25 +91,6 @@ A genome count you state comes from sets, never from your own count."""
 _TOO_LARGE = """\
 A pattern the site could not read or count within the call
 budget is refused with its size; narrow it and call again."""
-_BUILT_RESULT = f"""\
-The result gives handle, {_RESULT_FIELDS}
-The expression itself stays with the conversation: bind phyletic_expression to the handle, such as
-"expr:3f2a9c01b7de", in this pass or a later one, or offer it as a value of
-a question. {_TOO_LARGE}
-
-A compare that is the whole pattern and whose expression passes the site's
-caps comes back with route "computed": the same groups the expression
-would select, counted from each set's per-group protein counts in at most
-24 requests. It gives groups, bothHeld, leftOnly, rightOnly, ties,
-residualGroups, each set's genomes, species, groups and proteins, the
-requests spent and factId, and holds the group ids under a "groups:"
-handle. Saving them as a step uploads them to the researcher's account:
-set_criterion takes the handle as computed_groups on a turn that asks for a
-strategy or answers the card that offers the save. The computed route
-refuses at_least, at_most and exactly (they hold at 0 against 0); state
-more_than or fewer_than. A per_genome compare that reads more than 24
-requests needs a background task and is refused; compare averages or totals.
-A route "expression" answer is a live search, bound as above."""
 _WRITTEN_RESULT = f"""\
 The result gives expression, {_RESULT_FIELDS}
 Bind expression to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}
@@ -117,7 +98,6 @@ exactly as it stands. {_TOO_LARGE}
 
 A compare that is the whole pattern may come back with route "computed": its
 groups counted with no expression. Report that count and build no step from it."""
-BUILD_PHYLETIC_DESCRIPTION = "\n\n".join([_INTRO, _PATTERN_GRAMMAR, _BUILT_RESULT])
 WRITE_PHYLETIC_DESCRIPTION = "\n\n".join([_INTRO, _PATTERN_GRAMMAR, _WRITTEN_RESULT])
 DescribedPattern = Annotated[
     PhyleticPattern, Field(description="The groups to select, as described above.")

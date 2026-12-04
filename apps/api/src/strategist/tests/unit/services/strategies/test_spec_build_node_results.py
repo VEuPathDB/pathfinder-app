@@ -7,8 +7,8 @@ from strategist.domain.strategy.build_outcome import (
     StepPushFailure,
     built_counts,
 )
-from strategist.services.strategies.spec_build import node_results
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.services.strategies.tree_build import node_results
 
 
 def _leaf(step_id: str, search_name: str) -> StrategyStep:

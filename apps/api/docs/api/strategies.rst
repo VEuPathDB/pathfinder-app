@@ -125,7 +125,7 @@ Declarative Build
 the tree already stored, persist the new AST to the conversation row, push
 the steps, and sync.
 
-.. automodule:: strategist.services.strategies.spec_build
+.. automodule:: strategist.services.strategies.tree_build
    :members:
    :undoc-members:
    :show-inheritance:

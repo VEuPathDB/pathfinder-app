@@ -8,12 +8,9 @@ from assistant_core.graph.turn_state import DurableTaskResult
 from langgraph.types import Command
 
 from strategist.ai.graph import route_node
-from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.ai.lead.message_intent import flagged_intent
 from strategist.domain.follow_ups import ClickedRow
-from strategist.domain.message_reading import MessageFlags
 from strategist.tests._support.explore_turns import update_of
 from strategist.tests.unit.ai.graph._route_turns import (
     RouteTurn,
@@ -122,25 +119,21 @@ async def test_a_click_over_a_parked_card_answers_the_card_and_applies_no_row(
     )
 
 
-_INTENT = flagged_intent(MessageFlags())
-_FLAGS = ReadAhead(route="explore", fingerprint="flags", intent=_INTENT)
-
-
 @pytest.fixture
 def reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     asked: list[str] = []
 
-    async def _flags(*_args: object) -> ReadAhead:
+    async def _flags(*_args: object) -> bool:
         asked.append("flags")
-        return _FLAGS
+        return True
 
-    monkeypatch.setattr(route_node, "read_the_flags", _flags)
+    monkeypatch.setattr(route_node, "read_off_topic", _flags)
     return asked
 
 
-def _read_ahead(command: Command[Any]) -> ReadAhead | None:
+def _off_topic(command: Command[Any]) -> bool:
     domain: StrategyDomainState = update_of(command)["domain"]
-    return domain.turn_markers.read_ahead
+    return domain.turn_markers.off_topic
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
@@ -149,11 +142,7 @@ async def test_a_build_turn_reads_only_the_flags(
 ) -> None:
     command = await route_turn_node(state("build", "m"), runtime())
 
-    assert (command.goto, reads, _read_ahead(command)) == (
-        "single",
-        ["flags"],
-        _FLAGS,
-    )
+    assert (command.goto, reads, _off_topic(command)) == ("single", ["flags"], True)
 
 
 @pytest.mark.usefixtures("turn")
@@ -164,8 +153,4 @@ async def test_auto_reads_only_the_flags_beside_a_build(
         state("auto", "Build it [[arc:build-journey]]"), runtime()
     )
 
-    assert (command.goto, reads, _read_ahead(command)) == (
-        "single",
-        ["flags"],
-        _FLAGS,
-    )
+    assert (command.goto, reads, _off_topic(command)) == ("single", ["flags"], True)

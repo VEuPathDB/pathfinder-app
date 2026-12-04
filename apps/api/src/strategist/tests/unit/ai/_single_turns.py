@@ -13,7 +13,7 @@ from strategist.services.strategies.sync_state import ensure_sync_state
 from strategist.tests._support.database import no_database
 from strategist.tests._support.explore_turns import chunks_of
 from strategist.tests._support.run_context import lead_run_context
-from strategist.tests.unit.ai.tools._spec_contradiction_case import (
+from strategist.tests.unit.ai.tools._measured_strategy import (
     serve_the_case_reads,
 )
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (

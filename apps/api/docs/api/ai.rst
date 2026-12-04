@@ -2,7 +2,7 @@ AI & Models
 ===========
 
 Per-provider settings, pricing, and prompt loading. This is
-what decides which LLM each phase runs on and what a run costs; the model
+what decides which LLM each role runs on and what a run costs; the model
 catalog and the tier presets that back it are in :doc:`platform`.
 
 Overview
@@ -16,9 +16,9 @@ Overview
 
 .. note::
 
-   Each phase role carries its own default model
-   (:py:func:`strategist.ai.agents.registry.phase_defaults`). A request may
-   override the model per phase; the conversation remembers the last choice.
+   Each role carries its own default model
+   (:py:func:`strategist.assistants.registry.installed_phase_defaults`). A
+   request may override the model per role.
 
 Model Resolution
 ----------------
@@ -34,8 +34,7 @@ override, the persisted conversation state, or the role default.
 Prompts
 -------
 
-**Purpose:** Read the prompt files that the Lead and the phase sub-agents
-share. The text lives in markdown beside the loader.
+**Purpose:** Read the prompt files the agents share. The text lives in markdown beside the loader.
 
 .. automodule:: strategist.ai.prompts.loader
    :members:

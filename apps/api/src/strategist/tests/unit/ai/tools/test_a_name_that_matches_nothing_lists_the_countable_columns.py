@@ -47,7 +47,6 @@ async def test_the_recorded_organism_name_lists_the_taxon_code_column() -> None:
     assert [(c.name, c.display_name, c.countable) for c in page.columns] == [
         ("abbreviation", "Taxon Code", True)
     ]
-    assert ctx.deps.state.turn_markers.column_reaches == []
 
 
 @pytest.mark.usefixtures("served")

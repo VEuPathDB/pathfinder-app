@@ -74,5 +74,5 @@ def lead_run_context(
         strategy_session=strategy_session,
         user_id=state.user_id,
     )
-    deps = LeadDeps(state=state, intent=None, runtime=runtime, retrieved_memories=[])
+    deps = LeadDeps(state=state, runtime=runtime, retrieved_memories=[])
     return run_context_for(deps, tool_call_id)

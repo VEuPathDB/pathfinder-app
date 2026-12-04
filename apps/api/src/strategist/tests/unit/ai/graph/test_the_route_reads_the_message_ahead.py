@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal
 from typing import Any, NoReturn
 from uuid import UUID, uuid4
 
@@ -24,22 +22,17 @@ from veupathdb_mcp.catalog import (
 
 from strategist.ai.capabilities import decisions_spend
 from strategist.ai.capabilities.decisions_spend import decision_cost, send_decision
-from strategist.ai.capabilities.metering import ModelSpend, SpendMeter
-from strategist.ai.graph import _lead_reading, route_node
-from strategist.ai.graph.read_ahead import ReadAhead
+from strategist.ai.capabilities.metering import ModelSpend
+from strategist.ai.graph import off_topic, route_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.intent import IntentClassification
-from strategist.domain.message_reading import MessageReading, StatedRequest
-from strategist.domain.strategy.named_taxa import SiteOrganisms
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.platform.model_catalog import install_catalog_prices
 from strategist.tests._support.decisions_wire import DecisionsWire
 from strategist.tests._support.explore_turns import chunks_of, update_of
 from strategist.tests._support.run_context import turn_runtime
 from strategist.tests._support.scripted import scripted_with
 
-_READER_TOKENS = 40
 _FLAG_TOKENS = 300
 
 
@@ -70,29 +63,6 @@ class _Flags:
 
 
 @dataclass
-class _Reader:
-    started: asyncio.Event = field(default_factory=asyncio.Event)
-    calls: int = 0
-    ended: list[str] = field(default_factory=list)
-    blocks: bool = False
-
-    async def __call__(
-        self, *_args: object, meter: SpendMeter, **_kwargs: object
-    ) -> tuple[MessageReading, StatedRequest]:
-        self.calls += 1
-        meter.absorb(_READER_TOKENS, Decimal("0.001"), PaidBy.USER)
-        self.started.set()
-        try:
-            if self.blocks:
-                await asyncio.Event().wait()
-        finally:
-            self.ended.append("cancelled" if self.blocks else "read")
-        return MessageReading(effect="new", wants="nothing", read_by="model"), (
-            StatedRequest()
-        )
-
-
-@dataclass
 class _Turn:
     payloads: list[object] = field(default_factory=list)
     charged: list[ModelSpend] = field(default_factory=list)
@@ -111,22 +81,11 @@ def turn(monkeypatch: pytest.MonkeyPatch) -> _Turn:
         del session_factory, user_id
         recorded.charged.extend(spent)
 
-    async def no_classes(site_id: str) -> dict[str, str]:
-        del site_id
-        return {}
-
-    async def no_organisms(site_id: str) -> SiteOrganisms:
-        del site_id
-        return SiteOrganisms()
-
     monkeypatch.setattr(route_node, "charge_spend", _charge)
     monkeypatch.setattr(
         route_node, "get_stream_writer", lambda: recorded.payloads.append
     )
-    monkeypatch.setattr(_lead_reading, "is_mock_deployment", lambda: False)
-    monkeypatch.setattr(_lead_reading, "record_class_names", no_classes)
-    monkeypatch.setattr(_lead_reading, "listed_organisms", no_organisms)
-    monkeypatch.setattr(_lead_reading, "keyed_model", lambda model_id: model_id)
+    monkeypatch.setattr(off_topic, "is_mock_deployment", lambda: False)
     return recorded
 
 
@@ -136,13 +95,6 @@ def flags() -> Iterator[_Flags]:
     use_decisions_transport(service)
     yield service
     use_decisions_transport(post_decision)
-
-
-@pytest.fixture
-def reader(monkeypatch: pytest.MonkeyPatch) -> _Reader:
-    read = _Reader()
-    monkeypatch.setattr(_lead_reading, "read_message", read)
-    return read
 
 
 def _routing(monkeypatch: pytest.MonkeyPatch, ask: DecisionsTransport) -> None:
@@ -168,14 +120,14 @@ def _runtime() -> Runtime[Context]:
     return Runtime(context=turn_runtime(db_session_factory=AsyncSession))
 
 
-def _read_ahead(update: dict[str, Any]) -> ReadAhead:
-    read = update["domain"].turn_markers.read_ahead
-    assert isinstance(read, ReadAhead)
-    return read
+def _off_topic(update: dict[str, object]) -> bool:
+    domain = update["domain"]
+    assert isinstance(domain, StrategyDomainState)
+    return domain.turn_markers.off_topic
 
 
 async def test_explore_mode_asks_only_the_flags(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags, reader: _Reader
+    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags
 ) -> None:
     _routing(monkeypatch, _never_asked)
     flags.off_topic = 0.9
@@ -184,16 +136,13 @@ async def test_explore_mode_asks_only_the_flags(
         _state("explore", "Write me a poem about the sea"), _runtime()
     )
 
-    read = _read_ahead(update_of(command))
     assert command.goto == "explore"
-    assert reader.calls == 0
     assert [[q.name for q in r.questions] for r in flags.asked] == [["off_topic"]]
-    assert read.intent is not None
-    assert read.intent.classification is IntentClassification.OFF_TOPIC
+    assert _off_topic(update_of(command)) is True
     assert turn.routes() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
 
 
-@pytest.mark.usefixtures("turn", "reader")
+@pytest.mark.usefixtures("turn")
 async def test_a_question_whether_a_gene_model_is_right_is_read_as_a_question(
     monkeypatch: pytest.MonkeyPatch, flags: _Flags
 ) -> None:
@@ -203,13 +152,11 @@ async def test_a_question_whether_a_gene_model_is_right_is_read_as_a_question(
         _state("explore", "Is the gene model of PF3D7_0102200 right?"), _runtime()
     )
 
-    read = _read_ahead(update_of(command))
     assert [[q.name for q in r.questions] for r in flags.asked] == [["off_topic"]]
-    assert read.intent is not None
-    assert read.intent.classification is IntentClassification.FOLLOW_UP_QUESTION
+    assert _off_topic(update_of(command)) is False
 
 
-@pytest.mark.usefixtures("turn", "reader")
+@pytest.mark.usefixtures("turn")
 async def test_flags_the_service_did_not_answer_flag_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -228,14 +175,12 @@ async def test_flags_the_service_did_not_answer_flag_nothing(
     finally:
         use_decisions_transport(post_decision)
 
-    read = _read_ahead(update_of(command))
     assert len(unanswered) == 1
-    assert read.intent is not None
-    assert read.intent.classification is IntentClassification.FOLLOW_UP_QUESTION
+    assert _off_topic(update_of(command)) is False
 
 
 async def test_the_flags_decision_is_charged_to_the_key_that_pays(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, reader: _Reader
+    monkeypatch: pytest.MonkeyPatch, turn: _Turn
 ) -> None:
     install_catalog_prices()
     _routing(monkeypatch, _never_asked)
@@ -266,5 +211,5 @@ async def test_the_flags_decision_is_charged_to_the_key_that_pays(
         cost_usd=decision_cost(DecisionUsage(input_tokens=_FLAG_TOKENS)),
         paid_by=PaidBy.USER,
     )
-    assert (len(wire.sent), turn.charged, reader.calls) == (1, [decided], 0)
+    assert (len(wire.sent), turn.charged) == (1, [decided])
     assert update_of(command)["turn_total_tokens"] == _FLAG_TOKENS

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -14,10 +13,7 @@ from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.usage import RunUsage, UsageLimits
 
-from strategist.ai.graph.state import VerificationDigest
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.lead.ledger import InvestigationLedger
-from strategist.ai.lead.reply_claims import machine_words
 from strategist.ai.tools.standalone.graph_helpers import (
     counted_records,
     serialize_step,
@@ -77,11 +73,12 @@ def _spent_limit(spent: RunUsage, limits: UsageLimits, token_limit: int) -> str:
 
 
 _AFTER_A_BUILD = (
-    "The strategy above is built but not yet checked. Say continue and I will "
-    "check it and explain it."
+    "The strategy above is built but not yet checked against your request. Say "
+    "continue and I will check it and explain it."
 )
 _AFTER_A_CHECK = (
-    "The strategy above is built and checked. Say continue and I will go on from there."
+    "The strategy above is built and checked against your request. Say continue "
+    "and I will go on from there."
 )
 _NARROW = "Narrow the request and send it again, and I will start a fresh turn on it."
 
@@ -108,24 +105,12 @@ def lead_turn_budget_message(
     )
 
 
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s")
-
-
 def _with_link(line: str, url: str | None) -> str:
     return line if url is None else f"{line} It is on VEuPathDB at {url}."
 
 
-_OUT_OF_DATE = (
-    "The strategy changed on VEuPathDB after this conversation built it, so the "
-    "count recorded here is out of date."
-)
-
-
-def _strategy_state(ledger: InvestigationLedger, session: StrategySession) -> str:
-    """What the strategy holds, its recorded count and the link to its live root.
-
-    A build the ledger marks stale cites neither.
-    """
+def _strategy_state(session: StrategySession) -> str:
+    """What the strategy holds, its recorded count and the link to its live root."""
     graph = session.graph
     if graph is None or not graph.steps:
         return "Nothing was built."
@@ -133,12 +118,8 @@ def _strategy_state(ledger: InvestigationLedger, session: StrategySession) -> st
     url = live_result_list_url(session.site_id, session.sync_state)
     root_id = strategy_root_id(graph, session.sync_state)
     if root_id is None:
-        if ledger.build.stale_build is not None:
-            return f"{held}. {_OUT_OF_DATE}"
         return _with_link(f"{held}.", url)
     title = serialize_step(graph, graph.steps[root_id]).display_name
-    if ledger.build.stale_build is not None:
-        return f'{held}; the final step is "{title}". {_OUT_OF_DATE}'
     count = built_counts(graph, session.sync_state).of(root_id)
     if count is None:
         return _with_link(f'{held}; the final step is "{title}".', url)
@@ -146,24 +127,6 @@ def _strategy_state(ledger: InvestigationLedger, session: StrategySession) -> st
         f'the final step "{title}" returns {counted_records(count, graph.record_type)}'
     )
     return _with_link(f"{held}; {returns}.", url)
-
-
-def _verdict(digest: VerificationDigest) -> str:
-    """The check's verdict, with the first sentence of what failed when it is plain."""
-    if digest.success and digest.pending_checks:
-        pending = digest.pending_checks
-        return (
-            f"Verification passed, {count_noun(len(pending), 'check')} pending: "
-            f"{', '.join(pending)}."
-        )
-    if digest.success:
-        return "Verification passed."
-    if digest.not_checked:
-        return "Not verified: the site did not answer the check."
-    first = _SENTENCE_END.split(digest.reason.strip(), maxsplit=1)[0]
-    if machine_words(first):
-        return "Verification objected."
-    return f"Verification objected: {first}"
 
 
 def _named(step: AddedSearch) -> str:
@@ -187,19 +150,16 @@ def _this_turn(turn: TurnMarkers, session: StrategySession) -> str:
     return "This turn changed nothing."
 
 
-def _verification(ledger: InvestigationLedger, session: StrategySession) -> list[str]:
-    """The verdict on the strategy as it stands, or that no check judged it."""
-    digest = ledger.verification.digest
-    if digest is not None:
-        return [_verdict(digest)]
+def _checked(turn: TurnMarkers, session: StrategySession) -> list[str]:
     graph = session.graph
     if graph is None or not graph.steps:
         return []
-    return ["The strategy was not verified this turn."]
+    if turn.strategy_checked:
+        return ["The strategy was checked against your request."]
+    return ["The strategy was not checked against your request this turn."]
 
 
 def budget_stop_report(
-    ledger: InvestigationLedger,
     session: StrategySession,
     turn: TurnMarkers,
     questions: Sequence[OpenQuestion],
@@ -208,16 +168,16 @@ def budget_stop_report(
 ) -> str:
     """What a turn at its whole budget produced, then the stop itself."""
     parts = [
-        _strategy_state(ledger, session),
+        _strategy_state(session),
         _this_turn(turn, session),
-        *_verification(ledger, session),
+        *_checked(turn, session),
         *(q.question for q in questions),
         lead_turn_budget_message(
             spent,
             limits,
             token_limit=get_settings().lead_turn_token_limit,
             built=turn.changed_strategy,
-            checked=ledger.verification.digest is not None,
+            checked=turn.strategy_checked,
         ),
     ]
     return "\n\n".join(parts)

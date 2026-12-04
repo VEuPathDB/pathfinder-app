@@ -69,9 +69,9 @@ class _Ran:
 @pytest.fixture
 def ran(monkeypatch: pytest.MonkeyPatch) -> _Ran:
     async def resolved(
-        _ctx: object, _search: VariantInput, *, record_type: str, framing: bool
+        _ctx: object, _search: VariantInput, *, record_type: str
     ) -> VariantSpec:
-        assert (record_type, framing) == ("dataset", True)
+        assert record_type == "dataset"
         return _SPEC
 
     fake = _Ran()

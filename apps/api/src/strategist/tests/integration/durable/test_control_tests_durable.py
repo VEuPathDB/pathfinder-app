@@ -33,7 +33,6 @@ from veupathdb_mcp.controls import (
 from veupathdb_mcp.tool_payloads import ControlOutcome, DownloadLinks
 
 from strategist.ai.lead.dispatch_context import agent_deps_for
-from strategist.ai.lead.verification_scope import verification_scope
 from strategist.ai.tools.standalone.control_sets import use_control_set
 from strategist.ai.tools.standalone.experiment import run_control_tests_on_step
 from strategist.ai.tools.standalone.saved_control_sets import (
@@ -345,7 +344,6 @@ async def test_a_check_reads_only_the_set_its_conversation_attached(
 
     await use_control_set(lead, attached)
     checker = agent_deps_for(lead.deps)
-    checker.verification_scope = verification_scope(lead.deps, check_id="call_verify")
     ctx = run_context_for(checker, "call_check")
 
     listed = returned(await list_control_sets(ctx), list[ControlSetSummary])

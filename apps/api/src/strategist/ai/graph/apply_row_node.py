@@ -14,11 +14,13 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.single.row_writes import apply_the_row
 from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
+from strategist.ai.tools.toolsets._strategy_writes import record_writes_since
 from strategist.domain.follow_ups import SITE_NOT_READ, FollowUpRow, RowOutcome
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.thread_site_read import (
     read_the_site_into_the_thread,
 )
+from strategist.services.strategies.written import written_strategy
 
 
 async def _outcome(
@@ -43,7 +45,9 @@ async def _outcome(
         db_session_factory=context.db_session_factory,
         user_prompt=state.user_prompt,
     )
+    before = written_strategy(session)
     outcome = await apply_the_row(row, graph, deps)
+    record_writes_since(markers, session, before)
     if outcome.applied:
         emit_chunk(get_stream_writer(), graph_snapshot_chunk(session, graph))
     return outcome

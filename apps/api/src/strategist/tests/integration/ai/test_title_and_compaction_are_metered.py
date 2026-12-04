@@ -35,12 +35,7 @@ from pydantic_ai.usage import RequestUsage
 from strategist.ai.conversation.title_generator import charged_conversation_title
 from strategist.ai.graph import nodes
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
-)
+from strategist.ai.graph.state import PipelineState
 from strategist.domain.provider_keys import KeyableProvider, ProviderKeyring
 from strategist.domain.strategy.session import StrategySession
 from strategist.persistence.models import User
@@ -179,20 +174,11 @@ def _checked_turn(conversation_id: UUID, user_id: UUID) -> PipelineState:
         conversation_id=conversation_id,
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         turn_total_tokens=_TURN_TOKENS,
         turn_total_cost_usd=Decimal("0.01"),
-        domain=StrategyDomainState(
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="ok",
-                reason="verified",
-                success=True,
-            )
-        ),
     )
-    state.turn_markers.verified = True
-    state.turn_markers.verification_dispatched = True
+    state.turn_markers.strategy_checked = True
     return state
 
 

@@ -1,168 +1,52 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
-from assistant_core.graph.turn_state import TurnState
+from assistant_core.graph.turn_state import TurnState, UserQuestionAnswer
 from assistant_core.memory.store import StoredMemory
-from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import (
+    BaseModel,
     ConfigDict,
     Field,
     WrapValidator,
-    model_validator,
 )
 
 from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
-from strategist.ai.graph.clipped_draft import ClippedDraft
-from strategist.ai.graph.plan_state import PlanState
 from strategist.ai.graph.saved_domain import read_by_this_build
-from strategist.ai.graph.stored_requirement_keys import (
-    check_by_id,
-    gaps_by_id,
-    ids_by_stored_key,
-    names_an_unrecorded_key,
-    spec_by_id,
-)
-from strategist.ai.graph.stored_verdicts import Stored
 from strategist.ai.graph.turn_records import TurnMarkers, ZeroResultStep
-from strategist.ai.lead.intent import REQUEST_INTENTS, UserIntent
-from strategist.ai.lead.proposal import DeclinedProposal
-from strategist.domain.caveats import Caveat, Gap
-from strategist.domain.clipped import list_clipped_to, text_clipped_to
 from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.eda_thread import EdaAnalysisFacts, OpenEdaAnalysis
-from strategist.domain.evidence import EvidenceCard, NamedControlSet, VerificationReview
+from strategist.domain.evidence import NamedControlSet
 from strategist.domain.exchanges import Exchange, kept_exchanges
 from strategist.domain.follow_ups import ClickedRow, FollowUpRows
 from strategist.domain.memory import MemoryKind
-from strategist.domain.omitted_from_input import OmittedFromInput
 from strategist.domain.record_facts import SourceFact
-from strategist.domain.separation import AttachedControls, SeparationOffer
+from strategist.domain.separation import SeparationOffer
 from strategist.domain.statistic_facts import StatisticFact
-from strategist.domain.strategy.build_outcome import BuildOutcome
+from strategist.domain.strategy.build_outcome import BuiltCounts
 from strategist.domain.strategy.computed_groups import HeldComparison
-from strategist.domain.strategy.data_marks import DataMarks
-from strategist.domain.strategy.expression_handles import BuiltPattern
-from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
-from strategist.domain.strategy.revision import strategy_revision
-from strategist.domain.strategy.staleness import StaleBuild
-from strategist.domain.unmet_requirements import unmet_requirement_ids
-from strategist.domain.unread import Unread
-
-PhaseName = Literal[
-    "frame",
-    "build",
-    "verification",
-]
+from strategist.domain.strategy.question_options import PickTail, TailRule
+from strategist.domain.strategy.questions import OpenQuestion
+from strategist.domain.strategy.reading_plan import OfferedReading
+from strategist.domain.strategy.session import StrategyGraph
 
 
-class PhaseDisposition(StrEnum):
-    AWAITING_USER = "awaiting_user"
-    HANDOFF = "handoff"
-    DONE = "done"
+class StrategyDomainState(BaseModel):
+    """What the thread knows: the searches it saw, the readings Explore offered,
+    the analyses it holds and the markers of the message it answers."""
 
-
-class FailureCause(StrEnum):
-    """Typed cause of a phase's exit, surfaced to the LLM supervisor."""
-
-    VOCAB_REJECTED = "vocab_rejected"
-    AMBIGUOUS_INTENT = "ambiguous_intent"
-    SEARCH_INVALID = "search_invalid"
-    PARTIAL_BUILD = "partial_build"
-    UNRESOLVED_SLOTS = "unresolved_slots"
-    TRANSIENT_ERROR = "transient_error"
-    STRUCTURE_VIOLATION = "structure_violation"
-
-
-class VerificationDigest(CamelModel):
-    disposition: Annotated[PhaseDisposition, OmittedFromInput] = PhaseDisposition.DONE
-    prose: Annotated[str, text_clipped_to(4000)] = Field(
-        min_length=1,
-        description=(
-            "What the records you read look like, and what the runtime's checks "
-            "found. Never a verdict of your own."
-        ),
-    )
-    reason: Annotated[str, text_clipped_to(280), OmittedFromInput] = ""
-    handoff_to: PhaseName | None = None
-    failure_cause: Annotated[FailureCause | None, OmittedFromInput] = None
-    note_refs: Annotated[list[str], list_clipped_to(10)] = Field(default_factory=list)
-    success: Annotated[bool, OmittedFromInput] = False
-    key_findings: Annotated[list[str], list_clipped_to(10)] = Field(
-        default_factory=list
-    )
-    # What the check measured short of the request, and what the strategy does
-    # not answer. The runtime sets both, so the checker's schema omits them.
-    caveats: Annotated[list[Caveat], OmittedFromInput] = Field(default_factory=list)
-    gaps: Annotated[list[Gap], OmittedFromInput] = Field(default_factory=list)
-    pending_checks: Annotated[list[str], OmittedFromInput] = Field(default_factory=list)
-    review: VerificationReview = Field(default_factory=VerificationReview)
-    remember: Annotated[list[ClippedDraft], list_clipped_to(5)] = Field(
-        default_factory=list,
-        description=(
-            "Durable findings worth a later turn, each with a recall-friendly "
-            'name such as "P. falciparum kinome size", counts or identifiers '
-            "in its content, and tags naming an organism, a technique or a "
-            "dataset. The site id is added automatically."
-        ),
+    model_config = ConfigDict(
+        arbitrary_types_allowed=True, extra="ignore", revalidate_instances="always"
     )
 
-    @property
-    def passed(self) -> bool:
-        """True when the check succeeded and no step's check is pending."""
-        return self.success and not self.pending_checks
-
-    @property
-    def not_checked(self) -> bool:
-        return (
-            not self.success
-            and self.disposition is PhaseDisposition.DONE
-            and any(check.site_unanswered for check in self.review.checks)
-        )
-
-    @property
-    def blames_the_tree(self) -> bool:
-        """True when the check failed on the strategy's own structure, or found a
-        requirement no step of the strategy answers."""
-        tree = self.failure_cause is FailureCause.STRUCTURE_VIOLATION
-        return not self.success and (tree or bool(unmet_requirement_ids(self.gaps)))
-
-    @property
-    def unanswered(self) -> list[str]:
-        return [t for g in self.gaps if g.fails_the_check for t in g.texts()]
-
-
-class StrategyDomainState(PlanState):
-    """What the investigation knows: the framed spec, the searches it saw,
-    the last build and its verification."""
-
-    user_intent: UserIntent | None = None
-    lead_next_state: Literal["await_user", "complete"] | None = None
-    # The spec the turn entered with, written by the pre-turn hook and re-keyed
-    # by a build onto the steps it made. The ledger diffs the turn against it.
-    spec_before_turn: OperationalSpec | None = None
-    # The committed spec as the running dispatch found it. The pass states its
-    # dispositions against it, and a refusal puts it back.
-    spec_before_dispatch: OperationalSpec | None = None
+    turn_markers: TurnMarkers = Field(default_factory=TurnMarkers)
+    offered_readings: dict[str, OfferedReading] = Field(default_factory=dict)
+    open_questions: list[OpenQuestion] = Field(default_factory=list)
+    tail_picks: dict[str, PickTail] = Field(default_factory=dict)
     discovered_searches: dict[str, SearchOverview] = Field(default_factory=dict)
-    site_verdict: Stored[VerificationDigest] = None
-    # The revision of the strategy the digest judged. The digest is the verdict
-    # only while the strategy holds that revision.
-    verified_revision: str = ""
-    # The evidence card of the thread's last check. A later message restates
-    # its control results from it while the strategy holds the revision it checked.
-    last_evidence_card: Stored[EvidenceCard] = None
-    last_build_outcome: BuildOutcome | None = None
-    # Recomputed at the start of every Lead turn by comparing the live
-    # strategy against ``last_build_outcome``. Never persisted: an edit that
-    # was stale last turn is not stale after the next build.
-    stale_build: StaleBuild | None = None
-    site_not_read: Unread | None = None
     created_gene_sets: list[CreatedGeneSet] = Field(default_factory=list)
-    built_expressions: dict[str, BuiltPattern] = Field(default_factory=dict)
     computed_comparisons: dict[str, HeldComparison] = Field(default_factory=dict)
     # The EDA filter sheet the thread holds open, and the study it describes.
     open_eda_sheet: OpenEdaSheet | None = None
@@ -178,40 +62,24 @@ class StrategyDomainState(PlanState):
     # The records the latest facts part that showed records showed, each with
     # its page. A later turn cites them and reads them as the genes shown.
     shown_records: list[SourceFact] = Field(default_factory=list)
-    # The request the thread is answering, as the user wrote it.
-    original_request: str = ""
-    # Every message the researcher wrote for that request, oldest first.
+    # Every message the researcher wrote for the request the thread answers,
+    # oldest first.
     request_messages: list[str] = Field(default_factory=list)
-    offered_alternatives: list[str] = Field(default_factory=list)
-    named_terms: list[str] = Field(default_factory=list)
-    wants_obsolete_terms: bool = False
     # The last exchanges of the conversation as the researcher read them.
     exchanges: list[Exchange] = Field(default_factory=list)
-    # How many memories of each kind the Lead can recall, read when a turn opens.
+    # How many memories of each kind the agent can recall, read when a turn opens.
     memory_index: dict[MemoryKind, int] = Field(default_factory=dict)
     # The memories a card of this conversation has shown, each as kind:key.
     shown_memories: list[str] = Field(default_factory=list)
-    # What moved on the thread since its last answer, as the pre-turn hook
-    # rendered it. Empty when nothing moved.
-    turn_briefing: str = ""
     # Every search that emptied a step on some build of this thread. A later
     # build that fills one of them is the recovery a case records.
     zero_result_history: list[ZeroResultStep] = Field(default_factory=list)
-    # The last proposal the researcher declined. A later bare yes does not
-    # accept it: the offer is made again on a new card.
-    declined_proposal: DeclinedProposal | None = None
     # Every strategy a separation run offered for this request, by task id, so
     # a card answered a turn later reads its offer from the checkpoint.
     separation_offers: dict[str, SeparationOffer] = Field(default_factory=dict)
-    # The controls an adopted separation was measured against. VERIFY tests
-    # the built strategy with exactly these.
-    attached_controls: AttachedControls | None = None
     # The saved control sets attached to this conversation. A control test,
     # a sweep or a scored comparison runs on no other set.
     control_sets: list[NamedControlSet] = Field(default_factory=list)
-    # What the site says each criterion runs on, read when a step binds, when
-    # the turn opens and when a check runs.
-    data_marks: DataMarks = Field(default_factory=DataMarks)
     follow_ups: FollowUpRows = Field(default_factory=FollowUpRows)
     replacements_asked: dict[str, str] = Field(default_factory=dict)
 
@@ -220,7 +88,6 @@ class StrategyDomainState(PlanState):
             update={
                 "created_gene_sets": [],
                 "separation_offers": {},
-                "attached_controls": None,
                 "control_sets": [],
                 "memory_index": {},
                 "shown_memories": [],
@@ -229,109 +96,86 @@ class StrategyDomainState(PlanState):
             }
         )
 
-    @model_validator(mode="after")
-    def _names_the_checked_requirements_by_id(self) -> StrategyDomainState:
-        ids = ids_by_stored_key(self._recorded())
-        self.operational_spec = spec_by_id(self.operational_spec, ids)
-        self.answered_spec = spec_by_id(self.answered_spec, ids)
-        self.spec_before_turn = spec_by_id(self.spec_before_turn, ids)
-        self.spec_before_dispatch = spec_by_id(self.spec_before_dispatch, ids)
-        verdict = self.site_verdict
-        if verdict is None:
-            return self
-        if names_an_unrecorded_key(verdict.review.checks, verdict.gaps, ids):
-            self.site_verdict = None
-            self.verified_revision = ""
-            return self
-        checks = [check_by_id(c, ids) for c in verdict.review.checks]
-        gaps = gaps_by_id(verdict.gaps, ids)
-        if checks != verdict.review.checks or gaps != verdict.gaps:
-            self.site_verdict = verdict.model_copy(
-                update={
-                    "review": verdict.review.model_copy(update={"checks": checks}),
-                    "gaps": gaps,
-                }
-            )
-        return self
-
     def attach_control_set(self, attached: NamedControlSet) -> None:
         """Attach a saved control set; a set attached before is held once."""
         if all(held.id != attached.id for held in self.control_sets):
             self.control_sets.append(attached)
 
-    def set_the_request_aside(self) -> None:
-        """Forget the request the thread answered and everything stated for it."""
-        self.operational_spec = None
-        self.requirements = []
-        self.retired_requirements = []
-        self.group_scopes = {}
-        self.answered_questions = []
-        self.recommendations = []
-        self.open_questions = []
-        self.named_readings = []
-        self.picked_readings = []
-        self.card_picks = []
-        self.tail_picks = {}
-        self.original_request = ""
+    def set_the_cleared_strategy_aside(self) -> None:
         self.request_messages = []
-        self.offered_alternatives = []
-        self.named_terms = []
-        self.wants_obsolete_terms = False
-        self.last_build_outcome = None
-        self.stale_build = None
-        self.separation_offers = {}
-        self.attached_controls = None
-
-    def set_the_cleared_strategy_aside(self, *, keep_control_sets: bool) -> None:
-        """Forget a cleared strategy's request, and its control sets unless kept."""
-        self.set_the_request_aside()
-        if not keep_control_sets:
-            self.control_sets = []
-
-    def take_a_new_request(self, *, strategy_has_steps: bool) -> None:
-        """Drop the questions asked about the request a new one sets aside.
-
-        The answer this message gave them goes too. Over a thread whose
-        strategy holds no step the new request also replaces the old one.
-        """
         self.open_questions = []
-        self.turn_markers.answered = None
-        if not strategy_has_steps:
-            self.set_the_request_aside()
+        self.tail_picks = {}
+        self.separation_offers = {}
+        self.control_sets = []
 
-    def record_intent(self, intent: UserIntent, *, request_text: str) -> None:
-        """Take what this turn states and withdraws, and the request."""
-        self.record(
-            intent, [request_text, self.original_request, *self.request_messages]
-        )
-        self.record_request_text(request_text)
-        if intent.request is not None:
-            self.offered_alternatives = list(
-                dict.fromkeys(
-                    [*self.offered_alternatives, *intent.request.alternatives]
+    def record_zero_results(self, graph: StrategyGraph, counts: BuiltCounts) -> None:
+        known = {entry.search_name for entry in self.zero_result_history}
+        for step_id in counts.zero_step_ids:
+            step = graph.steps.get(step_id)
+            if step is None or step.search_name is None or step.operator is not None:
+                continue
+            if step.search_name in known:
+                continue
+            known.add(step.search_name)
+            self.zero_result_history.append(
+                ZeroResultStep(
+                    search_name=step.search_name,
+                    criterion_text=step.display_name or step.display_label,
                 )
             )
-            self.named_terms = list(
-                dict.fromkeys([*self.named_terms, *intent.request.named_terms])
-            )
-            self.wants_obsolete_terms = (
-                self.wants_obsolete_terms or intent.request.wants_obsolete_terms
-            )
-        if not self.original_request and intent.classification in REQUEST_INTENTS:
-            self.original_request = request_text
+
+    def record_questions(self, questions: Iterable[OpenQuestion]) -> None:
+        for question in questions:
+            held = [q.question for q in self.open_questions]
+            if question.question in held:
+                self.open_questions[held.index(question.question)] = question
+            else:
+                self.open_questions.append(question)
+
+    def answer_the_recorded(self, answers: Sequence[UserQuestionAnswer]) -> None:
+        answered = {a.prompt: a for a in answers}
+        for question in self.open_questions:
+            answer = answered.get(question.question)
+            if answer is None:
+                continue
+            for option in question.options:
+                match option.binding:
+                    case PickTail() as pick if option.label in answer.chosen_labels:
+                        self.tail_picks[option.label] = pick
+                    case _:
+                        pass
+        self.open_questions = [
+            q for q in self.open_questions if q.question not in answered
+        ]
+
+    def tail_rules_on(self, variable_name: str) -> dict[str, TailRule]:
+        return {
+            label: pick.rule
+            for label, pick in self.tail_picks.items()
+            if pick.variable_name == variable_name
+        }
+
+    def offer_reading(self, offered: OfferedReading) -> None:
+        self.offered_readings[offered.label] = offered
+
+    def picked_offer(self, labels: Iterable[str | None]) -> OfferedReading | None:
+        return next(
+            (
+                self.offered_readings[label]
+                for label in labels
+                if label in self.offered_readings
+            ),
+            None,
+        )
 
     def record_request_text(self, text: str) -> None:
-        """Keep words the researcher wrote for the request, once."""
         if text and text not in self.request_messages:
             self.request_messages.append(text)
 
     def markers_for(self, message_id: UUID | None) -> TurnMarkers:
         """This turn's markers. The record rotates on a new user message."""
         if self.turn_markers.message_id != message_id:
-            self.turn_markers = TurnMarkers(
-                message_id=message_id,
-                questions_at_arrival=[q.question for q in self.open_questions],
-            )
+            self.turn_markers = TurnMarkers(message_id=message_id)
         return self.turn_markers
 
     def record_shown(self, records: Sequence[SourceFact]) -> None:
@@ -358,57 +202,6 @@ class StrategyDomainState(PlanState):
         held = {statistic.id: statistic for statistic in self.statistics}
         held.update({statistic.id: statistic for statistic in statistics})
         self.statistics = list(held.values())
-
-    def record_verdict(self, digest: VerificationDigest, *, revision: str) -> None:
-        """Keep a check's digest with the revision of the strategy it judged."""
-        self.site_verdict = digest
-        self.verified_revision = revision
-
-    def verdict_of_the_strategy(self) -> VerificationDigest | None:
-        """The digest of the last check, while the strategy is the one it judged.
-
-        ``answered_graph`` is the tree the strategy holds after every write of
-        this thread and every refresh, so its revision is the live one.
-        """
-        if self.verified_revision != strategy_revision(self.answered_graph):
-            return None
-        return self.site_verdict
-
-    def card_of_the_strategy(self) -> EvidenceCard | None:
-        """The card of the last check, while the strategy is the one it checked."""
-        card = self.last_evidence_card
-        if card is None or card.revision != strategy_revision(self.answered_graph):
-            return None
-        return card
-
-    def record_zero_results(self, outcome: BuildOutcome) -> None:
-        """Add each search this build emptied, once per search."""
-        spec = self.operational_spec
-        criteria = spec.criteria if spec is not None else []
-        text_of = {c.search_name: c.text for c in criteria if c.search_name}
-        known = {entry.search_name for entry in self.zero_result_history}
-        for node in outcome.node_results:
-            if node.status != "zero" or node.search_name in known:
-                continue
-            known.add(node.search_name)
-            self.zero_result_history.append(
-                ZeroResultStep(
-                    search_name=node.search_name,
-                    criterion_text=text_of.get(node.search_name, ""),
-                ),
-            )
-
-    def record_criterion(self, criterion: Criterion) -> None:
-        """State one criterion on the framed spec, keyed by the step it names.
-
-        A thread that framed no spec states nothing about its strategy, so
-        there is nothing to record on.
-        """
-        spec = self.operational_spec
-        if spec is None:
-            return
-        spec.criteria = [c for c in spec.criteria if c.id != criterion.id]
-        spec.criteria.append(criterion)
 
     def pin_eda_sheet(self, sheet: OpenEdaSheet) -> None:
         """Open the filter sheet for a study, replacing anything it holds."""
@@ -450,48 +243,17 @@ class PipelineState(TurnState):
         return self.domain.markers_for(self.user_message_id)
 
     @property
-    def turn_verdict(self) -> VerificationDigest | None:
-        """The verdict on the strategy as it stands, or None."""
-        return self.domain.verdict_of_the_strategy()
-
-    @property
-    def checked_verdict(self) -> VerificationDigest | None:
-        """The verdict of a check this turn ran to its end, or None.
-
-        A verdict stands while the strategy is the one it judged, so a turn
-        that ran no check, or whose check stopped, holds no finding of its own.
-        """
-        markers = self.turn_markers
-        if not markers.verification_dispatched or markers.verification_stopped:
-            return None
-        return self.turn_verdict
-
-    @property
     def request_the_thread_answers(self) -> str:
         """The request the thread answers, or this message when none is recorded."""
-        return self.domain.original_request or self.user_prompt
+        held = self.domain.request_messages
+        return held[0] if held else self.user_prompt
 
     def researcher_messages(self) -> list[str]:
         """Every message the researcher wrote for the request, oldest first, once each."""
         domain = self.domain
-        found = [domain.original_request, *domain.request_messages, self.user_prompt]
+        found = [*domain.request_messages, self.user_prompt]
         return list(dict.fromkeys(text for text in found if text))
 
     def said_messages(self) -> list[str]:
         said = [exchange.said for exchange in self.domain.exchanges]
         return list(dict.fromkeys(text for text in [*said, self.user_prompt] if text))
-
-    def record_resync(self, outcome: BuildOutcome) -> None:
-        """Take the counts a sync read, and the searches it found empty.
-
-        The counts are read from the strategy as it stands, so the staleness
-        measured against the earlier build no longer applies.
-        """
-        self.domain.last_build_outcome = outcome
-        self.domain.stale_build = None
-        self.domain.record_zero_results(outcome)
-
-    def record_build(self, outcome: BuildOutcome) -> None:
-        """Take the build this turn produced, and the searches it emptied."""
-        self.record_resync(outcome)
-        self.turn_markers.built = True

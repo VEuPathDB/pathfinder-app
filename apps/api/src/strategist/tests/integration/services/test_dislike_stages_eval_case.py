@@ -219,7 +219,6 @@ async def test_a_dislike_stages_the_thread_cut_at_that_message(
     extract = staged_extract(row)
     assert [turn.request for turn in extract.turns] == ["find kinases"]
     assert extract.turns[-1].reply == "Built an intersect of 142."
-    assert extract.verification is None
     assert extract.strategy is not None
     assert extract.strategy.structure == "(GenesByText INTERSECT GenesByTaxon)"
     assert extract.strategy.step_count == 3

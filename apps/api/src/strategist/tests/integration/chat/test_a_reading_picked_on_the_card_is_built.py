@@ -7,7 +7,6 @@ from fastapi import FastAPI
 from procrastinate.testing import InMemoryConnector
 from veupathdb.errors import WDKError
 
-from strategist.domain.strategy.constraints import ConstraintKind, ConstraintSource
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     FIRST_READING,
@@ -26,7 +25,6 @@ from strategist.tests.integration.chat._helpers import (
     answer_card,
     approval_tool_names,
     checkpointed,
-    dispatched,
     post_chat_turn,
     routes,
     run_one_chat_turn,
@@ -56,7 +54,7 @@ def recorded_plasmodb(monkeypatch: pytest.MonkeyPatch) -> None:
     install_stub_api(monkeypatch).refuse = WDKError("Service Unavailable", 503)
 
 
-async def test_the_pick_is_a_requirement(
+async def test_the_pick_is_built_in_build_mode(
     app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
     cid = uuid4()
@@ -68,21 +66,16 @@ async def test_the_pick_is_a_requirement(
         conversation_id=cid,
         mode="explore",
     )
-    chunks = await post_chat_turn(
+    await post_chat_turn(
         app=app,
         user_id=authed_user_id,
         connector=in_memory_jobs,
         body=answer_card(cid, asked, [SECOND_READING], mode="explore"),
     )
     domain = (await checkpointed(cid)).domain
-    assert [(c.kind, c.requested_value, c.source) for c in domain.requirements] == [
-        (ConstraintKind.UNTYPED, SECOND_READING, ConstraintSource.USER_EXPLICIT)
-    ]
-    assert domain.picked_readings == [SECOND_READING]
     assert domain.offered_readings[SECOND_READING].spec.criteria[0].search_name == (
         "GenesByGeneType"
     )
-    assert "frame" in dispatched(chunks)
     assert (await turn_modes(cid))[-1] == ("assistant", "build")
 
 
@@ -105,7 +98,7 @@ async def test_the_pick_does_not_set_the_request_aside(
     )
     domain = (await checkpointed(cid)).domain
     assert EXPLORE_PROMPT in domain.request_messages
-    assert domain.reading_labels() == [FIRST_READING, SECOND_READING]
+    assert list(domain.offered_readings) == [FIRST_READING, SECOND_READING]
 
 
 async def test_a_typed_reply_over_the_readings_card_keeps_the_offer_in_the_exchanges(
@@ -184,7 +177,6 @@ async def test_a_typed_message_over_the_readings_card_in_build_mode_is_a_new_mes
     assert [(e.kind, e.said) for e in domain.exchanges[1:]] == [
         ("message", TYPED_PROMPT)
     ]
-    assert [c.requested_value for c in domain.requirements] == []
 
 
 async def test_a_reply_with_no_buildable_reading_offers_no_card(

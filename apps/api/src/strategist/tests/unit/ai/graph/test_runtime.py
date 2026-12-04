@@ -39,7 +39,7 @@ def _build_state() -> PipelineState:
 
 def _deps(state: PipelineState, ctx: Context) -> AgentDeps:
     return agent_deps_for(
-        LeadDeps(state=state, intent=None, runtime=ctx, retrieved_memories=[]),
+        LeadDeps(state=state, runtime=ctx, retrieved_memories=[]),
     )
 
 
@@ -52,12 +52,10 @@ def test_agent_deps_is_pydantic_and_lists_live_fields() -> None:
         "tool_sources",
         "agent_state",
         "turn_markers",
-        "ledger_summary",
         "service_outage",
         "tool_repetition_guard",
         "user_prompt",
-        "intent",
-        "verification_scope",
+        "control_sets",
         "exchanges",
         "cancel_event",
         "memory_store",
@@ -96,10 +94,10 @@ def test_dispatch_deps_write_onto_the_turns_own_record() -> None:
     state = _build_state()
     deps = _deps(state, _build_context())
 
-    deps.turn_markers.built = True
+    deps.turn_markers.edited = True
     deps.turn_markers.record_eda_dataset_opened("DS_1")
 
-    assert state.turn_markers.built is True
+    assert state.turn_markers.edited is True
     assert state.turn_markers.eda_datasets_opened == ["DS_1"]
 
 

@@ -35,7 +35,7 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.catalog import ortho_taxonomy
 
 from strategist.ai.conversation.gene_list_marker import gene_list_marker
-from strategist.ai.lead.proposal import OFFER_TOOLS
+from strategist.ai.tools.standalone.separation import ADOPT_TOOL
 from strategist.devtools.capture import RunCapture
 from strategist.devtools.chat import (
     EnvToken,
@@ -257,7 +257,7 @@ class _CardAnswers:
                 self._named.remove(answer)
                 return answer
         return self._plan.default_answer(
-            gate.tool, turn=turn, offer=gate.tool in OFFER_TOOLS, final=final
+            gate.tool, turn=turn, offer=gate.tool == ADOPT_TOOL, final=final
         )
 
 

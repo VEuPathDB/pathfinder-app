@@ -15,16 +15,8 @@ ai/graph/nodes.py:_write_the_notes:Exception:returnFalse reports the auto-write 
 ai/graph/stored_verdicts.py:emptied_when_unreadable:ValidationError:return[] unreadable stored fits load as none (test_a_checkpoint_with_unreadable_fits_reloads_and_its_next_turn_runs)
 ai/graph/stored_verdicts.py:refused_when_unreadable:ValidationError:returnNone an unreadable stored verdict loads as none, so the strategy reads unchecked (test_a_checkpoint_with_unreadable_fits_reloads_and_its_next_turn_runs)
 ai/lead/delete_rules.py:delete_cascade:ApplyError:return[] the card lists no other step, and the delete itself is refused by the same graph rule (test_a_delete_card_lists_what_goes.py (happy path))
-ai/lead/approval_reader.py:approves:ProviderKeyError:returnFalse a reply no key can read is not taken as a click on yes, so the card stays unanswered and the reply reaches the Lead (test_a_typed_reply_approves_by_its_reading.py::test_a_refused_key_is_no_approval)
-ai/lead/held_intent.py:_readings:(TooManyIdsError,NoGeneRecordsError):returnNone ids the gate could not read are held as unread, so the gate abstains and claims no record
 ai/lead/retrieval_toolset.py:_answer_fields:ValueError:return{} a research answer that is prose vouches for no source, so the reply links fewer pages
-ai/tools/standalone/_expression_check.py:read_expression_fit:ValidationError:returnNone no bind admits an unparsable expression (test_an_unparsable_expression_is_never_checked_or_bound)
-ai/tools/standalone/_step_columns.py:_number:ValueError:returnNone a bin with no numeric bounds cannot meet a numeric threshold; records with no value are counted apart
 ai/tools/standalone/search_reads.py:_refuse_an_unlisted_search:VagueSearchQueryError:found=[] the search is unlisted, so it is refused; the lookup that was too vague offers no names
-domain/expression_fit.py:bound_expressions:ValidationError:continue no bind admits an unparsable expression (test_an_unparsable_expression_is_never_checked_or_bound)
-domain/log2_scale.py:fold_label:ValueError:return'' text that is no number has no fold label; the value is shown as written (unit domain/test_a_log2_value_shows_its_fold.py (success))
-domain/strategy/linked_values.py:LinkedParam.number:ValueError:returnNone a wire value that is no number is not compared as a number
-domain/strategy/one_sided.py:_scalar_number:ValueError:returnNone text that is no number is not a numeric default
 services/audit/held_organisms.py:HeldOrganisms.of:(httpx.TransportError,VEuPathDBError,TimeoutError):log unread organisms stay None, so the genomes argument is not narrowed to a list it did not read
 services/audit/job.py:_carry:SignInNeededError:return a run that needs a sign-in is halted with SIGN_IN_NEEDED before return (integration/jobs/test_audit_run_halts_and_resumes.py)
 services/audit/job.py:_defer:AlreadyEnqueued:return the queueing lock holds a job for this run already, and that job runs (integration/jobs/test_audit_run_halts_and_resumes.py (resume path))
@@ -67,18 +59,13 @@ services/strategies/auto_import.py:auto_import_gene_set:(EmptyGeneSetError,Recor
 services/strategies/auto_import.py:auto_import_gene_set:(VEuPathDBError,RuntimeError):returnNone no set is linked and the latch stays off; nothing claims a saved set and the next write imports it
 services/strategies/auto_import.py:import_gene_set_for_conversation:(VEuPathDBError,RuntimeError):returnNone rolled back; the next write's refresh imports the set (integration test_a_write_after_a_refused_import_imports_the_new_root.py (cap branch only))
 services/strategies/commit_tree.py:_Commit.validate:ValidationError:continue the refusal is recorded on the step before continue (unit test_a_refused_write_is_retried.py, test_a_commit_validates_each_written_step_once.py)
-services/strategies/data_marks.py:_assays:(VEuPathDBError,OSError):continue the failed read is recorded as Unread (unit domain/strategy/test_an_unread_mark_is_not_a_negative.py)
 services/strategies/gene_set_refresh.py:defer_the_gene_set_refresh:AlreadyEnqueued:return the queued refresh reads the latest stored strategy, so it covers this write
-services/strategies/live_counts.py:the_site_dropped_the_strategy:(VEuPathDBError,OSError):returnFalse an unanswered read proves nothing gone (test_a_dropped_strategy_owes_no_verdict[unreached])
-services/strategies/live_counts.py:the_site_dropped_the_strategy:(VEuPathDBError,OSError):returnFalse#2 an unanswered listing proves nothing gone (test_a_dropped_strategy_owes_no_verdict[listing_unreached])
-services/strategies/live_counts.py:the_site_dropped_the_strategy:WDKError:returnFalse a refusal other than a 404 proves nothing gone (test_a_dropped_strategy_owes_no_verdict[site_down])
 services/strategies/measurements.py:TurnCounts.count:WDKError:returnNone an unread count is not cached and is stated as not measured
 services/strategies/measurements.py:TurnCounts.reach:(VEuPathDBError,TimeoutError):returnNone an unread reach is not cached and is stated as not measured
 services/strategies/naming.py:_rename_the_imported_set:NotFoundError:return a gene set that is gone has no name to change
 services/strategies/organism_params.py:_site_organisms:(VEuPathDBError,OSError):return[] an empty list places no entry, so the checks abstain (test_an_unread_tree_and_organism_list_place_no_entry_and_refuse_nothing)
 services/strategies/organism_params.py:organism_parameters:(VEuPathDBError,OSError):continue an unread mark leaves the scope unknown and refuses nothing (test_an_unread_mark_leaves_the_scopes_unknown_and_refuses_nothing)
 services/strategies/organism_params.py:organism_taxa:(VEuPathDBError,OSError):continue the unread tree is recorded as unread before continue (test_an_unread_tree_and_organism_list_place_no_entry_and_refuse_nothing)
-services/strategies/reading_check.py:site_spelling:(VEuPathDBError,TimeoutError):returnNone a pre-check that did not answer abstains; the bind validates the value again (unit ai/agents/test_a_reading_of_an_unknown_class_is_named_unchecked.py (related))
 services/strategies/reconcile.py:_the_step_wdk_holds:VEuPathDBError:returnNone a 404 is a step WDK no longer holds, which the commit unmaps; any other failure raises (test_a_step_wdk_answers_404_for_is_unmapped)
 services/strategies/search_sheets.py:_definition:(VEuPathDBError,OSError):returnNone an unread definition gives no radio pair, so a step is named less specifically and nothing binds from it (test_an_unread_definition_names_the_step_less_specifically)
 services/strategies/session_factory.py:_restore_wdk_tree:StrategyCompilationError:sync_state.wdk_step_tree=None a tree with an unpushed step is not the tree WDK holds, so the next push writes it
@@ -87,3 +74,5 @@ services/strategies/sync.py:step_tree_is_current:StrategyCompilationError:return
 services/strategies/wdk_sync.py:lazy_fetch_wdk_detail:(VEuPathDBError,RuntimeError):log the thread shows the summary it holds and fetches again on the next open (integration test_a_saved_strategy_lists_its_count.py (success path))
 services/user_data.py:_purge_wdk_strategies._delete_one:(VEuPathDBError,OSError,RuntimeError):returnFalse a refused delete is reported as kept
 services/user_data.py:_purge_wdk_strategies:(VEuPathDBError,OSError,RuntimeError):continue an unreachable site keeps its strategies and the outcome reports them as kept
+ai/graph/_lead_memory.py:retrieve_memories:MemoryStoreTimeoutError:return[] a store that does not answer costs the turn its pinned preferences, not the turn (test_memory_deadline.py::test_retrieval_degrades_to_no_memories)
+ai/graph/_lead_memory.py:memory_index:MemoryStoreTimeoutError:return{} a store that does not answer leaves no count to name, and search_memory still reads the store (test_memory_deadline.py::test_the_index_degrades_to_no_counts)

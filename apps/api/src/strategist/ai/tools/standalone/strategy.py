@@ -49,7 +49,7 @@ from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.result_list import live_result_list_url
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 
 logger = get_logger(__name__)
 
@@ -169,7 +169,7 @@ async def write_tree(
     if graph is None:
         return _no_graph(ctx, graph_id)
     with departures_refused():
-        outcome = await build_strategy_from_spec(
+        outcome = await build_the_tree(
             deps=ctx.deps.to_strategy_context(),
             root=root,
             description=description,

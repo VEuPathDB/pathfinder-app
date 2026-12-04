@@ -5,18 +5,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable, Mapping
-from typing import Literal
 
 from veupathdb.domain.parameters import (
     FilterValue,
-    MultiPickValue,
     ParamValue,
     from_wire,
     to_wire,
 )
 from veupathdb_mcp.catalog import ParameterInfo
 
-from strategist.domain.strategy.operational_spec import BoundValue, Measurement
+from strategist.domain.strategy.operational_spec import Measurement
 from strategist.domain.strategy.value_binding import pick_terms
 from strategist.services.strategies.parameter_rules import rules_of
 
@@ -95,15 +93,6 @@ def _other_options(value: ParamValue, info: ParameterInfo) -> list[ParamValue]:
     return found[:COUNTED_OPTIONS]
 
 
-def _every_option(value: ParamValue, info: ParameterInfo) -> ParamValue | None:
-    """Every option of a multi-pick that holds some of them, else None."""
-    options = [o.value for o in info.vocabulary()]
-    held = set(pick_terms(value))
-    if not held or held >= set(options):
-        return None
-    return MultiPickValue(values=options)
-
-
 async def _single_pick(
     count_with: CountWith, name: str, value: ParamValue, info: ParameterInfo, bound: int
 ) -> list[Measurement]:
@@ -135,50 +124,10 @@ async def _single_pick(
     return [*found, *tree_note(name, info)]
 
 
-async def _counted_once(
-    count_with: CountWith, name: str, held: BoundValue, info: ParameterInfo, bound: int
-) -> list[Measurement]:
-    """A multi-pick or a filter at its site default when it holds another
-    value, else a multi-pick at every option, its loosest bound. A reading
-    whose count did not arrive is no reading."""
-    value = held.value
-    default = site_default(info)
-    other: ParamValue | None = None
-    kind: Literal["site_default", "loosest_bound"] = "site_default"
-    if default is not None and not held.at_default:
-        other = default
-    elif info.param_kind == "multi-pick-vocabulary":
-        other, kind = _every_option(value, info), "loosest_bound"
-    if other is None:
-        return tree_note(name, info)
-    count = await count_with({name: other})
-    if count is None:
-        return tree_note(name, info)
-    found = [
-        Measurement(kind=kind, param=name, count=count, reading=_shown(other, info))
-    ]
-    if count != bound:
-        found.extend(options_not_taken(name, value, info))
-    return [*found, *tree_note(name, info)]
-
-
-async def default_reading(
-    count_with: CountWith, name: str, held: BoundValue, info: ParameterInfo, bound: int
-) -> list[Measurement]:
-    """The counts at the other readings of a pick or a filter, and the options
-    a pick did not take when one of those counts differs from ``bound``.
-    ``info`` is the published sheet entry, whose initial value is the site's
-    default."""
-    if info.param_kind == "single-pick-vocabulary":
-        return await _single_pick(count_with, name, held.value, info, bound)
-    return await _counted_once(count_with, name, held, info, bound)
-
-
 __all__ = [
     "COUNTED_OPTIONS",
     "LISTED_OPTIONS",
     "CountWith",
-    "default_reading",
     "site_default",
     "tree_note",
 ]

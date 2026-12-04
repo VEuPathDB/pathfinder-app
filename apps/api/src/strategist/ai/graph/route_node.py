@@ -16,8 +16,7 @@ from strategist.ai.capabilities.metering import (
     spend_charged_on_exit,
 )
 from strategist.ai.graph._lead_capture import turn_with_spend
-from strategist.ai.graph._lead_reading import read_the_flags
-from strategist.ai.graph.read_ahead import ReadAhead
+from strategist.ai.graph.off_topic import read_off_topic
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -80,8 +79,8 @@ async def _decided_route(state: PipelineState, runtime: Runtime[Context]) -> Tur
 
 async def _flags_beside_the_route(
     state: PipelineState, handed: PipelineState, runtime: Runtime[Context]
-) -> tuple[TurnRoute, ReadAhead]:
-    flags = asyncio.create_task(read_the_flags(handed, runtime.context))
+) -> tuple[TurnRoute, bool]:
+    flags = asyncio.create_task(read_off_topic(handed, runtime.context))
     try:
         route: TurnRoute = (
             "build" if state.mode == "build" else await _decided_route(state, runtime)
@@ -94,11 +93,11 @@ async def _flags_beside_the_route(
 
 async def _routed(
     state: PipelineState, handed: PipelineState, runtime: Runtime[Context]
-) -> tuple[TurnRoute, ReadAhead | None]:
+) -> tuple[TurnRoute, bool]:
     if not state.user_prompt:
-        return ("explore" if state.mode == "explore" else "build"), None
+        return ("explore" if state.mode == "explore" else "build"), False
     if state.mode == "explore":
-        return "explore", await read_the_flags(handed, runtime.context)
+        return "explore", await read_off_topic(handed, runtime.context)
     return await _flags_beside_the_route(state, handed, runtime)
 
 
@@ -130,8 +129,8 @@ async def route_turn_node(
         )
 
     async with spend_charged_on_exit(meter.absorb, charge):
-        route, read = await _routed(state, handed, runtime)
-    handed.turn_markers.read_ahead = read
+        route, off_topic = await _routed(state, handed, runtime)
+    handed.turn_markers.off_topic = off_topic
     emit_chunk(writer, turn_route_event(route))
     totals = turn_with_spend(state, meter, writer)
     return Command(

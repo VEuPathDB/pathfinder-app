@@ -34,8 +34,8 @@ from strategist.persistence.repositories.conversation_update import (
 from strategist.platform.errors import ErrorCode, NotFoundError
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.graph_rollback import graph_labels, restore_graph
-from strategist.services.strategies.spec_build import (
-    build_strategy_from_spec,
+from strategist.services.strategies.tree_build import (
+    build_the_tree,
 )
 from strategist.services.strategies.write_lock import strategy_write_scope
 
@@ -144,7 +144,7 @@ async def insert_saved_into_conversation(
     This drives the same path as the agent tool: load the saved WDK
     strategy, deep-clone its tree with fresh local ids, wrap the target
     step in a new combine carrying ``expanded_*`` fields, then build via
-    ``build_strategy_from_spec`` so per-step pushes are retryable.
+    ``build_the_tree`` so per-step pushes are retryable.
     """
     graph = deps.strategy_session.get_graph(None)
     if graph is None:
@@ -176,7 +176,7 @@ async def insert_saved_into_conversation(
 
     saved_label = cloned.name
     try:
-        outcome = await build_strategy_from_spec(
+        outcome = await build_the_tree(
             deps=deps,
             root=new_full_root,
             description=graph.description,

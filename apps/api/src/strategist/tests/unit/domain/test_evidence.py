@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 import pytest
 from pydantic import ValidationError
 
 from strategist.domain.control_enrichment import ControlEnrichment
 from strategist.domain.evidence import (
-    CheckedStepCount,
     ControlSetEvidence,
     ControlTestEvidence,
-    EvidenceCard,
-    NamedControlSet,
 )
 
 _RECOVERED = [f"PF3D7_{index:07d}" for index in range(7)]
@@ -97,59 +92,3 @@ def test_an_enrichment_needs_both_kinds() -> None:
 def test_a_test_with_no_control_set_is_refused() -> None:
     with pytest.raises(ValidationError, match="control set"):
         ControlTestEvidence(tested_label="Genes by Molecular Weight")
-
-
-@pytest.mark.parametrize(
-    ("recorded", "site", "drifted"),
-    [(132, 132, False), (132, 140, True), (None, 140, False), (132, None, False)],
-)
-def test_a_step_drifted_only_when_both_counts_exist_and_differ(
-    recorded: int | None, site: int | None, drifted: bool
-) -> None:
-    step = CheckedStepCount(
-        step_id="s1",
-        wdk_step_id=440299573,
-        title="Genes by Molecular Weight",
-        recorded_count=recorded,
-        site_count=site,
-    )
-
-    assert step.model_dump(by_alias=True)["drifted"] is drifted
-
-
-def test_the_card_lists_every_text_a_reader_can_see() -> None:
-    card = EvidenceCard(
-        check_id="call_verify",
-        revision="rev-1",
-        site_id="plasmodb",
-        checked_at=datetime(2026, 9, 24, 9, 0, tzinfo=UTC),
-        wdk_strategy_id=300,
-        strategy_url="https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/300/7",
-        site_read="read",
-        steps=[
-            CheckedStepCount(
-                step_id="s1",
-                wdk_step_id=7,
-                title="Genes by Molecular Weight",
-                recorded_count=132,
-                site_count=132,
-            )
-        ],
-        controls=[
-            ControlTestEvidence(
-                tested_label="the tested step",
-                control_set=NamedControlSet(id="cs-1", name="Signal peptide controls"),
-                positive=_positive(),
-            )
-        ],
-        citations=[],
-        pending_checks=["Febrile vs normal"],
-    )
-
-    assert card.texts() == [
-        "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/300/7",
-        "Febrile vs normal",
-        "Genes by Molecular Weight",
-        "the tested step",
-        "Signal peptide controls",
-    ]

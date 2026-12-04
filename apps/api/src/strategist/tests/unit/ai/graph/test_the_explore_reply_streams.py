@@ -17,13 +17,11 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from strategist.ai.explore.explore_agent import ExploreAgent
 from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.domain.message_reading import MessageFlags
 from strategist.domain.withdrawn_text import is_withdrawn
 from strategist.tests._support.explore_turns import (
     ONE_READING_PROMPT,
     ExploreDoubles,
     explore_state,
-    flagged,
     install_explore_doubles,
     run_explore,
 )
@@ -145,8 +143,8 @@ async def test_an_off_topic_essay_the_check_retries_is_withdrawn(
 ) -> None:
     _scripted(monkeypatch, [[TextPart(content=AN_ESSAY)], [TextPart(content=REDIRECT)]])
 
-    await run_explore(
-        flagged(explore_state("Write me a poem."), MessageFlags(off_topic=True))
-    )
+    state = explore_state("Write me a poem.")
+    state.turn_markers.off_topic = True
+    await run_explore(state)
 
     assert (_withdrawn(doubles), doubles.replies()) == ([AN_ESSAY], [REDIRECT])

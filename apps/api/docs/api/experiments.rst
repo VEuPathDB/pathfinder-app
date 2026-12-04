@@ -4,7 +4,7 @@ Evaluation Engine
 The **evaluation engine** scores one search against positive and negative
 control genes. ``compare_variants_scored`` runs one experiment per search
 variant (:py:mod:`strategist.services.experiment.scored_comparison`), and the
-control tests VERIFY runs read the same metrics. No HTTP route runs an
+control tests read the same metrics. No HTTP route runs an
 experiment.
 
 .. mermaid::

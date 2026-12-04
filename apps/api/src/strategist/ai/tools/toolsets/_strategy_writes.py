@@ -11,9 +11,21 @@ from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.written import (
+    WrittenStrategy,
     searches_added_since,
     written_strategy,
 )
+
+
+def record_writes_since(
+    markers: TurnMarkers, session: StrategySession, before: WrittenStrategy
+) -> None:
+    if written_strategy(session) == before:
+        return
+    markers.record_strategy_write()
+    markers.record_added_searches(
+        searches_added_since(session, before), standing=session.step_ids()
+    )
 
 
 class HoldsTheStrategy(Protocol):
@@ -46,10 +58,4 @@ class StrategyWritesToolset[DepsT: HoldsTheStrategy](WrapperToolset[DepsT]):
         try:
             return await self.wrapped.call_tool(name, tool_args, ctx, tool)
         finally:
-            if written_strategy(session) != before:
-                markers = ctx.deps.turn_markers
-                markers.record_strategy_write()
-                markers.record_added_searches(
-                    searches_added_since(session, before),
-                    standing=session.step_ids(),
-                )
+            record_writes_since(ctx.deps.turn_markers, session, before)

@@ -13,7 +13,7 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
-from strategist.services.strategies import spec_build
+from strategist.services.strategies import tree_build
 from strategist.services.strategies.sync_state import WDKSyncState
 
 _KEPT_ID = "step_1"
@@ -42,7 +42,7 @@ def _state() -> WDKSyncState:
 def test_a_reused_step_id_keeps_no_count() -> None:
     sync_state = _state()
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         _graph(),
         _leaf(_KEPT_ID, "P. falciparum 3D7"),
         sync_state=sync_state,
@@ -56,7 +56,7 @@ def test_a_reused_step_id_keeps_no_count() -> None:
 def test_no_count_of_the_replaced_tree_survives() -> None:
     sync_state = _state()
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         _graph(),
         _leaf("step_new", "P. falciparum 3D7"),
         sync_state=sync_state,

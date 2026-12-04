@@ -151,7 +151,7 @@ class TestTheSearchOverviewRead:
 
         monkeypatch.setattr(search_inspection, "format_search_overview", _capture_query)
         ctx = agent_run_context()
-        ctx.deps.agent_state.operational_spec_draft.goal = _GOAL
+        ctx.deps.agent_state.goal = _GOAL
 
         await catalog_discovery.get_search_overview(ctx, search_name="GenesByGoTerm")
 

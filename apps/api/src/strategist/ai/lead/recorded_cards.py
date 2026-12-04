@@ -7,58 +7,7 @@ from pydantic import ConfigDict, Field
 from veupathdb.model import CamelModel
 
 from strategist.ai.lead.card_question import CardQuestion
-from strategist.domain.strategy.question_options import (
-    Keep,
-    SetOrganism,
-    SetValues,
-    TypedOption,
-    Withdraw,
-)
 from strategist.domain.strategy.questions import OpenQuestion
-from strategist.domain.strategy.readings import ReadValues
-
-_CONSULT = "consult_user"
-
-
-def _recommends(question: OpenQuestion, option: TypedOption) -> bool:
-    match option.binding:
-        case ReadValues(params=params, reading=reading):
-            return question.recommended_value in (reading, *params.values())
-        case SetValues(params=params):
-            return question.recommended_value in params.values()
-        case _:
-            return option.label == question.recommended_value
-
-
-def _asks_about(question: OpenQuestion) -> str:
-    keys: list[str] = []
-    for option in question.options:
-        match option.binding:
-            case ReadValues(replaces=replaced):
-                keys.extend(replaced)
-            case (
-                Withdraw(constraint_id=key)
-                | Keep(constraint_id=key)
-                | SetOrganism(constraint_id=key)
-            ):
-                keys.append(key)
-            case _:
-                continue
-    return keys[0] if keys else ""
-
-
-def _slots_asked(question: OpenQuestion) -> set[str]:
-    slots: set[str] = set()
-    for option in question.options:
-        match option.binding:
-            case (
-                SetValues(criterion_id=criterion, params=params)
-                | ReadValues(criterion_id=criterion, params=params)
-            ):
-                slots |= {criterion, *params, *(f"{criterion}.{p}" for p in params)}
-            case _:
-                continue
-    return slots
 
 
 def card_questions(questions: Sequence[OpenQuestion]) -> list[CardQuestion]:
@@ -67,13 +16,11 @@ def card_questions(questions: Sequence[OpenQuestion]) -> list[CardQuestion]:
         CardQuestion(
             id=f"q{index}",
             prompt=question.question,
-            dimension=question.dimension,
-            requirement=_asks_about(question),
             options=[
                 ConsultOption(
                     label=o.label,
                     description=o.description,
-                    recommended=_recommends(question, o),
+                    recommended=o.label == question.recommended_value,
                 )
                 for o in question.options
             ],
@@ -88,14 +35,8 @@ def the_card_asked(
     offered = [q for q in recorded if q.options]
     held = card_questions(offered)
     prompts = {q.prompt for q in held}
-    asked_about = {q.requirement for q in held} - {""}
-    asked_about |= {slot for q in offered for slot in _slots_asked(q)}
     ids = {q.id for q in held}
-    own = [
-        q
-        for q in written
-        if q.prompt not in prompts and q.requirement not in asked_about
-    ]
+    own = [q for q in written if q.prompt not in prompts]
     return [
         *held,
         *(

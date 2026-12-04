@@ -14,12 +14,11 @@ from strategist.domain.strategy.operations import UpdateStepParamsOp
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import (
     _tree_write,
+    canonical_ops,
     commit_tree,
-    stated_sides,
 )
 from strategist.services.strategies.commit_tree import CommittedTree
 from strategist.services.strategies.save_substrategy import save_subtree_as_strategy
-from strategist.services.strategies.stated_sides import canonical_batch
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.orthomcl_record_classes import (
     serve_orthomcl_record_classes,
@@ -184,11 +183,10 @@ async def test_a_value_edit_is_read_under_the_class_of_its_step(
         contexts.append((search.search_name, search.record_type))
         return ValidatedParams(params={}, record_class="group")
 
-    monkeypatch.setattr(stated_sides, "validate_parameters", _record)
+    monkeypatch.setattr(canonical_ops, "validate_parameters", _record)
 
-    await canonical_batch(
+    await canonical_ops.canonical_ops(
         graph=_graph(_groups()),
-        stated={},
         site_id="orthomcl",
         ops=[
             UpdateStepParamsOp(

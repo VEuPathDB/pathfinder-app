@@ -21,7 +21,7 @@ from strategist.tests.unit.ai._single_turns import empty_strategy, single_contex
 _SUBSET_GENES = 132
 
 
-async def test_an_export_on_a_single_thread_adds_its_step_and_states_no_spec(
+async def test_an_export_on_a_single_thread_adds_its_step(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     session = empty_strategy()
@@ -41,7 +41,4 @@ async def test_an_export_on_a_single_thread_adds_its_step_and_states_no_spec(
     created = returned(answer, EdaStepCreated)
     graph = session.graph
     assert graph is not None
-    assert (list(graph.steps), ctx.deps.state.domain.operational_spec) == (
-        [created.step_id],
-        None,
-    )
+    assert list(graph.steps) == [created.step_id]

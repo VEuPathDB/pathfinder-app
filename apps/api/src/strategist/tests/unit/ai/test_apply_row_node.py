@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 from langgraph.runtime import Runtime
 from veupathdb.domain.parameters import MultiPickValue
-from veupathdb.domain.strategy import CombineOp
+from veupathdb.domain.strategy import CombineOp, StepKind, StrategyStep
 
 from strategist.ai.graph import apply_row_node
 from strategist.ai.graph.apply_row_node import apply_row_node as apply_row
@@ -22,7 +22,7 @@ from strategist.domain.follow_ups import (
     RowOutcome,
 )
 from strategist.domain.strategy.revision import step_revision
-from strategist.domain.strategy.session import StrategySession
+from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.unread import Unread
 from strategist.services.strategies.live_counts import SiteRead
 from strategist.tests._support.arrival import serve_no_last_change
@@ -140,6 +140,7 @@ async def test_an_add_step_click_adds_a_leaf_and_its_combine_and_counts_them(
     )
     assert [op for *_, op in stub_api.combines()] == ["INTERSECT"]
     assert _outcome(update_of(command)) == RowOutcome(applied=True, row=row, count=410)
+    assert _domain(update_of(command)).markers_for(MESSAGE).changed_strategy is True
     assert site_reads == [state.conversation_id]
     [snapshot] = chunks_of(written)
     assert (
@@ -351,3 +352,34 @@ async def test_a_change_value_on_a_combine_is_refused_by_the_stated_op_reader(
         applied=False, row=row, reason="No step 'c' runs a search. Steps: ['a', 'b']."
     )
     assert stub_api.step_writes() == []
+
+
+async def test_a_row_refused_after_it_wrote_records_the_write(
+    stub_api: StubAPI,
+    site_reads: list[UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    del stub_api, site_reads
+    session = session_with(leaf("a", params=_PF), {"a": 100})
+    graph = session.get_graph(None)
+    assert graph is not None
+    row = _change_organism(step_revision(graph.steps, "a"))
+
+    async def _half_written(
+        clicked: FollowUpRow, written: StrategyGraph, deps: object
+    ) -> RowOutcome:
+        del deps
+        written.steps["b"] = StrategyStep(
+            id="b", kind=StepKind.SEARCH, search_name="GenesByTaxon"
+        )
+        return RowOutcome.refused(clicked, "b: the site refused the step")
+
+    monkeypatch.setattr(apply_row_node, "apply_the_row", _half_written)
+
+    command = await apply_row(_state(row), _runtime(session))
+
+    markers = _domain(update_of(command)).markers_for(MESSAGE)
+    assert (
+        markers.changed_strategy,
+        [search.step_id for search in markers.added_searches],
+    ) == (True, ["b"])

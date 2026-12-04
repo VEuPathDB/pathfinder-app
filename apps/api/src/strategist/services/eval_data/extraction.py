@@ -37,7 +37,6 @@ from strategist.persistence.repositories.eval_staging import EvalStagingReposito
 from strategist.services.eval_data.chunk_reader import (
     LoggedChunk,
     read_turns,
-    read_verification,
 )
 from strategist.services.eval_data.consent import copies_allowed
 from strategist.services.strategies.schemas import step_rationale_of
@@ -290,7 +289,6 @@ def extract_from_rows(
         assistant_id=assistant_id,
         turns=turns,
         strategy=strategy,
-        verification=read_verification(rows),
     )
 
 
@@ -298,14 +296,8 @@ async def build_extract(
     session: AsyncSession,
     candidate: Candidate,
 ) -> EvalExtract | None:
-    """The candidate as an extract, or None when the thread did not finish.
-
-    A thread with no verification verdict is not a finished investigation, so
-    it is not a case.
-    """
+    """The candidate as an extract, or None when the thread holds no request."""
     rows = await logged_chunks(session, candidate.conversation_id)
-    if read_verification(rows) is None:
-        return None
     return extract_from_rows(
         site_id=candidate.site_id,
         assistant_id=candidate.assistant_id,

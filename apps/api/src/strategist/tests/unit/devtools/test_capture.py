@@ -26,38 +26,25 @@ def _write(cap: RunCapture, chunk: JSONObject) -> None:
     asyncio.run(cap.write(chunk))
 
 
-def _call(phase: str, sub_agent: str, tcid: str, state: str) -> JSONObject:
+def _lead_input(tool: str, tcid: str, args: JSONObject) -> JSONObject:
     return {
-        "type": "data-sub-agent-call",
-        "data": {
-            "phase": phase,
-            "subAgent": sub_agent,
-            "state": state,
-            "toolCallId": tcid,
-        },
+        "type": "tool-input-available",
+        "toolCallId": tcid,
+        "toolName": tool,
+        "input": args,
     }
 
 
-def _step(
-    tool: str,
-    tcid: str,
-    parent: str,
-    state: str,
-    *,
-    args: JSONObject | None = None,
-    result: str | None = None,
-) -> JSONObject:
-    return {
-        "type": "data-sub-agent-step",
-        "data": {
-            "toolName": tool,
-            "toolCallId": tcid,
-            "parentToolCallId": parent,
-            "state": state,
-            "args": args,
-            "resultSummary": result,
-        },
-    }
+def _lead_output(tcid: str, output: str) -> JSONObject:
+    return {"type": "tool-output-available", "toolCallId": tcid, "output": output}
+
+
+def _lead_error(tcid: str, error: str) -> JSONObject:
+    return {"type": "tool-output-error", "toolCallId": tcid, "errorText": error}
+
+
+def _denied(tcid: str) -> JSONObject:
+    return {"type": "tool-output-denied", "toolCallId": tcid}
 
 
 def _new(tmp_path: Path) -> RunCapture:
@@ -68,8 +55,8 @@ def _new(tmp_path: Path) -> RunCapture:
 
 def test_tool_call_pairs_start_and_complete(tmp_path: Path) -> None:
     cap = _new(tmp_path)
-    _write(cap, _step("think", "c1", "p1", "started", args={"thought": "x"}))
-    _write(cap, _step("think", "c1", "p1", "completed", result="done"))
+    _write(cap, _lead_input("think", "c1", {"thought": "x"}))
+    _write(cap, _lead_output("c1", "done"))
     calls = cap.tool_calls()
     assert len(calls) == 1
     assert calls[0].tool == "think"
@@ -78,40 +65,15 @@ def test_tool_call_pairs_start_and_complete(tmp_path: Path) -> None:
     assert calls[0].result == "done"
 
 
-def test_failed_tool_call_decodes_errors(tmp_path: Path) -> None:
-    cap = _new(tmp_path)
-    _write(cap, _step("create_plan", "c2", "p1", "started", args={"steps": []}))
-    _write(
-        cap,
-        _step(
-            "create_plan",
-            "c2",
-            "p1",
-            "failed",
-            result='{"ok": false, "code": "VALIDATION_ERROR", '
-            '"message": "Missing required parameters: document_type", '
-            '"details": {"errors": [{"context": {"searchName": "GenesByText", '
-            '"missing": ["document_type"]}}]}}',
-        ),
-    )
-    call = cap.tool_calls()[0]
-    assert call.status == "failed"
-    assert any(
-        e.param == "document_type" and e.kind == "missing_required" for e in call.errors
-    )
-
-
 def test_denied_tool_call_is_terminal_and_is_not_a_failure(tmp_path: Path) -> None:
     cap = _new(tmp_path)
     for i in range(LOOP_THRESHOLD):
         tcid = f"d{i}"
-        _write(cap, _step("delete_step", tcid, "p1", "started", args={"stepId": "s2"}))
-        _write(
-            cap, _step("delete_step", tcid, "p1", "denied", result="Keep that step.")
-        )
+        _write(cap, _lead_input("delete_step", tcid, {"stepId": "s2"}))
+        _write(cap, _denied(tcid))
     calls = cap.tool_calls()
     assert [c.status for c in calls] == ["denied"] * LOOP_THRESHOLD
-    assert calls[0].result == "Keep that step."
+    assert calls[0].result == "the user denied the call"
     assert calls[0].errors == []
     summary = cap.summary()
     assert summary.tool_calls == LOOP_THRESHOLD
@@ -147,9 +109,8 @@ def test_flush_writes_full_fidelity_artifacts(tmp_path: Path) -> None:
     big_args: JSONObject = {
         "steps": [{"parameters": {"text_expression": "odorant binding protein"}}]
     }
-    _write(cap, _call("planning", "build_plan", "p1", "started"))
-    _write(cap, _step("create_plan", "c1", "p1", "started", args=big_args))
-    _write(cap, _step("create_plan", "c1", "p1", "completed", result="x" * 5000))
+    _write(cap, _lead_input("create_plan", "c1", big_args))
+    _write(cap, _lead_output("c1", "x" * 5000))
     out = cap.flush()
     assert (out / "events.jsonl").exists()
     assert (out / "summary.json").exists()
@@ -185,15 +146,15 @@ def test_reset_run_dir_creates_missing_dir(tmp_path: Path) -> None:
 
 def test_flush_after_reset_has_no_stale_tool_files(tmp_path: Path) -> None:
     stale = _new(tmp_path)
-    _write(stale, _step("create_plan", "old1", "p1", "started"))
-    _write(stale, _step("create_plan", "old1", "p1", "failed", result="boom"))
+    _write(stale, _lead_input("create_plan", "old1", {}))
+    _write(stale, _lead_error("old1", "boom"))
     stale.flush()
     assert (tmp_path / "tools" / "01-create_plan.json").exists()
 
     reset_run_dir(tmp_path)
     fresh = _new(tmp_path)
-    _write(fresh, _step("think", "new1", "p1", "started"))
-    _write(fresh, _step("think", "new1", "p1", "completed", result="ok"))
+    _write(fresh, _lead_input("think", "new1", {}))
+    _write(fresh, _lead_output("new1", "ok"))
     fresh.flush()
     tool_files = sorted((tmp_path / "tools").glob("*.json"))
     assert [p.name for p in tool_files] == ["01-think.json"]
@@ -245,14 +206,6 @@ def test_capture_tracebacks_captures_structlog_field_traceback(tmp_path: Path) -
     files = sorted((tmp_path / "errors").glob("*.txt"))
     assert len(files) == 1
     assert "AppNotOpen boom" in files[0].read_text()
-
-
-def _ledger(phase: str, zero_steps: list[str]) -> JSONObject:
-    build: JSONObject = {"zeroResultSteps": list(zero_steps)}
-    return {
-        "type": "data-ledger-update",
-        "data": {"phase": phase, "build": build},
-    }
 
 
 def _text(delta: str) -> JSONObject:
@@ -308,28 +261,6 @@ class TestReplyCapture:
         assert cap.assistant_text() == ""
 
 
-class TestDiagnosisReadsTheReply:
-    def test_zero_results_explained_in_the_reply_is_not_an_anomaly(
-        self, tmp_path: Path
-    ) -> None:
-        cap = RunCapture(
-            conversation_id=uuid4(), turn_id=uuid4(), run_dir=tmp_path, quiet=True
-        )
-        _write(cap, _ledger("execution", ["s1"]))
-        _write(cap, _text("The intersection returned 0 genes, so there is no overlap."))
-
-        assert not [a for a in cap.anomalies() if a.kind == "silent_zero"]
-
-    def test_zero_results_left_unsaid_is_still_an_anomaly(self, tmp_path: Path) -> None:
-        cap = RunCapture(
-            conversation_id=uuid4(), turn_id=uuid4(), run_dir=tmp_path, quiet=True
-        )
-        _write(cap, _ledger("execution", ["s1"]))
-        _write(cap, _text("Your strategy is ready."))
-
-        assert [a for a in cap.anomalies() if a.kind == "silent_zero"]
-
-
 _CALL = "call_list_site_ids"
 
 _ONE_AGENT_RUN: list[JSONObject] = [
@@ -379,35 +310,12 @@ def test_a_call_announced_twice_counts_once(tmp_path: Path) -> None:
     assert [call.tool for call in cap.tool_calls()] == ["list_veupathdb_sites"]
 
 
-def test_a_lead_run_counts_its_dispatches_and_its_inner_steps(
-    tmp_path: Path,
-) -> None:
-    cap = _new(tmp_path)
-    _write(cap, _call("frame", "framer", "p1", "started"))
-    _write(
-        cap,
-        {
-            "type": "tool-input-available",
-            "toolCallId": "p1",
-            "toolName": "dispatch_frame",
-            "input": {},
-        },
-    )
-    _write(cap, _step("search_catalog", "c1", "p1", "started"))
-    _write(cap, _step("search_catalog", "c1", "p1", "completed", result="2 hits"))
-
-    assert cap.summary().tool_calls == 2
-
-
 def test_the_transcript_names_a_durable_call_the_run_declined(tmp_path: Path) -> None:
     """A run with no worker must be readable afterwards: the refusal is in the file."""
     refusal = durable_call_refusal("run_control_tests_on_step")
     cap = _new(tmp_path)
-    _write(cap, _call("verification", "verification", "p1", "started"))
-    _write(cap, _step("run_control_tests_on_step", "c1", "p1", "started", args={}))
-    _write(
-        cap, _step("run_control_tests_on_step", "c1", "p1", "completed", result=refusal)
-    )
+    _write(cap, _lead_input("run_control_tests_on_step", "c1", {}))
+    _write(cap, _lead_output("c1", refusal))
 
     cap.flush()
 
@@ -416,25 +324,8 @@ def test_the_transcript_names_a_durable_call_the_run_declined(tmp_path: Path) ->
     assert json.loads((tmp_path / "summary.json").read_text())["tool_calls"] == 1
 
 
-def _lead_input(tool: str, tcid: str, args: JSONObject) -> JSONObject:
-    return {
-        "type": "tool-input-available",
-        "toolCallId": tcid,
-        "toolName": tool,
-        "input": args,
-    }
-
-
-def _lead_output(tcid: str, output: str) -> JSONObject:
-    return {"type": "tool-output-available", "toolCallId": tcid, "output": output}
-
-
-def _lead_error(tcid: str, error: str) -> JSONObject:
-    return {"type": "tool-output-error", "toolCallId": tcid, "errorText": error}
-
-
-def test_the_transcript_names_the_calls_the_lead_made_itself(tmp_path: Path) -> None:
-    """A turn that dispatches nothing still has its own calls to read."""
+def test_the_transcript_names_the_calls_the_turn_made(tmp_path: Path) -> None:
+    """The transcript lists each call the turn made with what it returned."""
     refusal = durable_call_refusal("optimize_search_parameters")
     cap = _new(tmp_path)
     _write(cap, _lead_input("optimize_search_parameters", "c1", {"wdk_step_id": 132}))
@@ -443,7 +334,7 @@ def test_the_transcript_names_the_calls_the_lead_made_itself(tmp_path: Path) -> 
     cap.flush()
 
     transcript = (tmp_path / "transcript.md").read_text()
-    assert "- [lead] optimize_search_parameters" in transcript
+    assert "- optimize_search_parameters ->" in transcript
     assert refusal in transcript
     assert (tmp_path / "tools" / "01-optimize_search_parameters.json").exists()
 
@@ -476,11 +367,10 @@ def test_the_refused_tools_are_every_retry_and_guard_refusal_in_order(
     cap = _new(tmp_path)
     _write(cap, _lead_input("frame_problem", "c1", {}))
     _write(cap, _lead_error("c1", "Validation failed: goal is required"))
-    _write(cap, _call("verification", "verification", "p1", "started"))
-    _write(cap, _step("read_gene_record", "c2", "p1", "started"))
-    _write(cap, _step("read_gene_record", "c2", "p1", "completed", result="ok"))
-    _write(cap, _step("read_gene_record", "c3", "p1", "started"))
-    _write(cap, _step("read_gene_record", "c3", "p1", "completed", result=guard))
+    _write(cap, _lead_input("read_gene_record", "c2", {}))
+    _write(cap, _lead_output("c2", "ok"))
+    _write(cap, _lead_input("read_gene_record", "c3", {}))
+    _write(cap, _lead_output("c3", guard))
 
     assert cap.refused_tools() == ["frame_problem", "read_gene_record"]
 
@@ -493,8 +383,7 @@ def test_a_parked_call_stays_open_in_the_transcript(tmp_path: Path) -> None:
     cap.flush()
 
     transcript = (tmp_path / "transcript.md").read_text()
-    assert "- [lead] run_eda_compute" in transcript
-    assert "started" in transcript
+    assert "- run_eda_compute -> started" in transcript
 
 
 _WDK_ERROR = "VEuPathDB service error: WDK_SERVICE_ERROR 500 on /users/current"

@@ -2,36 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
-from typing import Literal
+from collections.abc import Iterator, Mapping
 
 from pydantic import ConfigDict, Field
-from veupathdb.domain.parameters import MultiPickValue, from_wire, species_of
-from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
+from veupathdb.domain.parameters import species_of
+from veupathdb.domain.strategy import StrategyStepNode, walk
 from veupathdb.model import CamelModel
-from veupathdb_mcp.catalog import ParameterInfo
 
-from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
-    RequirementLink,
-    SpecStructure,
     StructureNode,
-    combine_nodes,
     criteria_under,
 )
 from strategist.domain.strategy.organism_scope import (
     SelectedOrganisms,
     SiteTaxa,
-    dataset_organisms_of,
-    organism_params_of,
     output_organisms,
 )
 from strategist.domain.strategy.orthology import projected_steps
-from strategist.domain.strategy.spec_reconciliation import spec_without_steps
-from strategist.domain.strategy.step_rationale import SearchRationale
-from strategist.domain.strategy.value_binding import bind_values
 
 ORTHOLOGY_TRANSFORM = "GenesByOrthologs"
 _PAIR = 2
@@ -142,17 +131,6 @@ def remedy_for(
     )
 
 
-class OrthologyReach(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    taxa: SiteTaxa = Field(default_factory=SiteTaxa)
-    sheet: list[ParameterInfo] = Field(default_factory=list)
-
-    @property
-    def serves_the_transform(self) -> bool:
-        return any(info.organism_param for info in self.sheet)
-
-
 class OrthologyMapping(CamelModel):
     model_config = ConfigDict(frozen=True)
 
@@ -240,78 +218,6 @@ def _offer(
     return found
 
 
-def offers_by_combine(
-    spec: OperationalSpec, taxa: SiteTaxa
-) -> dict[frozenset[str], list[OrthologyMapping]]:
-    if spec.structure is None:
-        return {}
-    by_id = {c.id: c for c in spec.criteria}
-    marked = organism_params_of(spec.criteria)
-    datasets = dataset_organisms_of(spec.criteria)
-    return {
-        criteria_under(combine): _offer(combine, by_id, marked, datasets, taxa)
-        for combine in combine_nodes(spec.structure.root)
-        if combine.operator is CombineOp.INTERSECT
-    }
-
-
-def orthology_offers(
-    spec: OperationalSpec, taxa: SiteTaxa
-) -> list[list[OrthologyMapping]]:
-    return [offer for offer in offers_by_combine(spec, taxa).values() if offer]
-
-
-def orthology_transform(
-    mapping: OrthologyMapping,
-    sheet: Sequence[ParameterInfo],
-    *,
-    record_class: str | None,
-    requirements: Sequence[Constraint],
-    chosen_by: Literal["chosen", "card"],
-    basis: str,
-) -> Criterion:
-    organism = next(info.name for info in sheet if info.organism_param)
-    defaults = {
-        info.name: from_wire(info.param_kind, info.default_value)
-        for info in sheet
-        if info.bindable and info.name != organism and info.default_value
-    }
-    reason = mapping.reason()
-    return Criterion(
-        id=mapping.transform_id,
-        text=(
-            f"{scope_text(set(mapping.target))} orthologs of the genes of "
-            f"{', '.join(mapping.searches) or scope_text(set(mapping.source))}"
-        ),
-        answers=[
-            RequirementLink(requirement=c.id, param=organism)
-            for c in requirements
-            if c.organism in mapping.target
-        ],
-        search_name=ORTHOLOGY_TRANSFORM,
-        record_class=record_class,
-        role="transform",
-        organism_param=organism,
-        resolved_params={
-            **bind_values(defaults, "default", sheet),
-            **bind_values(
-                {organism: MultiPickValue(values=mapping.target)},
-                chosen_by,
-                sheet,
-                basis,
-            ),
-        },
-        rationale=SearchRationale(
-            search_name=ORTHOLOGY_TRANSFORM,
-            basis="organism",
-            term=scope_text(set(mapping.target)),
-            reason=reason,
-            tool_call_id="",
-        ),
-        carried=chosen_by == "chosen",
-    )
-
-
 def _wrapped(
     node: StructureNode, mapping: OrthologyMapping, transform_id: str
 ) -> StructureNode:
@@ -320,54 +226,3 @@ def _wrapped(
     return node.model_copy(
         update={"inputs": [_wrapped(c, mapping, transform_id) for c in node.inputs]}
     )
-
-
-def mapped_by_orthology(
-    spec: OperationalSpec, mapping: OrthologyMapping, transform: Criterion
-) -> OperationalSpec:
-    if spec.structure is None or not mapping.reaches(spec):
-        return spec
-    root = _wrapped(spec.structure.root, mapping, transform.id)
-    return spec.model_copy(
-        update={
-            "criteria": [
-                *(c for c in spec.criteria if c.id != transform.id),
-                transform,
-            ],
-            "structure": SpecStructure(root=root),
-        }
-    )
-
-
-def without_carried(spec: OperationalSpec) -> OperationalSpec:
-    return spec_without_steps(spec, [c.id for c in spec.criteria if c.carried])
-
-
-def carried_by_orthology(
-    spec: OperationalSpec, reach: OrthologyReach, requirements: Sequence[Constraint]
-) -> OperationalSpec:
-    if not reach.serves_the_transform:
-        return spec
-    carried = without_carried(spec)
-    for _ in range(len(carried.criteria)):
-        same = next(
-            (
-                offer[0]
-                for offer in orthology_offers(carried, reach.taxa)
-                if len(offer) == 1 and offer[0].same_species
-            ),
-            None,
-        )
-        if same is None:
-            break
-        by_id = {c.id: c for c in carried.criteria}
-        transform = orthology_transform(
-            same,
-            reach.sheet,
-            record_class=by_id[same.mapped[0]].record_class,
-            requirements=requirements,
-            chosen_by="chosen",
-            basis=same.reason(),
-        )
-        carried = mapped_by_orthology(carried, same, transform)
-    return carried

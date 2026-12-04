@@ -19,8 +19,9 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 )
 
 from strategist.ai.graph._lead_card_hold import CardHold
-from strategist.ai.lead.proposal import PROPOSAL_TOOL
 from strategist.domain.turn_facts import TurnFacts
+
+_CLEAR = "clear_strategy"
 
 
 class _Label(BaseModel):
@@ -78,9 +79,9 @@ def _card(call_id: str) -> list[str]:
 def test_two_cards_of_one_response_are_written_each_after_its_reply() -> None:
     chunks = [
         _started("A", "consult_user"),
-        _started("B", PROPOSAL_TOOL),
+        _started("B", _CLEAR),
         _available("A", "consult_user"),
-        _available("B", PROPOSAL_TOOL),
+        _available("B", _CLEAR),
         _asked("A"),
         _asked("B"),
         FinishStepChunk(),
@@ -96,16 +97,16 @@ def test_two_cards_of_one_response_are_written_each_after_its_reply() -> None:
 def test_a_denied_response_drops_every_card() -> None:
     chunks = [
         _started("A", "consult_user"),
-        _started("B", PROPOSAL_TOOL),
+        _started("B", _CLEAR),
         _available("A", "consult_user"),
-        _available("B", PROPOSAL_TOOL),
+        _available("B", _CLEAR),
         _asked("A"),
         _asked("B"),
         FinishStepChunk(),
         ToolOutputDeniedChunk(tool_call_id="A"),
         ToolOutputDeniedChunk(tool_call_id="B"),
-        _started("C", PROPOSAL_TOOL),
-        _available("C", PROPOSAL_TOOL),
+        _started("C", _CLEAR),
+        _available("C", _CLEAR),
         _asked("C"),
         FinishStepChunk(),
     ]
@@ -119,7 +120,7 @@ def test_a_denied_response_drops_every_card() -> None:
 
 def test_a_call_beside_a_card_is_written_at_once() -> None:
     hold = CardHold()
-    for chunk in [_started("C", PROPOSAL_TOOL)]:
+    for chunk in [_started("C", _CLEAR)]:
         assert hold.admit(chunk) == []
 
     beside = [
@@ -132,7 +133,7 @@ def test_a_call_beside_a_card_is_written_at_once() -> None:
         ["tool-input-available:D"],
         ["tool-approval-request:D"],
     ]
-    assert _written(hold, [_available("C", PROPOSAL_TOOL), _asked("C")]) == [
+    assert _written(hold, [_available("C", _CLEAR), _asked("C")]) == [
         *_card("C"),
     ]
 
@@ -140,8 +141,8 @@ def test_a_call_beside_a_card_is_written_at_once() -> None:
 def test_a_resumed_run_writes_the_calls_it_re_announces_at_once() -> None:
     hold = CardHold(resumed={"A"})
     announced = [
-        _started("A", PROPOSAL_TOOL),
-        _available("A", PROPOSAL_TOOL),
+        _started("A", _CLEAR),
+        _available("A", _CLEAR),
         ToolOutputAvailableChunk(tool_call_id="A", output="Accepted."),
     ]
 

@@ -1,4 +1,4 @@
-"""The shape of one arc: how the turn's words read when a message names it, and
+"""The shape of one arc: whether a message that names it reads as off topic, and
 the script Explore and the single agent play."""
 
 from __future__ import annotations
@@ -9,12 +9,9 @@ from dataclasses import dataclass
 from assistant_core.models.scripted import scripted_text
 from pydantic_ai.messages import ModelMessage, TextPart, ToolCallPart
 
-from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.intent import UserIntent
 from strategist_scripted.models.single_arcs import single_echo
 
 ExploreScript = Callable[[list[ModelMessage]], ToolCallPart | TextPart]
-Reading = Callable[[PipelineState, str], UserIntent]
 
 EXPLORE_ECHO = (
     "[mock] This answers in Explore mode and proposes no reading. Switch to "
@@ -29,6 +26,6 @@ def explore_echo(messages: list[ModelMessage]) -> TextPart:
 
 @dataclass(frozen=True)
 class Arc:
-    reading: Reading
+    off_topic: bool = False
     explore: ExploreScript = explore_echo
     single: ExploreScript = single_echo

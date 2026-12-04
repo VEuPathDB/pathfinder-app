@@ -10,15 +10,14 @@ from assistant_core.memory.store import MemoryStore
 from assistant_core.memory.tombstones import TombstoneRepository
 from assistant_core.platform.db import async_session_factory
 
-from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.memory_candidates import collect_memory_candidates
-from strategist.domain.strategy.build_outcome import BuiltCounts
-from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.persistence.models import User
+from strategist.tests._support.built_graph import one_search_built
 
 
 @pytest.mark.asyncio
-async def test_auto_write_persists_strategy_on_verification_complete(
+async def test_auto_write_persists_the_strategy_the_turn_built(
     db_cleaner: None,
     patch_app_db_engine: None,
 ) -> None:
@@ -31,23 +30,13 @@ async def test_auto_write_persists_strategy_on_verification_complete(
         session.add(User(id=user_id))
         await session.commit()
 
-    spec = OperationalSpec(
-        goal="malaria transporters",
-        interpreted_goal="Malaria transporters",
-        organism_scope="Plasmodium falciparum",
-        criteria=[
-            Criterion(id="c1", text="transporters", search_name="GenesByGoTerm"),
-        ],
-    )
+    graph, counts = one_search_built("plasmodb", "GenesByGoTerm", 12)
     state = PipelineState(
         conversation_id=conversation_id,
         user_id=user_id,
         site_id="plasmodb",
         mode="strategy",
         user_prompt="malaria transporters",
-        domain=StrategyDomainState(
-            operational_spec=spec, answered_spec=spec.model_copy(deep=True)
-        ),
     )
 
     async with lifespan_memory_store(database_url) as raw_store:
@@ -57,7 +46,7 @@ async def test_auto_write_persists_strategy_on_verification_complete(
             store=mem_store,
             tombstones=tombstones,
             user_id=state.user_id,
-            candidates=collect_memory_candidates(state, counts=BuiltCounts()),
+            candidates=collect_memory_candidates(state, graph=graph, counts=counts),
         )
         assert written >= 1
         strategies = await mem_store.list_all(user_id=user_id, kind="strategy")

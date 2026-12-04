@@ -16,7 +16,7 @@ from strategist.domain.strategy.operations import (
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.step_words import StepWords
-from strategist.services.strategies import commit, stated_sides
+from strategist.services.strategies import canonical_ops, commit
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -40,7 +40,7 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> RecordingWDK:
         params: dict[str, ParamValue] = dict(kwargs["stated"])
         return ValidatedParams(params=params, record_class="transcript")
 
-    monkeypatch.setattr(stated_sides, "validate_parameters", _echo_parameters)
+    monkeypatch.setattr(canonical_ops, "validate_parameters", _echo_parameters)
 
     async def _noop(*_args: Any, **_kwargs: Any) -> None:
         return None

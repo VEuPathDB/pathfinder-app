@@ -22,7 +22,6 @@ from strategist.devtools.chat import (
 from strategist.devtools.gates import Gate, GateConsultQuestion, GateOption, gate_end
 from strategist.domain.follow_ups import FollowUpRows
 from strategist.domain.modes import ThreadMode
-from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.turn_facts import StepFact, TurnFacts
 from strategist.evals import store
 from strategist.evals.case import (
@@ -394,7 +393,6 @@ async def test_the_gate_the_last_turn_stopped_on_is_observed(
         (Gate(kind="none"), "none"),
         (Gate(kind="consult", tool="consult_user", tool_call_id="c"), "consult"),
         (Gate(kind="approval", tool="delete_step", tool_call_id="c"), "approval"),
-        (Gate(kind="approval", tool="propose_changes", tool_call_id="c"), "proposal"),
         (
             Gate(kind="approval", tool="adopt_separating_strategy", tool_call_id="c"),
             "proposal",
@@ -1076,41 +1074,6 @@ async def test_a_turn_is_observed_as_its_reply_and_the_facts_part_beside_it(
             facts=["Strategy\nGO Term: 74 genes"],
             record_ids=[[]],
         )
-    ]
-
-
-def test_the_facts_text_shows_who_set_each_value() -> None:
-    """A case reads each value beside the source label the facts part shows."""
-    facts = TurnFacts(
-        steps=[
-            StepFact(
-                step_id="step_27087579",
-                display_name="Text (product name, notes, etc.)",
-                count=3308,
-                parameters=[
-                    ParameterFact(
-                        name="text_search_organism",
-                        display_name="Organism",
-                        value="Giardia muris strain Roberts-Thomson",
-                        source="stated",
-                    ),
-                    ParameterFact(
-                        name="text_fields",
-                        display_name="Fields",
-                        value="product, Notes",
-                        label="Product description, Notes from annotators",
-                        source="chosen",
-                    ),
-                ],
-            )
-        ]
-    )
-
-    assert eval_runner.facts_text(facts).splitlines() == [
-        "Strategy",
-        "Text (product name, notes, etc.): 3,308 genes",
-        "  Organism: Giardia muris strain Roberts-Thomson (stated)",
-        "  Fields: product, Notes (Product description, Notes from annotators) (chosen)",
     ]
 
 

@@ -19,4 +19,4 @@ def standing_directive(said: str, earlier: Sequence[str]) -> ArcDirective:
 def earlier_words(state: PipelineState) -> list[str]:
     domain = state.domain
     said = [exchange.said for exchange in domain.exchanges]
-    return [domain.original_request, *domain.request_messages, *said]
+    return [*domain.request_messages, *said]

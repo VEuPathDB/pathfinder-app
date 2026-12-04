@@ -26,7 +26,7 @@ from strategist.domain.strategy.operations import (
     UpdateStepParamsOp,
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.services.strategies import commit, stated_sides
+from strategist.services.strategies import canonical_ops, commit
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import GENE_SET_REFRESH_TASK
@@ -131,7 +131,7 @@ def wdk(monkeypatch: pytest.MonkeyPatch) -> _StubAPI:
         params: dict[str, ParamValue] = dict(kwargs["stated"])
         return ValidatedParams(params=params, record_class="transcript")
 
-    monkeypatch.setattr(stated_sides, "validate_parameters", _echo_parameters)
+    monkeypatch.setattr(canonical_ops, "validate_parameters", _echo_parameters)
 
     async def _noop_persist(*_args: Any, **_kwargs: Any) -> None:
         return None

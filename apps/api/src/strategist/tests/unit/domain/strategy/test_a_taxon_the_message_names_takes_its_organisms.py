@@ -13,11 +13,7 @@ from strategist.domain.strategy.constraints import (
     ConstraintSource,
     OrganismValue,
 )
-from strategist.domain.strategy.named_taxa import (
-    NamedTaxon,
-    SiteOrganisms,
-    organism_trees,
-)
+from strategist.domain.strategy.named_taxa import NamedTaxon, organism_trees
 from strategist.tests._support.recorded_searches import suite_search
 
 # The piroplasmadb organism tree holds Babesia under the family Babesiidae and
@@ -130,27 +126,3 @@ def test_the_taxon_shows_its_organism_count() -> None:
 def test_a_taxon_of_one_organism_is_refused() -> None:
     with pytest.raises(ValidationError, match="greater than or equal to 2"):
         NamedTaxon(name="Cytauxzoon", organisms=1)
-
-
-_SITE = SiteOrganisms(entries=[*BABESIA_LEAVES, *_THEILERIA], taxa=_TREE.taxa)
-
-
-def test_the_site_lists_its_entries_then_each_taxon_of_two_or_more() -> None:
-    assert _SITE.listed() == [
-        *BABESIA_LEAVES,
-        *_THEILERIA,
-        "Babesiidae",
-        "Theileriidae",
-        "Theileria",
-        "Theileria orientalis",
-        "Babesia",
-    ]
-
-
-def test_an_entry_names_itself_and_a_taxon_the_entries_under_it() -> None:
-    assert [
-        _SITE.under("Babesia bovis T2Bo"),
-        _SITE.under("Theileria orientalis"),
-        _SITE.under("Babesia bovis"),
-        _SITE.under("Plasmodium"),
-    ] == [["Babesia bovis T2Bo"], _THEILERIA[2:5], ["Babesia bovis T2Bo"], []]

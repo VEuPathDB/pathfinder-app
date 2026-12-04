@@ -12,12 +12,10 @@ from veupathdb.eda import (
     EdaAnalysisDetail,
     EdaDistributionResponse,
     EdaFilter,
-    EdaStringSetFilter,
     EdaStudyDetail,
 )
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.intent_gate import unmet_preconditions
 from strategist.ai.tools.standalone import _eda_open, eda_analysis
 from strategist.ai.tools.standalone._eda_models import EdaSubsetPreviewResult
 from strategist.domain.eda_parts import EdaAnalysisState
@@ -304,33 +302,6 @@ async def _applied(
         entity_counts=[],
         can_export_rows=False,
     )
-
-
-async def test_a_count_after_a_filter_change_opens_the_export_again(
-    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
-) -> None:
-    """The gate follows the subset: counted, changed, counted again."""
-    _wire(monkeypatch, _preview_ok)
-    monkeypatch.setattr(eda_analysis, "apply_filters", _applied)
-
-    await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
-    assert "create_eda_step" not in unmet_preconditions(lead_ctx.deps)
-
-    await eda_analysis.set_eda_filters(
-        lead_ctx,
-        dataset_id=PHENOTYPE_DATASET,
-        filters=[
-            EdaStringSetFilter(
-                entity_id=PHENOTYPE_ENTITY,
-                variable_id=SPECIES_VARIABLE,
-                string_set=["P. berghei"],
-            )
-        ],
-    )
-    assert "create_eda_step" in unmet_preconditions(lead_ctx.deps)
-
-    await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
-    assert "create_eda_step" not in unmet_preconditions(lead_ctx.deps)
 
 
 async def test_a_preview_of_the_gene_entity_states_its_genes_beside_its_rows(

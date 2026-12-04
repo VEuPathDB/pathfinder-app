@@ -16,10 +16,8 @@ from pydantic_ai.toolsets import FunctionToolset
 from strategist.ai.agents.research_reads import RESEARCH_UNAVAILABLE
 from strategist.ai.explore._explore_instructions import EXPLORE_OFF_TOPIC_REDIRECT
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.lead.contract_messages import off_topic_essay_message
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.intent import IntentClassification
-from strategist.ai.lead.turn_contract import OFF_TOPIC_REPLY_MAX_CHARS
+from strategist.ai.lead.turn_contract import OFF_TOPIC_REPLY_MAX_CHARS, off_topic_essay
 from strategist.tests._support.streamed_model import streamed
 from strategist.tests._support.tool_names import named_tools, served_tool_names
 from strategist.tests.unit.ai.lead._turn_contract_cases import (
@@ -86,7 +84,7 @@ async def test_an_off_topic_turn_keeps_its_catalog_read_and_the_redirect(
 
 
 async def test_a_turn_names_the_research_reads_when_the_source_resolved() -> None:
-    deps = _with_research(off_topic_deps(IntentClassification.FOLLOW_UP_QUESTION))
+    deps = _with_research(off_topic_deps(off_topic=False))
 
     [info] = (await _run(deps, REDIRECT)).seen
 
@@ -96,9 +94,7 @@ async def test_a_turn_names_the_research_reads_when_the_source_resolved() -> Non
 
 
 async def test_a_turn_without_the_research_source_says_it_is_unavailable() -> None:
-    [info] = (
-        await _run(off_topic_deps(IntentClassification.FOLLOW_UP_QUESTION), REDIRECT)
-    ).seen
+    [info] = (await _run(off_topic_deps(off_topic=False), REDIRECT)).seen
 
     assert RESEARCH_UNAVAILABLE in (info.instructions or "")
     assert served_tool_names() & named_tools(info.instructions or "") == set()
@@ -110,10 +106,12 @@ async def test_an_off_topic_reply_longer_than_a_redirect_is_corrected_once() -> 
     assert len(AN_ESSAY) > OFF_TOPIC_REPLY_MAX_CHARS
     assert (len(run.seen), run.output) == (2, REDIRECT)
     [retry] = run.corrections()
-    assert off_topic_essay_message(OFF_TOPIC_REPLY_MAX_CHARS) in retry
+    correction = off_topic_essay(AN_ESSAY, off_topic=True)
+    assert correction is not None
+    assert correction in retry
 
 
 async def test_a_long_reply_to_a_research_question_stands() -> None:
-    run = await _run(off_topic_deps(IntentClassification.FOLLOW_UP_QUESTION), AN_ESSAY)
+    run = await _run(off_topic_deps(off_topic=False), AN_ESSAY)
 
     assert (len(run.seen), run.output) == (1, AN_ESSAY)

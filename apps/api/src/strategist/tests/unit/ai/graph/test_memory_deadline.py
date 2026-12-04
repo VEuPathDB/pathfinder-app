@@ -18,13 +18,9 @@ from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.graph import _lead_memory, nodes
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import (
-    PhaseDisposition,
     PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
 )
 from strategist.domain.strategy.session import StrategySession
-from strategist.domain.unread import Unread
 from strategist.tests._support.database import no_database
 from strategist.tests._support.logs import logged_events
 
@@ -73,26 +69,15 @@ def _context(store: AsyncPostgresStore | None = None) -> Context:
     )
 
 
-def _state(*, verified: bool = False) -> PipelineState:
-    domain = StrategyDomainState()
-    if verified:
-        domain = StrategyDomainState(
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="ok",
-                reason="verified",
-                success=True,
-            ),
-        )
+def _state(*, checked: bool = False) -> PipelineState:
     state = PipelineState(
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="which kinases are essential",
-        domain=domain,
     )
-    state.turn_markers.verification_dispatched = verified
+    state.turn_markers.strategy_checked = checked
     return state
 
 
@@ -113,10 +98,24 @@ async def test_retrieval_degrades_to_no_memories(
 
     found = await _lead_memory.retrieve_memories(_state(), runtime)
 
-    assert found == Unread(reason="the memory store did not answer")
+    assert found == []
     assert logged_events(caplog.records) == [
         "memory retrieval timed out; the turn runs without memories"
     ]
+
+
+async def test_the_index_degrades_to_no_counts(
+    short_deadline: None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A store that never answers leaves the turn nothing to recall by count."""
+    del short_deadline
+    runtime: Runtime[Context] = Runtime(context=_context())
+
+    counted = await _lead_memory.memory_index(_state(), runtime)
+
+    assert counted == {}
+    assert logged_events(caplog.records) == ["memory index timed out"]
 
 
 async def test_retrieval_gives_up_at_the_deadline(short_deadline: None) -> None:
@@ -171,7 +170,7 @@ async def test_an_auto_write_timeout_leaves_the_turn_finished(
     _finalize_without_io(monkeypatch)
     runtime: Runtime[Context] = Runtime(context=_context())
 
-    command = await nodes.finalize_turn_node(_state(verified=True), runtime)
+    command = await nodes.finalize_turn_node(_state(checked=True), runtime)
 
     assert command.goto == "__end__"
     assert command.update is None
@@ -199,7 +198,7 @@ async def test_an_auto_write_that_raises_keeps_the_gene_sets_to_note(
     """Any auto-write failure after the reply ends the turn normally, notes unwritten."""
     _finalize_without_io(monkeypatch)
     runtime: Runtime[Context] = Runtime(context=_context(_StoreWhoseEmbeddingFails()))
-    state = _state(verified=True)
+    state = _state(checked=True)
     saved = CreatedGeneSet(id="gs-1", name="Pf kinases", gene_count=105)
     state.domain.created_gene_sets.append(saved)
 

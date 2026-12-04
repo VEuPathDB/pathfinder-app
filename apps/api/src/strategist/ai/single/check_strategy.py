@@ -105,7 +105,7 @@ async def check_strategy(
     """
     graph = ctx.deps.strategy_session.get_graph(None)
     counts = built_counts(graph, ctx.deps.strategy_session.sync_state).by_step
-    unavailable = ctx.deps.unavailable_criteria.listed()
+    unavailable = ctx.deps.turn_markers.unavailable_criteria.listed()
     refusals = (
         []
         if graph is None
@@ -126,6 +126,7 @@ async def check_strategy(
     if lines:
         prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
         found.extend(await _judged(ctx, prompt))
+    ctx.deps.state.turn_markers.strategy_checked = bool(lines) and not found
     return StrategyCheck(mismatches=found, strategy=lines)
 
 

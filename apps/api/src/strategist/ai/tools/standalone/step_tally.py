@@ -110,8 +110,6 @@ async def step_columns(
     reached = (
         None if own else await step_reach(session.site_id, listed, len(markers.tallies))
     )
-    if reached is not None:
-        markers.column_reaches.append(reached)
     page = StepColumnPage(
         wdk_step_id=wdk_step_id,
         record_type=listed.record_type,

@@ -16,15 +16,10 @@ from veupathdb_mcp import ToolErrorPayload, tool_error
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.lead.delete_rules import (
-    DeleteSurface,
     delete_resolution,
-    refuse_a_delete_the_card_did_not_list,
     refuse_a_delete_the_graph_cannot_place,
 )
 from strategist.ai.tools.standalone._edit_refusal import refusal_context
-from strategist.ai.tools.standalone._spec_edit_checks import (
-    refuse_a_write_the_spec_did_not_state,
-)
 from strategist.ai.tools.standalone._step_read import held_step
 from strategist.ai.tools.standalone._validation_helpers import (
     StepOkResponse,
@@ -251,7 +246,7 @@ async def add_step_filter(
     )
 
 
-async def delete_step(
+async def delete_the_step(
     ctx: RunContext[AgentDeps],
     step_id: str,
     *,
@@ -265,41 +260,18 @@ async def delete_step(
     the place of, and a root of a conversation whose strategy no push names, are
     refused rather than guessed at.
     """
-    return await delete_the_step(
-        ctx, step_id, graph_id=graph_id, surface=DeleteSurface.BUILDING
-    )
-
-
-async def delete_the_step(
-    ctx: RunContext[AgentDeps],
-    step_id: str,
-    *,
-    graph_id: str | None = None,
-    surface: DeleteSurface,
-) -> ToolReturn[JSONObject]:
-    """Remove one step under the rules both delete surfaces read.
-
-    The surface decides only how a refusal states the way out, because the
-    Lead holds clear_strategy and the building pass does not.
-    """
     deps = ctx.deps
     session = deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
         return _no_graph(ctx, graph_id)
     held_step(graph, step_id)
-    refuse_a_delete_the_graph_cannot_place(graph, session.sync_state, step_id, surface)
-    refuse_a_delete_the_card_did_not_list(
-        deps.turn_markers, ctx.tool_call_id, graph, session.sync_state, step_id
-    )
+    refuse_a_delete_the_graph_cannot_place(graph, session.sync_state, step_id)
     resolution = delete_resolution(graph, session.sync_state, step_id)
 
     result = await _commit_or_retry(
         deps, DeleteStepOp(step_id=step_id, resolution=resolution)
     )
-    # The graph keeps the delete whatever WDK answers, so the spec drops the
-    # criteria of the removed steps before the answer is decided.
-    deps.agent_state.drop_criteria_for_steps(result.dropped_step_ids)
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
         return _refused(ctx, refusal, f"VEuPathDB refused the delete of {step_id}")
@@ -333,7 +305,6 @@ async def replace_subtree(
 
     subtree = await typed_tree(deps.resolving(), new_subtree)
     op = ReplaceSubtreeOp(step_id=step_id, subtree=subtree)
-    refuse_a_write_the_spec_did_not_state(deps, graph, op)
     result = await _commit_or_retry(deps, op)
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:

@@ -47,7 +47,6 @@ def explore_deps(
     bind_scripted_scope(SITE, prompt)
     return LeadDeps(
         state=state,
-        intent=None,
         runtime=turn_runtime(
             site_id=SITE, user_id=state.user_id, db_session_factory=session_maker
         ),
@@ -73,9 +72,6 @@ async def test_the_explore_arc_counts_two_readings_and_offers_them(
         SECOND_READING: recorded_count(GENE_TYPE_REPORT),
     }
     assert [name for name, _ in reports.ran] == [SIGNAL_PEPTIDE, GENE_TYPE]
-    assert deps.state.domain.named_readings == []
-    assert deps.state.domain.requirements == []
-    assert deps.state.domain.operational_spec is None
     assert deps.runtime.strategy_session.get_graph(None) is None
 
 

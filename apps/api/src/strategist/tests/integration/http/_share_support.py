@@ -64,7 +64,7 @@ async def seed_owners_state(
 ) -> None:
     kind, blob = SERDE.dumps_typed(
         StrategyDomainState(
-            original_request="Kinases on chromosome 3",
+            request_messages=["Kinases on chromosome 3"],
             control_sets=[NamedControlSet(id="cs-1", name="owner controls")],
         )
     )

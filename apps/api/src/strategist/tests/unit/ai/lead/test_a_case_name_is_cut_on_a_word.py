@@ -2,19 +2,11 @@
 
 from __future__ import annotations
 
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    StrategyDomainState,
-    VerificationDigest,
-)
+from veupathdb.domain.strategy import StepKind, StrategyStep
+
 from strategist.ai.lead.case_memory import collect_case_candidates
-from strategist.domain.strategy.build_outcome import BuildOutcome, BuiltCounts
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    SpecStructure,
-    StructureNode,
-)
+from strategist.domain.strategy.build_outcome import BuiltCounts
+from strategist.domain.strategy.session import StrategyGraph
 from strategist.tests.unit.ai.lead.conftest import pipeline_state
 
 _LONG_GOAL = (
@@ -24,32 +16,16 @@ _LONG_GOAL = (
 
 
 def _name_of(goal: str) -> str:
-    spec = OperationalSpec(
-        goal=goal,
-        criteria=[
-            Criterion(
-                id="s1", text="signal peptide", search_name="GenesWithSignalPeptide"
-            )
-        ],
-        structure=SpecStructure(root=StructureNode(kind="leaf", criterion_id="s1")),
-    )
-    state = pipeline_state(
-        domain=StrategyDomainState(
-            answered_spec=spec,
-            original_request=goal,
-            last_build_outcome=BuildOutcome(
-                pushed_step_ids=["s1"],
-            ),
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="done",
-                reason="ok",
-                success=True,
-            ),
+    graph = StrategyGraph("g1", "signal peptides", "plasmodb")
+    graph.steps = {
+        "s1": StrategyStep(
+            id="s1", kind=StepKind.SEARCH, search_name="GenesWithSignalPeptide"
         )
-    )
+    }
+    graph.recompute_roots()
+    state = pipeline_state(user_prompt=goal)
     value, _key = collect_case_candidates(
-        state, counts=BuiltCounts(by_step={"s1": 9}, root_id="s1")
+        state, graph=graph, counts=BuiltCounts(by_step={"s1": 9}, root_id="s1")
     )[0]
     return value.name
 

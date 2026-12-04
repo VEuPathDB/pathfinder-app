@@ -1,6 +1,6 @@
 """Rebuilding from the spec must be undoable.
 
-``build_strategy_from_spec`` clears the graph and rewrites it from the
+``build_the_tree`` clears the graph and rewrites it from the
 OperationalSpec. The Lead is told to call it once per ready spec, but it may
 legitimately rebuild when the user changes the goal - and by then the
 researcher may have hand-corrected a parameter in the editor. Clearing without
@@ -17,7 +17,7 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
-from strategist.services.strategies import spec_build
+from strategist.services.strategies import tree_build
 from strategist.services.strategies.sync_state import WDKSyncState
 
 
@@ -42,7 +42,7 @@ async def test_the_replaced_strategy_is_recoverable() -> None:
     graph = _graph_with_hand_edit()
 
     before = len(graph.history)
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         graph,
         _leaf("step_new", "P. falciparum 3D7"),
         sync_state=WDKSyncState(),
@@ -56,7 +56,7 @@ async def test_the_replaced_strategy_is_recoverable() -> None:
 async def test_the_history_entry_holds_the_pre_rebuild_shape() -> None:
     graph = _graph_with_hand_edit()
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         graph,
         _leaf("step_new", "P. falciparum 3D7"),
         sync_state=WDKSyncState(),
@@ -75,7 +75,7 @@ async def test_the_history_entry_holds_the_pre_rebuild_shape() -> None:
 async def test_the_new_spec_is_what_the_graph_holds_afterwards() -> None:
     graph = _graph_with_hand_edit()
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         graph,
         _leaf("step_new", "P. falciparum 3D7"),
         sync_state=WDKSyncState(),
@@ -90,7 +90,7 @@ async def test_building_into_an_empty_graph_records_nothing_to_undo() -> None:
     """There is no prior state to lose, so no entry is warranted."""
     graph = StrategyGraph(graph_id="g1", name="g", site_id="plasmodb")
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         graph,
         _leaf("step_new", "P. falciparum 3D7"),
         sync_state=WDKSyncState(),

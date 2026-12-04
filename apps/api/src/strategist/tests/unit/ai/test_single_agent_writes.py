@@ -27,7 +27,7 @@ from strategist.tests.unit.ai._single_turns import (
     single_context,
     stub_api,
 )
-from strategist.tests.unit.ai.tools._spec_contradiction_case import (
+from strategist.tests.unit.ai.tools._measured_strategy import (
     MIC2,
     PERCENTILE,
     measured_deps,

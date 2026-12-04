@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
+from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.eda import EdaAnalysisDetail
 from veupathdb.errors import ValidationError
 
@@ -18,15 +18,8 @@ from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import IntoSlot, VolcanoCut
 from strategist.ai.tools.standalone._eda_step_export import (
     EdaStepCreated,
-    export_context,
 )
 from strategist.ai.tools.toolsets import eda
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    SpecStructure,
-    StructureNode,
-)
 from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda.gene_subset import GeneCount
@@ -49,22 +42,6 @@ from strategist.tests._support.eda_wire import (
 )
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
-from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
-    combine,
-    leaf,
-    session_with,
-)
-
-_TWO_STEP_STRUCTURE = SpecStructure(
-    root=StructureNode(
-        kind="combine",
-        operator=CombineOp.INTERSECT,
-        inputs=[
-            StructureNode(kind="leaf", criterion_id="step_a"),
-            StructureNode(kind="leaf", criterion_id="step_b"),
-        ],
-    ),
-)
 
 
 @pytest.fixture
@@ -100,7 +77,7 @@ async def test_a_subset_export_uses_the_studys_own_subset_search(
     applied: list[Any] = []
     _wire(monkeypatch, detail=phenotype_subset(), commit=recording_commit(applied))
 
-    answer = await eda_step.create_eda_step(lead_ctx)
+    answer = await eda_step.export_the_analysis(lead_ctx)
 
     step = applied[0][0].step
     assert (
@@ -131,7 +108,7 @@ async def test_a_compute_export_uses_the_viz_with_compute_search(
         commit=recording_commit(applied),
     )
 
-    answer = await eda_step.create_eda_step(
+    answer = await eda_step.export_the_analysis(
         lead_ctx,
         volcano=VolcanoCut(effect_size_threshold=1.0, significance_threshold=0.05),
     )
@@ -150,7 +127,9 @@ async def test_a_compute_export_uses_the_viz_with_compute_search(
 
 def test_the_export_takes_no_search_name() -> None:
     """The export writes the generic search of its kind and no other."""
-    assert "search_name" not in inspect.signature(eda_step.create_eda_step).parameters
+    assert (
+        "search_name" not in inspect.signature(eda_step.export_the_analysis).parameters
+    )
 
 
 @pytest.mark.parametrize(
@@ -175,7 +154,7 @@ async def test_the_export_writes_the_search_its_cut_decides(
     applied: list[Any] = []
     _wire(monkeypatch, detail=detail, commit=recording_commit(applied))
 
-    await eda_step.create_eda_step(
+    await eda_step.export_the_analysis(
         lead_ctx,
         volcano=(
             None
@@ -200,7 +179,7 @@ async def test_the_thresholds_are_written_into_the_analysis_not_into_a_parameter
         commit=recording_commit(applied),
     )
 
-    await eda_step.create_eda_step(
+    await eda_step.export_the_analysis(
         lead_ctx,
         volcano=VolcanoCut(effect_size_threshold=2.0, significance_threshold=0.01),
     )
@@ -220,7 +199,7 @@ async def test_attaching_into_a_slot_builds_the_slot_attach_point(
         flatten_tree(StrategyStepNode(id="s1", search_name="GenesByTaxon"))
     )
 
-    await eda_step.create_eda_step(
+    await eda_step.export_the_analysis(
         lead_ctx,
         placement=IntoSlot(kind="into_slot", attach_to_step_id="s1", slot="secondary"),
     )
@@ -237,7 +216,7 @@ async def test_a_step_with_no_attach_point_becomes_a_new_root(
     applied: list[Any] = []
     _wire(monkeypatch, detail=phenotype_subset(), commit=recording_commit(applied))
 
-    await eda_step.create_eda_step(lead_ctx)
+    await eda_step.export_the_analysis(lead_ctx)
 
     assert applied[0][0].attach.mode == "new-root"
 
@@ -248,7 +227,7 @@ async def test_a_compute_export_with_no_computation_names_the_compute_tool(
     _wire(monkeypatch, detail=phenotype_subset())
 
     with pytest.raises(ModelRetry) as excinfo:
-        await eda_step.create_eda_step(
+        await eda_step.export_the_analysis(
             lead_ctx,
             volcano=VolcanoCut(effect_size_threshold=1.0, significance_threshold=0.05),
         )
@@ -264,125 +243,12 @@ async def test_a_session_with_no_graph_fails_loudly(
     lead_ctx.deps.runtime.strategy_session.graph = None
 
     with pytest.raises(ValidationError) as excinfo:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     assert excinfo.value.title == "No active strategy"
     assert excinfo.value.detail == (
         "The conversation holds no strategy to add the step to."
     )
-
-
-def test_the_commit_context_carries_the_threads_original_request(
-    lead_ctx: RunContext[LeadDeps],
-) -> None:
-    """A later turn pushes under the request the thread answers, not its own."""
-    lead_ctx.deps.state.domain.original_request = "genes up under heat shock"
-
-    context = export_context(lead_ctx, None, {})
-
-    assert lead_ctx.deps.state.user_prompt == "export the febrile subset"
-    assert context.user_prompt == "genes up under heat shock"
-
-
-def test_the_commit_context_carries_the_criteria_the_spec_states(
-    lead_ctx: RunContext[LeadDeps],
-) -> None:
-    """An EDA write reaches the commit path holding the same invariant."""
-    lead_ctx.deps.state.domain.operational_spec = OperationalSpec(
-        goal="febrile genes",
-        criteria=[
-            Criterion(id="step_a", text="febrile subset", search_name="GenesByTaxon"),
-            Criterion(id="step_b", text="kinase domain", search_name="GenesByInterpro"),
-        ],
-        structure=_TWO_STEP_STRUCTURE,
-    )
-
-    spec = lead_ctx.deps.state.domain.operational_spec
-
-    context = export_context(lead_ctx, spec, {})
-
-    assert context.stated_criteria == frozenset({"step_a", "step_b"})
-    assert context.stated_structure == _TWO_STEP_STRUCTURE
-
-
-def test_a_thread_that_framed_no_spec_states_no_criteria(
-    lead_ctx: RunContext[LeadDeps],
-) -> None:
-    assert export_context(lead_ctx, None, {}).stated_criteria == frozenset()
-
-
-def _lead_ctx_over(root: StrategyStepNode) -> RunContext[LeadDeps]:
-    """A Lead context whose session already holds a strategy."""
-    session = session_with(root, {})
-    return lead_run_context(
-        user_prompt="export the febrile subset", strategy_session=session
-    )
-
-
-async def test_the_exported_step_becomes_a_criterion_of_the_spec(
-    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
-) -> None:
-    """A leaf wired into the main tree is a criterion like any other."""
-    lead_ctx.deps.state.domain.operational_spec = OperationalSpec(goal="febrile genes")
-    applied: list[Any] = []
-    _wire(
-        monkeypatch,
-        detail=phenotype_subset(),
-        commit=pushing_commit(
-            applied, session=lead_ctx.deps.runtime.strategy_session, count=132
-        ),
-    )
-
-    answer = await eda_step.create_eda_step(lead_ctx)
-
-    spec = lead_ctx.deps.state.domain.operational_spec
-    assert spec is not None
-    result = returned(answer, EdaStepCreated)
-    assert [c.id for c in spec.criteria] == [result.step_id]
-    criterion = spec.criteria[0]
-    assert (
-        criterion.search_name
-        == "GenesByPhenotypeEdaSubset_PlasmoDB_Rod_Mal_Phenotype_RSRC"
-    )
-    assert criterion.analysis is not None
-    assert criterion.text == criterion.analysis.words
-    assert criterion.analysis.words.startswith(
-        "The genes of the analysis 'berghei subset'"
-    )
-    assert criterion.resolved_params == {}
-    assert criterion.bound is True
-    assert spec.goal == "febrile genes"
-    assert spec.structure == SpecStructure(
-        root=StructureNode(kind="leaf", criterion_id=result.step_id)
-    )
-
-
-async def test_a_step_outside_the_main_tree_states_no_criterion(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A new root beside a larger tree is not what the strategy states."""
-    ctx = _lead_ctx_over(combine("step_c1", leaf("step_k1"), leaf("step_k2")))
-    ctx.deps.state.domain.operational_spec = OperationalSpec(
-        goal="febrile genes",
-        criteria=[
-            Criterion(id="step_k1", text="kinase domain", search_name="GenesByTaxon"),
-            Criterion(id="step_k2", text="febrile subset", search_name="GenesByTaxon"),
-        ],
-    )
-    applied: list[Any] = []
-    _wire(
-        monkeypatch,
-        detail=phenotype_subset(),
-        commit=pushing_commit(
-            applied, session=ctx.deps.runtime.strategy_session, count=7
-        ),
-    )
-
-    await eda_step.create_eda_step(ctx)
-
-    spec = ctx.deps.state.domain.operational_spec
-    assert spec is not None
-    assert [c.id for c in spec.criteria] == ["step_k1", "step_k2"]
 
 
 async def _export_through_the_toolset(ctx: RunContext[LeadDeps]) -> None:
@@ -409,7 +275,6 @@ async def test_an_export_the_site_did_not_take_still_marks_the_turn(
     await _export_through_the_toolset(lead_ctx)
 
     markers = lead_ctx.deps.state.turn_markers
-    assert markers.built is False
     assert markers.edited is True
     assert markers.changed_strategy is True
 
@@ -429,7 +294,7 @@ async def test_an_export_the_site_took_records_the_build(
     await _export_through_the_toolset(lead_ctx)
 
     markers = lead_ctx.deps.state.turn_markers
-    assert (markers.built, markers.edited, markers.strategy_writes) == (True, True, 1)
+    assert (markers.edited, markers.strategy_writes) == (True, 1)
 
 
 async def test_a_subset_that_selects_no_genes_is_not_exported(
@@ -451,7 +316,7 @@ async def test_a_subset_that_selects_no_genes_is_not_exported(
     )
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     whole = PHENOTYPE_GENES.unfiltered_count
     assert f"0 of the {whole:,} genes on Gene Phenotype Data" in str(refusal.value)

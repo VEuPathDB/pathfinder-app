@@ -48,7 +48,6 @@ _EXPECTED_VALUES: dict[str, list[str]] = {
     "ModelRank": ["flagship", "standard", "small", "unranked"],
     "ReasoningEffort": ["none", "low", "medium", "high", "xhigh", "max"],
     "Rating": ["like", "dislike"],
-    "SiteRead": ["read", "not_answered", "not_read"],
 }
 
 
@@ -107,11 +106,6 @@ def test_the_enum_carries_its_wire_values(
             "rating",
             {"$ref": "#/components/schemas/Rating"},
         ),
-        (
-            "EvidenceCard",
-            "siteRead",
-            {"$ref": "#/components/schemas/SiteRead"},
-        ),
     ],
 )
 def test_the_field_references_the_component(
@@ -122,13 +116,3 @@ def test_the_field_references_the_component(
 ) -> None:
     fields = _Properties.model_validate(schemas[schema_name]).properties
     assert fields[field_name] == expected
-
-
-def test_the_evidence_card_carries_typed_control_tests(
-    schemas: dict[str, JSONObject],
-) -> None:
-    card = _Properties.model_validate(schemas["EvidenceCard"])
-    controls = card.properties["controls"]
-
-    assert controls["type"] == "array"
-    assert controls["items"] == {"$ref": "#/components/schemas/ControlTestEvidence"}

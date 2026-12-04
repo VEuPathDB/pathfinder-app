@@ -15,12 +15,7 @@ from langgraph.store.postgres.aio import AsyncPostgresStore
 
 from strategist.ai.graph import nodes
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
-)
+from strategist.ai.graph.state import PipelineState
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.conversations.message_ratings import TurnMemories
 from strategist.tests._support.database import no_database
@@ -44,27 +39,15 @@ class _NoTombstones:
         return set()
 
 
-def _verified_state(
-    *, checked_this_turn: bool, pending: tuple[str, ...] = ()
-) -> PipelineState:
+def _verified_state(*, checked_this_turn: bool) -> PipelineState:
     state = PipelineState(
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
         mode="strategy",
         user_prompt="what does PF3D7_1133400 do",
-        domain=StrategyDomainState(
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="ok",
-                reason="verified",
-                success=True,
-                pending_checks=list(pending),
-            )
-        ),
     )
-    state.turn_markers.verified = checked_this_turn
-    state.turn_markers.verification_dispatched = checked_this_turn
+    state.turn_markers.strategy_checked = checked_this_turn
     return state
 
 
@@ -128,7 +111,7 @@ async def _finalize(
 async def test_a_turn_that_ran_no_check_writes_no_memory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A standing verdict from an earlier turn is not this turn's finding."""
+    """A check from an earlier turn is not this turn's finding."""
     written = await _finalize(monkeypatch, _verified_state(checked_this_turn=False))
 
     assert written == (0, 0)
@@ -140,15 +123,3 @@ async def test_the_turn_that_checked_writes_its_finding(
     written = await _finalize(monkeypatch, _verified_state(checked_this_turn=True))
 
     assert written == (1, 1)
-
-
-async def test_a_check_with_a_pending_step_writes_no_memory(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A finding whose study step nobody could check is not written as one; the
-    turn that checked still compacts its notes."""
-    written = await _finalize(
-        monkeypatch, _verified_state(checked_this_turn=True, pending=("step_de",))
-    )
-
-    assert written == (0, 1)

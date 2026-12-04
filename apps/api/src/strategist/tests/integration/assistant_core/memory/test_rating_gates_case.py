@@ -18,31 +18,20 @@ from assistant_core.platform.db import async_session_factory
 from langgraph.runtime import Runtime
 from langgraph.store.postgres.aio import AsyncPostgresStore
 from sqlalchemy import func, select
-from veupathdb.domain.parameters import StringValue
 
 from strategist.ai.graph import nodes
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import (
-    PhaseDisposition,
     PipelineState,
     StrategyDomainState,
-    VerificationDigest,
 )
 from strategist.domain.message_rating import Rating
-from strategist.domain.strategy.build_outcome import BuildOutcome, NodeResult
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    SpecStructure,
-    StructureNode,
-)
 from strategist.persistence.models import MessageRating, MessageRatingView, User
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.conversations.message_ratings import (
     clear_message_rating,
     rate_message,
 )
-from strategist.tests._support.bound_values import bound
 from strategist.tests._support.held_counts import session_holding
 
 pytestmark = pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner")
@@ -58,52 +47,17 @@ class _Thread:
     raw: AsyncPostgresStore
 
 
-def _state(thread: _Thread, message_id: UUID, *, verified: bool) -> PipelineState:
-    spec = OperationalSpec(
-        goal="kinases",
-        interpreted_goal="Plasmodium falciparum kinases",
-        criteria=[
-            Criterion(
-                id="s1",
-                text="kinase domain",
-                search_name="GenesByGoTerm",
-                role="seed",
-                resolved_params=bound({"go_term": StringValue(value="GO:0004672")}),
-            ),
-        ],
-        structure=SpecStructure(root=StructureNode(kind="leaf", criterion_id="s1")),
-    )
+def _state(thread: _Thread, message_id: UUID, *, checked: bool) -> PipelineState:
     state = PipelineState(
         conversation_id=thread.conversation_id,
         user_id=thread.user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="find the kinases",
-        domain=StrategyDomainState(
-            operational_spec=spec,
-            answered_spec=spec.model_copy(deep=True),
-            original_request=GOAL,
-            last_build_outcome=BuildOutcome(
-                pushed_step_ids=["s1"],
-                wdk_strategy_id=330423363,
-                node_results=[
-                    NodeResult(
-                        node_id="s1",
-                        search_name="GenesByGoTerm",
-                        status="ok",
-                    ),
-                ],
-            ),
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="142 kinases",
-                reason="verified",
-                success=True,
-            ),
-        ),
+        domain=StrategyDomainState(request_messages=[GOAL]),
         turn_message_id=message_id,
     )
-    state.turn_markers.verification_dispatched = verified
+    state.turn_markers.strategy_checked = checked
     return state
 
 
@@ -111,7 +65,7 @@ async def _run_turn(
     thread: _Thread,
     *,
     message_id: UUID | None = None,
-    verified: bool = True,
+    checked: bool = True,
 ) -> UUID:
     """Log one reply under the message id, then finalize the turn."""
     turn_id = message_id or uuid4()
@@ -133,7 +87,7 @@ async def _run_turn(
                 ),
             )
         await session.commit()
-    state = _state(thread, turn_id, verified=verified)
+    state = _state(thread, turn_id, checked=checked)
     state.turn_start_event_id = int(cursor or 0)
     context = Context(
         site_id="plasmodb",
@@ -283,7 +237,7 @@ async def test_a_parked_turn_disliked_before_its_continuation_writes_no_case(
     thread: _Thread,
 ) -> None:
     """The continuation finalizes the same message and keeps its case withheld."""
-    message_id = await _run_turn(thread, verified=False)
+    message_id = await _run_turn(thread, checked=False)
     await _rate(thread, message_id, "dislike")
 
     await _run_turn(thread, message_id=message_id)
@@ -306,7 +260,7 @@ async def test_a_parked_turn_disliked_before_its_continuation_writes_no_case(
 async def test_a_like_on_a_turn_that_wrote_no_case_changes_no_memory(
     thread: _Thread,
 ) -> None:
-    message_id = await _run_turn(thread, verified=False)
+    message_id = await _run_turn(thread, checked=False)
 
     await _rate(thread, message_id, "like")
 

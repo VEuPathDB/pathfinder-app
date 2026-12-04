@@ -97,12 +97,6 @@ async def _show(staging_id: UUID) -> int:
     if extract.strategy is not None:
         print(f"\nstructure  : {extract.strategy.structure}")
         print(f"steps      : {extract.strategy.step_count}")
-    if extract.verification is not None:
-        print(f"verified   : {extract.verification.passed}")
-        print(f"reason     : {extract.verification.reason}")
-        evidence = extract.verification.evidence
-        if evidence is not None:
-            print(f"evidence   : {evidence.model_dump_json(indent=2, by_alias=True)}")
     print("\nsuggested expectation:")
     print(default_expectation(row).model_dump_json(indent=2, by_alias=True))
     return 0

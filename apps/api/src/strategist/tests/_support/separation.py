@@ -17,7 +17,7 @@ from veupathdb_mcp.separation import SeparationResult
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
-from strategist.domain.separation import AttachedControls, SeparationOffer
+from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.separation.offer import separation_report
 from strategist.tests._support.database import no_database
@@ -47,14 +47,6 @@ def recorded_offer(name: str = SIGNAL_PEPTIDE) -> SeparationOffer:
     ).offer
     assert offer is not None
     return offer
-
-
-ATTACHED_CONTROLS = AttachedControls(
-    task_id=str(TASK_ID),
-    control_set_id="5f1c6a2e-0000-4000-8000-00000000c0de",
-    positives=["PF3D7_0100600", "PF3D7_0100800"],
-    negatives=["PF3D7_0508800"],
-)
 
 
 SEPARATION_CALL = "call_separate"
@@ -102,4 +94,4 @@ def answered_by_a_separation(result: SeparationResult) -> LeadDeps:
         db_session_factory=no_database,
         cancel_event=asyncio.Event(),
     )
-    return LeadDeps(state=state, intent=None, runtime=context, retrieved_memories=[])
+    return LeadDeps(state=state, runtime=context, retrieved_memories=[])

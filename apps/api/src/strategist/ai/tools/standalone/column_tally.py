@@ -54,7 +54,7 @@ async def count_by_column(
         column: The column whose values are counted.
         only: The column and its values that keep the rows counted.
     """
-    spec = await resolved_search(ctx, search, record_type=record_type, framing=True)
+    spec = await resolved_search(ctx, search, record_type=record_type)
     try:
         tally = await run_column_tally(
             ctx.deps.site_id,

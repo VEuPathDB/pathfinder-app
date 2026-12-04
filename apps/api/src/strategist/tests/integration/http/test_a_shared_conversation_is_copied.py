@@ -182,4 +182,4 @@ async def test_a_copy_holds_neither_the_owners_reads_nor_their_controls(
     )
     assert "Malaria antigens" not in json.dumps(list(chunks))
     assert domain.control_sets == []
-    assert domain.original_request == "Kinases on chromosome 3"
+    assert domain.request_messages == ["Kinases on chromosome 3"]

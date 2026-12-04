@@ -64,16 +64,6 @@ def organism_params_of(criteria: Iterable[Criterion]) -> dict[str, str]:
     }
 
 
-def dataset_organisms_of(criteria: Iterable[Criterion]) -> dict[str, frozenset[str]]:
-    """The organisms of the dataset each bound criterion runs on, by criterion id,
-    for the criteria whose search marks no organism parameter."""
-    return {
-        c.id: frozenset(c.dataset_organisms)
-        for c in criteria
-        if c.search_name and c.organism_param is None and c.dataset_organisms
-    }
-
-
 def output_organisms(
     step: StrategyStepNode,
     organism_params: Mapping[str, str],

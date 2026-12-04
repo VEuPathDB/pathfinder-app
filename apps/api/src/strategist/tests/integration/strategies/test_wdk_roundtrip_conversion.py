@@ -25,7 +25,7 @@ from strategist.persistence.models import PersistedStrategyGraph, User
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 
 pytestmark = [pytest.mark.live_wdk, pytest.mark.asyncio]
 
@@ -77,7 +77,7 @@ async def test_organism_multipick_survives_wdk_roundtrip(
             search_name="GenesByTaxon",
             parameters={"organism": MultiPickValue(values=[_ORGANISM])},
         )
-        outcome = await build_strategy_from_spec(
+        outcome = await build_the_tree(
             deps=StrategyMutationContext(
                 site_id="plasmodb",
                 strategy_session=session,

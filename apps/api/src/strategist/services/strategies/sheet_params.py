@@ -3,10 +3,10 @@ vocabularies a step's own parent values answer."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 
 from assistant_core.platform.logging import get_logger
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamValue, to_wire
 from veupathdb.errors import VEuPathDBError
@@ -14,23 +14,18 @@ from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import (
     ParameterInfo,
     ParamFetcher,
-    WDKFilterReads,
     fetch_search_details,
     format_param_info_typed,
     organism_parameter_of,
     read_search_definition,
-    read_under_parents,
-    wdk_fetch_at,
     wdk_fetch_under_parents_at,
 )
 
 from strategist.domain.search_names import search_display_name
-from strategist.domain.strategy.operational_spec import BoundValue, Criterion
-from strategist.domain.strategy.spec_hydration import StepRead, sheet_bound
+from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.step_naming import StepTitle, bound_title
 from strategist.domain.strategy.value_binding import parents_moved
 from strategist.domain.unread import Unread
-from strategist.platform.errors import SiteUnavailableError
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.record_classes import search_record_types
 from strategist.services.strategies.search_sheets import radio_halves
@@ -164,16 +159,6 @@ def unread_sheets(reads: SheetReads) -> dict[str, Unread]:
     return unread
 
 
-def read_or_refuse(site_id: str, reads: SheetReads) -> dict[str, list[ParameterInfo]]:
-    """Every sheet read, or a refusal naming each one the site did not read."""
-    unread = unread_sheets(reads)
-    if unread:
-        raise SiteUnavailableError(
-            site_id, "; ".join(f"{key}: {u.reason}" for key, u in unread.items())
-        )
-    return read_sheets(reads)
-
-
 def read_sheets(reads: SheetReads) -> dict[str, list[ParameterInfo]]:
     """The sheets of the searches that were read."""
     sheets: dict[str, list[ParameterInfo]] = {}
@@ -282,68 +267,3 @@ async def _sheet_under(
                 f"{site_words(exc)}"
             )
         )
-
-
-async def read_card_values(
-    site_id: str,
-    criterion: Criterion,
-    stated: Mapping[str, JsonValue],
-    sheet: Sequence[ParameterInfo],
-) -> None:
-    if not sheet:
-        return
-    listed_under = criterion.record_class or await _listed_under(
-        site_id, criterion.search_name
-    )
-    if listed_under is None:
-        return
-    await read_under_parents(
-        wdk_fetch_at(site_id, listed_under, criterion.search_name),
-        stated,
-        WDKFilterReads(site_id, listed_under, criterion.search_name),
-        about=None,
-        bound=criterion.param_values,
-    )
-
-
-async def criterion_sheets(
-    site_id: str,
-    criteria: Iterable[Criterion],
-    sheets: Mapping[str, Sequence[ParameterInfo]],
-) -> SheetReads:
-    """The published sheet of each criterion's search with each dependent
-    vocabulary read under the values the criterion holds, or why it was not
-    read, by criterion id."""
-    read: SheetReads = {}
-    for c in criteria:
-        published = list(sheets.get(c.search_name, []))
-        under = await _sheet_under(
-            site_id,
-            c.search_name,
-            published,
-            c.param_values,
-            [info.name for info in published],
-            c.record_class,
-        )
-        read[c.id] = published if under is None else under
-    return read
-
-
-async def sheets_under_their_parents(
-    *,
-    site_id: str,
-    steps: Iterable[StepRead],
-    sheets: Mapping[str, Sequence[ParameterInfo]],
-) -> SheetReads:
-    """The sheet of each step whose dependent picks its own parent values
-    answer, or why the site did not read it, by step id. A step whose parents
-    hold the published values reads the published sheet, so it is left out."""
-    under: SheetReads = {}
-    for step in steps:
-        search_name = step.node.search_name
-        sheet = sheets[search_name]
-        values = sheet_bound(step.node.parameters, sheet)
-        read = await _sheet_under(site_id, search_name, sheet, values, step.names)
-        if read is not None:
-            under[step.node.id] = read
-    return under

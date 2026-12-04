@@ -152,7 +152,7 @@ async def test_a_build_the_spec_refuses_leaves_the_graph_as_it_was(
         raise ApplyError(_REFUSAL)
 
     monkeypatch.setattr(insert_saved, "clone_saved_strategy", _clone)
-    monkeypatch.setattr(insert_saved, "build_strategy_from_spec", _refuse)
+    monkeypatch.setattr(insert_saved, "build_the_tree", _refuse)
 
     with pytest.raises(ApplyError):
         await insert_saved_into_conversation(
@@ -195,7 +195,7 @@ async def test_a_refused_push_names_the_saved_strategy_and_the_step(
         )
 
     monkeypatch.setattr(insert_saved, "clone_saved_strategy", _clone)
-    monkeypatch.setattr(insert_saved, "build_strategy_from_spec", _partial)
+    monkeypatch.setattr(insert_saved, "build_the_tree", _partial)
 
     with pytest.raises(ValidationError) as caught:
         await insert_saved_into_conversation(

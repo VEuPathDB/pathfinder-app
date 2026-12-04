@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from datetime import date
 from typing import Literal
 
@@ -39,10 +39,6 @@ type Route = Literal["computed snapshot"]
 def comparison_handle(group_ids: Sequence[str]) -> str:
     digest = hashlib.sha256("\n".join(sorted(group_ids)).encode()).hexdigest()
     return f"{COMPARISON_PREFIX}{digest[:_DIGITS]}"
-
-
-def is_comparison_handle(text: str) -> bool:
-    return text.strip().startswith(COMPARISON_PREFIX)
 
 
 def _share(part: int, whole: int) -> float:
@@ -261,24 +257,6 @@ class HeldComparison(CamelModel):
         )
 
 
-def bound_comparisons(
-    held: Mapping[str, HeldComparison], spec: OperationalSpec
-) -> list[tuple[str, PhyleticPattern]]:
-    return [(step, one.pattern) for one in held.values() for step in one.bound_in(spec)]
-
-
-def noted_description(
-    described: str | None, held: Mapping[str, HeldComparison], spec: OperationalSpec
-) -> str | None:
-    if not bound_comparisons(held, spec):
-        return described
-    if described is None or not described.strip():
-        return SNAPSHOT_NOTE
-    if SNAPSHOT_NOTE in described:
-        return described
-    return f"{described.rstrip()} {SNAPSHOT_NOTE}"
-
-
 __all__ = [
     "COMPARISON_PREFIX",
     "COMPUTED_ROUTE",
@@ -289,6 +267,4 @@ __all__ = [
     "SetFacts",
     "SpeciesFacts",
     "comparison_handle",
-    "is_comparison_handle",
-    "noted_description",
 ]

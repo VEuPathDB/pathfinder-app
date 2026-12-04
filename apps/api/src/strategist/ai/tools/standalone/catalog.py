@@ -31,9 +31,8 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
 from strategist.domain.unread import Unread
 from strategist.services.strategies.record_classes import (
     ListedTransform,
-    plan_classes,
     search_record_types,
-    transforms_accepting,
+    site_transform_listings,
 )
 
 logger = get_logger(__name__)
@@ -246,7 +245,6 @@ def _ranking_note(closeness: _Closeness, site_id: str, query: str) -> str | None
 
 def record_transforms(
     ctx: RunContext[AgentDeps],
-    classes: frozenset[str] | None,
     listed: Sequence[ListedTransform],
 ) -> None:
     ctx.deps.record_catalog_read(
@@ -254,7 +252,6 @@ def record_transforms(
             tool_call_id=ctx.tool_call_id or "",
             tool="list_transforms",
             record_type="",
-            accepting=classes,
             hits=[
                 CatalogHit.model_validate(listing.model_dump()) for listing in listed
             ],
@@ -265,24 +262,20 @@ def record_transforms(
 async def list_transforms(
     ctx: RunContext[AgentDeps],
 ) -> ToolReturn[list[JSONObject]]:
-    """List the transform and combine operations that run on the plan's steps.
+    """List the transform and combine operations of the site.
 
     Returns the searches that chain onto a previous step's results, such as
     ortholog transforms, weight filters and span logic, across every record
-    type of the site, each with the record type it is listed under. With a
-    bound criterion it lists the ones whose input step may hold the record
-    type of a bound criterion; with none bound it lists every one.
+    type of the site, each with the record type it is listed under.
 
     Args:
         ctx: Agent run context.
     """
-    classes = plan_classes(ctx.deps.agent_state.operational_spec_draft)
-    transforms = await transforms_accepting(ctx.deps.site_id, classes)
-    record_transforms(ctx, classes, transforms)
-    taking = ", ".join(sorted(classes)) if classes else "any record type"
+    transforms = await site_transform_listings(ctx.deps.site_id)
+    record_transforms(ctx, transforms)
     return with_summary(
         [transform.model_dump(by_alias=True) for transform in transforms],
-        f"{len(transforms)} transforms that take {taking}",
+        f"{len(transforms)} transforms that take any record type",
         ctx=ctx,
     )
 

@@ -12,10 +12,10 @@ from veupathdb.domain.parameters import (
 from veupathdb.domain.strategy import StrategyStepNode
 
 from strategist.domain.strategy.operations import ReplaceStrategyOp, UpdateStepParamsOp
-from strategist.services.strategies import commit_tree, stated_sides
+from strategist.services.strategies import canonical_ops, commit_tree
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests._support.wdk_write_stubs import accepts_every_value
 from strategist.tests.unit.services.strategies.test_one_commit_path_writes_a_strategy import (
     Env,
@@ -51,7 +51,7 @@ def _kept_on_the_wire(body: Any) -> dict[str, str]:
 
 def _thread(monkeypatch: pytest.MonkeyPatch) -> tuple[Env, StrategyMutationContext]:
     env = Env(monkeypatch)
-    for module in (stated_sides, commit_tree):
+    for module in (canonical_ops, commit_tree):
         monkeypatch.setattr(module, "validate_parameters", accepts_every_value)
     return env, new_thread()
 
@@ -99,10 +99,10 @@ async def test_a_rebuild_that_moves_the_organism_keeps_the_other_values_as_typed
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     env, deps = _thread(monkeypatch)
-    await build_strategy_from_spec(deps=deps, root=_domain("Toxoplasma gondii ME49"))
+    await build_the_tree(deps=deps, root=_domain("Toxoplasma gondii ME49"))
     env.wdk.writes.clear()
 
-    await build_strategy_from_spec(deps=deps, root=_domain("Toxoplasma gondii GT1"))
+    await build_the_tree(deps=deps, root=_domain("Toxoplasma gondii GT1"))
 
     [put] = env.wdk.written("PUT", "/search-config")
     assert _kept_on_the_wire(put.body) == _SENT

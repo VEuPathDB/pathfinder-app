@@ -12,9 +12,8 @@ from assistant_core.platform.logging import get_logger
 from langgraph.runtime import Runtime
 
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.graph.state import PipelineState
 from strategist.domain.memory import MEMORY_KINDS, STANDING_MEMORY_KINDS, MemoryKind
-from strategist.domain.unread import Unread
 
 logger = get_logger(__name__)
 
@@ -25,7 +24,7 @@ _INDEXED_PER_KIND = 100
 
 def _turn_scope(site_id: str) -> RetrievalScope:
     """The memories a turn of this site reads: the standing kinds whole, and no
-    other kind ranked, since the Lead recalls those with search_memory."""
+    other kind ranked, since the agent recalls those with search_memory."""
     return RetrievalScope(
         kinds=(),
         always_kinds=STANDING_MEMORY_KINDS,
@@ -33,37 +32,11 @@ def _turn_scope(site_id: str) -> RetrievalScope:
     )
 
 
-_STORE_DOWN = Unread(reason="the memory store did not answer")
-MEMORY_NOT_READ = (
-    f"Your saved preferences were not read this turn ({_STORE_DOWN.reason})."
-)
-MEMORY_NOT_COUNTED = (
-    f"Your other saved memories were not counted this turn ({_STORE_DOWN.reason}); "
-    "search_memory still reads them."
-)
-
-
-def recalled(
-    read: list[StoredMemory] | Unread, domain: StrategyDomainState
-) -> list[StoredMemory]:
-    """The memories a turn pins; preferences the store did not answer are named
-    in the turn briefing instead."""
-    match read:
-        case Unread():
-            domain.turn_briefing = "\n\n".join(
-                block for block in (domain.turn_briefing, MEMORY_NOT_READ) if block
-            )
-            return []
-        case stored:
-            return stored
-
-
 async def retrieve_memories(
     state: PipelineState,
     runtime: Runtime[Context],
-) -> list[StoredMemory] | Unread:
-    """The standing memories a fresh turn pins, the researcher's preferences, or
-    why the store did not give them."""
+) -> list[StoredMemory]:
+    """The standing memories a fresh turn pins, the researcher's preferences."""
     if runtime.context is None or runtime.context.memory_store is None:
         return []
     if not state.user_prompt.strip():
@@ -82,27 +55,14 @@ async def retrieve_memories(
             "memory retrieval timed out; the turn runs without memories",
             seconds=exc.seconds,
         )
-        return _STORE_DOWN
-
-
-def indexed(
-    read: dict[MemoryKind, int] | Unread, domain: StrategyDomainState
-) -> dict[MemoryKind, int]:
-    match read:
-        case Unread():
-            domain.turn_briefing = "\n\n".join(
-                block for block in (domain.turn_briefing, MEMORY_NOT_COUNTED) if block
-            )
-            return {}
-        case counted:
-            return counted
+        return []
 
 
 async def memory_index(
     state: PipelineState,
     runtime: Runtime[Context],
-) -> dict[MemoryKind, int] | Unread:
-    """How many memories of each kind but the standing ones the Lead can recall
+) -> dict[MemoryKind, int]:
+    """How many memories of each kind but the standing ones the agent can recall
     on this site, a kind with none left out."""
     if runtime.context is None or runtime.context.memory_store is None:
         return {}
@@ -123,7 +83,7 @@ async def memory_index(
             )
     except MemoryStoreTimeoutError as exc:
         logger.warning("memory index timed out", seconds=exc.seconds)
-        return _STORE_DOWN
+        return {}
     counts: dict[MemoryKind, int] = {
         kind: sum(1 for stored in found if scope.admits(stored.value))
         for kind, found in zip(kinds, listed, strict=True)

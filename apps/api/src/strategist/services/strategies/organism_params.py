@@ -13,20 +13,15 @@ from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import (
     EDA_DATASET_ID_PARAM,
-    TAXON_SEARCH,
     dataset_organisms,
     list_organisms,
     organism_parameter,
-    ortho_taxonomy,
     read_search_definition,
     study_organisms,
 )
 
 from strategist.domain.strategy.named_taxa import (
-    OrganismTree,
-    SiteOrganisms,
     organism_trees,
-    phyletic_organism_tree,
 )
 from strategist.domain.strategy.organism_scope import (
     NAMES_ONLY,
@@ -160,26 +155,6 @@ async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> Sit
     if not unread:
         return SiteTaxa(under=taxa)
     return SiteTaxa(under=taxa, listed=frozenset(await _site_organisms(site_id)))
-
-
-async def site_organism_tree(site_id: str) -> OrganismTree | None:
-    listed = await search_record_types(site_id, [TAXON_SEARCH])
-    if TAXON_SEARCH not in listed:
-        return None
-    definition = await read_search_definition(
-        site_id, listed[TAXON_SEARCH], TAXON_SEARCH
-    )
-    return next(iter(organism_trees(definition).values()), None)
-
-
-async def listed_organisms(site_id: str) -> SiteOrganisms:
-    tree = await site_organism_tree(site_id)
-    if tree is None:
-        taxonomy = await ortho_taxonomy(site_id)
-        tree = None if taxonomy is None else phyletic_organism_tree(taxonomy)
-    return SiteOrganisms(
-        entries=await list_organisms(site_id), taxa=[] if tree is None else tree.taxa
-    )
 
 
 async def _site_organisms(site_id: str) -> list[str]:

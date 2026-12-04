@@ -11,7 +11,6 @@ from strategist.evals.extract import (
     EvalExtract,
     ExtractedStrategy,
     ExtractedTurn,
-    ExtractedVerification,
 )
 from strategist.persistence.models import EvalStagedCase
 from strategist.services.eval_data.curation import (
@@ -43,7 +42,6 @@ def _extract(*, built: bool = True) -> EvalExtract:
             if built
             else None
         ),
-        verification=ExtractedVerification(success=True, reason="root size holds"),
     )
 
 

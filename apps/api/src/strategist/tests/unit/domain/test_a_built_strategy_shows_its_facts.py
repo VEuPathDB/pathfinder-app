@@ -15,13 +15,11 @@ def _facts(name: str) -> TurnFacts:
     return TurnFacts.model_validate(turn["facts"])
 
 
-def test_the_signal_peptide_facts_show_the_count_the_reading_and_the_link() -> None:
+def test_the_signal_peptide_facts_show_the_count_and_the_link() -> None:
     lines = _facts("signal_peptide").lines()
 
     assert lines[0] == "Predicted Signal Peptide: 479 genes"
     assert {
-        "Organism: Plasmodium falciparum 3D7",
-        "Version: SignalP-6.0",
         "Result: 479 genes",
         "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/214647520/227288660",
     } <= set(lines)

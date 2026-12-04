@@ -18,12 +18,12 @@ from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.stated_typing import StatedStepNode
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import (
+    canonical_ops,
     commit,
     commit_tree,
     gene_preview,
     live_counts,
-    spec_build,
-    stated_sides,
+    tree_build,
 )
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import (
@@ -75,7 +75,7 @@ async def _echo_parameters(*_args: Any, **kwargs: Any) -> ValidatedParams:
 
 def pin_validator(monkeypatch: pytest.MonkeyPatch, validator: Any) -> None:
     """Serve one parameter validator to every seam a write passes."""
-    monkeypatch.setattr(stated_sides, "validate_parameters", validator)
+    monkeypatch.setattr(canonical_ops, "validate_parameters", validator)
 
 
 def install_stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
@@ -84,7 +84,7 @@ def install_stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
     monkeypatch.setitem(served, "site", api)
     for module in (commit_tree, live_counts, gene_preview):
         monkeypatch.setattr(module, "get_strategy_api", lambda _site_id: api)
-    for module in (commit, spec_build):
+    for module in (commit, tree_build):
         monkeypatch.setattr(module, "persist_strategy_ast_to_conversation", _noop)
         monkeypatch.setattr(module, "defer_the_gene_set_refresh", _noop)
     no_stored_thread(monkeypatch)

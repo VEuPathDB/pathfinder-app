@@ -5,7 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from assistant_core.graph.turn_state import UserQuestionAnswer
-from assistant_core.memory.schemas import MemoryEntryDraft, MemoryValue
+from assistant_core.memory.schemas import MemoryValue
 from pydantic_ai.ui.vercel_ai.request_types import (
     FileUIPart,
     TextUIPart,
@@ -15,15 +15,9 @@ from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
-)
-from strategist.ai.lead.intent import IntentClassification, UserIntent
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.control_enrichment import ControlEnrichment
-from strategist.domain.evidence import VerificationReview
+from strategist.domain.evidence import NamedControlSet
 from strategist.domain.follow_ups import (
     FINISH_LABEL,
     ClickedRow,
@@ -31,12 +25,6 @@ from strategist.domain.follow_ups import (
     FollowUpRows,
 )
 from strategist.domain.separation import SeparationOffer
-from strategist.domain.site_checks import SiteCheck
-from strategist.domain.strategy.build_outcome import (
-    BuildOutcome,
-    NodeResult,
-    StepPushFailure,
-)
 from strategist.domain.strategy.constraints import (
     Constraint,
     ConstraintKind,
@@ -51,13 +39,9 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
 )
 from strategist.domain.strategy.questions import OpenQuestion
-from strategist.domain.strategy.staleness import StaleBuild
+from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.tests._support.bound_values import bound
-from strategist.tests._support.separation import (
-    ATTACHED_CONTROLS,
-    TASK_ID,
-    recorded_offer,
-)
+from strategist.tests._support.separation import TASK_ID, recorded_offer
 from strategist.tests.unit.ai.conversation._checkpoint_samples import pending_approval
 
 
@@ -94,54 +78,6 @@ def memory_value() -> MemoryValue:
         summary="OBPs are odorant binding proteins",
         content={"detail": "vectorbase"},
         created_at=datetime(2026, 8, 7, tzinfo=UTC),
-    )
-
-
-def verification_digest() -> VerificationDigest:
-    return VerificationDigest(
-        disposition=PhaseDisposition.DONE,
-        prose="Strategy ready.",
-        reason="verification successful",
-        success=True,
-        key_findings=["1234 hits"],
-        review=VerificationReview(
-            checks=[
-                SiteCheck(
-                    kind=ConstraintKind.ORGANISM,
-                    subject="P. falciparum 3D7",
-                    status="pass",
-                    evidence="all 1,234 records of step 7 ('Kinases') hold an "
-                    "organism the strategy selects: Plasmodium falciparum 3D7 (1,234)",
-                    requirement="organism:P. falciparum 3D7",
-                )
-            ]
-        ),
-        remember=[
-            MemoryEntryDraft(
-                name="P. falciparum kinome size",
-                summary="1234 kinase hits on plasmodb",
-                content={"count": 1234},
-                tags=["kinase"],
-            ),
-        ],
-    )
-
-
-def build_outcome() -> BuildOutcome:
-    return BuildOutcome(
-        pushed_step_ids=["s1"],
-        failed_steps=[
-            StepPushFailure(step_id="s2", search_name="GenesByGoTerm", error="500"),
-        ],
-        wdk_strategy_id=330423363,
-        node_results=[
-            NodeResult(
-                node_id="s1",
-                search_name="GenesByTaxon",
-                wdk_step_id=1,
-                status="ok",
-            ),
-        ],
     )
 
 
@@ -182,22 +118,9 @@ def operational_spec() -> OperationalSpec:
     )
 
 
-def user_intent() -> UserIntent:
-    return UserIntent(
-        classification=IntentClassification.NEW_STRATEGY,
-        inferred_goal="protein kinases",
-    )
-
-
 def domain_state() -> StrategyDomainState:
     return StrategyDomainState(
-        user_intent=user_intent(),
-        lead_next_state="complete",
-        operational_spec=operational_spec(),
         discovered_searches={"GenesByTaxon": search_overview("transcript")},
-        site_verdict=verification_digest(),
-        last_build_outcome=build_outcome(),
-        stale_build=StaleBuild(added_nodes=["s3"], removed_nodes=["s0"]),
         created_gene_sets=[CreatedGeneSet(id="gs-1", name="kinase hits", gene_count=2)],
         open_questions=[
             OpenQuestion(
@@ -206,18 +129,17 @@ def domain_state() -> StrategyDomainState:
                 recommended_value="P. falciparum 3D7 gametocyte RNA-seq",
             ),
         ],
-        recommendations=[
-            Constraint(
-                id="0000000000d1",
-                kind=ConstraintKind.DATA_TYPE,
-                requested_value="P. falciparum 3D7 gametocyte RNA-seq",
-                label="Which gametocyte RNA-seq study?",
-                source=ConstraintSource.ASSUMED,
-                hard=False,
-            ),
-        ],
+        offered_readings={
+            "kinases": OfferedReading(
+                label="kinases",
+                plan="kinases",
+                gene_count=12,
+                spec=operational_spec(),
+            )
+        },
         separation_offers={str(TASK_ID): recorded_bytes_offer()},
-        attached_controls=ATTACHED_CONTROLS,
+        control_sets=[NamedControlSet(id="cs-1", name="kinase controls")],
+        request_messages=["find drug targets"],
     )
 
 

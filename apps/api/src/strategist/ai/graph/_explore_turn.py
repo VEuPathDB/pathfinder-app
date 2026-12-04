@@ -21,12 +21,10 @@ from strategist.ai.graph._lead_durable import (
     pending_durable_call,
     record_durable_answers,
 )
-from strategist.ai.graph._lead_exchange import answer_words
-from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.exchanges import Exchange, approval_card
 from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
-from strategist.domain.strategy.chosen_reading import ChosenReading
 
 _HAND_OVER_TOOL = "consult_user"
 
@@ -106,9 +104,17 @@ def hands_over(parked: ParkedCall) -> bool:
     return parked.phase == READINGS_PHASE
 
 
-def hand_over_reading(domain: StrategyDomainState, park: ParkedCall) -> None:
-    labels = card_labels(park.tool_args)
-    domain.name_reading(ChosenReading(chosen=labels[0], alternatives=labels[1:]))
+def answer_words(state: PipelineState, card: ParkedCall) -> str:
+    answers = state.user_question_answers.get(card.tool_call_id, [])
+    said = [
+        "; ".join([*answer.chosen_labels, *([answer.note] if answer.note else [])])
+        for answer in answers
+    ]
+    if any(said):
+        return " ".join(s for s in said if s)
+    response = state.approval_responses[card.tool_call_id]
+    verdict = "yes" if response.approved else "no"
+    return f"{verdict}: {response.reason}" if response.reason else verdict
 
 
 def _counted(gene_count: int | None) -> str:
@@ -183,7 +189,5 @@ __all__ = [
     "explore_exchange",
     "explore_park",
     "explore_state_delta",
-    "hand_over_reading",
-    "hands_over",
     "record_explore_turn",
 ]

@@ -28,10 +28,9 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    hand_over_reading,
     record_explore_turn,
 )
-from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
 from strategist.domain.exchanges import Exchange
@@ -67,7 +66,6 @@ def state(**fields: Any) -> PipelineState:
 def deps_of(held: PipelineState) -> LeadDeps:
     return LeadDeps(
         state=held,
-        intent=None,
         runtime=turn_runtime(user_id=held.user_id),
         retrieved_memories=[],
     )
@@ -288,15 +286,6 @@ def test_a_run_that_defers_nothing_parks_nothing() -> None:
     deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
 
     assert [explore_park(deferred(), deps, MESSAGES)] == [None]
-
-
-def test_the_hand_over_names_the_cards_readings() -> None:
-    domain = StrategyDomainState()
-
-    hand_over_reading(domain, readings_park(FIRST_LABEL, SECOND_LABEL))
-
-    assert domain.reading_labels() == [FIRST_LABEL, SECOND_LABEL]
-    assert domain.picked_readings == []
 
 
 def test_the_exchange_of_a_fresh_turn_keeps_the_message() -> None:

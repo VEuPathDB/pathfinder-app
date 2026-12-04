@@ -9,16 +9,14 @@ from pydantic_ai.models import Model
 from veupathdb_mcp.catalog import DecisionsTransport
 
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.intent import UserIntent
 from strategist.platform.config import SCRIPTED_PACKAGE
 
 
 @dataclass(frozen=True)
 class ScriptedDeployment:
     model: Callable[[], Model]
-    intent: Callable[[PipelineState, str], UserIntent]
+    off_topic: Callable[[PipelineState], bool]
     route: Callable[[str], DecisionsTransport]
-    approval: Callable[[str], DecisionsTransport]
     decisions: DecisionsTransport
     injection_judge: Callable[[], Model]
     auditor: Callable[[], Model]

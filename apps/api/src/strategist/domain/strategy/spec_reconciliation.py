@@ -16,23 +16,9 @@ from strategist.domain.strategy.operational_spec import (
 )
 
 __all__ = [
-    "spec_the_strategy_holds",
     "spec_without_pending_analyses",
     "spec_without_steps",
 ]
-
-
-def spec_the_strategy_holds(
-    spec: OperationalSpec, live_step_ids: Collection[str]
-) -> OperationalSpec:
-    """The spec without the criteria its structure names and the strategy lacks.
-
-    A criterion the structure leaves out binds an option on another criterion's
-    step, so it answers to the strategy like any other.
-    """
-    return spec_without_steps(
-        spec, structure_criteria(spec.structure) - set(live_step_ids)
-    )
 
 
 def spec_without_pending_analyses(spec: OperationalSpec) -> OperationalSpec:

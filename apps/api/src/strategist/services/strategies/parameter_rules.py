@@ -16,8 +16,6 @@ from veupathdb.domain.parameters import (
 )
 from veupathdb_mcp.catalog import ParameterInfo
 
-from strategist.domain.strategy.operational_spec import BoundValue
-
 MeasurementRule = Literal[
     "loosest_bound",
     "phrase_reach",
@@ -145,12 +143,6 @@ def rules_of(info: ParameterInfo) -> ParameterRules:
     return PARAMETER_RULES[parameter_class(info)]
 
 
-def text_query(info: ParameterInfo, bound: BoundValue) -> bool:
-    """Whether the value is a text query: a free-text value that states
-    something the site does not already send."""
-    return parameter_class(info) == "string" and not bound.unset
-
-
 __all__ = [
     "PARAMETER_RULES",
     "LabelRule",
@@ -160,5 +152,4 @@ __all__ = [
     "SourceRule",
     "parameter_class",
     "rules_of",
-    "text_query",
 ]

@@ -170,7 +170,7 @@ def _build_deps(state: TurnState, context: Context) -> LeadDeps:
         user_prompt=state.user_prompt,
         domain=StrategyDomainState(),
     )
-    return LeadDeps(state=pipeline, intent=None, runtime=context, retrieved_memories=[])
+    return LeadDeps(state=pipeline, runtime=context, retrieved_memories=[])
 
 
 def _build_graph(

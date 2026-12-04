@@ -68,7 +68,7 @@ async def test_an_export_the_commit_refuses_answers_with_the_reason(
     )
 
     with pytest.raises(ModelRetry) as excinfo:
-        await eda_step.create_eda_step(
+        await eda_step.export_the_analysis(
             lead_ctx,
             placement=BesideRoot(kind="beside_root", operator=CombineOp.INTERSECT),
         )

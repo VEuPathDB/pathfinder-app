@@ -8,9 +8,9 @@ from veupathdb.domain.strategy import CombineOp, StrategyStepNode
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ValidatedParams
 
-from strategist.services.strategies import commit_tree, spec_build
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies import commit_tree, tree_build
 from strategist.services.strategies.sync_state import ensure_sync_state
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests.unit.services.strategies.test_one_commit_path_writes_a_strategy import (
     Env,
     new_thread,
@@ -49,13 +49,13 @@ async def test_a_rebuild_that_moves_a_value_patches_that_step_alone(
 ) -> None:
     env = Env(monkeypatch)
     deps = new_thread()
-    await build_strategy_from_spec(deps=deps, root=_tree("rhoptry"))
+    await build_the_tree(deps=deps, root=_tree("rhoptry"))
     sync_state = ensure_sync_state(deps.strategy_session)
     first = dict(sync_state.wdk_step_ids)
     env.wdk.writes.clear()
     env.wdk.answer_size = 412
 
-    outcome = await build_strategy_from_spec(deps=deps, root=_tree("exported"))
+    outcome = await build_the_tree(deps=deps, root=_tree("exported"))
 
     assert [(w.method, w.path) for w in env.wdk.writes] == [
         ("PUT", f"/users/1/steps/{first['c_b']}/search-config")
@@ -70,15 +70,13 @@ async def test_a_rebuild_that_moves_a_search_recreates_it_and_the_combines_above
 ) -> None:
     env = Env(monkeypatch)
     deps = new_thread()
-    await build_strategy_from_spec(deps=deps, root=_tree("rhoptry"))
+    await build_the_tree(deps=deps, root=_tree("rhoptry"))
     sync_state = ensure_sync_state(deps.strategy_session)
     first = dict(sync_state.wdk_step_ids)
     env.wdk.writes.clear()
     env.wdk.answer_size = 412
 
-    outcome = await build_strategy_from_spec(
-        deps=deps, root=_tree("rhoptry", "GenesByOtherText")
-    )
+    outcome = await build_the_tree(deps=deps, root=_tree("rhoptry", "GenesByOtherText"))
 
     posted = [w.body["searchName"] for w in env.wdk.written("POST", "/steps")]
     assert posted == [
@@ -124,7 +122,7 @@ async def test_a_refused_leaf_fails_its_build_and_its_sibling_still_lands(
         secondary_input=_leaf("c_b", "rhoptry"),
     )
 
-    outcome = await build_strategy_from_spec(deps=new_thread(), root=root)
+    outcome = await build_the_tree(deps=new_thread(), root=root)
 
     assert [(f.step_id, f.error) for f in outcome.failed_steps] == [
         ("c_a", "text_expression: refused")
@@ -143,12 +141,12 @@ async def test_a_rebuild_in_place_reports_the_strategy_its_zeros_and_refreshes(
     async def _refresh(deps: object) -> None:
         refreshes.append(deps)
 
-    monkeypatch.setattr(spec_build, "defer_the_gene_set_refresh", _refresh)
+    monkeypatch.setattr(tree_build, "defer_the_gene_set_refresh", _refresh)
     deps = new_thread()
-    first = await build_strategy_from_spec(deps=deps, root=_tree("rhoptry"))
+    first = await build_the_tree(deps=deps, root=_tree("rhoptry"))
     env.wdk.answer_size = 0
 
-    second = await build_strategy_from_spec(deps=deps, root=_tree("exported"))
+    second = await build_the_tree(deps=deps, root=_tree("exported"))
 
     assert second.wdk_strategy_id == first.wdk_strategy_id
     assert first.wdk_strategy_id is not None

@@ -50,21 +50,11 @@ Explore Agent
    :undoc-members:
    :show-inheritance:
 
-Investigation Ledger
---------------------
-
-**Purpose:** The typed record of what the thread has established.
-
-.. automodule:: strategist.ai.lead.ledger
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 Shared Agent State
 ------------------
 
-**Purpose:** The state a sub-agent carries across its own tool calls, and the
-history processor that keeps a long phase inside its context budget.
+**Purpose:** The state an agent carries across its own tool calls, and the
+history processor that keeps a long turn inside its context budget.
 
 .. automodule:: strategist.ai.agents.state
    :members:

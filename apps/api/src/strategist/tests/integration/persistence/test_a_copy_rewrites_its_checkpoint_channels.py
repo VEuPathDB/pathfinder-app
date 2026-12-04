@@ -19,7 +19,7 @@ from strategist.platform.config import get_settings
 
 SERDE = build_checkpoint_serde(STRATEGIST_CHECKPOINT_TYPES)
 OWNERS = StrategyDomainState(
-    original_request="Kinases on chromosome 3",
+    request_messages=["Kinases on chromosome 3"],
     control_sets=[NamedControlSet(id="cs-1", name="owner controls")],
 )
 
@@ -104,7 +104,7 @@ async def test_the_named_channel_is_rewritten_in_blobs_and_writes() -> None:
             await _stored(table, "copy", "domain")
         )
         assert stored.control_sets == []
-        assert stored.original_request == "Kinases on chromosome 3"
+        assert stored.request_messages == ["Kinases on chromosome 3"]
 
 
 async def test_another_thread_keeps_its_channel() -> None:

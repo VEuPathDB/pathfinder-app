@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from pydantic import BaseModel, ConfigDict
 from veupathdb.domain.parameters import (
     DateBounds,
     DateRange,
@@ -15,13 +14,6 @@ from veupathdb.domain.parameters import (
     NumberRange,
     StringMembers,
 )
-
-
-class NumberEnds(BaseModel):
-    model_config = ConfigDict(extra="ignore", frozen=True)
-
-    min: float | None = None
-    max: float | None = None
 
 
 def _bound_text(bound: float | str) -> str:
@@ -69,4 +61,4 @@ def filter_text(clauses: Sequence[str]) -> str:
     return "; ".join(clauses) or "no filter"
 
 
-__all__ = ["NumberEnds", "bounds_text", "clause_text", "filter_text"]
+__all__ = ["bounds_text", "clause_text", "filter_text"]

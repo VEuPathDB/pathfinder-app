@@ -20,10 +20,6 @@ from assistant_core.graph.turn_state import (
     UserQuestionAnswer,
 )
 from assistant_core.memory.schemas import MemoryValue
-from langgraph.checkpoint.serde.event_hooks import (
-    SerdeEvent,
-    register_serde_event_listener,
-)
 from pydantic_ai.ui.vercel_ai.request_types import (
     FileUIPart,
     TextUIPart,
@@ -33,37 +29,23 @@ from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.agents.state import SearchOverview
 from strategist.ai.graph.state import (
-    FailureCause,
-    PhaseDisposition,
     PipelineState,
     StrategyDomainState,
-    VerificationDigest,
 )
-from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
 from strategist.domain.follow_ups import ClickedRow
-from strategist.domain.separation import AttachedControls, SeparationOffer
-from strategist.domain.strategy.build_outcome import (
-    BuildOutcome,
-    NodeResult,
-    StepPushFailure,
-)
-from strategist.domain.strategy.constraints import ConstraintKind, ConstraintSource
+from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.operational_spec import OperationalSpec
-from strategist.domain.strategy.staleness import StaleBuild
 from strategist.tests._support.checkpoint_state import (
     TABLE_PNG,
-    build_outcome,
     clicked_state,
     domain_state,
     memory_value,
     operational_spec,
     populated_state,
     search_overview,
-    user_intent,
-    verification_digest,
 )
-from strategist.tests._support.separation import ATTACHED_CONTROLS, recorded_offer
+from strategist.tests._support.separation import recorded_offer
 from strategist.tests.unit.ai.conversation._checkpoint_samples import (
     pending_approval,
     pending_durable_call,
@@ -93,22 +75,10 @@ SAMPLES: dict[type, object] = {
         chosen_labels=["2-fold"],
     ),
     SearchOverview: search_overview("transcript"),
-    PhaseDisposition: PhaseDisposition.DONE,
-    VerificationDigest: verification_digest(),
-    FailureCause: FailureCause.UNRESOLVED_SLOTS,
-    IntentClassification: IntentClassification.NEW_STRATEGY,
-    UserIntent: user_intent(),
-    BuildOutcome: build_outcome(),
-    NodeResult: build_outcome().node_results[0],
-    StepPushFailure: build_outcome().failed_steps[0],
-    ConstraintKind: ConstraintKind.ORGANISM,
-    ConstraintSource: ConstraintSource.USER_EXPLICIT,
     CombineOp: CombineOp.INTERSECT,
     OperationalSpec: operational_spec(),
-    StaleBuild: StaleBuild(added_nodes=["s3"]),
     StrategyDomainState: domain_state(),
     SeparationOffer: recorded_offer(),
-    AttachedControls: ATTACHED_CONTROLS,
     ClickedRow: ClickedRow(row_id="r2", message_id=UUID(int=3)),
 }
 
@@ -127,9 +97,7 @@ def test_the_core_allowlist_holds_no_strategy_type() -> None:
     assert set(CORE_CHECKPOINT_TYPES).isdisjoint(
         {
             SearchOverview,
-            VerificationDigest,
             OperationalSpec,
-            BuildOutcome,
             StrategyDomainState,
         },
     )
@@ -140,22 +108,10 @@ def test_the_strategist_spec_declares_its_state_types() -> None:
     registered = set(ALLOWLIST) - set(CORE_CHECKPOINT_TYPES)
     assert registered == {
         SearchOverview,
-        PhaseDisposition,
-        VerificationDigest,
-        FailureCause,
-        IntentClassification,
-        UserIntent,
-        BuildOutcome,
-        NodeResult,
-        StepPushFailure,
-        ConstraintKind,
-        ConstraintSource,
         CombineOp,
         OperationalSpec,
-        StaleBuild,
         StrategyDomainState,
         SeparationOffer,
-        AttachedControls,
         ClickedRow,
     }
 
@@ -190,42 +146,14 @@ def test_a_populated_state_rebuilds_from_its_round_tripped_channels() -> None:
 def test_a_populated_state_keeps_its_nested_types() -> None:
     restored = _strict_roundtrip(populated_state().domain)
     assert isinstance(restored, StrategyDomainState)
-    outcome = restored.last_build_outcome
-    assert outcome is not None
-    assert isinstance(outcome.failed_steps[0], StepPushFailure)
-    assert isinstance(outcome.node_results[0], NodeResult)
     assert isinstance(restored.discovered_searches["GenesByTaxon"], SearchOverview)
-
-
-def test_a_failed_digest_keeps_its_typed_cause_with_no_blocked_type() -> None:
-    """A digest holding ``failure_cause`` decodes the enum itself; the
-    serializer blocks no type on the way."""
-    digest = VerificationDigest(
-        disposition=PhaseDisposition.HANDOFF,
-        prose="The check found no answer for two requirements.",
-        reason="unresolved slots",
-        success=False,
-        handoff_to="frame",
-        failure_cause=FailureCause.UNRESOLVED_SLOTS,
-    )
-    events: list[SerdeEvent] = []
-    unregister = register_serde_event_listener(events.append)
-    try:
-        restored = _strict_roundtrip(digest)
-    finally:
-        unregister()
-
-    assert events == []
-    assert restored == digest
-    assert isinstance(restored, VerificationDigest)
-    assert restored.failure_cause is FailureCause.UNRESOLVED_SLOTS
 
 
 def test_nested_state_container_survives_strict_roundtrip() -> None:
     # The realistic shape: mixed strategist types nested inside plain containers.
     value = {
         "overviews": [search_overview("gene")],
-        "kinds": [ConstraintKind.ORGANISM],
+        "operators": [CombineOp.INTERSECT],
     }
     assert _strict_roundtrip(value) == value
 
@@ -233,4 +161,4 @@ def test_nested_state_container_survives_strict_roundtrip() -> None:
 def test_tuples_restore_as_lists() -> None:
     # msgpack has no tuple type. Pinned so state that round-trips through a
     # checkpoint is never compared against a tuple and silently mismatched.
-    assert _strict_roundtrip((ConstraintKind.ORGANISM,)) == [ConstraintKind.ORGANISM]
+    assert _strict_roundtrip((CombineOp.UNION,)) == [CombineOp.UNION]

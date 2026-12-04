@@ -86,7 +86,7 @@ def _deps() -> LeadDeps:
         db_session_factory=_quota_offline,
         cancel_event=asyncio.Event(),
     )
-    return LeadDeps(state=state, intent=None, runtime=context, retrieved_memories=[])
+    return LeadDeps(state=state, runtime=context, retrieved_memories=[])
 
 
 def _worker_answer() -> dict[str, Any]:

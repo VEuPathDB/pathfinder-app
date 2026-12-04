@@ -13,7 +13,7 @@ from veupathdb.wdk import PatchStepSpec
 
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
-from strategist.services.strategies import spec_build
+from strategist.services.strategies import tree_build
 from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.step_push_planner import (
     PatchAction,
@@ -156,7 +156,7 @@ async def test_a_name_write_over_no_group_leaves_the_display_alone(
 async def test_the_build_names_the_group_in_the_graph() -> None:
     graph = StrategyGraph("g1", "test", "plasmodb")
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         graph,
         _tree(),
         sync_state=WDKSyncState(),

@@ -7,66 +7,15 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.question_options import (
     Keep,
     SetValues,
     TypedOption,
     Withdraw,
 )
-from strategist.domain.strategy.questions import (
-    AskedQuestion,
-    OpenQuestion,
-    SlotQuestion,
-)
+from strategist.domain.strategy.questions import AskedQuestion, OpenQuestion
 
 _PERCENTILE = "min_expression_percentile"
-
-
-def test_a_slot_question_offers_options_that_set_the_slot() -> None:
-    asked = SlotQuestion(
-        question="Which expression floor?",
-        dimension=ConstraintKind.PERCENTILE,
-        recommended_value="50",
-        criterion_id="c_expr",
-        param_name=_PERCENTILE,
-        options=["50", "80", "80"],
-    )
-
-    assert asked.typed().options == [
-        TypedOption(
-            id="50",
-            label="50",
-            binding=SetValues(criterion_id="c_expr", params={_PERCENTILE: "50"}),
-        ),
-        TypedOption(
-            id="80",
-            label="80",
-            binding=SetValues(criterion_id="c_expr", params={_PERCENTILE: "80"}),
-        ),
-    ]
-
-
-def test_a_slot_question_keeps_what_it_asks_and_recommends() -> None:
-    typed = SlotQuestion(
-        question="Which stage?",
-        dimension=ConstraintKind.UNTYPED,
-        recommended_value="ring",
-        criterion_id="c_stage",
-        param_name="stage",
-        options=["ring", "trophozoite"],
-    ).typed()
-
-    assert (typed.question, typed.recommended_value) == ("Which stage?", "ring")
-
-
-def test_a_question_that_names_no_slot_offers_no_option() -> None:
-    typed = SlotQuestion(
-        question="Which saved strategy?",
-        options=["kinase panel", "surfaceome v2"],
-    ).typed()
-
-    assert (typed.question, typed.options) == ("Which saved strategy?", [])
 
 
 def test_the_leads_question_is_answered_in_the_researchers_words() -> None:

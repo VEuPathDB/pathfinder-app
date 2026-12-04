@@ -11,16 +11,14 @@ from strategist.tests._support.recorded_searches import (
     serve_recorded_listing,
     serve_recorded_record_types,
 )
-from strategist.tests._support.site_organisms import serve_recorded_organisms
 from strategist.tests.integration.http.conftest import client_for
 
 
 @pytest.fixture(autouse=True)
 def recorded_site_reads(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A turn's gate reads the site's organisms and record types; the site is refused."""
+    """A turn reads the site's record types and listing from the recordings."""
     serve_recorded_record_types(monkeypatch)
     serve_recorded_listing(monkeypatch)
-    serve_recorded_organisms(monkeypatch)
 
 
 @pytest.fixture

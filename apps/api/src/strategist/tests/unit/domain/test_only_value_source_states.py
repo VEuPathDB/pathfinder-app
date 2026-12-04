@@ -10,7 +10,6 @@ from veupathdb.domain.parameters import StringValue
 from strategist.domain.strategy.operational_spec import BoundValue
 
 _PACKAGE = Path(__file__).resolve().parents[3]
-_MINTS = "domain/strategy/value_source.py"
 _FIELDS = "domain/strategy/stated_source.py"
 _CONSTRUCTS = "constructs StatedSource"
 _MAPS = 'holds {"source": "stated"}'
@@ -68,14 +67,14 @@ def _production() -> list[Path]:
     ]
 
 
-def test_only_value_source_makes_a_stated_source() -> None:
+def test_no_production_code_makes_a_stated_source() -> None:
     found = {
         (path.relative_to(_PACKAGE).as_posix(), what)
         for path in _production()
         for _, what in _statings(ast.parse(path.read_text()))
     }
 
-    assert found == {(_MINTS, _CONSTRUCTS), (_FIELDS, _MAPS)}
+    assert found == {(_FIELDS, _MAPS)}
 
 
 @pytest.mark.parametrize(

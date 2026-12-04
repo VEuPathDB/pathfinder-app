@@ -23,7 +23,7 @@ from strategist.ai.explore.account_reads import (
 )
 from strategist.ai.explore.explore_tools import catalog_reads
 from strategist.ai.lead.consult_tool import consult_tool
-from strategist.ai.lead.delete_rules import DeleteSurface, leaves_no_step
+from strategist.ai.lead.delete_rules import leaves_no_step
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
@@ -34,7 +34,6 @@ from strategist.ai.lead.lead_tools import (
     list_gene_sets,
     save_gene_set,
 )
-from strategist.ai.lead.verification_scope import verification_scope
 from strategist.ai.single.check_strategy import check_strategy
 from strategist.ai.single.descriptions import (
     CLEAR_DESCRIPTION,
@@ -227,9 +226,6 @@ async def run_control_tests_on_step(
     ctx: RunContext[LeadDeps], wdk_step_id: int, control_set_id: str
 ) -> ToolReturn[RepeatedControlTest]:
     inner = inner_context(ctx)
-    inner.deps.verification_scope = verification_scope(
-        ctx.deps, check_id=ctx.tool_call_id or ""
-    )
     try:
         return await experiment.run_control_tests_on_step(
             inner, wdk_step_id, control_set_id
@@ -245,14 +241,12 @@ async def delete_step(
     graph = session.get_graph(None)
     if graph is not None and leaves_no_step(graph, session.sync_state, step_id):
         ask_before_replacing(ctx, WholeWrite.CLEAR)
-    return await strategy_edits.delete_the_step(
-        inner_context(ctx), step_id, surface=DeleteSurface.SINGLE
-    )
+    return await strategy_edits.delete_the_step(inner_context(ctx), step_id)
 
 
 async def clear_strategy(ctx: RunContext[LeadDeps]) -> ToolReturn[ClearStrategyResult]:
     ask_before_replacing(ctx, WholeWrite.CLEAR)
-    return await clear_the_strategy(ctx, keep_control_sets=False)
+    return await clear_the_strategy(ctx)
 
 
 async def get_strategy(
@@ -329,7 +323,7 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
                 update_combine_operator,
                 description=getdoc(strategy_edits.update_combine_operator),
             ),
-            Tool(delete_step, description=getdoc(strategy_edits.delete_step)),
+            Tool(delete_step, description=getdoc(strategy_edits.delete_the_step)),
             Tool(clear_strategy, description=CLEAR_DESCRIPTION),
             Tool(
                 update_step_metadata,

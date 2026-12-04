@@ -1,7 +1,6 @@
 """The staged shape: one completed investigation, with the identity already gone.
 
-An extract carries the request, the strategy it produced and the verification
-verdict. It has no user field and no thread field, so the queue row is the only
+An extract carries the request and the strategy it produced. It has no user field and no thread field, so the queue row is the only
 place a staged case is associated with anybody, and promotion leaves that row
 behind. Every text field is asserted redacted at construction: an extract that
 still carries an identity pattern cannot be built at all.
@@ -15,9 +14,6 @@ from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import JSONObject
 from pydantic import ConfigDict, Field, model_validator
 
-from strategist.domain.caveats import Caveat, Gap
-from strategist.domain.evidence import EvidenceCard
-from strategist.domain.site_checks import SiteCheck
 from strategist.domain.strategy.step_rationale import StepRationale
 from strategist.domain.strategy.step_words import StepWords
 from strategist.domain.turn_facts import TurnFacts
@@ -70,27 +66,6 @@ class ExtractedStrategy(CamelModel):
         ]
 
 
-class ExtractedVerification(CamelModel):
-    """The verdict the verification phase reported, and the evidence behind it."""
-
-    model_config = ConfigDict(frozen=True)
-
-    success: bool
-    reason: str = ""
-    key_findings: list[str] = Field(default_factory=list)
-    caveats: list[Caveat] = Field(default_factory=list)
-    gaps: list[Gap] = Field(default_factory=list)
-    pending_checks: list[str] = Field(default_factory=list)
-    # Each check of the strategy on the site, as the verdict holds it.
-    checks: list[SiteCheck] = Field(default_factory=list)
-    evidence: EvidenceCard | None = None
-
-    @property
-    def passed(self) -> bool:
-        """True when the check succeeded and no step's check is pending."""
-        return self.success and not self.pending_checks
-
-
 class EvalExtract(CamelModel):
     """One candidate case, as extraction leaves it for a curator."""
 
@@ -100,7 +75,6 @@ class EvalExtract(CamelModel):
     assistant_id: str
     turns: list[ExtractedTurn] = Field(default_factory=list)
     strategy: ExtractedStrategy | None = None
-    verification: ExtractedVerification | None = None
 
     @model_validator(mode="after")
     def _every_text_is_redacted(self) -> EvalExtract:
@@ -109,22 +83,6 @@ class EvalExtract(CamelModel):
             assert_redacted(turn.reply)
             for line in [] if turn.facts is None else turn.facts.lines():
                 assert_redacted(line)
-        if self.verification is not None:
-            assert_redacted(self.verification.reason)
-            verification = self.verification
-            for line in [
-                *verification.key_findings,
-                *verification.pending_checks,
-                *(text for gap in verification.gaps for text in gap.texts()),
-                *(text for caveat in verification.caveats for text in caveat.texts()),
-            ]:
-                assert_redacted(line)
-            for check in self.verification.checks:
-                for text in check.texts():
-                    assert_redacted(text)
-            evidence = self.verification.evidence
-            for text in evidence.texts() if evidence is not None else []:
-                assert_redacted(text)
         for text in self.strategy.texts() if self.strategy is not None else []:
             assert_redacted(text)
         return self
@@ -139,5 +97,4 @@ __all__ = [
     "EvalExtract",
     "ExtractedStrategy",
     "ExtractedTurn",
-    "ExtractedVerification",
 ]

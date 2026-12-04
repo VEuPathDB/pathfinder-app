@@ -17,10 +17,6 @@ from strategist.ai.audit.review import build_reviewer_agent
 from strategist.ai.audit.synthesis import build_synthesis_agent
 from strategist.ai.conversation.title_generator import _TITLE_INSTRUCTIONS
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.prompts.loader import (
-    load_reading_guide,
-    load_request_guide,
-)
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
 from strategist.tests._support.literal_reach import Literal, all_literals, reach
@@ -115,18 +111,6 @@ AGENT_SITES: tuple[AgentSite, ...] = (
         "compactor",
         None,
         lambda: [_COMPACTOR_INSTRUCTIONS],
-    ),
-    AgentSite(
-        "strategist.ai.lead.message_reader._model_reading",
-        "message-reading",
-        None,
-        lambda: [load_reading_guide()],
-    ),
-    AgentSite(
-        "strategist.ai.lead.message_reader._stated_request",
-        "stated-request",
-        None,
-        lambda: [load_request_guide()],
     ),
     AgentSite(
         "strategist.ai.conversation.title_generator.generate_conversation_title",

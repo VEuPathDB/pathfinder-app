@@ -12,16 +12,16 @@ LangGraph turn, and every chunk the turn emits is written to
        participant Router
        participant Dispatcher
        participant Worker
-       participant Lead
+       participant Agent
 
        Client->>Router: POST /api/v1/chat
        Router->>Dispatcher: resolve assistant, persist user message
        Dispatcher->>Worker: defer chat_turn job
        Dispatcher-->>Client: SSE tail of conversation_events
-       Worker->>Lead: run the turn graph
+       Worker->>Agent: run the turn graph
        loop Streaming
-           Lead->>Lead: sub-agent tool call
-           Lead-->>Worker: chunk
+           Agent->>Agent: tool call
+           Agent-->>Worker: chunk
            Worker-->>Client: persisted chunk over SSE
        end
 
@@ -33,7 +33,8 @@ Overview
   agent.
 - **Turn Runner** — The worker side. Drives the assistant's graph and closes
   the turn.
-- **Turn Graph** — A two-node ``StateGraph``: ``lead`` then ``finalize_turn``.
+- **Turn Graph** — A ``StateGraph``: ``route``, then ``apply_row``, ``explore``
+  or ``single``, then ``finalize_turn``.
 - **Stream Events** — The typed ``data-*`` chunks the turn emits.
 - **Event Log** — Every chunk is a row in ``conversation_events``, replayed
   for history and for reconnect.
@@ -103,8 +104,9 @@ provider's smallest model.
 Turn Graph
 ----------
 
-**Purpose:** Strategist's turn graph: ``lead`` then ``finalize_turn``. The
-Lead node runs the only LLM in the graph; the sub-agents are tools it calls.
+**Purpose:** Strategist's turn graph. ``route`` picks the agent, ``apply_row``
+applies a clicked row before the single agent runs, ``explore`` runs the
+Explore agent or the single agent, and ``finalize_turn`` closes the turn.
 
 .. automodule:: strategist.ai.graph.builder
    :members:

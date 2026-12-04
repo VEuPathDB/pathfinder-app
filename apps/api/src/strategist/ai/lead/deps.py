@@ -15,9 +15,7 @@ from strategist.ai.agents.tool_vocabulary import build_tool_repetition_guard
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.lead.intent import UserIntent
 from strategist.domain.strategy.session import StrategySession
-from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.platform.refusals import RefusalBook
 from strategist.services.strategies.measurements import TurnCounts
 
@@ -25,7 +23,6 @@ from strategist.services.strategies.measurements import TurnCounts
 @dataclass
 class LeadDeps:
     state: PipelineState
-    intent: UserIntent | None
     runtime: Context
     retrieved_memories: list[MemoryValue]
     tool_repetition_guard: ToolRepetitionGuard = field(
@@ -37,7 +34,6 @@ class LeadDeps:
     refused_tally_columns: dict[int, set[str]] = field(default_factory=dict)
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
-    unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
     @property
     def conversation_id(self) -> UUID | None:

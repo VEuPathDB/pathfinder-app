@@ -1,4 +1,4 @@
-"""A turn that built one step and saw verification object, as a budget stop reads it."""
+"""A turn that built one step, as a budget stop reads it."""
 
 from __future__ import annotations
 
@@ -6,9 +6,6 @@ from pydantic_ai.usage import RunUsage
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKStepTree
 
-from strategist.ai.graph.state import PhaseDisposition, VerificationDigest
-from strategist.ai.lead.ledger_sections import BuildSection
-from strategist.domain.strategy.build_outcome import BuildOutcome, NodeResult
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.step_words import AddedSearch
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -23,7 +20,6 @@ STRATEGY_PAGE = (
     f"https://qa.vectorbase.org/vectorbase.qa/app/workspace/strategies/{_WDK_STRATEGY}"
 )
 URL = f"{STRATEGY_PAGE}/{_WDK_STEP}/summary:_default"
-OBJECTION = "The step keeps genes higher at 24 h than at 36 h, not at 18 h."
 QUESTION = "Should the comparison use 18 h alone as the reference?"
 BUDGET = (
     "I stopped this turn at its budget of 80 model calls. "
@@ -31,16 +27,19 @@ BUDGET = (
 )
 BUILT_BUDGET = (
     "I stopped this turn at its budget of 80 model calls. The strategy above is "
-    "built but not yet checked. Say continue and I will check it and explain it."
+    "built but not yet checked against your request. Say continue and I will "
+    "check it and explain it."
 )
 CHECKED_BUDGET = (
     "I stopped this turn at its budget of 80 model calls. The strategy above is "
-    "built and checked. Say continue and I will go on from there."
+    "built and checked against your request. Say continue and I will go on from "
+    "there."
 )
 WORDS = "genes higher at 24 h than at 18 h and 36 h"
 ADDED = AddedSearch(step_id=STEP, search_display_name=TITLE, criterion_text=WORDS)
 ADDED_LINE = f'This turn added 1 search step: "{TITLE}" ({WORDS}).'
-NOT_VERIFIED = "The strategy was not verified this turn."
+NOT_CHECKED = "The strategy was not checked against your request this turn."
+CHECKED = "The strategy was checked against your request."
 CHANGED_NOTHING = "This turn changed nothing."
 STRATEGY_LINE = (
     f'The strategy holds 1 step; the final step "{TITLE}" returns 70 genes. '
@@ -70,34 +69,6 @@ def built_session() -> StrategySession:
     session = StrategySession(site_id=SITE_ID)
     hold_the_built_step(session)
     return session
-
-
-def built_outcome(step: str = STEP) -> BuildOutcome:
-    return BuildOutcome(
-        pushed_step_ids=[step],
-        wdk_strategy_id=_WDK_STRATEGY,
-        node_results=[
-            NodeResult(
-                node_id=step,
-                search_name=SEARCH,
-                wdk_step_id=_WDK_STEP,
-                status="ok",
-            )
-        ],
-    )
-
-
-def built() -> BuildSection:
-    return BuildSection(outcome=built_outcome(), pushed_count=1)
-
-
-def objection() -> VerificationDigest:
-    return VerificationDigest(
-        disposition=PhaseDisposition.DONE,
-        prose="The export read the wrong reference group.",
-        reason=OBJECTION,
-        success=False,
-    )
 
 
 AT_THE_CALLS = RunUsage(requests=80)

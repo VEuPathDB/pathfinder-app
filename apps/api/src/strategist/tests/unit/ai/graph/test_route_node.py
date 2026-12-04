@@ -19,9 +19,7 @@ from veupathdb_mcp.catalog import post_decision, use_decisions_transport
 from strategist.ai.capabilities import decisions_spend
 from strategist.ai.capabilities.decisions_spend import send_decision
 from strategist.ai.graph import route_node
-from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.route_node import parked_route, route_turn_node
-from strategist.ai.lead.intent import IntentClassification, UserIntent
 from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
 from strategist.domain.provider_keys import KeyRefusal, ProviderKeyring
 from strategist.platform.config import get_settings
@@ -53,9 +51,6 @@ RECORDED_INPUT_TOKENS = 711
 DEPLOYMENT_KEY = "sk-deployment-route-key"
 RESEARCHER_KEY = "sk-researcher-route-key"
 TASK = uuid4()
-_FLAGGED = UserIntent(
-    classification=IntentClassification.FOLLOW_UP_QUESTION, inferred_goal=""
-)
 UNREADABLE = OperationalError("SELECT used_usd", {}, ConnectionRefusedError())
 SPENT = QuotaStatus(
     used_usd=Decimal("2.000000"),
@@ -85,11 +80,11 @@ def live_deployment(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Budget]:
         budget.read_for.append(user_id)
         return budget.spent
 
-    async def _flags(*_args: object) -> ReadAhead:
-        return ReadAhead(route="explore", fingerprint="", intent=_FLAGGED)
+    async def _flags(*_args: object) -> bool:
+        return False
 
     monkeypatch.setattr(route_node, "spent_deployment_budget", _spent)
-    monkeypatch.setattr(route_node, "read_the_flags", _flags)
+    monkeypatch.setattr(route_node, "read_off_topic", _flags)
     use_decisions_transport(send_decision)
     yield budget
     use_decisions_transport(post_decision)

@@ -5,22 +5,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from strategist.ai.agents.state import SearchOverview
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
-)
-from strategist.ai.lead.intent import IntentClassification, UserIntent
+from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.eda_parts import OpenEdaSheet
-from strategist.domain.strategy.build_outcome import BuildOutcome
-from strategist.domain.strategy.constraints import (
-    Constraint,
-    ConstraintKind,
-    ConstraintSource,
-)
-from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.platform.errors import ConversationFromEarlierBuildError
 
 
@@ -30,83 +17,20 @@ def base_state() -> PipelineState:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
     )
 
 
 def test_state_minimum_construction(base_state: PipelineState) -> None:
     assert base_state.site_id == "plasmodb"
-    assert base_state.mode == "strategy"
+    assert base_state.mode == "build"
     assert base_state.user_prompt == ""
     assert base_state.user_parts == []
     assert base_state.domain.discovered_searches == {}
-    assert base_state.domain.operational_spec is None
-    assert base_state.domain.site_verdict is None
-    assert base_state.domain.last_build_outcome is None
-    assert base_state.domain.user_intent is None
-    # Cross-phase / cross-turn context now flows through typed fields, not
-    # a raw model trace - drop the field so checkpoints stay small.
     assert not hasattr(base_state, "message_history")
     assert not hasattr(base_state, "current_phase")
     assert not hasattr(base_state, "supervisor_log")
     assert not hasattr(base_state, "specialist_mode")
-
-
-def test_state_carries_verification_digest(
-    base_state: PipelineState,
-) -> None:
-    """Verification digest is the only typed exit signal under the Lead
-    architecture; round-trip through JSON proves it survives the
-    LangGraph checkpoint shape."""
-    digest = VerificationDigest(
-        disposition=PhaseDisposition.DONE,
-        prose="Strategy ready.",
-        reason="verification successful",
-        success=True,
-        key_findings=["1234 hits"],
-    )
-    state = base_state.model_copy(
-        update={"domain": StrategyDomainState(site_verdict=digest)},
-    )
-    rehydrated = PipelineState.model_validate(state.model_dump(mode="json"))
-    digest_back = rehydrated.domain.site_verdict
-    assert digest_back is not None
-    assert digest_back.disposition == PhaseDisposition.DONE
-    assert digest_back.success is True
-    assert digest_back.key_findings == ["1234 hits"]
-
-
-def test_a_verdict_an_earlier_build_stored_is_dropped() -> None:
-    stored = {
-        "verification_digest": {
-            "prose": "Checked.",
-            "success": False,
-            "gaps": [{"kind": "structure", "expression": "A OR B", "built": "AND"}],
-        }
-    }
-
-    loaded = StrategyDomainState.model_validate(stored)
-
-    assert (loaded.site_verdict, loaded.verified_revision) == (None, "")
-
-
-def test_state_carries_operational_spec(base_state: PipelineState) -> None:
-    spec = OperationalSpec(
-        goal="find drug targets",
-        interpreted_goal="find drug targets in P. falciparum",
-        organism_scope="P. falciparum",
-        criteria=[
-            Criterion(id="c1", text="kinases", search_name="GenesByGoTerm"),
-        ],
-    )
-    state = base_state.model_copy(
-        update={"domain": StrategyDomainState(operational_spec=spec)},
-    )
-    rehydrated = PipelineState.model_validate(state.model_dump(mode="json"))
-    spec_back = rehydrated.domain.operational_spec
-    assert spec_back is not None
-    assert spec_back.goal == "find drug targets"
-    assert spec_back.criteria[0].search_name == "GenesByGoTerm"
 
 
 def test_state_carries_discovered_searches(base_state: PipelineState) -> None:
@@ -137,7 +61,7 @@ def test_state_rejects_negative_total_tokens() -> None:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         turn_total_tokens=42,
     )
     assert state.turn_total_tokens == 42
@@ -147,7 +71,7 @@ def test_state_rejects_negative_total_tokens() -> None:
                 "conversation_id": str(uuid4()),
                 "user_id": str(uuid4()),
                 "site_id": "plasmodb",
-                "mode": "strategy",
+                "mode": "build",
                 "turn_total_tokens": "not a number",
             },
         )
@@ -166,36 +90,29 @@ class TestCheckpointsFromEarlierBuilds:
             "conversation_id": str(uuid4()),
             "user_id": str(uuid4()),
             "site_id": "plasmodb",
-            "mode": "strategy",
+            "mode": "build",
             "user_prompt": "gametocyte upregulated genes",
             "active_plan": {"steps": [{"searchName": "GenesByTaxon"}]},
             "domain": {
                 "created_gene_set_ids": ["a1b2c3d4"],
-                "last_build_outcome": {
-                    "pushed_step_ids": ["step_a"],
-                    "failed_steps": [],
-                    "skipped_step_ids": [],
-                    "wdk_strategy_id": 330642473,
-                    "wdk_url": None,
-                    "counts": {"step_a": 87},
-                    "root_count": 87,
-                    "zero_step_ids": [],
-                    "node_results": [],
-                },
+                "created_gene_sets": [
+                    {"id": "gs-1", "name": "kinase hits", "gene_count": 87}
+                ],
             },
         }
 
     def test_a_dropped_field_is_discarded_and_the_records_rebuilt(self) -> None:
         state = PipelineState.model_validate(self._earlier_shape())
-        assert isinstance(state.domain.last_build_outcome, BuildOutcome)
-        assert state.domain.last_build_outcome.wdk_strategy_id == 330642473
+        assert state.domain.created_gene_sets == [
+            CreatedGeneSet(id="gs-1", name="kinase hits", gene_count=87)
+        ]
         assert state.user_prompt == "gametocyte upregulated genes"
 
     def test_a_value_this_build_cannot_read_is_refused(self) -> None:
         stored = self._earlier_shape()
-        stored["domain"] = {"last_build_outcome": 5}
+        stored["domain"] = {"created_gene_sets": 5}
         with pytest.raises(
-            ConversationFromEarlierBuildError, match="last_build_outcome"
+            ConversationFromEarlierBuildError, match="created_gene_sets"
         ):
             PipelineState.model_validate(stored)
 
@@ -241,197 +158,3 @@ def test_reopening_the_same_study_keeps_its_sheet(base_state: PipelineState) -> 
     base_state.domain.close_eda_sheet_of_another_study("DS_53f554ec6a")
 
     assert _sheeted_studies(base_state.domain) == ["DS_53f554ec6a"]
-
-
-def _requirement(kind: ConstraintKind, label: str, value: str) -> Constraint:
-    return Constraint(
-        kind=kind,
-        label=label,
-        requested_value=value,
-        source=ConstraintSource.USER_EXPLICIT,
-    )
-
-
-def _intent(
-    classification: IntentClassification,
-    *constraints: Constraint,
-) -> UserIntent:
-    return UserIntent(
-        classification=classification,
-        inferred_goal="what the user asked for",
-        explicit_constraints=list(constraints),
-    )
-
-
-_ASKED = "Find A. gambiae midgut protease genes near a regulatory motif."
-_ANSWERED = "Near = within 1 kb upstream of the motif. Go ahead."
-_ABANDONED = "Forget that. Find P. falciparum kinases."
-
-_ORGANISM = _requirement(ConstraintKind.ORGANISM, "organism", "Anopheles gambiae")
-_PROXIMITY = _requirement(
-    ConstraintKind.UNTYPED, "motif proximity", "within 1 kb upstream"
-)
-
-
-def _asked_intent() -> UserIntent:
-    return _intent(IntentClassification.NEW_STRATEGY, _ORGANISM)
-
-
-def _answered_intent() -> UserIntent:
-    return _intent(IntentClassification.CLARIFICATION_RESPONSE, _PROXIMITY)
-
-
-def _threaded(*messages: tuple[str, UserIntent]) -> StrategyDomainState:
-    domain = StrategyDomainState()
-    for text, intent in messages:
-        domain.record_intent(intent, request_text=text)
-    return domain
-
-
-def test_the_thread_accumulates_every_stated_requirement() -> None:
-    domain = _threaded((_ASKED, _asked_intent()), (_ANSWERED, _answered_intent()))
-
-    assert [c.requested_value for c in domain.requirements] == [
-        "Anopheles gambiae",
-        "within 1 kb upstream",
-    ]
-
-
-def test_a_repeated_requirement_is_recorded_once() -> None:
-    domain = _threaded(
-        (_ASKED, _asked_intent()),
-        (_ANSWERED, _answered_intent()),
-        (_ANSWERED, _answered_intent()),
-    )
-
-    assert [c.requested_value for c in domain.requirements].count(
-        "within 1 kb upstream"
-    ) == 1
-
-
-def test_a_clarification_never_becomes_the_original_request() -> None:
-    domain = _threaded((_ANSWERED, _answered_intent()), (_ASKED, _asked_intent()))
-
-    assert domain.original_request == _ASKED
-
-
-def test_a_new_strategy_on_an_empty_thread_starts_the_requirements_over() -> None:
-    domain = _threaded((_ASKED, _asked_intent()), (_ANSWERED, _answered_intent()))
-    third = _intent(
-        IntentClassification.NEW_STRATEGY,
-        _requirement(ConstraintKind.ORGANISM, "organism", "Plasmodium falciparum"),
-    )
-
-    domain.take_a_new_request(strategy_has_steps=False)
-    domain.record_intent(third, request_text=_ABANDONED)
-
-    assert [c.requested_value for c in domain.requirements] == ["Plasmodium falciparum"]
-    assert domain.original_request == _ABANDONED
-
-
-def test_a_new_strategy_on_a_thread_with_steps_keeps_the_requirements() -> None:
-    domain = _threaded((_ASKED, _asked_intent()), (_ANSWERED, _answered_intent()))
-    third = _intent(IntentClassification.NEW_STRATEGY)
-
-    domain.take_a_new_request(strategy_has_steps=True)
-    domain.record_intent(third, request_text="Also add the RNA-Seq filter.")
-
-    assert [c.requested_value for c in domain.requirements] == [
-        "Anopheles gambiae",
-        "within 1 kb upstream",
-    ]
-    assert domain.original_request == _ASKED
-
-
-def _recorded_combinations(*batches: list[Constraint]) -> list[Constraint]:
-    domain = StrategyDomainState()
-    for batch in batches:
-        domain.record_requirements(batch)
-    return [c for c in domain.requirements if c.kind is ConstraintKind.COMBINATION]
-
-
-def _combination(value: str) -> Constraint:
-    return _requirement(ConstraintKind.COMBINATION, "evidence combination", value)
-
-
-def test_a_combination_over_different_terms_accrues() -> None:
-    combos = _recorded_combinations(
-        [
-            _combination("mass spectrometry OR DeRisi expression"),
-            _requirement(
-                ConstraintKind.COMBINATION,
-                "annotation combination",
-                "kinase annotation AND phyletic profile",
-            ),
-        ],
-    )
-
-    assert len(combos) == 2
-
-
-_RETRY = "Fix the errors and try again."
-_INVENTED = "Return the top 100 genes for each profile"
-
-
-def _classified(*constraints: Constraint) -> UserIntent:
-    return _intent(IntentClassification.CLARIFICATION_RESPONSE, *constraints)
-
-
-def test_a_requirement_the_message_does_not_state_is_not_the_users() -> None:
-    """A value the classifier composed is surfaced, and it gates nothing."""
-    domain = StrategyDomainState()
-
-    domain.record_intent(
-        _classified(_requirement(ConstraintKind.UNTYPED, "profile breadth", _INVENTED)),
-        request_text=_RETRY,
-    )
-
-    assert [(c.source, c.hard) for c in domain.requirements] == [
-        (ConstraintSource.ASSUMED, False),
-    ]
-
-
-def test_a_requirement_the_message_quotes_is_the_users() -> None:
-    domain = StrategyDomainState()
-
-    domain.record_intent(
-        _classified(
-            _requirement(
-                ConstraintKind.ORGANISM, "organism", "Plasmodium falciparum"
-            ).model_copy(update={"quote": "P. falciparum"})
-        ),
-        request_text="Find P. falciparum kinases, RNA-Seq only.",
-    )
-
-    assert [(c.source, c.hard) for c in domain.requirements] == [
-        (ConstraintSource.USER_EXPLICIT, True),
-    ]
-
-
-def test_a_card_answer_restated_with_no_quote_stays_the_users() -> None:
-    domain = StrategyDomainState()
-    [answer] = domain.record_requirements(
-        [_requirement(ConstraintKind.UNTYPED, "breadth", _INVENTED)]
-    )
-
-    domain.record_intent(
-        _classified(_requirement(ConstraintKind.UNTYPED, "breadth", _INVENTED)),
-        request_text=_RETRY,
-    )
-
-    assert domain.requirements == [answer]
-
-
-def test_an_organism_the_message_never_names_is_not_theirs() -> None:
-    domain = StrategyDomainState()
-
-    domain.record_intent(
-        _classified(
-            _requirement(ConstraintKind.ORGANISM, "organism", "Plasmodium vivax"),
-        ),
-        request_text="Find P. falciparum kinases.",
-    )
-
-    assert [(c.source, c.hard) for c in domain.requirements] == [
-        (ConstraintSource.ASSUMED, False),
-    ]

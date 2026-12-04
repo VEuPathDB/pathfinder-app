@@ -12,25 +12,19 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.separation import TooFewControls
 
 from strategist.ai.agents.state import CreatedGeneSet
-from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.stored_verdicts import StoredList
 from strategist.domain.column_fit import ColumnFit
-from strategist.domain.column_reach import StepReach
 from strategist.domain.comparison_facts import ComparisonFact
 from strategist.domain.eda_thread import EdaExport
 from strategist.domain.evidence import ControlTestEvidence
-from strategist.domain.expression_fit import ExpressionFit
 from strategist.domain.follow_ups import RowOutcome
 from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
-from strategist.domain.modes import TurnRoute
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import OrthologFact, SourceFact
-from strategist.domain.records_read import SampleReads
 from strategist.domain.refusal import Closing, Problems, RefusalLedger
-from strategist.domain.strategy.constraints import StoredConstraint
-from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.step_words import AddedSearch
+from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.domain.tally_facts import TallyFact
 from strategist.platform.refusals import RefusalBook
 
@@ -53,21 +47,6 @@ def normalized_reference(value: str) -> str:
     for prefix in _REFERENCE_PREFIXES:
         text = text.removeprefix(prefix)
     return text.rstrip("/")
-
-
-class NamedStep(CamelModel):
-    """A step as a reply names it: its title and its search."""
-
-    model_config = ConfigDict(frozen=True)
-
-    title: str
-    search_name: str | None = None
-
-    def described(self) -> str:
-        """The step as a correction names it: the title, then the search."""
-        if self.search_name is None:
-            return f"'{self.title}'"
-        return f"'{self.title}' ({self.search_name})"
 
 
 class ReadRecord(CamelModel):
@@ -161,15 +140,6 @@ class ControlTestTarget(CamelModel):
     control_set_id: str
 
 
-class AnsweredQuestions(CamelModel):
-    """The questions one answer closed, and the words of that answer."""
-
-    questions: list[OpenQuestion]
-    answer: str
-    # A card answers questions a pass asked under this same message.
-    on_card: bool = False
-
-
 class CountsAtArrival(CamelModel):
     """The strategy as a message found it: its root and each step's count."""
 
@@ -189,7 +159,7 @@ class ChangeAtArrival(CamelModel):
 
 
 class TurnMarkers(CamelModel):
-    """What the Lead already did for one user message.
+    """What the turn already did for one user message.
 
     The record belongs to the message it names. A turn answering a different
     message starts from an empty one, so nothing an earlier message unlocked
@@ -199,25 +169,16 @@ class TurnMarkers(CamelModel):
     message_id: UUID | None = None
     # Each call of the turn outside the reads, by any agent, counts one write.
     writes: int = 0
-    # The questions open when the message arrived. A classification answers
-    # these and never a question asked later under the same message.
-    questions_at_arrival: list[str] = Field(default_factory=list)
-    intent_classified: bool = False
-    read_ahead: ReadAhead | None = None
-    framed: bool = False
-    built: bool = False
-    # A write this turn made to the strategy outside a build.
+    off_topic: bool = False
+    # A write this turn made to the strategy.
     edited: bool = False
     strategy_writes: int = 0
     previewed_changes: int = 0
-    verified: bool = False
-    verification_dispatched: bool = False
-    # The last check of this turn has no digest: it stopped, raised or still runs.
-    verification_stopped: bool = False
     refusal_book: RefusalBook = Field(default_factory=RefusalBook)
     answer_ledger: RefusalLedger = Field(default_factory=RefusalLedger)
     # The searches the site refused to run this turn, with what it answered.
     refused_searches: dict[str, str] = Field(default_factory=dict)
+    unavailable_criteria: LackingCriteria = Field(default_factory=LackingCriteria)
     unchecked_reply: bool = False
     # The researcher allowed this turn's reads of their account.
     account_reads_allowed: bool = False
@@ -225,14 +186,12 @@ class TurnMarkers(CamelModel):
     proposed_readings: list[str] = Field(default_factory=list)
     # The EDA datasets this turn opened an analysis on.
     eda_datasets_opened: list[str] = Field(default_factory=list)
-    saves_asked: list[str] = Field(default_factory=list)
     # The EDA cut this turn exported, which the turn's case records.
     eda_export: EdaExport | None = None
     # Every control result this turn read, in the order each one answered.
     control_tests: list[ControlTestRun] = Field(default_factory=list)
     # Every column a check of this turn read, the latest read of each.
     column_fits: StoredList[ColumnFit] = Field(default_factory=list)
-    expression_fits: list[ExpressionFit] = Field(default_factory=list)
     # The strategy as the message found it. Every count before an edit of
     # this turn is read from it.
     at_arrival: CountsAtArrival | None = None
@@ -240,24 +199,20 @@ class TurnMarkers(CamelModel):
     change_at_arrival: ChangeAtArrival | None = None
     # The genes whose record each check of this turn read, by check id.
     records_read: dict[str, list[str]] = Field(default_factory=dict)
-    # The genes a sample of this turn returned, whose records a check may read.
-    sampled_gene_ids: list[str] = Field(default_factory=list)
-    sample_reads: dict[str, SampleReads] = Field(default_factory=dict)
     # The gene ids each listing or sample of this turn returned, by WDK step,
     # once each and in the order they came.
     listings: dict[int, list[str]] = Field(default_factory=dict)
     # The records this turn's reads returned, once each by id.
     records_retrieved: list[ReadRecord] = Field(default_factory=list)
-    # The genes the message names that the classification gate resolved.
-    resolved_genes: list[ReadRecord] = Field(default_factory=list)
     row_outcome: RowOutcome | None = None
     rows_offered: bool = False
+    # A check of this turn found the strategy as it stands matches the request.
+    strategy_checked: bool = False
     # The counts each completed comparison of this turn returned, in order.
     comparisons: list[ComparisonFact] = Field(default_factory=list)
     # Which of the asked genes each membership check of this turn found held.
     memberships: list[MembershipFact] = Field(default_factory=list)
     tallies: list[TallyFact] = Field(default_factory=list)
-    column_reaches: list[StepReach] = Field(default_factory=list)
     table_reads: list[ReadFact] = Field(default_factory=list)
     # Every url, DOI and PMID this turn's own reads retrieved. A reference the
     # reply cites is checked against it.
@@ -273,25 +228,6 @@ class TurnMarkers(CamelModel):
     # The search steps this turn added that the strategy still holds. A combine
     # runs no search and is not one of them. The reply names each one.
     added_searches: list[AddedSearch] = Field(default_factory=list)
-    # The requirements this message added to the thread's record.
-    requirements_added: list[StoredConstraint] = Field(default_factory=list)
-    # The requirements a framing pass of this message found no search states.
-    unstated_requirements: list[str] = Field(default_factory=list)
-    # The steps this turn deleted, as they stood before the delete.
-    deleted_steps: list[NamedStep] = Field(default_factory=list)
-    # Why the edit this turn dispatched could not be bound, once no pass may
-    # retry it. The facts show it.
-    unbound_edit: str = ""
-    # The steps each delete card listed, by the card's tool call id.
-    delete_cards: dict[str, list[str]] = Field(default_factory=dict)
-    # The requirements each card question asks a stand-in for, by the card's
-    # tool call id and the question's prompt.
-    card_stand_ins: dict[str, dict[str, list[str]]] = Field(default_factory=dict)
-    # The questions the latest answer under this message closed.
-    answered: AnsweredQuestions | None = None
-    # The researcher answered a consult, or accepted a proposal, under this message.
-    consulted: bool = False
-    accepted_proposal: bool = False
     # The calls refused since the last call that ran; a call that runs clears them.
     refused_calls: list[RefusedCall] = Field(default_factory=list)
     # The control tests asked again under this message, and answered from the first.
@@ -301,28 +237,18 @@ class TurnMarkers(CamelModel):
     @property
     def changed_strategy(self) -> bool:
         """Whether this turn wrote to the strategy."""
-        return self.built or self.edited or self._row_applied
-
-    @property
-    def _row_applied(self) -> bool:
-        return self.row_outcome is not None and self.row_outcome.applied
+        return self.edited
 
     def record_strategy_write(self) -> None:
         self.strategy_writes += 1
         self.edited = True
+        self.strategy_checked = False
 
     def take_unpreviewed_change(self) -> bool:
-        changes = self.strategy_writes + int(self._row_applied)
-        if not self.changed_strategy or changes <= self.previewed_changes:
+        if self.strategy_writes <= self.previewed_changes:
             return False
-        self.previewed_changes = changes
+        self.previewed_changes = self.strategy_writes
         return True
-
-    @property
-    def build_unverified(self) -> bool:
-        """Whether this turn built and no check returned its review."""
-        reviewed = self.verification_dispatched and not self.verification_stopped
-        return self.built and not (self.verified or reviewed)
 
     def record_eda_dataset_opened(self, dataset_id: str) -> None:
         """Record the dataset this turn opened an analysis on, once."""
@@ -399,10 +325,6 @@ class TurnMarkers(CamelModel):
         )
         return self.at_arrival.counts.get(replaced or step_id)
 
-    def read_ahead_for(self, route: TurnRoute) -> ReadAhead | None:
-        read = self.read_ahead
-        return read if read is not None and read.route == route else None
-
     def count_before(self, step_id: str, now: int | None) -> int | None:
         """The count the step held when the message arrived, when this turn's
         writes moved it."""
@@ -433,27 +355,12 @@ class TurnMarkers(CamelModel):
         if record.record_id not in held:
             self.records_retrieved.append(record)
 
-    def record_resolved_genes(self, records: Iterable[ReadRecord]) -> None:
-        """Record each gene the gate resolved, once."""
-        held = {gene.record_id for gene in self.resolved_genes}
-        self.resolved_genes.extend(r for r in records if r.record_id not in held)
-
     def record_comparison(self, comparison: ComparisonFact) -> None:
         """Keep the counts one completed comparison returned."""
         self.comparisons.append(comparison)
 
     def record_tally(self, tally: TallyFact) -> None:
         self.tallies.append(tally)
-
-    def unfollowed_reach(self) -> StepReach | None:
-        return next(
-            (
-                r
-                for r in reversed(self.column_reaches)
-                if r.unfollowed(len(self.tallies))
-            ),
-            None,
-        )
 
     def record_table_read(self, facts: Iterable[ReadFact]) -> None:
         self.table_reads.extend(facts)

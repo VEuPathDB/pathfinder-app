@@ -3,16 +3,13 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from typing import Any, get_args
+from typing import get_args
 
 from assistant_core.capabilities.repetition_guard import BlockRule, RepetitionBlock
 
 from strategist.devtools.models import (
     Anomaly,
     CapturedToolCall,
-    GroundedConstraintProbe,
-    LedgerConstraintsProbe,
-    LedgerProbe,
     RunSummary,
     SearchArgs,
 )
@@ -27,13 +24,6 @@ _SERVICE_ERROR_RE = re.compile(
     re.IGNORECASE,
 )
 _COUNT = re.compile(r"(?<!\d)\d{1,9}(?!\d)")
-_ZERO_RESULT_RE = re.compile(
-    r"\b(?:0|no|zero|none|empty)\b[^.]{0,40}?"
-    r"\b(?:gene|transcript|result|record|hit|row|overlap|match)|"
-    r"\b(?:returned|came back|yielded|found)\b[^.]{0,20}?"
-    r"\b(?:0|no|zero|nothing|empty)\b",
-    re.IGNORECASE,
-)
 
 
 def _evidence(calls: list[CapturedToolCall]) -> list[str]:
@@ -209,124 +199,6 @@ def _wdk_service_errors(calls: list[CapturedToolCall]) -> list[Anomaly]:
     return out
 
 
-def _mentions(text: str, needle: str) -> bool:
-    """Does the reply refer to this label or id, ignoring case and separators?"""
-    flat = re.sub(r"[\W_]+", " ", text).casefold()
-    target = re.sub(r"[\W_]+", " ", needle).casefold().strip()
-    return bool(target) and target in flat
-
-
-def _stated(
-    probe: LedgerConstraintsProbe, status: str
-) -> list[GroundedConstraintProbe]:
-    """The researcher's own constraints the grounding left at this status."""
-    return [
-        g
-        for g in probe.grounded
-        if g.constraint.source == "user_explicit" and g.status == status
-    ]
-
-
-def _constraints_by_phase(
-    ledgers: dict[str, dict[str, Any]],
-) -> list[tuple[str, LedgerConstraintsProbe]]:
-    read = [
-        (phase, LedgerProbe.model_validate(ledger)) for phase, ledger in ledgers.items()
-    ]
-    return [(phase, probe.constraints) for phase, probe in read if probe.constraints]
-
-
-def _silent_constraint_violation(
-    ledgers: dict[str, dict[str, Any]],
-    assistant_text: str,
-) -> list[Anomaly]:
-    out: list[Anomaly] = []
-    for phase, probe in _constraints_by_phase(ledgers):
-        substituted = [g for g in _stated(probe, "substituted") if g.constraint.hard]
-        # A Lead that explained the substitution in its reply was not silent.
-        spoken = [
-            value
-            for g in substituted
-            for value in (g.constraint.label, g.constraint.requested_value)
-            if value and _mentions(assistant_text, value)
-        ]
-        if not substituted or spoken:
-            continue
-        labels = [g.constraint.label for g in substituted]
-        out.append(
-            Anomaly(
-                kind="silent_constraint_violation",
-                severity="critical",
-                message=(
-                    f"{len(substituted)} user-explicit constraint(s) unmet "
-                    f"({', '.join(labels)}) yet the turn did not pause "
-                    f"or flag it - the plan silently deviated from what the user asked."
-                ),
-                evidence=[f"state/{phase}.json"],
-                details={
-                    "phase": phase,
-                    "unmet_count": len(substituted),
-                    "labels": labels,
-                },
-            )
-        )
-    return out
-
-
-def _ungroundable_constraints(ledgers: dict[str, dict[str, Any]]) -> list[Anomaly]:
-    out: list[Anomaly] = []
-    for phase, probe in _constraints_by_phase(ledgers):
-        unread = _stated(probe, "ungroundable")
-        if not unread:
-            continue
-        read_as = "; ".join(f"{g.constraint.label}: {g.note}" for g in unread)
-        out.append(
-            Anomaly(
-                kind="ungroundable_constraint",
-                severity="warning",
-                message=(
-                    f"{len(unread)} user-explicit constraint(s) could not be read "
-                    f"against the strategy ({read_as}) - whether the strategy "
-                    f"meets them is not known."
-                ),
-                evidence=[f"state/{phase}.json"],
-                details={
-                    "phase": phase,
-                    "labels": [g.constraint.label for g in unread],
-                    "notes": [g.note for g in unread],
-                },
-            )
-        )
-    return out
-
-
-def _silent_zero(
-    ledgers: dict[str, dict[str, Any]],
-    assistant_text: str,
-) -> list[Anomaly]:
-    out: list[Anomaly] = []
-    for phase, ledger in ledgers.items():
-        zero_steps = ((ledger or {}).get("build") or {}).get("zeroResultSteps") or []
-        reported = _ZERO_RESULT_RE.search(assistant_text) is not None or any(
-            _mentions(assistant_text, str(step)) for step in zero_steps
-        )
-        if zero_steps and not reported:
-            out.append(
-                Anomaly(
-                    kind="silent_zero",
-                    severity="warning",
-                    message=(
-                        f"{len(zero_steps)} step(s) returned 0 results in {phase} "
-                        f"({', '.join(map(str, zero_steps))}) - possible silent failure "
-                        f"(e.g. missing JSESSIONID, wrong params)."
-                    ),
-                    evidence=[f"state/{phase}.json"],
-                    details={"phase": phase, "zero_result_steps": zero_steps},
-                )
-            )
-    return out
-
-
 def _budget(summary: RunSummary) -> list[Anomaly]:
     if summary.tokens < BUDGET_WARN_TOKENS:
         return []
@@ -345,44 +217,12 @@ def _budget(summary: RunSummary) -> list[Anomaly]:
     ]
 
 
-def _no_plan(summary: RunSummary) -> list[Anomaly]:
-    if summary.terminal_error and "no plan" in summary.terminal_error.lower():
-        return [
-            Anomaly(
-                kind="no_plan",
-                severity="critical",
-                message=f"Planning terminated without a plan: {summary.terminal_error}",
-                evidence=["summary.json", "state/planning.json"],
-                details={"terminal_error": summary.terminal_error},
-            )
-        ]
-    return []
-
-
-def diagnose(
-    calls: list[CapturedToolCall],
-    ledgers: dict[str, dict[str, Any]],
-    summary: RunSummary,
-    assistant_text: str = "",
-) -> list[Anomaly]:
+def diagnose(calls: list[CapturedToolCall], summary: RunSummary) -> list[Anomaly]:
     """Run every fingerprint detector over a captured run and return the
-    anomalies found, most severe first. Pure; never raises.
-
-    ``assistant_text`` is the reply the user actually saw. The ``silent_*``
-    detectors need it: their claim is that the turn never surfaced the
-    problem, and prose is where a Lead usually surfaces it. Omitting it means
-    "nothing was said", which keeps an uncaptured run honest rather than
-    excused."""
+    anomalies found, most severe first. Pure; never raises."""
 
     anomalies = (
-        _catch_22(calls)
-        + loops(calls)
-        + _wdk_service_errors(calls)
-        + _silent_constraint_violation(ledgers, assistant_text)
-        + _ungroundable_constraints(ledgers)
-        + _silent_zero(ledgers, assistant_text)
-        + _budget(summary)
-        + _no_plan(summary)
+        _catch_22(calls) + loops(calls) + _wdk_service_errors(calls) + _budget(summary)
     )
     rank = {"critical": 0, "warning": 1, "info": 2}
     return sorted(anomalies, key=lambda a: rank.get(a.severity, 3))

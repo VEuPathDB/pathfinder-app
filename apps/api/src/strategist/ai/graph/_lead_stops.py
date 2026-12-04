@@ -1,4 +1,4 @@
-"""Why a Lead run ended on the guard, and the reply that says so."""
+"""Why an agent run ended short of a reply, and the reply that says so."""
 
 from __future__ import annotations
 
@@ -18,10 +18,8 @@ from pydantic_ai.run import AgentRunResultEvent
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from strategist.ai.graph._lead_capture import GuardStop, LeadRunCapture
-from strategist.ai.graph._lead_reading import MessageNotReadError
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.derive import derive_ledger
 from strategist.ai.lead.run_stops import (
     ToolRefusal,
     a_provider_call_failed,
@@ -30,7 +28,6 @@ from strategist.ai.lead.run_stops import (
     spent_its_output_retries,
 )
 from strategist.ai.lead.turn_budget import budget_stop_report
-from strategist.ai.lead.turn_contract import LeadResponse
 from strategist.domain.provider_keys import PROVIDER_NAMES
 from strategist.platform.errors import DeploymentKeyRefusedError
 from strategist.platform.model_catalog import get_model_entry
@@ -79,11 +76,6 @@ def loop_stop_prose(stop: GuardStop | None) -> str:
     )
 
 
-def stop_response(prose: str) -> LeadResponse:
-    """The reply the runtime writes when a turn ends without one."""
-    return LeadResponse(prose=prose, next_state="await_user")
-
-
 # A link's query can carry a credential, so the refusal is shown without it.
 _URL_QUERY = re.compile(r"(\S*://[^\s?]*)\?\S*")
 _SHOWN_BESIDE = "what it answered is shown beside this reply"
@@ -96,7 +88,7 @@ def shown_refusal(error: str | None) -> str:
 
 
 # Whether the turn wrote to the strategy, and whether a check of this turn
-# judged the strategy as it now stands.
+# matched the strategy as it now stands to the request.
 type StrategyChange = Literal["unchanged", "unchecked", "checked"]
 
 # What a stopped turn asks for next. A turn whose change landed keeps that
@@ -108,8 +100,8 @@ _NEXT: dict[StrategyChange, str] = {
         "to check it and I will go on from there."
     ),
     "checked": (
-        "The change shown beside this reply landed and was checked; what the "
-        "check found is shown beside it."
+        "The change shown beside this reply landed and was checked against your "
+        "request."
     ),
 }
 _AFTER_SETTINGS: dict[StrategyChange, str] = {
@@ -134,7 +126,7 @@ def strategy_change(state: PipelineState) -> StrategyChange:
     ran to its end on the strategy as it now stands."""
     if not state.turn_markers.changed_strategy:
         return "unchanged"
-    return "checked" if state.checked_verdict is not None else "unchecked"
+    return "checked" if state.turn_markers.strategy_checked else "unchecked"
 
 
 # The name the model settings show for each stage a researcher can set.
@@ -205,14 +197,12 @@ def _sentence(text: str) -> str:
     return text if text.endswith((".", "?", "!")) else f"{text}."
 
 
-def unwritten_reply(state: PipelineState, refusal: str = "") -> LeadResponse:
+def unwritten_reply(state: PipelineState, refusal: str = "") -> str:
     change = strategy_change(state)
     said = (
         f" The last check of the answer said: {_sentence(refusal)}" if refusal else ""
     )
-    return stop_response(
-        f"I could not write the answer to this turn.{said} {_NEXT[change]}",
-    )
+    return f"I could not write the answer to this turn.{said} {_NEXT[change]}"
 
 
 CUT_OFF = (
@@ -221,52 +211,36 @@ CUT_OFF = (
 )
 
 
-def tool_stop_reply(state: PipelineState, refusal: ToolRefusal) -> LeadResponse:
+def tool_stop_reply(state: PipelineState, refusal: ToolRefusal) -> str:
     said = _sentence(refusal.text or "its arguments did not match its schema")
-    return stop_response(
+    return (
         f"I stopped this turn when {refusal.tool_name} refused every attempt: "
         f"{said} {_NEXT[strategy_change(state)]}"
     )
 
 
-def reader_stop_reply(refusal: str) -> LeadResponse:
-    return stop_response(
-        f"I could not read your message into its requirements: {_sentence(refusal)} Nothing "
-        "was changed. Send the message again."
-    )
-
-
 def run_stop_reply(
-    exc: UsageLimitExceeded | UnexpectedModelBehavior | MessageNotReadError,
+    exc: UsageLimitExceeded | UnexpectedModelBehavior,
     deps: LeadDeps,
     spent: RunUsage,
     limits: UsageLimits,
     refusals: Mapping[str, ToolRefusal],
-) -> LeadResponse:
+) -> str:
     state = deps.state
     conversation_id = str(state.conversation_id)
     match exc:
-        case MessageNotReadError(refusal=refusal):
-            logger.warning(
-                "the message reader exhausted its output retries",
-                conversation_id=conversation_id,
-            )
-            return reader_stop_reply(refusal)
         case UsageLimitExceeded():
             logger.warning(
                 "lead reached its turn budget",
                 conversation_id=conversation_id,
                 error=str(exc),
             )
-            return stop_response(
-                budget_stop_report(
-                    derive_ledger(state, deps.intent),
-                    deps.runtime.strategy_session,
-                    state.turn_markers,
-                    state.domain.open_questions,
-                    spent,
-                    limits,
-                ),
+            return budget_stop_report(
+                deps.runtime.strategy_session,
+                state.turn_markers,
+                state.domain.open_questions,
+                spent,
+                limits,
             )
         case OutputTokenLimitExceeded():
             logger.warning(
@@ -274,7 +248,7 @@ def run_stop_reply(
                 conversation_id=conversation_id,
                 error=str(exc),
             )
-            return stop_response(f"{CUT_OFF} {_NEXT[strategy_change(state)]}")
+            return f"{CUT_OFF} {_NEXT[strategy_change(state)]}"
         case UnexpectedModelBehavior() if spent_its_output_retries(exc):
             logger.warning(
                 "lead exhausted its output retries",

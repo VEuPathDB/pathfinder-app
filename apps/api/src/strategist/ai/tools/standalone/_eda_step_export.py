@@ -13,7 +13,6 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone._eda_step_cut import Rescaled
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
 from strategist.ai.tools.standalone._validation_helpers import get_graph
 from strategist.ai.tools.standalone.strategy_refusals import wdk_refused_the_edit
@@ -23,18 +22,14 @@ from strategist.ai.tools.standalone.stream_parts import (
 )
 from strategist.domain.eda_parts import EdaComparison, EdaEffectDirection
 from strategist.domain.eda_thread import ConversationAnalysisView, EdaExport
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.domain.strategy.spec_edit_guard import spec_stated_values
-from strategist.domain.strategy.step_words import StampedKind, StepWords, step_words
+from strategist.domain.strategy.step_words import StampedKind, StepWords
 from strategist.services.eda.compute import VolcanoThresholds
 from strategist.services.eda.direction import selection_sentence
 from strategist.services.eda.steps import EdaStepPlan
 from strategist.services.strategies.commit import CommitResult
 from strategist.services.strategies.context import StrategyMutationContext
-from strategist.services.strategies.graph_outcome import outcome_for_graph
 from strategist.services.strategies.sync import SyncResult
-from strategist.services.strategies.sync_state import ensure_sync_state
 
 
 class EdaStepCreated(EdaExport):
@@ -56,7 +51,6 @@ class ExportCut:
     binding: ConversationAnalysisView
     plan: EdaStepPlan
     thresholds: VolcanoThresholds | None
-    rescaled: Rescaled | None
     comparison: EdaComparison | None
 
     @property
@@ -68,27 +62,20 @@ class ExportCut:
 
 def export_context(
     ctx: RunContext[LeadDeps],
-    spec: OperationalSpec | None,
     stamped: Mapping[str, StampedKind],
 ) -> StrategyMutationContext:
-    """The context a write runs under, measured against ``spec``.
+    """The context a write runs under.
 
     The export knows which plugin reads its document, so the kind is stored
     with the step it writes.
     """
     runtime = ctx.deps.runtime
-    words = StepWords() if spec is None else step_words(spec)
     return StrategyMutationContext(
         site_id=runtime.site_id,
         strategy_session=runtime.strategy_session,
         conversation_id=ctx.deps.state.conversation_id,
         db_session_factory=runtime.db_session_factory,
-        stated_criteria=(
-            frozenset() if spec is None else frozenset(c.id for c in spec.criteria)
-        ),
-        stated_structure=None if spec is None else spec.structure,
-        step_words=words.model_copy(update={"analysis_kinds": dict(stamped)}),
-        stated_values={} if spec is None else spec_stated_values(spec),
+        step_words=StepWords(analysis_kinds=dict(stamped)),
         user_prompt=ctx.deps.state.request_the_thread_answers,
     )
 
@@ -100,26 +87,6 @@ def the_graph(session: StrategySession) -> StrategyGraph:
         detail = "The conversation holds no strategy to add the step to."
         raise ValidationError(title=title, detail=detail)
     return graph
-
-
-def _record_the_build(ctx: RunContext[LeadDeps], commit: CommitResult) -> None:
-    """Take the exported step as this turn's build.
-
-    A commit that did not sync left the step off VEuPathDB: it is a draft on
-    the thread with no size, so the turn records no build and the ledger keeps
-    the last one that reached the site.
-    """
-    sync = commit.sync_result
-    if sync is None:
-        return
-    session = ctx.deps.runtime.strategy_session
-    ctx.deps.state.record_build(
-        outcome_for_graph(
-            graph=session.get_graph(None),
-            sync_state=ensure_sync_state(session),
-            failed_step_ids=commit.failed_step_ids,
-        ),
-    )
 
 
 def _landed(step_id: str, replace_step_id: str | None, join: ExportJoin | None) -> str:
@@ -187,12 +154,7 @@ def export_landed(
         effect_direction=cut.direction if plan.is_compute_backed else None,
         wdk_strategy_id=wdk_strategy_id,
         wdk_url=sync.wdk_url if sync is not None else None,
-        guidance=" ".join(
-            [
-                _guidance(wdk_strategy_id, is_compute_backed=plan.is_compute_backed),
-                *([] if cut.rescaled is None else [cut.rescaled.sentence]),
-            ]
-        ),
+        guidance=_guidance(wdk_strategy_id, is_compute_backed=plan.is_compute_backed),
         replaced_step_id=replace_step_id,
         dropped_step_ids=list(result.dropped_step_ids),
         join=join,
@@ -207,7 +169,6 @@ def export_landed(
         ),
     )
     ctx.deps.state.turn_markers.eda_export = created
-    _record_the_build(ctx, result)
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
         return with_summary(

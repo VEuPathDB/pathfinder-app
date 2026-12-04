@@ -21,7 +21,7 @@ from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import ParamFetcher, search_inspection
 
 from strategist.ai.agents.state import AgentToolState
-from strategist.ai.graph.runtime import AgentDeps, VerificationScope
+from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.evidence import NamedControlSet
@@ -60,7 +60,7 @@ def agent_run_context(
         db_session_factory=db_session_factory,
         agent_state=agent_state if agent_state is not None else AgentToolState(),
         turn_markers=TurnMarkers(),
-        verification_scope=VerificationScope(control_sets=list(control_sets)),
+        control_sets=list(control_sets),
     )
     return run_context_for(deps, tool_call_id)
 

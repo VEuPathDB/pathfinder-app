@@ -27,17 +27,17 @@ from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.validate import ValidationResult, validate_strategy
 from strategist.services.eval import build_gold_strategy
 from strategist.services.strategies import (
+    canonical_ops,
     commit_tree,
     organism_params,
-    spec_build,
-    stated_sides,
+    tree_build,
 )
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.materialize import materialize_strategy_snapshot
 from strategist.services.strategies.save_substrategy import save_subtree_as_strategy
-from strategist.services.strategies.spec_build import build_strategy_from_spec
 from strategist.services.strategies.sync_state import ensure_sync_state
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests._support.held_steps import (
     BOOLEAN_SEARCH,
     LEAF_DEFAULT,
@@ -155,7 +155,7 @@ class Env:
             params: dict[str, ParamValue] = {**kw["context"], **kw["stated"]}
             return ValidatedParams(params=params, record_class="transcript")
 
-        for module in (stated_sides, commit_tree):
+        for module in (canonical_ops, commit_tree):
             monkeypatch.setattr(module, "validate_parameters", _echo)
             monkeypatch.setattr(module, "make_validation_callbacks", lambda _s: None)
         list_every_search_under(monkeypatch, "transcript")
@@ -169,7 +169,7 @@ class Env:
         async def _no_kinds(**_k: object) -> None:
             return None
 
-        monkeypatch.setattr(spec_build, "read_the_unread_kinds", _no_kinds)
+        monkeypatch.setattr(tree_build, "read_the_unread_kinds", _no_kinds)
         monkeypatch.setattr(organism_params, "organism_parameters", _no_marks)
         monkeypatch.setattr(organism_params, "step_dataset_organisms", _no_organisms)
         real = validate_strategy
@@ -372,7 +372,7 @@ async def test_p2_build_holds_every_setting(monkeypatch: pytest.MonkeyPatch) -> 
     deps = new_thread()
 
     async def write(root: StrategyStepNode) -> int | None:
-        await build_strategy_from_spec(deps=deps, root=root.model_copy(deep=True))
+        await build_the_tree(deps=deps, root=root.model_copy(deep=True))
         return ensure_sync_state(deps.strategy_session).wdk_strategy_id
 
     assert await _row(env, plan_root(), write) == FIELDS

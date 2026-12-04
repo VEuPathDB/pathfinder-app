@@ -76,7 +76,7 @@ async def test_a_single_build_stopped_by_its_budget_reports_the_change(
         f'This turn added 1 search step: "{step.display_label}".' in said,
         "added no search step" in said,
         "This turn changed nothing." in said,
-        "The strategy above is built but not yet checked." in said,
+        "The strategy above is built but not yet checked against" in said,
     ) == (True, False, False, True)
 
 

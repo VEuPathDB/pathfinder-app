@@ -28,10 +28,7 @@ from veupathdb.domain.strategy import CombineOp
 from strategist.ai.explore.explore_agent import ExploreAgent
 from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import builder, explore_node, nodes, route_node
-from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.message_intent import flagged_intent
-from strategist.domain.message_reading import MessageFlags
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import install_explore_doubles
 from strategist.tests._support.run_context import turn_runtime
@@ -97,10 +94,8 @@ def single_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     install_explore_doubles(monkeypatch)
     monkeypatch.setattr(explore_node, "resolve_explore_model_context", _model)
 
-    async def _flags(*_args: object) -> ReadAhead:
-        return ReadAhead(
-            route="build", fingerprint="", intent=flagged_intent(MessageFlags())
-        )
+    async def _flags(*_args: object) -> bool:
+        return False
 
     async def _charge(*_args: object, **_kwargs: object) -> None:
         return None
@@ -108,7 +103,7 @@ def single_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _no_message(**_kwargs: object) -> None:
         return None
 
-    monkeypatch.setattr(route_node, "read_the_flags", _flags)
+    monkeypatch.setattr(route_node, "read_off_topic", _flags)
     monkeypatch.setattr(route_node, "charge_spend", _charge)
     monkeypatch.setattr(nodes, "write_turn_message", _no_message)
     monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)

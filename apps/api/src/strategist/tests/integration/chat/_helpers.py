@@ -364,12 +364,3 @@ def approval_tool_names(chunks: list[dict[str, Any]]) -> list[str]:
         for c in chunks
         if c["type"] == "tool-input-available" and c["toolCallId"] in asked
     ]
-
-
-def dispatched(chunks: list[dict[str, Any]]) -> list[str]:
-    calls = {
-        c["data"]["toolCallId"]: str(c["data"]["subAgent"])
-        for c in chunks
-        if c["type"] == "data-sub-agent-call"
-    }
-    return list(calls.values())

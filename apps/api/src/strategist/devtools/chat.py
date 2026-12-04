@@ -6,7 +6,6 @@ import os
 import re
 import sys
 import time
-from collections.abc import Mapping
 from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any, Literal, get_args
@@ -519,20 +518,6 @@ async def resolve_run_assistant(
     )
 
 
-async def checkpoint_values(conversation_id: UUID) -> Mapping[str, object]:
-    """The state the thread's last turn left in the checkpoint."""
-    registry = get_assistant_registry()
-    spec = await resolve_run_assistant(conversation_id)
-    async with lifespan_checkpointer(
-        get_settings().database_url,
-        checkpoint_types=registry.checkpoint_types(),
-    ) as saver:
-        graph = spec.build_graph(saver)
-        config: RunnableConfig = {"configurable": {"thread_id": str(conversation_id)}}
-        snapshot = await graph.aget_state(config)
-    return snapshot.values
-
-
 async def _gate_from_checkpoint(
     conversation_id: UUID,
     settings_url: str,
@@ -833,7 +818,6 @@ async def _run_the_turn(args: RunArgs) -> tuple[RunCapture, Gate]:
                 wdk_token=wdk_token,
             )
 
-        capture.note_checkpoint(await checkpoint_values(args.conversation_id))
         capture.flush()
         _write_gate(args.run_dir, gate)
         return capture, gate
@@ -948,7 +932,6 @@ async def _answer_the_gate(args: RespondArgs) -> tuple[RunCapture, Gate] | None:
                 wdk_token=wdk_token,
             )
 
-        capture.note_checkpoint(await checkpoint_values(args.conversation_id))
         capture.flush()
         _write_gate(args.run_dir, final_gate)
         return capture, final_gate
@@ -971,7 +954,7 @@ def _report(capture: RunCapture, gate: Gate) -> None:
         f"─── summary ───  status={summary.status}  tokens={summary.tokens}  "
         f"cost=${summary.cost_usd:.3f}  toolcalls={summary.tool_calls}  "
         f"failures={summary.failures}  loop={str(summary.loop_detected).lower()}  "
-        f"assumed={summary.assumed}  anomalies={len(anomalies)}"
+        f"anomalies={len(anomalies)}"
     )
     for anomaly in anomalies:
         print(f"  ⚑ [{anomaly.severity}] {anomaly.kind}: {anomaly.message}")

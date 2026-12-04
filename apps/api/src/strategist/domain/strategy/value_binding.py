@@ -88,17 +88,6 @@ def bind_values(
     }
 
 
-def read_again(
-    values: Mapping[str, BoundValue], sheet: Sequence[ParameterInfo]
-) -> dict[str, BoundValue]:
-    """The values read on the sheet, each keeping who set it and why, and the
-    label of the vocabulary it was bound under, which the sheet may lack."""
-    return {
-        name: _kept(held, bind_values({name: held.value}, "held", sheet)[name])
-        for name, held in values.items()
-    }
-
-
 def _kept(held: BoundValue, read: BoundValue) -> BoundValue:
     return read.model_copy(
         update={

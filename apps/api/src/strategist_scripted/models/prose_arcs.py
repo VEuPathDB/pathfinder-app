@@ -13,11 +13,6 @@ OFF_TOPIC_PROSE = (
     "sites, and runs EDA and exports on what they return. "
     "Ask me one of those and I will take it from there."
 )
-KINASE_PROSE = (
-    "A kinase transfers a phosphate group onto a substrate. The genes here "
-    "that carry protein kinase activity are the ones the GO criterion "
-    "selected."
-)
 IMPACT_PROSE = (
     "Switching the combine to INTERSECT makes the **operator** **stricter**: "
     "the result **drops** to genes supported by *both* signals. That tightens "

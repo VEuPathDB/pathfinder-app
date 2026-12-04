@@ -1,4 +1,4 @@
-"""Builders the Lead unit tests share: deps, runtime, scripted models, capture."""
+"""Builders the agent unit tests share: deps, runtime and capture."""
 
 from __future__ import annotations
 
@@ -6,24 +6,13 @@ import asyncio
 from typing import Any
 from uuid import UUID, uuid4
 
-import pytest
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.intent import IntentClassification, UserIntent
-from strategist.domain.strategy.constraints import (
-    Constraint,
-    ConstraintKind,
-    ConstraintSource,
-)
-from strategist.domain.strategy.operational_spec import (
-    OperationalSpec,
-)
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.database import no_database
-from strategist.tests._support.site_organisms import serve_recorded_organisms
 
 
 def lead_runtime(
@@ -66,7 +55,6 @@ def pipeline_state(
 def lead_deps(
     state: PipelineState,
     *,
-    intent: UserIntent | None = None,
     strategy_session: StrategySession | None = None,
 ) -> LeadDeps:
     runtime = lead_runtime(
@@ -76,15 +64,9 @@ def lead_deps(
     )
     return LeadDeps(
         state=state,
-        intent=intent,
         runtime=runtime,
         retrieved_memories=[],
     )
-
-
-def domain_answering(spec: OperationalSpec) -> StrategyDomainState:
-    """The thread of a built strategy: the plan and the answer are one spec."""
-    return StrategyDomainState(operational_spec=spec, answered_spec=spec)
 
 
 def session_with_one_step(
@@ -102,40 +84,6 @@ def session_with_one_step(
     graph.recompute_roots()
     session.graph = graph
     return session
-
-
-def user_intent(
-    classification: IntentClassification,
-    *,
-    inferred_goal: str = "what the user asked for",
-    explicit_constraints: list[Constraint] | None = None,
-) -> UserIntent:
-    return UserIntent(
-        classification=classification,
-        inferred_goal=inferred_goal,
-        explicit_constraints=list(explicit_constraints or []),
-    )
-
-
-def requirement(kind: ConstraintKind, label: str, value: str) -> Constraint:
-    return Constraint(
-        kind=kind,
-        label=label,
-        requested_value=value,
-        source=ConstraintSource.USER_EXPLICIT,
-        quote=value,
-    )
-
-
-def read_by_the_reader(state: PipelineState, said: str, *stated: Constraint) -> None:
-    state.domain.record(
-        UserIntent(
-            classification=IntentClassification.CLARIFICATION_RESPONSE,
-            inferred_goal="",
-            explicit_constraints=list(stated),
-        ),
-        [said],
-    )
 
 
 class ChunkCollector:
@@ -156,16 +104,3 @@ class ChunkCollector:
 
     def data_of(self, chunk_type: str) -> list[dict[str, Any]]:
         return [c["data"] for c in self.chunks_of(chunk_type)]
-
-    def step_tool_names(self) -> set[str]:
-        return {
-            data["toolName"]
-            for data in self.data_of("data-sub-agent-step")
-            if data.get("toolName")
-        }
-
-
-@pytest.fixture
-def recorded_site_organisms(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The classification gate reads each site's recorded organisms."""
-    return serve_recorded_organisms(monkeypatch)

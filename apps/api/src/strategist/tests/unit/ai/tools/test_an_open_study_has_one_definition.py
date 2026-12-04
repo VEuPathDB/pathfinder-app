@@ -42,7 +42,7 @@ _NEEDS_A_STUDY: dict[str, _Call] = {
         y_variable=_VARIABLE,
         output_entity_id="EUPATH_0000609",
     ),
-    "create_eda_step": eda_step.create_eda_step,
+    "create_eda_step": eda_step.export_the_analysis,
 }
 
 

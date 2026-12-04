@@ -10,49 +10,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from strategist.ai.lead.proposal import PROPOSAL_TOOL
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.column_fit import COLUMN_FIT_COUNTS
 
 _CLAUSE_END = re.compile(r"[.!?;\n]")
-
-# The tools a reply can name by their identifier. Every one carries an
-# underscore, so the plain words for the same act read as ordinary prose.
-TOOL_IDENTIFIERS: frozenset[str] = frozenset(
-    {
-        "build_strategy",
-        "clear_strategy",
-        "consult_user",
-        "delete_step",
-        PROPOSAL_TOOL,
-        "save_gene_set",
-    }
-)
-
-# A step id the graph mints, and the error strings a reply can copy out of a
-# refusal. None of them names anything the researcher can act on. A status code
-# is read only after the word that makes it one, or before the word that does,
-# because a number in this range is a gene count in ordinary prose.
-_A_STEP_ID = re.compile(r"\bstep_[0-9a-f]{8}\b")
-_STATUS = r"[45]\d\d"
-_AN_ERROR_STRING = re.compile(
-    r"\bmodelretry\b"
-    rf"|\b(?:http|status|code|error)\s+{_STATUS}\b"
-    rf"|\b{_STATUS}\s+(?:error|response|status)\b"
-)
-
-
-def machine_words(prose: str) -> list[str]:
-    """Every internal name this reply prints, in the order they are looked for.
-
-    A tool name, a minted step id and an error string are the three the user
-    holds no use for.
-    """
-    text = prose.casefold()
-    found = sorted(name for name in TOOL_IDENTIFIERS if name in text)
-    found.extend(sorted(set(_A_STEP_ID.findall(text))))
-    found.extend(sorted(set(_AN_ERROR_STRING.findall(text))))
-    return found
 
 
 def counts_named_as(prose: str, noun: str, *, instead_of: str) -> list[int]:

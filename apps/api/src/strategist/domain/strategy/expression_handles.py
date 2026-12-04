@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
-from pydantic import ConfigDict, JsonValue
+from pydantic import JsonValue
 from veupathdb.domain.parameters import (
     PHYLETIC_EXPRESSION_PARAM,
     ParamValue,
@@ -14,12 +14,9 @@ from veupathdb.domain.parameters import (
     shown_stated_text,
     to_wire,
 )
-from veupathdb.model import CamelModel
-from veupathdb_mcp.catalog import PhyleticPattern
 
 from strategist.domain.strategy.computed_groups import COMPARISON_PREFIX
 from strategist.domain.strategy.expression_folds import condensed_reading
-from strategist.domain.strategy.operational_spec import OperationalSpec
 
 READING_LIMIT = 2_000
 _DESCRIBED_LIMIT = 200
@@ -27,20 +24,6 @@ _PREFIX = "expr:"
 _DIGITS = 12
 _HANDLE = re.compile(rf"{_PREFIX}[0-9a-f]{{{_DIGITS}}}")
 _NAMED = re.compile(rf"(?:{_PREFIX}|{COMPARISON_PREFIX})[0-9a-f]{{{_DIGITS}}}")
-
-
-class BuiltPattern(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    expression: str
-    pattern: PhyleticPattern
-    reading: str
-
-
-class UnknownExpressionError(ValueError):
-    def __init__(self, handle: str) -> None:
-        self.handle = handle
-        super().__init__(f"{handle} names no held expression")
 
 
 def expression_handle(expression: str) -> str:
@@ -54,10 +37,6 @@ def is_handle(text: str) -> bool:
 
 def handles_in(text: str) -> set[str]:
     return set(_NAMED.findall(text))
-
-
-def spec_handles(spec: OperationalSpec | None) -> set[str]:
-    return set(_bound_expressions(spec))
 
 
 def shown_wire(name: str, wire: str) -> str:
@@ -93,20 +72,6 @@ def cut_stated(text: str, limit: int) -> str:
     return f"{text[:limit]} (cut from {len(text):,} characters)"
 
 
-def _bound_texts(spec: OperationalSpec | None) -> list[tuple[str, str]]:
-    bound = [] if spec is None else spec.criteria
-    return [
-        (criterion.id, text)
-        for criterion in bound
-        if (value := criterion.param_values.get(PHYLETIC_EXPRESSION_PARAM))
-        and (text := to_wire(value))
-    ]
-
-
-def _bound_expressions(spec: OperationalSpec | None) -> dict[str, str]:
-    return {expression_handle(text): text for _, text in _bound_texts(spec)}
-
-
 def expression_reading(text: str, tree: PhyleticTree) -> str:
     expression = PhyleticExpression.parse(text)
     described = expression.describe(tree)
@@ -115,64 +80,15 @@ def expression_reading(text: str, tree: PhyleticTree) -> str:
     return condensed_reading(expression, len(text), tree, READING_LIMIT)
 
 
-def held_expressions(
-    built: Mapping[str, BuiltPattern], spec: OperationalSpec | None
-) -> dict[str, str]:
-    return {
-        **_bound_expressions(spec),
-        **{handle: held.expression for handle, held in built.items()},
-    }
-
-
-def unheld_sentence(argument: str, handles: Sequence[str]) -> str:
-    return (
-        f"{argument} names {', '.join(handles)}, and no expression of this "
-        "conversation is held under that handle: neither build_phyletic_expression "
-        "nor a bound criterion wrote it."
-    )
-
-
-def held_readings(built: Mapping[str, BuiltPattern]) -> dict[str, str]:
-    return {handle: held.reading for handle, held in built.items()}
-
-
-def resolved_params[V: (str, str | list[str])](
-    params: Mapping[str, V], held: Mapping[str, str]
-) -> dict[str, V]:
-    match params.get(PHYLETIC_EXPRESSION_PARAM):
-        case str() as proposed if is_handle(proposed):
-            handle = proposed.strip()
-            if handle not in held:
-                raise UnknownExpressionError(handle)
-            return {**params, PHYLETIC_EXPRESSION_PARAM: held[handle]}
-        case _:
-            return dict(params)
-
-
-def site_values(values: Mapping[str, ParamValue]) -> dict[str, ParamValue]:
-    held = values.get(PHYLETIC_EXPRESSION_PARAM)
-    if held is not None and is_handle(to_wire(held)):
-        raise UnknownExpressionError(to_wire(held).strip())
-    return dict(values)
-
-
 __all__ = [
     "READING_LIMIT",
-    "BuiltPattern",
-    "UnknownExpressionError",
     "cut_stated",
     "expression_handle",
     "expression_reading",
     "handles_in",
-    "held_expressions",
-    "held_readings",
     "is_handle",
-    "resolved_params",
     "shown_wire",
-    "site_values",
-    "spec_handles",
     "stated_text",
     "stated_value",
     "stated_values",
-    "unheld_sentence",
 ]

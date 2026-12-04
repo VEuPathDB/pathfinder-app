@@ -8,8 +8,8 @@ from veupathdb.wdk import StrategyAPI
 from strategist.domain.unread import Unread
 from strategist.services.strategies._tree_write import read_the_strategy
 from strategist.services.strategies.commit_tree import CommittedTree
-from strategist.services.strategies.spec_build import outcome_of
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.services.strategies.tree_build import outcome_of
 
 _NOT_READ = Unread(reason="HTTP 503: VEuPathDB service error: Service Unavailable")
 _UNAVAILABLE = WDKError("Service Unavailable", status=503)

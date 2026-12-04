@@ -8,7 +8,6 @@ from collections.abc import Mapping, Sequence
 
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
-from strategist.domain.evidence import VerificationReview
 from strategist.domain.record_facts import ListedFact, SourceFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.strategy.types import SyncStateProtocol
@@ -35,29 +34,21 @@ def read_sources(
     markers: TurnMarkers,
     steps: Sequence[StepFact],
     sync: SyncStateProtocol | None,
-    review: VerificationReview | None,
 ) -> list[SourceFact]:
-    """Every record this turn read, under the step whose listing gave it and with
-    the check's judgement of it, then every other reference it retrieved. A
-    record a step the strategy no longer holds listed is no source."""
+    """Every record this turn read, under the step whose listing gave it, then
+    every other reference it retrieved. A record a step the strategy no longer
+    holds listed is no source."""
     step_of = _step_of(sync)
     named = {step.step_id: step.display_name for step in steps}
-    judged = {} if review is None else {g.gene_id: g for g in review.sampled_genes}
     records: list[SourceFact] = []
     for record in markers.records_retrieved:
         listed = markers.listed_from(record.record_id)
         step_id = "" if listed is None else step_of.get(listed, "")
         if listed is not None and step_id not in named:
             continue
-        gene = judged.get(record.record_id)
         records.append(
             record.source_fact().model_copy(
-                update={
-                    "step_id": step_id,
-                    "step_name": named.get(step_id, ""),
-                    "fit": None if gene is None else gene.fits,
-                    "why": "" if gene is None else gene.why,
-                }
+                update={"step_id": step_id, "step_name": named.get(step_id, "")}
             )
         )
     pages = {record.url for record in markers.records_retrieved}
@@ -100,11 +91,6 @@ def listed_ids(
     ]
 
 
-def named_genes(markers: TurnMarkers) -> list[SourceFact]:
-    """The genes the message names that the gate resolved to the site's records."""
-    return [record.source_fact() for record in markers.resolved_genes]
-
-
 def saved_sets(markers: TurnMarkers, genes: str) -> list[SavedSetFact]:
     return [
         *(
@@ -125,7 +111,6 @@ def saved_sets(markers: TurnMarkers, genes: str) -> list[SavedSetFact]:
 
 __all__ = [
     "listed_ids",
-    "named_genes",
     "read_sources",
     "saved_sets",
     "with_counts_before",

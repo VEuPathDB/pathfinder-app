@@ -42,19 +42,6 @@ type StatisticKind = Literal[
     "audit_start",
 ]
 
-TURN_STATISTICS: frozenset[StatisticKind] = frozenset(
-    {
-        "gene_check",
-        "audit_finding",
-        "audit_run",
-        "audit_runs",
-        "audit_findings",
-        "audit_plan",
-        "audit_rate",
-        "audit_start",
-    }
-)
-
 
 @dataclass(frozen=True)
 class SchemaFormat:
@@ -219,7 +206,6 @@ def statistics_fact(part: EdaStatisticsPart) -> StatisticFact:
 
 
 __all__ = [
-    "TURN_STATISTICS",
     "Identifier",
     "SchemaFormat",
     "Sentence",

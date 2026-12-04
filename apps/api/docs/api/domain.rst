@@ -28,8 +28,7 @@ UI display.
 Evidence
 --------
 
-**Purpose:** The evidence card one check leaves: what each control test filed,
-each step's count on the site, and the references each criterion was bound on.
+**Purpose:** The control sets a thread attaches and what a control test filed.
 
 .. automodule:: strategist.domain.evidence
    :members:
@@ -37,19 +36,6 @@ each step's count on the site, and the references each criterion was bound on.
    :show-inheritance:
 
 .. automodule:: strategist.domain.control_enrichment
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: strategist.domain.citations
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Strategy - Additional Modules
------------------------------
-
-.. automodule:: strategist.domain.strategy.explain
    :members:
    :undoc-members:
    :show-inheritance:

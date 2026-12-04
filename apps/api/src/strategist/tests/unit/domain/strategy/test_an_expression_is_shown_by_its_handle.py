@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-import pytest
 from pydantic import TypeAdapter
 from veupathdb.domain.parameters import NumberValue, StringValue
 from veupathdb_mcp.catalog import PhyleticPattern
 
 from strategist.domain.strategy.expression_handles import (
-    BuiltPattern,
-    UnknownExpressionError,
     expression_handle,
-    held_expressions,
-    resolved_params,
     stated_text,
     stated_values,
 )
@@ -66,34 +61,3 @@ def test_an_expression_is_shown_by_its_handle_and_any_other_value_as_stated() ->
     assert stated_text(
         "phyletic_expression", StringValue(value=_HELD)
     ) == expression_handle(_HELD)
-
-
-def test_a_handle_resolves_to_a_built_or_a_bound_expression() -> None:
-    held = held_expressions(
-        {
-            expression_handle(_EXPRESSION): BuiltPattern(
-                expression=_EXPRESSION, pattern=_PATTERN, reading="absent from APIC"
-            )
-        },
-        _spec(),
-    )
-
-    assert resolved_params(
-        {"phyletic_expression": expression_handle(_HELD), "min_count": "2"}, held
-    ) == {"phyletic_expression": _HELD, "min_count": "2"}
-    assert resolved_params(
-        {"phyletic_expression": expression_handle(_EXPRESSION)}, held
-    ) == {"phyletic_expression": _EXPRESSION}
-
-
-def test_a_typed_expression_resolves_to_itself() -> None:
-    assert resolved_params({"phyletic_expression": _HELD}, {}) == {
-        "phyletic_expression": _HELD
-    }
-
-
-def test_an_unknown_handle_is_refused_by_name() -> None:
-    with pytest.raises(UnknownExpressionError) as refused:
-        resolved_params({"phyletic_expression": "expr:000000000000"}, {})
-
-    assert refused.value.handle == "expr:000000000000"

@@ -94,23 +94,6 @@ def build_offer_event(offer: BuildOfferPayload) -> DataChunk:
     )
 
 
-class DeleteCascadePayload(CamelModel):
-    """The steps a parked delete removes besides its own, as its card names each."""
-
-    tool_call_id: str
-    removes: list[str]
-
-
-def delete_cascade_event(*, tool_call_id: str, removes: list[str]) -> DataChunk:
-    """Report what a delete card removes beside its one-line question."""
-    return DataChunk(
-        type="data-delete-cascade",
-        data=DeleteCascadePayload(
-            tool_call_id=tool_call_id, removes=removes
-        ).model_dump(by_alias=True, mode="json"),
-    )
-
-
 class RecalledMemory(CamelModel):
     """One memory a turn recalled, with the thread that wrote it and when."""
 

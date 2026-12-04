@@ -21,16 +21,15 @@ from veupathdb_mcp.catalog import ValidatedParams
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.strategy_edits import (
-    delete_step,
+    delete_the_step,
     insert_saved_strategy,
     replace_subtree,
     update_combine_operator,
     update_leaf_params,
     update_step_metadata,
 )
-from strategist.domain.strategy.operational_spec import Criterion
 from strategist.platform.errors import ErrorCode
-from strategist.services.strategies import stated_sides
+from strategist.services.strategies import canonical_ops
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.tools.conftest import summary_of
@@ -55,7 +54,7 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
 
 
 class DeletedSteps(CamelModel):
-    """The value ``delete_step`` returns."""
+    """The value ``delete_the_step`` returns."""
 
     ok: bool
     deleted: list[str]
@@ -78,7 +77,7 @@ class TestDeleteStep:
             wdk_step_ids={"A": 100, "B": 200, "C": 300},
         )
 
-        payload = returned(await delete_step(ctx(deps), "A"), DeletedSteps)
+        payload = returned(await delete_the_step(ctx(deps), "A"), DeletedSteps)
 
         assert payload.ok is True
         assert sorted(payload.deleted) == ["A", "C"]
@@ -88,7 +87,7 @@ class TestDeleteStep:
     async def test_an_unknown_step_id_is_a_retry(self) -> None:
         deps = seed(leaf("A"), wdk_step_ids={"A": 100})
         with pytest.raises(ModelRetry):
-            await delete_step(ctx(deps), "missing")
+            await delete_the_step(ctx(deps), "missing")
 
     async def test_the_root_combine_keeps_its_primary_input(
         self, stub_api: StubAPI
@@ -99,7 +98,7 @@ class TestDeleteStep:
             wdk_step_ids={"a": 100, "b": 200, "c": 300},
         )
 
-        payload = returned(await delete_step(ctx(deps), "c"), DeletedSteps)
+        payload = returned(await delete_the_step(ctx(deps), "c"), DeletedSteps)
 
         assert sorted(payload.deleted) == ["b", "c"]
         assert stub_api.step_ids("delete_step") == {200, 300}
@@ -164,7 +163,7 @@ class TestUpdateLeafParams:
             seen["parameters"] = {**context, **stated}
             return ValidatedParams(params=dict(stated), record_class="transcript")
 
-        monkeypatch.setattr(stated_sides, "validate_parameters", _capture_validate)
+        monkeypatch.setattr(canonical_ops, "validate_parameters", _capture_validate)
 
         await update_leaf_params(ctx(deps), "a", {"ReadFrequencyPercent": "80%"})
 
@@ -400,23 +399,3 @@ class TestAPushWDKRefusedIsTheAnswer:
 
         assert returned(answer, ToolErrorPayload).ok is False
         assert summary_of(answer).data["summary"] == "VEuPathDB refused the edit of a"
-
-    async def test_a_refused_delete_still_drops_the_criteria_of_the_gone_steps(
-        self, stub_api: StubAPI
-    ) -> None:
-        """The graph keeps the delete, so the spec cannot keep addressing it."""
-        stub_api.refuse = OSError("connection reset by peer")
-        deps = seed(
-            combine("d", combine("c", leaf("a"), leaf("b")), leaf("e")),
-            wdk_step_ids={"a": 100, "b": 200, "c": 300, "d": 400, "e": 500},
-        )
-        draft = deps.agent_state.operational_spec_draft
-        draft.criteria = [
-            Criterion(id="a", text="first", search_name="GenesByTaxon"),
-            Criterion(id="b", text="second", search_name="GenesByTaxon"),
-        ]
-
-        payload = returned(await delete_step(ctx(deps), "a"), ToolErrorPayload)
-
-        assert payload.ok is False
-        assert [c.id for c in deps.agent_state.operational_spec_draft.criteria] == ["b"]

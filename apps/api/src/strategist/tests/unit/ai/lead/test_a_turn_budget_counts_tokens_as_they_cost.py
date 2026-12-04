@@ -66,7 +66,8 @@ def test_a_stop_after_a_build_asks_to_continue() -> None:
         spent, _CALLS, token_limit=600_000, built=True, checked=False
     ) == (
         "I stopped this turn at its budget of 600000 tokens. The strategy above is "
-        "built but not yet checked. Say continue and I will check it and explain it."
+        "built but not yet checked against your request. Say continue and I will "
+        "check it and explain it."
     )
 
 

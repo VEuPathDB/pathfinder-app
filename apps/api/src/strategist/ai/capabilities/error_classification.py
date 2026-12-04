@@ -18,12 +18,6 @@ _PERMANENT_PHRASES = (
 # A WDK status at or above this value is transient.
 _WDK_SERVER_ERROR_THRESHOLD = 500
 
-# The character limit for one rendered argument value.
-_MAX_ARG_VALUE_CHARS = 120
-
-# The character limit for the whole rendered argument string.
-_MAX_ARGS_TOTAL_CHARS = 300
-
 
 class RetryDetail(BaseModel):
     model_config = ConfigDict(extra="ignore")

@@ -30,12 +30,11 @@ from strategist.domain.strategy.operations import UpdateStepParamsOp
 from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import (
+    canonical_ops,
     commit_tree,
-    stated_sides,
 )
 from strategist.services.strategies.commit_tree import CommittedTree
 from strategist.services.strategies.save_substrategy import save_subtree_as_strategy
-from strategist.services.strategies.stated_sides import canonical_batch
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import list_every_search_under
 from strategist.tests._support.recording_wdk import RecordingWDK
@@ -103,13 +102,13 @@ async def _edit(
     graph: StrategyGraph,
     parameters: dict[str, ParamValue],
 ) -> None:
-    monkeypatch.setattr(stated_sides, "validate_parameters", _validate)
-    monkeypatch.setattr(stated_sides, "search_record_types", _listed)
+    monkeypatch.setattr(canonical_ops, "validate_parameters", _validate)
+    monkeypatch.setattr(canonical_ops, "search_record_types", _listed)
     edit = UpdateStepParamsOp(step_id="s", parameters=parameters)
-    batch = await canonical_batch(
-        graph=graph, stated={}, site_id="plasmodb", ops=[edit]
+    batch = await canonical_ops.canonical_ops(
+        graph=graph, site_id="plasmodb", ops=[edit]
     )
-    for op in batch.ops:
+    for op in batch:
         apply_operation(graph, op)
 
 

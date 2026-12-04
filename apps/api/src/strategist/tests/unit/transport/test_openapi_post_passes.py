@@ -44,10 +44,8 @@ def test_the_spec_carries_no_null_values(spec: dict[str, Any]) -> None:
 
 
 def test_anchored_payloads_carry_their_computed_fields(spec: dict[str, Any]) -> None:
-    frame = spec["components"]["schemas"]["FrameSection"]["properties"]
-    assert {"criteriaCount", "readyToBuild", "needsUser", "structureRender"} <= set(
-        frame
-    )
+    privacy = spec["components"]["schemas"]["PrivacySettings"]["properties"]
+    assert "noticeDue" in privacy
 
 
 def test_the_schema_is_built_on_its_first_read() -> None:

@@ -5,7 +5,7 @@ import logging
 import os
 import shutil
 import time
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from itertools import count
 from pathlib import Path
@@ -14,28 +14,20 @@ from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatEventWriter
 
-from strategist.ai.graph.state import PipelineState
 from strategist.devtools.diagnosis import diagnose, loops, refused
 from strategist.devtools.models import (
     Anomaly,
     CapturedModelRequest,
     CapturedToolCall,
     Chunk,
-    LedgerConstraintsProbe,
-    LedgerProbe,
-    PhaseSnapshot,
     RunSummary,
     SpanNode,
     ToolStatus,
     decode_errors,
-    sub_agent_call_data,
-    sub_agent_step_data,
 )
-from strategist.devtools.transcript import assumed_lines, facts_lines
+from strategist.devtools.transcript import facts_lines
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
 from strategist.domain.turn_facts import TurnFacts
-from strategist.domain.uncarried_assumptions import uncarried_assumptions
-from strategist.domain.value_caveats import assumed_value_caveats
 from strategist.domain.withdrawn_text import ShownText
 from strategist.evals.scoring import ToolRead
 
@@ -44,7 +36,7 @@ RESULT_CLIP = 140
 # section, so a call that answered draws no row; one that failed is a retry of
 # the output itself, which every artifact shows.
 OUTPUT_TOOL = "final_result"
-_ARTIFACT_SUBDIRS = ("tools", "state", "errors", "wdk", "llm")
+_ARTIFACT_SUBDIRS = ("tools", "errors", "wdk", "llm")
 _ARTIFACT_FILES = (
     "events.jsonl",
     "summary.json",
@@ -54,15 +46,6 @@ _ARTIFACT_FILES = (
     "tree.txt",
     "transcript.md",
 )
-
-
-def unshown_assumed_values(
-    values: Mapping[str, object], facts: TurnFacts | None
-) -> int:
-    """How many narrowing values the request did not state that the last facts
-    part does not carry, over the checkpointed spec."""
-    spec = PipelineState.model_validate(values).domain.operational_spec
-    return uncarried_assumptions(assumed_value_caveats(spec), facts)
 
 
 def model_read_outputs(run_dir: Path, wanted: set[str]) -> dict[str, object]:
@@ -222,22 +205,16 @@ class RunCapture:
         self._events: list[dict[str, Any]] = []
         self._calls: dict[str, CapturedToolCall] = {}
         self._seq = count(1)
-        self._phase_by_call: dict[str, str] = {}
-        self._subagent_by_call: dict[str, str] = {}
         self._tool_name_by_call: dict[str, str] = {}
         self._tool_args_by_call: dict[str, dict[str, Any]] = {}
         self._announced_calls: set[str] = set()
         self._durable_tasks: list[tuple[str, str]] = []
-        self._current_phase = ""
-        self._ledger_by_phase: dict[str, dict[str, Any]] = {}
-        self._constraints: LedgerConstraintsProbe | None = None
         self._tokens = 0
         self._cost = 0.0
         self._has_error = False
         self._reply = ShownText()
         self._facts: TurnFacts | None = None
         self._rows = FollowUpRows()
-        self._unshown_assumed: int | None = None
         self._terminal_error: str | None = None
         self._pending: tuple[str, str] | None = None
         self._started = time.time()
@@ -267,10 +244,7 @@ class RunCapture:
 
     def _accumulate(self, env: Chunk) -> None:
         handler = {
-            "data-sub-agent-call": self._on_call,
-            "data-sub-agent-step": self._on_step,
             "data-turn-usage": self._on_turn_usage,
-            "data-ledger-update": self._on_ledger,
             "data-facts": self._on_facts,
             FOLLOW_UPS_PART: self._on_follow_ups,
             "tool-input-available": self._on_tool_input,
@@ -290,66 +264,10 @@ class RunCapture:
         if handler is not None:
             handler(env)
 
-    def _on_call(self, env: Chunk) -> None:
-        data = sub_agent_call_data(env.data)
-        if data is None or not data.tool_call_id:
-            return
-        self._phase_by_call[data.tool_call_id] = data.phase
-        self._subagent_by_call[data.tool_call_id] = data.sub_agent
-        if data.phase:
-            self._current_phase = data.phase
-
-    def _on_step(self, env: Chunk) -> None:
-        data = sub_agent_step_data(env.data)
-        if data is None or not data.tool_call_id:
-            return
-        tcid = data.tool_call_id
-        parent = data.parent_tool_call_id
-        phase = self._phase_by_call.get(parent or "", self._current_phase)
-        sub_agent = self._subagent_by_call.get(parent or "", "")
-        if data.state == "started":
-            self._calls[tcid] = CapturedToolCall(
-                seq=next(self._seq),
-                phase=phase,
-                sub_agent=sub_agent,
-                tool=data.tool_name,
-                tool_call_id=tcid,
-                parent_tool_call_id=parent,
-                args=data.args,
-                status="started",
-                started_ms=time.perf_counter() * 1000.0,
-            )
-            return
-        call = self._calls.get(tcid)
-        if call is None:
-            return
-        call.ended_ms = time.perf_counter() * 1000.0
-        if call.started_ms is not None:
-            call.duration_ms = call.ended_ms - call.started_ms
-        if data.state == "completed":
-            call.status = "completed"
-            call.result = data.result_summary
-        elif data.state == "failed":
-            call.status = "failed"
-            call.result = data.result_summary
-            call.errors = decode_errors(data.result_summary)
-        elif data.state == "denied":
-            # The user refused the call. The tool did not fail.
-            call.status = "denied"
-            call.result = data.result_summary
-
     def _on_turn_usage(self, env: Chunk) -> None:
         data = env.data or {}
         self._tokens = max(self._tokens, int(data.get("totalTokens", 0) or 0))
         self._cost = max(self._cost, float(data.get("costUsd", 0) or 0))
-
-    def _on_ledger(self, env: Chunk) -> None:
-        if env.data is None:
-            return
-        self._ledger_by_phase[self._current_phase or "turn"] = env.data
-        constraints = LedgerProbe.model_validate(env.data).constraints
-        if constraints is not None:
-            self._constraints = constraints
 
     def _on_facts(self, env: Chunk) -> None:
         if env.data is not None:
@@ -368,8 +286,6 @@ class RunCapture:
             self._tool_args_by_call[env.tool_call_id] = env.input
         if env.tool_call_id in self._calls:
             return
-        # The turn's own call. A sub-agent's inner call runs outside the
-        # adapter and arrives as a step instead.
         self._calls[env.tool_call_id] = CapturedToolCall(
             seq=next(self._seq),
             tool=env.tool_name or self._tool_name_by_call.get(env.tool_call_id, ""),
@@ -380,7 +296,6 @@ class RunCapture:
         )
 
     def _settle(self, env: Chunk, status: ToolStatus, result: str | None) -> None:
-        """Close the turn's own call the way a sub-agent step closes its own."""
         call = self._calls.get(env.tool_call_id or "")
         if call is None:
             return
@@ -428,9 +343,8 @@ class RunCapture:
     def assistant_text(self) -> str:
         """The reply the user actually saw, reassembled from text deltas.
 
-        The ``silent_*`` detectors read it: an issue the Lead explained in
-        prose is not silent, and the ledger's structured fields cannot show
-        that.
+        The ``silent_*`` detectors read it: an issue the agent explained in
+        prose is not silent.
         """
         return self._reply.text()
 
@@ -444,16 +358,7 @@ class RunCapture:
     def tool_reads(self) -> list[ToolRead]:
         return tool_reads_of(self.tool_calls())
 
-    def note_checkpoint(self, values: Mapping[str, object]) -> None:
-        """Count the assumed values the checkpoint holds against this turn's facts."""
-        self._unshown_assumed = unshown_assumed_values(values, self._facts)
-
     def _render(self, env: Chunk) -> str | None:
-        if env.type == "data-sub-agent-call":
-            d = sub_agent_call_data(env.data)
-            return None if d is None else f"[{d.phase:9}] {d.sub_agent:18} {d.state}"
-        if env.type == "data-sub-agent-step":
-            return self._render_step(env)
         simple = {
             "error": f"✖ ERROR  {env.error_text or ''}",
             "tool-output-error": f"✖ tool error  {env.error_text or ''}",
@@ -465,14 +370,6 @@ class RunCapture:
         if env.type in simple:
             return simple[env.type]
         return None if env.type in _SILENT_TYPES else f"· {env.type}"
-
-    def _render_step(self, env: Chunk) -> str | None:
-        d = sub_agent_step_data(env.data)
-        if d is None or d.state == "started":
-            return None
-        tag = "FAILED" if d.state == "failed" else d.state.upper()
-        tail = f"  {_clip(d.result_summary)}" if d.result_summary else ""
-        return f"[{self._current_phase:9}] · {d.tool_name:18} {tag}{tail}"
 
     @property
     def pending_approval(self) -> tuple[str, str] | None:
@@ -503,40 +400,7 @@ class RunCapture:
             if not (call.tool == OUTPUT_TOOL and call.status == "completed")
         ]
 
-    def phases(self) -> list[str]:
-        seen: list[str] = []
-        for call in self.tool_calls():
-            if call.phase and call.phase not in seen:
-                seen.append(call.phase)
-        return seen
-
-    def snapshots(self) -> list[PhaseSnapshot]:
-        return [
-            PhaseSnapshot(
-                phase=phase,
-                ledger=self._ledger_by_phase.get(phase),
-            )
-            for phase in self.phases() or list(self._ledger_by_phase)
-        ]
-
     def tree(self) -> SpanNode:
-        calls = self.rendered_calls()
-        phase_nodes: dict[str, SpanNode] = {}
-        order: list[str] = []
-        for call in calls:
-            key = call.phase or "lead"
-            if key not in phase_nodes:
-                phase_nodes[key] = SpanNode(id=key, kind="phase", label=key)
-                order.append(key)
-            phase_nodes[key].children.append(
-                SpanNode(
-                    id=call.tool_call_id,
-                    kind="tool",
-                    label=call.tool,
-                    status=call.status,
-                    duration_ms=call.duration_ms,
-                )
-            )
         return SpanNode(
             id=str(self.turn_id),
             kind="turn",
@@ -544,23 +408,23 @@ class RunCapture:
             status="error" if self._has_error else "ok",
             tokens=self._tokens,
             cost_usd=self._cost,
-            children=[phase_nodes[k] for k in order],
+            children=[
+                SpanNode(
+                    id=call.tool_call_id,
+                    kind="tool",
+                    label=call.tool,
+                    status=call.status,
+                    duration_ms=call.duration_ms,
+                )
+                for call in self.rendered_calls()
+            ],
         )
 
     def anomalies(self) -> list[Anomaly]:
-        return diagnose(
-            self.tool_calls(),
-            self._ledger_by_phase,
-            self.summary(),
-            self.assistant_text(),
-        )
+        return diagnose(self.tool_calls(), self.summary())
 
     def counted_calls(self) -> set[str]:
-        """Every tool call the event log announces, whatever the assistant.
-
-        A one-agent turn announces its own with ``tool-input-available``; a
-        Lead announces its dispatches that way and its inner calls as steps.
-        """
+        """Every tool call the event log announces."""
         settled = {
             call.tool_call_id for call in self.tool_calls() if call.status != "started"
         }
@@ -579,12 +443,10 @@ class RunCapture:
             cost_usd=self._cost,
             tool_calls=len(self.counted_calls()),
             failures=len([c for c in calls if c.status == "failed"]),
-            phases=self.phases(),
             loop_detected=bool(loops(calls)),
             conversation_id=str(self.conversation_id),
             turn_id=str(self.turn_id),
             run_dir=str(self.run_dir),
-            assumed=self._unshown_assumed,
         )
 
     def _render_tree_text(self, node: SpanNode, depth: int = 0) -> list[str]:
@@ -599,7 +461,7 @@ class RunCapture:
     def _transcript(self) -> str:
         out = [f"# Turn {self.turn_id}", f"conversation: {self.conversation_id}", ""]
         for call in self.rendered_calls():
-            out.append(f"- [{call.phase or 'lead'}] {call.tool} -> {call.status}")
+            out.append(f"- {call.tool} -> {call.status}")
             if call.result:
                 out.append(f"    {_clip(call.result)}")
         if self._facts is not None:
@@ -607,18 +469,11 @@ class RunCapture:
         reply = self.assistant_text()
         if reply:
             out += ["", "## Reply", "", reply]
-        out += [
-            "",
-            "## Assumed",
-            "",
-            *assumed_lines(self._unshown_assumed, self._constraints),
-        ]
         return "\n".join(out) + "\n"
 
     def flush(self) -> Path:
         out = self.run_dir
         (out / "tools").mkdir(parents=True, exist_ok=True)
-        (out / "state").mkdir(parents=True, exist_ok=True)
         with (out / "events.jsonl").open("w") as fh:
             for event in self._events:
                 fh.write(json.dumps(event, separators=(",", ":")) + "\n")
@@ -630,10 +485,6 @@ class RunCapture:
                 call.output = outputs.get(call.tool_call_id)
             name = f"{call.seq:02d}-{call.tool or 'unknown'}.json"
             (out / "tools" / name).write_text(call.model_dump_json(indent=2))
-        for snap in self.snapshots():
-            (out / "state" / f"{snap.phase}.json").write_text(
-                snap.model_dump_json(indent=2)
-            )
         tree = self.tree()
         (out / "tree.json").write_text(tree.model_dump_json(indent=2))
         (out / "tree.txt").write_text("\n".join(self._render_tree_text(tree)) + "\n")

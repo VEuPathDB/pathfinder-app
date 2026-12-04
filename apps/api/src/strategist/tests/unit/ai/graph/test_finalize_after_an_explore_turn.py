@@ -64,7 +64,7 @@ async def test_finalize_after_an_explore_turn_writes_no_memory_and_keeps_its_sta
 
     command = await nodes.finalize_turn_node(explored, runtime)
 
-    assert explored.domain.reading_labels() == [FIRST_READING, SECOND_READING]
+    assert list(explored.domain.offered_readings) == [FIRST_READING, SECOND_READING]
     assert (finalized.writes, finalized.compactions, finalized.store.rows) == (
         [],
         0,

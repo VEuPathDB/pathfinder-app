@@ -1,140 +1,98 @@
 AI Functions Reference
 ======================
 
-Every function an agent can call, listed by the toolset that carries it. A
-tool is a plain async function on a pydantic-ai ``FunctionToolset``; the
-toolset an agent is built with decides what that agent is allowed to do. There
-is no global tool registry: widening an agent means editing its toolset module.
+Every function an agent can call, listed by the agent that carries it. A tool
+is a plain async function on a pydantic-ai ``FunctionToolset``; the toolset an
+agent is built with decides what that agent is allowed to do. There is no
+global tool registry: widening an agent means editing its toolset module.
 
 :doc:`tools` documents the same functions from their source. This page is the
 index by caller.
 
-Lead
-----
+Single Agent
+------------
 
-Built in :py:func:`strategist.ai.lead.lead_agent.build_lead_agent`. The Lead
-runs the phases as tools and reads the ledger between calls. Each message is
-read before the Lead runs (:py:func:`strategist.ai.lead.message_reader.read_message`),
-and the tools a turn reaches follow its typed state.
+Built in :py:func:`strategist.ai.single.agent.build_single_agent` with
+:py:func:`strategist.ai.single.tools.build_single_toolset`. It runs every
+Build turn and ends on ``suggest_next_steps``.
 
-**Turn control**
+**Catalog reads**
 
-- ``consult_user`` -- Ask the user a design question and block on the answer.
-  Requires approval.
-- ``read_ledger_section`` -- Full detail of one ledger section.
-- ``get_live_strategy_state`` -- The strategy as it is now, bypassing the
-  ledger's cache.
-- ``remember`` -- Store an explicit memory for this user.
+- ``get_record_types``, ``search_for_searches``, ``get_search_overview``,
+  ``get_parameter_options``, ``list_transforms`` -- What the site can search
+  and how.
+- ``lookup_phyletic_codes`` / ``write_phyletic_expression`` -- Species and
+  clade codes, and an ortholog pattern written from them.
+- ``count_search``, ``genes_in_search`` -- Count or list a search before it is
+  a step.
 
-**Phase dispatch**
+**Strategy writes**
 
-- ``frame_problem`` -- Run FRAME: operationalize the goal into a realizable
-  ``OperationalSpec``.
-- ``build_strategy`` -- Materialize the spec into a WDK strategy
-  declaratively, with no LLM. Requires ``frame_problem`` first.
-- ``edit_strategy`` -- Run BUILD against a strategy that already exists.
-- ``recover_failed_steps`` -- Run the execution-recovery sub-agent on a failed
-  build.
-- ``verify_strategy`` -- Run VERIFY on the built strategy.
-- ``clear_strategy`` -- Throw the strategy away. Requires approval.
+- ``build_strategy`` -- Build a whole strategy from one tree. Asks first over
+  an existing strategy.
+- ``apply_operations`` -- Edit with a batch of operations.
+- ``update_leaf_params``, ``update_combine_operator``,
+  ``update_step_metadata``, ``add_step_filter``, ``rename_strategy`` -- One
+  change to one step or to the strategy.
+- ``delete_step``, ``replace_subtree``, ``insert_saved_strategy`` -- Remove or
+  replace part of the tree. A write that empties or replaces the whole
+  strategy asks first.
+- ``clear_strategy`` -- Throw the strategy away. Asks first.
+- ``undo_last_change`` -- Restore the revision before the last change.
 
-**Comparison and control sets**
+**Results and checks**
 
-- ``compare_search_variants`` -- Run two or more search configs and compare
-  their results.
-- ``compare_variants_scored`` -- Run each variant as a scored experiment
-  against a saved control set and rank them.
-- ``build_control_set`` -- Validate gene IDs against WDK and save them as a
-  reusable control set.
-- ``list_control_sets`` -- The user's saved control sets for this site.
-- ``read_gene_ids_from_gene_set`` / ``read_gene_ids_from_strategy``
-  -- Read the gene IDs of a saved gene set or another conversation, to use
-  as positive or negative controls. Neither saves a control set.
+- ``get_strategy``, ``get_live_strategy_state`` -- The strategy as it stands.
+- ``list_record_columns``, ``step_columns``, ``count_by_column``,
+  ``count_step_by_column``, ``read_search_table``, ``read_step_ids`` -- What a
+  step returned.
+- ``read_gene_record``, ``lookup_gene_records``, ``get_ai_expression_summary``,
+  ``read_experiment`` -- One gene, or one experiment.
+- ``check_strategy`` -- Compare the strategy with what the researcher asked.
+- ``suggest_next_steps`` -- The two to four rows the turn ends on, with
+  counts code measures.
 
-FRAME
------
+**Controls and comparison**
 
-:py:func:`strategist.ai.tools.toolsets.frame.build_toolset`. FRAME proposes;
-it never writes to WDK. ``set_criterion``, ``get_search_overview`` and
-``get_parameter_options`` are enum-guarded to the searches actually discovered
-this turn, so the model cannot invent a search name.
-
-- ``get_record_types`` -- Record types for this site.
-- ``search_for_searches`` -- Find WDK searches by description or keywords.
-- ``browse_search_categories`` -- Categories and their example searches.
-- ``list_searches`` -- Search names only.
-- ``list_transforms`` -- Transform and combine operations.
-- ``search_example_plans`` -- Public WDK strategies ranked by similarity.
-- ``get_search_overview`` -- One search: description, parameters, dependencies.
-- ``get_parameter_options`` -- One parameter: vocabulary and allowed values.
-- ``lookup_phyletic_codes`` -- Species and clade codes for
-  ``GenesByOrthologPattern``.
-- ``list_saved_strategies`` -- Strategies the user saved on this site.
-- ``set_criterion`` -- Bind a criterion to a search with resolved parameters.
-- ``drop_criterion`` -- Remove a criterion from the spec.
-- ``set_structure`` -- Fold the bound criteria into a tree.
-- ``lookup_gene_records`` -- Gene records by name, symbol or description.
-- ``get_strategy`` -- The current strategy graph.
-
-BUILD
------
-
-:py:func:`strategist.ai.tools.toolsets.execution.build_toolset`. The only
-toolset that mutates the strategy graph.
-
-- ``build_strategy`` -- Materialize a complete strategy from one declarative
-  tree.
-- ``apply_operations`` -- Edit with a batch of operations instead of a whole
-  new tree.
-- ``update_leaf_params`` -- Partial patch of a leaf step's parameters.
-- ``update_combine_operator`` -- Change a combine step's operator.
-- ``update_step_metadata`` -- Rename a step. Local only.
-- ``delete_step`` -- Delete a step and re-wire the tree. Requires approval.
-- ``replace_subtree`` -- Replace the subtree rooted at a step.
-- ``insert_saved_strategy`` -- Insert a saved WDK strategy as a combine input.
-- ``add_step_filter`` -- Attach a WDK filter to a step.
-- ``rename_strategy`` -- Rename the strategy.
-- ``get_strategy`` -- The current strategy graph.
-- ``request_search_inspection`` -- Inspect a search outside the commit set.
-
-VERIFY
-------
-
-:py:func:`strategist.ai.tools.toolsets.verification.build_toolset`. Three of
-these are durable: they defer to the worker and answer on a later turn.
-``optimize_search_parameters`` also requires approval, because it launches a
-sweep that runs for minutes.
-
-**Results**
-
-- ``get_estimated_size`` -- Result count for a built step.
-- ``get_sample_records`` -- A sample of records from an executed step.
-- ``get_download_url`` -- Download URL for step results.
-- ``check_study_step`` -- Compare a study step's thresholds with what was
-  asked.
-
-**Controls and optimization**
-
+- ``build_control_set``, ``list_control_sets``, ``read_control_set``,
+  ``use_control_set`` -- Saved control genes.
+- ``read_gene_ids_from_gene_set`` / ``read_gene_ids_from_strategy`` -- Gene IDs
+  to use as controls.
 - ``run_control_tests_on_step`` -- Control tests against a built step.
   Durable.
-- ``run_control_tests_on_search`` -- Control tests against a standalone
-  search.
 - ``optimize_search_parameters`` -- Optimize parameters against control gene
-  lists. Durable, requires approval.
+  lists. Durable, asks first.
+- ``separate_controls`` / ``adopt_separating_strategy`` -- Measure a strategy
+  that separates the controls, and build it on a yes. Durable, asks first.
+- ``compare_search_variants`` / ``compare_variants_scored`` -- Run two or more
+  search configs and compare or rank them.
 
 **Gene sets and export**
 
-- ``save_gene_set`` -- Save a gene set from a step or from a list of ids.
-- ``list_gene_sets`` -- The gene sets the user saved on this site.
-- ``export_gene_set`` -- Export a gene set as CSV or TXT.
-- ``lookup_gene_records`` / ``resolve_gene_ids_to_records`` -- Genes by text,
-  and known IDs to full records.
+- ``save_gene_set``, ``list_gene_sets``, ``read_gene_set``,
+  ``export_gene_set``, ``get_download_url``.
+
+**The researcher's account**
+
+- ``ask_to_read_the_account`` -- Ask leave to read the account. Asks first.
+- ``read_my_strategies``, ``list_my_threads``, ``read_my_thread`` -- Read it
+  once leave is given.
+
+Explore Agent
+-------------
+
+Built in :py:func:`strategist.ai.explore.explore_agent.build_explore_agent`.
+None of its tools writes the strategy. It carries the catalog reads, the
+record and table reads, the account reads and the EDA reads above, plus:
+
+- ``propose_readings`` -- Name and count whole plans the site can build.
+- ``consult_user`` -- Ask the researcher to pick between readings.
 
 EDA
 ---
 
-:py:func:`strategist.ai.tools.toolsets.eda.build_toolset`. The Lead carries
-these directly; there is no EDA sub-agent.
+:py:func:`strategist.ai.tools.toolsets.eda.build_toolset`. Both agents carry
+the reads; only the single agent exports a step.
 
 - ``search_eda_studies`` -- Find a study by what it measures.
 - ``describe_eda_study`` -- The study's entity tree and one entity's
@@ -143,32 +101,36 @@ these directly; there is no EDA sub-agent.
   somewhere to live.
 - ``set_eda_filters`` -- Set the whole subset of the open analysis.
 - ``preview_eda_subset`` -- Count what the filters select on one entity.
-- ``run_eda_compute`` -- Differential expression on the worker. Durable.
+- ``read_eda_statistics`` -- The service's statistics for a variable.
+- ``run_eda_compute`` / ``run_eda_dimensionality_reduction`` -- Differential
+  expression and PCA on the worker. Durable.
+- ``ask_eda_cut`` -- Ask the researcher where to cut a ranked result.
 - ``create_eda_step`` -- Export the analysis into the strategy as a WDK step.
 
 Shared
 ------
 
-FRAME, BUILD and VERIFY all carry these.
+Both agents carry these.
 
-- ``think`` -- An explicit reasoning scratchpad between tool calls.
 - ``search_memory`` -- Search the user's cross-thread memory semantically.
 - ``remember`` -- Store an explicit memory for this user.
-
-Research (``web_search``, ``literature_search``) is on FRAME; VERIFY carries
-``literature_search`` alone.
+- ``research_web_search`` / ``research_literature_search`` -- Web and
+  literature search, served by the research tool server.
 
 Deferred Tools and Approvals
 ----------------------------
 
 Two mechanics change how a call ends.
 
-- **Approval.** ``consult_user``, ``clear_strategy``, ``delete_step`` and
-  ``optimize_search_parameters`` are declared ``requires_approval=True``. The
+- **Approval.** ``consult_user``, ``clear_strategy``,
+  ``optimize_search_parameters``, ``separate_controls``,
+  ``adopt_separating_strategy`` and ``ask_to_read_the_account`` ask before
+  they run, and ``remember`` asks when it would store a preference. A write
+  that replaces the whole strategy asks through ``ask_before_replacing``. The
   SDK emits a ``tool-approval-request`` chunk and the turn waits for the
   user's answer.
-- **Durable.** ``run_control_tests_on_step``, ``optimize_search_parameters``
-  and ``run_eda_compute`` are wrapped with
-  ``@durable_tool``. They defer to the worker and answer on a new turn.
+- **Durable.** ``run_control_tests_on_step``, ``optimize_search_parameters``,
+  ``run_eda_compute``, ``run_eda_dimensionality_reduction`` and
+  ``separate_controls`` defer to the worker and answer on a new turn.
   Each is registered ``sequential=True``: one parked call is checkpointed per
   turn, so a batch that fired two of them would leave the second unanswered.

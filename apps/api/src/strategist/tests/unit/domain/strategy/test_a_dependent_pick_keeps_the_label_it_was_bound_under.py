@@ -7,11 +7,7 @@ from __future__ import annotations
 from veupathdb.domain.parameters import MultiPickValue, ParamValue, StringValue
 
 from strategist.domain.strategy.stated_source import StatedSource
-from strategist.domain.strategy.value_binding import (
-    bind_values,
-    parents_moved,
-    read_again,
-)
+from strategist.domain.strategy.value_binding import bind_values, parents_moved
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import suite_search
 
@@ -34,15 +30,6 @@ def test_the_bind_labels_the_domain_under_its_bound_parents() -> None:
     bound = bind_values(_KH, _STATED, _UNDER_PF3D7)
 
     assert bound["domain_typeahead"].label == "KH domain"
-
-
-def test_a_read_on_the_published_sheet_keeps_the_label_it_was_bound_under() -> None:
-    bound = bind_values(_KH, _STATED, _UNDER_PF3D7)
-
-    again = read_again(bound, _PUBLISHED)
-
-    assert again["domain_typeahead"].label == "KH domain"
-    assert again["domain_typeahead"].source == "stated"
 
 
 def test_a_pick_under_another_organism_needs_its_parents_read() -> None:

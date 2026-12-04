@@ -28,7 +28,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
-from strategist.ai.graph.runtime import AgentDeps, Context, VerificationScope
+from strategist.ai.graph.runtime import AgentDeps, Context
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.experiment import run_control_tests_on_step
 from strategist.assistants.strategist_spec import build_turn_context
@@ -172,11 +172,7 @@ def _build_deps(state: TurnState, context: Context) -> AgentDeps:
         cancel_event=context.cancel_event,
         strategy_session=context.strategy_session,
         turn_markers=TurnMarkers(),
-        verification_scope=VerificationScope(
-            control_sets=[
-                NamedControlSet(id=str(CONTROL_SET_ID), name="Kinase controls")
-            ]
-        ),
+        control_sets=[NamedControlSet(id=str(CONTROL_SET_ID), name="Kinase controls")],
     )
 
 

@@ -38,14 +38,9 @@ from veupathdb.eda import (
 from veupathdb.testing.eda_fixtures import FIXTURE_DIR, recorded_distribution
 from veupathdb_mcp.catalog import COMPUTE_QUERY
 
-from strategist.ai.tools.standalone import _eda_step_guard
+from strategist.ai.tools.standalone import _eda_step_cut, _eda_step_guard
 from strategist.domain.eda_thread import ConversationAnalysisView
-from strategist.domain.strategy.constraints import (
-    Constraint,
-    ConstraintKind,
-    ConstraintSource,
-    CountValue,
-)
+from strategist.domain.strategy.analysis_binding import SubsetBasis
 from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.eda import compute, export, gene_subset
@@ -273,14 +268,23 @@ def sample_filter() -> EdaStringSetFilter:
 
 
 GENE_FILTER_STATED = "Keep the genes with at least 1000 sense reads."
-GENE_FILTER_REQUIREMENT = Constraint(
-    kind=ConstraintKind.COUNT,
-    requested_value="at least 1000 sense reads",
-    label="sense reads",
-    quote="at least 1000 sense reads",
-    source=ConstraintSource.USER_EXPLICIT,
-    value=CountValue(feature="sense reads", op=">=", value=1000),
-)
+
+
+async def _picked_gene_filter(
+    site_id: str, dataset_id: str, analysis: object, *, thread: object
+) -> list[SubsetBasis]:
+    del site_id, dataset_id, analysis, thread
+    return [
+        SubsetBasis(
+            filter="Sense reads at least 1000",
+            basis="card",
+            picked="Highest sense reads",
+        )
+    ]
+
+
+def pick_the_gene_filter(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_eda_step_cut, "the_subset_basis", _picked_gene_filter)
 
 
 def gene_filter() -> EdaNumberRangeFilter:

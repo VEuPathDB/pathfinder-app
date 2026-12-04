@@ -18,7 +18,7 @@ from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone.stated_typing import StatedUpdateStepParamsOp
 from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.domain.strategy.revision import strategy_revision
-from strategist.services.strategies import stated_sides
+from strategist.services.strategies import canonical_ops
 from strategist.tests._support.eda_step_doubles import (
     bound,
     read_detail,
@@ -52,7 +52,7 @@ async def _turns_the_value_down(*_args: Any, **_kwargs: Any) -> ValidatedParams:
 @pytest.fixture
 def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
     api = install_stub_api(monkeypatch)
-    monkeypatch.setattr(stated_sides, "validate_parameters", _turns_the_value_down)
+    monkeypatch.setattr(canonical_ops, "validate_parameters", _turns_the_value_down)
     return api
 
 
@@ -96,6 +96,6 @@ async def test_create_eda_step_answers_with_the_refusal(
     )
 
     with pytest.raises(ModelRetry) as excinfo:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     assert _TURNED_DOWN in str(excinfo.value)

@@ -22,7 +22,6 @@ from strategist.domain.clipped import text_clipped_to
 _READING_LIMIT = 90
 _LABEL_LIMIT = 120
 _CAVEAT_LIMIT = 300
-_READINGS_LIMIT = 3
 READABLE_KINDS: frozenset[ParamKind] = frozenset(
     {"string", "number", "number-range", "date", "date-range", "timestamp"}
 )
@@ -110,39 +109,3 @@ class AcceptedReading(CamelModel):
                 for name, wire in self.params.items()
             )
         )
-
-
-type _Keys = list[str] | str | None
-
-
-def _listed(keys: _Keys) -> list[str]:
-    match keys:
-        case None:
-            return []
-        case str():
-            return [keys]
-        case list():
-            return keys
-
-
-class _KeyedReading(CamelModel):
-    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
-
-    requirements: _Keys = None
-
-
-class KeysOnTheReadings(CamelModel):
-    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
-
-    requirements: _Keys = None
-    readings: list[_KeyedReading] = Field(min_length=1)
-
-    def on_the_question(self) -> dict[str, object]:
-        keys = [
-            *_listed(self.requirements),
-            *(k for r in self.readings for k in _listed(r.requirements)),
-        ]
-        return {
-            **self.model_dump(by_alias=True),
-            "requirements": list(dict.fromkeys(keys)),
-        }

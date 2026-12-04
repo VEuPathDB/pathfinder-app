@@ -46,58 +46,25 @@ TURN_FIELDS = {
 }
 
 DOMAIN_FIELDS = {
-    "site_set",
-    "orthology_reach",
-    "user_intent",
     "turn_markers",
-    "lead_next_state",
-    "operational_spec",
-    "answered_spec",
-    "answered_graph",
-    "spec_before_turn",
-    "spec_before_dispatch",
+    "offered_readings",
+    "open_questions",
+    "tail_picks",
     "discovered_searches",
-    "site_verdict",
-    "verified_revision",
-    "last_evidence_card",
-    "last_build_outcome",
-    "stale_build",
-    "site_not_read",
     "created_gene_sets",
-    "built_expressions",
     "computed_comparisons",
     "open_eda_sheet",
     "eda_analysis",
     "open_eda_analysis",
     "statistics",
     "shown_records",
-    "requirements",
-    "retired_requirements",
-    "group_scopes",
-    "answered_questions",
-    "open_questions",
-    "recommendations",
-    "named_readings",
-    "offered_readings",
-    "picked_readings",
-    "card_picks",
-    "tail_picks",
-    "organism_picks",
-    "original_request",
     "request_messages",
-    "offered_alternatives",
-    "named_terms",
-    "wants_obsolete_terms",
     "exchanges",
     "memory_index",
     "shown_memories",
-    "turn_briefing",
     "zero_result_history",
-    "declined_proposal",
     "separation_offers",
-    "attached_controls",
     "control_sets",
-    "data_marks",
     "follow_ups",
     "replacements_asked",
 }
@@ -107,11 +74,9 @@ STRATEGY_RESOURCES = {
     "tool_sources",
     "agent_state",
     "turn_markers",
-    "ledger_summary",
     "service_outage",
     "user_prompt",
-    "intent",
-    "verification_scope",
+    "control_sets",
     "exchanges",
 }
 
@@ -131,7 +96,7 @@ def test_turn_state_rejects_a_strategy_field_at_the_top_level() -> None:
                 "conversation_id": str(uuid4()),
                 "user_id": str(uuid4()),
                 "site_id": "plasmodb",
-                "mode": "strategy",
+                "mode": "build",
                 "operational_spec": None,
             },
         )
@@ -147,7 +112,7 @@ def test_pipeline_state_domain_is_the_strategy_domain_model() -> None:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
     )
     assert isinstance(state.domain, StrategyDomainState)
     assert set(StrategyDomainState.model_fields) == DOMAIN_FIELDS
@@ -159,12 +124,12 @@ def test_pipeline_state_drops_a_strategy_field_at_the_top_level() -> None:
             "conversation_id": str(uuid4()),
             "user_id": str(uuid4()),
             "site_id": "plasmodb",
-            "mode": "strategy",
-            "site_verdict": None,
+            "mode": "build",
+            "offered_readings": {},
         },
     )
-    assert state.domain.site_verdict is None
-    assert "site_verdict" not in state.model_dump()
+    assert state.domain.offered_readings == {}
+    assert "offered_readings" not in state.model_dump()
 
 
 def test_turn_context_carries_no_strategy_resource() -> None:

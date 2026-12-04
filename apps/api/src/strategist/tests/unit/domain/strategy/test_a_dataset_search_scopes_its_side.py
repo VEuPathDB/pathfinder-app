@@ -10,10 +10,7 @@ from veupathdb.domain.parameters import MultiPickValue, StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
 
 from strategist.domain.strategy.operational_spec import Criterion
-from strategist.domain.strategy.organism_scope import (
-    dataset_organisms_of,
-    output_organisms,
-)
+from strategist.domain.strategy.organism_scope import output_organisms
 from strategist.domain.strategy.validate import (
     cross_organism_refusal,
     first_cross_organism_refusal,
@@ -134,18 +131,6 @@ def _criterion(
         dataset_organisms=organisms,
         resolved_params=bound({"organism": MultiPickValue(values=[_UKMEL1])}),
     )
-
-
-class TestTheDatasetsOfTheCriteria:
-    def test_only_a_search_that_marks_no_organism_reads_its_dataset(self) -> None:
-        criteria = [
-            _criterion("c_oocysts", _OOCYSTS, None, [_HOMINIS]),
-            _criterion("c_sites", "GenesByBindingSiteFeature", "organism", [_PF, _PV]),
-            _criterion("c_signal", "GenesWithSignalPeptide", "organism", []),
-            _criterion("c_text", "GenesByText", None, []),
-        ]
-
-        assert dataset_organisms_of(criteria) == {"c_oocysts": frozenset({_HOMINIS})}
 
 
 class TestAnIntersectWithADatasetSearch:

@@ -24,21 +24,15 @@ from assistant_core.memory.retrieval import (
     hybrid_score,
     retrieve_relevant_memories,
 )
-from assistant_core.memory.schemas import MemoryEntryDraft, MemoryValue
+from assistant_core.memory.schemas import MemoryValue
 from assistant_core.memory.store import memory_namespace
 
 from strategist.ai.agents.state import CreatedGeneSet
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    PipelineState,
-    StrategyDomainState,
-    VerificationDigest,
-)
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.memory_candidates import collect_memory_candidates
 from strategist.domain.memory import MEMORY_KINDS
 from strategist.domain.message_rating import pinned
 from strategist.domain.strategy.build_outcome import BuiltCounts
-from strategist.domain.strategy.operational_spec import OperationalSpec
 
 FOREIGN_PACKAGES = (
     "veupathdb.domain.strategy",
@@ -100,7 +94,7 @@ def test_the_product_declares_the_five_strategist_kinds() -> None:
     )
 
 
-def test_the_product_turns_a_verified_turn_into_its_candidates() -> None:
+def test_the_product_turns_a_checked_turn_into_its_candidates() -> None:
     conversation_id = uuid4()
     state = PipelineState(
         conversation_id=conversation_id,
@@ -109,33 +103,16 @@ def test_the_product_turns_a_verified_turn_into_its_candidates() -> None:
         mode="strategy",
         user_prompt="find Plasmodium kinases",
         domain=StrategyDomainState(
-            operational_spec=OperationalSpec(
-                goal="kinases",
-                criteria=[],
-                interpreted_goal="find kinases",
-            ),
             created_gene_sets=[
                 CreatedGeneSet(id="gs-1", name="kinase hits", gene_count=2)
             ],
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="done",
-                reason="ok",
-                success=True,
-                remember=[
-                    MemoryEntryDraft(name="kinome", summary="~142 kinases"),
-                ],
-            ),
         ),
     )
 
-    state.turn_markers.verification_dispatched = True
-
-    candidates = collect_memory_candidates(state, counts=BuiltCounts())
+    candidates = collect_memory_candidates(state, graph=None, counts=BuiltCounts())
 
     assert [(value.kind, key) for value, key in candidates] == [
         ("gene_set_note", "gene_set_note:gs-1"),
-        ("knowledge", f"knowledge:{conversation_id.hex}:0"),
     ]
 
 

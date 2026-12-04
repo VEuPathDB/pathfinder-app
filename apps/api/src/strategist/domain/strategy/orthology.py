@@ -21,24 +21,18 @@ from veupathdb.domain.strategy import (
 )
 from veupathdb.model import CamelModel
 
-from strategist.domain.caveats import EditDirection
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     OperationalSpec,
-    SpecStructure,
     StructureNode,
 )
 from strategist.domain.strategy.organism_scope import organism_params_of
 
 __all__ = [
     "OrganismChange",
-    "copy_refusal",
     "organism_change",
-    "organism_move_refusal",
     "projected_steps",
-    "restate_copies",
     "round_trip_refusal",
-    "round_trip_wiring",
     "stated_steps",
 ]
 
@@ -94,68 +88,6 @@ def _searched(step: StrategyStepNode) -> StrategyStepNode:
     )
 
 
-def organism_move_refusal(
-    direction: EditDirection, *, before: OperationalSpec, after: OperationalSpec
-) -> str | None:
-    """Why an edit that narrows or widens the result moves its records to
-    another organism, or None.
-
-    A narrowing keeps organisms the held root answers, and a widening keeps
-    every one of them. Either side unknown is no move.
-    """
-    if direction == "other":
-        return None
-    marked = organism_params_of([*before.criteria, *after.criteria])
-    held_tree, edited_tree = stated_steps(before), stated_steps(after)
-    if held_tree is None or edited_tree is None:
-        return None
-    held = extract_output_organisms(held_tree, marked)
-    edited = extract_output_organisms(edited_tree, marked)
-    if not held or not edited:
-        return None
-    if edited <= held if direction == "tighten" else edited >= held:
-        return None
-    source, target = ", ".join(sorted(held)), ", ".join(sorted(edited))
-    return (
-        f"This edit asks to {direction} the result, which keeps its organism, "
-        f"and the edited tree would answer genes of {target} where the strategy "
-        f"answers genes of {source}. A one-way orthology transform returns the "
-        f"other organism's genes. To keep the {source} genes that have "
-        f"orthologs in {target}, state the round trip: "
-        f"{round_trip_wiring(source, target)}"
-    )
-
-
-def round_trip_wiring(source: str, target: str) -> str:
-    """The tree that keeps the genes of ``source`` with orthologs in ``target``."""
-    return (
-        f"{_KEPT_BY_INTERSECT}, where the transform back to {source} takes the "
-        f"transform to {target} as its input, and the transform to {target} "
-        f"takes {_COPY}."
-    )
-
-
-def restate_copies(spec: OperationalSpec) -> OperationalSpec:
-    """The spec with each copy node stated as criteria of its own.
-
-    A copy of a subtree whose criteria are not all bound stays a copy, so it
-    follows the criteria it restates until they bind.
-    """
-    if spec.structure is None or not _holds_a_copy(spec.structure.root):
-        return spec
-    by_id = {c.id: c for c in spec.criteria}
-    clones: list[Criterion] = []
-    root = _restated(spec.structure.root, by_id, clones)
-    if not clones:
-        return spec
-    return spec.model_copy(
-        update={
-            "criteria": [*spec.criteria, *clones],
-            "structure": SpecStructure(root=root),
-        }
-    )
-
-
 def _holds_a_copy(node: StructureNode) -> bool:
     return node.kind == "copy" or any(_holds_a_copy(child) for child in node.inputs)
 
@@ -192,35 +124,6 @@ def _renamed(node: StructureNode, fresh: Mapping[str, str]) -> StructureNode:
             "inputs": [_renamed(child, fresh) for child in node.inputs],
         }
     )
-
-
-def copy_refusal(root: StructureNode) -> str | None:
-    """Why the tree's copies or repeated criteria are refused, or None.
-
-    A criterion id appears once outside the copies, and a copy restates a
-    subtree the tree states outside a copy, node for node.
-    """
-    stated = list(_outside_copies(root))
-    seen: set[str] = set()
-    for node in stated:
-        cid = node.criterion_id
-        if cid:
-            if cid in seen:
-                return (
-                    f"{cid} appears twice in the tree. A subtree the tree already "
-                    f'states is stated again as {{"kind": "copy", "inputs": '
-                    f"[<that subtree>]}}, and the build gives the copy steps of "
-                    f"its own."
-                )
-            seen.add(cid)
-    for copy in _copies(root):
-        if copy.inputs[0] not in stated:
-            return (
-                "A copy restates a subtree the tree states outside a copy, node "
-                "for node: the same kinds, criteria and operators. Copy that "
-                "subtree as it stands."
-            )
-    return None
 
 
 def _outside_copies(node: StructureNode) -> Iterator[StructureNode]:

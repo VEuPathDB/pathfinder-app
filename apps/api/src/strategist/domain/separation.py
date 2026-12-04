@@ -318,18 +318,6 @@ class SeparationOffer(CamelModel):
         return self.model_copy(update={"spec": spec})
 
 
-class AttachedControls(CamelModel):
-    """The controls an adopted strategy was measured against, saved as a set."""
-
-    model_config = ConfigDict(frozen=True)
-
-    # The separation run whose offer was adopted.
-    task_id: str
-    control_set_id: str
-    positives: list[str]
-    negatives: list[str]
-
-
 SKIPPED_EXAMPLES = 8
 
 
@@ -422,7 +410,6 @@ __all__ = [
     "SEPARATION_BUDGET",
     "SEPARATION_BUDGET_MAX",
     "SEPARATION_BUDGET_MIN",
-    "AttachedControls",
     "LeafContribution",
     "MeasuredCriterion",
     "OfferedLeaf",

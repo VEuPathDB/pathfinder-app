@@ -18,7 +18,7 @@ from veupathdb.eda import (
     differential_expression_computations,
 )
 
-from strategist.ai.graph.thread_requirements import ThreadRequirements
+from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.tools.standalone._eda_sheet import sheet_entries
 from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone.eda_cut import (
@@ -33,7 +33,6 @@ from strategist.domain.eda_parts import (
     EdaFilterSheetEntry,
 )
 from strategist.domain.strategy.analysis_binding import SubsetBasis
-from strategist.domain.strategy.constraints import Constraint, RangeSide
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.eda.catalog import get_study_detail_for_dataset
@@ -132,15 +131,6 @@ def _cut_bounds(
             ]
 
 
-def _stated(side: _Side, value: ParamValue, requirements: Sequence[Constraint]) -> bool:
-    end: RangeSide = "lower" if side == "min" else "upper"
-    match value:
-        case NumberValue(value=float() as number):
-            return any(c.bounds(end, number) for c in requirements)
-        case _:
-            return False
-
-
 @dataclass(frozen=True, slots=True)
 class UnstatedCut:
     shown: str
@@ -181,8 +171,7 @@ def _range_basis(
     cut: EdaNumberRangeFilter | EdaDateRangeFilter,
     shown: str,
     entries: Sequence[EdaFilterSheetEntry],
-    requirements: Sequence[Constraint],
-) -> SubsetBasis | UnstatedCut | None:
+) -> UnstatedCut | None:
     entry = next(
         (
             e
@@ -195,23 +184,19 @@ def _range_basis(
     bounds = _cut_bounds(cut, entry)
     if not bounds:
         return None
-    chosen = {side for side, b in bounds if not _stated(side, b, requirements)}
-    if chosen:
-        return _unstated(cut, shown, name, chosen)
-    return SubsetBasis(filter=shown, basis="stated")
+    return _unstated(cut, shown, name, {side for side, _ in bounds})
 
 
 def _filter_basis(
     each: EdaFilter,
     shown: str,
     entries: Sequence[EdaFilterSheetEntry],
-    requirements: Sequence[Constraint],
 ) -> SubsetBasis | UnstatedCut | None:
     match each:
         case EdaLongitudeRangeFilter():
             return None
         case EdaNumberRangeFilter() | EdaDateRangeFilter():
-            return _range_basis(each, shown, entries, requirements)
+            return _range_basis(each, shown, entries)
         case _:
             return SubsetBasis(filter=shown, basis="study")
 
@@ -219,13 +204,11 @@ def _filter_basis(
 def subset_basis(
     filters: Sequence[EdaFilter],
     study: EdaStudyDetail,
-    *,
-    requirements: Sequence[Constraint],
 ) -> list[SubsetBasis | UnstatedCut]:
     entries = sheet_entries(study)
     shown = filter_summaries(filters, display_names=display_names(study))
     bases = [
-        _filter_basis(each, summary, entries, requirements)
+        _filter_basis(each, summary, entries)
         for each, summary in zip(filters, shown, strict=True)
     ]
     return [basis for basis in bases if basis is not None]
@@ -253,7 +236,7 @@ async def _resolved(
     dataset_id: str,
     study: EdaStudyDetail,
     held: SubsetBasis | UnstatedCut,
-    thread: ThreadRequirements,
+    thread: StrategyDomainState,
 ) -> SubsetBasis:
     match held:
         case SubsetBasis():
@@ -267,7 +250,7 @@ async def _asked_or_met(
     dataset_id: str,
     study: EdaStudyDetail,
     cut: UnstatedCut,
-    thread: ThreadRequirements,
+    thread: StrategyDomainState,
 ) -> SubsetBasis:
     edges = await study_tail_edges(
         site_id,
@@ -304,12 +287,8 @@ async def the_subset_basis(
     dataset_id: str,
     analysis: EdaAnalysisDetail,
     *,
-    thread: ThreadRequirements,
+    thread: StrategyDomainState,
 ) -> list[SubsetBasis]:
     _entry, study = await get_study_detail_for_dataset(site_id, dataset_id)
-    held = subset_basis(
-        analysis.descriptor.subset.descriptor,
-        study,
-        requirements=thread.requirements,
-    )
+    held = subset_basis(analysis.descriptor.subset.descriptor, study)
     return [await _resolved(site_id, dataset_id, study, each, thread) for each in held]

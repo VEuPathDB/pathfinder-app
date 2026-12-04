@@ -10,7 +10,6 @@ from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.strategy.build_outcome import StepPushFailure
 from strategist.domain.strategy.operations import (
     GraphOperation,
-    ReplaceSubtreeOp,
     UpdateStepParamsOp,
 )
 from strategist.domain.strategy.operations.apply import (
@@ -21,7 +20,7 @@ from strategist.domain.strategy.operations.apply import (
 )
 from strategist.domain.strategy.revision import answer_revision
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.stated_shape import (
+from strategist.domain.strategy.slot_writes import (
     SlotWrite,
     overwritten_slot,
 )
@@ -30,6 +29,7 @@ from strategist.services.strategies.batch_refusal import (
     entry_state,
     refusal_after_the_batch,
 )
+from strategist.services.strategies.canonical_ops import canonical_ops
 from strategist.services.strategies.commit_tree import (
     CommitTarget,
     CommittedTree,
@@ -55,7 +55,6 @@ from strategist.services.strategies.persist import (
     persist_strategy_ast_to_conversation,
 )
 from strategist.services.strategies.record_classes import what_the_site_cannot_run
-from strategist.services.strategies.stated_sides import canonical_batch
 from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
@@ -202,14 +201,6 @@ def _saved_history(graph: StrategyGraph, description: str) -> int:
     return held
 
 
-def _replaces_a_subtree(op: GraphOperation) -> bool:
-    match op:
-        case ReplaceSubtreeOp():
-            return True
-        case _:
-            return False
-
-
 async def apply_operations_and_commit(
     *,
     deps: StrategyMutationContext,
@@ -226,16 +217,13 @@ async def apply_operations_and_commit(
         raise ValidationError(title="No operations", detail=msg)
 
     graph = _require_graph(deps)
-    batch = await canonical_batch(
+    ops = await canonical_ops(
         graph=graph,
-        stated=deps.stated_values,
         site_id=deps.site_id,
         ops=ops,
         validations=ensure_sync_state(deps.strategy_session).step_validations,
     )
-    ops = batch.ops
-    entry = entry_state(deps, graph, batch.sides)
-    replaces_a_subtree = any(_replaces_a_subtree(op) for op in ops)
+    entry = entry_state(graph)
     sync_state = ensure_sync_state(deps.strategy_session)
     snapshot = graph.to_strategy_ast(sync_state=sync_state)
     # Deep-copy: apply_operation mutates the live nodes in-place, so a shallow
@@ -264,12 +252,7 @@ async def apply_operations_and_commit(
     graph.note_words(deps.step_words)
 
     departures = refusal_after_the_batch(
-        deps=deps,
-        graph=graph,
-        entry=entry,
-        sides=batch.sides,
-        slot_writes=slot_writes,
-        replaces_a_subtree=replaces_a_subtree,
+        graph=graph, entry=entry, slot_writes=slot_writes
     )
     new_ast, wdk_ast = await _the_tree_without_departures(
         deps, graph, departures, sync_state, rollback=(old_ast, entry_labels)

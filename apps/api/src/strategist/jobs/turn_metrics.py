@@ -9,10 +9,7 @@ from typing import Any
 from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatWriter
-from assistant_core.conversation.stream_parts.agent_topology import (
-    LeadUsagePayload,
-    SubAgentCallPayload,
-)
+from assistant_core.conversation.stream_parts.agent_topology import LeadUsagePayload
 from assistant_core.platform.types import PaidBy
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -116,11 +113,6 @@ class MeteredWriter:
                 lead = LeadUsagePayload.model_validate(chunk.data)
                 observed.by_agent[chunk.id] = self._spend(
                     lead.model_id, lead.tokens, lead.cost_usd
-                )
-            case "data-sub-agent-call":
-                call = SubAgentCallPayload.model_validate(chunk.data)
-                observed.by_agent[chunk.id] = self._spend(
-                    call.model_id, call.tokens, call.cost_usd
                 )
             case "data-turn-usage":
                 usage = _TurnUsage.model_validate(chunk.data)

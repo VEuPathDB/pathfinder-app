@@ -1,32 +1,19 @@
-"""The evidence behind one verification: the control results, the step counts,
-the references of each criterion, and the checks the site's answers decide."""
+"""The control sets a thread attaches and the results a control test files."""
 
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable
-from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Literal, Self
 
 from assistant_core.platform.pydantic_base import CamelModel, computed
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, model_validator
 
-from strategist.domain.citations import Citation
-from strategist.domain.clipped import list_clipped_to, text_clipped_to
-from strategist.domain.column_fit import ColumnFit
 from strategist.domain.control_enrichment import ControlEnrichment
-from strategist.domain.expression_fit import ExpressionFit
-from strategist.domain.omitted_from_input import OmittedFromInput
-from strategist.domain.site_checks import SiteCheck
 
 # Whether the site's counts were read: read, asked and not answered, or not
 # asked because the strategy is not on the site.
 type SiteRead = Literal["read", "not_answered", "not_read"]
-
-# The most genes one check samples and reads the record of.
-SAMPLED_GENE_LIMIT = 8
-
-type GeneFit = Literal["yes", "no", "unclear"]
 
 
 class ControlSetEvidence(CamelModel):
@@ -122,158 +109,9 @@ class ControlTestEvidence(CamelModel):
         return self
 
 
-class CheckedStepCount(CamelModel):
-    """One step of the judged strategy: the count the build recorded and the site's."""
-
-    model_config = ConfigDict(frozen=True)
-
-    step_id: str
-    wdk_step_id: int
-    title: str
-    recorded_count: int | None = None
-    # None when the site did not answer at the check.
-    site_count: int | None = None
-
-    @computed
-    def drifted(self) -> bool:
-        """The site counts the step differently from the build."""
-        return (
-            self.recorded_count is not None
-            and self.site_count is not None
-            and self.recorded_count != self.site_count
-        )
-
-
-class CriterionCitations(CamelModel):
-    """The references a criterion was bound on, each one a read of the turn returned."""
-
-    model_config = ConfigDict(frozen=True)
-
-    criterion_id: str
-    criterion_text: str
-    references: list[str] = Field(min_length=1)
-
-
-class SampledGene(CamelModel):
-    """One gene of the result, read from its record and judged against the request."""
-
-    model_config = ConfigDict(frozen=True)
-
-    gene_id: str = Field(min_length=1)
-    product: str = ""
-    organism: str = ""
-    fits: GeneFit
-    why: Annotated[str, text_clipped_to(300)] = Field(
-        min_length=1,
-        description="The evidence read; when the fit is no, what the record lacks.",
-    )
-
-
-WithheldKind = Literal["sampled_gene", "source"]
-StoredWithheldKind = WithheldKind | Literal["claim"]
-
-
-class WithheldEvidence(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    kind: StoredWithheldKind
-    sentence: str
-
-
-class VerificationReview(CamelModel):
-    """What the check read: each check the site's answers decide, the columns
-    of each step, a sample of the genes where no column shows a value, and the
-    sources it retrieved."""
-
-    model_config = ConfigDict(frozen=True)
-
-    checks: Annotated[list[SiteCheck], OmittedFromInput] = Field(default_factory=list)
-    column_fits: Annotated[list[ColumnFit], OmittedFromInput] = Field(
-        default_factory=list
-    )
-    sampled_genes: Annotated[list[SampledGene], list_clipped_to(SAMPLED_GENE_LIMIT)] = (
-        Field(
-            default_factory=list,
-            description=(
-                "The root step's genes whose record this check read, for a "
-                "criterion no column shows."
-            ),
-        )
-    )
-    sources: Annotated[list[Citation], list_clipped_to(10)] = Field(
-        default_factory=list,
-        description="Each paper or page a research read of this turn returned.",
-    )
-    withheld: Annotated[list[WithheldEvidence], OmittedFromInput] = Field(
-        default_factory=list
-    )
-
-    def texts(self) -> list[str]:
-        """Every text of the review that is not a gene id or a step id."""
-        return [
-            *(t for check in self.checks for t in check.texts()),
-            *(t for fit in self.column_fits for t in fit.texts()),
-            *(
-                t
-                for gene in self.sampled_genes
-                for t in (gene.product, gene.organism, gene.why)
-                if t
-            ),
-            *(
-                t
-                for cited in self.sources
-                for t in (cited.label, cited.why, *cited.references())
-            ),
-        ]
-
-
-class EvidenceCard(CamelModel):
-    """The evidence behind one verification of one strategy revision."""
-
-    model_config = ConfigDict(frozen=True)
-
-    check_id: str
-    revision: str
-    site_id: str
-    checked_at: datetime
-    wdk_strategy_id: int | None = None
-    strategy_url: str | None = None
-    site_read: SiteRead
-    steps: list[CheckedStepCount]
-    controls: list[ControlTestEvidence]
-    citations: list[CriterionCitations]
-    # The study steps whose analysis the site did not describe, so no check ran.
-    pending_checks: list[str] = Field(default_factory=list)
-    review: VerificationReview = Field(default_factory=VerificationReview)
-    expression_fits: list[ExpressionFit] = Field(default_factory=list)
-
-    def texts(self) -> list[str]:
-        """Every text on the card that is not a count, a gene id or a WDK id."""
-        return [
-            *([] if self.strategy_url is None else [self.strategy_url]),
-            *self.pending_checks,
-            *(step.title for step in self.steps),
-            *(test.tested_label for test in self.controls),
-            *(test.control_set.name for test in self.controls if test.control_set),
-            *(
-                text
-                for cited in self.citations
-                for text in (cited.criterion_text, *cited.references)
-            ),
-            *self.review.texts(),
-        ]
-
-
 __all__ = [
-    "SAMPLED_GENE_LIMIT",
-    "CheckedStepCount",
     "ControlSetEvidence",
     "ControlTestEvidence",
-    "CriterionCitations",
-    "EvidenceCard",
-    "GeneFit",
     "NamedControlSet",
-    "SampledGene",
     "SiteRead",
-    "VerificationReview",
 ]

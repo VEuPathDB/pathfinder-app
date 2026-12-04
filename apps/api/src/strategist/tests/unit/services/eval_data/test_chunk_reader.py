@@ -15,13 +15,7 @@ from strategist.ai.graph.stream_events import facts_event
 from strategist.domain.turn_facts import SavedSetFact, StepFact, TurnFacts
 from strategist.domain.withdrawn_text import withdrawn_metadata
 from strategist.evals.redaction import EMAIL_PLACEHOLDER
-from strategist.services.eval_data.chunk_reader import (
-    DigestView,
-    LoggedChunk,
-    read_turns,
-    read_verification,
-)
-from strategist.tests._support.stored_verdicts import verdict_chunk
+from strategist.services.eval_data.chunk_reader import LoggedChunk, read_turns
 
 
 def _log(*chunks: JSONObject) -> list[LoggedChunk]:
@@ -46,22 +40,6 @@ def _delta(text: str) -> JSONObject:
         mode="json",
         exclude_none=True,
     )
-
-
-def _digest(*, success: bool, reason: str, pending: tuple[str, ...] = ()) -> DigestView:
-    return DigestView(
-        reason=reason,
-        success=success,
-        key_findings=["root size holds"],
-        pending_checks=list(pending),
-    )
-
-
-def _ledger(
-    *, success: bool, reason: str = "checked", pending: tuple[str, ...] = ()
-) -> JSONObject:
-    """The ledger chunk, carrying the one section the reader looks at."""
-    return verdict_chunk(_digest(success=success, reason=reason, pending=pending))
 
 
 def test_a_withdrawn_draft_is_no_part_of_the_reply() -> None:
@@ -122,54 +100,6 @@ def test_a_reply_is_redacted() -> None:
     turns = read_turns(_log(_user("hi"), _delta("write to ada@example.org")))
 
     assert turns[0].reply == "write to [redacted-email]"
-
-
-def test_a_log_with_no_ledger_has_no_verdict() -> None:
-    assert read_verification(_log(_user("hi"))) is None
-
-
-def test_the_last_ledger_wins() -> None:
-    verdict = read_verification(
-        _log(
-            _user("hi"),
-            _ledger(success=False, reason="one leaf empty"),
-            _user("fix it"),
-            _ledger(success=True, reason="root size holds"),
-        ),
-    )
-
-    assert verdict is not None
-    assert verdict.success
-    assert verdict.reason == "root size holds"
-    assert verdict.key_findings == ["root size holds"]
-
-
-def test_the_verdict_keeps_its_pending_checks() -> None:
-    verdict = read_verification(
-        _log(_ledger(success=True, pending=("step_de",))),
-    )
-
-    assert verdict is not None
-    assert (verdict.success, verdict.pending_checks, verdict.passed) == (
-        True,
-        ["step_de"],
-        False,
-    )
-
-
-def test_a_ledger_without_a_digest_is_not_a_verdict() -> None:
-    log = _log({"type": "data-ledger-update", "data": {"verification": {}}})
-
-    assert read_verification(log) is None
-
-
-def test_the_verdict_reason_is_redacted() -> None:
-    verdict = read_verification(
-        _log(_ledger(success=True, reason="ok ada@example.org")),
-    )
-
-    assert verdict is not None
-    assert verdict.reason == "ok [redacted-email]"
 
 
 def test_a_repeated_envelope_id_does_not_open_a_second_turn() -> None:

@@ -5,8 +5,8 @@ from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import StrategyStepNode
 
 from strategist.domain.strategy.operations import ReplaceSubtreeOp
-from strategist.services.strategies.spec_build import build_strategy_from_spec
 from strategist.services.strategies.sync_state import ensure_sync_state
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests.unit.services.strategies.test_one_commit_path_writes_a_strategy import (
     Env,
     commit_ops,
@@ -65,14 +65,12 @@ async def test_a_build_that_drops_a_value_writes_it(
 ) -> None:
     env = Env(monkeypatch)
     deps = new_thread()
-    await build_strategy_from_spec(
+    await build_the_tree(
         deps=deps, root=_with_b(_b(text_expression="rhoptry", text_fields="product"))
     )
     b_id = ensure_sync_state(deps.strategy_session).wdk_step_ids["step_b"]
 
-    await build_strategy_from_spec(
-        deps=deps, root=_with_b(_b(text_expression="rhoptry"))
-    )
+    await build_the_tree(deps=deps, root=_with_b(_b(text_expression="rhoptry")))
 
     held = ensure_sync_state(deps.strategy_session).wdk_step_ids["step_b"]
     assert _held_b(env, held) == {"text_expression": "rhoptry"}

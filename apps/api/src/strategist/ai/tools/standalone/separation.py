@@ -57,6 +57,8 @@ def _separation_chunks_from_result(
     )
 
 
+ADOPT_TOOL = "adopt_separating_strategy"
+
 SEPARATION = declare_durable_tool(
     tool_name="separate_controls",
     estimated_duration_seconds=300,

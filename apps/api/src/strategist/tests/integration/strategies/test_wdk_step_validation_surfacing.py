@@ -27,8 +27,8 @@ from strategist.persistence.models import (
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.spec_build import build_strategy_from_spec
 from strategist.services.strategies.sync_state import ensure_sync_state
+from strategist.services.strategies.tree_build import build_the_tree
 
 pytestmark = [pytest.mark.live_wdk, pytest.mark.asyncio]
 
@@ -96,7 +96,7 @@ async def built_union(
         primary_input=_text_leaf("kinase", "kinase"),
         secondary_input=_text_leaf("phosphatase", "phosphatase"),
     )
-    outcome = await build_strategy_from_spec(deps=deps, root=root)
+    outcome = await build_the_tree(deps=deps, root=root)
     assert outcome.failed_steps == [], outcome.failed_steps
     assert outcome.wdk_strategy_id is not None
     created.append(outcome.wdk_strategy_id)

@@ -24,11 +24,6 @@ from strategist.services.experiment.scored_comparison import (
 )
 from strategist.services.experiment.types import ExperimentMetrics, ParameterType
 
-# A control test under either floor is the signal that the step's parameters
-# are worth sweeping.
-SWEEP_RECALL_FLOOR = 0.7
-SWEEP_MCC_FLOOR = 0.3
-
 # How many trials a sweep runs when the caller names no budget.
 SWEEP_BUDGET = 30
 

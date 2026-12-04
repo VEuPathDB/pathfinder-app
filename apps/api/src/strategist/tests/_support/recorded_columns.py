@@ -9,7 +9,6 @@ from pydantic import JsonValue
 from veupathdb.testing.wdk_fixtures import RecordedWDKResponse
 from veupathdb.wdk import WDKColumnDistribution, WDKRecordType, WDKSearch
 
-from strategist.ai.tools.standalone._step_columns import AttributeHistogram
 from strategist.tests._support.qa_recording import qa_recording
 
 _SUITE = Path(__file__).resolve().parents[1] / "fixtures" / "wdk"
@@ -39,7 +38,3 @@ def catalog_search(name: str) -> WDKSearch:
 
 def by_value(fixture: str) -> WDKColumnDistribution:
     return WDKColumnDistribution.model_validate(recorded_body(fixture))
-
-
-def attribute_histogram(fixture: str) -> AttributeHistogram:
-    return AttributeHistogram.model_validate(recorded_body(fixture))

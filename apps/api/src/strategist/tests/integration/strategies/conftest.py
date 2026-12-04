@@ -30,7 +30,7 @@ from strategist.persistence.models import PersistedStrategyGraph, User
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 
 
 @dataclass
@@ -126,7 +126,7 @@ async def wdk_builder(
                 id=str(conv_id), name="rt", strategy_ast=None, wdk_strategy_id=None
             ),
         )
-        outcome = await build_strategy_from_spec(
+        outcome = await build_the_tree(
             deps=StrategyMutationContext(
                 site_id="plasmodb",
                 strategy_session=strategy_session,
@@ -187,7 +187,7 @@ async def wdk_build_raw(
                 id=str(conv_id), name="rt-raw", strategy_ast=None, wdk_strategy_id=None
             ),
         )
-        outcome = await build_strategy_from_spec(
+        outcome = await build_the_tree(
             deps=StrategyMutationContext(
                 site_id="plasmodb",
                 strategy_session=strategy_session,

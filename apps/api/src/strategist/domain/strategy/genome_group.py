@@ -7,7 +7,6 @@ from veupathdb.model import CamelModel
 
 GenomeReading = Literal["at_least_one", "all"]
 
-INCLUDED_SPECIES = "included_species"
 PROFILE_PATTERN = "profile_pattern"
 MIN_GROUP_GENOMES = 2
 

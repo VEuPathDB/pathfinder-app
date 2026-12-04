@@ -52,7 +52,6 @@ from strategist.platform.refusal_keys import (
 
 TOOL_REFUSALS_PER_KEY = 3
 TOOL_REFUSALS_PER_TURN = 20
-ANSWER_REFUSALS_PER_KEY = 2
 TURN_REFUSALS_PER_RULE = 1
 
 _NOT_FOUND_STATUS = 404
@@ -429,7 +428,6 @@ def agent_capabilities(
 
 
 __all__ = [
-    "ANSWER_REFUSALS_PER_KEY",
     "LISTS_THE_IDS",
     "TOOL_REFUSALS_PER_KEY",
     "TOOL_REFUSALS_PER_TURN",

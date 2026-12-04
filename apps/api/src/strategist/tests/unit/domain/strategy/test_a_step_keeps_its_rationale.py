@@ -9,11 +9,7 @@ from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     SpecStructure,
 )
-from strategist.domain.strategy.spec_hydration import (
-    criterion_analysing,
-    spec_from_ast,
-)
-from strategist.domain.strategy.spec_replay import criterion_rebound
+from strategist.domain.strategy.spec_hydration import criterion_analysing
 from strategist.domain.strategy.step_rationale import (
     AnalysisRationale,
     ComparedSearch,
@@ -27,7 +23,7 @@ from strategist.domain.strategy.step_words import (
 )
 from strategist.tests.unit.domain.strategy._analysis import COMPUTE_SEARCH, binding
 
-from ._builders import graph_of, spec_leaf, text_leaf, three_step_root
+from ._builders import graph_of, spec_leaf, three_step_root
 
 _CHOSEN = SearchRationale(
     search_name="GenesByText",
@@ -76,16 +72,6 @@ def test_an_analysis_criterion_gives_its_compute_as_its_reason() -> None:
     )
 
 
-def test_a_search_the_site_rebound_holds_no_reason() -> None:
-    rebound = criterion_rebound(
-        _TEXT,
-        text_leaf().model_copy(update={"search_name": "GenesByGoTerm"}),
-        None,
-    )
-
-    assert (rebound.search_name, rebound.step_rationale) == ("GenesByGoTerm", None)
-
-
 def test_an_added_search_carries_its_reason() -> None:
     assert added_searches(_spec(_TEXT), {"c_text"}) == [
         AddedSearch(
@@ -95,32 +81,6 @@ def test_an_added_search_carries_its_reason() -> None:
             rationale=_CHOSEN,
         )
     ]
-
-
-def test_the_graph_stores_the_reason_and_hydrates_it_back() -> None:
-    graph = graph_of(three_step_root())
-    graph.note_words(step_words(_spec(_TEXT.model_copy(update={"id": "step_text"}))))
-    ast = graph.to_strategy_ast()
-    assert isinstance(ast, StrategyAst)
-
-    held = {c.id: c.rationale for c in spec_from_ast(ast, goal="g", listed={}).criteria}
-
-    assert (StepWords.of(ast).rationales, held["step_text"], held["step_go"]) == (
-        {"step_text": _CHOSEN},
-        _CHOSEN,
-        None,
-    )
-
-
-def test_a_step_that_runs_another_search_now_holds_no_reason() -> None:
-    graph = graph_of(three_step_root())
-    graph.note_words(StepWords(rationales={"step_go": _CHOSEN}))
-    ast = graph.to_strategy_ast()
-    assert isinstance(ast, StrategyAst)
-
-    held = {c.id: c.rationale for c in spec_from_ast(ast, goal="g", listed={}).criteria}
-
-    assert held == {"step_text": None, "step_go": None, "step_expr": None}
 
 
 def test_newer_words_replace_a_steps_reason_and_forget_a_removed_step() -> None:
@@ -152,16 +112,6 @@ def test_words_about_other_steps_keep_a_steps_reason() -> None:
     graph.note_words(StepWords(criterion_texts={"step_go": "proteolysis"}))
 
     assert graph.words.rationales == {"step_text": _CHOSEN}
-
-
-def test_a_strategy_with_no_metadata_holds_no_reason() -> None:
-    ast = StrategyAst(record_type="transcript", root=three_step_root())
-
-    assert [c.rationale for c in spec_from_ast(ast, goal="g", listed={}).criteria] == [
-        None,
-        None,
-        None,
-    ]
 
 
 def test_words_stored_before_reasons_existed_read_back_with_none() -> None:

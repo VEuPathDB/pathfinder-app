@@ -48,20 +48,12 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    hand_over_reading,
-    hands_over,
     record_explore_turn,
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture, emit_lead_usage
 from strategist.ai.graph._lead_card_hold import CardHold
 from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
-from strategist.ai.graph._lead_memory import (
-    indexed,
-    memory_index,
-    recalled,
-    retrieve_memories,
-)
-from strategist.ai.graph._lead_reading import hold_the_flags
+from strategist.ai.graph._lead_memory import memory_index, retrieve_memories
 from strategist.ai.graph._lead_stops import (
     fallback_prose,
     guard_stop_of,
@@ -128,11 +120,10 @@ class _ExploreRun:
 async def _recalled(
     state: PipelineState, runtime: Runtime[Context], writer: Any
 ) -> list[MemoryValue]:
-    read, index = await asyncio.gather(
+    stored, index = await asyncio.gather(
         retrieve_memories(state, runtime), memory_index(state, runtime)
     )
-    stored = recalled(read, state.domain)
-    state.domain.memory_index = indexed(index, state.domain)
+    state.domain.memory_index = index
     fresh = state.domain.memories_to_show(stored)
     if fresh:
         emit_chunk(writer, recalled_memories_event(memories=fresh))
@@ -212,9 +203,7 @@ async def _stream(
                         run.stop = loop_stop_prose(guard_stop)
                         return
         except (UsageLimitExceeded, UnexpectedModelBehavior) as exc:
-            run.stop = run_stop_reply(
-                exc, deps, usage, limits, run.capture.refusals
-            ).prose
+            run.stop = run_stop_reply(exc, deps, usage, limits, run.capture.refusals)
 
     with stream.model.override:
         async for chunk in emitter.chunks(
@@ -308,14 +297,12 @@ async def _run_explore_turn(
     )
     deps = LeadDeps(
         state=state,
-        intent=None,
         runtime=context,
         retrieved_memories=memories,
         linked_pages=await read_linked_pages(state.user_prompt),
     )
     if fresh:
         state.domain.record_request_text(state.user_prompt)
-        hold_the_flags(deps)
         await record_the_strategy_found(
             state.turn_markers, context, state.conversation_id
         )
@@ -361,8 +348,6 @@ async def _run_explore_turn(
                 writer, context.strategy_session, state.turn_markers
             )
         _offer_the_build(writer, run.parked, proposals(deps))
-        if run.parked is not None and hands_over(run.parked):
-            hand_over_reading(state.domain, run.parked)
         state.domain.record_exchange(
             explore_exchange(
                 state,

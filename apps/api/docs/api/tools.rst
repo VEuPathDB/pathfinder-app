@@ -2,30 +2,29 @@ AI Tools
 ========
 
 Every tool the agents can call. A tool is a plain async function registered on
-a pydantic-ai ``FunctionToolset``; the toolset a phase gets decides what that
-phase is allowed to do. Tools are thin: they call services, never integrations
+a pydantic-ai ``FunctionToolset``; the toolset an agent gets decides what that
+agent is allowed to do. Tools are thin: they call services, never integrations
 or persistence directly.
 
 Overview
 --------
 
-- **Toolsets** — One ``FunctionToolset`` per phase. FRAME, BUILD, VERIFY and
-  EDA each see a different set.
+- **Toolsets** — The single agent's and the Explore agent's toolsets, and the
+  EDA toolset both draw from.
 - **Standalone tools** — The tool functions themselves, grouped by subject.
 - **Durable tools** — Long-running tools that defer their work to the worker
   and answer on a later turn.
 
 .. important::
 
-   A phase can only call what its toolset carries. Widening a phase means
+   An agent can only call what its toolset carries. Widening an agent means
    editing its toolset module, not adding a decorator to a function.
 
 Toolsets
 --------
 
-**Purpose:** Build the phase-scoped toolsets. Each module assembles the tools
-one pipeline phase may call, and ``_dynamic`` narrows a tool's schema for the
-run it is about to make.
+**Purpose:** Build the EDA toolset both agents draw from. The single agent's
+toolset is :py:func:`strategist.ai.single.tools.build_single_toolset`.
 
 .. automodule:: strategist.ai.tools.toolsets.eda
    :members:
@@ -37,7 +36,7 @@ Durable Tools
 
 **Purpose:** A durable tool is a deferred tool. The runtime owns the
 declaration, the decorator and the worker-side runner
-(``assistant_core.tasks``); this application declares four of them and
+(``assistant_core.tasks``); this application declares five of them and
 registers their bodies under ``strategist.jobs.impls``.
 
 Catalog Discovery
@@ -56,13 +55,6 @@ WDK through the catalog service.
    :members:
    :undoc-members:
    :show-inheritance:
-
-FRAME Tools
------------
-
-**Purpose:** Turn the request into an operational spec: state the criteria,
-bind each one to a search with resolved parameters, fold them into a tree, and
-reuse a strategy the user already saved.
 
 Strategy Tools
 --------------
@@ -196,10 +188,3 @@ memory, and write a memory the user asked to keep.
    :members:
    :undoc-members:
    :show-inheritance:
-
-Reasoning and Escape
---------------------
-
-**Purpose:** An explicit reasoning scratchpad between tool calls, and the exit
-ramp a phase takes when its toolset cannot express what the turn needs.
-

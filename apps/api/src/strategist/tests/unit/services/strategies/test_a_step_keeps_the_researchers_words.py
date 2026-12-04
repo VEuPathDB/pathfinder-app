@@ -16,7 +16,7 @@ from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
 from strategist.persistence.models import PersistedStrategyGraph
 from strategist.services.conversations.responses import derive_steps_from_strategy_ast
-from strategist.services.strategies import spec_build
+from strategist.services.strategies import tree_build
 from strategist.services.strategies.graph_rollback import graph_labels, restore_graph
 from strategist.services.strategies.session_factory import build_strategy_session
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -97,7 +97,7 @@ def test_a_build_takes_the_words_for_the_steps_it_writes() -> None:
     graph = StrategyGraph("g1", "GPI", "plasmodb")
     graph.note_words(StepWords(criterion_texts={"step_old": "old words"}))
 
-    spec_build._replace_graph_contents(
+    tree_build._replace_graph_contents(
         graph,
         _leaf("step_new"),
         sync_state=WDKSyncState(),

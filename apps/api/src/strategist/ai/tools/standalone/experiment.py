@@ -123,7 +123,7 @@ async def _saved_controls(
 ) -> SavedControls:
     """The attached set a test names, read under the turn's user and site."""
     deps = ctx.deps
-    attached = deps.verification_scope.control_sets
+    attached = deps.control_sets
     refused = unattached_set(control_set_id, attached)
     if refused is not None:
         raise ModelRetry(

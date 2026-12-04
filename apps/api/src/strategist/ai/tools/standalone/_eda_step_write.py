@@ -22,7 +22,6 @@ from strategist.ai.tools.standalone._eda_step_arguments import (
     InPlaceOf,
     IntoSlot,
 )
-from strategist.ai.tools.standalone._eda_step_spec import criterion_note
 from strategist.ai.tools.standalone._step_read import held_step
 from strategist.domain.strategy.combine_order import flat_join, wired_in_place
 from strategist.domain.strategy.operations import (
@@ -80,7 +79,7 @@ def _refuse_an_occupied_slot(
         return
     msg = (
         f"The {attach.slot} input of {attach.target_step_id} already holds "
-        f"{occupant}{criterion_note(ctx, occupant)}. Exporting into it would "
+        f"{occupant}. Exporting into it would "
         f"take {occupant} off the strategy, so nothing was added. Delete "
         f"{occupant} first, or name a slot that is free."
     )

@@ -62,7 +62,7 @@ def _downgraded(blob: bytes) -> bytes:
 def _type_reference(module: str) -> ormsgpack.Ext:
     return ormsgpack.Ext(
         EXT_PYDANTIC_V2,
-        ormsgpack.packb((module, "VerificationDigest", {}, "model_validate_json")),
+        ormsgpack.packb((module, "StrategyDomainState", {}, "model_validate_json")),
     )
 
 
@@ -109,8 +109,8 @@ def test_the_upgrade_names_each_type_under_the_new_package() -> None:
     old = _recorded()["domain"]
     new = _upgraded(old)
 
-    assert old.count(b"pathfinder.") == 7
-    assert new.count(b"strategist.") == 7
+    assert old.count(b"pathfinder.") == 4
+    assert new.count(b"strategist.") == 4
     assert b"pathfinder" not in new
 
 

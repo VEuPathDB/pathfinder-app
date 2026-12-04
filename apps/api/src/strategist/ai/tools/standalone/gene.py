@@ -13,8 +13,6 @@ from veupathdb_mcp.wdk import GeneExpressionSummary, get_gene_expression_summary
 
 from strategist.ai.graph.runtime import AgentDeps
 
-RESOLVE_SEND_SECONDS = 120
-
 
 async def lookup_gene_records(
     ctx: RunContext[AgentDeps],

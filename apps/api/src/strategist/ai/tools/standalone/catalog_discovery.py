@@ -5,8 +5,6 @@ Tools that take an opaque identifier (search name, parameter id) raise
 the same step.
 """
 
-from dataclasses import replace
-
 from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import count_noun, with_summary
 from pydantic import JsonValue
@@ -28,15 +26,11 @@ from veupathdb_mcp.catalog import (
     read_parameter_options,
 )
 
-from strategist.ai.agents.state import AgentToolState, ParamVocabSnapshot
+from strategist.ai.agents.state import ParamVocabSnapshot
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
-from strategist.domain.strategy.requirement_reports import (
-    numbered_requirements,
-    unlisted_numbers_sentence,
-)
 
 
 async def get_search_overview(
@@ -60,7 +54,7 @@ async def get_search_overview(
             deps.site_id,
             search_name,
             record_type=record_type,
-            query=deps.agent_state.operational_spec_draft.goal,
+            query=deps.agent_state.goal,
         )
     except UnknownSearchError as exc:
         raise ModelRetry(exc.guidance) from exc
@@ -82,8 +76,6 @@ async def get_parameter_options(
     record_type: str | None = None,
     context_values: dict[str, JsonValue] | None = None,
     query: str | list[str] | None = None,
-    *,
-    requirement: str | None = None,
 ) -> ToolReturn[GetParameterOptionsResult]:
     """Get detailed parameter info including vocabulary/allowed values.
 
@@ -117,37 +109,21 @@ async def get_parameter_options(
             On a filter parameter, the query also reads the range of up to
             three range facets it names; a facet it does not name shows no
             range.
-        requirement: The number, such as R2, of the requirement in
-            "Requirements the researcher stated" whose value this read finds.
-            A narrowed read lists first the entries that hold the researcher's
-            words for that requirement.
     """
     deps = ctx.deps
-    # Parents already bound by the spec outrank WDK defaults; an explicit
-    # argument outranks both. WDK answers a sent value as the parameter's
-    # initial value, so the read sends none of the parameter it reads.
-    inherited = {
-        name: value
-        for name, value in deps.agent_state.resolved_params_for(search_name).items()
-        if name != parameter_id
-    }
     explicit, stale = await typed_context_read(
         deps.resolving(),
         search_name,
         context_values or {},
         record_type=record_type,
-        bound=inherited,
     )
     stale_names = {refusal.child for refusal in stale}
     merged = {
         name: value
-        for name, value in {**inherited, **explicit}.items()
+        for name, value in explicit.items()
         if name != parameter_id and name not in stale_names
     }
-    asked = VocabNarrowing(query=query, organism_hints=deps.agent_state.organism_hints)
-    narrowing = replace(
-        asked, request=_requirement_words(deps.agent_state, requirement)
-    )
+    narrowing = VocabNarrowing(query=query)
     try:
         result = await read_parameter_options(
             deps.site_id,
@@ -202,20 +178,6 @@ async def get_parameter_options(
         ctx=ctx,
         status=_options_status(result),
     )
-
-
-def _requirement_words(state: AgentToolState, number: str | None) -> list[str]:
-    if number is None:
-        return []
-    held = numbered_requirements(state.stated_requirements)
-    unlisted = unlisted_numbers_sentence(
-        "requirement", [number], state.stated_requirements
-    )
-    if unlisted is not None:
-        msg = f"{unlisted} Pass one of those, or no requirement."
-        raise ModelRetry(msg)
-    stated = held[number]
-    return list(dict.fromkeys(filter(None, [stated.quote, stated.requested_value])))
 
 
 def _has_vocabulary_type(info: ParameterInfo) -> bool:

@@ -30,8 +30,6 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.spec_reconciliation import spec_without_steps
 
-_STRAIN_KINDS = frozenset({"any_strain", "all_strains"})
-
 
 def _census_tree(codes: Sequence[str]) -> PhyleticTree:
     return PhyleticTree(
@@ -55,11 +53,6 @@ def _binding_of(states: Mapping[str, TriState]) -> PhyleticBinding:
 def _census(criterion: Criterion) -> dict[str, TriState] | None:
     held = criterion.resolved_params.get(PROFILE_PATTERN)
     return None if held is None else read_census(to_wire(held.value)).states
-
-
-def required_genomes(criterion: Criterion) -> list[str]:
-    states = _census(criterion) or {}
-    return sorted(code for code, state in states.items() if state == "include")
 
 
 def _group_at_least_one(criterion: Criterion) -> GenomeGroup | None:
@@ -199,26 +192,6 @@ def spec_with_group_steps(spec: OperationalSpec) -> OperationalSpec:
     )
 
 
-def _settled_on(criterion: Criterion, group: GenomeGroup) -> Criterion:
-    named = group if group.named else group.named_as(criterion.required_genomes_name)
-    return criterion.model_copy(
-        update={"genome_group": named, "text": named.stated_in(criterion.text)}
-    )
-
-
-def spec_read_on_genomes(
-    spec: OperationalSpec, criterion_id: str, group: GenomeGroup
-) -> OperationalSpec:
-    settled = [
-        _settled_on(c, group) if c.id == criterion_id else c for c in spec.criteria
-    ]
-    return spec_with_group_steps(spec.model_copy(update={"criteria": settled}))
-
-
-def _holds_every_genome(criterion: Criterion, group: GenomeGroup) -> bool:
-    return set(group.genomes) <= set(required_genomes(criterion))
-
-
 def _subtracted(node: StructureNode, left_id: str, right_id: str) -> bool:
     if (
         node.kind == "combine"
@@ -228,50 +201,3 @@ def _subtracted(node: StructureNode, left_id: str, right_id: str) -> bool:
     ):
         return True
     return any(_subtracted(child, left_id, right_id) for child in node.inputs)
-
-
-def _reading_stands(
-    left: Criterion, group: GenomeGroup, right: Criterion | None, spec: OperationalSpec
-) -> bool:
-    states = _census(left)
-    if states is None:
-        return False
-    if not group.at_least_one or right is None:
-        return _holds_every_genome(left, group)
-    return (
-        spec.structure is not None
-        and _subtracted(spec.structure.root, left.id, right.id)
-        and not set(group.genomes) & set(states)
-        and right.search_name == left.search_name
-        and right.param_values == _right_of(left, group, right.id).param_values
-    )
-
-
-def _criterion_kept(criterion: Criterion, standing: set[str]) -> Criterion:
-    if criterion.absence_of and criterion.absence_of not in standing:
-        return criterion.model_copy(update={"absence_of": ""})
-    if criterion.genome_group is None or criterion.id in standing:
-        return criterion
-    return criterion.model_copy(
-        update={
-            "text": criterion.unread_text,
-            "genome_group": None,
-            "measurements": [
-                m for m in criterion.measurements if m.kind not in _STRAIN_KINDS
-            ],
-        }
-    )
-
-
-def spec_with_unstated_groups_retired(spec: OperationalSpec) -> OperationalSpec:
-    if not any(c.absence_of or c.genome_group for c in spec.criteria):
-        return spec
-    held = _rights_held(spec)
-    standing = {
-        c.id
-        for c in spec.criteria
-        if c.genome_group is not None
-        and _reading_stands(c, c.genome_group, held.get(c.id), spec)
-    }
-    criteria = [_criterion_kept(c, standing) for c in spec.criteria]
-    return spec.model_copy(update={"criteria": criteria})

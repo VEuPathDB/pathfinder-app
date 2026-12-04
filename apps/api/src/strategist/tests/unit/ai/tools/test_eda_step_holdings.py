@@ -22,7 +22,6 @@ from strategist.tests._support.eda_doubles import no_gene_study
 from strategist.tests._support.eda_step_doubles import (
     COUNTS_ENTITY,
     DE_GENES,
-    GENE_FILTER_REQUIREMENT,
     GENE_FILTER_STATED,
     SAMPLE_ONLY_RETRY,
     CountedSubset,
@@ -30,6 +29,7 @@ from strategist.tests._support.eda_step_doubles import (
     de_analysis,
     de_study,
     gene_filter,
+    pick_the_gene_filter,
     recording_commit,
     sample_filter,
     wire_analysis,
@@ -40,15 +40,14 @@ from strategist.tests._support.tool_returns import returned
 
 
 @pytest.fixture
-def lead_ctx() -> RunContext[LeadDeps]:
+def lead_ctx(monkeypatch: pytest.MonkeyPatch) -> RunContext[LeadDeps]:
+    pick_the_gene_filter(monkeypatch)
     session = StrategySession(site_id="vectorbase")
     session.add_graph(StrategyGraph("g1", "Test", "vectorbase"))
-    ctx = lead_run_context(
+    return lead_run_context(
         user_prompt=f"genes up at 24 h against 18 h and 36 h. {GENE_FILTER_STATED}",
         strategy_session=session,
     )
-    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT]
-    return ctx
 
 
 async def _no_commit(**kwargs: object) -> CommitResult:
@@ -83,7 +82,7 @@ async def test_a_sample_subset_with_no_computation_is_refused(
     counted = _wire(monkeypatch, [sample_filter()])
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     assert str(refusal.value) == SAMPLE_ONLY_RETRY
     assert _steps(lead_ctx) == []
@@ -96,7 +95,7 @@ async def test_a_study_with_no_gene_entity_is_refused_and_writes_no_step(
     counted = _wire(monkeypatch, [sample_filter()], study=no_gene_study)
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     assert str(refusal.value) == (
         "Study STUDY_53f554ec6a carries no VEUPATHDB_GENE_ID variable, so it "
@@ -114,7 +113,7 @@ async def test_a_sample_subset_with_a_computation_but_no_thresholds_is_refused(
     _wire(monkeypatch, [sample_filter()], with_computation=True)
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     message = str(refusal.value)
     assert message.startswith(
@@ -134,7 +133,7 @@ async def test_an_analysis_with_no_filter_and_no_computation_is_refused(
     _wire(monkeypatch, [])
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(lead_ctx)
+        await eda_step.export_the_analysis(lead_ctx)
 
     assert str(refusal.value).startswith(
         "The analysis holds no filter and 0 comparisons, and no filter on "
@@ -154,7 +153,7 @@ async def test_a_sample_subset_with_a_computation_exports_the_volcano(
         commit=recording_commit(applied),
     )
 
-    answer = await eda_step.create_eda_step(
+    answer = await eda_step.export_the_analysis(
         lead_ctx,
         volcano=VolcanoCut(effect_size_threshold=1.0, significance_threshold=0.05),
     )
@@ -176,7 +175,7 @@ async def test_a_gene_subset_with_no_computation_is_exported(
         commit=recording_commit(applied),
     )
 
-    await eda_step.create_eda_step(lead_ctx)
+    await eda_step.export_the_analysis(lead_ctx)
 
     step = applied[0][0].step
     assert step.search_name == "GenesByEdaSubset"
@@ -198,7 +197,7 @@ async def test_a_direction_on_an_analysis_with_no_computation_is_refused(
     _wire(monkeypatch, [gene_filter()])
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(
+        await eda_step.export_the_analysis(
             lead_ctx,
             volcano=VolcanoCut(
                 effect_size_threshold=1.0,

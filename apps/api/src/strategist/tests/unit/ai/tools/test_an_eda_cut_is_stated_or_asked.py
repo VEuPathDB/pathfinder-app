@@ -21,13 +21,6 @@ from strategist.ai.lead.recorded_cards import the_card_asked
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_guard import UnstatedCut, subset_basis
 from strategist.domain.strategy.analysis_binding import SubsetBasis
-from strategist.domain.strategy.constraints import (
-    Constraint,
-    ConstraintKind,
-    ConstraintSource,
-    CountOp,
-    CountValue,
-)
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda import cut_offer
 from strategist.services.eda.authoring import SubsetPreview
@@ -51,7 +44,6 @@ _ESSENTIAL_ANYWHERE = (
 _MUTABILITY = "VAR_47355ec9"
 _MIS_PLUS_RANK = "VAR_a16860c0"
 _PHENOTYPE = "VAR_9febbd7f"
-_SCORE = "VAR_score"
 
 
 def _a1h1() -> EdaStudyDetail:
@@ -100,28 +92,9 @@ def _berghei() -> EdaStudyDetail:
     return study_of(variables, entity_id=PHENOTYPE_ENTITY)
 
 
-def _lytic() -> EdaStudyDetail:
-    variables: list[dict[str, Any]] = [
-        {
-            "id": _SCORE,
-            "type": "number",
-            "displayName": "Mean Phenotype Score",
-            "dataShape": "continuous",
-            "distributionDefaults": {"rangeMin": -6.89, "rangeMax": 2.96},
-        },
-    ]
-    return study_of(variables, entity_id=PHENOTYPE_ENTITY)
-
-
 def _rank_top_100() -> EdaNumberRangeFilter:
     return EdaNumberRangeFilter(
         entity_id=PHENOTYPE_ENTITY, variable_id=_MIS_PLUS_RANK, min=1, max=100
-    )
-
-
-def _score_at_most(cut: float) -> EdaNumberRangeFilter:
-    return EdaNumberRangeFilter(
-        entity_id=PHENOTYPE_ENTITY, variable_id=_SCORE, min=-6.89, max=cut
     )
 
 
@@ -137,18 +110,8 @@ def _unstated(name: str, variable_id: str, at_most: float) -> UnstatedCut:
     )
 
 
-def _count(op: CountOp, value: float) -> Constraint:
-    return Constraint(
-        kind=ConstraintKind.COUNT,
-        requested_value=f"fitness {op} {value:g}",
-        label="fitness",
-        source=ConstraintSource.USER_EXPLICIT,
-        value=CountValue(feature="fitness", op=op, value=value),
-    )
-
-
 def test_an_unstated_rank_cut_is_held_for_the_card() -> None:
-    assert subset_basis([_rank_top_100()], _a1h1(), requirements=[]) == [
+    assert subset_basis([_rank_top_100()], _a1h1()) == [
         _unstated("MIS Plus Rank", _MIS_PLUS_RANK, 100)
     ]
 
@@ -158,27 +121,8 @@ def test_a_class_the_study_declares_passes() -> None:
         entity_id=PHENOTYPE_ENTITY, variable_id=_PHENOTYPE, string_set=["Essential"]
     )
 
-    assert subset_basis([essential], _berghei(), requirements=[]) == [
+    assert subset_basis([essential], _berghei()) == [
         SubsetBasis(filter="Phenotype is one of Essential", basis="study")
-    ]
-
-
-def test_a_cut_equal_to_a_count_on_its_side_is_stated() -> None:
-    assert subset_basis(
-        [_score_at_most(-1)], _lytic(), requirements=[_count("<=", -1)]
-    ) == [
-        SubsetBasis(
-            filter="Mean Phenotype Score is between -6.89 and -1.0", basis="stated"
-        )
-    ]
-
-
-@pytest.mark.parametrize("asked", [_count(">=", -1), _count("<=", 1)])
-def test_a_count_on_another_side_or_number_holds_the_cut_for_the_card(
-    asked: Constraint,
-) -> None:
-    assert subset_basis([_score_at_most(-1)], _lytic(), requirements=[asked]) == [
-        _unstated("Mean Phenotype Score", _SCORE, -1)
     ]
 
 
@@ -246,7 +190,7 @@ async def test_create_eda_step_writes_no_unstated_cut(
     monkeypatch.setattr(cut_offer, "preview_subset", _a1h1_preview)
 
     with pytest.raises(ModelRetry) as refusal:
-        await eda_step.create_eda_step(ctx)
+        await eda_step.export_the_analysis(ctx)
 
     assert "consult_user" in str(refusal.value)
     [card] = the_card_asked([], ctx.deps.state.domain.open_questions)

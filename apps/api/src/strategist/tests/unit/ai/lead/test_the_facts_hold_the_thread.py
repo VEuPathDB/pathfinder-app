@@ -1,6 +1,5 @@
 """The facts of a turn hold each count before and after an edit, every record a
-tool of the turn returned, every gene the gate resolved and every count a
-comparison returned, and a reply names each of them by a reference."""
+tool of the turn returned and every count a comparison returned, and a reply names each of them by a reference."""
 
 from __future__ import annotations
 
@@ -12,11 +11,7 @@ from veupathdb.domain.strategy import (
     StrategyStepNode,
 )
 
-from strategist.ai.graph.state import (
-    PhaseDisposition,
-    StrategyDomainState,
-    VerificationDigest,
-)
+from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.graph.turn_records import ReadRecord
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
@@ -24,9 +19,7 @@ from strategist.domain.comparison_facts import (
     ComparedVariant,
     ComparisonFact,
 )
-from strategist.domain.evidence import SampledGene, VerificationReview
 from strategist.domain.record_facts import OrthologFact, SourceFact
-from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.tally_facts import TallyFact, TallyRowFact
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -126,7 +119,7 @@ def _joined_by_orthology() -> LeadDeps:
     deps = _deps(session, site_id="toxodb")
     markers = deps.state.turn_markers
     markers.record_arrival("step_hha", {"step_hha": 23})
-    markers.built = True
+    markers.edited = True
     return deps
 
 
@@ -195,29 +188,10 @@ def _leaf_read() -> LeadDeps:
             organism="Toxoplasma gondii ME49",
         )
     )
-    deps.state.domain.record_verdict(
-        VerificationDigest(
-            disposition=PhaseDisposition.DONE,
-            prose="Checked.",
-            reason="sampled",
-            success=True,
-            review=VerificationReview(
-                sampled_genes=[
-                    SampledGene(
-                        gene_id="TGME49_200010",
-                        product="hypothetical protein",
-                        fits="unclear",
-                        why="The record states no signal peptide evidence.",
-                    )
-                ]
-            ),
-        ),
-        revision=strategy_revision(None),
-    )
     return deps
 
 
-def test_a_leaf_s_record_is_a_source_of_the_leaf_with_its_fit() -> None:
+def test_a_leaf_s_record_is_a_source_of_the_leaf() -> None:
     facts = turn_facts(_leaf_read())
 
     assert facts.sources == [
@@ -228,8 +202,6 @@ def test_a_leaf_s_record_is_a_source_of_the_leaf_with_its_fit() -> None:
             organism="Toxoplasma gondii ME49",
             step_id="step_d2536be6",
             step_name=facts.steps[0].display_name,
-            fit="unclear",
-            why="The record states no signal peptide evidence.",
         )
     ]
     lines = facts.lines()

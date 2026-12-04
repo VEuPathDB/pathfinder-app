@@ -7,55 +7,15 @@ way.
 from __future__ import annotations
 
 from copy import deepcopy
-from enum import StrEnum
 
-from assistant_core.capabilities.refused_calls import CallRefused
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.strategy import StepKind, subtree_ids
+from veupathdb.domain.strategy import StepKind
 
-from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.strategy.operations.apply import ApplyError, apply_operation
 from strategist.domain.strategy.operations.types import DeleteResolution, DeleteStepOp
 from strategist.domain.strategy.session import StrategyGraph, strategy_root_id
 from strategist.domain.strategy.types import SyncStateProtocol
-
-
-def steps_outside_the_strategy(
-    graph: StrategyGraph, sync_state: SyncStateProtocol | None
-) -> list[str]:
-    """Every step the strategy does not reach, oldest id first.
-
-    A thread that holds several roots and whose push named none of them has no
-    strategy for a step to be outside of, so it reports nothing.
-    """
-    root = strategy_root_id(graph, sync_state)
-    if root is None:
-        return []
-    reachable = set(subtree_ids(root, graph.steps))
-    return sorted(step_id for step_id in graph.steps if step_id not in reachable)
-
-
-class DeleteSurface(StrEnum):
-    """Which caller asked, because they hold different tools."""
-
-    LEAD = "lead"
-    BUILDING = "building"
-    SINGLE = "single"
-
-
-def _the_way_to_clear(surface: DeleteSurface) -> str:
-    """How this caller removes every step, since no single delete does."""
-    match surface:
-        case DeleteSurface.LEAD:
-            return "call clear_strategy to remove every step of the conversation"
-        case DeleteSurface.SINGLE:
-            return (
-                "call clear_strategy to remove every step, which the researcher "
-                "approves first"
-            )
-        case DeleteSurface.BUILDING:
-            return "stop and report it to the Lead, which can clear the strategy"
 
 
 def roots_by_size(graph: StrategyGraph) -> str:
@@ -73,23 +33,20 @@ def refuse_a_delete_the_graph_cannot_place(
     graph: StrategyGraph,
     sync_state: SyncStateProtocol | None,
     step_id: str,
-    surface: DeleteSurface,
 ) -> None:
     """Refuse the delete whose outcome this thread does not determine.
 
-    A delete no re-wiring of the graph performs is the algebra's own refusal
-    and every surface reads it there. Which root the strategy is, on a thread
-    that holds several and pushed none, is this surface's to answer, because
-    it names the tools the caller holds.
+    A delete no re-wiring of the graph performs is the algebra's own refusal.
+    Which root the strategy is, on a thread that holds several and pushed
+    none, is refused here.
     """
-    _refuse_an_ambiguous_root(graph, sync_state, step_id, surface)
+    _refuse_an_ambiguous_root(graph, sync_state, step_id)
 
 
 def _refuse_an_ambiguous_root(
     graph: StrategyGraph,
     sync_state: SyncStateProtocol | None,
     step_id: str,
-    surface: DeleteSurface,
 ) -> None:
     """A root of a split thread no push named is not known to be the strategy's.
 
@@ -109,7 +66,8 @@ def _refuse_an_ambiguous_root(
         f"{step_id} is one of the {len(graph.roots)} roots this conversation holds, "
         f"and no push says which of them the strategy is: "
         f"{roots_by_size(graph)}. Nothing was removed. Name a step under the "
-        f"one you mean, or {_the_way_to_clear(surface)}."
+        f"one you mean, or call clear_strategy to remove every step, which the "
+        f"researcher approves first."
     )
     raise ModelRetry(msg)
 
@@ -178,29 +136,3 @@ def leaves_no_step(
     return bool(graph.steps) and set(delete_cascade(graph, sync_state, step_id)) >= set(
         graph.steps
     )
-
-
-def refuse_a_delete_the_card_did_not_list(
-    markers: TurnMarkers,
-    tool_call_id: str | None,
-    graph: StrategyGraph,
-    sync_state: SyncStateProtocol | None,
-    step_id: str,
-) -> None:
-    """Refuse a delete that would remove other steps than its card listed.
-
-    The strategy can change while the card waits, so the steps are computed
-    again; a call no card listed is not held to one.
-    """
-    listed = markers.delete_cards.get(tool_call_id or "")
-    if listed is None:
-        return
-    now = delete_cascade(graph, sync_state, step_id)
-    if now != listed:
-        msg = (
-            f"The strategy changed while the card waited: deleting {step_id} now "
-            f"removes {', '.join(now) or 'nothing'}, and the card listed "
-            f"{', '.join(listed) or 'nothing'}. Nothing was removed. Call "
-            f"delete_step again so its card lists what goes now."
-        )
-        raise CallRefused(msg)

@@ -14,11 +14,11 @@ from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.eda_step_doubles import (
     DE_GENES,
-    GENE_FILTER_REQUIREMENT,
     GENE_FILTER_STATED,
     de_analysis,
     de_study,
     gene_filter,
+    pick_the_gene_filter,
     pushing_commit,
     recording_commit,
     sample_filter,
@@ -53,13 +53,14 @@ def session() -> StrategySession:
 
 
 @pytest.fixture
-def lead_ctx(session: StrategySession) -> RunContext[LeadDeps]:
-    ctx = lead_run_context(
+def lead_ctx(
+    session: StrategySession, monkeypatch: pytest.MonkeyPatch
+) -> RunContext[LeadDeps]:
+    pick_the_gene_filter(monkeypatch)
+    return lead_run_context(
         user_prompt=f"genes higher at 24 hours. {GENE_FILTER_STATED}",
         strategy_session=session,
     )
-    ctx.deps.state.domain.requirements = [GENE_FILTER_REQUIREMENT]
-    return ctx
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, commit: object) -> None:
@@ -76,7 +77,7 @@ async def test_an_up_only_export_keeps_group_b(
     applied: list[Any] = []
     _wire(monkeypatch, pushing_commit(applied, session=session, count=363))
 
-    answer = await eda_step.create_eda_step(
+    answer = await eda_step.export_the_analysis(
         lead_ctx,
         volcano=VolcanoCut(
             effect_size_threshold=1.0,
@@ -98,7 +99,7 @@ async def test_the_step_is_named_by_the_direction(
     applied: list[Any] = []
     _wire(monkeypatch, recording_commit(applied))
 
-    answer = await eda_step.create_eda_step(
+    answer = await eda_step.export_the_analysis(
         lead_ctx,
         volcano=VolcanoCut(
             effect_size_threshold=1.0,
@@ -122,7 +123,7 @@ async def test_a_two_sided_export_keeps_both_sides(
     applied: list[Any] = []
     _wire(monkeypatch, recording_commit(applied))
 
-    answer = await eda_step.create_eda_step(
+    answer = await eda_step.export_the_analysis(
         lead_ctx,
         volcano=VolcanoCut(effect_size_threshold=1.0, significance_threshold=0.05),
     )
@@ -138,7 +139,7 @@ async def test_a_subset_export_states_no_selection(
     applied: list[Any] = []
     _wire(monkeypatch, recording_commit(applied))
 
-    answer = await eda_step.create_eda_step(lead_ctx)
+    answer = await eda_step.export_the_analysis(lead_ctx)
 
     assert returned(answer, EdaStepCreated).selection is None
     assert applied[0][0].step.display_name == "heat shock subset"

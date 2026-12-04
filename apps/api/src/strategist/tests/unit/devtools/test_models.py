@@ -1,14 +1,6 @@
 from __future__ import annotations
 
-from strategist.devtools.models import (
-    CapturedModelRequest,
-    Chunk,
-    SubAgentStepData,
-    decode_errors,
-    sub_agent_call_data,
-    sub_agent_step_data,
-)
-from strategist.tests._support.models import DEFAULT_MODEL
+from strategist.devtools.models import CapturedModelRequest, Chunk, decode_errors
 
 PYDANTIC_FAILURE = """9 validation errors:
 ```json
@@ -79,59 +71,6 @@ def test_chunk_parses_envelope_fields() -> None:
     assert c.type == "tool-approval-request"
     assert c.tool_call_id == "call_x"
     assert c.approval_id == "call_x"
-
-
-def test_sub_agent_call_data_parses() -> None:
-    d = sub_agent_call_data(
-        {
-            "phase": "scoping",
-            "state": "started",
-            "subAgent": "scope_problem",
-            "tokens": 5215,
-            "costUsd": "0.0024",
-            "modelId": DEFAULT_MODEL,
-            "toolCallId": "call_dj",
-        }
-    )
-    assert d is not None
-    assert d.phase == "scoping"
-    assert d.sub_agent == "scope_problem"
-    assert d.tokens == 5215
-    assert d.tool_call_id == "call_dj"
-
-
-def test_sub_agent_step_data_parses_parent_and_args() -> None:
-    d = sub_agent_step_data(
-        {
-            "args": {"thought": "x"},
-            "kind": "tool",
-            "state": "started",
-            "toolName": "think",
-            "toolCallId": "call_6r",
-            "parentToolCallId": "call_dj",
-        }
-    )
-    assert d is not None
-    assert d.tool_name == "think"
-    assert d.parent_tool_call_id == "call_dj"
-    assert d.args == {"thought": "x"}
-
-
-def test_a_thinking_step_carries_no_tool_name() -> None:
-    # A text or reasoning step has no tool, so the wire sends toolName null.
-    data = SubAgentStepData.model_validate(
-        {
-            "kind": "text",
-            "state": "completed",
-            "text": "weighing options",
-            "toolName": None,
-            "toolCallId": None,
-            "args": None,
-        },
-    )
-
-    assert data.tool_name == ""
-    assert data.kind == "text"
 
 
 def test_a_retried_call_returned_nothing_the_capture_reads() -> None:

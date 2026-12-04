@@ -34,40 +34,20 @@ def _catch22_run(tmp_path: Path) -> Path:
     )
 
     async def go() -> None:
-        await cap.write(
-            {
-                "type": "data-sub-agent-call",
-                "data": {
-                    "phase": "planning",
-                    "subAgent": "build_plan",
-                    "state": "started",
-                    "toolCallId": "p1",
-                },
-            }
-        )
         for i, result in enumerate((_CATCH22_MISSING, _CATCH22_UNKNOWN), start=1):
             await cap.write(
                 {
-                    "type": "data-sub-agent-step",
-                    "data": {
-                        "toolName": "create_plan",
-                        "toolCallId": f"c{i}",
-                        "parentToolCallId": "p1",
-                        "state": "started",
-                        "args": {"steps": [{"parameters": {}}]},
-                    },
+                    "type": "tool-input-available",
+                    "toolCallId": f"c{i}",
+                    "toolName": "create_plan",
+                    "input": {"steps": [{"parameters": {}}]},
                 }
             )
             await cap.write(
                 {
-                    "type": "data-sub-agent-step",
-                    "data": {
-                        "toolName": "create_plan",
-                        "toolCallId": f"c{i}",
-                        "parentToolCallId": "p1",
-                        "state": "failed",
-                        "resultSummary": result,
-                    },
+                    "type": "tool-output-error",
+                    "toolCallId": f"c{i}",
+                    "errorText": result,
                 }
             )
 
@@ -113,37 +93,13 @@ def test_render_diff_flags_divergence(tmp_path: Path) -> None:
     async def go() -> None:
         await cap.write(
             {
-                "type": "data-sub-agent-call",
-                "data": {
-                    "phase": "planning",
-                    "subAgent": "build_plan",
-                    "state": "started",
-                    "toolCallId": "p1",
-                },
+                "type": "tool-input-available",
+                "toolCallId": "c1",
+                "toolName": "create_plan",
             }
         )
         await cap.write(
-            {
-                "type": "data-sub-agent-step",
-                "data": {
-                    "toolName": "create_plan",
-                    "toolCallId": "c1",
-                    "parentToolCallId": "p1",
-                    "state": "started",
-                },
-            }
-        )
-        await cap.write(
-            {
-                "type": "data-sub-agent-step",
-                "data": {
-                    "toolName": "create_plan",
-                    "toolCallId": "c1",
-                    "parentToolCallId": "p1",
-                    "state": "completed",
-                    "resultSummary": "ok",
-                },
-            }
+            {"type": "tool-output-available", "toolCallId": "c1", "output": "ok"}
         )
 
     asyncio.run(go())

@@ -21,7 +21,7 @@ from pydantic_ai.ui.vercel_ai.request_types import (
 )
 
 from strategist.ai.conversation.request_body import ChatRequestBody
-from strategist.ai.lead.proposal import OFFER_TOOLS
+from strategist.ai.tools.standalone.separation import ADOPT_TOOL
 from strategist.domain.modes import ThreadMode
 from strategist.evals.case import GateEnd
 
@@ -74,7 +74,7 @@ def gate_end(gate: Gate) -> GateEnd | None:
         case "consult":
             return "consult"
         case "approval":
-            return "proposal" if gate.tool in OFFER_TOOLS else "approval"
+            return "proposal" if gate.tool == ADOPT_TOOL else "approval"
         case _:
             return None
 

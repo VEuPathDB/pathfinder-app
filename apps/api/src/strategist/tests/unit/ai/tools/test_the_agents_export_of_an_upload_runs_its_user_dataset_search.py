@@ -48,7 +48,7 @@ async def _exported_search(monkeypatch: pytest.MonkeyPatch, dataset_id: str) -> 
         pushing_commit(applied, session=session, count=40),
     )
 
-    await eda_step.create_eda_step(
+    await eda_step.export_the_analysis(
         lead_run_context(user_prompt="export the up genes", strategy_session=session),
         volcano=VolcanoCut(
             effect_size_threshold=1.0,

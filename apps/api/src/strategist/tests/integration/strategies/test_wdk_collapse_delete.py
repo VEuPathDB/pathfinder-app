@@ -24,7 +24,7 @@ from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.spec_build import build_strategy_from_spec
+from strategist.services.strategies.tree_build import build_the_tree
 
 pytestmark = [pytest.mark.live_wdk, pytest.mark.asyncio]
 
@@ -106,7 +106,7 @@ async def built_nested_conv(
         ),
         _text_leaf("pf_taxon", "transporter"),
     )
-    outcome = await build_strategy_from_spec(deps=deps, root=root)
+    outcome = await build_the_tree(deps=deps, root=root)
     assert outcome.failed_steps == [], outcome.failed_steps
     assert outcome.wdk_strategy_id is not None
     created.append(outcome.wdk_strategy_id)

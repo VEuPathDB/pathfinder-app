@@ -43,10 +43,6 @@ CardReply = Annotated[
 ]
 
 
-# A refused card never reached the researcher, so no reply speaks of it.
-CARD_NOT_SHOWN = "The researcher never saw this card, so the reply does not mention it."
-
-
 class CardCallReply(CamelModel):
     """The reply one card call carries, read off its arguments."""
 
@@ -56,7 +52,6 @@ class CardCallReply(CamelModel):
 
 
 __all__ = [
-    "CARD_NOT_SHOWN",
     "CITABLE_RECORDS",
     "PROSE_MAX_CHARS",
     "REPLY_NOTE",

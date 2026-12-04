@@ -22,11 +22,9 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 )
 
 from strategist.ai.lead.card_reply import CardCallReply
-from strategist.ai.lead.deleted_steps import DELETE_TOOL
-from strategist.ai.lead.proposal import OFFER_TOOLS
 from strategist.ai.lead.recorded_cards import completed_consult_input
 from strategist.ai.tools.standalone.optimization import PARAMETER_SWEEP
-from strategist.ai.tools.standalone.separation import SEPARATION
+from strategist.ai.tools.standalone.separation import ADOPT_TOOL, SEPARATION
 from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.turn_facts import TurnFacts
@@ -35,10 +33,10 @@ CARD_TOOLS: frozenset[str] = frozenset(
     {
         "consult_user",
         "clear_strategy",
-        DELETE_TOOL,
+        "delete_step",
         PARAMETER_SWEEP.tool_name,
         SEPARATION.tool_name,
-        *OFFER_TOOLS,
+        ADOPT_TOOL,
     }
 )
 

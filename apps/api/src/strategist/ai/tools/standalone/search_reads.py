@@ -1,4 +1,4 @@
-"""Lead tools that read one catalog search without a step: how many genes it
+"""Tools that read one catalog search without a step: how many genes it
 returns, and which of a list of gene ids it holds."""
 
 from __future__ import annotations
@@ -8,12 +8,10 @@ import re
 from assistant_core.graph.tool_summary import with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.domain.parameters import StringValue
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import SearchNarrowing, VagueSearchQueryError
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.intent_gate import unmet_preconditions
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.ai.tools.standalone._variant_targets import (
     reject_combine_variants,
@@ -22,7 +20,6 @@ from strategist.ai.tools.standalone._variant_targets import (
 from strategist.domain.membership_facts import MembershipFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.refusal import Check, Problems, RefusalKey
-from strategist.domain.strategy.text_expression import unquoted_phrase_refusal
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.evidence.comparisons import (
     run_search_count,
@@ -39,15 +36,10 @@ from strategist.services.strategies.record_classes import search_record_types
 _LOOKUP_LIMIT = 5
 _GENES = "transcript"
 _WORD_START = re.compile(r"(?<=[a-z])(?=[A-Z])")
-_TO_FRAMING = (
-    "This conversation holds no strategy, and framing finds the searches: "
-    "with the message classified new_strategy, frame the request, then count "
-    "the built step by its column."
-)
 
 
 async def _refuse_an_unlisted_search(
-    ctx: RunContext[LeadDeps], search: VariantInput, record_type: str, *, framing: bool
+    ctx: RunContext[LeadDeps], search: VariantInput, record_type: str
 ) -> None:
     """Refuses a search the catalog does not list, with the
     searches the catalog lookup finds for its name."""
@@ -74,9 +66,7 @@ async def _refuse_an_unlisted_search(
             f"{unlisted} The catalog lookup for '{query}' finds no search, so "
             f"{site_id} has no search of that name."
         )
-        reroute = framing and "frame_problem" not in unmet_preconditions(ctx.deps)
-        said = f"{msg} {_TO_FRAMING}" if reroute else msg
-        raise ProblemsRefusal(Problems.one(key, said))
+        raise ProblemsRefusal(Problems.one(key, msg))
     named = ", ".join(f"{m.name} ({m.display_name})" for m in found)
     msg = (
         f"{unlisted} The catalog lookup for '{query}' finds: {named}. Call again "
@@ -86,44 +76,20 @@ async def _refuse_an_unlisted_search(
     raise ProblemsRefusal(Problems.one(key, msg))
 
 
-def _refuse_an_unquoted_phrase(ctx: RunContext[LeadDeps], search: VariantSpec) -> None:
-    """Refuses a text term sent unquoted that holds a phrase a requirement asks
-    for exactly."""
-    requirements = ctx.deps.state.domain.requirements
-    for name, value in search.parameters.items():
-        match value:
-            case StringValue(value=text):
-                refusal = unquoted_phrase_refusal(
-                    name, search.search_name, text, requirements
-                )
-                if refusal is not None:
-                    key = RefusalKey(
-                        check=Check.PHRASE,
-                        criterion=search.label,
-                        search=search.search_name,
-                        parameter=name,
-                    )
-                    raise ProblemsRefusal(Problems.one(key, refusal))
-            case _:
-                continue
-
-
 async def resolved_search(
     ctx: RunContext[LeadDeps],
     search: VariantInput,
     *,
     record_type: str,
-    framing: bool = False,
 ) -> VariantSpec:
     """The search under the record type the catalog lists it under, with each
     value as the entry its vocabulary names. A name the catalog does not list is
     looked up among the searches of ``record_type``."""
     reject_combine_variants([search])
-    await _refuse_an_unlisted_search(ctx, search, record_type, framing=framing)
+    await _refuse_an_unlisted_search(ctx, search, record_type)
     [spec] = await resolved_variants(
         ctx.deps.runtime.strategy_session, [search], ctx.deps.resolving()
     )
-    _refuse_an_unquoted_phrase(ctx, spec)
     return spec
 
 

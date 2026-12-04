@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import ReasoningEffort
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 ErrorKind = Literal["missing_required", "unknown_param", "type_error", "other"]
 ToolStatus = Literal["started", "completed", "failed", "denied"]
@@ -47,79 +47,10 @@ class Chunk(BaseModel):
     finish_reason: str | None = Field(default=None, alias="finishReason")
 
 
-class SubAgentCallData(BaseModel):
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
-
-    phase: str = ""
-    state: str = ""
-    sub_agent: str = Field(default="", alias="subAgent")
-    tokens: int = 0
-    cost_usd: str = Field(default="0", alias="costUsd")
-    model_id: str = Field(default="", alias="modelId")
-    summary: str = ""
-    succeeded: bool | None = None
-    tool_call_id: str | None = Field(default=None, alias="toolCallId")
-
-
-class SubAgentStepData(BaseModel):
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
-
-    @field_validator("tool_name", "kind", "state", mode="before")
-    @classmethod
-    def _absent_is_empty(cls, value: object) -> object:
-        return "" if value is None else value
-
-    args: dict[str, Any] | None = None
-    kind: str = ""
-    text: str | None = None
-    state: str = ""
-    # A text or reasoning step names no tool, so the wire sends null.
-    tool_name: str = Field(default="", alias="toolName", validate_default=False)
-    tool_call_id: str | None = Field(default=None, alias="toolCallId")
-    result_summary: str | None = Field(default=None, alias="resultSummary")
-    parent_tool_call_id: str | None = Field(default=None, alias="parentToolCallId")
-
-
-def sub_agent_call_data(data: dict[str, Any] | None) -> SubAgentCallData | None:
-    return None if data is None else SubAgentCallData.model_validate(data)
-
-
-def sub_agent_step_data(data: dict[str, Any] | None) -> SubAgentStepData | None:
-    return None if data is None else SubAgentStepData.model_validate(data)
-
-
 class SearchArgs(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     search_name: str | None = None
-
-
-class ConstraintProbe(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    kind: str = ""
-    label: str = ""
-    requested_value: str = Field(default="", alias="requestedValue")
-    source: str = ""
-    hard: bool = True
-
-
-class GroundedConstraintProbe(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    constraint: ConstraintProbe = Field(default_factory=ConstraintProbe)
-    status: str = ""
-    note: str = ""
-
-
-class LedgerConstraintsProbe(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    grounded: list[GroundedConstraintProbe] = Field(default_factory=list)
-
-
-class LedgerProbe(BaseModel):
-    """The constraints section of one ledger update, when it carries one."""
-
-    model_config = ConfigDict(extra="ignore")
-    constraints: LedgerConstraintsProbe | None = None
 
 
 class DecodedError(BaseModel):
@@ -132,11 +63,8 @@ class DecodedError(BaseModel):
 
 class CapturedToolCall(BaseModel):
     seq: int
-    phase: str = ""
-    sub_agent: str = ""
     tool: str = ""
     tool_call_id: str = ""
-    parent_tool_call_id: str | None = None
     args: dict[str, Any] | None = None
     status: ToolStatus = "started"
     result: str | None = None
@@ -182,18 +110,13 @@ class CapturedModelRequest(BaseModel):
 
 class SpanNode(BaseModel):
     id: str
-    kind: Literal["turn", "phase", "tool"]
+    kind: Literal["turn", "tool"]
     label: str
     status: str = ""
     duration_ms: float | None = None
     tokens: int = 0
     cost_usd: float = 0.0
     children: list[SpanNode] = Field(default_factory=list)
-
-
-class PhaseSnapshot(BaseModel):
-    phase: str
-    ledger: dict[str, Any] | None = None
 
 
 class Anomaly(BaseModel):
@@ -211,15 +134,11 @@ class RunSummary(BaseModel):
     cost_usd: float = 0.0
     tool_calls: int = 0
     failures: int = 0
-    phases: list[str] = Field(default_factory=list)
     anomaly_count: int = 0
     loop_detected: bool = False
     conversation_id: str = ""
     turn_id: str = ""
     run_dir: str = ""
-    # Narrowing values the request did not state that the last facts part does
-    # not carry; None when the run read no checkpoint.
-    assumed: int | None = None
 
 
 _PYDANTIC_TYPE_MAP: dict[str, ErrorKind] = {

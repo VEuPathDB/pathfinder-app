@@ -35,8 +35,8 @@ from strategist.persistence.repositories.conversation import ConversationReposit
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies import commit_tree
 from strategist.services.strategies.context import StrategyMutationContext
-from strategist.services.strategies.spec_build import build_strategy_from_spec
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests._support.bound_values import bound
 from strategist.tests._support.record_classes import list_every_search_under
 from strategist.tests._support.recording_wdk import RecordingWDK
@@ -192,7 +192,7 @@ async def test_the_pushed_step_carries_the_option_and_the_row_records_it(
     conversation_id = await _seed_conversation(db_session, seed_user)
     tree = build_step_tree(fold_option_criteria(_spec()).spec)
 
-    outcome = await build_strategy_from_spec(
+    outcome = await build_the_tree(
         deps=_context(conversation_id, session_maker),
         root=tree,
     )

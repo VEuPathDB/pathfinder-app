@@ -16,7 +16,7 @@ from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.toolsets.function import FunctionToolset
 
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import PipelineState
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.assistants import strategist_spec
 from strategist.assistants.registry import get_assistant_registry
 from strategist.assistants.strategist_spec import build_strategist_spec
@@ -56,7 +56,7 @@ def test_its_initial_state_is_a_pipeline_state() -> None:
 
     assert isinstance(state, PipelineState)
     assert state.user_prompt == "find kinases"
-    assert state.domain.operational_spec is None
+    assert state.domain == StrategyDomainState()
 
 
 def _install_strategy(
@@ -162,6 +162,6 @@ def test_it_declares_the_registered_wdk_login_requirement() -> None:
 def test_it_declares_the_state_types_its_checkpoints_carry() -> None:
     declared = set(build_strategist_spec().checkpoint_types)
 
-    assert {"StrategyDomainState", "OperationalSpec", "BuildOutcome"} <= {
+    assert {"StrategyDomainState", "OperationalSpec", "SeparationOffer"} <= {
         t.__name__ for t in declared
     }

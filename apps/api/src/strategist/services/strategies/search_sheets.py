@@ -8,7 +8,6 @@ from veupathdb.wdk import WDKSearch
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import read_search_definition
 
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.services.strategies.record_classes import search_record_types
 
 logger = get_logger(__name__)
@@ -24,23 +23,6 @@ async def _definition(
             "search sheet unreadable", search_name=search_name, error=str(exc)
         )
         return None
-
-
-async def search_definitions(
-    site_id: str, spec: OperationalSpec | None
-) -> dict[str, WDKSearch]:
-    """The sheet of each search a bound criterion of the spec runs, read under the
-    record type the catalog lists it under. A search the catalog does not list,
-    or cannot read, has no sheet."""
-    if spec is None:
-        return {}
-    searches = sorted({c.search_name for c in spec.criteria if c.resolved_params})
-    listed = await search_record_types(site_id, searches)
-    read = {
-        name: await _definition(site_id, record_type, name)
-        for name, record_type in listed.items()
-    }
-    return {name: sheet for name, sheet in read.items() if sheet is not None}
 
 
 def radio_halves(definition: WDKSearch) -> dict[str, str]:
@@ -66,5 +48,4 @@ async def radio_pairs_of(
 __all__ = [
     "radio_halves",
     "radio_pairs_of",
-    "search_definitions",
 ]

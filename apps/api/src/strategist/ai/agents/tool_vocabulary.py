@@ -12,11 +12,9 @@ from enum import StrEnum
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
 
 __all__ = [
-    "BUILDING_TOOLS",
     "DISCOVERY_CALL_CAPS",
     "READ_ONLY_TOOLS",
     "RECORD_READS",
-    "SEARCH_LOOKUP_TOOLS",
     "TOOL_EFFECTS",
     "ToolEffect",
     "build_tool_repetition_guard",
@@ -125,20 +123,6 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
 
 READ_ONLY_TOOLS: frozenset[str] = frozenset(
     name for name, effect in TOOL_EFFECTS.items() if effect is ToolEffect.READS
-)
-
-BUILDING_TOOLS: frozenset[str] = frozenset(
-    name for name, effect in TOOL_EFFECTS.items() if effect is ToolEffect.BUILDS
-)
-
-
-# A 404 from one of these means the search name does not exist on the site,
-# which needs different advice from a 404 anywhere else.
-SEARCH_LOOKUP_TOOLS: frozenset[str] = frozenset(
-    {
-        "get_search_overview",
-        "get_parameter_options",
-    }
 )
 
 

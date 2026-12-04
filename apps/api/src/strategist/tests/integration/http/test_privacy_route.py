@@ -15,17 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from strategist.domain.data_statement import DataStatementVersion
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
-from strategist.services.eval_data.chunk_reader import DigestView
 from strategist.services.eval_data.extraction import extract_eval_candidates
-from strategist.tests._support.stored_verdicts import verdict_chunk
 
 PRIVACY = "/api/v1/me/privacy"
 NOTICE = "/api/v1/me/privacy/data-notice"
 CURRENT = DataStatementVersion.CURRENT.value
-
-
-def _ledger_chunk() -> JSONObject:
-    return verdict_chunk(DigestView(reason="ok", success=True))
 
 
 def _chunks() -> list[JSONObject]:
@@ -39,7 +33,6 @@ def _chunks() -> list[JSONObject]:
             mode="json",
             exclude_none=True,
         ),
-        _ledger_chunk(),
     ]
 
 

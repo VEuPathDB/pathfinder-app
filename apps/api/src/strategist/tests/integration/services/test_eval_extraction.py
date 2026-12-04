@@ -1,8 +1,7 @@
-"""Extraction reads finished threads of consenting users, and nothing else."""
+"""Extraction reads the threads of consenting users, and nothing else."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -15,17 +14,11 @@ from pydantic_ai.ui.vercel_ai.response_types import TextDeltaChunk
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from strategist.domain.data_statement import DataStatementVersion
-from strategist.domain.evidence import (
-    ControlSetEvidence,
-    ControlTestEvidence,
-    EvidenceCard,
-)
 from strategist.evals.case import ExpectedOutcome, GatePlan
 from strategist.evals.store import load_case
 from strategist.persistence.models import ConversationStrategy, User
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
-from strategist.services.eval_data.chunk_reader import DigestView
 from strategist.services.eval_data.consent import PrivacyUpdate, update_privacy
 from strategist.services.eval_data.curation import (
     PromotionEdits,
@@ -34,7 +27,6 @@ from strategist.services.eval_data.curation import (
     staged_extract,
 )
 from strategist.services.eval_data.extraction import extract_eval_candidates
-from strategist.tests._support.stored_verdicts import evidence_chunk, verdict_chunk
 
 pytestmark = pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner")
 
@@ -65,18 +57,13 @@ def _reply_chunk(text: str) -> JSONObject:
     )
 
 
-def _ledger_chunk(*, success: bool) -> JSONObject:
-    """The ledger chunk a finished turn writes, built by the code that writes it."""
-    return verdict_chunk(DigestView(reason="root size holds", success=success))
-
-
 async def _seed_thread(
     session_maker: async_sessionmaker[AsyncSession],
     *,
     user_id: UUID,
     request: str = "find kinases",
     with_strategy: bool = True,
-    with_verdict: bool = True,
+    with_request: bool = True,
     reply: str = "Built it.",
 ) -> UUID:
     conversation_id = uuid4()
@@ -91,11 +78,9 @@ async def _seed_thread(
         )
         await session.flush()
         chunks: list[JSONObject] = [
-            _user_chunk(request),
+            *([_user_chunk(request)] if with_request else []),
             _reply_chunk(reply),
         ]
-        if with_verdict:
-            chunks.append(_ledger_chunk(success=True))
         for chunk in chunks:
             session.add(
                 ConversationEvent(conversation_id=conversation_id, chunk=chunk),
@@ -135,7 +120,7 @@ def staging() -> EvalStagingRepository:
     return EvalStagingRepository(session_factory=async_session_factory)
 
 
-async def test_a_finished_thread_is_staged(
+async def test_a_thread_with_a_request_is_staged(
     consenting_user: UUID,
     session_maker: async_sessionmaker[AsyncSession],
     staging: EvalStagingRepository,
@@ -150,59 +135,13 @@ async def test_a_finished_thread_is_staged(
     assert [t.request for t in extract.turns] == ["find kinases"]
     assert extract.strategy is not None
     assert extract.strategy.structure == "(GenesByText INTERSECT GenesByTaxon)"
-    assert extract.verification is not None
-    assert extract.verification.success
 
 
-async def test_the_staged_verdict_carries_the_threads_evidence_card(
-    consenting_user: UUID,
-    session_maker: async_sessionmaker[AsyncSession],
-    staging: EvalStagingRepository,
-) -> None:
-    card = EvidenceCard(
-        check_id="call_verify",
-        revision="rev-1",
-        site_id="plasmodb",
-        checked_at=datetime(2026, 9, 24, 9, 30, tzinfo=UTC),
-        wdk_strategy_id=300125410,
-        strategy_url=(
-            "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/300125410/440299573"
-        ),
-        site_read="read",
-        steps=[],
-        controls=[
-            ControlTestEvidence(
-                tested_label="Kinases",
-                wdk_step_id=440299573,
-                positive=ControlSetEvidence(
-                    returned=["PF3D7_0102600"], not_returned=["PF3D7_1133400"]
-                ),
-            )
-        ],
-        citations=[],
-    )
-    conversation_id = await _seed_thread(session_maker, user_id=consenting_user)
-    async with session_maker() as session:
-        session.add(
-            ConversationEvent(
-                conversation_id=conversation_id,
-                chunk=evidence_chunk(card),
-            )
-        )
-        await session.commit()
-
-    await extract_eval_candidates()
-
-    extract = staged_extract((await staging.list_staged())[0])
-    assert extract.verification is not None
-    assert extract.verification.evidence == card
-
-
-async def test_a_thread_with_no_verdict_is_not_staged(
+async def test_a_thread_with_no_request_is_not_staged(
     consenting_user: UUID,
     session_maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    await _seed_thread(session_maker, user_id=consenting_user, with_verdict=False)
+    await _seed_thread(session_maker, user_id=consenting_user, with_request=False)
 
     assert (await extract_eval_candidates()).staged == 0
 
@@ -245,23 +184,23 @@ async def test_a_queued_thread_leaves_the_batch_so_the_next_one_is_reached(
     assert report.staged == 1
 
 
-async def test_a_thread_that_never_finishes_does_not_hold_the_batch(
+async def test_a_thread_with_no_request_does_not_hold_the_batch(
     consenting_user: UUID,
     session_maker: async_sessionmaker[AsyncSession],
     staging: EvalStagingRepository,
 ) -> None:
-    """The batch reads newest first, so an old unfinished thread cannot block one."""
+    """The batch reads newest first, so an old thread with no request cannot block one."""
     await _seed_thread(
         session_maker,
         user_id=consenting_user,
-        request="never finished",
-        with_verdict=False,
+        request="never asked",
+        with_request=False,
     )
-    await _seed_thread(session_maker, user_id=consenting_user, request="finished")
+    await _seed_thread(session_maker, user_id=consenting_user, request="asked")
 
     assert (await extract_eval_candidates(limit=1)).staged == 1
     rows = await staging.list_staged()
-    assert staged_extract(rows[0]).turns[0].request == "finished"
+    assert staged_extract(rows[0]).turns[0].request == "asked"
 
 
 @pytest.mark.parametrize("seen", [None, "2026-01-01"])

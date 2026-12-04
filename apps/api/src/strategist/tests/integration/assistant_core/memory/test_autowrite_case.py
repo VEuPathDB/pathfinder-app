@@ -1,4 +1,4 @@
-"""A verified turn leaves a case behind, and an unverified one leaves none."""
+"""A checked turn leaves a case behind, and an unchecked one leaves none."""
 
 from __future__ import annotations
 
@@ -18,92 +18,47 @@ from veupathdb.domain.parameters import StringValue
 from strategist.ai.graph import nodes
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import (
-    PhaseDisposition,
     PipelineState,
     StrategyDomainState,
-    VerificationDigest,
 )
 from strategist.ai.graph.turn_records import ZeroResultStep
 from strategist.domain.eda_thread import EdaAnalysisFacts, EdaExport
 from strategist.domain.memory import MEMORY_KINDS
-from strategist.domain.strategy.build_outcome import BuildOutcome, NodeResult
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    SpecStructure,
-    StructureNode,
-)
 from strategist.domain.strategy.session import StrategySession
 from strategist.persistence.models import User
-from strategist.tests._support.bound_values import bound
 from strategist.tests._support.held_counts import session_holding
 
 
 def _state(
     *,
     user_id: Any,
-    success: bool,
+    checked: bool,
     history: list[ZeroResultStep] | None = None,
 ) -> PipelineState:
-    spec = OperationalSpec(
-        goal="kinases",
-        interpreted_goal="Plasmodium falciparum kinases",
-        criteria=[
-            Criterion(
-                id="s1",
-                text="kinase domain",
-                search_name="GenesByGoTerm",
-                role="seed",
-                resolved_params=bound({"go_term": StringValue(value="GO:0004672")}),
-            ),
-        ],
-        structure=SpecStructure(root=StructureNode(kind="leaf", criterion_id="s1")),
-    )
-    outcome = BuildOutcome(
-        pushed_step_ids=["s1"],
-        wdk_strategy_id=330423363,
-        node_results=[
-            NodeResult(
-                node_id="s1",
-                search_name="GenesByGoTerm",
-                status="ok",
-            ),
-        ],
-    )
     state = PipelineState(
         conversation_id=uuid4(),
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="find the kinases",
         domain=StrategyDomainState(
-            operational_spec=spec,
-            answered_spec=spec.model_copy(deep=True),
-            original_request="find every kinase in P. falciparum",
-            last_build_outcome=outcome,
+            request_messages=["find every kinase in P. falciparum"],
             zero_result_history=list(history or []),
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="142 kinases",
-                reason="verified",
-                success=success,
-            ),
         ),
     )
-    state.turn_markers.verification_dispatched = True
+    state.turn_markers.strategy_checked = checked
     return state
 
 
 def _eda_state(*, user_id: Any) -> PipelineState:
-    """A verified EDA turn: an exported step, and no framed criteria at all."""
     state = PipelineState(
         conversation_id=uuid4(),
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="export the genes up in the heat-shocked samples",
         domain=StrategyDomainState(
-            original_request="which genes go up under heat shock in P. berghei",
+            request_messages=["which genes go up under heat shock in P. berghei"],
             eda_analysis=EdaAnalysisFacts(
                 site_id="plasmodb",
                 dataset_id="DS_53f554ec6a",
@@ -115,23 +70,6 @@ def _eda_state(*, user_id: Any) -> PipelineState:
                 num_computations=1,
                 filter_summaries=["Species is P. berghei"],
                 can_export_rows=True,
-            ),
-            last_build_outcome=BuildOutcome(
-                pushed_step_ids=["step_1"],
-                wdk_strategy_id=330423363,
-                node_results=[
-                    NodeResult(
-                        node_id="step_1",
-                        search_name="GenesByEdaVizWithCompute",
-                        status="ok",
-                    ),
-                ],
-            ),
-            site_verdict=VerificationDigest(
-                disposition=PhaseDisposition.DONE,
-                prose="1543 genes",
-                reason="verified",
-                success=True,
             ),
         ),
     )
@@ -145,8 +83,16 @@ def _eda_state(*, user_id: Any) -> PipelineState:
         significance_threshold=0.05,
         effect_direction="upAndDown",
     )
-    state.turn_markers.verification_dispatched = True
+    state.turn_markers.strategy_checked = True
     return state
+
+
+def _kinases() -> StrategySession:
+    session = session_holding("plasmodb", "s1", "GenesByGoTerm", 142)
+    graph = session.graph
+    assert graph is not None
+    graph.steps["s1"].parameters = {"go_term": StringValue(value="GO:0004672")}
+    return session
 
 
 def _exported() -> StrategySession:
@@ -169,8 +115,7 @@ def _context(
     return Context(
         site_id="plasmodb",
         user_id=user_id,
-        strategy_session=held
-        or session_holding("plasmodb", "s1", "GenesByGoTerm", 142),
+        strategy_session=held or _kinases(),
         db_session_factory=async_session_factory,
         cancel_event=asyncio.Event(),
         memory_store=store,
@@ -186,7 +131,7 @@ def no_compaction(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_verified_turn_writes_a_case(
+async def test_a_checked_turn_writes_a_case(
     db_cleaner: None,
     patch_app_db_engine: None,
     no_compaction: None,
@@ -194,7 +139,7 @@ async def test_a_verified_turn_writes_a_case(
     del db_cleaner, patch_app_db_engine, no_compaction
     user_id = await _seed_user()
     async with lifespan_memory_store(os.environ["DATABASE_URL"]) as raw:
-        state = _state(user_id=user_id, success=True)
+        state = _state(user_id=user_id, checked=True)
         await nodes.finalize_turn_node(
             state,
             Runtime(context=_context(user_id, raw)),
@@ -207,7 +152,7 @@ async def test_a_verified_turn_writes_a_case(
 
 
 @pytest.mark.asyncio
-async def test_a_failed_digest_writes_no_case(
+async def test_an_unchecked_turn_writes_no_case(
     db_cleaner: None,
     patch_app_db_engine: None,
     no_compaction: None,
@@ -215,7 +160,7 @@ async def test_a_failed_digest_writes_no_case(
     del db_cleaner, patch_app_db_engine, no_compaction
     user_id = await _seed_user()
     async with lifespan_memory_store(os.environ["DATABASE_URL"]) as raw:
-        state = _state(user_id=user_id, success=False)
+        state = _state(user_id=user_id, checked=False)
         await nodes.finalize_turn_node(
             state,
             Runtime(context=_context(user_id, raw)),
@@ -237,7 +182,7 @@ async def test_the_same_case_twice_leaves_one_row(
         runtime = Runtime(context=_context(user_id, raw))
         for _ in range(2):
             await nodes.finalize_turn_node(
-                _state(user_id=user_id, success=True), runtime
+                _state(user_id=user_id, checked=True), runtime
             )
         cases = await MemoryStore(store=raw).list_all(user_id=user_id, kind="case")
 
@@ -256,7 +201,7 @@ async def test_a_recovery_case_names_what_emptied_and_what_fixed_it(
         ZeroResultStep(search_name="GenesByGoTerm", criterion_text="kinase domain"),
     ]
     async with lifespan_memory_store(os.environ["DATABASE_URL"]) as raw:
-        state = _state(user_id=user_id, success=True, history=history)
+        state = _state(user_id=user_id, checked=True, history=history)
         await nodes.finalize_turn_node(
             state,
             Runtime(context=_context(user_id, raw)),
@@ -275,12 +220,12 @@ async def test_a_later_turn_retrieves_the_case_for_a_similar_goal(
     patch_app_db_engine: None,
     no_compaction: None,
 ) -> None:
-    """The case reaches the next run through the same retrieval the Lead uses."""
+    """The case reaches the next run through the retrieval the agent uses."""
     del db_cleaner, patch_app_db_engine, no_compaction
     user_id = await _seed_user()
     async with lifespan_memory_store(os.environ["DATABASE_URL"]) as raw:
         await nodes.finalize_turn_node(
-            _state(user_id=user_id, success=True),
+            _state(user_id=user_id, checked=True),
             Runtime(context=_context(user_id, raw)),
         )
         found = await retrieve_relevant_memories(
@@ -297,12 +242,12 @@ async def test_a_later_turn_retrieves_the_case_for_a_similar_goal(
 
 
 @pytest.mark.asyncio
-async def test_a_verified_eda_export_writes_a_case(
+async def test_a_checked_eda_export_writes_a_case(
     db_cleaner: None,
     patch_app_db_engine: None,
     no_compaction: None,
 ) -> None:
-    """The EDA arc frames no criteria, and its verified turn still leaves a case."""
+    """A checked turn that exported an analysis leaves the export's case."""
     del db_cleaner, patch_app_db_engine, no_compaction
     user_id = await _seed_user()
     async with lifespan_memory_store(os.environ["DATABASE_URL"]) as raw:

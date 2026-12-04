@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Self
 
 from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict, Field, TypeAdapter, model_validator
 from veupathdb.domain.parameters import (
-    PHYLETIC_EXPRESSION_PARAM,
     PhyleticExpression,
     PhyleticTree,
     TaxaCount,
     check_expression,
 )
 from veupathdb.errors import ParamMessages, ValidationError
-
-from strategist.domain.strategy.operational_spec import Criterion
 
 SAMPLED_GROUP_LIMIT = 5
 
@@ -117,33 +114,9 @@ def expression_fit(
     )
 
 
-def bound_expressions(
-    criteria: Sequence[Criterion], wdk_step_ids: Mapping[str, int]
-) -> dict[int, str]:
-    bound: dict[int, str] = {}
-    for criterion in criteria:
-        value = criterion.param_values.get(PHYLETIC_EXPRESSION_PARAM)
-        if value is None or criterion.id not in wdk_step_ids:
-            continue
-        try:
-            expression = PhyleticExpression.parse(value.to_wire())
-        except ValidationError:
-            continue
-        bound[wdk_step_ids[criterion.id]] = expression.render()
-    return bound
-
-
-def live_fits(
-    fits: Sequence[ExpressionFit], bound: Mapping[int, str]
-) -> list[ExpressionFit]:
-    return [fit for fit in fits if bound.get(fit.wdk_step_id) == fit.expression]
-
-
 __all__ = [
     "SAMPLED_GROUP_LIMIT",
     "ExpressionFit",
-    "bound_expressions",
     "expression_fit",
-    "live_fits",
     "unmatched_units",
 ]

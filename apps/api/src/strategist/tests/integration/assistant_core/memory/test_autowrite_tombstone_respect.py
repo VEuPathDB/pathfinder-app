@@ -63,7 +63,9 @@ async def test_deleted_gene_set_memory_does_not_resurrect(
             store=store,
             tombstones=tombstones,
             user_id=state.user_id,
-            candidates=collect_memory_candidates(state, counts=BuiltCounts()),
+            candidates=collect_memory_candidates(
+                state, graph=None, counts=BuiltCounts()
+            ),
         )
         assert written_first == 1
         stored = await store.list_all(user_id=user_id, kind="gene_set_note")
@@ -81,7 +83,9 @@ async def test_deleted_gene_set_memory_does_not_resurrect(
             store=store,
             tombstones=tombstones,
             user_id=state.user_id,
-            candidates=collect_memory_candidates(state, counts=BuiltCounts()),
+            candidates=collect_memory_candidates(
+                state, graph=None, counts=BuiltCounts()
+            ),
         )
         assert written_second == 0, "tombstoned memory was re-added"
         assert await store.list_all(user_id=user_id, kind="gene_set_note") == []
@@ -125,7 +129,9 @@ async def test_tombstone_is_kind_scoped_not_global(
             store=store,
             tombstones=tombstones,
             user_id=gs_state.user_id,
-            candidates=collect_memory_candidates(gs_state, counts=BuiltCounts()),
+            candidates=collect_memory_candidates(
+                gs_state, graph=None, counts=BuiltCounts()
+            ),
         )
         stored = (await store.list_all(user_id=user_id, kind="gene_set_note"))[0]
         await tombstones.tombstone(user_id=user_id, value=stored.value)

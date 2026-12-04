@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 from pydantic_ai._instrumentation import get_instructions
-from pydantic_ai._run_context import get_current_run_context
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -25,7 +24,6 @@ from pydantic_ai.models.test import TestModel
 from strategist.tests._support.tool_names import (
     RETIRED_TOOLS,
     all_tool_names,
-    allowed_in,
     named_tools,
 )
 
@@ -66,15 +64,9 @@ def _descriptions(parameters: ModelRequestParameters) -> Iterator[tuple[str, str
         yield f"schema of {tool.name}", json.dumps(tool.parameters_json_schema)
 
 
-def _role() -> str | None:
-    run = get_current_run_context()
-    return None if run is None or run.agent is None else run.agent.name
-
-
 def foreign_in_request(
     messages: list[ModelMessage],
     parameters: ModelRequestParameters,
-    role: str | None,
 ) -> list[str]:
     offered = {tool.name for tool in parameters.function_tools}
     texts = [("instructions", get_instructions(messages, parameters) or "")]
@@ -83,7 +75,7 @@ def foreign_in_request(
     found: list[str] = []
     for kind, text in texts:
         named = named_tools(text)
-        unheld = named - offered - allowed_in(text, role)
+        unheld = named - offered
         foreign = sorted(unheld | (named & RETIRED_TOOLS))
         if foreign:
             found.append(f"{kind} names {foreign}")
@@ -95,7 +87,7 @@ def _refuse(
     messages: list[ModelMessage],
     parameters: ModelRequestParameters,
 ) -> None:
-    found = foreign_in_request(messages, parameters, _role())
+    found = foreign_in_request(messages, parameters)
     if found:
         message = f"A model request names tools it does not offer: {found}"
         refused.append(message)

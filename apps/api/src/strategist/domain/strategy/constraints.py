@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
 from enum import StrEnum
-from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from pydantic import BeforeValidator, ConfigDict, Discriminator, Field, model_validator
+from pydantic import ConfigDict, Discriminator, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 from veupathdb.model import CamelModel
 
@@ -28,33 +26,6 @@ class ConstraintKind(StrEnum):
     TEXT = "text"
     PROPERTY = "property"
     UNTYPED = "untyped"
-
-
-# Every dimension a constraint can state, as an agent must spell it.
-CONSTRAINT_KINDS = ", ".join(kind.value for kind in ConstraintKind)
-
-# The dimensions every search of a strategy runs in. No single search states them.
-STRATEGY_SCOPES = frozenset({ConstraintKind.ORGANISM, ConstraintKind.RECORD_TYPE})
-
-# The kinds a thread holds any number of values of. Every other kind holds one
-# value, so a new value of it replaces the old one.
-MANY_VALUED_KINDS = frozenset(
-    {
-        ConstraintKind.COMBINATION,
-        ConstraintKind.COUNT,
-        ConstraintKind.ORTHOLOG,
-        ConstraintKind.TEXT,
-        ConstraintKind.PROPERTY,
-        ConstraintKind.UNTYPED,
-    }
-)
-
-
-def _untyped_when_other(kind: object) -> object:
-    return ConstraintKind.UNTYPED if kind == "other" else kind
-
-
-type StoredKind = Annotated[ConstraintKind, BeforeValidator(_untyped_when_other)]
 
 
 # The record classes a request for genes is answered by: a genomics site's
@@ -332,28 +303,6 @@ class Constraint(CamelModel):
         return self
 
 
-def stored_requirement_id(kind: str, requested_value: str) -> str:
-    return sha256(f"{kind}:{requested_value}".encode()).hexdigest()[:12]
-
-
-def _with_stored_id(value: object) -> object:
-    match value:
-        case {"kind": str(kind), "requested_value": str(requested), **rest} if (
-            "id" not in rest
-        ):
-            return {
-                **rest,
-                "kind": kind,
-                "requested_value": requested,
-                "id": stored_requirement_id(kind, requested),
-            }
-        case _:
-            return value
-
-
-StoredConstraint = Annotated[Constraint, BeforeValidator(_with_stored_id)]
-
-
 class OpenLifecycle(CamelModel):
     """A requirement nothing has answered or retired yet."""
 
@@ -427,51 +376,3 @@ class GroundedConstraint(CamelModel):
     @property
     def answered_by_a_parameter(self) -> bool:
         return self.status is ConstraintStatus.GROUNDED and bool(self.realized_param)
-
-
-def provisional_constraints(constraints: list[Constraint]) -> list[GroundedConstraint]:
-    """Wrap constraints as ``provisional``: captured, with no plan yet to
-    ground them against. A provisional constraint never blocks, and it is
-    surfaced so the user reads what was captured."""
-
-    return [
-        GroundedConstraint(constraint=c, status=ConstraintStatus.PROVISIONAL)
-        for c in constraints
-    ]
-
-
-def organism_hints_from(requirements: Sequence[Constraint]) -> list[str]:
-    """The organisms the requirements state, in the order stated, without repeats."""
-    return list(
-        dict.fromkeys(
-            c.requested_value for c in requirements if c.kind is ConstraintKind.ORGANISM
-        )
-    )
-
-
-_Dimension = tuple[ConstraintKind, str]
-
-
-def _dimension(c: Constraint) -> _Dimension:
-    """What a constraint collapses on: a kind of many values on its typed value,
-    or its id when it holds none, and every other kind on the kind alone."""
-    if c.kind not in MANY_VALUED_KINDS:
-        return (c.kind, "")
-    if c.value is None:
-        return (c.kind, c.id)
-    return (c.kind, c.value.model_dump_json())
-
-
-def merge_constraints(
-    provisional: list[Constraint], explicit: list[Constraint]
-) -> list[Constraint]:
-    """Merge the provisional constraints with the ones the thread has stated.
-
-    A stated constraint wins its dimension and keeps the source it was recorded
-    with: who stated a value is decided when the thread records it, not here.
-    """
-
-    by_dimension: dict[_Dimension, Constraint] = {_dimension(c): c for c in provisional}
-    for c in explicit:
-        by_dimension[_dimension(c)] = c
-    return list(by_dimension.values())

@@ -31,8 +31,7 @@ _RATE_LIMIT = ModelHTTPError(
 
 
 _CHECKED = (
-    "The change shown beside this reply landed and was checked; what the check "
-    "found is shown beside it."
+    "The change shown beside this reply landed and was checked against your request."
 )
 
 _CHOSEN_MODEL = DEFAULT_MODEL

@@ -1,9 +1,9 @@
-"""The case a verified turn leaves behind.
+"""The case a checked turn leaves behind.
 
-A case records the goal that reached a count and what reached it: the spec, or
-the EDA cut a turn exported. A recovery case is added for every search this
-thread emptied and this build filled. The key is the content hash, so the same
-case written twice is one row.
+A case records the goal that reached a count and what reached it: the strategy
+the site holds, or the EDA cut a turn exported. A recovery case is added for
+every search this thread emptied that the strategy now counts. The key is the
+content hash, so the same case written twice is one row.
 """
 
 from __future__ import annotations
@@ -15,119 +15,67 @@ from datetime import UTC, datetime
 from assistant_core.memory.autowrite import MemoryCandidate
 from assistant_core.memory.schemas import MemoryValue
 from assistant_core.memory.tombstones import compute_content_hash
-from veupathdb.domain.parameters import PHYLETIC_EXPRESSION_PARAM, shown_stated, to_wire
+from veupathdb.domain.parameters import ParamValue, shown_stated
+from veupathdb.domain.strategy import StrategyStep
 
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.graph.turn_records import ZeroResultStep
-from strategist.ai.lead.ledger_sections import render_structure
 from strategist.domain.clipped import clipped_text
 from strategist.domain.eda_thread import EdaAnalysisFacts, EdaExport
-from strategist.domain.strategy.build_outcome import BuildOutcome, BuiltCounts
-from strategist.domain.strategy.expression_handles import BuiltPattern
-from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
-from strategist.domain.strategy.step_settings_text import criterion_settings
+from strategist.domain.strategy.build_outcome import BuiltCounts
+from strategist.domain.strategy.session import StrategyGraph
 
-__all__ = ["collect_case_candidates"]
+__all__ = ["collect_case_candidates", "structure_words"]
 
 _NAME_LIMIT = 120
 _SUMMARY_LIMIT = 400
 
 
 def collect_case_candidates(
-    state: PipelineState, *, counts: BuiltCounts
+    state: PipelineState, *, graph: StrategyGraph | None, counts: BuiltCounts
 ) -> list[MemoryCandidate]:
     """The cases of one turn at the counts the session holds: the export's case
-    for a turn that exported, else the spec's case and its recoveries."""
-    outcome = state.domain.last_build_outcome
-    if outcome is None:
-        return []
+    for a turn that exported, else the strategy's case and its recoveries."""
     export = state.turn_markers.eda_export
     if export is not None:
-        # The count came from the export, so the export's case is THE case.
-        # A spec the turn framed but never built may not claim the result.
         exported = counts.of(export.step_id)
         if exported is None:
             return []
         return [_eda_case(state, export, state.domain.eda_analysis, exported)]
-    # A case records what reached the count, which is the spec the strategy
-    # answers to and never a plan that runs ahead of it.
-    spec = state.domain.answered_spec
-    candidates: list[MemoryCandidate] = []
-    if spec is not None and spec.criteria and counts.root_count is not None:
-        candidates.append(_outcome_case(state, spec, counts.root_count))
-        candidates.extend(_recovery_cases(state, spec, outcome, counts))
-    return candidates
+    root_id = counts.root_id
+    if graph is None or root_id is None or counts.root_count is None:
+        return []
+    searches = [graph.steps[s] for s in _searches_under(graph, root_id)]
+    return [
+        _outcome_case(state, graph, root_id, searches, counts.root_count),
+        *_recovery_cases(state, searches, counts),
+    ]
 
 
-def _goal(state: PipelineState, spec: OperationalSpec | None) -> str:
-    if spec is None:
-        return state.request_the_thread_answers
-    return (
-        state.domain.original_request
-        or spec.interpreted_goal
-        or spec.goal
-        or state.user_prompt
-    )
+def _searches_under(graph: StrategyGraph, step_id: str) -> list[str]:
+    step = graph.steps[step_id]
+    if step.operator is None and step.primary_input_id is None:
+        return [step_id]
+    return [
+        found
+        for input_id in step.input_ids()
+        for found in _searches_under(graph, input_id)
+    ]
 
 
-def _tags(state: PipelineState, spec: OperationalSpec | None) -> list[str]:
-    tags = [state.site_id] if state.site_id else []
-    if spec is not None and spec.organism_scope:
-        tags.append(spec.organism_scope)
-    return tags
+def structure_words(graph: StrategyGraph, step_id: str) -> str:
+    step = graph.steps[step_id]
+    if step.operator is None:
+        return step.display_name or step.display_label
+    left, right = (structure_words(graph, input_id) for input_id in step.input_ids())
+    return f"({left} {step.operator.value} {right})"
 
 
-def _params(
-    criterion: Criterion, built: Mapping[str, BuiltPattern]
-) -> dict[str, object]:
-    patterns = {held.expression: held for held in built.values()}
-    params: dict[str, object] = {}
-    for name, value in criterion.param_values.items():
-        wire = to_wire(value)
-        held = patterns.get(wire) if name == PHYLETIC_EXPRESSION_PARAM else None
-        params[name] = (
-            shown_stated(value)
-            if held is None
-            else {"pattern": held.model_dump(mode="json", by_alias=True)["pattern"]}
-        )
-    return params
+def _params(values: Mapping[str, ParamValue]) -> dict[str, object]:
+    return {name: shown_stated(value) for name, value in values.items()}
 
 
-def _criteria_rows(
-    spec: OperationalSpec, built: Mapping[str, BuiltPattern]
-) -> list[dict[str, object]]:
-    return [_criterion_row(criterion, built) for criterion in spec.criteria]
-
-
-def _criterion_row(
-    criterion: Criterion, built: Mapping[str, BuiltPattern]
-) -> dict[str, object]:
-    """One criterion as the case records it; an analysis by what it selects,
-    and a chosen search by the basis it was chosen on."""
-    row: dict[str, object] = {
-        "text": criterion.text,
-        "search_name": criterion.search_name,
-        "role": criterion.role,
-        "params": _params(criterion, built),
-    }
-    if settings := criterion_settings(criterion):
-        row["settings"] = settings
-    if criterion.analysis is not None:
-        row["analysis"] = criterion.analysis.words
-    # The free-text reason and the scores stay out, so a rewording is one case.
-    chosen = criterion.rationale
-    if chosen is not None:
-        row["because"] = f"{chosen.basis}: {chosen.term}"
-        row["chosen_over"] = (
-            [c.name for c in chosen.compared] if chosen.kind == "search" else []
-        )
-    return row
-
-
-def _structure_line(spec: OperationalSpec) -> str:
-    if spec.structure is None:
-        return ""
-    return render_structure(spec.structure.root, spec)
+def _step_row(step: StrategyStep) -> dict[str, object]:
+    return {"search_name": step.search_name, "params": _params(step.parameters)}
 
 
 def _cut(name: str) -> str:
@@ -145,13 +93,12 @@ def _case_value(
     name: str,
     summary: str,
     content: dict[str, object],
-    spec: OperationalSpec | None,
 ) -> MemoryCandidate:
     value = MemoryValue(
         kind="case",
         name=_cut(name),
         summary=clipped_text(summary, _SUMMARY_LIMIT),
-        tags=_tags(state, spec),
+        tags=[state.site_id] if state.site_id else [],
         site_id=state.site_id,
         content=content,
         source_conversation_id=state.conversation_id,
@@ -162,66 +109,46 @@ def _case_value(
 
 def _outcome_case(
     state: PipelineState,
-    spec: OperationalSpec,
+    graph: StrategyGraph,
+    root_id: str,
+    searches: list[StrategyStep],
     root_count: int,
 ) -> MemoryCandidate:
-    goal = _goal(state, spec)
-    structure = _structure_line(spec)
+    goal = state.request_the_thread_answers
+    structure = structure_words(graph, root_id)
     content: dict[str, object] = {
         "case": "outcome",
         "goal": goal,
         "site": state.site_id,
         "structure": structure,
         "root_count": root_count,
-        "criteria": _criteria_rows(spec, state.domain.built_expressions),
+        "steps": [_step_row(step) for step in searches],
     }
     return _case_value(
         state,
         name=goal or f"chat-{state.conversation_id.hex[:8]}",
         summary=f"{goal} reached {root_count} results through {structure}",
         content=content,
-        spec=spec,
     )
 
 
-def _recoveries(
-    state: PipelineState,
-    spec: OperationalSpec,
-    outcome: BuildOutcome,
-    counts: BuiltCounts,
-) -> list[tuple[ZeroResultStep, Criterion]]:
-    """Each search that emptied a build of this thread and now has results,
-    with the criterion that carries the params it has now."""
-    filled = {
-        node.search_name
-        for node in outcome.node_results
-        if node.status == "ok" and counts.of(node.node_id)
-    }
-    criterion_by_search = {c.search_name: c for c in spec.criteria if c.search_name}
-    return [
-        (entry, criterion_by_search[entry.search_name])
-        for entry in state.domain.zero_result_history
-        if entry.search_name in filled and entry.search_name in criterion_by_search
-    ]
-
-
 def _recovery_cases(
-    state: PipelineState,
-    spec: OperationalSpec,
-    outcome: BuildOutcome,
-    counts: BuiltCounts,
+    state: PipelineState, searches: list[StrategyStep], counts: BuiltCounts
 ) -> list[MemoryCandidate]:
-    goal = _goal(state, spec)
+    goal = state.request_the_thread_answers
+    counted = {step.search_name: step for step in searches if counts.of(step.id)}
     cases: list[MemoryCandidate] = []
-    for entry, criterion in _recoveries(state, spec, outcome, counts):
-        params = _params(criterion, state.domain.built_expressions)
-        emptied_for = entry.criterion_text or criterion.text
+    for entry in state.domain.zero_result_history:
+        step = counted.get(entry.search_name)
+        if step is None:
+            continue
+        params = _params(step.parameters)
         content: dict[str, object] = {
             "case": "recovery",
             "goal": goal,
             "site": state.site_id,
             "emptied_search": entry.search_name,
-            "emptied_criterion": emptied_for,
+            "emptied_criterion": entry.criterion_text,
             "fixed_params": params,
             "root_count": counts.root_count,
         }
@@ -231,12 +158,11 @@ def _recovery_cases(
                 state,
                 name=f"{entry.search_name} returned zero for {goal}",
                 summary=(
-                    f"{entry.search_name} returned zero for {emptied_for}; "
-                    f"{rendered} returns results"
+                    f"{entry.search_name} returned zero for "
+                    f"{entry.criterion_text}; {rendered} returns results"
                 ),
                 content=content,
-                spec=spec,
-            ),
+            )
         )
     return cases
 
@@ -262,7 +188,7 @@ def _eda_case(
     The count is the exported step's own, which is what the cut selected; the
     strategy's root can hold a different number.
     """
-    goal = _goal(state, None)
+    goal = state.request_the_thread_answers
     study = facts.study_display_name if facts is not None else ""
     analysis = facts.display_name if facts is not None else ""
     filters = list(facts.filter_summaries) if facts is not None else []
@@ -289,5 +215,4 @@ def _eda_case(
             f"{_volcano_cut(export)}"
         ),
         content=content,
-        spec=None,
     )
