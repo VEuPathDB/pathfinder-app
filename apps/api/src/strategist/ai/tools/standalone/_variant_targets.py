@@ -14,11 +14,9 @@ from typing import Annotated
 from pydantic import Field
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import (
-    PHYLETIC_LIST_PARAMS,
     MultiPickValue,
     ParamValue,
     from_wire,
-    to_wire,
     wire_map,
 )
 from veupathdb.domain.strategy import COMBINE_SEARCH_NAME
@@ -243,11 +241,8 @@ type _InfosAt = Callable[[_Search, dict[str, str]], Awaitable[list[ParameterInfo
 async def _derived_phyletic(
     about: ResolveContext, search: _Search, values: dict[str, ParamValue]
 ) -> dict[str, ParamValue] | Problems:
-    lists = {
-        name: to_wire(values[name]) for name in PHYLETIC_LIST_PARAMS if name in values
-    }
     try:
-        return await variant_phyletic_values(about, *search, lists)
+        return await variant_phyletic_values(about, *search, values)
     except ValidationError as refused:
         return library_problems(refused, RefusalKey(check=Check.PHYLETIC))
 

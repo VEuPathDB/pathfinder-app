@@ -23,8 +23,6 @@ from pydantic import Field, JsonValue, model_validator
 from veupathdb import strip_html_tags
 from veupathdb.domain.parameters import (
     ParamValue,
-    PhyleticBinding,
-    StringValue,
     to_wire,
     wire_map,
 )
@@ -38,11 +36,12 @@ from veupathdb.wdk import (
 )
 from veupathdb_mcp.catalog import (
     ParameterInfo,
+    PhyleticListError,
+    PhyleticNoSelection,
     ResolveContext,
-    derive_phyletic_overrides,
     format_param_info_typed,
     organism_parameter_of,
-    phyletic_refusal,
+    phyletic_values_of,
     read_search_definition,
     wdk_fetch_at,
 )
@@ -178,22 +177,20 @@ async def search_parameters(
 
 
 async def phyletic_values(
-    about: ResolveContext, record_type: str, search_name: str, lists: dict[str, str]
+    about: ResolveContext,
+    record_type: str,
+    search_name: str,
+    values: dict[str, ParamValue],
 ) -> dict[str, ParamValue]:
     """The pattern and the two species lists of an orthology profile search,
-    derived from the lists as a step of the search derives them. Raises
+    as a write of the search derives them from ``values``. Raises
     ``PhyleticListError`` for lists that select nothing or name no entry, and
     for a species tree that does not read."""
     definition = await read_search_definition(about.site_id, record_type, search_name)
-    declarations = list(definition.parameters or [])
-    match derive_phyletic_overrides(declarations, lists):
-        case PhyleticBinding() as binding:
-            return {
-                name: StringValue(value=value)
-                for name, value in binding.model_dump().items()
-            }
-        case refused:
-            raise await phyletic_refusal(refused, declarations, about)
+    derived = await phyletic_values_of(definition.parameters or [], values, about)
+    if not derived:
+        raise PhyleticListError(PhyleticNoSelection())
+    return derived
 
 
 def _in_place(ast: StrategyAst, step_id: str, spec: VariantSpec) -> StrategyAst:

@@ -58,11 +58,14 @@ async def run_variant_comparison(
 
 
 async def variant_phyletic_values(
-    about: ResolveContext, record_type: str, search_name: str, lists: dict[str, str]
+    about: ResolveContext,
+    record_type: str,
+    search_name: str,
+    values: dict[str, ParamValue],
 ) -> dict[str, ParamValue]:
     """The orthology profile values the two species lists derive."""
     return await variant_comparison.phyletic_values(
-        about, record_type, search_name, lists
+        about, record_type, search_name, values
     )
 
 
