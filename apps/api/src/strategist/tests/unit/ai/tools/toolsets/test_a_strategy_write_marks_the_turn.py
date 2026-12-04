@@ -7,7 +7,12 @@ from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets.function import FunctionToolset
-from veupathdb.domain.strategy import StepKind, StrategyStep
+from veupathdb.domain.strategy import (
+    COMBINE_SEARCH_NAME,
+    CombineOp,
+    StepKind,
+    StrategyStep,
+)
 
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
@@ -44,6 +49,29 @@ def _add(ctx: RunContext[_Deps]) -> str:
     return "added"
 
 
+def _drop(ctx: RunContext[_Deps]) -> str:
+    graph = ctx.deps.strategy_session.graph
+    assert graph is not None
+    del graph.steps["b"]
+    graph.recompute_roots()
+    return "dropped"
+
+
+def _combine(ctx: RunContext[_Deps]) -> str:
+    graph = ctx.deps.strategy_session.graph
+    assert graph is not None
+    graph.steps["c"] = StrategyStep(
+        id="c",
+        kind=StepKind.COMBINE,
+        search_name=COMBINE_SEARCH_NAME,
+        operator=CombineOp.INTERSECT,
+        primary_input_id="a",
+        secondary_input_id="b",
+    )
+    graph.recompute_roots()
+    return "combined"
+
+
 def _note(ctx: RunContext[_Deps]) -> str:
     del ctx
     return "noted"
@@ -73,7 +101,8 @@ def _scripted(calls: list[str]) -> FunctionModel:
 async def _run(calls: list[str]) -> TurnMarkers:
     deps = _Deps(strategy_session=session_with(leaf("a"), {"a": 9001}))
     tools = FunctionToolset[_Deps](
-        [_push, _edit, _add, _note, _refused_after_a_push, _fold], max_retries=3
+        [_push, _edit, _add, _drop, _combine, _note, _refused_after_a_push, _fold],
+        max_retries=3,
     )
     agent = Agent(
         _scripted(calls),
@@ -86,7 +115,13 @@ async def _run(calls: list[str]) -> TurnMarkers:
 
 @pytest.mark.parametrize(
     ("calls", "added"),
-    [(["_add"], [("b", "Text")]), (["_edit"], []), (["_push"], [])],
+    [
+        (["_add"], [("b", "Text")]),
+        (["_add", "_drop"], []),
+        (["_add", "_combine"], [("b", "Text")]),
+        (["_edit"], []),
+        (["_push"], []),
+    ],
 )
 async def test_a_write_records_only_the_steps_it_added(
     calls: list[str], added: list[tuple[str, str]]

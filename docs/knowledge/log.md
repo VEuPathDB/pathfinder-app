@@ -2,6 +2,9 @@
 
 ## 2026-12-04
 
+* **A turn names only the search steps that stand.** The record of added steps drops a step
+  removed or replaced later in the same turn, on both agents, and the budget report says
+  "search step", since a combine runs no search and is not counted.
 * **A single-agent turn names the steps it added.** The write wrapper records each search step
   a write added, measured from the step ids before and after the call, on
   `TurnMarkers.added_searches`, so a budget stop names them as it does on a Lead thread. A

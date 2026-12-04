@@ -16,6 +16,7 @@ from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.tools.standalone import conversation
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
 from strategist.domain.follow_ups import FollowUpRow, RowOutcome
+from strategist.domain.strategy.step_words import AddedSearch
 from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,
@@ -84,6 +85,18 @@ def test_each_change_is_previewed_once() -> None:
 
 def test_a_turn_that_changed_nothing_has_nothing_to_preview() -> None:
     assert TurnMarkers().take_unpreviewed_change() is False
+
+
+def test_the_added_record_holds_only_the_steps_that_stand() -> None:
+    markers = TurnMarkers()
+    first, second, third = (
+        AddedSearch(step_id=s, search_display_name=s) for s in ("a", "b", "c")
+    )
+
+    markers.record_added_searches([first, second], standing={"a", "b"})
+    markers.record_added_searches([third], standing={"a", "c"})
+
+    assert [s.step_id for s in markers.added_searches] == ["a", "c"]
 
 
 def test_a_turn_that_built_nothing_has_no_unverified_build() -> None:

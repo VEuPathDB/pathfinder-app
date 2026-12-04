@@ -73,8 +73,8 @@ async def test_a_single_build_stopped_by_its_budget_reports_the_change(
     [step] = graph.steps.values()
     said = replies(mock_turn)
     assert (
-        f'This turn added 1 step: "{step.display_label}".' in said,
-        "added no step" in said,
+        f'This turn added 1 search step: "{step.display_label}".' in said,
+        "added no search step" in said,
         "This turn changed nothing." in said,
         "The strategy above is built but not yet checked." in said,
     ) == (True, False, False, True)

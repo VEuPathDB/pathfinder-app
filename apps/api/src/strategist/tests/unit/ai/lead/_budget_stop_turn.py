@@ -39,7 +39,7 @@ CHECKED_BUDGET = (
 )
 WORDS = "genes higher at 24 h than at 18 h and 36 h"
 ADDED = AddedSearch(step_id=STEP, search_display_name=TITLE, criterion_text=WORDS)
-ADDED_LINE = f'This turn added 1 step: "{TITLE}" ({WORDS}).'
+ADDED_LINE = f'This turn added 1 search step: "{TITLE}" ({WORDS}).'
 NOT_VERIFIED = "The strategy was not verified this turn."
 CHANGED_NOTHING = "This turn changed nothing."
 STRATEGY_LINE = (

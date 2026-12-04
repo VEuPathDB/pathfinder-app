@@ -114,7 +114,8 @@ def _built_state() -> PipelineState:
                 search_display_name=SEARCH,
                 criterion_text="orthologs in three species",
             )
-        ]
+        ],
+        standing={"s2"},
     )
     return state
 

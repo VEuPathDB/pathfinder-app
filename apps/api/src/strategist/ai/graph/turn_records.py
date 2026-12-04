@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Literal
 from uuid import UUID
 
@@ -269,7 +269,8 @@ class TurnMarkers(CamelModel):
     # The workbench gene sets this turn saved, checked the same way. The
     # record belongs here, so a turn resumed after a park still holds it.
     created_gene_sets: list[CreatedGeneSet] = Field(default_factory=list)
-    # The searches the steps this turn added run. The reply names each one.
+    # The search steps this turn added that the strategy still holds. A combine
+    # runs no search and is not one of them. The reply names each one.
     added_searches: list[AddedSearch] = Field(default_factory=list)
     # The requirements this message added to the thread's record.
     requirements_added: list[StoredConstraint] = Field(default_factory=list)
@@ -358,10 +359,17 @@ class TurnMarkers(CamelModel):
         if gene_set.id not in {held.id for held in self.created_gene_sets}:
             self.created_gene_sets.append(gene_set)
 
-    def record_added_searches(self, searches: Iterable[AddedSearch]) -> None:
-        """Record each added step once, keyed by its step id."""
+    def record_added_searches(
+        self, searches: Iterable[AddedSearch], *, standing: Collection[str]
+    ) -> None:
+        """Record each added step once, keyed by its step id, and forget every
+        step the strategy no longer holds."""
         held = {search.step_id for search in self.added_searches}
         self.added_searches.extend(s for s in searches if s.step_id not in held)
+        self.added_searches = self.searches_standing(standing)
+
+    def searches_standing(self, standing: Collection[str]) -> list[AddedSearch]:
+        return [s for s in self.added_searches if s.step_id in standing]
 
     def record_column_fits(self, fits: Iterable[ColumnFit]) -> None:
         """Keep one fit per step and column, the latest read. A fit whose counts

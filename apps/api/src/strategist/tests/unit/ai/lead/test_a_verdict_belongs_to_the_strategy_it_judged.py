@@ -136,7 +136,7 @@ def test_a_budget_stop_after_an_edit_reports_no_earlier_verdict() -> None:
     assert report == "\n\n".join(
         [
             STRATEGY_LINE,
-            "This turn changed the strategy and added no step.",
+            "This turn changed the strategy and added no search step.",
             NOT_VERIFIED,
             BUILT_BUDGET,
         ]

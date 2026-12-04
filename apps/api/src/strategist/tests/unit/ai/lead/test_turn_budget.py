@@ -231,7 +231,7 @@ def test_an_edit_that_added_no_step_says_the_strategy_changed() -> None:
     assert report == "\n\n".join(
         [
             STRATEGY_LINE,
-            "This turn changed the strategy and added no step.",
+            "This turn changed the strategy and added no search step.",
             NOT_VERIFIED,
             BUILT_BUDGET,
         ]
@@ -244,10 +244,10 @@ def test_every_step_the_turn_added_is_named() -> None:
     )
     turn = TurnMarkers(built=True, added_searches=[ADDED, second])
 
-    report = _report(built(), None, built_session(), turn=turn)
+    report = _report(built(), None, _holding_the_second_step(), turn=turn)
 
     assert report.split("\n\n")[1] == (
-        f'This turn added 2 steps: "{TITLE}" ({WORDS}); "Text" (kinases).'
+        f'This turn added 2 search steps: "{TITLE}" ({WORDS}); "Text" (kinases).'
     )
 
 
@@ -255,9 +255,30 @@ def test_a_step_no_words_stand_for_is_named_alone() -> None:
     unworded = AddedSearch(step_id=_SECOND_ROOT, search_display_name="Text")
     turn = TurnMarkers(edited=True, added_searches=[unworded])
 
+    report = _report(built(), None, _holding_the_second_step(), turn=turn)
+
+    assert report.split("\n\n")[1] == 'This turn added 1 search step: "Text".'
+
+
+def test_a_step_the_strategy_no_longer_holds_is_not_named() -> None:
+    gone = AddedSearch(step_id=_SECOND_ROOT, search_display_name="Text")
+    turn = TurnMarkers(edited=True, added_searches=[gone])
+
     report = _report(built(), None, built_session(), turn=turn)
 
-    assert report.split("\n\n")[1] == 'This turn added 1 step: "Text".'
+    assert report.split("\n\n")[1] == (
+        "This turn changed the strategy and added no search step."
+    )
+
+
+def _holding_the_second_step() -> StrategySession:
+    session = built_session()
+    assert session.graph is not None
+    session.graph.steps.update(
+        flatten_tree(StrategyStepNode(id=_SECOND_ROOT, search_name="GenesByText"))
+    )
+    session.graph.recompute_roots()
+    return session
 
 
 def test_a_step_with_a_reason_is_named_with_it() -> None:
@@ -277,7 +298,7 @@ def test_a_step_with_a_reason_is_named_with_it() -> None:
     report = _report(built(), None, built_session(), turn=turn)
 
     assert report.split("\n\n")[1] == (
-        f'This turn added 1 step: "{TITLE}" ({WORDS}; sets Minimum ExportPred Score).'
+        f'This turn added 1 search step: "{TITLE}" ({WORDS}; sets Minimum ExportPred Score).'
     )
 
 

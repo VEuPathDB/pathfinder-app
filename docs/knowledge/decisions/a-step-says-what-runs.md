@@ -59,7 +59,10 @@ of the steps they added on `TurnMarkers.added_searches` and return them as
 `addedSearches`. On a single-agent thread the write wrapper
 (`ai/tools/toolsets/_strategy_writes.py`) records them on the same field, from the step ids a
 write added (`services/strategies/written.py::searches_added_since`), each named by its step's
-display name. The facts part beside the reply shows every step by its
+display name. The record holds search steps only, and only those the strategy still holds:
+every record call and every read (`TurnMarkers.searches_standing`) drops a step that was
+replaced or removed later in the turn, and a combine runs no search, so the report says
+"search step". The facts part beside the reply shows every step by its
 search's display name, so the reply says why each stands for the words it was
 chosen for and names no search by its url segment.
 

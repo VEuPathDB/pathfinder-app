@@ -51,9 +51,9 @@ recorded, and then the budget sentence. After a turn that built or changed the
 strategy, the sentence asks the researcher to say continue rather than to
 narrow the request. A build the ledger marks stale cites
 no count and no link, and the report says the recorded count is out of date.
-The report also says what this turn wrote, from its markers: each step it
-added, "This turn changed the strategy and added no step.", or "This turn
-changed nothing." It prints a verdict only while the strategy holds the
+The report also says what this turn wrote, from its markers: each search step
+it added that the strategy still holds, "This turn changed the strategy and
+added no search step.", or "This turn changed nothing." It prints a verdict only while the strategy holds the
 revision a check judged, and otherwise says "The strategy was not verified
 this turn."
 

@@ -175,14 +175,16 @@ def _named(step: AddedSearch) -> str:
     return f"{name} ({said})" if said else name
 
 
-def _this_turn(turn: TurnMarkers) -> str:
-    """What this turn wrote to the strategy, naming each step it added."""
-    added = turn.added_searches
+def _this_turn(turn: TurnMarkers, session: StrategySession) -> str:
+    """What this turn wrote to the strategy, naming each search step it added
+    that the strategy still holds."""
+    graph = session.graph
+    added = turn.searches_standing(() if graph is None else graph.steps)
     if added:
         named = "; ".join(_named(step) for step in added)
-        return f"This turn added {count_noun(len(added), 'step')}: {named}."
+        return f"This turn added {count_noun(len(added), 'search step')}: {named}."
     if turn.changed_strategy:
-        return "This turn changed the strategy and added no step."
+        return "This turn changed the strategy and added no search step."
     return "This turn changed nothing."
 
 
@@ -208,7 +210,7 @@ def budget_stop_report(
     """What a turn at its whole budget produced, then the stop itself."""
     parts = [
         _strategy_state(ledger, session),
-        _this_turn(turn),
+        _this_turn(turn, session),
         *_verification(ledger, session),
         *(q.question for q in questions),
         lead_turn_budget_message(

@@ -22,6 +22,7 @@ from strategist.domain.strategy.operational_spec import (
     SpecStructure,
     StructureNode,
 )
+from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.spec_tree import (
     build_step_tree,
@@ -87,12 +88,20 @@ async def test_a_build_records_the_search_it_added(
 ) -> None:
     contexts: list[StrategyMutationContext] = []
 
+    ctx = _build_ctx()
+
     async def _fake_build(**kwargs: Any) -> BuildOutcome:
         contexts.append(kwargs["deps"])
+        graph = StrategyGraph(graph_id="g1", name="GPI", site_id="plasmodb")
+        graph.steps = flatten_tree(kwargs["root"])
+        graph.recompute_roots()
+        ctx.deps.runtime.strategy_session.graph = graph
         return BuildOutcome(pushed_step_ids=[kwargs["root"].id])
 
     monkeypatch.setattr(sub_agent_dispatch, "build_strategy_from_spec", _fake_build)
-    ctx = _build_ctx()
+    monkeypatch.setattr(
+        sub_agent_dispatch, "get_stream_writer", lambda: lambda _p: None
+    )
 
     delta = await build_strategy(ctx)
 
@@ -136,7 +145,11 @@ async def _edited(
         state.domain.operational_spec = after
         return FrameResult(disposition="spec_ready")
 
-    async def _fake_commit(**_kwargs: Any) -> CommitResult:
+    async def _fake_commit(**kwargs: Any) -> CommitResult:
+        graph = session.get_graph(None)
+        assert graph is not None
+        for op in kwargs["ops"]:
+            apply_operation(graph, op)
         return CommitResult(description="edited")
 
     monkeypatch.setattr(edit_dispatch, "run_frame", _fake_frame)

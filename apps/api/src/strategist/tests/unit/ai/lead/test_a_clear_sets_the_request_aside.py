@@ -138,7 +138,7 @@ async def test_a_budget_stop_after_a_clear_cites_no_cleared_link() -> None:
     assert URL not in report
     assert report.split("\n\n") == [
         f'The strategy holds 1 step; the final step is "{TITLE}".',
-        "This turn changed the strategy and added no step.",
+        "This turn changed the strategy and added no search step.",
         "The strategy was not verified this turn.",
         BUILT_BUDGET,
     ]
