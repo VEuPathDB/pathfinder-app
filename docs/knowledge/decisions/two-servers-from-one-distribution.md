@@ -26,8 +26,8 @@ the declaration's name, so the model calls `research_web_search` and
 `research_literature_search`.
 
 The declaration is not `required`. A deployment that configures no endpoint or
-no credential admits nothing, the turn runs without those two tools, and the
-Lead, Explore and VERIFY are pinned that literature and web search are unavailable
+no credential admits nothing, the turn runs without those two tools, and
+Explore and the single agent are pinned that literature and web search are unavailable
 this turn, in place of the lines that name the two tools. Each declared source a
 turn does not resolve is counted under `strategist_tool_source_errors_total` stage
 `unresolved` and logged as a warning with its source id and the reason (`not

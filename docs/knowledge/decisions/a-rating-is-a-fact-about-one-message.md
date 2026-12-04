@@ -84,9 +84,9 @@ rating is a gate on what the model recalls, and the model should not recall it.
 message. Nothing here changes a prompt, a model, a tier or a score outside the
 cases that message wrote.
 
-**`auto_retrieve=False` instead of a delete.** FRAME's `search_memory` does not
-read the flag, so a disliked case would still reach the agent that binds
-searches.
+**`auto_retrieve=False` instead of a delete.** The flag only keeps a memory out of
+the memories a turn reads when it opens, so a disliked case would still reach the
+agent through `search_memory`.
 
 **A runtime tombstone for a dislike.** A tombstone cannot be removed, so a clear
 or a flip to like could not bring the case back.

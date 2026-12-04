@@ -36,7 +36,7 @@ inline file, or a kind the reader does not read (`ai/conversation/attachments.py
 `transport/http/routers/chat.py::refuse_unreadable_attachments`).
 
 **The reader is the role that reads the message.** For Strategist that is the
-Lead; for a one-agent assistant it is its one agent (`assistants/registry.py::prompt_reader_model`,
+`explore` role, whose model runs Explore and the single agent; for a one-agent assistant it is its one agent (`assistants/registry.py::prompt_reader_model`,
 `lib/models/attachments.ts::readerModel`). A pick for another role does not
 decide what may be attached.
 
@@ -75,15 +75,14 @@ The mock and every local model read no file.
 
 `build_turn_start` (`ai/conversation/_turn_helpers.py`) hands the message's
 files to the runtime's `TurnStart.user_files`, and the runtime orders the
-message as the files, then the text, in `TurnState.user_parts`. The Lead's run
-starts from `TurnState.user_content` (`ai/graph/lead_node.py::_run_prompt`), so
-its first request holds a `BinaryImage` or a `BinaryContent` beside the text,
-and the checkpoint keeps them in the Lead's history for later turns. FRAME,
-BUILD and VERIFY are handed the text alone, because they bind searches; the
-title generator and the injection judge read the text alone too.
+message as the files, then the text, in `TurnState.user_parts`. The agent's run
+starts from `TurnState.user_content` (`ai/graph/_explore_turn.py`), so its first
+request holds a `BinaryImage` or a `BinaryContent` beside the text, and the
+checkpoint keeps them in the agent's history for later turns. The title generator
+and the injection judge read the text alone.
 
 Measured through `strategist.devtools.chat --attach` on plasmodb with the
-default Lead, `openai:gpt-5.6-luna`: a PNG of a three-row gene table answered
+default reader, `openai:gpt-5.6-luna`: a PNG of a three-row gene table answered
 with the three ids and their products, and a one-page PDF of the same table
 answered the same three ids.
 

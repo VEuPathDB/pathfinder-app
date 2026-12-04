@@ -42,7 +42,6 @@ renamed.
   example "Kept 363 genes higher in 18h pbm, 36h pbm than in 24h pbm."
 - A compute export's step is named by `direction_sentence`, the one builder
   in `services/eda/direction.py`. The model never names that step.
-- The Lead's EDA loop states the rule in one sentence.
 - The volcano legend, its accessible label and the direction choices name the
   labels ("Higher in 18h pbm, 36h pbm"). A thread part with no `comparison`
   falls back to the group letters.

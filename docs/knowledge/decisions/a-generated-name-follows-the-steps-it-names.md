@@ -54,8 +54,7 @@ counts when the value is shown, is not the site's initial value or prompt, and
 is not the organism parameter, which the strategy name carries; the labels are
 cut on a word at 60 code points. For a pair the search declares in
 `radio-params` (`Criterion.radio_pairs`, read from the search's properties when
-FRAME binds it, when a strategy is read back and when a controls run offers
-it), a vocabulary half bound to `N/A` has no label and the free-text half
+a controls run offers it), a vocabulary half bound to `N/A` has no label and the free-text half
 is labelled by its own value, so `ec_wildcard=*` beside `ec_number_pattern=N/A`
 titles the step "EC Number: *". `StepWords.titles` stores that title per step
 id in the strategy's metadata. A step whose name equals its stored title is
@@ -98,15 +97,10 @@ strategy's own name, and a name the site imports with `expanded` set, are kept.
 Strategist builds is one step and the other has an input of its own, the group
 is the primary input and the step the secondary, and the operator mirrors to
 keep the question (`domain/strategy/combine_order.py::flat_join`: MINUS becomes
-RMINUS, LONLY becomes RONLY). The build (`spec_tree.py`), the restated tree of
-an edit (`edit_plan.py`), a combine an edit adds (`spec_to_operations.py`) and
-an export's join (`_eda_step_write.py::join_write`) all place their inputs
-through it, and a group an edit or an export grows on the secondary side of a
-combine over a lone step moves that combine's inputs the same way
-(`wired_in_place`). The site then draws the strategy flat. A group stays on the
-secondary side only when both inputs are groups, when the operator has no
-mirror (COLOCATE), when the input is a saved strategy, or when the combine holds
-a filter, whose value names its inputs by side. INTERSECT and UNION return the
+RMINUS, LONLY becomes RONLY). The build of an offered strategy (`spec_tree.py`) places its
+inputs through it. The site then draws the strategy flat. A group stays on the
+secondary side only when both inputs are groups or when the operator has no
+mirror (COLOCATE). INTERSECT and UNION return the
 same records in either order; measured on QA PlasmoDB, an INTERSECT of a leaf
 and a UNION group returned 1551 genes in both orders and a UNION 3951, each
 with the same default `gene_boolean_filter_array`.

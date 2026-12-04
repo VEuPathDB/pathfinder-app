@@ -1,5 +1,18 @@
 # Log
 
+## 2026-12-05
+
+* **What the pipeline left behind is deleted.** The operational spec keeps only what an offered
+  reading and a controls offer read; the code that had no other reader went with it, among it
+  the orthology round-trip rule, so `WDK-MAP-009` is withdrawn. An adopted controls offer
+  records its step words, a row's count marks a slow search, and a Build turn on an unreadable
+  stored strategy stops at the single node
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+  Ten more decisions that governed only the pipeline are superseded and the rest that named
+  it are rewritten. The backlog item on corpus plans with an analysis below the root left with
+  the requirements it measured, and the UAT flows wait on a rewrite
+  ([the UAT flows follow the single agent](backlog/the-uat-flows-follow-the-single-agent.md)).
+
 ## 2026-12-04
 
 * **The single agent is the only Build agent.** The graph is `route -> apply_row | explore |

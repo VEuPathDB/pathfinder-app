@@ -55,7 +55,7 @@ Needs personal keys on (A2). Expected: measure at UAT start.
 
 ## R5 - A very long conversation
 
-The Lead's history is compacted at 100,000 estimated tokens (about 400,000 characters), keeping at least the last two exchanges; the notes are compacted at 50 notes or 10,000 tokens. None of the measured conversations came near it (the longest held 5 turns), so this flow is not measured. Expected: measure at UAT start.
+The agent's history is compacted at 100,000 estimated tokens (about 400,000 characters), keeping at least the last two exchanges; the notes are compacted at 50 notes or 10,000 tokens. None of the measured conversations came near it (the longest held 5 turns), so this flow is not measured. Expected: measure at UAT start.
 
 | Step | Where | Do | Expect |
 |---|---|---|---|

@@ -24,18 +24,17 @@ appear only where the user typed them or where a link needs them.
 | EDA subset, filter slots | samples, filters |
 | EDA compute, differential expression job | comparison, differential expression |
 | WDK, WDK strategy, WDK step, WDK count | VEuPathDB (when the site is meant), strategy, step, count |
-| FRAME / `frame` | Planning |
-| BUILD / `build` / `execution` | Building |
-| VERIFY / `verification` | Checking |
-| `recover_failed_steps` | Repairing |
-| Lead / `lead` | Assistant (only when a label is needed beside other groups) |
-| sub-agent | (never shown; the group label is the phase) |
-| Investigation Ledger, Ledger | Progress |
+| `explore`, the role that runs Explore and the single agent | Assistant |
+| `auditor`, `audit_review` | Auditing, Reviewing |
 | Operational Spec | plan |
+
+FRAME, BUILD, VERIFY, Lead, sub-agent and Ledger name the multi-agent pipeline, which is deleted
+([the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md)); the
+checks below still refuse each of them on screen.
 
 ## Where it is enforced
 
-- `apps/web/src/lib/models/phaseRoles.ts` holds the one label set and the
+- `apps/web/src/lib/models/phaseRoles.ts` holds the one role label set and the
   settings descriptions.
 - `apps/web/src/features/conversation/toolNames.ts` holds every tool verb; the fallback
   Title-case never produces an internal name because every tool is listed.

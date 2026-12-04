@@ -14,15 +14,11 @@ so. Protocol 2.2.0 lets a failed call's `data-tool-summary` carry `status: "corr
 (`assistant_core/PROTOCOL.md`, section 6.3), and two producers write it:
 
 - **Every model retry.** The runtime's event stream writes the summary after each
-  tool result whose `outcome` is `retried`, with the reason as its line. One retry is not
-  the model's call handed back: `ToolResilience` (`ai/capabilities/resilience.py`) raises
-  `TransientRetry`, a `ModelRetry`, for a transient site or network error, so that call's
-  result is `retried` too and draws the same grey corrected row today.
+  tool result whose `outcome` is `retried`, with the reason as its line.
 - **Every guardrail that refuses a call without spending a retry.** It raises
   `CallRefused` (`assistant_core.capabilities.refused_calls`), a `ToolFailed`, and
   `MarkRefusedCalls`, which `agent_capabilities` gives every agent, carries the summary on
-  the failed result. The read-once and refused-call toolsets, the Lead's classification
-  gate, the edit and delete rules, the check's record budget and a repeated control test
+  the failed result. The read-once and refused-call toolsets, the edit and delete rules, the check's record budget and a repeated control test
   raise it. `KeyedRefusalToolset` (`platform/refusals.py`) raises it for every refusal a
   tool body raises (`ProblemsRefusal`, a plain `ModelRetry`, a correctable `AppError`)
   on every toolset that holds refused calls, after it charges the refusal's keys, so a
@@ -34,8 +30,7 @@ so. Protocol 2.2.0 lets a failed call's `data-tool-summary` carry `status: "corr
 
 A read the site broke off, timed out or refused (`ai/capabilities/site_reads.py`) stays a
 plain `ToolFailed` and draws the red X, and so does a turn that failed. The client reads a
-corrected call as row status `corrected` (`@veupathdb/assistant-client`), and a
-sub-agent's step as state `corrected` (`ai/lead/sub_agent_events.py`); `TraceRow` draws a
+corrected call as row status `corrected` (`@veupathdb/assistant-client`); `TraceRow` draws a
 grey retry glyph with the reason as the row's line. The scripted model reads a refusal by
 either error outcome (`assistant_core.models.scripted.refused_returns`), so it answers both producers.
 

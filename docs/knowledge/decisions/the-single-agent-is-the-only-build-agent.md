@@ -15,7 +15,7 @@ phase other than Explore's resumes there. A thread has no build agent of its own
 `conversation_modes` holds no `build_agent` column, `BUILD_AGENT` is gone from the settings,
 and the eval runner stamps no arm. The column never reached a release, so no migration adds or
 drops it. `conversation_analyses.subset_previewed`, which only the Lead's preview read, is
-dropped by `2026_12_04_0001`.
+dropped by `2026_12_05_0001`.
 
 The researcher's VDI uploads are no longer offered per turn. The single agent finds an
 uploaded id list through `list_gene_sets`, which lists the uploaded lists on the site beside the
@@ -33,11 +33,20 @@ web drops the part kinds only the Lead emitted (`data-sub-agent-call`, `data-sub
 review, the trace's phase groups and the Settings rows for the removed roles; the `explore`
 role is the one model a researcher picks, and the composer reads attachments with it.
 
+The operational spec keeps only what an offered reading and a controls offer read: leaf and
+combine nodes, bound criteria and the controls rationale. Its operator reads, open slots, the
+other structure kinds, a search's rationale, the card options other than a tail or a class
+pick, the build's node results and organism change, the orthology round-trip rule
+(`WDK-MAP-009` is withdrawn), the long-expression reading and the save of a computed
+comparison as a step had no reader left and are deleted.
+
 What the pipeline did that a researcher sees and the single agent keeps is ported, not lost:
 the strategy a turn found before a clicked row applies is recorded, so the facts show the
 count a step held before; the case memory is written from the built strategy and the
 `check_strategy` verdict; a picked reading or a build offer from Explore reaches the single
-agent as the message it builds from.
+agent as the message it builds from. An adopted controls offer records the words of each
+step it writes, a row's count marks a search that read slowly, and a Build turn on a stored
+strategy that does not parse stops at the single node before the agent runs, as the Lead did.
 
 # What researchers lose
 
@@ -46,7 +55,9 @@ a step was chosen over, the requirements the turn could not state and the ones w
 or a stopped or failed check. These rows were written from the operational spec and the
 ledger, which the single agent does not keep. The rail's review no longer lists the
 requirements and the sampled-gene spot check; it shows the strategy as built and not yet
-checked. A thread the pipeline answered still opens, but its sub-agent, ledger, evidence and
+checked. A computed comparison is shown as its statistic and can no longer be saved as a
+group list step, and a round trip through orthology that drops the INTERSECT is no longer
+refused. A thread the pipeline answered still opens, but its sub-agent, ledger, evidence and
 cascade parts are kinds the web no longer knows.
 
 # Why

@@ -40,7 +40,7 @@ the conversation (the store may add a suffix to keep it unique, and every copy
 takes the stored name), the AST and the auto-imported set, and
 `put_the_name_on_wdk` then sends the stored name to WDK.
 `rename_strategy_everywhere` does both for a sidebar rename
-(`ConversationService.update`) and the Lead's `rename_strategy`
+(`ConversationService.update`) and the agent's `rename_strategy`
 (`ai/tools/standalone/strategy_rename.py`, the one rename tool an agent holds); the first
 title (`name_conversation_if_unnamed`, from the turn and from `/begin`) does the
 same through `name_if_unnamed`, which writes only on a thread whose name is empty. A graph edit that renames (`UpdateStrategyMetaOp`) writes the thread

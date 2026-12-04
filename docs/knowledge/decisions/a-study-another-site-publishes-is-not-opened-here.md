@@ -36,7 +36,7 @@ before it creates the upstream analysis. The refusal reads the publishing
 sites with the tool server's `sites_publishing`. A study nobody publishes on a
 genomics site is refused; a store that does not answer is a 503
 (`StudySitesUnreadableError`), not an open. Every surface that binds goes
-through this function: the Lead's `open_eda_analysis`, which turns the refusal
+through this function: the agent's `open_eda_analysis`, which turns the refusal
 into a retry that carries the sentence, and the tab's
 `PATCH /conversations/{id}/eda` bind action, which answers 422 with the
 sentence as `detail`.

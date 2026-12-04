@@ -5,8 +5,10 @@ description: An accepted exposure, recorded so it is not mistaken for an oversig
 tags: [agents, concurrency, r4, accepted-risk]
 generated: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
 verified: { by: human:ahmedOmuharram, at: 2026-08-09T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the Lead's build dispatch this decision governed is deleted.
 
 # The guard that exists
 

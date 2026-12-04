@@ -49,8 +49,8 @@ stays unnamed. An undo returns to the last snapshot before the change that reach
 current tree (`before_the_last_change`): the change is the turn, or the write
 outside a turn, that wrote the oldest snapshot of the newest run holding that
 tree, so a turn's undo target is the last snapshot of the turn before it, never
-one from its middle, and a save that repeats the tree moves nothing. The Lead's
-last-change fact reads the same function.
+one from its middle, and a save that repeats the tree moves nothing. The facts'
+last-change row reads the same function.
 
 **Fork materializes; it no longer duplicates.** A fork resolves the anchor's
 snapshot and pushes that tree to WDK as a strategy of its own through the

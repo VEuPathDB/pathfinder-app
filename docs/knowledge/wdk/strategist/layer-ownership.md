@@ -81,7 +81,7 @@ length of one call - `step_sample_records`, `step_download_url`,
 those functions are now `veupathdb_mcp.wdk`, a distribution of its own. See
 [the service-layer decision](../../decisions/the-wdk-service-layer-holds-functions-not-re-exports.md).
 
-**The type edge stopped needing an exemption.** Four FRAME tool modules annotate
+**The type edge stopped needing an exemption.** Four tool modules annotated
 a WDK search definition with `WDKSearch`, a frozen response model. It used to be
 four `ignore_imports` lines and a test that read the syntax tree, because a
 contract cannot see which symbol an edge carries. `WDKSearch` is now a

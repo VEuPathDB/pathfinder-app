@@ -17,7 +17,7 @@ owners, so a reader could pick any of them and be wrong.
 
 Each owner failed in its own way. The commit marked only the pushed steps
 unknown, so every combine above a changed leaf kept the integer that described
-the tree before the edit. The live read the Lead made went into its own answer
+the tree before the edit. The live read the agent made went into its own answer
 and nowhere else, so nothing the client received carried it. On the client, the
 step lifecycle machine cached the count the canvas computed for itself and
 preferred it over the wire for as long as the machine lived, so a zero it learnt
@@ -29,7 +29,7 @@ VEuPathDB owns a step's count. `replace_counts_with_wdks`
 (`services/strategies/live_counts.py`) reads the strategy back and replaces
 every local step's count with what the site answers; the commit calls it once,
 after the push and before the graph snapshot and the persist, so the session,
-the emitted snapshot, the stored strategy and the Lead's reply are one set of
+the emitted snapshot, the stored strategy and the agent's reply are one set of
 numbers. `invalidate_counts_for` walks the graph's own parents, so a read that
 fails leaves the changed step and every combine above it unknown instead of
 stale. A build clears the counts as it replaces the tree, because a criterion id

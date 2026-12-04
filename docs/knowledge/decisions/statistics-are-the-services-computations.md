@@ -36,8 +36,8 @@ site's EDA service runs, never with a test or a model of its own:
 Each result is filed on the thread as a `StatisticFact` under an id the same
 on every read of one kind and set of variables (`domain/statistic_facts.py`,
 `StrategyDomainState.statistics`), so a later message can read a statistic
-an earlier message computed; the Lead's instructions list each value under its
-row name (`lead_pins.pinned_statistics`). The statistic's card shows every
+an earlier message computed; a later turn's facts hold it
+(`TurnFacts.statistics`). The statistic's card shows every
 value, and the reply is a note that says what they mean and writes none of them
 ([the product renders the facts](the-product-renders-the-facts-the-reply-narrates.md)).
 A statement a statistic makes holds no number, and the note says it in words. A

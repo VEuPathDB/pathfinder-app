@@ -26,8 +26,8 @@ hard-coded about Strategist. The spec module imports `persistence.models` and
 fails if that grows.
 
 **The graph is a factory, not a shape.** The runtime never names a node, an
-edge, a phase or an agent. Strategist hands it a graph that routes each turn to the Lead
-or to Explore over `PipelineState`; an assistant with a single agent loop and a bare `TurnState`
+edge, a phase or an agent. Strategist hands it a graph that routes each turn to Explore
+or to the single agent over `PipelineState`; an assistant with a single agent loop and a bare `TurnState`
 hands it that, and the runtime cannot tell them apart.
 
 **Partial state is preserved by construction.** The state factory returns a
@@ -72,12 +72,12 @@ that only takes effect if some module was imported first is not a declaration.
 # What was rejected
 
 **One platform graph shape, parameterized by config.** Keep a single
-`StateGraph` in core - lead node plus finalize node - and let each assistant
-switch parts of it off: no sub-agents, no ledger, one tool set. It is the
+`StateGraph` in core - a supervisor node plus finalize node - and let each assistant
+switch parts of it off: no dispatched roles, no shared record, one tool set. It is the
 smaller diff and it reuses the streaming and approval plumbing that already
 hangs off those nodes.
 
-It was rejected because a config-shaped Lead is still a Lead. Every assistant
+It was rejected because a config-shaped supervisor is still a supervisor. Every assistant
 would inherit a turn structure built for multi-phase strategy work: a
 supervisor step it does not need, a state slot it leaves empty, a dispatch
 vocabulary it never uses, and a set of switches that only make sense to

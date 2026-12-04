@@ -3,8 +3,10 @@ type: Decision
 title: A pick is a choice from a lookup
 description: A new entry on a typeahead multi-pick parameter binds only when a lookup of that parameter in the same framing pass matched it; the facts name the lookup, its phrasings, and the entries taken of the entries matched. A free pick with a caveat was rejected.
 tags: [frame, vocabulary, parameters, facts]
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME lookup check and the pick facts this decision governed are deleted.
 
 # The choice
 

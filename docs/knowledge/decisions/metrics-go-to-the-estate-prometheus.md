@@ -40,8 +40,8 @@ more of it, so the series live on a server the app does not serve.
 | `strategist_tool_source_errors_total` | worker | admitted source id, stage (`open`, `call`, or `unresolved` for a declared source a turn did not resolve) |
 
 The worker reads a turn's spend from the usage chunks the turn already writes
-(`jobs/turn_metrics.py`): the Lead's usage and each sub-agent dispatch under their
-models, and what the turn total holds beyond them under the turn's model. The payer
+(`jobs/turn_metrics.py`): the agent's usage under its model, and what the turn total
+holds beyond it under the turn's model. The payer
 is `turn_paid_by` for that model inside the turn's key scope. The chunks carry
 total tokens and cost, not the input and output split, so the token series has no
 direction label. A tool's own `ModelRetry` is not a source error. The default

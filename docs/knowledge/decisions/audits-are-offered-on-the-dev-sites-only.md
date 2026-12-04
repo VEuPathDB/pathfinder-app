@@ -18,9 +18,8 @@ assistant on any other site, or on a request that names no site, with 403 `AUDIT
 (`services/audit/offered.py::require_audits_offered`).
 
 The audit is an internal VEuPathDB tool, offered only through the audit assistant. The
-strategy-building assistant (the Lead) holds no audit tool: it plans, starts and reads no run
-and investigates no gene model. A message the reader classes `gene_model_audit` is answered in
-one sentence that says the strategy builder runs no audit, and no audit is offered. The audit
+strategy-building assistant holds no audit tool: it plans, starts and reads no run
+and investigates no gene model. The audit
 assistant's tools are the only way an audit starts, so the dispatcher's refusal is the one gate
 this rule needs.
 
@@ -38,6 +37,6 @@ address already says where the audit belongs, and the same release image runs on
 - **A second copy of the rule in `services/audit/job.py::begin_run`.** Every caller of
   `begin_run` is a tool of the audit assistant, whose turns the dispatcher already refuses off
   the dev sites, so a second check would guard no entry point the first does not.
-- **The Lead's audit tools withheld off the dev sites.** The Lead held the audit tools until
+- **The strategy builder's audit tools withheld off the dev sites.** It held the audit tools until
   the audit was made the audit assistant's alone; withholding them by site would keep a second
   entry point to one assistant's work and a second copy of the rule.

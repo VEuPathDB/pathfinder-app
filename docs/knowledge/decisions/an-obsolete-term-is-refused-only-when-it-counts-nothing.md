@@ -4,8 +4,10 @@ title: An obsolete term is refused only when it counts nothing
 description: A vocabulary pick whose term name starts with "obsolete" binds when the site counts records for it and carries its label; a bind that counts 0 is refused with the ontology's mark and the nearest current entries, and a term the researcher named is replaced only through a card.
 tags: [frame, parameters, vocabulary]
 generated: { by: claude-code/opus-5, at: 2026-09-30T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME count path that refused an obsolete pick is deleted.
 
 # What was decided
 

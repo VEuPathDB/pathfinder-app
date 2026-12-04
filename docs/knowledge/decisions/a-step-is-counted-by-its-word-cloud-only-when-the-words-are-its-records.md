@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A step is counted by its word cloud only when the words are its records
-description: The Lead's count_step_by_column counts a built step's records by one column in one reporter request, with the tool server's count_by_column (the byValue reporter, over the record type's and the search's own columns) and with a genome code column's wordCloud attribute reporter where the site offers only that; step_columns lists a step's columns 100 at a time with which can be counted. Word counts are accepted only when every word is a genome code of the site's taxonomy and the counts sum to the step's record count, because a matching sum is necessary but not sufficient. Any other word-cloud column, a word cloud at the site's cap, a refused byValue report and a column with neither reporter are refused by name. Downloading the step's records and counting them in process, and accepting any word-cloud column whose sum matches, were rejected.
+description: The agent's count_step_by_column counts a built step's records by one column in one reporter request, with the tool server's count_by_column (the byValue reporter, over the record type's and the search's own columns) and with a genome code column's wordCloud attribute reporter where the site offers only that; step_columns lists a step's columns 100 at a time with which can be counted. Word counts are accepted only when every word is a genome code of the site's taxonomy and the counts sum to the step's record count, because a matching sum is necessary but not sufficient. Any other word-cloud column, a word cloud at the site's cap, a refused byValue report and a column with neither reporter are refused by name. Downloading the step's records and counting them in process, and accepting any word-cloud column whose sum matches, were rejected.
 tags: [lead, tools, tally, orthomcl, wdk]
 generated: { by: claude-code/opus-5.5, at: 2026-10-24T00:00:00Z }
 status: stable
@@ -35,7 +35,7 @@ counts once per transcript. The tally's noun is the record type's own
 (`graph_helpers.record_noun`: transcripts, proteins), never the noun a step's size
 is counted in.
 
-**The Lead lists a step's columns before it counts.** `step_columns` lists the
+**The agent lists a step's columns before it counts.** `step_columns` lists the
 columns of any built step of the strategy, a transform included, through
 `list_step_columns`: each column's name, display name, data type and `countable`, a
 genome code column its word cloud counts marked countable
@@ -44,12 +44,13 @@ so the tool takes a `name` (text the name or display name contains, any case) an
 `countable_only`, and answers 100 per page with the number that match and an
 `offset`.
 
-**The Lead's rule routes a count per value by what holds the records.** A count
+**The tool descriptions route a count per value by what holds the records.** A count
 per value of a column is counted on the step that holds the records (`step_columns`,
 then `count_step_by_column`); when no step holds them the question is a build and
 the count follows it, through a transform when the records are a result's members;
 `count_by_column` counts only one catalog search's whole result, unchanged, by a
-search name the catalog lists (`ai/lead/_lead_count_rules.py`). Both step tools are
+search name the catalog lists (`ai/tools/standalone/step_tally.py`,
+`ai/tools/standalone/column_tally.py`). Both step tools are
 reads every turn reaches.
 
 No OrthoMCL attribute offers `byValue`, so on OrthoMCL every count of a record
@@ -71,12 +72,11 @@ word cloud is refused by name before a word cloud is read. A word cloud at the
 site's cap of 10,000 distinct words answers no counts, and the client refuses
 it; the tally refuses it by name. A column the tool server cannot count is refused
 with the first 20 columns that can pass, those the site counts by value and the
-genome code columns, never a column already refused on that step in the same Lead
-pass, and the number left out; every other refusal names `step_columns`.
+genome code columns, never a column already refused on that step in the same turn, and the number left out; every other refusal names `step_columns`.
 
 **Only a 4xx is a refusal, and a refusal is not a count of 0.** The client raises
 `WDKError` on a failed report. A 4xx refuses the column with the site's HTTP status
-and keeps it out of what the pass offers again; a 5xx, a timeout or a connect error
+and keeps it out of what the turn offers again; a 5xx, a timeout or a connect error
 fails the call and refuses no column. A report of 0 records is a tally of 0. A
 report whose records all lack a value refuses the column: WDK counts only the
 records with a value, so the report's `subsetSize` is the step and the bins hold the
@@ -93,7 +93,8 @@ genome a row leads with. A step tally carries the step it counted, and the facts
 carry the strategy's result step; a tally of another step says so in its title
 (`TallyFact.heading`).
 
-**A count of a result's members goes through the transform.** The Lead's rule:
+**A count of a result's members goes through the transform.** The tool descriptions
+say so:
 a count of a result's members by a column (the proteins of a set of groups by
 organism) is the transform to the members, then `count_step_by_column` on that
 step. A step the strategy does not hold, and a refused column, go back to the

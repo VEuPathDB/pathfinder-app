@@ -83,7 +83,7 @@ Stop wrote a cancellation row that only a live worker reads.
 # Why 60 s, and why 300 s was needed before
 
 The window was 300 s because a live worker was measured 153 s behind: during a
-VectorBase FRAME of about six minutes, with the worker actively logging WDK
+VectorBase turn of about six minutes, with the worker actively logging WDK
 calls, `procrastinate_workers.last_heartbeat` was 153 s old. At 60 s the sweep
 would have written `tool-output-error`, `error`, `finish` and `done` into that
 healthy turn and called `finish_job(FAILED)` on a job still executing.

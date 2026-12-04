@@ -47,7 +47,7 @@ clean. The 23 that do not:
   (`uat/first-run.spec.ts:678`), UD1 (QA holds the upload as a failed install) and X5
   (`uat/cross-site.spec.ts:247`).
 - F6 (`uat/first-run.spec.ts:462`): its recording holds no sample of the root, which
-  VERIFY reads in replay and in the same build of R6 and S11; the cause is not
+  the deleted verification pass read in replay and in the same build of R6 and S11; the cause is not
   established offline.
 - R6 (`uat/first-run.spec.ts:887`) and the drug-targets journey
   (`journey/plasmodium-drug-targets.spec.ts:19`): a test now waits for its turns before its

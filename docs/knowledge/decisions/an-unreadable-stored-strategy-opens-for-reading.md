@@ -18,8 +18,8 @@ never as "no tree":
   no steps; the strategy panel and the compact view show "This strategy could not be read"
   with it. A turn's context is built with `thread_strategy_session`, an empty session whose
   `unreadable` names the reason, and Explore pins it (`pinned_unreadable_strategy`).
-- **Writes refuse.** A Build turn stops at the Lead node with `STRATEGY_AST_CORRUPT`
-  (`refuse_a_build_on_an_unreadable_plan`); the API's strategy writes and a durable job's
+- **Writes refuse.** A Build turn stops at the single node, before the agent runs, with
+  `STRATEGY_AST_CORRUPT` (`refuse_a_build_on_an_unreadable_plan`); the API's strategy writes and a durable job's
   context still build the session with `build_strategy_session`, which raises.
 
 # Rejected

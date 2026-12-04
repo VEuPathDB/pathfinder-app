@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: A reply states what the turn wrote
-description: What the turn wrote to the strategy is a fact the facts part renders from the turn's write markers and the live tree, never a claim the Lead makes; the strategy_changed flag and its misreported-change rule, matching the prose for change verbs, and a UI-only "strategy unchanged" card were rejected.
-tags: [agents, lead, honesty, facts]
+description: What the turn wrote to the strategy is a fact the facts part renders from the turn's write markers and the live tree, never a claim the agent makes; the strategy_changed flag and its misreported-change rule, matching the prose for change verbs, and a UI-only "strategy unchanged" card were rejected.
+tags: [agents, honesty, facts]
 generated: { by: claude-code/opus-5, at: 2026-09-14T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-10-30T00:00:00Z }
 status: stable
@@ -15,12 +15,10 @@ The facts part beside the reply states what the turn wrote
 steps the strategy holds now with their counts, each step this turn's writes moved with its
 count before the edit, the root count before and after, the titles of the steps the turn
 deleted, and the strategy's last change (`TurnFacts.last_change`). The turn's markers are the
-record: `TurnMarkers.built`, `TurnMarkers.edited`, together `changed_strategy`. Every path that
-writes the strategy sets a marker: a build and a resync through `PipelineState.record_build`,
-a clear through `edited`. A recovery pass records a build only when the strategy's revision
-hash or its pushed WDK ids moved, so a pass that repaired nothing marks nothing.
+record: `TurnMarkers.edited`, read as `changed_strategy`. Every path that writes the strategy
+sets it through `TurnMarkers.record_strategy_write`.
 
-`LeadResponse` carries no flag for the change. The Lead's note says what the change means, and
+The agent's answer carries no flag for the change. Its note says what the change means, and
 the facts part says what it was.
 
 # Why

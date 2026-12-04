@@ -5,8 +5,10 @@ description: A named identifier absent from the vocabulary is a contradiction, n
 tags: [agents, parameters, wdk-alignment, data-integrity]
 generated: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
 verified: { by: claude-code/fable-5, at: 2026-08-17T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME proposal resolver this decision governed is deleted.
 
 # The failure
 

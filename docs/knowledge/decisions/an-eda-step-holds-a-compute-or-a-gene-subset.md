@@ -26,7 +26,7 @@ sample.
   sentences from the same facts: `detail` for the researcher, with no tool
   name and no id, and `retry` for the model, which names `run_eda_compute`,
   `set_eda_filters` or the two thresholds and the gene entity's id.
-  `create_eda_step` raises the retry, and the Lead answers the researcher with
+  `create_eda_step` raises the retry, and the agent answers the researcher with
   the detail.
 - The tab offers the export for both kinds. "Export as step" sends one chat
   message that asks for the cut the analysis stores when its figure is drawn,
@@ -71,7 +71,7 @@ sample.
   Otherwise
   `create_eda_step` writes nothing and the guard builds the card itself
   (`services/eda/cut_offer.py`, `domain/eda_cut.py`), recorded in
-  `domain.open_questions`, which `consult_user` asks as recorded. The Lead
+  `domain.open_questions`, which `consult_user` asks as recorded. The agent
   reaches the same card before it writes any filter with `ask_eda_cut`
   (`ai/tools/standalone/eda_cut.py`), which takes the variable of the open
   analysis: a model does not send a filter whose bound it was not told, so a

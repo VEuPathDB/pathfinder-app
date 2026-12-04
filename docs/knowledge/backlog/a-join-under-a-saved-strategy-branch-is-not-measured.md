@@ -9,19 +9,13 @@ status: proposed
 
 # A join under a saved-strategy branch is not measured
 
-An export joins the built part of its branch with an added step, a combine over
-the joined step and the export, and a rewire of the joined step's consumer
-(`ai/tools/standalone/_eda_step_write.py::join_write`). An edit that adds a
-criterion beside a held step emits the same pair
-(`domain/strategy/spec_to_operations.py::_join`).
+The agent's `apply_operations` can add a combine above any step the strategy holds, a step
+inside an inserted saved strategy included. When the joined step is the secondary input of a
+combine that carries `expanded_strategy_id`, the push (`services/strategies/_wdk_step_calls.py`,
+`step_push_planner.py`) writes that input as a nested strategy. No operation moves the mark,
+so the new combine may be written inside the nested strategy. The counts would be right and
+the grouping on the site wrong. This is a reading of the code, with no measured tree.
 
-When the joined step is the secondary input of a combine that carries
-`expanded_strategy_id`, the tree conversion (`domain/strategy/spec_tree.py::_combine`)
-reads that input as a nested strategy. No operation moves the mark, so the new
-combine may be written inside the nested strategy. The counts would be right
-and the grouping on the site wrong. This is a reading of the code, with no
-measured tree.
-
-**To do.** Insert a saved strategy, join an export and an edit-added criterion
-to a step inside it, read the WDK step tree, and write the six headings from
+**To do.** Insert a saved strategy, add a combine above a step inside it with
+`apply_operations`, read the WDK step tree, and write the six headings from
 what the site returns. Fix where the mark is carried if the grouping is wrong.

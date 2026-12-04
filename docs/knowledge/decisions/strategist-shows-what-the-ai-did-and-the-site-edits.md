@@ -28,7 +28,7 @@ the expand toggle of a plot) stays, because it writes nothing.
   volcano threshold controls, which changed the cut an export wrote;
 - the upload form, already a link ([a private dataset is uploaded on the site](a-private-dataset-is-uploaded-on-the-site-and-analysed-here.md));
 - enrichment and the other result-page analyses, and the workbench, already removed in
-  v0.2.0a15 ([VERIFY shows its evidence](verify-shows-its-evidence.md)).
+  v0.2.0a15 ([the decision that removed them](verify-shows-its-evidence.md)).
 
 ## The EDA tab under the line
 
@@ -44,7 +44,7 @@ The tab (`apps/web/src/features/eda/EdaWorkbench.tsx`) holds:
 - the figure of that comparison, drawn at the cut the analysis stores, with the cut stated in
   words, and the retained and selected counts;
 - "Export as step", which sends one chat message that asks for the cut the analysis stores
-  when a figure is drawn, or for the subset's genes, as a step; the Lead's `eda_step` tool
+  when a figure is drawn, or for the subset's genes, as a step; the agent's `eda_step` tool
   places it ([a strategy is edited in chat or on the site](a-strategy-is-edited-in-chat-or-on-the-site.md));
 - one link, "Open in <site>", to the site's own page for the analysis,
   `<site>/app/workspace/analyses/<datasetId>/<analysisId>` (`services/eda/urls.py`), in a new

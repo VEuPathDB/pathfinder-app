@@ -23,7 +23,7 @@ count matrix (`VEuPathDB/service-eda` at `b3bb8bac06de4340b4b2c21d9aa4a94d9b3de6
 
 **The refusal.** `too_few_samples` refuses a DESeq job when
 `GroupSamples.has_an_empty_group_or_no_replicate` holds: a group has no sample, or
-both groups hold at most 1. The Lead reads, for one such study:
+both groups hold at most 1. The agent reads, for one such study:
 
 > No DESeq job started. In this analysis, group A (procyclic form) holds 1 sample and
 > group B (bloodstream form) holds 1 sample. A group with no sample, or two groups

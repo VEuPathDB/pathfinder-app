@@ -4,8 +4,10 @@ title: A computed comparison is saved as a group list step
 description: A compare that veupathdb-mcp answers on its computed route is held by a `groups:` handle and becomes a criterion on the site's group id list search, through the same criterion path a saved gene set takes, its ids uploaded to the researcher's account by `counted_id_list`; its counts are a `group_comparison` statistic the facts part shows. Inlining the ids, a step outside the spec, and a parallel step-building path were rejected.
 tags: [orthomcl, phyletic, frame, strategy, facts]
 generated: { by: claude-code/opus-5.5, at: 2026-10-25T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME save of a computed comparison is deleted; the comparison is shown as its group_comparison statistic only.
 
 # What was decided
 

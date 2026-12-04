@@ -40,7 +40,7 @@ holds every record the answer counts.
 ## Why it happens
 
 No tool groups a tally's values. `count_step_by_column` counts the result step by
-genome code (`abbreviation`), and nothing maps each code to its species, so FRAME
+genome code (`abbreviation`), and nothing maps each code to its species, so the agent
 reads "aggregate to species" as a search criterion and binds the nearest one.
 
 ## Fix
@@ -52,7 +52,7 @@ Not chosen. A correct answer needs:
   `ByTaxonomy` parameter and the phyletic codes read, not from the genome names;
 - the codes of each species summed, with the codes each species holds shown, so
   a species with more sequenced strains is seen to count more genomes;
-- the Lead's rules naming an aggregation of a tally as a read of the tally, never
+- the agent's tool descriptions naming an aggregation of a tally as a read of the tally, never
   an edit of the strategy.
 
 ## What you'd get

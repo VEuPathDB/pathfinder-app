@@ -43,7 +43,7 @@ A live end-to-end run of an analysis would fail if the form defaults stopped bei
 It is still not evidence for that rule: it asserts nothing about parameters, it is gated
 on `live_wdk` credentials so it does not run in CI, and it fails for many unrelated
 reasons. Strategist runs no analysis of its own since the site took GO, pathway and word
-enrichment back ([VERIFY shows its evidence](../../decisions/verify-shows-its-evidence.md)).
+enrichment back ([the decision that removed it](../../decisions/verify-shows-its-evidence.md)).
 
 The defaults themselves are the tool server's: `veupathdb-mcp:
 src/veupathdb_mcp/wdk/params.py` reads the form document and copies every

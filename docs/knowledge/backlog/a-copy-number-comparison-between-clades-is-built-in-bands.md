@@ -13,7 +13,7 @@ status: proposed
 
 "Find orthogroups that have more genes per genome in Toxoplasma than Plasmodium (expanded
 gene families)." The turn asks for fixed thresholds; given "2-5 copies in Plasmodium, at
-least 2x greater copies in Toxoplasma", it builds a strategy of 10 groups and VERIFY
+least 2x greater copies in Toxoplasma", it builds a strategy of 10 groups and the check
 reports that it uses aggregate counts across the listed genomes, does not enforce the 2x
 ratio per orthogroup, and that "the exact comparison remains unavailable in the site's
 searches", so the turn ends without the comparison it was asked for.
@@ -37,7 +37,7 @@ pattern: a `compare` of two sets with reading `per_genome`, `totals` or `average
 condition and a factor. It reads from the site the largest count the right side holds
 and writes one band per count, so "more proteins in genome A than in genome B" and "at
 least twice as many proteins per genome in Toxoplasma as in Plasmodium" are both one
-call, and FRAME binds the handle the call returns. An `averages` comparison compares
+call, and the agent builds from the expression the call returns. An `averages` comparison compares
 clade averages, not each genome. What remains of this item is the guidance, the
 question and the caveat below.
 
@@ -48,9 +48,7 @@ question and the caveat below.
 2. The clarifying question offers that approximation with its numbers (the genome counts
    of each clade, the bands it would write) instead of asking for raw thresholds, and the
    turn builds it when the user agrees.
-3. VERIFY judges the strategy against the approximation the user accepted, and states the
-   remaining gap (average versus every genome) as a caveat, not a failure.
-4. Approximation recipes for questions over higher taxonomic groups (a species
+3. Approximation recipes for questions over higher taxonomic groups (a species
    with many strains, a genus, a phylum) are collected with the suggested-prompt
    candidates ([a suggested prompt is measured before it ships](a-suggested-prompt-is-measured-before-it-ships.md)) and become guidance once a measured run passes.
 
@@ -67,9 +65,8 @@ outside Plasmodium), so each clade is written as its list of genome codes.
 
 The builder is shipped and the corpus case
 `orthomcl-expanded-in-toxoplasma-over-plasmodium-in-bands` holds the two-turn exchange
-(root 51); no passing run of it is recorded. Change 3 no longer applies: the verdict is
-computed from the site, not written by VERIFY. No code states the clade-average caveat
-(change 1), and change 4 waits on the requirement redesign.
+(root 51); no passing run of it is recorded. No code states the clade-average caveat
+(change 1), and change 3 waits on a measured run of a candidate prompt.
 
 ## Live 2026-11-02
 

@@ -63,8 +63,10 @@ The client shipped Strategist's authoring model for one release line, because
 `constraints.py`, `spec_diff.py`, `session.py`, `combination_check.py`,
 `build_outcome.py`, `operations/`, `types.py`, the step lifecycle
 (`StepStatus` and `step_status`) and `PersistedStrategyGraph` are all in this
-application. `strategist.domain.strategy` holds the first eight and the
-lifecycle; `strategist.persistence.models` holds the stored container.
+application. `strategist.domain.strategy` held the first eight and the
+lifecycle, and `strategist.persistence.models` holds the stored container;
+`constraints.py`, `spec_diff.py` and `combination_check.py` were deleted later with the
+multi-agent pipeline ([the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md)).
 
 What stays in `veupathdb.domain.strategy` is seven WDK shapes: `ast`,
 `graph_model`, `tree`, `ops`, `validation`, `strategy_ast` and `organism`. The

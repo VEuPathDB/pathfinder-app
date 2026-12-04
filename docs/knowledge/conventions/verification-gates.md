@@ -143,7 +143,7 @@ longer contracts. They are installation facts of `veupathdb-py` and
 `veupathdb-mcp`, whose `tests/unit/test_package_boundary.py` suites assert them
 per module; see [the client library is a
 distribution](../decisions/the-client-library-is-a-distribution.md). The four
-`ignore_imports` that let four FRAME tool modules annotate a WDK search
+`ignore_imports` that let four tool modules annotate a WDK search
 definition with a wire model went with them: a third-party module needs no
 exemption. The embedding index left with the MCP server, and
 `strategist.integrations` with it, so the contract that forbade it and the test
@@ -199,7 +199,7 @@ beside the run directory; no image build reads it.
 
 Every case line carries a refusal column, `refusals=N (tool, tool)`, and the
 summary JSON carries it as `refusedTools` per case and `refusals` for the run.
-It counts each Lead or sub-agent call that came back as a retry prompt or with
+It counts each agent call that came back as a retry prompt or with
 a result that opens with the repetition guard's own answer. The column is read on a `pass` too: a rule that
 fires on a passing case shows only there.
 

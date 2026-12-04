@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An unstated colocation field takes the site's default
-description: A colocation field a plan, a card or an edit leaves out takes the span default the site's own form starts on, which is the ColocationParams field default. A colocation that states no region at all runs the region its join on the graph holds, else those defaults. A second constant for the operator card, refusing stored threads and filling a stored node with the defaults were rejected.
+description: A colocation field a build or an edit leaves out takes the span default the site's own form starts on, which is the ColocationParams field default. A second constant for the operator card, refusing stored threads and filling a stored node with the defaults were rejected.
 tags: [colocation, structure, spec, checkpoint]
 generated: { by: claude-code/opus-5.5, at: 2026-11-23T00:00:00Z }
 status: stable
@@ -11,16 +11,12 @@ status: stable
 
 A colocation field nobody states takes the default the site's span form starts on: both
 regions exact, every offset 0, every direction `+` (veupathdb-py WDK-STEP-011). Those are
-the `ColocationParams` field defaults, so the operator card, FRAME's `set_structure`, the
-edit tools and the web editor (which parses the generated schema's defaults) all read one
-default.
+the `ColocationParams` field defaults, so the build tools, the operations and the edit tools
+all read one default.
 
-A COLOCATE node of the spec's structure that states no `colocationParams` holds none
-(`StructureNode.colocation_params` is None): it runs the region the join on the graph holds,
-else the defaults (`StructureNode.region`). The turn reads that region back from the graph
-before it plans (`stated_regions.spec_with_the_regions_it_runs`), so a thread saved before the
-plan carried a colocation loads, shows the region WDK runs, and a later edit writes nothing to
-its span step.
+`update_combine_operator` refuses a COLOCATE that states no `colocation_params`, so a change
+to a span step always names its region; a field the stated region leaves out takes the
+default.
 
 # Rejected
 

@@ -33,7 +33,7 @@ the quality tier of a researcher's Anthropic key still runs it.
 # What was rejected
 
 - **Replacing the flagship with each new release.** A new flagship moves the
-  quality tier, and with it the Lead and FRAME of every researcher who picked
+  quality tier, and with it the agents of every researcher who picked
   that tier, onto a model no turn of this product has run. A tier is a
   measured choice; a release is not a measurement.
 - **Waiting until a release earns a rank.** A researcher with their own key

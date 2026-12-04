@@ -310,10 +310,7 @@ in [type-correspondence](../type-correspondence.md).
 
 ### WDK-MAP-009 - An orthology round trip keeps the source genes only as the source INTERSECT the way back over a copy of the source
 
-- class: CONTRACT
-- upstream: https://github.com/VEuPathDB/ApiCommonModel/blob/443fb341b9e89b489287711d3661c1c250b05b03/Model/lib/wdk/model/questions/queries/geneQueries.xml#L1703-L1764
-- anchor: apps/api/src/strategist/domain/strategy/orthology.py:round_trip_refusal
-- status: ENFORCED by apps/api/src/strategist/tests/unit/domain/strategy/test_orthology_round_trip.py::test_a_round_trip_without_the_intersect_is_refused
+- status: WITHDRAWN - the planning pass that stated a round trip and refused one without the INTERSECT is deleted with the pipeline ([the single agent is the only Build agent](../../../decisions/the-single-agent-is-the-only-build-agent.md)), so no Strategist code holds the rule
 
 `GenesByOrthologs` answers the genes of the named organism that share an OrthoMCL
 group with an input gene, and with `isSyntenic = yes` only the pairs whose genes
@@ -325,32 +322,6 @@ those groups, paralogs of the input included. Only an INTERSECT with the source
 restores the question:
 
 `S INTERSECT GenesByOrthologs(source, syn)(GenesByOrthologs(X, syn)(copy of S))`
-
-A criterion is one step, so the second occurrence of `S` is a `copy` node of the
-stated tree. The framing pass states each bound copy as criteria of its own
-(`domain/strategy/orthology.py:restate_copies`), so the build and the edit read an
-ordinary tree. The same module refuses a round trip without the INTERSECT, a
-copy that differs from the subtree it restates, and two legs that differ in
-anything but the organism each maps to; `set_structure`, the build and the edit
-each read it.
-An edit the researcher asked to tighten keeps organisms the held root answers,
-and one asked to loosen keeps every one of them. So a tighten from every
-Plasmodium organism to P. falciparum 3D7 alone passes, and an edit whose tree
-would answer another organism's genes (a one-way transform) is refused with the
-round trip above
-(`domain/strategy/orthology.py:organism_move_refusal`, read by the edit
-dispatch).
-The `result` the reader types on an `ortholog` requirement chooses between the
-two shapes (`domain/strategy/orthology_request.py:OrthologyRequest.of`).
-`orthologs` asks for the named organism's genes, synteny or not: one
-`GenesByOrthologs(X)` over the subtree. `set_structure` refuses a round trip for
-it, and `set_criterion` binds the transform's organism to the entry the
-requirement names, by the stated-organism rule of the binds; a name the
-transform's organism vocabulary lacks is refused with the nearest entries
-(`ai/tools/standalone/_frame_stated.py`). `source_genes` keeps the source genes
-that have orthologs there, and `set_structure` refuses a one-way transform for
-it. A transform the strategy already holds is not read, and requirements that
-state no result, or both, decide nothing.
 
 Measured on plasmodb on 2026-09-24, on the seed of the cataloged thread
 (`GenesWithSignalPeptide` SignalP-6.0 INTERSECT `GenesByTransmembraneDomains` 2
@@ -364,7 +335,7 @@ to 99, both P. falciparum 3D7), each form INTERSECTed with the seed:
 | round trip to P. vivax P01 and back, `isSyntenic = yes` | 67, a subset of the 73 |
 
 So without synteny the profile answers the same OrthoMCL groups in one step,
-and FRAME may bind it for "keep those with an ortholog in X"; with synteny only
+and it answers "keep those with an ortholog in X"; with synteny only
 the transform can state it, because the profile has no synteny parameter. The
 live check is
 `apps/api/src/strategist/tests/live/test_orthology_round_trip_counts.py`.

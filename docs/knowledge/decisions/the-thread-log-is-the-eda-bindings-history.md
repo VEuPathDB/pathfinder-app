@@ -65,12 +65,8 @@ starts at one and a restored subset is one more mutation.
 
 **The card carries the document's stamp.** Every analysis-state part records
 the `modificationTime` the service held on the document it was read from
-(`EdaAnalysisState.modification_time`). The turn briefing names the open
-analysis as changed after the card when the newest part shows another
-document, a lower revision, or a stamp the service no longer holds, which is
-how an edit made on the site reaches the Lead
-(`services/conversations/thread_activity.py`). The service stamps to the
-second, so two edits within one second read as one.
+(`EdaAnalysisState.modification_time`). The service stamps to the second, so
+two edits within one second read as one.
 
 # What was rejected
 

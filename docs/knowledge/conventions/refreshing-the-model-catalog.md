@@ -22,14 +22,14 @@ new model joins as `unranked` unless it is meant to move a tier. `DEFAULT_MODEL_
 every role's compile-time model and the injection judge read it.
 
 `platform/tiers.py::derive_tiers` reads the ranks. Each tier names a model for
-the planning roles (Lead, FRAME) and one for the worker roles (BUILD,
-VERIFY): quality runs the flagship at high over the standard entry at
-medium; balanced the standard entry over the small one, both at medium;
-default runs the provider's default entry at medium for every role; fast
-runs the small entry at low for every role. VERIFY checks at high on the
-worker model in every tier.
-A missing rank takes the next rank down, and a tier whose roles land on one
-entry runs it at the planning roles' effort. Tests read ids through
+the thinker slot and one for the worker slot: quality runs the flagship at high
+over the standard entry at medium; balanced the standard entry over the small
+one, both at medium; default runs the provider's default entry at medium for
+both; fast runs the small entry at low for both. Strategist's `explore` role,
+which runs Explore and the single agent, takes the thinker slot; the audit
+assistant's auditor takes the thinker slot and its review the worker slot.
+A missing rank takes the next rank down, and a tier whose slots land on one
+entry runs it at the thinker's effort. Tests read ids through
 `tests/_support/models.py`, the web tests through
 `apps/web/src/lib/models/__fixtures__/models.ts`.
 

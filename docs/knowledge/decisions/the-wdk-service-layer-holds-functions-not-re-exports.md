@@ -42,9 +42,9 @@ The package exports nothing. `veupathdb_mcp/wdk/__init__.py` is an empty file.
 - **A wire scalar that transport needs moved to the domain layer.**
   `WDKSortDirection` is defined in `domain/wdk_values.py`, beside the record-id
   and histogram shapes that were already there for the same reason.
-- **The one edge that is left is stated, not laundered.** Four FRAME tool
-  modules annotate a WDK search definition with `WDKSearch`, and the layering
-  contract names those four imports in `ignore_imports`.
+- **The one edge that is left is stated, not laundered.** Four tool modules
+  annotated a WDK search definition with `WDKSearch`, and the layering contract
+  named those four imports in `ignore_imports`.
 
 # Why the last edge is not closed here
 

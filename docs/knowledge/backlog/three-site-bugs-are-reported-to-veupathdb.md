@@ -18,7 +18,7 @@ the same query as `GroupsByGenomeCount` ("Number of Taxa"), with an empty descri
 group, OG8_0011231, holds 1,255 proteins in 13 taxa. A researcher who picks the search on the
 site, or an assistant that trusts its name, gets every group in the taxa range.
 
-Strategist's search note steers the model off this search, and FRAME builds single copy with
+Strategist's search note steers the model off this search, and the agent builds single copy with
 `build_phyletic_expression` as a pattern that holds exactly one protein in each genome
 (`each_genome_of` X, `proteins` `exactly` 1); single copy often returns few groups.
 

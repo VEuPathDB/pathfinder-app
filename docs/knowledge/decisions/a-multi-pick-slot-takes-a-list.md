@@ -5,8 +5,10 @@ description: param_overrides was dict[str, str], so answering a multi-pick open 
 tags: [agents, parameters, tool-surface]
 generated: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME set_criterion tool this decision governed is deleted.
 
 # What happened
 

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A user-dataset request is a site search
-description: A request on the researcher's own upload runs the site's user-dataset search of the upload's type. A search is one when it declares a userDatasetType; its dataset parameter takes an upload the researcher's VDI listing holds and its vocabulary, read under their token, lists. A gene list binds GenesByUserDatasetGeneList in FRAME; a DESeq2 cut or a phenotype subset of an upload is exported on GenesByDESeqUserDataset or GenesByPhenotypeUserDataset. Running every user-dataset request through the EDA compute and the generic export was rejected.
+description: A request on the researcher's own upload runs the site's user-dataset search of the upload's type. A search is one when it declares a userDatasetType; its dataset parameter takes an upload the researcher's VDI listing holds and its vocabulary, read under their token, lists. A gene list is built on GenesByUserDatasetGeneList; a DESeq2 cut or a phenotype subset of an upload is exported on GenesByDESeqUserDataset or GenesByPhenotypeUserDataset. Running every user-dataset request through the EDA compute and the generic export was rejected.
 tags: [user-datasets, vdi, eda, frame, wdk]
 generated: { by: claude-code/opus-5.5, at: 2026-09-29T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-09-29T00:00:00Z }
@@ -21,18 +21,14 @@ status: stable
   id for a gene list, `EDAUD_<id>` for an EDA-backed upload. The catalog caches a search definition
   per process, and its vocabulary is whichever account read it first, so the vocabulary is read again
   under the researcher's token.
-- **A gene list binds in FRAME.** `GenesByUserDatasetGeneList` is a plain sheet search. A
-  `set_criterion` on it binds only a value that is one of the researcher's uploads; a null, the
-  site's `bla` placeholder or another account's id is refused with the uploads by name and value,
-  and an account with no gene-list upload is told to upload one on the site
-  (`_frame_proposals.upload_problems`).
+- **A gene list is a plain search.** `GenesByUserDatasetGeneList` is a plain sheet search, and
+  the agent builds it from the search, parameter and value `list_gene_sets` names for the upload.
 - **The listing names the uploads.** `list_gene_sets` returns the offers of every search that reads
   the `genelist` type beside the saved sets, one page at a time, so a name no saved set holds is
   not read as a missing list (`user_dataset_searches.py::uploaded_gene_lists`).
 - **An EDA-backed upload is exported on its own search.** `GenesByDESeqUserDataset` and
-  `GenesByPhenotypeUserDataset` carry `eda_analysis_spec`, so FRAME keeps them as the analysis
-  workflow's criteria (see [an EDA analysis is a criterion of the spec](an-eda-analysis-is-a-criterion-of-the-spec.md)).
-  The export of an upload's study writes the same two parameters on the user-dataset search of the
+  `GenesByPhenotypeUserDataset` carry `eda_analysis_spec`, so a step on them is written only by an
+  export. The export of an upload's study writes the same two parameters on the user-dataset search of the
   upload's type that reads the export's kind: a volcano cut on the search the site gives a DE
   notebook (`edaNotebookType`), a subset on one it gives none (`services/eda/steps.py::on_the_sites_own_search`).
   A curated study's volcano cut keeps `GenesByEdaVizWithCompute`; its subset runs the search the site
@@ -70,9 +66,7 @@ computed (a swapped comparison counted 16 down-regulated genes in 13 s, from `no
 
 `services/strategies/user_dataset_searches.py`, pinned by
 `tests/unit/services/strategies/test_a_user_dataset_search_reads_the_researchers_upload.py` (recorded
-sheets of both sites), `tests/unit/ai/tools/test_a_user_dataset_proposal_names_the_researchers_upload.py`,
-`tests/unit/ai/tools/test_a_listing_names_the_researchers_uploaded_lists.py`,
-`tests/unit/services/eda/test_an_upload_exports_on_its_user_dataset_search.py`,
-`tests/unit/ai/tools/test_the_agents_export_of_an_upload_runs_its_user_dataset_search.py`, and the live checks
-`tests/integration/strategies/test_wdk_user_dataset_searches.py`. The flows are
+sheets of both sites), `tests/unit/ai/tools/test_a_listing_names_the_researchers_uploaded_lists.py`,
+`tests/unit/services/eda/test_an_upload_exports_on_its_user_dataset_search.py`
+and `tests/unit/ai/tools/test_the_agents_export_of_an_upload_runs_its_user_dataset_search.py`. The flows are
 [UD1 to UD4](../uat/flows-user-datasets.md).

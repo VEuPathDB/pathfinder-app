@@ -5,8 +5,10 @@ description: The devtool's silent_* detectors judged prose handling from structu
 tags: [devtools, diagnostics]
 generated: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the silent_* detectors read the ledger, which is deleted with them; the run capture still keeps the reply.
 
 # The bug
 

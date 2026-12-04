@@ -2,7 +2,7 @@
 type: Decision
 title: A failed model request is sent again before anything of it is shown
 description: Every agent built through agent_capabilities carries the agent library's RetryOnModelErrors for an empty, unusable or transient response, three attempts in all, and fails a run whose stream ended before the provider's terminal event; a card call cut off before its input is a refused call in the trace, never a card; retrying only empty and invalid responses beside the SDK's own retries, and filtering superseded response origins in the reply gates, were rejected.
-tags: [chat, streaming, lead, explore, sub-agents, provider]
+tags: [chat, streaming, explore, single-agent, provider]
 generated: { by: claude-code/opus-5, at: 2026-12-02T00:00:00Z }
 status: stable
 ---
@@ -13,7 +13,7 @@ status: stable
   the agent library's `RetryOnModelErrors` on `RETRIED_MODEL_ERRORS`: the library's transient
   errors (rate limit, unavailable, server error, connection) plus `ModelEmptyResponseError` and
   `ModelInvalidResponseError`, three attempts on one model. A refused request (any other 4xx) and
-  a refusal by the model are not sent again. The Lead, Explore, every sub-agent and the audit
+  a refusal by the model are not sent again. Explore, the single agent and the audit
   agents carry it, because each is built through that one function.
 - **One retry owner.** `RetryOnModelErrors` sets the provider SDK's own retry count to zero for
   each attempt, so it names the transient errors the SDK retried before; a request is attempted
@@ -25,8 +25,7 @@ status: stable
 - **A stream cut off early fails the run.** `WholeResponsesOnly` raises a `ModelAPIError` named
   `STREAM_ENDED_EARLY` when a response's state is `incomplete` (its stream ended before the
   provider's terminal event). The run ends as every provider failure does: the error chunk closes
-  the open parts and withdraws the draft, the Lead and Explore answer with the fallback prose,
-  and a sub-agent pass stops on `PhaseStopReason.PROVIDER`, which the system sends once more.
+  the open parts and withdraws the draft, and the agent answers with the fallback prose.
 - **A cut-off call is a refused call.** `ai/graph/_lead_stops.py::run_stop_reply` answers an
   `OutputTokenLimitExceeded` (an `IncompleteToolCall` included) with `CUT_OFF` and the next step
   the strategy's state names. A card call cut off before its input arrived carries no

@@ -26,7 +26,7 @@ and `LANGFUSE_SECRET_KEY`. `create_app` instruments the routes through
 the server spans record nothing until the lifespan installs a provider. A
 request span carries `user.id` once the principal resolves and `app.request_id`.
 
-**A new agent, sub-agent or tool needs no wiring.** Instrumentation is per
+**A new agent or tool needs no wiring.** Instrumentation is per
 process, so a run started anywhere under a turn is a child of that turn's trace.
 
 # What one trace holds
@@ -47,8 +47,7 @@ on the same session.
 | resource `deployment.environment.name` | environment | `API_ENV` |
 
 Every span under the root carries `session.id` and `user.id` too, so a filter on
-either reaches each generation. Beneath the root: the Lead's `invoke_agent` span,
-each sub-agent's `invoke_agent` span under the tool call that dispatched it, each
+either reaches each generation. Beneath the root: the agent's `invoke_agent` span, each
 model request (`chat <model>`, with tokens and, when content is on, the prompt and
 completion) and each tool call. A priced model request carries
 `gen_ai.usage.cost`, the price the runtime charged, so Langfuse shows the cost the

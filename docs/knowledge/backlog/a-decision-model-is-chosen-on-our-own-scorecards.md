@@ -31,7 +31,7 @@ Jev was measured on five Strategist uses. None shipped. In rank order:
 1. A second injection screen on tool results. The injection judge on Luna
    caught 108 of 117 attacks; the judge OR Jev at confidence 0.85 or more
    caught 117 of 117, with no false alarm on 174 clean results.
-2. VERIFY's per-record fit: Jev 297 of 367 right, Luna 275.
+2. The per-record fit of the deleted verification pass: Jev 297 of 367 right, Luna 275.
 3. Candidate searches over the whole catalog, beside `search_for_searches` in
    veupathdb-mcp: Jev's choice over every search held the right search in
    1,195 of 1,394 cases, more than the embedding shortlist.
@@ -53,8 +53,8 @@ Clef $0.24, Clef-flash $0.09, Jev $0.042.
   neither Clef nor `jev-1.13`.
 - Rerun the five scorecards on Clef and Clef-flash, changing only the model
   and the endpoint. The Jev run cost about $2, so expect about $12 and $5.
-- Compare each use on the same items. The injection screen and VERIFY fit are
-  judgments, where Jev leads on the vendor's numbers. Candidate finding is a
+- Compare each use on the same items. The injection screen is a
+  judgment, where Jev leads on the vendor's numbers. Candidate finding is a
   choice among many options, where the larger context halves the chunks per
   catalog. The vocabulary flag depends on out-of-scope detection.
 - Self-hosting needs a GPU. The 27B model was tested on one H200 and cedar has

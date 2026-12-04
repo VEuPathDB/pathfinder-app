@@ -44,7 +44,7 @@ never read.
 | The person using Strategist | researcher | user | researcher | Copy addresses them as "you" and names them researcher. |
 | A question the assistant asks before it builds | question | consult | researcher | Consult is the tool's name. |
 | The assistant the researcher talks to | assistant | agent | researcher | The composer and the empty states say assistant; agent is the code's word. |
-| The models a conversation runs on, set in the Model tab of Settings | model | engine, orchestrator | researcher | The Settings tab is called Model; no tab is called AI Engine, and orchestrator is the code's word for the Lead. |
+| The models a conversation runs on, set in the Model tab of Settings | model | engine, orchestrator | researcher | The Settings tab is called Model; no tab is called AI Engine, and orchestrator is no word the screen uses. |
 | A site Strategist cannot reach now | couldn't reach | not responding | researcher | The notice says "Couldn't reach" and the site's short name. |
 | A conversation the researcher deleted, restorable from the sidebar | recently deleted | dismissed | researcher | The sidebar's list is called Recently deleted; dismissed is the column's name in the code. |
 

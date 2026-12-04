@@ -5,8 +5,10 @@ description: The 0.45 cosine matcher that decided 108 of 237 uncovered gold para
 tags: [agents, parameters, architecture]
 generated: { by: claude-code/opus-5, at: 2026-08-10T00:00:00Z }
 verified: { by: claude-code/fable-5, at: 2026-08-17T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): FRAME, the model that decided each value, is deleted.
 
 # What was decided
 

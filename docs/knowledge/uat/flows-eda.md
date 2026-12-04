@@ -63,7 +63,7 @@ Measured: exactly the numbers above, 146 s, $0.070 (through the worker). The evi
 | 1 | The E2 tab | `Open in PlasmoDB` | A new tab at `https://plasmodb.org/plasmo/app/workspace/analyses/DS_e973eadd57/<analysis id>` showing the same subset and comparison |
 | 2 | The site | Remove the genotype filter and save | - |
 | 3 | Strategist tab | Reload | `No filters: the subset is the whole study.`, `12 of 12 Sample`: the tab reads the site's document |
-| 4 | Composer | Send `What is the subset of the open study now?` | The assistant may still describe the old subset: the backlog item "A site edit reaches the Lead's briefing", a known limit |
+| 4 | Composer | Send `What is the subset of the open study now?` | The assistant may still describe the old subset, a known limit |
 
 ## E6 - Your own uploaded dataset - plasmodb
 

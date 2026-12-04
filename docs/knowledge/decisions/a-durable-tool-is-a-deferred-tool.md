@@ -12,7 +12,7 @@ The mechanism is the runtime's: one `declare_durable_tool` binds the decorator,
 the procrastinate job and the worker-side body to one name
 (`assistant-platform: docs/knowledge/decisions/a-durable-tool-is-declared-once.md`
 and `.../conventions/durable-background-tasks.md`). This page records what
-Strategist declares and what the Lead does with a parked call.
+Strategist declares and what an agent does with a parked call.
 
 # What was decided
 
@@ -44,21 +44,16 @@ arrival writes its completion chunk and stops, its row holding its result at
 `result_ready`; the turn that finally opens marks every row it answered
 complete. Each tool's declared `chunks_from_result` runs on that turn against
 its own task and call id, so each summary and figure lands beside its own
-output part. Durable calls inside a sub-agent park the dispatch call with the
-sub-agent's `messages_json`, and the completion turn re-enters that run first,
-exactly as an approval does.
-
-Two sub-agent dispatches that both park durable calls in one Lead response are
-still refused (`ConcurrentDurableDispatchError`), for the reason two concurrent
-approvals are: one suspended run is checkpointed per turn.
+output part. The parked run is the agent's own, so the completion turn re-enters
+it, exactly as an approval does.
 
 # What was rejected
 
 **LangGraph `interrupt()` inside the node.** The tool called `interrupt()` from
-inside the agent run, inside the `lead` node, and the worker resumed with
+inside the agent run, inside the graph node, and the worker resumed with
 `Command(resume=...)`. LangGraph's contract is that a resume re-executes the
 node from its first line and matches resume values to `interrupt()` calls by
-their order in the node. The whole Lead run therefore started over: the model
+their order in the node. The whole agent run therefore started over: the model
 was called again, tool side effects before the durable call ran again, and the
 stored result was handed to whichever call the replay reached. Measured on the
 febrile-versus-normal DESeq prompt: one prompt produced two EDA analyses, three

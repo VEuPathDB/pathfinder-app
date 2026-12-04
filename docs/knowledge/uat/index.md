@@ -273,7 +273,7 @@ Where each rule, card, background tool, thread part, command, settings tab and r
 | WDK-MAP-006, a WDK step id beside Strategist's own | S9 step 1, F8 step 2 |
 | WDK-MAP-007, WDK-shaped browser types owned by the domain | code only |
 | WDK-MAP-008, shared types are Strategist types with WDK names | code only |
-| WDK-MAP-009, the orthology round trip | S6 |
+| WDK-MAP-009, the orthology round trip (withdrawn) | S6 |
 | WDK-MAP-010, a separation offers bindable leaves counted in a strategy | V4 |
 
 ### Cards

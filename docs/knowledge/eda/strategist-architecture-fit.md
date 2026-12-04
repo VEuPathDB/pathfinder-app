@@ -184,7 +184,7 @@ already exist:
 |---|---|
 | `search_eda_studies` | `ai/tools/standalone/catalog.py:41` `search_for_searches` - retrieval plus a discovery-gate write |
 | `browse_eda_variables` | `ai/tools/standalone/catalog_discovery.py:83` `get_parameter_options` - a vocabulary read with a per-turn dedup ledger |
-| `set_eda_filters` | `ai/tools/standalone/frame_spec.py:476` `set_criterion` - the validator raises `ModelRetry` against a sheet the model read earlier in the same turn |
+| `set_eda_filters` | `set_criterion`, a planning tool since deleted - the validator raises `ModelRetry` against a sheet the model read earlier in the same turn |
 | `run_eda_compute` | `@durable_agent_tool`, section 2 |
 
 ### 1.5 `persistence/` - references only
@@ -497,12 +497,10 @@ change, and both are measured facts rather than guesses:
 
 ### 4.3 The `params_template` pattern, reused for compute configs
 
-`ai/tools/standalone/frame_spec.py:129` declares
-`params_template: dict[str, None]`, and the instruction that goes with it is
-"The result's `params_template` is the exact `params` object to send back"
-(pinned by
-`tests/unit/ai/agents/test_frame.py`). The decision behind it
-is [one proposer, one validator](../decisions/one-proposer-one-validator.md):
+The planning tool `set_criterion`, since deleted, declared
+`params_template: dict[str, None]`, and the instruction that went with it was
+"The result's `params_template` is the exact `params` object to send back". The decision
+behind it was [one proposer, one validator](../decisions/one-proposer-one-validator.md):
 the model reads the whole sheet and answers every slot once, and the per-slot
 resolvers that read English were deleted.
 

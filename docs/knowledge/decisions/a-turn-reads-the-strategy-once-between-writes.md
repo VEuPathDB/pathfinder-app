@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A turn reads the strategy once between writes
-description: A researcher's turn opens veupathdb-py's turn_reads, so the site client sends a strategy read and a step report once until the turn writes or reads fresh, and a search context read and a search count once for the turn; every read that decides a write reads fresh, and TurnCounts keeps only the site-search answers the client cannot hold. A timed strategy cache, a copy kept by each caller and a holder on the session were rejected.
+description: A researcher's turn opens veupathdb-py's turn_reads, so the site client sends a strategy read and a step report once until the turn writes or reads fresh, and a search context read and a search count once for the turn; every read that decides a write reads fresh. A timed strategy cache, a copy kept by each caller and a holder on the session were rejected.
 tags: [wdk, load, strategy, turn]
 generated: { by: claude-code/opus-5.5, at: 2026-11-25T00:00:00Z }
 status: stable
@@ -29,21 +29,11 @@ Every read that decides a write reads fresh (`get_strategy(..., fresh=True)`):
   and kept on the site ([one commit path](one-commit-path-writes-a-strategy.md), R1).
   The turn keeps what each such fold replaced (`WDKSyncState.site_fold`) for the whole
   turn, and a later commit that states the replaced value again does not move it, so no
-  commit path writes the site's value back. Each time a call of the Lead ends, by a
-  return or a raise (`sites_fold.TakeTheSitesFold`, before the pinned sections are read
-  again), the values
-  the folds took and the turn did not move since are played onto the turn's specs as a
-  change written outside the thread (`answered_strategy.take_the_sites_fold`), so the
-  Lead never names the turn's stale value and rendering its instructions writes nothing;
+  commit path writes the site's value back;
 - `delete_released_mint`, so a strategy the researcher saved during the turn is not
   deleted;
 - `clone_saved_strategy`, so an insert copies the saved strategy as the site holds it now;
 - `fetch_and_convert`, so an import stores the strategy as the site holds it now.
-
-`TurnCounts` (`services/strategies/measurements.py`) keeps no count: a reading's count is
-read through `count_search_answer`, and the client's turn holder sends each configuration
-once. It keeps the site-search answers (`reach`), because the site search is a separate
-service the WDK client does not send, so the turn holder cannot hold them.
 
 A durable job, an audit run and an HTTP request open no `turn_reads`, so each of their reads
 is sent. One store per process keeps search definitions and record types for an hour, at

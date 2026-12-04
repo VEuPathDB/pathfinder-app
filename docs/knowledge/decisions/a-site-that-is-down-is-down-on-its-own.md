@@ -142,16 +142,10 @@ text is parsed: the client raises
 `WDKError("Request failed after retries: ConnectError", status=502)` from the
 `httpx` error, and that error holds the request. The site can be another site
 than the conversation's, such as OrthoMCL during a PlasmoDB question. What the
-reply says about changes depends on where the turn died:
-
-- in a setup step or in the pre-turn read
-  (`ai/graph/_lead_site.py::a_dead_site_changes_nothing`), before the Lead
-  acts: `<site> did not answer, so this turn stopped and nothing was changed.`
-- in the Lead's run (`naming_a_dead_site`): the error chunk reads
-  `<site> did not answer.` and the reply states what landed, from the turn's
-  own strategy change.
-- anywhere else in the graph (`ai/conversation/turn_failure.py`): the reply
-  names the site and claims neither way.
+reply says about changes depends on whether the graph ran
+(`ai/conversation/turn_failure.py`): a failure before it reads `<site> did not answer, so
+this turn stopped and nothing was changed.`, and one after it names the site and claims
+neither way.
 
 A refusal under 500, an EDA server error (it carries no request) and a failure
 with no configured site behind it keep the generic sentence. A site that is
