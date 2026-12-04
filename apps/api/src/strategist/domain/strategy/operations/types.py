@@ -5,7 +5,12 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import Discriminator, Field
 from veupathdb.domain.parameters import ParamValue
-from veupathdb.domain.strategy import ColocationParams, CombineOp, StrategyStepNode
+from veupathdb.domain.strategy import (
+    ColocationParams,
+    CombineOp,
+    StepFilter,
+    StrategyStepNode,
+)
 from veupathdb.model import CamelModel
 
 
@@ -84,6 +89,12 @@ class UpdateStepMetaOp(CamelModel):
     display_name: str
 
 
+class SetStepFilterOp(CamelModel):
+    kind: Literal["setStepFilter"] = "setStepFilter"
+    step_id: str
+    filter: StepFilter
+
+
 class UpdateStrategyMetaOp(CamelModel):
     kind: Literal["updateStrategyMeta"] = "updateStrategyMeta"
     name: str | None = None
@@ -124,6 +135,7 @@ GraphOperation = Annotated[
     | UpdateStepParamsOp
     | UpdateCombineOperatorOp
     | UpdateStepMetaOp
+    | SetStepFilterOp
     | UpdateStrategyMetaOp
     | WireInputOp
     | ReplaceStrategyOp,
@@ -156,7 +168,12 @@ def _tags_of(union: object) -> frozenset[str]:
 EDITABLE_KINDS = _tags_of(EditableOperation)
 """The tags a batch carries."""
 
-KINDS_A_BATCH_REFUSES = _tags_of(GraphOperation) - EDITABLE_KINDS
+RemovingOperation = Annotated[
+    DeleteStepOp | ReplaceSubtreeOp | ReplaceStrategyOp,
+    Discriminator("kind"),
+]
+
+KINDS_A_BATCH_REFUSES = _tags_of(RemovingOperation)
 """The tags only a tool of their own carries, because each removes steps."""
 
 

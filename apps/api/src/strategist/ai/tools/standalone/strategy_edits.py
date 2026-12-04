@@ -10,7 +10,7 @@ from pydantic import JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
-from veupathdb.domain.strategy import ColocationParams, CombineOp, StepKind
+from veupathdb.domain.strategy import ColocationParams, CombineOp, StepFilter, StepKind
 from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload, tool_error
 
@@ -55,6 +55,7 @@ from strategist.domain.strategy.operations import (
     DeleteStepOp,
     GraphOperation,
     ReplaceSubtreeOp,
+    SetStepFilterOp,
     UpdateCombineOperatorOp,
     UpdateStepMetaOp,
     UpdateStepParamsOp,
@@ -185,7 +186,7 @@ async def update_step_metadata(
     *,
     graph_id: str | None = None,
 ) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    """Update a step's display name. Local-only - no WDK call."""
+    """Rename a step, on the site as well as here."""
     deps = ctx.deps
     session = deps.strategy_session
     resolved = get_graph_and_step(session, graph_id, step_id)
@@ -202,6 +203,49 @@ async def update_step_metadata(
     return with_summary(
         step_ok_response(session, graph, step),
         f"{step_id} renamed to {display_name}",
+        ctx=ctx,
+        extra=[graph_snapshot_chunk(session, graph)],
+    )
+
+
+async def add_step_filter(
+    ctx: RunContext[AgentDeps],
+    step_id: str,
+    filter_name: str,
+    value: JsonValue,
+    *,
+    disabled: bool = False,
+    graph_id: str | None = None,
+) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
+    """Attach or update a WDK filter on a step.
+
+    Filters narrow a step's results without changing its search.
+    If a filter with the same name already exists it is replaced.
+
+    Args:
+        step_id: ID of the step to filter.
+        filter_name: WDK filter name (e.g. 'gene_boolean_filter_array').
+        value: Filter value (shape depends on the filter type).
+        disabled: If True the filter is stored but not applied.
+        graph_id: Target graph. Uses the active graph if omitted.
+    """
+    deps = ctx.deps
+    session = deps.strategy_session
+    resolved = get_graph_and_step(session, graph_id, step_id)
+    if isinstance(resolved, ToolErrorPayload):
+        return _graph_missing(ctx, resolved)
+    graph, step = resolved
+
+    stated = StepFilter(name=filter_name, value=value, disabled=disabled)
+    result = await _commit_or_retry(
+        deps, SetStepFilterOp(step_id=step_id, filter=stated)
+    )
+    refusal = wdk_refused_the_edit(result)
+    if refusal is not None:
+        return _step_edit_refused(ctx, refusal, step_id)
+    return with_summary(
+        step_ok_response(session, graph, step),
+        f"{filter_name} added to {step_id}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )

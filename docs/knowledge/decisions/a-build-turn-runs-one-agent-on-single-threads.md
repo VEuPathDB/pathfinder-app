@@ -20,8 +20,11 @@ so the off-topic pin holds there; it never starts the Lead's full reader for one
 
 **The tools.** `ai/single/tools.py::build_single_toolset` holds Explore's catalog and account
 reads, memory, the counts, `build_strategy`, `apply_operations`, `update_leaf_params`,
-`update_combine_operator`, `delete_step`, `replace_subtree` and `get_strategy`, the gene set
-and control tools, `lookup_phyletic_codes`, `list_transforms`, `lookup_gene_records`,
+`update_combine_operator`, `update_step_metadata`, `add_step_filter`, `delete_step`,
+`clear_strategy`, `replace_subtree` and `get_strategy`, the gene set and control tools,
+`compare_search_variants`, `run_control_tests_on_step` (durable and sequential, as VERIFY
+registers it, read under `verification_scope` and parked under phase `single`),
+`lookup_phyletic_codes`, `list_transforms`, `lookup_gene_records`,
 `get_ai_expression_summary`, `write_phyletic_expression`, `suggest_next_steps`,
 `check_strategy`, `undo_last_change`, `insert_saved_strategy`, `separate_controls`,
 `adopt_separating_strategy` and `consult_user`. The agent adds the EDA tools, `ask_eda_cut`
@@ -68,9 +71,15 @@ copies that state for each call, so a handle built in one call is gone in the ne
 
 A spike measured one agent against the pipeline at the same score for less than half the
 cost. The pipeline's checks read the operational spec FRAME writes; this agent writes none, so
-those checks would refuse writes the researcher asked for. A single thread loses no capability
-the Lead offers: every write the Lead makes has a tool here. `LeadDeps` refuses a single
-thread that holds a spec.
+those checks would refuse writes the researcher asked for. Every tool the Lead and the build
+pass hold has a tool here except the ones this design replaces (spec section 3, "Lead,
+FRAME, BUILD and VERIFY become one agent with tools", and section 4.4): the phase dispatch
+(`frame_problem`, `edit_strategy`, `recover_failed_steps`, `verify_strategy`), the ledger
+read, the Lead's `propose_changes` card, which the rows replace, and the build pass's
+scratch (`think`, the notes and `request_search_inspection`, whose catalog read
+`get_search_overview` gives here). `tests/unit/ai/test_the_single_agent_holds_the_lead_s_tools.py`
+pins that list. VERIFY's own reads of samples, sizes and downloads are not on it. `LeadDeps`
+refuses a single thread that holds a spec.
 
 # What was rejected
 

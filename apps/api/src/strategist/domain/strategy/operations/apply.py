@@ -36,6 +36,7 @@ from strategist.domain.strategy.operations.types import (
     GraphOperation,
     ReplaceStrategyOp,
     ReplaceSubtreeOp,
+    SetStepFilterOp,
     UpdateCombineOperatorOp,
     UpdateStepMetaOp,
     UpdateStepParamsOp,
@@ -87,6 +88,8 @@ def _apply_field_update(graph: StrategyGraph, op: GraphOperation) -> ApplyResult
         return _apply_update_combine_operator(graph, op)
     if isinstance(op, UpdateStepMetaOp):
         return _apply_update_step_meta(graph, op)
+    if isinstance(op, SetStepFilterOp):
+        return _apply_set_step_filter(graph, op)
     if isinstance(op, UpdateStrategyMetaOp):
         return _apply_update_strategy_meta(graph, op)
     if isinstance(op, WireInputOp):
@@ -212,6 +215,13 @@ def _apply_update_step_meta(graph: StrategyGraph, op: UpdateStepMetaOp) -> Apply
     target = _require(graph, op.step_id)
     target.display_name = op.display_name
     return ApplyResult(description=f"Renamed {op.step_id}")
+
+
+def _apply_set_step_filter(graph: StrategyGraph, op: SetStepFilterOp) -> ApplyResult:
+    target = _require(graph, op.step_id)
+    kept = [f for f in target.filters if f.name != op.filter.name]
+    target.filters = [*kept, op.filter]
+    return ApplyResult(description=f"Set {op.filter.name} on {op.step_id}")
 
 
 def _apply_update_strategy_meta(

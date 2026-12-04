@@ -32,3 +32,11 @@ to you. reply streams above the card as the turn's reply."""
 CLEAR_DESCRIPTION: Final = """\
 Remove every step of the strategy so the researcher can start over. The researcher \
 is asked first."""
+
+CONTROL_TEST_DESCRIPTION: Final = """\
+Test a built step of the strategy against a control set attached to this conversation, \
+by the id list_control_sets gives it. Read the step's WDK step id from \
+get_strategy(summary_only=false). The test writes a copy of the step, a controls step and \
+a temporary strategy into the researcher's VEuPathDB account and deletes them when it \
+ends. It runs on the worker: the turn ends while it runs, and you are called again with \
+its counts. A set this message already tested on the step is answered from that test."""

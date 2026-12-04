@@ -2,6 +2,13 @@
 
 ## 2026-12-04
 
+* **The single agent holds the Lead's and the build pass's tools.** It adds
+  `run_control_tests_on_step` (durable and sequential, read under the thread's attached
+  control sets, parked under phase `single`), `compare_search_variants`,
+  `update_step_metadata` and `add_step_filter`; a test pins the tools it lacks to the phase
+  dispatch and the build pass's scratch. `add_step_filter` now writes through the commit path
+  as a `setStepFilter` operation on both agents, so a filter reaches the site with the call;
+  a batch still refuses only the three kinds that remove steps (`RemovingOperation`).
 * **A single-agent write that empties the strategy asks first.** `clear_strategy` on the
   single agent runs the Lead's clear, and a `delete_step` whose cascade takes every step
   (`leaves_no_step`, read from the graph) asks "Clear the current strategy (N steps, M

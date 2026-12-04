@@ -7,7 +7,7 @@ from typing import get_args
 from veupathdb.model import CamelModel
 
 from strategist.ai.tools.standalone.stated_typing import StatedOperation
-from strategist.domain.strategy.operations import EditableOperation, GraphOperation
+from strategist.domain.strategy.operations import EditableOperation, RemovingOperation
 
 
 def editable_models() -> set[type[CamelModel]]:
@@ -21,6 +21,5 @@ def stated_models() -> set[type[CamelModel]]:
 
 
 def refused_models() -> set[type[CamelModel]]:
-    """Every model a batch refuses: the wider union minus the editable one."""
-    wider: set[type[CamelModel]] = set(get_args(get_args(GraphOperation)[0]))
-    return wider - editable_models()
+    """Every model a batch refuses, because each removes steps."""
+    return set(get_args(get_args(RemovingOperation)[0]))

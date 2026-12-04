@@ -34,8 +34,13 @@ from strategist.ai.lead.lead_tools import (
     save_gene_set,
 )
 from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.lead.verification_scope import verification_scope
 from strategist.ai.single.check_strategy import check_strategy
-from strategist.ai.single.descriptions import CLEAR_DESCRIPTION, CONSULT_DESCRIPTION
+from strategist.ai.single.descriptions import (
+    CLEAR_DESCRIPTION,
+    CONSULT_DESCRIPTION,
+    CONTROL_TEST_DESCRIPTION,
+)
 from strategist.ai.single.replacing import WholeWrite, ask_before_replacing
 from strategist.ai.single.restores import (
     ADOPT_DESCRIPTION,
@@ -48,6 +53,7 @@ from strategist.ai.single.restores import (
 from strategist.ai.single.rows import suggest_next_steps
 from strategist.ai.tools.standalone import (
     catalog,
+    experiment,
     gene,
     orthomcl_expressions,
     strategy,
@@ -60,6 +66,7 @@ from strategist.ai.tools.standalone._validation_helpers import (
     StepTreePayload,
 )
 from strategist.ai.tools.standalone.column_tally import count_by_column
+from strategist.ai.tools.standalone.control_repeats import RepeatedControlTest
 from strategist.ai.tools.standalone.control_sets import (
     build_control_set,
     list_control_sets,
@@ -94,6 +101,7 @@ from strategist.ai.tools.standalone.step_tally import (
 )
 from strategist.ai.tools.standalone.strategy_graph import StrategySummaryResponse
 from strategist.ai.tools.standalone.strategy_rename import rename_strategy
+from strategist.ai.tools.standalone.variant_comparison import compare_search_variants
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
 from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
 from strategist.domain.strategy.revision import strategy_revision
@@ -193,6 +201,42 @@ async def update_combine_operator(
     )
 
 
+async def update_step_metadata(
+    ctx: RunContext[LeadDeps], step_id: str, display_name: str
+) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
+    return await strategy_edits.update_step_metadata(
+        inner_context(ctx), step_id, display_name
+    )
+
+
+async def add_step_filter(
+    ctx: RunContext[LeadDeps],
+    step_id: str,
+    filter_name: str,
+    value: JsonValue,
+    *,
+    disabled: bool = False,
+) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
+    return await strategy_edits.add_step_filter(
+        inner_context(ctx), step_id, filter_name, value, disabled=disabled
+    )
+
+
+async def run_control_tests_on_step(
+    ctx: RunContext[LeadDeps], wdk_step_id: int, control_set_id: str
+) -> ToolReturn[RepeatedControlTest]:
+    inner = inner_context(ctx)
+    inner.deps.verification_scope = verification_scope(
+        ctx.deps, check_id=ctx.tool_call_id or ""
+    )
+    try:
+        return await experiment.run_control_tests_on_step(
+            inner, wdk_step_id, control_set_id
+        )
+    finally:
+        ctx.deps.durable_deferrals.update(inner.deps.durable_deferrals)
+
+
 async def delete_step(
     ctx: RunContext[LeadDeps], step_id: str
 ) -> ToolReturn[JSONObject]:
@@ -286,6 +330,11 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             ),
             Tool(delete_step, description=getdoc(strategy_edits.delete_step)),
             Tool(clear_strategy, description=CLEAR_DESCRIPTION),
+            Tool(
+                update_step_metadata,
+                description=getdoc(strategy_edits.update_step_metadata),
+            ),
+            Tool(add_step_filter, description=getdoc(strategy_edits.add_step_filter)),
             Tool(replace_subtree, description=_REPLACE_DESCRIPTION),
             Tool(get_strategy, description=getdoc(strategy_graph.get_strategy)),
             Tool(save_gene_set),
@@ -298,6 +347,13 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(read_gene_ids_from_gene_set),
             Tool(read_gene_ids_from_strategy),
             Tool(compare_variants_scored),
+            Tool(compare_search_variants),
+            Tool(
+                run_control_tests_on_step,
+                sequential=True,
+                max_retries=3,
+                description=CONTROL_TEST_DESCRIPTION,
+            ),
             Tool(rename_strategy),
             Tool(
                 lookup_phyletic_codes,

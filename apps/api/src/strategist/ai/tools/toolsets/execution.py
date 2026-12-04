@@ -15,8 +15,8 @@ from strategist.ai.tools.standalone.strategy import (
     apply_operations,
     build_strategy,
 )
-from strategist.ai.tools.standalone.strategy_attach import add_step_filter
 from strategist.ai.tools.standalone.strategy_edits import (
+    add_step_filter,
     delete_step,
     insert_saved_strategy,
     replace_subtree,
