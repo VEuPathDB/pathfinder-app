@@ -4,6 +4,7 @@ as the product shows it, and the two assumed counts under their own names."""
 from __future__ import annotations
 
 from strategist.devtools.models import LedgerConstraintsProbe
+from strategist.domain.named_value import named_value
 from strategist.domain.record_facts import SourceFact
 from strategist.domain.strategy.operational_spec import ValueSource
 from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
@@ -19,9 +20,8 @@ SOURCE_LABELS: dict[ValueSource, str] = {
 
 
 def _parameter_lines(fact: ParameterFact) -> list[str]:
-    shown = f"{fact.value} ({fact.label})" if fact.label else fact.value
     return [
-        f"  {fact.display_name}: {shown} ({SOURCE_LABELS[fact.source]})",
+        f"  {named_value(fact.display_name, fact.shown())} ({SOURCE_LABELS[fact.source]})",
         *(f"    {note}" for note in fact.notes),
     ]
 

@@ -11,9 +11,7 @@ from strategist.services.strategies.user_dataset_searches import (
     offers_for,
 )
 from strategist.tests._support.qa_recording import client_recording
-from strategist.tests.unit.services.strategies.test_a_user_dataset_search_reads_the_researchers_upload import (
-    _searches,
-)
+from strategist.tests._support.user_dataset_doubles import user_dataset_sheets
 
 _MARKED = "Transform by <i>Orthology</i>"
 _PLAIN = "Transform by Orthology"
@@ -66,7 +64,7 @@ def test_the_record_classes_name_the_search_in_plain_text() -> None:
 
 
 def test_an_upload_offer_names_its_search_in_plain_text() -> None:
-    search = _marked(_searches("plasmodb")["GenesByUserDatasetGeneList"])
+    search = _marked(user_dataset_sheets()["GenesByUserDatasetGeneList"])
     upload = OwnedUpload(vdi_id="8c888994pI014", name="list", type_name="genelist")
 
     [offer] = offers_for(search, [upload])

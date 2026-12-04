@@ -5,6 +5,7 @@ import { siteShortName } from "@strategist/shared";
 import type { ParameterFact, StepFact, TurnFacts } from "@strategist/shared";
 
 import { Figure } from "@/features/conversation/thread/Figure";
+import { nameJoint } from "@/lib/utils/nameJoint";
 import {
   ListedTables,
   MoreValueTables,
@@ -58,7 +59,7 @@ function Parameter({ fact }: { fact: ParameterFact }): ReactElement {
   const expression = fact.expression ?? "";
   return (
     <li data-testid="facts-param" data-source={fact.source} className="text-xs">
-      <span className="text-muted-foreground">{fact.displayName}: </span>
+      <span className="text-muted-foreground">{nameJoint(fact.displayName)}</span>
       {expression === "" ? (
         <span data-testid="facts-param-value">
           {fact.value}

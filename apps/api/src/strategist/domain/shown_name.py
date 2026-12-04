@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import string
 from typing import Annotated
 
 from pydantic import BeforeValidator
-
-_NAME_END = string.whitespace + ":"
+from veupathdb.wdk import shown_name_of
 
 
 def _shown(display_name: str) -> str:
-    return display_name.rstrip(_NAME_END)
+    return shown_name_of(display_name, "")
 
 
-type ShownName = Annotated[str, BeforeValidator(_shown)]
+ShownName = Annotated[str, BeforeValidator(_shown)]

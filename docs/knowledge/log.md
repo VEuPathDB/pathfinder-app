@@ -2,6 +2,14 @@
 
 ## 2026-12-04
 
+* **A name and its value are joined one way.** Strategist takes veupathdb-py 0.9.0b31 and
+  veupathdb-mcp 0.9.0b38: `veupathdb.wdk.shown_name_of` is the one trailing-colon rule, and
+  `domain/shown_name.py::ShownName` reads stored names through it. `named_value` writes a
+  value after a name ending in `<`, `>` or `=` with one space, and after any other name with
+  a colon; the facts rows in the web follow the same rule (`lib/utils/nameJoint.ts`), since a
+  stored facts part holds only the name. A card option's count moves out of its label into
+  its description, with thousands separators. The devtools transcript joins through
+  `named_value`.
 * **Strategist takes veupathdb-py 0.9.0b30 and veupathdb-mcp 0.9.0b37.** A parameter's name
   reads without the site's trailing colon: `WDKBaseParameter.shown_name` strips it, and every
   `ParameterInfo.display_name` the tool server returns reads it. A value shown beside its
@@ -11,7 +19,7 @@
 * **A search is named through one reader.** `search_display_name` moves to
   `domain/search_names.py`; the discovery gate, the organism reach sentence, the upload offers
   and the record classes name a search through it, so none shows the site's markup. A
-  follow-up row binds its values as stated by its label.
+  follow-up row binds its values as chosen, with its label as the reason.
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

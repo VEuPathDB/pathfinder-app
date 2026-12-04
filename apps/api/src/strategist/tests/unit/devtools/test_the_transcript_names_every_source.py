@@ -12,6 +12,7 @@ from assistant_core.platform.types import JSONObject
 
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.devtools.capture import RunCapture
+from strategist.devtools.transcript import facts_lines
 from strategist.domain.record_facts import SourceFact
 from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
 
@@ -205,3 +206,25 @@ def test_a_run_that_read_no_checkpoint_says_it_counted_nothing(
         _UNSHOWN + "not counted (no checkpoint read)",
         _LEDGER_ROWS + "0",
     ]
+
+
+def test_a_value_reads_after_the_relation_its_parameter_name_ends_in() -> None:
+    facts = TurnFacts(
+        draft=True,
+        steps=[
+            StepFact(
+                step_id="c_exons",
+                display_name="Exon count",
+                parameters=[
+                    ParameterFact(
+                        name="num_exons_gte",
+                        display_name="Exon Count >=",
+                        value="2",
+                        source="stated",
+                    )
+                ],
+            )
+        ],
+    )
+
+    assert "  Exon Count >= 2 (stated)" in facts_lines(facts)

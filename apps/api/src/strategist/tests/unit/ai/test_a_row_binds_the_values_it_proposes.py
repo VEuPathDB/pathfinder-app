@@ -33,10 +33,10 @@ def catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
     return install_row_catalog(monkeypatch)
 
 
-async def test_a_row_binds_its_values_as_stated_by_its_label() -> None:
+async def test_a_row_binds_its_values_as_chosen_by_its_label() -> None:
     _, bound = await rows._bound(lead_run_context(), _ADD, _TAXON, {})
 
-    assert [(b.source, b.basis) for b in bound.values()] == [("stated", _ADD.label)]
+    assert [(b.source, b.basis) for b in bound.values()] == [("chosen", _ADD.label)]
 
 
 async def test_a_row_on_a_sheet_the_site_did_not_send_is_refused(

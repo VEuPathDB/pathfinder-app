@@ -72,7 +72,11 @@ def card_questions(questions: Sequence[OpenQuestion]) -> list[CardQuestion]:
             dimension=question.dimension,
             requirement=_asks_about(question),
             options=[
-                ConsultOption(label=o.label, recommended=_recommends(question, o))
+                ConsultOption(
+                    label=o.label,
+                    description=o.description,
+                    recommended=_recommends(question, o),
+                )
                 for o in question.options
             ],
         )

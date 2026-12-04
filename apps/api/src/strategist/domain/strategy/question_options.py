@@ -129,6 +129,7 @@ class TypedOption(CamelModel):
 
     id: str = Field(min_length=1)
     label: str = Field(min_length=1)
+    description: str = ""
     binding: OptionBinding
 
     def offered_reading(self) -> ReadValues | None:

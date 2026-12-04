@@ -43,7 +43,7 @@ def _notes(criterion: Criterion, param: str, bound: BoundValue, noun: str) -> li
             return counted_clauses(criterion, param, noun=noun)
         case "card":
             return [
-                option_label(criterion, param, to_wire(bound.value), noun=noun),
+                option_label(criterion, param, to_wire(bound.value)),
                 *read_pick_clauses(criterion, param, noun=noun),
             ]
         case _:

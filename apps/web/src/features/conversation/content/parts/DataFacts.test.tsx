@@ -221,6 +221,30 @@ describe("DataFacts", () => {
     );
   });
 
+  it("writes a value after the relation its parameter name ends in", () => {
+    const exons: TurnFacts = {
+      recordNoun: "gene",
+      steps: [
+        {
+          stepId: "s_exons",
+          displayName: "Exon count",
+          count: 40,
+          parameters: [
+            {
+              name: "num_exons_gte",
+              displayName: "Exon Count >=",
+              value: "2",
+              source: "stated",
+            },
+          ],
+        },
+      ],
+    };
+    render(<DataFacts data={exons} />);
+
+    expect(screen.getByTestId("facts-param").textContent).toMatch(/^Exon Count >= 2/);
+  });
+
   it("shows who chose a combine's operator beside it", () => {
     const steps = FACTS.steps ?? [];
     render(

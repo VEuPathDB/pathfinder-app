@@ -79,7 +79,7 @@ def test_an_exon_count_at_most_names_the_default_of_two() -> None:
 
     assert lines[-1] == (
         "The request states 'at most 4 exons' and no lower bound. "
-        "Site defaults this step holds: Number of exons >=: 2"
+        "Site defaults this step holds: Number of exons >= 2"
     )
 
 
@@ -144,7 +144,7 @@ def test_a_search_of_several_pairs_lists_every_default_and_pairs_none() -> None:
 
     assert lines[2] == (
         "The request states 'at most 5 SNVs' and no lower bound. "
-        "Site defaults this step holds: SNVs >=: 0, dN/dS >=: 0"
+        "Site defaults this step holds: SNVs >= 0, dN/dS >= 0"
     )
 
 
@@ -164,8 +164,8 @@ def test_a_request_stating_both_sides_adds_nothing() -> None:
     )
 
     assert lines == [
-        "Number of exons >=: 3",
-        "Number of exons <=: 6",
+        "Number of exons >= 3",
+        "Number of exons <= 6",
         "Other number: 20",
     ]
 

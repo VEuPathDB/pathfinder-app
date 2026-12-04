@@ -7,7 +7,7 @@ from strategist.evals.case import CaseProvenance, EvalCase, ExpectedOutcome, Gat
 from strategist.evals.difference import CaseDifference
 from strategist.evals.scoring import ObservedOutcome, score_case
 
-_FACTS = "Floor =: 734.0197714535435 (10 reads) (site default)"
+_FACTS = "Floor = 734.0197714535435 (10 reads) (site default)"
 _REPLY = "The floor keeps genes with at least 10 reads."
 
 

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import pytest
 from veupathdb.domain.parameters import SinglePickValue
 
+from strategist.domain.named_value import named_value
 from strategist.domain.strategy.operational_spec import BoundValue, Criterion
 from strategist.domain.strategy.option_labels import option_label
 
@@ -22,9 +24,26 @@ def _criterion(names: dict[str, str]) -> Criterion:
 def test_an_option_names_its_value_after_the_parameter_and_a_colon() -> None:
     criterion = _criterion({_CODING: "Protein Coding Only"})
 
-    assert option_label(criterion, _CODING, "all", noun="gene") == (
-        "Protein Coding Only: all"
-    )
+    assert option_label(criterion, _CODING, "all") == ("Protein Coding Only: all")
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "joined"),
+    [
+        ("Protein Coding Only", "all", "Protein Coding Only: all"),
+        ("Exon Count >=", "2", "Exon Count >= 2"),
+        ("Exon Count <=", "9", "Exon Count <= 9"),
+        ("Floor =", "3", "Floor = 3"),
+        ("Score >", "1", "Score > 1"),
+        ("Score <", "1", "Score < 1"),
+        ("Minor allele frequency >= ", "0.1", "Minor allele frequency >= 0.1"),
+        ("SNVs per kb (CDS) <= ", "4", "SNVs per kb (CDS) <= 4"),
+    ],
+)
+def test_a_value_reads_after_its_name_or_after_the_relation_the_name_ends_in(
+    name: str, value: str, joined: str
+) -> None:
+    assert named_value(name, value) == joined
 
 
 def test_a_stored_display_name_reads_without_its_trailing_colon() -> None:

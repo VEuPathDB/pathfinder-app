@@ -29,7 +29,6 @@ from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
 from strategist.domain.strategy.step_naming import bound_title
 from strategist.domain.strategy.value_binding import bind_values
-from strategist.domain.strategy.value_source import stated_source
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
@@ -99,9 +98,7 @@ async def _bound(
     )
     match sheet:
         case SearchSheet():
-            return sheet, bind_values(
-                values, stated_source(row.label), sheet.parameters
-            )
+            return sheet, bind_values(values, "chosen", sheet.parameters, row.label)
         case Unread(reason=reason):
             raise SiteUnavailableError(about.site_id, reason)
         case None:

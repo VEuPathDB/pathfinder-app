@@ -38,4 +38,4 @@ def test_the_row_shows_the_floor_at_four_digits() -> None:
     )
     facts = turn_facts(lead_deps(state))
 
-    assert facts.steps[0].parameters[0].lines() == ["Floor =: 734 (10 reads)"]
+    assert facts.steps[0].parameters[0].lines() == ["Floor = 734 (10 reads)"]

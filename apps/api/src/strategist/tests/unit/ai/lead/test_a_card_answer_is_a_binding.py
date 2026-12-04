@@ -55,7 +55,7 @@ _FLOOR = "min_expression_percentile"
 _TROPHOZOITE = (
     "GenesByRNASeqehisHM1IMSS_Trophozoite_transcriptome_ebi_rnaSeq_RSRCPercentile"
 )
-_DETECTED = "Minimum expression percentile: 1: 17 genes"
+_DETECTED = "Minimum expression percentile: 1"
 _DEFAULT = "Minimum expression percentile: 80"
 _REPLY = "One value decides the trophozoite step, so I ask it before I build."
 
@@ -193,7 +193,9 @@ class TestTheCardOffersWhatFrameRecorded:
                 prompt="How strictly must the genes be expressed in trophozoites?",
                 dimension=ConstraintKind.PERCENTILE,
                 options=[
-                    ConsultOption(label=_DETECTED, recommended=True),
+                    ConsultOption(
+                        label=_DETECTED, description="17 genes", recommended=True
+                    ),
                     ConsultOption(label=_DEFAULT),
                 ],
             )
