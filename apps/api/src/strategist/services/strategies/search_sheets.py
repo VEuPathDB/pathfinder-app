@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Collection
 
 from assistant_core.platform.logging import get_logger
+from veupathdb import strip_html_tags
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import WDKSearch
 from veupathdb_mcp import catalog
@@ -43,6 +44,10 @@ async def search_definitions(
     return {name: sheet for name, sheet in read.items() if sheet is not None}
 
 
+def search_display_name(search: WDKSearch) -> str:
+    return strip_html_tags(search.display_name) or search.url_segment
+
+
 def radio_halves(definition: WDKSearch) -> dict[str, str]:
     return {
         pair.vocabulary: pair.free_text
@@ -63,4 +68,9 @@ async def radio_pairs_of(
     return found
 
 
-__all__ = ["radio_halves", "radio_pairs_of", "search_definitions"]
+__all__ = [
+    "radio_halves",
+    "radio_pairs_of",
+    "search_definitions",
+    "search_display_name",
+]

@@ -31,6 +31,10 @@ from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.record_classes import search_record_types
+from strategist.services.strategies.search_sheets import (
+    radio_halves,
+    search_display_name,
+)
 
 logger = get_logger(__name__)
 
@@ -102,17 +106,43 @@ class SearchSheet(BaseModel):
 
     display_name: str
     parameters: list[ParameterInfo]
+    radio_pairs: dict[str, str]
+
+    @property
+    def organism_param(self) -> str | None:
+        return next(
+            (info.name for info in self.parameters if info.organism_param), None
+        )
 
 
-async def search_sheet(site_id: str, search_name: str) -> SearchSheet | None:
-    listed_under = await _listed_under(site_id, search_name)
+async def search_sheet(
+    site_id: str,
+    search_name: str,
+    values: Mapping[str, ParamValue],
+    record_type: str | None = None,
+) -> SearchSheet | Unread | None:
+    listed_under = record_type or await _listed_under(site_id, search_name)
     if listed_under is None:
         return None
     definition = await catalog_search_definition(site_id, listed_under, search_name)
-    return SearchSheet(
-        display_name=definition.display_name or search_name,
-        parameters=await _sheet_of(site_id, definition),
+    published = await _sheet_of(site_id, definition)
+    under = await _sheet_under(
+        site_id,
+        search_name,
+        published,
+        values,
+        [info.name for info in published],
+        listed_under,
     )
+    match under:
+        case Unread():
+            return under
+        case _:
+            return SearchSheet(
+                display_name=search_display_name(definition),
+                parameters=published if under is None else under,
+                radio_pairs=radio_halves(definition),
+            )
 
 
 def unread_sheets(reads: SheetReads) -> dict[str, Unread]:

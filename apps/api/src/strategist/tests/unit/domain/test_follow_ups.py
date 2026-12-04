@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
 from veupathdb.domain.parameters import (
+    FilterFacet,
+    FilterValue,
     MultiPickValue,
     ParamValue,
     SinglePickValue,
+    StringMembers,
     StringValue,
 )
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
@@ -24,6 +28,7 @@ from strategist.domain.follow_ups import (
     value_words,
 )
 from strategist.domain.strategy.revision import step_revision
+from strategist.domain.strategy.value_binding import bind_values
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import suite_search
 
@@ -99,6 +104,12 @@ def _sheet(search: WDKSearch) -> list[ParameterInfo]:
     return sheet_of(list(search.parameters or []))
 
 
+def _words(
+    values: Mapping[str, ParamValue], sheet: list[ParameterInfo]
+) -> list[ValueWords]:
+    return value_words(bind_values(values, "held", sheet))
+
+
 _CHANGE_ROWS: dict[str, dict[str, Any]] = {
     "replace_step": {
         "label": "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
@@ -159,14 +170,51 @@ def test_the_value_words_are_the_display_names_the_sheet_gives() -> None:
         "protein_coding_only": SinglePickValue(value="yes"),
         "min_expression_percentile": StringValue(value="50"),
     }
-    assert value_words(values, _sheet(_PERCENTILE)) == [
-        ValueWords(parameter="Protein Coding Only", value="protein coding"),
+    assert _words(values, _sheet(_PERCENTILE)) == [
+        ValueWords(parameter="Protein Coding Only:", value="protein coding"),
         ValueWords(parameter="Minimum expression percentile", value="50"),
     ]
 
 
+def test_a_filter_value_names_its_fields_by_their_display_names() -> None:
+    samples = ParameterInfo.model_validate(
+        {
+            "name": "ref_samples",
+            "display_name": "Reference samples",
+            "type": "filter",
+            "required": True,
+            "is_visible": True,
+            "site_set": False,
+            "help": "",
+            "filter_fields": [
+                FilterFacet(
+                    term="VAR_36c1c67a",
+                    display="Sample type",
+                    parent=None,
+                    type="string",
+                    is_range=False,
+                    units=None,
+                    precision=0,
+                    members=["blood", "liver"],
+                )
+            ],
+        }
+    )
+    clause = StringMembers(
+        field="VAR_36c1c67a",
+        type="string",
+        is_range=False,
+        include_unknown=False,
+        value=["blood"],
+    )
+    values: dict[str, ParamValue] = {"ref_samples": FilterValue(filters=[clause])}
+    assert _words(values, [samples]) == [
+        ValueWords(parameter="Reference samples", value="Sample type: blood")
+    ]
+
+
 def test_each_change_kind_says_its_action_in_display_words() -> None:
-    berghei = value_words(_BERGHEI, _sheet(_TAXON))
+    berghei = _words(_BERGHEI, _sheet(_TAXON))
     assert [
         change_words(
             "replace_step", target="Organism", search="Organism", values=berghei
@@ -187,7 +235,7 @@ def test_a_replace_label_that_names_another_organism_than_its_values_is_refused(
         "replace_step",
         target="Organism",
         search=_TAXON.display_name,
-        values=value_words(_BERGHEI, _sheet(_TAXON)),
+        values=_words(_BERGHEI, _sheet(_TAXON)),
     )
     with pytest.raises(ValidationError, match="this replace_step row starts with"):
         _change(

@@ -24,9 +24,14 @@ from strategist.domain.follow_ups import (
     change_words,
     value_words,
 )
+from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
-from strategist.services.strategies.sheet_params import search_sheet
+from strategist.domain.strategy.step_naming import bound_title
+from strategist.domain.strategy.value_binding import bind_values
+from strategist.domain.unread import Unread
+from strategist.platform.errors import SiteUnavailableError
+from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
 
 
 class FollowUpRowIn(CamelModel):
@@ -34,9 +39,11 @@ class FollowUpRowIn(CamelModel):
         description=(
             'The words under the reply. An add_step row joined by INTERSECT starts "Keep '
             'those", by UNION "Add", by MINUS "Remove those". A remove_step row starts '
-            '"Drop <step>", a replace_step row "Replace <step> with <new step>", and a '
-            'change_value row "Set <parameter> to <value> in <step>", with <step> the '
-            "target step's name."
+            '"Drop <step>", a replace_step row "Replace <step> with <search> '
+            '(<parameter>: <value>, ...)", and a change_value row "Set <parameter> to '
+            "<value>, ... in <step>\". <step> is the target step's name, <search> the "
+            "site's name for the search, and each <parameter> and <value> the names the "
+            "site shows for them."
         )
     )
     kind: Literal["add_step", "replace_step", "remove_step", "change_value", "other"]
@@ -46,7 +53,6 @@ class FollowUpRowIn(CamelModel):
         default=None,
         description="How an add_step row joins the current result.",
     )
-    display_name: str | None = None
     target_step_id: str | None = Field(
         default=None,
         description="The step a replace_step, remove_step or change_value row changes.",
@@ -70,46 +76,82 @@ def _target(
     return steps[target]
 
 
-async def _value_words(
+async def _bound(
     ctx: RunContext[LeadDeps],
     search_name: str,
     stated: dict[str, JsonValue],
     held: dict[str, ParamValue],
-) -> tuple[str, list[ValueWords]]:
+) -> tuple[SearchSheet, dict[str, BoundValue]]:
     about = ctx.deps.resolving()
     values = await typed_values(about, search_name, stated, bound=held)
-    sheet = await search_sheet(about.site_id, search_name)
-    if sheet is None:
-        msg = f"{about.site_id} lists no search {search_name}."
+    dropped = [name for name in stated if name not in values]
+    if dropped:
+        msg = (
+            f"The site read no value for {', '.join(dropped)} on {search_name}. "
+            "Nothing was stored."
+        )
         raise ModelRetry(msg)
-    read = {name: values[name] for name in stated if name in values}
-    return sheet.display_name, value_words(read, sheet.parameters)
+    graph = ctx.deps.runtime.strategy_session.get_graph(None)
+    record_type = None if graph is None else graph.record_type
+    sheet = await search_sheet(
+        about.site_id, search_name, {**held, **values}, record_type
+    )
+    match sheet:
+        case SearchSheet():
+            return sheet, bind_values(values, "held", sheet.parameters)
+        case Unread(reason=reason):
+            raise SiteUnavailableError(about.site_id, reason)
+        case None:
+            msg = f"{about.site_id} lists no search {search_name}."
+            raise ModelRetry(msg)
 
 
-async def _action_words(
+def _stated_words(
+    bound: dict[str, BoundValue], stated: FollowUpRowIn
+) -> list[ValueWords]:
+    return value_words({name: bound[name] for name in stated.parameters})
+
+
+def _step_name(sheet: SearchSheet, bound: dict[str, BoundValue]) -> str:
+    return bound_title(
+        sheet.display_name,
+        bound,
+        radio_pairs=sheet.radio_pairs,
+        organism_param=sheet.organism_param,
+    ).name
+
+
+async def _row_words(
     ctx: RunContext[LeadDeps], stated: FollowUpRowIn, step: StrategyStep | None
-) -> str | None:
+) -> tuple[str | None, str | None]:
     search_name = stated.search_name
     match stated.kind, step:
         case "add_step", _ if search_name is not None:
-            await typed_values(ctx.deps.resolving(), search_name, stated.parameters)
-            return None
+            sheet, bound = await _bound(ctx, search_name, stated.parameters, {})
+            return None, _step_name(sheet, bound)
         case "remove_step", StrategyStep():
-            return change_words("remove_step", target=step.display_label)
+            return change_words("remove_step", target=step.display_label), None
         case "replace_step", StrategyStep() if search_name is not None:
-            search, values = await _value_words(ctx, search_name, stated.parameters, {})
-            return change_words(
-                "replace_step", target=step.display_label, search=search, values=values
+            sheet, bound = await _bound(ctx, search_name, stated.parameters, {})
+            words = change_words(
+                "replace_step",
+                target=step.display_label,
+                search=sheet.display_name,
+                values=_stated_words(bound, stated),
             )
+            return words, _step_name(sheet, bound)
         case "change_value", StrategyStep(search_name=str(held_search)):
-            _, values = await _value_words(
+            _, bound = await _bound(
                 ctx, held_search, stated.parameters, step.parameters
             )
-            return change_words(
-                "change_value", target=step.display_label, values=values
+            words = change_words(
+                "change_value",
+                target=step.display_label,
+                values=_stated_words(bound, stated),
             )
+            return words, None
         case _:
-            return None
+            return None, None
 
 
 async def _row(
@@ -120,12 +162,13 @@ async def _row(
 ) -> FollowUpRow:
     step = _target(stated, steps)
     target = stated.target_step_id
-    words = await _action_words(ctx, stated, step)
+    words, name = await _row_words(ctx, stated, step)
     try:
         return FollowUpRow(
             **stated.model_dump(),
             id=row_id,
             action_words=words,
+            display_name=name,
             target_revision=None if target is None else step_revision(steps, target),
         )
     except ValidationError as exc:

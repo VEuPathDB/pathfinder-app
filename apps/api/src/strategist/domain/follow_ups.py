@@ -6,13 +6,11 @@ from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, JsonValue, model_validator
-from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStep
-from veupathdb_mcp.catalog import ParameterInfo
 
+from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.value_binding import plain_value
-from strategist.domain.strategy.value_label import value_label
 
 type RowKind = Literal[
     "add_step", "replace_step", "remove_step", "change_value", "finish", "other"
@@ -48,18 +46,14 @@ class ValueWords(CamelModel):
     value: str
 
 
-def value_words(
-    values: Mapping[str, ParamValue], sheet: Sequence[ParameterInfo]
-) -> list[ValueWords]:
-    by_name = {info.name: info for info in sheet}
-    words: list[ValueWords] = []
-    for name, value in values.items():
-        info = by_name.get(name)
-        label = "" if info is None else value_label(value, info, sheet)
-        shown = label or plain_value(value)
-        parameter = name if info is None else info.display_name.rstrip(" :")
-        words.append(ValueWords(parameter=parameter or name, value=shown))
-    return words
+def value_words(bound: Mapping[str, BoundValue]) -> list[ValueWords]:
+    return [
+        ValueWords(
+            parameter=value.display_name or name,
+            value=value.words or value.label or plain_value(value.value),
+        )
+        for name, value in bound.items()
+    ]
 
 
 def change_words(

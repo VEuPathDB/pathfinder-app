@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from typing import Annotated, Self
 
 from pydantic import Field, model_validator
-from veupathdb import strip_html_tags
 from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 from veupathdb.wdk import WDKSearch
@@ -36,7 +35,10 @@ from strategist.services.experiment.variant_comparison import (
     VariantSpec,
     run_variant_search,
 )
-from strategist.services.strategies.search_sheets import radio_halves
+from strategist.services.strategies.search_sheets import (
+    radio_halves,
+    search_display_name,
+)
 
 
 class ReadingTooLargeError(ValueError):
@@ -191,8 +193,7 @@ def _criterion(
         id=spec.label,
         text=spec.label,
         search_name=spec.search_name,
-        search_display_name=strip_html_tags(definition.display_name)
-        or definition.url_segment,
+        search_display_name=search_display_name(definition),
         record_class=spec.record_type,
         role=role,
         organism_param=next((i.name for i in sheet if i.organism_param), None),

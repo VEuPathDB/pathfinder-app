@@ -27,7 +27,6 @@ from strategist.ai.agents.state import AgentToolState
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import (
     register_search,
-    search_display_name,
     what_it_finds,
 )
 from strategist.ai.tools.standalone._frame_eda import (
@@ -44,6 +43,7 @@ from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.strategy.operational_spec import Criterion
 from strategist.platform.library_refusals import library_problems
 from strategist.platform.refusals import refuse_problems
+from strategist.services.strategies.search_sheets import search_display_name
 
 
 def _decided_here(info: ParameterInfo, call: CriterionCall) -> bool:

@@ -42,7 +42,7 @@ TOOLS: dict[str, frozenset[str]] = {
         {
             "ai/tools/standalone/strategy.py:apply_operations",
             "ai/single/row_writes.py:row_operations",
-            "ai/single/rows.py:_value_words",
+            "ai/single/rows.py:_bound",
         }
     ),
     "options_read": frozenset(
@@ -59,7 +59,6 @@ TOOLS: dict[str, frozenset[str]] = {
     "control_test": frozenset(
         {
             "ai/tools/standalone/experiment.py:run_control_tests_on_search",
-            "ai/single/rows.py:_action_words",
         }
     ),
 }
@@ -67,6 +66,7 @@ TOOLS: dict[str, frozenset[str]] = {
 
 BIND_VALUES = "strategist.domain.strategy.value_binding.bind_values"
 ALREADY_BOUND: dict[str, str] = {
+    "ai/single/rows.py:_bound": "read by the reader",
     "ai/tools/standalone/_frame_values.py:sourced_values": "read by the reader",
     "domain/strategy/organism_remedy.py:orthology_transform": (
         "the published defaults and the organism a mapping carries to"

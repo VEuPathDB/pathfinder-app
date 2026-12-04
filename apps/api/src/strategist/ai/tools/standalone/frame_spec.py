@@ -15,10 +15,7 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.tools.standalone._catalog_models import (
-    ensure_search_registered,
-    search_display_name,
-)
+from strategist.ai.tools.standalone._catalog_models import ensure_search_registered
 from strategist.ai.tools.standalone._expression_handles import (
     with_stored_expressions,
 )
@@ -89,6 +86,7 @@ from strategist.domain.strategy.operational_spec import (
     CriterionRole,
 )
 from strategist.platform.refusals import refuse_problems
+from strategist.services.strategies.search_sheets import search_display_name
 from strategist.services.strategies.sheet_params import catalog_search_definition
 
 

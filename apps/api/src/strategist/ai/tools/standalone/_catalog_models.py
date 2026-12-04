@@ -22,11 +22,6 @@ def _search_overview_of(search: WDKSearch, record_type: str) -> SearchOverview:
     )
 
 
-def search_display_name(search: WDKSearch) -> str:
-    """The name the site shows for the search, as plain text."""
-    return strip_html_tags(search.display_name) or search.url_segment
-
-
 def what_it_finds(search: WDKSearch) -> str:
     """The site's one-line summary of the search, as plain text."""
     return " ".join(strip_html_tags(search.summary or search.description).split())

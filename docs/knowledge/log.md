@@ -15,8 +15,10 @@
   ids run on across the thread, so a click from an older reply never names a newer row. Code
   appends the finish row, sets each change row's `target_revision` and `action_words` from its
   step, refuses a label that does not open with the words code builds from the row's action
-  and values in the site's display words, reads every row's values by the site's rules,
-  and measures an add row's joined count on the built root; an expensive or slow search shows
+  and values in the site's display words (read through `bind_values` on the search's sheet,
+  its dependent vocabularies read under the step's values), refuses a stated value the reader
+  gives back nothing for, reads every row's values by the site's rules, names the step an add
+  or replace row writes by the spec's naming rule (`bound_title`), and measures an add row's joined count on the built root; an expensive or slow search shows
   no count. A copy for another account drops the rows. A click rides
   `ChatRequestBody.rowId`; on a `single` thread the route node sends it to `apply_row`
   (`ai/graph/apply_row_node.py`), which reads the site, applies the row through the commit

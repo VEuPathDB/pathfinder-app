@@ -5,7 +5,7 @@ import re
 import pytest
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.parameters import StringValue
+from veupathdb.domain.parameters import MultiPickValue, ParamValue, StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 
 from strategist.ai.lead.sub_agent_tools import LeadDeps
@@ -51,7 +51,15 @@ def catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
     return install_row_catalog(monkeypatch)
 
 
-def _context() -> RunContext[LeadDeps]:
+_PERCENTILE = "GenesByRNASeqpfal3D7_Gomez-Diaz_asexual_stages_ebi_rnaSeq_RSRCPercentile"
+_PERCENTILE_NAME = (
+    "P. falciparum 3D7 Asexual blood stages, salivary gland sporozoite and "
+    "midgut oocyst transcriptomes RNA-Seq (percentile): all"
+)
+_VIVAX = MultiPickValue(values=["Plasmodium vivax P01"])
+
+
+def _context(**held: ParamValue) -> RunContext[LeadDeps]:
     session = StrategySession(site_id="plasmodb")
     graph = StrategyGraph(graph_id="g1", name="g", site_id="plasmodb")
     graph.record_type = "transcript"
@@ -61,7 +69,7 @@ def _context() -> RunContext[LeadDeps]:
                 id="step_a",
                 search_name="GenesByTaxon",
                 display_name="Organism",
-                parameters={"organism": StringValue(value="Pf3D7")},
+                parameters={"organism": StringValue(value="Pf3D7"), **held},
             )
         )
     )
@@ -132,7 +140,6 @@ async def test_a_replace_label_must_name_the_search_and_values_it_writes(
         label="Replace Organism with P. vivax genes",
         kind="replace_step",
         search_name="GenesByTaxon",
-        display_name="P. vivax genes",
         parameters={"organism": ["Plasmodium berghei ANKA"]},
         target_step_id="step_a",
     )
@@ -238,4 +245,45 @@ def test_a_stored_row_holds_every_value_the_model_stated_and_no_count() -> None:
         "target_revision",
         "action_words",
         "count",
+        "display_name",
     }
+
+
+async def test_the_step_a_row_writes_is_named_from_its_search_and_values(
+    written: list[object],
+) -> None:
+    del written
+    ctx = _context()
+    keep = FollowUpRowIn(
+        label="Keep those of every gene type",
+        kind="add_step",
+        search_name=_PERCENTILE,
+        parameters={"protein_coding_only": "no"},
+        operator=CombineOp.INTERSECT,
+    )
+    await suggest_next_steps(ctx, [keep], offer_finish=False)
+    assert [row.display_name for row in _stored(ctx).rows] == [_PERCENTILE_NAME]
+
+
+async def test_a_change_row_labels_its_values_under_the_values_its_step_will_hold(
+    written: list[object], catalog: RowCatalog
+) -> None:
+    del written
+    held = StringValue(value="kept")
+    ctx = _context(stage=held)
+    await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
+    assert catalog.sheets == [
+        ("GenesByTaxon", {"organism": _VIVAX, "stage": held}, "transcript")
+    ]
+
+
+async def test_a_stated_value_the_site_reads_nothing_for_is_retried(
+    written: list[object], catalog: RowCatalog
+) -> None:
+    catalog.dropped.add("organism")
+    ctx = _context()
+    with pytest.raises(
+        ModelRetry, match="The site read no value for organism on GenesByTaxon"
+    ):
+        await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
+    assert (_stored(ctx), written) == (FollowUpRows(), [])
