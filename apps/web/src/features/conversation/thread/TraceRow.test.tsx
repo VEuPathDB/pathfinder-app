@@ -96,10 +96,9 @@ describe("TraceRow", () => {
         row={row({ status: "stopped", summary: null })}
         showRaw={false}
         nameFor={label}
-        stoppedLabel="Stopped"
       />,
     );
-    expect(screen.getByTestId("trace-row-summary")).toHaveTextContent("Stopped");
+    expect(screen.getByTestId("trace-row-summary")).toHaveTextContent("Not finished");
   });
 
   it("reads the verb and the tool's own summary", () => {
@@ -306,18 +305,5 @@ describe("TraceRow", () => {
     render(<TraceRow row={row({})} showRaw={false} nameFor={label} />);
     const part = screen.getByTestId("tool-call-part");
     expect(part.querySelectorAll('[data-testid="trace-row"]')).toHaveLength(1);
-  });
-
-  it("marks the think tool's row with its own testid", () => {
-    render(
-      <TraceRow
-        row={row({ toolName: "think", summary: "weighing two searches" })}
-        showRaw={false}
-        nameFor={label}
-      />,
-    );
-    const part = screen.getByTestId("tool-think");
-    expect(part.querySelectorAll('[data-testid="trace-row"]')).toHaveLength(1);
-    expect(screen.queryAllByTestId("tool-call-part")).toHaveLength(0);
   });
 });

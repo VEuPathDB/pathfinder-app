@@ -18,8 +18,8 @@ function row(patch: Partial<TraceRowView>): TraceRowView {
   return {
     key: "call_1",
     toolCallId: "call_1",
-    toolName: "set_criterion",
-    summary: "c1 set to GenesByText",
+    toolName: "update_leaf_params",
+    summary: "s1 set to GenesByText",
     status: "ok",
     input: {},
     output: null,
@@ -112,7 +112,7 @@ describe("Trace", () => {
     ];
     const view = draw(
       run({
-        groups: [group({ key: "sa_1", phase: "frame", state: "cancelled", rows })],
+        groups: [group({ rows })],
       }),
     );
     expect(view.getByTestId("turn-trace-summary")).toHaveTextContent("7 steps");
@@ -208,78 +208,10 @@ describe("Trace", () => {
     expect(furl(view)).toBe("visible");
   });
 
-  it("gives a turn the Lead did alone no heading at all", () => {
+  it("draws its rows under no heading", () => {
     const view = draw(run({}));
     expect(view.queryAllByTestId("trace-group-label")).toHaveLength(0);
     expect(view.getAllByTestId("trace-row")).toHaveLength(1);
-  });
-
-  it("labels each group through the one shared phase label set", () => {
-    const view = draw(
-      run({
-        groups: [
-          group({}),
-          group({ key: "sa_1", phase: "frame" }),
-          group({ key: "sa_2", phase: "build" }),
-          group({ key: "lead2" }),
-        ],
-      }),
-    );
-    expect(
-      view.getAllByTestId("trace-group-label").map((node) => node.textContent),
-    ).toEqual(["Assistant", "Planning", "Building", "Assistant"]);
-  });
-
-  it("falls back to the raw phase when no label is registered", () => {
-    draw(run({ groups: [group({ key: "sa_1", phase: "triage" })] }));
-    expect(screen.getByTestId("trace-group-label")).toHaveTextContent("triage");
-  });
-
-  it("takes a host's own label set when one is given", () => {
-    render(
-      <Trace
-        run={run({ groups: [group({ key: "sa_1", phase: "frame" })] })}
-        showRaw={false}
-        showUsage={false}
-        labelFor={(phase) => `phase:${phase}`}
-        nameFor={(name) => name}
-      />,
-    );
-    expect(screen.getByTestId("trace-group-label")).toHaveTextContent("phase:frame");
-  });
-
-  it("prints no usage at all when the dev flag is off", () => {
-    const view = draw(
-      run({
-        groups: [
-          group({ key: "sa_1", phase: "frame", tokens: 12300, costUsd: "0.004" }),
-        ],
-      }),
-      false,
-    );
-    expect(view.queryAllByTestId("trace-group-usage")).toHaveLength(0);
-  });
-
-  it("prints the group's tokens and cost as an ASCII pair when the flag is on", () => {
-    const view = draw(
-      run({
-        groups: [
-          group({ key: "sa_1", phase: "frame", tokens: 12300, costUsd: "0.004" }),
-        ],
-      }),
-      true,
-    );
-    expect(view.getByTestId("trace-group-usage")).toHaveTextContent("12.3K, $0.004");
-  });
-
-  it("prints no usage for a group that spent nothing", () => {
-    const view = draw(
-      run({
-        groups: [group({ key: "sa_1", phase: "frame", tokens: 0, costUsd: "0" })],
-      }),
-      true,
-    );
-    expect(view.queryAllByTestId("trace-group-usage")).toHaveLength(0);
   });
 
   it("prints the turn's model and totals on the summary row when the flag is on", () => {
@@ -316,16 +248,10 @@ describe("Trace", () => {
     expect(view.queryAllByTestId("trace-usage")).toHaveLength(0);
   });
 
-  it("marks a sub-agent group with the data part testid it came from", () => {
-    const view = draw(run({ groups: [group({ key: "sa_1", phase: "frame" })] }));
-    const call = view.getByTestId("data-sub-agent-call");
-    expect(within(call).getByTestId("trace-group-label")).toHaveTextContent("Planning");
-  });
-
-  it("puts the approval the run is waiting on after the last group", () => {
+  it("puts the approval the run is waiting on after the last row", () => {
     const view = render(
       <Trace
-        run={run({ groups: [group({}), group({ key: "sa_1", phase: "frame" })] })}
+        run={run({})}
         showRaw={false}
         showUsage={false}
         nameFor={(name) => name}
@@ -333,11 +259,11 @@ describe("Trace", () => {
       />,
     );
     const slot = view.getByTestId("approval-slot");
-    const groups = view.getAllByTestId("trace-group");
-    const lastGroup = groups[groups.length - 1];
-    if (lastGroup === undefined) throw new Error("the trace drew no group");
+    const rows = view.getAllByTestId("trace-row");
+    const lastRow = rows[rows.length - 1];
+    if (lastRow === undefined) throw new Error("the trace drew no row");
     expect(
-      lastGroup.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING,
+      lastRow.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeGreaterThan(0);
   });
 });

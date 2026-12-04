@@ -7,8 +7,6 @@ export interface RailActivity {
 }
 
 const PART_TO_KEY: Record<string, "reviewCount" | "studyCount"> = {
-  "data-ledger-update": "reviewCount",
-  "data-evidence-card": "reviewCount",
   "data-background-task-started": "reviewCount",
   "data-scratchpad-updated": "reviewCount",
   "data-memory-retrieved": "reviewCount",

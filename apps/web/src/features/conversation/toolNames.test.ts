@@ -45,13 +45,9 @@ const REGISTERED = [
   "delete_step",
   "describe_eda_study",
   "describe_site",
-  "drop_criterion",
-  "edit_strategy",
   "export_gene_set",
-  "frame_problem",
   "get_ai_expression_summary",
   "get_download_url",
-  "get_estimated_size",
   "get_live_strategy_state",
   "get_parameter_options",
   "get_record_types",
@@ -65,7 +61,6 @@ const REGISTERED = [
   "list_gene_sets",
   "list_my_threads",
   "list_notes",
-  "list_saved_strategies",
   "list_searches",
   "list_transforms",
   "list_veupathdb_sites",
@@ -78,7 +73,6 @@ const REGISTERED = [
   "plan_gene_model_audit",
   "preview_eda_subset",
   "promote_to_memory",
-  "propose_changes",
   "rate_with_interval",
   "read_audit_findings",
   "read_audit_run",
@@ -87,16 +81,13 @@ const REGISTERED = [
   "read_gene_ids_from_gene_set",
   "read_gene_ids_from_strategy",
   "read_gene_set",
-  "read_ledger_section",
   "read_my_strategies",
   "read_my_thread",
   "read_note",
   "record_gene_model_verdicts",
-  "recover_failed_steps",
   "remember",
   "rename_strategy",
   "replace_subtree",
-  "request_search_inspection",
   "research_literature_search",
   "research_web_search",
   "resolve_gene_ids_to_records",
@@ -111,12 +102,9 @@ const REGISTERED = [
   "search_memory",
   "search_notes",
   "separate_controls",
-  "set_criterion",
   "set_eda_filters",
-  "set_structure",
   "start_gene_model_audit",
   "suggest_next_steps",
-  "think",
   "undo_last_change",
   "unpin_note",
   "update_combine_operator",
@@ -124,7 +112,6 @@ const REGISTERED = [
   "update_note",
   "update_step_metadata",
   "use_control_set",
-  "verify_strategy",
   "write_phyletic_expression",
 ];
 
@@ -139,13 +126,9 @@ describe("humanizeToolName", () => {
     expect(humanizeToolName("create_eda_step")).toBe("Add study step");
   });
 
-  it("maps the phase tools without naming a phase", () => {
-    expect(humanizeToolName("frame_problem")).toBe("Plan the searches");
+  it("maps the strategy tools by what they do", () => {
     expect(humanizeToolName("build_strategy")).toBe("Build the strategy");
-    expect(humanizeToolName("verify_strategy")).toBe("Check the strategy");
-    expect(humanizeToolName("recover_failed_steps")).toBe("Repair steps");
-    expect(humanizeToolName("read_ledger_section")).toBe("Read progress");
-    expect(humanizeToolName("set_criterion")).toBe("Choose a search");
+    expect(humanizeToolName("check_strategy")).toBe("Check the strategy");
     expect(humanizeToolName("run_control_tests_on_step")).toBe("Run control tests");
     expect(humanizeToolName("consult_user")).toBe("Ask you");
   });

@@ -1,7 +1,6 @@
 import { DataControlTestResults } from "./parts/DataControlTestResults";
 import { DataEdaAnalysisState } from "./parts/DataEdaAnalysisState";
 import { DataEdaSubsetPreview } from "./parts/DataEdaSubsetPreview";
-import { DataEvidenceCard } from "./parts/DataEvidenceCard";
 import { DataFacts } from "./parts/DataFacts";
 import { DataMemoryRetrieved } from "./parts/DataMemoryRetrieved";
 import { DataResearchSources } from "./parts/DataResearchSources";
@@ -11,7 +10,6 @@ import type { DataPartComponentMap } from "./dataPartComponentMap";
 
 export const APPENDIX_KINDS = [
   "data-facts",
-  "data-evidence-card",
   "data-control-test-results",
   "data-strategy-link",
   "data-strategy-meta",
@@ -25,7 +23,6 @@ export type AppendixKind = (typeof APPENDIX_KINDS)[number];
 
 export const appendixComponents: DataPartComponentMap<AppendixKind> = {
   "data-facts": DataFacts,
-  "data-evidence-card": DataEvidenceCard,
   "data-control-test-results": DataControlTestResults,
   "data-strategy-link": DataStrategyLink,
   "data-strategy-meta": DataStrategyMeta,
@@ -37,7 +34,6 @@ export const appendixComponents: DataPartComponentMap<AppendixKind> = {
 
 export const SECTION_TITLES: Record<AppendixKind, string> = {
   "data-facts": "Strategy",
-  "data-evidence-card": "Evidence",
   "data-control-test-results": "Control tests",
   "data-strategy-link": "Strategy",
   "data-strategy-meta": "Strategy",
@@ -55,7 +51,6 @@ export const LATEST_ONLY: ReadonlySet<AppendixKind> = new Set([
 
 export const FULL_WIDTH: ReadonlySet<AppendixKind> = new Set([
   "data-facts",
-  "data-evidence-card",
   "data-control-test-results",
 ]);
 

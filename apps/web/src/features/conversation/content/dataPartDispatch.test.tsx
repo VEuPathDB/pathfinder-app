@@ -23,7 +23,6 @@ import { edaDataPartComponents } from "./edaDataParts";
 import { auditDataPartComponents } from "./auditDataParts";
 import { strategyDataPartComponents } from "./strategyDataParts";
 import { dataPartComponents } from "./contentComponents";
-import { EVIDENCE_CARD } from "./parts/evidenceCardFixture";
 import { DEFAULT_MODEL } from "@/lib/models/__fixtures__/models";
 
 const toastError = vi.hoisted(() => vi.fn());
@@ -217,15 +216,6 @@ describe("message dispatch", () => {
       />,
     );
     expect(screen.getByTestId("data-strategy-link")).toBeInTheDocument();
-    expect(toastError).not.toHaveBeenCalled();
-  });
-
-  it("renders the evidence card of a check through the merged map", () => {
-    render(<Thread content={[{ type: "data-evidence-card", data: EVIDENCE_CARD }]} />);
-    expect(screen.getByTestId("data-evidence-card")).toBeInTheDocument();
-    expect(screen.getByTestId("figure-caption").textContent).toBe(
-      "2 of 3 positive controls returned, 0 of 2 negative controls returned.",
-    );
     expect(toastError).not.toHaveBeenCalled();
   });
 

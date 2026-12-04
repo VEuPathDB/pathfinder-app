@@ -5,12 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import type { UIMessage } from "ai";
 import { reduceSnapshot, type MessagePart } from "@veupathdb/assistant-client";
-import type { DataSubAgentCallPayload } from "@strategist/shared";
 
 import { useSettingsStore } from "@/state/useSettingsStore";
 
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
-import { SubAgentTraceAnchor, TraceAnchor } from "./TraceAnchor";
+import { TraceAnchor } from "./TraceAnchor";
 import recordedTurn from "../__fixtures__/recordedTurn.json";
 import { DEFAULT_MODEL } from "@/lib/models/__fixtures__/models";
 
@@ -33,8 +32,6 @@ vi.mock("sonner", () => ({
 const ROW_LABELS = [
   "Find studies",
   "Open study",
-  "Find searches",
-  "Choose a search",
   "Preview samples",
   "Run control tests",
   "Optimize parameters",
@@ -69,30 +66,6 @@ function chatWith(
   };
 }
 
-const DISPATCH: DataSubAgentCallPayload = {
-  toolCallId: "sa_9",
-  subAgent: "build_strategy",
-  phase: "execution",
-  state: "started",
-};
-
-function openDispatch(): MessagePart[] {
-  return [
-    { type: "data-sub-agent-call", id: "sa_9", data: DISPATCH },
-    {
-      type: "data-sub-agent-step",
-      data: {
-        parentToolCallId: "sa_9",
-        kind: "tool",
-        state: "started",
-        toolCallId: "s1",
-        toolName: "set_criterion",
-        args: { criterionId: "c1" },
-      },
-    },
-  ];
-}
-
 function leadUsage(extra: Record<string, unknown> = {}): MessagePart {
   return {
     type: "data-lead-usage",
@@ -106,7 +79,7 @@ function leadUsage(extra: Record<string, unknown> = {}): MessagePart {
   };
 }
 
-/** Two stretches of work with the Lead's prose between them. */
+/** Two stretches of work with prose between them. */
 function twoRuns(usage: MessagePart = leadUsage()): MessagePart[] {
   return [
     {
@@ -118,7 +91,7 @@ function twoRuns(usage: MessagePart = leadUsage()): MessagePart[] {
     },
     { type: "text", text: "Here is what I found." },
     {
-      type: "tool-set_criterion",
+      type: "tool-update_leaf_params",
       toolCallId: "call_b",
       state: "output-available",
       input: {},
@@ -126,10 +99,6 @@ function twoRuns(usage: MessagePart = leadUsage()): MessagePart[] {
     },
     usage,
   ] as MessagePart[];
-}
-
-function stoppedDispatch(): MessagePart[] {
-  return [...openDispatch(), { type: "data-turn-stopped", data: {} }];
 }
 
 function anchorFor(toolCallId: string, toolName: string, parts = turnParts()) {
@@ -201,27 +170,41 @@ describe("an anchor whose call id an earlier message also holds", () => {
       role: "assistant",
       parts: [
         {
-          type: "tool-propose_changes",
-          toolCallId: "sa_9",
+          type: "tool-delete_step",
+          toolCallId: "call_9",
           state: "approval-requested",
           input: {},
-          approval: { id: "sa_9" },
+          approval: { id: "call_9" },
         },
       ],
     };
-    const build: UIMessage = {
+    const edit: UIMessage = {
       id: "m3",
       role: "assistant",
-      parts: openDispatch(),
+      parts: [
+        {
+          type: "tool-update_leaf_params",
+          toolCallId: "call_9",
+          state: "output-available",
+          input: {},
+          output: {},
+        },
+      ],
     };
     current.messageId = "m3";
     const view = render(
-      <ChatHelpersProvider value={threadChat([card, TYPED, build])}>
-        <SubAgentTraceAnchor data={DISPATCH} />
+      <ChatHelpersProvider value={threadChat([card, TYPED, edit])}>
+        <TraceAnchor
+          toolName="update_leaf_params"
+          toolCallId="call_9"
+          args={{}}
+          result={undefined}
+          status={{ type: "complete" }}
+        />
       </ChatHelpersProvider>,
     );
 
-    expect(view.getByTestId("turn-trace")).toHaveTextContent("Choose a search");
+    expect(view.getByTestId("turn-trace")).toHaveTextContent("Update parameters");
   });
 });
 
@@ -230,7 +213,7 @@ describe("TraceAnchor", () => {
     const view = anchorFor("call_1", "search_eda_studies");
     expect(view.getAllByTestId("turn-trace")).toHaveLength(1);
     const rows = view.getAllByTestId("trace-row");
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(5);
     expect(rows.map((node) => node.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining("Find studies")]),
     );
@@ -247,52 +230,6 @@ describe("TraceAnchor", () => {
     }
   });
 
-  it("draws nothing at a sub-agent call that did not open the run", () => {
-    const view = render(
-      <ChatHelpersProvider value={chatWith(turnParts())}>
-        <SubAgentTraceAnchor
-          data={{
-            toolCallId: "sa_1",
-            subAgent: "frame_problem",
-            phase: "frame",
-            state: "completed",
-          }}
-        />
-      </ChatHelpersProvider>,
-    );
-    expect(view.container.innerHTML).toBe("");
-  });
-
-  it("labels the run's three groups through the shared phase labels", () => {
-    const view = anchorFor("call_1", "search_eda_studies");
-    expect(view.getAllByTestId("trace-group-label").map((n) => n.textContent)).toEqual([
-      "Assistant",
-      "Planning",
-      "Assistant",
-    ]);
-  });
-
-  it("puts the Lead's own spend on the first Assistant header and no other", () => {
-    const view = anchorFor("call_1", "search_eda_studies");
-    const headers = view
-      .getAllByTestId("trace-group")
-      .map((header) => [
-        header.querySelector("[data-testid='trace-group-label']")?.textContent,
-        header.querySelector("[data-testid='trace-group-usage']")?.textContent ?? null,
-      ]);
-
-    expect(headers[0]).toEqual(["Assistant", "41.8K, $0.01"]);
-    expect(headers[1]?.[0]).toBe("Planning");
-    expect(headers[1]?.[1]).not.toBeNull();
-    expect(headers[2]).toEqual(["Assistant", null]);
-  });
-
-  it("puts the Lead's spend on no header of a run the Lead ran alone", () => {
-    const view = anchorFor("call_b", "set_criterion", twoRuns());
-
-    expect(view.queryAllByTestId("trace-group-usage")).toHaveLength(0);
-  });
-
   it("leaves the approval the run is waiting on to the composer dock", () => {
     const view = anchorFor("call_1", "search_eda_studies");
     expect(view.getByTestId("turn-trace-summary")).toBeInTheDocument();
@@ -302,7 +239,7 @@ describe("TraceAnchor", () => {
   it("prints the turn's model with the whole turn's tokens and cost", () => {
     const view = anchorFor("call_1", "search_eda_studies");
     expect(view.getByTestId("trace-usage")).toHaveTextContent(
-      `${DEFAULT_MODEL.modelName} - 54.1K, $0.02`,
+      `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
     );
   });
 
@@ -312,7 +249,7 @@ describe("TraceAnchor", () => {
     expect(first.getAllByTestId("trace-row")).toHaveLength(1);
     first.unmount();
 
-    const last = anchorFor("call_b", "set_criterion", twoRuns());
+    const last = anchorFor("call_b", "update_leaf_params", twoRuns());
     expect(last.getByTestId("trace-usage")).toHaveTextContent(
       `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
     );
@@ -321,7 +258,7 @@ describe("TraceAnchor", () => {
   it("names the reasoning effort the turn ran at beside the model", () => {
     const view = anchorFor(
       "call_b",
-      "set_criterion",
+      "update_leaf_params",
       twoRuns(leadUsage({ reasoningEffort: "high" })),
     );
     expect(view.getByTestId("trace-usage")).toHaveTextContent(
@@ -332,7 +269,7 @@ describe("TraceAnchor", () => {
   it("names no effort for a turn whose effort is none", () => {
     const view = anchorFor(
       "call_b",
-      "set_criterion",
+      "update_leaf_params",
       twoRuns(leadUsage({ reasoningEffort: "none" })),
     );
     expect(view.getByTestId("trace-usage")).toHaveTextContent(
@@ -341,7 +278,7 @@ describe("TraceAnchor", () => {
   });
 
   it("names no effort for a turn that reports none", () => {
-    const view = anchorFor("call_b", "set_criterion", twoRuns());
+    const view = anchorFor("call_b", "update_leaf_params", twoRuns());
     expect(view.getByTestId("trace-usage")).toHaveTextContent(
       `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
     );
@@ -361,18 +298,7 @@ describe("TraceAnchor", () => {
       </ChatHelpersProvider>,
     );
     expect(view.queryAllByTestId("trace-usage")).toHaveLength(0);
-    expect(view.getAllByTestId("trace-row")).toHaveLength(7);
-  });
-
-  it("prints no usage line for a message that carries no lead usage", () => {
-    useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: true });
-    const view = render(
-      <ChatHelpersProvider value={chatWith(openDispatch())}>
-        <SubAgentTraceAnchor data={DISPATCH} />
-      </ChatHelpersProvider>,
-    );
-    expect(view.queryAllByTestId("trace-usage")).toHaveLength(0);
-    expect(view.getAllByTestId("trace-row")).toHaveLength(1);
+    expect(view.getAllByTestId("trace-row")).toHaveLength(5);
   });
 
   it("names no figure, no notice and no task among its rows", () => {
@@ -390,63 +316,10 @@ describe("TraceAnchor", () => {
     expect(view.container.textContent).not.toContain("datasetId");
   });
 
-  it("draws no group for a dispatch payload the wire's schema refuses", () => {
-    const view = render(
-      <ChatHelpersProvider value={chatWith(openDispatch())}>
-        <SubAgentTraceAnchor
-          data={
-            { subAgent: "frame_problem", phase: "frame", state: "started" } as never
-          }
-        />
-      </ChatHelpersProvider>,
-    );
-    expect(view.container.innerHTML).toBe("");
-  });
-
-  it("reads a dispatch the user's stop left open as Stopped", () => {
-    useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: true });
-    const view = render(
-      <ChatHelpersProvider value={chatWith(stoppedDispatch())}>
-        <SubAgentTraceAnchor data={DISPATCH} />
-      </ChatHelpersProvider>,
-    );
-    expect(view.getByTestId("trace-group-state")).toHaveTextContent("Stopped");
-    expect(view.getByTestId("trace-row-summary")).toHaveTextContent("Stopped");
-    expect(view.getByTestId("trace-row-status")).not.toHaveClass("animate-spin");
-    expect(view.getByTestId("turn-trace-summary")).toHaveTextContent("1 step");
-    expect(view.getByTestId("turn-trace-toggle")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-  });
-
-  it("reads a dispatch of a turn that ended saying nothing as Not finished", () => {
-    useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: true });
-    const view = render(
-      <ChatHelpersProvider value={chatWith(openDispatch())}>
-        <SubAgentTraceAnchor data={DISPATCH} />
-      </ChatHelpersProvider>,
-    );
-    expect(view.getByTestId("trace-group-state")).toHaveTextContent("Not finished");
-    expect(view.getByTestId("trace-row-status")).toHaveClass("animate-spin");
-    expect(view.getByTestId("turn-trace-summary")).toHaveTextContent("Working...");
-  });
-
-  it("says nothing about a dispatch of the turn still streaming", () => {
-    useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: true });
-    const view = render(
-      <ChatHelpersProvider value={chatWith(openDispatch(), "streaming")}>
-        <SubAgentTraceAnchor data={DISPATCH} />
-      </ChatHelpersProvider>,
-    );
-    expect(view.queryByTestId("trace-group-state")).toBeNull();
-    expect(view.getByTestId("turn-trace-summary")).toHaveTextContent("Working...");
-  });
-
   it("draws no row for a summary the wire's schema refuses", () => {
     // A summary the wire's schema refuses: the field is not a string.
     const malformed = {
-      type: "tool-set_criterion",
+      type: "tool-update_leaf_params",
       toolCallId: "call_x",
       state: "output-available",
       input: {},
@@ -457,7 +330,7 @@ describe("TraceAnchor", () => {
     const view = render(
       <ChatHelpersProvider value={chatWith(parts)}>
         <TraceAnchor
-          toolName="set_criterion"
+          toolName="update_leaf_params"
           toolCallId="call_x"
           args={{}}
           result={undefined}

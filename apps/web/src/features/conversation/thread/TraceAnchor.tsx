@@ -10,13 +10,10 @@ import {
   type MessagePart,
 } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
-import type { DataSubAgentCallPayload } from "@strategist/shared";
 import { leadUsagePayloadSchema } from "@strategist/shared/generated/zod/leadUsagePayloadSchema";
-import { subAgentCallPayloadSchema } from "@strategist/shared/generated/zod/subAgentCallPayloadSchema";
 
 import { parseModelString } from "@/lib/models/providerMeta";
 import {
-  isBare,
   Trace,
   type TraceRunView,
   type TraceUsageView,
@@ -31,8 +28,6 @@ import { useThreadDevMode, type ThreadDevMode } from "./useThreadDevMode";
 
 type Run = ReturnType<typeof buildTrace>[number];
 
-const LEAD = "lead";
-const SUB_AGENT_KIND = "data-sub-agent-call";
 const LEAD_USAGE_KIND = "data-lead-usage";
 const NO_EFFORT = "none";
 const LIVE: readonly ChatHelpers["status"][] = ["submitted", "streaming"];
@@ -43,12 +38,6 @@ export interface TraceAnchorProps {
   args: unknown;
   result?: unknown;
   status: { type: "running" | "complete" | "incomplete" | "requires-action" };
-}
-
-/** A dispatch payload the wire's own schema accepts, or null. */
-function readSubAgentCall(data: unknown): DataSubAgentCallPayload | null {
-  const parsed = subAgentCallPayloadSchema.safeParse(data);
-  return parsed.success ? parsed.data : null;
 }
 
 /** The reasoning effort the turn's last lead-usage part names, or null. */
@@ -65,10 +54,7 @@ function leadEffortOf(parts: readonly MessagePart[]): string | null {
   return null;
 }
 
-/**
- * The turn's model, tokens and cost: the Lead's own usage plus every
- * sub-agent it dispatched, which is what the wire reports as the turn total.
- */
+/** The turn's model, tokens and cost, as the wire reports the turn total. */
 export function turnUsageOf(parts: readonly MessagePart[]): TraceUsageView | null {
   const usage = turnUsage(parts);
   if (usage.lead === null) return null;
@@ -83,42 +69,15 @@ export function turnUsageOf(parts: readonly MessagePart[]): TraceUsageView | nul
   };
 }
 
-/** The runs with the Lead's own spend on the first Assistant header a reader sees. */
-function withLeadSpend(runs: Run[], parts: readonly MessagePart[]): Run[] {
-  const lead = turnUsage(parts).lead;
-  if (lead === null) return runs;
-  const at = runs.findIndex(
-    (run) => !isBare(run.groups) && run.groups.some((group) => group.key === LEAD),
-  );
-  return runs.map((run, index) => {
-    if (index !== at) return run;
-    const first = run.groups.findIndex((group) => group.key === LEAD);
-    return {
-      ...run,
-      groups: run.groups.map((group, place) =>
-        place === first
-          ? { ...group, tokens: lead.tokens, costUsd: String(lead.costUsd) }
-          : group,
-      ),
-    };
-  });
-}
-
 /** The id a part anchors, or null when the part bears no row of its own. */
 function anchorIdOf(part: MessagePart): string | null {
-  if (isToolPart(part)) return part.toolCallId;
-  if (part.type === SUB_AGENT_KIND)
-    return readSubAgentCall(part.data)?.toolCallId ?? null;
-  return null;
+  return isToolPart(part) ? part.toolCallId : null;
 }
 
 function idsOf(run: Run): Set<string> {
-  const ids = new Set<string>();
-  for (const group of run.groups) {
-    if (group.key !== LEAD) ids.add(group.key);
-    for (const row of group.rows) ids.add(row.toolCallId);
-  }
-  return ids;
+  return new Set(
+    run.groups.flatMap((group) => group.rows.map((row) => row.toolCallId)),
+  );
 }
 
 function firstAnchorOf(
@@ -195,10 +154,9 @@ function anchored(
     renderingKinds: traceRenderingKinds(),
     turnEnded: turnEnded(chat, message),
   });
-  const runs = withLeadSpend(
-    answeredInALaterMessage(chat.messages, messageId) ? built.map(withNoWait) : built,
-    parts,
-  );
+  const runs = answeredInALaterMessage(chat.messages, messageId)
+    ? built.map(withNoWait)
+    : built;
   const index = runs.findIndex((each) => idsOf(each).has(anchorId));
   const run = runs[index];
   if (run === undefined) return null;
@@ -213,17 +171,4 @@ export function TraceAnchor(props: TraceAnchorProps): ReactElement | null {
   const dev = useThreadDevMode();
   const messageId = useAuiState((s) => s.message.id);
   return anchored(chat, messageId, props.toolCallId, dev);
-}
-
-export function SubAgentTraceAnchor({
-  data,
-}: {
-  data: DataSubAgentCallPayload;
-}): ReactElement | null {
-  const chat = useChatHelpers();
-  const dev = useThreadDevMode();
-  const messageId = useAuiState((s) => s.message.id);
-  const call = readSubAgentCall(data);
-  if (call === null) return null;
-  return anchored(chat, messageId, call.toolCallId, dev);
 }

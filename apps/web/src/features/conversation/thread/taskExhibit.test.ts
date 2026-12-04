@@ -30,23 +30,6 @@ function toolSummary(toolCallId: string, summary: string): UIMessage["parts"][nu
   };
 }
 
-function subAgentStep(
-  toolCallId: string,
-  resultSummary: string,
-): UIMessage["parts"][number] {
-  return {
-    type: "data-sub-agent-step",
-    data: {
-      parentToolCallId: "call_parent",
-      kind: "tool",
-      state: "completed",
-      toolCallId,
-      toolName: "run_control_tests_on_step",
-      resultSummary,
-    },
-  };
-}
-
 describe("what a finished task's row reads off the thread", () => {
   it("cross-references the exhibit the task produced", () => {
     const messages = [assistant("m1", [exhibit(TASK, CALL)])];
@@ -71,18 +54,6 @@ describe("what a finished task's row reads off the thread", () => {
       assistant("m1", [
         exhibit(TASK, CALL),
         toolSummary(CALL, "2 of 3 positive controls recovered"),
-      ]),
-    ];
-    expect(taskResult(messages, TASK).summary).toBe(
-      "2 of 3 positive controls recovered",
-    );
-  });
-
-  it("reads the line a sub-agent's call wrote on its step row", () => {
-    const messages = [
-      assistant("m1", [
-        exhibit(TASK, CALL),
-        subAgentStep(CALL, "2 of 3 positive controls recovered"),
       ]),
     ];
     expect(taskResult(messages, TASK).summary).toBe(

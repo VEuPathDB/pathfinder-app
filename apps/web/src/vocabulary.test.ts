@@ -11,13 +11,6 @@ const SCANNED = ["features", "app", "lib/components", "lib/models", "lib/utils"]
 /** The words that name Strategist's internals rather than the researcher's work. */
 const INTERNAL = /\b(EDA|WDK|FRAME|BUILD|VERIFY|Frame|Ledger|Lead|sub-agent)\b/;
 
-/**
- * The one exception: a stream part kind, with or without the `data-` prefix
- * the wire adds. Every other internal name is lowercase where it is allowed
- * (testids, routes, query keys, field names), so the pattern above passes it.
- */
-const PART_KIND = /^(data-)?(sub-agent|eda)[a-z0-9.-]*$/;
-
 const RETIRED_NAME = /\bPath[Ff]inder\b/;
 
 type Hit = { where: string; text: string };
@@ -74,18 +67,15 @@ function texts(path: string): { node: ts.Node; text: string; line: number }[] {
 function scan(): {
   scanned: number;
   violations: Hit[];
-  excused: Hit[];
   retired: Hit[];
 } {
   const violations: Hit[] = [];
-  const excused: Hit[] = [];
   const retired: Hit[] = [];
   const paths = sourceFiles(SCANNED);
   for (const path of paths) {
     for (const { text, line } of texts(path)) {
       if (!INTERNAL.test(text)) continue;
-      const hit = { where: `${relative(SRC, path)}:${String(line)}`, text };
-      (PART_KIND.test(text) ? excused : violations).push(hit);
+      violations.push({ where: `${relative(SRC, path)}:${String(line)}`, text });
     }
   }
   for (const path of sourceFiles(["."])) {
@@ -94,7 +84,7 @@ function scan(): {
       retired.push({ where: `${relative(SRC, path)}:${String(line)}`, text });
     }
   }
-  return { scanned: paths.length, violations, excused, retired };
+  return { scanned: paths.length, violations, retired };
 }
 
 describe("the copy a researcher reads", () => {
@@ -111,11 +101,5 @@ describe("the copy a researcher reads", () => {
 
   it("names the product Strategist, never its retired name", () => {
     expect(result.retired.map((r) => `${r.where} ${r.text}`)).toEqual([]);
-  });
-
-  it("excuses part kinds only, and the exception is still used", () => {
-    expect(new Set(result.excused.map((e) => e.text))).toEqual(
-      new Set(["data-sub-agent-call", "data-sub-agent-step"]),
-    );
   });
 });

@@ -1,30 +1,18 @@
 "use client";
 
-import { Bookmark, Check, CircleAlert, RefreshCw, Workflow } from "lucide-react";
+import { Bookmark, RefreshCw, Workflow } from "lucide-react";
 
-import { siteShortName, type EvidenceCard, type Strategy } from "@strategist/shared";
+import type { Strategy } from "@strategist/shared";
 import { Button } from "@/components/ui/button";
 import { CompactStrategyView } from "@/features/strategy/graph/components/CompactStrategyView";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { countNoun } from "@/lib/utils/countNoun";
-import { countOf } from "@/lib/utils/countOf";
-import { cn } from "@/lib/utils/cn";
 
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
 
-export interface StrategyCheck {
-  card: EvidenceCard;
-  superseded: boolean;
-}
-
-interface StrategyPanelProps {
-  source: RailSource;
-  check: StrategyCheck | null;
-}
-
-export function StrategyPanel({ source, check }: StrategyPanelProps) {
+export function StrategyPanel({ source }: { source: RailSource }) {
   const { strategy, siteId, owner } = source;
   const actions = owner?.strategy ?? null;
   const hasSteps = strategy != null && strategy.steps.length > 0;
@@ -59,7 +47,6 @@ export function StrategyPanel({ source, check }: StrategyPanelProps) {
         <div className="flex h-full flex-col" data-testid="rail-strategy-panel">
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-4">
             <Headline strategy={strategy} />
-            <CheckLine check={check} siteId={siteId} />
             {actions !== null && wdkUrl != null && wdkUrl !== "" && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <OpenInSiteLink href={wdkUrl} siteId={siteId} opens="strategy" />
@@ -127,42 +114,6 @@ function Headline({ strategy }: { strategy: Strategy }) {
           typeof size === "number" ? size : 2,
         )}
       </span>
-    </p>
-  );
-}
-
-function checkWords(
-  check: StrategyCheck,
-  site: string,
-): { text: string; good: boolean } {
-  if (check.superseded) return { text: "Changed since the last check", good: false };
-  if (check.card.siteRead !== "read") {
-    return { text: `${site} did not answer the check`, good: false };
-  }
-  const drifted = check.card.steps.filter((step) => step.drifted).length;
-  if (drifted > 0) {
-    return {
-      text: `${countOf(drifted, "count", "counts")} changed on ${site} since the build`,
-      good: false,
-    };
-  }
-  return { text: `Checked: every count matches ${site}`, good: true };
-}
-
-function CheckLine({ check, siteId }: { check: StrategyCheck | null; siteId: string }) {
-  if (check === null) return null;
-  const { text, good } = checkWords(check, siteShortName(siteId));
-  const Icon = good ? Check : CircleAlert;
-  return (
-    <p
-      data-testid="strategy-check"
-      className={cn(
-        "flex items-center gap-1.5 text-xs",
-        good ? "text-success" : "text-muted-foreground",
-      )}
-    >
-      <Icon className="size-3.5 shrink-0" aria-hidden />
-      {text}
     </p>
   );
 }

@@ -24,14 +24,8 @@ export const USER_QUESTION_ANSWERS_PART_TYPE = "data-user-question-answers" as c
 /** The consult carousel answers this tool's approval with the user's answers. */
 export const CONSULT_TOOL_NAME = "consult_user";
 
-/** The proposal card answers this tool's approval with a yes or a no. */
-export const PROPOSAL_TOOL_NAME = "propose_changes";
-
 /** The separation card answers this tool's approval with a yes or a no. */
 export const ADOPTION_TOOL_NAME = "adopt_separating_strategy";
-
-/** The question id a yes on a proposal card is recorded under. */
-const PROPOSAL_ANSWER_ID = "proposal";
 
 function answerCard(
   chat: ChatHelpersForApproval,
@@ -74,34 +68,6 @@ export function handleConsultSkip(
 }
 
 /**
- * A yes carries the note as the card's answer, the way a consult carries its
- * answers. A no carries the note as the denial's reason.
- */
-export function handleProposalAnswer(
-  chat: ChatHelpersForApproval,
-  pending: { approvalId: string; question: string },
-  answer: { accepted: boolean; note: string },
-): void {
-  const note = answer.note.trim();
-  if (!answer.accepted) {
-    answerCard(chat, PROPOSAL_TOOL_NAME, {
-      id: pending.approvalId,
-      approved: false,
-      ...(note === "" ? {} : { reason: note }),
-    });
-    return;
-  }
-  submitAnswers(chat, PROPOSAL_TOOL_NAME, pending.approvalId, [
-    {
-      questionId: PROPOSAL_ANSWER_ID,
-      prompt: pending.question,
-      chosenLabels: ["Yes"],
-      note,
-    },
-  ]);
-}
-
-/**
  * A yes builds the measured strategy and needs no words, so it is a plain
  * approval. A no carries the note as the denial's reason.
  */
@@ -118,10 +84,9 @@ export function handleAdoptionAnswer(
   });
 }
 
-/** A consult and a proposal carry answers on a yes; a declined one carries none. */
+/** A consult carries answers on a yes; a declined one carries none. */
 function carriesAnswers(toolName: string, approved: boolean): boolean {
-  if (!approved) return false;
-  return toolName === CONSULT_TOOL_NAME || toolName === PROPOSAL_TOOL_NAME;
+  return approved && toolName === CONSULT_TOOL_NAME;
 }
 
 function answersPartsOf(part: UIMessage["parts"][number]): UIMessage["parts"] {

@@ -1,5 +1,4 @@
 import type { UIMessage } from "ai";
-import { readSubAgentStep } from "@veupathdb/assistant-client";
 import { toolSummaryPayloadSchema } from "@strategist/shared/generated/zod/toolSummaryPayloadSchema";
 
 import { tablePartFor } from "../content/parts/tableNumbers";
@@ -20,22 +19,12 @@ export interface TaskResult {
 
 type Part = UIMessage["parts"][number];
 
-/**
- * The line one tool call wrote about itself. The Lead's calls carry it as a
- * summary part of its own; a sub-agent's calls carry it on the step row,
- * because no reducer on the main stream holds an inner call.
- */
+/** The line one tool call wrote about itself, as a summary part of its own. */
 function lineFor(part: Part, toolCallId: string): string | null {
-  if (part.type === "data-tool-summary") {
-    const parsed = toolSummaryPayloadSchema.safeParse(part.data);
-    if (!parsed.success || parsed.data.toolCallId !== toolCallId) return null;
-    return parsed.data.summary;
-  }
-  if (part.type !== "data-sub-agent-step") return null;
-  const step = readSubAgentStep(part.data);
-  if (step?.toolCallId !== toolCallId) return null;
-  const summary = step.resultSummary ?? "";
-  return summary === "" ? null : summary;
+  if (part.type !== "data-tool-summary") return null;
+  const parsed = toolSummaryPayloadSchema.safeParse(part.data);
+  if (!parsed.success || parsed.data.toolCallId !== toolCallId) return null;
+  return parsed.data.summary;
 }
 
 function summaryFor(messages: readonly UIMessage[], toolCallId: string): string | null {

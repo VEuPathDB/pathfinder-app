@@ -18,8 +18,6 @@ describe("computeRailActivity", () => {
     const activity = computeRailActivity([
       message("m1", "user", ["text"]),
       message("m2", "assistant", [
-        "ledger-update",
-        "evidence-card",
         "background-task-started",
         "scratchpad-updated",
         "memory-retrieved",
@@ -30,12 +28,12 @@ describe("computeRailActivity", () => {
       activity.hasUserMessage,
       activity.reviewCount,
       activity.studyCount,
-    ]).toEqual([true, 5, 0]);
+    ]).toEqual([true, 3, 0]);
   });
 
   it("reports no user message for an assistant-only thread", () => {
     const activity = computeRailActivity([
-      message("m1", "assistant", ["ledger-update"]),
+      message("m1", "assistant", ["memory-retrieved"]),
     ]);
     expect([activity.hasUserMessage, activity.reviewCount]).toEqual([false, 1]);
   });

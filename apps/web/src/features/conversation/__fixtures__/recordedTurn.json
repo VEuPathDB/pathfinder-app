@@ -5,15 +5,24 @@
   },
   {
     "type": "data-turn-status",
-    "data": { "label": "Thinking...", "waitingOnLlm": true }
+    "data": {
+      "label": "Thinking...",
+      "waitingOnLlm": true
+    }
   },
-  { "type": "text-start", "id": "t1" },
+  {
+    "type": "text-start",
+    "id": "t1"
+  },
   {
     "type": "text-delta",
     "id": "t1",
     "delta": "I looked at the heat shock study and subset it to the febrile samples."
   },
-  { "type": "text-end", "id": "t1" },
+  {
+    "type": "text-end",
+    "id": "t1"
+  },
   {
     "type": "tool-input-start",
     "toolCallId": "call_1",
@@ -23,7 +32,10 @@
     "type": "tool-input-available",
     "toolCallId": "call_1",
     "toolName": "search_eda_studies",
-    "input": { "query": "heat shock", "limit": 5 }
+    "input": {
+      "query": "heat shock",
+      "limit": 5
+    }
   },
   {
     "type": "tool-output-available",
@@ -63,7 +75,10 @@
   {
     "type": "tool-output-available",
     "toolCallId": "call_2",
-    "output": { "analysisId": "a-1", "revision": 3 }
+    "output": {
+      "analysisId": "a-1",
+      "revision": 3
+    }
   },
   {
     "type": "data-eda.analysis-state",
@@ -122,75 +137,6 @@
     }
   },
   {
-    "type": "data-sub-agent-call",
-    "id": "sa_1",
-    "data": {
-      "toolCallId": "sa_1",
-      "subAgent": "frame_problem",
-      "phase": "frame",
-      "state": "started",
-      "modelId": "openai:gpt-6-luna",
-      "summary": "frame the heat shock question"
-    }
-  },
-  {
-    "type": "data-sub-agent-step",
-    "data": {
-      "parentToolCallId": "sa_1",
-      "kind": "tool",
-      "state": "started",
-      "toolCallId": "s1",
-      "toolName": "search_for_searches",
-      "args": { "query": "heat shock" }
-    }
-  },
-  {
-    "type": "data-sub-agent-step",
-    "data": {
-      "parentToolCallId": "sa_1",
-      "kind": "tool",
-      "state": "completed",
-      "toolCallId": "s1",
-      "resultSummary": "12 searches"
-    }
-  },
-  {
-    "type": "data-sub-agent-step",
-    "data": {
-      "parentToolCallId": "sa_1",
-      "kind": "tool",
-      "state": "started",
-      "toolCallId": "s2",
-      "toolName": "set_criterion",
-      "args": { "criterionId": "c1", "searchName": "GenesByText" }
-    }
-  },
-  {
-    "type": "data-sub-agent-step",
-    "data": {
-      "parentToolCallId": "sa_1",
-      "kind": "tool",
-      "state": "completed",
-      "toolCallId": "s2",
-      "resultSummary": "c1 set to GenesByText"
-    }
-  },
-  {
-    "type": "data-sub-agent-call",
-    "id": "sa_1",
-    "data": {
-      "toolCallId": "sa_1",
-      "subAgent": "frame_problem",
-      "phase": "frame",
-      "state": "completed",
-      "modelId": "openai:gpt-6-luna",
-      "summary": "frame the heat shock question",
-      "succeeded": true,
-      "tokens": 12300,
-      "costUsd": "0.004"
-    }
-  },
-  {
     "type": "tool-input-start",
     "toolCallId": "call_3",
     "toolName": "preview_eda_subset"
@@ -207,7 +153,10 @@
   {
     "type": "tool-output-available",
     "toolCallId": "call_3",
-    "output": { "count": 6, "unfilteredCount": 12 }
+    "output": {
+      "count": 6,
+      "unfilteredCount": 12
+    }
   },
   {
     "type": "data-eda.subset-preview",
@@ -252,7 +201,9 @@
     "type": "tool-input-available",
     "toolCallId": "call_4",
     "toolName": "run_control_tests_on_step",
-    "input": { "wdkStepId": 132 }
+    "input": {
+      "wdkStepId": 132
+    }
   },
   {
     "type": "data-background-task-started",
@@ -281,7 +232,10 @@
   {
     "type": "tool-output-available",
     "toolCallId": "call_4",
-    "output": { "positiveControlsRecovered": 8, "positiveControlsTotal": 10 }
+    "output": {
+      "positiveControlsRecovered": 8,
+      "positiveControlsTotal": 10
+    }
   },
   {
     "type": "data-tool-summary",
@@ -301,8 +255,13 @@
     "toolCallId": "call_5",
     "toolName": "optimize_search_parameters",
     "input": {
-      "target": { "wdkStepId": 132, "searchName": "GenesByText" },
-      "controls": { "controlSetId": "cs-1" }
+      "target": {
+        "wdkStepId": 132,
+        "searchName": "GenesByText"
+      },
+      "controls": {
+        "controlSetId": "cs-1"
+      }
     }
   },
   {
@@ -333,7 +292,7 @@
         {
           "pointId": "PF3D7_0100200",
           "effectSize": 3.94437533216012,
-          "pValue": 0.0000195781599815607,
+          "pValue": 1.95781599815607e-5,
           "adjustedPValue": 0.000137772236907279,
           "retained": true
         },
@@ -347,13 +306,19 @@
       ]
     }
   },
-  { "type": "text-start", "id": "t2" },
+  {
+    "type": "text-start",
+    "id": "t2"
+  },
   {
     "type": "text-delta",
     "id": "t2",
     "delta": "Approve the parameter sweep and I will run it."
   },
-  { "type": "text-end", "id": "t2" },
+  {
+    "type": "text-end",
+    "id": "t2"
+  },
   {
     "type": "data-lead-usage",
     "id": "lu_1",
@@ -363,6 +328,11 @@
       "costUsd": "0.0131"
     }
   },
-  { "type": "finish", "finishReason": "stop" },
-  { "type": "done" }
+  {
+    "type": "finish",
+    "finishReason": "stop"
+  },
+  {
+    "type": "done"
+  }
 ]

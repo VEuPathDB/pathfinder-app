@@ -14,7 +14,7 @@ import { retryErrorLine } from "./retryErrors";
 import { TRACE_GLYPHS } from "./traceGlyphs";
 import type { TraceRowView } from "./traceTypes";
 
-const THINK_TOOL = "think";
+const STOPPED = "Not finished";
 const DETAIL_LIMIT = 120;
 
 /** Clip an error to one line, on a word boundary, with an ASCII ellipsis. */
@@ -27,8 +27,8 @@ function clip(text: string): string {
 }
 
 /** The line beside the verb. An empty line is no line, so it draws nothing. */
-function detailOf(row: TraceRowView, stoppedLabel: string | undefined): string | null {
-  const text = lineOf(row) ?? (row.status === "stopped" ? stoppedLabel : undefined);
+function detailOf(row: TraceRowView): string | null {
+  const text = lineOf(row) ?? (row.status === "stopped" ? STOPPED : undefined);
   if (text === undefined || text === "") return null;
   return clip(text);
 }
@@ -47,24 +47,17 @@ export interface TraceRowProps {
   row: TraceRowView;
   showRaw: boolean;
   nameFor: (toolName: string) => string;
-  /** What a call reads when its turn ended before it did. */
-  stoppedLabel?: string;
 }
 
-export function TraceRow({
-  row,
-  showRaw,
-  nameFor,
-  stoppedLabel,
-}: TraceRowProps): ReactElement {
+export function TraceRow({ row, showRaw, nameFor }: TraceRowProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const related = otherSiteExperiments(row.output);
   const report = auditReportLink(row);
   const glyph = TRACE_GLYPHS[row.status];
-  const detail = detailOf(row, stoppedLabel);
+  const detail = detailOf(row);
   return (
-    <div data-testid={row.toolName === THINK_TOOL ? "tool-think" : "tool-call-part"}>
+    <div data-testid="tool-call-part">
       <div data-testid="trace-row" className="flex h-6 items-center gap-2 text-xs">
         <glyph.Icon
           data-testid="trace-row-status"

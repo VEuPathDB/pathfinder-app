@@ -21,19 +21,9 @@ import type {
   EdaSubsetPreviewPart,
   EdaVizPart,
   EdaVolcanoPoint,
-  CheckedStepCount,
   ControlEnrichment,
   ControlSetEvidence,
   ControlTestEvidence,
-  CriterionCitations,
-  EvidenceCard,
-  ExpressionFit,
-  SiteRead,
-  SiteCheck,
-  ColumnFit,
-  SampledGene,
-  Citation,
-  VerificationReview,
   LeafContribution,
   MeasuredCriterion,
   OfferedLeaf,
@@ -46,8 +36,6 @@ import type {
   ListedFact,
   ListedRecord,
   MembershipFact,
-  ParameterFact,
-  RetiredFact,
   SavedSetFact,
   SourceFact,
   StepFact,
@@ -56,7 +44,6 @@ import type {
   GeneSetResponse,
   GraphCleared,
   GraphSnapshot,
-  InvestigationLedger,
   ListedGeneSet,
   ListedGeneSets,
   MemoryEditRequest,
@@ -97,8 +84,6 @@ import type {
   VdiPublicationRequest,
   VdiPublicationStatus,
   VdiVisibility,
-  SubAgentCallPayload,
-  SubAgentStepPayload,
   TurnStatusPayload,
   TurnStoppedPayload,
   TurnFailedPayload,
@@ -112,7 +97,6 @@ import type {
   PreviewGene,
   ConversationTitlePayload,
   ConversationResponse,
-  DeleteCascadePayload,
   TaskCompleted,
   TaskListItem,
   TaskListResponse,
@@ -299,19 +283,9 @@ export type {
   ControlTestResults,
   ControlSetSummary,
   TestedParameter,
-  CheckedStepCount,
   ControlEnrichment,
   ControlSetEvidence,
   ControlTestEvidence,
-  CriterionCitations,
-  EvidenceCard,
-  ExpressionFit,
-  SiteRead,
-  SiteCheck,
-  ColumnFit,
-  SampledGene,
-  Citation,
-  VerificationReview,
   LeafContribution,
   MeasuredCriterion,
   OfferedLeaf,
@@ -324,8 +298,6 @@ export type {
   ListedFact,
   ListedRecord,
   MembershipFact,
-  ParameterFact,
-  RetiredFact,
   SavedSetFact,
   SourceFact,
   StepFact,
@@ -351,8 +323,6 @@ export type EdaViz = EdaVizPart;
 
 type DataConversationTitlePayload = ConversationTitlePayload;
 
-export type DataSubAgentCallPayload = SubAgentCallPayload;
-type DataSubAgentStepPayload = SubAgentStepPayload;
 export type DataLeadUsagePayload = LeadUsagePayload;
 
 export interface UserQuestionAnswersPayload {
@@ -377,15 +347,11 @@ export interface ResearchSourcesPayload {
 }
 
 export type KnownDataPartKind =
-  | "data-sub-agent-call"
-  | "data-sub-agent-step"
-  | "data-ledger-update"
   | "data-facts"
   | "data-background-task-started"
   | "data-task-progress"
   | "data-task-completed"
   | "data-control-test-results"
-  | "data-evidence-card"
   | "data-separation-result"
   | "data-strategy-link"
   | "data-strategy-meta"
@@ -398,7 +364,6 @@ export type KnownDataPartKind =
   | "data-gene-set"
   | "data-gene-set-list"
   | "data-strategy-revision"
-  | "data-delete-cascade"
   | "data-user-question-answers"
   | "data-conversation-title"
   | "data-scratchpad-updated"
@@ -430,15 +395,11 @@ export type KnownDataPartKind =
 export type DataPartKind = KnownDataPartKind | (string & {});
 
 export interface DataPartPayloadMap {
-  "data-sub-agent-call": DataSubAgentCallPayload;
-  "data-sub-agent-step": DataSubAgentStepPayload;
-  "data-ledger-update": InvestigationLedger;
   "data-facts": TurnFacts;
   "data-background-task-started": BackgroundTaskStarted;
   "data-task-progress": TaskProgressStreamPart;
   "data-task-completed": TaskCompleted;
   "data-control-test-results": ControlTestResults;
-  "data-evidence-card": EvidenceCard;
   "data-separation-result": SeparationReport;
   "data-strategy-link": StrategyLink;
   "data-strategy-meta": StrategyMeta;
@@ -451,7 +412,6 @@ export interface DataPartPayloadMap {
   "data-gene-set": GeneSetStreamPart;
   "data-gene-set-list": ListedGeneSets;
   "data-strategy-revision": StrategyRevisionPayload;
-  "data-delete-cascade": DeleteCascadePayload;
   "data-user-question-answers": UserQuestionAnswersPayload;
   "data-conversation-title": DataConversationTitlePayload;
   "data-scratchpad-updated": ScratchpadUpdatedPayload;

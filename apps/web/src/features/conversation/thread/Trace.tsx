@@ -6,7 +6,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import { formatUsage } from "@/features/conversation/usageFormat";
 
-import { TraceGroup } from "./TraceGroup";
+import { TraceRow } from "./TraceRow";
 import type { TraceGroupView } from "./traceTypes";
 
 export interface TraceRunView {
@@ -28,12 +28,9 @@ export interface TraceProps {
   showRaw: boolean;
   showUsage: boolean;
   usage?: TraceUsageView;
-  labelFor?: (phase: string) => string;
   nameFor: (toolName: string) => string;
   approval?: ReactNode;
 }
-
-const LEAD = "lead";
 
 function summaryOf(run: TraceRunView): string {
   const rows = run.groups.flatMap((group) => group.rows);
@@ -48,18 +45,11 @@ function usageLine(usage: TraceUsageView): string {
   return `${model} - ${formatUsage(usage.tokens, usage.costUsd)}`;
 }
 
-/** A turn the Lead ran alone needs no heading over its one group. */
-export function isBare(groups: readonly TraceGroupView[]): boolean {
-  const only = groups.length === 1 ? groups[0] : undefined;
-  return only?.key === LEAD;
-}
-
 export function Trace({
   run,
   showRaw,
   showUsage,
   usage,
-  labelFor,
   nameFor,
   approval,
 }: TraceProps): ReactElement {
@@ -69,7 +59,6 @@ export function Trace({
   // The rows leave the accessibility and hit-testing tree only once the
   // collapse has finished, so the animation has something to animate.
   const [furled, setFurled] = useState(!run.running);
-  const bare = isBare(run.groups);
   const toggle = () => {
     if (!open) setFurled(false);
     setOpen(!open);
@@ -109,17 +98,11 @@ export function Trace({
           className="overflow-hidden"
           style={{ visibility: furled && !open ? "hidden" : "visible" }}
         >
-          {run.groups.map((group, index) => (
-            <TraceGroup
-              key={`${group.key}-${String(index)}`}
-              group={group}
-              bare={bare}
-              showRaw={showRaw}
-              showUsage={showUsage}
-              nameFor={nameFor}
-              {...(labelFor === undefined ? {} : { labelFor })}
-            />
-          ))}
+          {run.groups
+            .flatMap((group) => group.rows)
+            .map((row) => (
+              <TraceRow key={row.key} row={row} showRaw={showRaw} nameFor={nameFor} />
+            ))}
         </div>
       </div>
       {approval}

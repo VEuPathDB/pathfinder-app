@@ -13,7 +13,6 @@ const RECORD_COLUMNS = [
   { head: "Organism" },
   { head: "Step" },
   { head: "Details" },
-  { head: "Fit" },
 ];
 const ORTHOLOG_COLUMNS = [{ head: "Gene" }, { head: "Organism" }];
 const LISTED_COLUMNS = [{ head: "Gene" }];
@@ -90,7 +89,6 @@ export function RecordsTable({
             source.organism ?? "",
             source.stepName ?? "",
             details(source),
-            source.fit ?? "",
           ],
         }))}
       />

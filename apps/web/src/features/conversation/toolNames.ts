@@ -1,19 +1,9 @@
 export const TOOL_LABELS: Record<string, string> = {
-  // Orchestration and inspection
-  read_ledger_section: "Read progress",
+  // Questions
   consult_user: "Ask you",
-  propose_changes: "Propose changes",
-  recover_failed_steps: "Repair steps",
-  think: "Think",
-  // Planning
-  frame_problem: "Plan the searches",
+  // Searches
   search_for_searches: "Find searches",
   get_search_overview: "Read a search",
-  request_search_inspection: "Read a search",
-  set_criterion: "Choose a search",
-  set_structure: "Arrange the steps",
-  drop_criterion: "Drop a search",
-  list_saved_strategies: "List saved strategies",
   // Catalog
   browse_search_categories: "Browse search categories",
   list_searches: "List searches",
@@ -49,11 +39,9 @@ export const TOOL_LABELS: Record<string, string> = {
   adopt_separating_strategy: "Build the measured strategy",
   // Strategy
   build_strategy: "Build the strategy",
-  verify_strategy: "Check the strategy",
   check_strategy: "Check the strategy",
   undo_last_change: "Undo the last change",
   suggest_next_steps: "Suggest next steps",
-  edit_strategy: "Edit the strategy",
   get_strategy: "Read the strategy",
   get_live_strategy_state: "Read the strategy",
   apply_operations: "Update strategy",
@@ -66,7 +54,6 @@ export const TOOL_LABELS: Record<string, string> = {
   update_leaf_params: "Update parameters",
   update_step_metadata: "Rename step",
   replace_subtree: "Replace part of a strategy",
-  get_estimated_size: "Count results",
   // Results and gene sets
   get_sample_records: "Read sample records",
   get_download_url: "Prepare download",

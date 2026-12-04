@@ -6,7 +6,6 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { TurnFacts } from "@strategist/shared";
 
 import { DataFacts } from "./DataFacts";
-import { DataFactsNotices } from "./DataFactsNotices";
 
 const PLASMO_RECORD = "https://qa.plasmodb.org/plasmo.qa/app/record/gene";
 
@@ -97,37 +96,5 @@ describe("the facts a read without a strategy step shows", () => {
       "evidence kind: confirmation",
       "evidence status: stored",
     ]);
-  });
-
-  it("draws a records-organism caveat through the caveat list", () => {
-    const sentence =
-      "The strategy's records are genes of Plasmodium vivax P01; the seed searched Plasmodium falciparum 3D7";
-    const data: TurnFacts = {
-      caveats: [
-        {
-          kind: "records_organism",
-          records: ["Plasmodium vivax P01"],
-          seed: ["Plasmodium falciparum 3D7"],
-          sentence,
-        },
-      ],
-    };
-    render(<DataFacts data={data} />);
-
-    const caveat = screen.getByTestId("facts-caveat");
-    expect([caveat.getAttribute("data-kind"), caveat.textContent]).toEqual([
-      "records_organism",
-      sentence,
-    ]);
-  });
-});
-
-describe("the failed check notice", () => {
-  it("states the last check's failure with its reason", () => {
-    const failed =
-      "The last check of this strategy failed: Seven of eight sampled genes are not odorant-binding proteins.";
-    render(<DataFactsNotices data={{ failedCheck: failed }} />);
-
-    expect(screen.getByTestId("facts-failed-check").textContent).toBe(failed);
   });
 });

@@ -4,7 +4,7 @@ import { beforeEach, describe, it, expect } from "vitest";
 import { useConsultAnswersStore } from "@/state/useConsultAnswersStore";
 
 import { buildChatRequestBody, clickedRowRequest } from "./buildRequestBody";
-import { ANTHROPIC_SMALL, OPENAI_FLAGSHIP } from "@/lib/models/__fixtures__/models";
+import { OPENAI_FLAGSHIP } from "@/lib/models/__fixtures__/models";
 
 describe("buildChatRequestBody", () => {
   it("throws if siteId is empty", () => {
@@ -77,14 +77,11 @@ describe("buildChatRequestBody", () => {
       messages: [],
       baseBody: undefined,
       mode: "auto",
-      phaseModels: { lead: OPENAI_FLAGSHIP.id, frame: ANTHROPIC_SMALL.id },
-      phaseReasoning: { lead: "high" },
+      phaseModels: { explore: OPENAI_FLAGSHIP.id },
+      phaseReasoning: { explore: "high" },
     });
-    expect(out["phaseModels"]).toEqual({
-      lead: OPENAI_FLAGSHIP.id,
-      frame: ANTHROPIC_SMALL.id,
-    });
-    expect(out["phaseReasoning"]).toEqual({ lead: "high" });
+    expect(out["phaseModels"]).toEqual({ explore: OPENAI_FLAGSHIP.id });
+    expect(out["phaseReasoning"]).toEqual({ explore: "high" });
   });
 
   it("sends the mode", () => {

@@ -6,11 +6,8 @@ import type { TurnFacts } from "@strategist/shared";
 
 export function DataFactsNotices({ data }: { data: TurnFacts }): ReactElement | null {
   const lines = [
-    { testId: "facts-stopped-check", text: data.stoppedCheck ?? "" },
-    { testId: "facts-failed-check", text: data.failedCheck ?? "" },
     { testId: "facts-refusal", text: data.refusal ?? "" },
     { testId: "facts-unchecked", text: data.unchecked ?? "" },
-    { testId: "facts-unverified", text: data.unverified ?? "" },
   ].filter((line) => line.text !== "");
   if (lines.length === 0) return null;
   return (

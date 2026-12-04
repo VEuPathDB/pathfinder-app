@@ -94,10 +94,7 @@ export function useChatRuntime({
         }),
       prepareSendMessagesRequest: async ({ id, messages, trigger, body }) => {
         const siteId = useSessionStore.getState().selectedSite;
-        const picks = await picksForTheTurn(
-          queryClient,
-          assistantId ?? DEFAULT_ASSISTANT_ID,
-        );
+        const picks = picksForTheTurn(queryClient);
         useFirstMessageStore.getState().rememberFirstMessage(conversationId, messages);
         const begun = await beginConversation(conversationId, {
           siteId,

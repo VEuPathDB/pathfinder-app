@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  ANTHROPIC_SMALL,
   OPENAI_STANDARD,
   OPENAI_FLAGSHIP,
   OPENAI_SMALL,
@@ -23,21 +22,6 @@ const CONVERSATION_ID = "44444444-5555-4666-8777-888888888888";
 function readBody(init: RequestInit | undefined): Record<string, unknown> {
   return JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
 }
-
-const BALANCED = {
-  roles: {
-    lead: { modelId: OPENAI_STANDARD.id, reasoningEffort: "medium" },
-    frame: { modelId: OPENAI_STANDARD.id, reasoningEffort: "medium" },
-    execution: { modelId: OPENAI_SMALL.id, reasoningEffort: "medium" },
-    verification: { modelId: OPENAI_SMALL.id, reasoningEffort: "high" },
-    explore: { modelId: OPENAI_STANDARD.id, reasoningEffort: "medium" },
-  },
-};
-
-const TIERS = {
-  presets: { strategist: { openai: { balanced: BALANCED } } },
-  ownKeyPresets: { strategist: { openai: { balanced: BALANCED } } },
-};
 
 const RETIRED = "openai:gpt-6-sol";
 
@@ -73,14 +57,6 @@ function stubSendFetch(): Record<string, unknown>[] {
           }),
         );
       }
-      if (url.includes("/api/v1/tiers")) {
-        return Promise.resolve(
-          new Response(JSON.stringify(TIERS), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }),
-        );
-      }
       return Promise.resolve(
         new Response(
           JSON.stringify({ conversationId: CONVERSATION_ID, isNew: false, name: "" }),
@@ -103,8 +79,8 @@ describe("the phase picks a turn carries", () => {
       "strategist-settings-20260625",
       JSON.stringify({
         state: {
-          phaseModels: { lead: RETIRED, frame: OPENAI_STANDARD.id },
-          phaseReasoning: { lead: "high", frame: "medium" },
+          phaseModels: { explore: RETIRED },
+          phaseReasoning: { explore: "high" },
         },
         version: 0,
       }),
@@ -130,21 +106,19 @@ describe("the phase picks a turn carries", () => {
     });
 
     expect([chat[0]?.["phaseModels"], chat[0]?.["phaseReasoning"]]).toEqual([
-      { frame: OPENAI_STANDARD.id },
-      { frame: "medium" },
+      undefined,
+      undefined,
     ]);
-    expect(useSettingsStore.getState().phaseModels).toEqual({
-      frame: OPENAI_STANDARD.id,
-    });
+    expect(useSettingsStore.getState().phaseModels).toEqual({});
   });
 
-  it("sends no stored pick for the repair role", async () => {
+  it("sends no stored pick for a role the assistant does not run", async () => {
     window.localStorage.setItem(
       "strategist-settings-20260625",
       JSON.stringify({
         state: {
-          phaseModels: { lead: OPENAI_FLAGSHIP.id, execution: ANTHROPIC_SMALL.id },
-          phaseReasoning: { lead: "high", execution: "low" },
+          phaseModels: { lead: OPENAI_FLAGSHIP.id, explore: OPENAI_STANDARD.id },
+          phaseReasoning: { lead: "high", explore: "low" },
         },
         version: 0,
       }),
@@ -162,44 +136,7 @@ describe("the phase picks a turn carries", () => {
       expect(result.current.chat.status).not.toBe("submitted");
     });
 
-    expect(chat[0]?.["phaseModels"]).toEqual({ lead: OPENAI_FLAGSHIP.id });
-    expect(chat[0]?.["phaseReasoning"]).toEqual({ lead: "high" });
-  });
-
-  it("gives a tier saved before the explore pick existed that tier's explore model", async () => {
-    window.localStorage.setItem(
-      "strategist-settings-20260625",
-      JSON.stringify({
-        state: {
-          phaseModels: {
-            lead: OPENAI_STANDARD.id,
-            frame: OPENAI_STANDARD.id,
-            verification: OPENAI_SMALL.id,
-          },
-          phaseReasoning: { lead: "medium", frame: "medium", verification: "high" },
-        },
-        version: 0,
-      }),
-    );
-    await useSettingsStore.persist.rehydrate();
-    const chat = stubSendFetch();
-
-    const { result } = renderHook(() =>
-      useChatRuntime({ conversationId: CONVERSATION_ID }),
-    );
-    await act(async () => {
-      void result.current.chat.sendMessage({ text: "kinases in P. falciparum" });
-    });
-    await waitFor(() => {
-      expect(result.current.chat.status).not.toBe("submitted");
-    });
-
-    expect(chat[0]?.["phaseModels"]).toEqual({
-      lead: OPENAI_STANDARD.id,
-      frame: OPENAI_STANDARD.id,
-      verification: OPENAI_SMALL.id,
-      explore: OPENAI_STANDARD.id,
-    });
-    expect(useSettingsStore.getState().phaseModels.explore).toBe(OPENAI_STANDARD.id);
+    expect(chat[0]?.["phaseModels"]).toEqual({ explore: OPENAI_STANDARD.id });
+    expect(chat[0]?.["phaseReasoning"]).toEqual({ explore: "low" });
   });
 });

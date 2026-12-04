@@ -4,14 +4,8 @@ import type { TaskListItem } from "@strategist/shared/generated/types/TaskListIt
 import { motion } from "motion/react";
 
 import { useEntrance } from "@/lib/motion";
-import { phaseLabel } from "@/lib/models/phaseRoles";
 
 import { humanizeToolName } from "../../toolNames";
-
-interface WorkingNowProps {
-  phase: string | null;
-  tasks: readonly TaskListItem[];
-}
 
 function TaskProgress({ task }: { task: TaskListItem }) {
   const percent =
@@ -44,22 +38,15 @@ function TaskProgress({ task }: { task: TaskListItem }) {
   );
 }
 
-export function WorkingNow({ phase, tasks }: WorkingNowProps) {
+export function WorkingNow({ tasks }: { tasks: readonly TaskListItem[] }) {
   return (
     <section className="flex flex-col gap-2.5 border-b border-border bg-primary/5 px-4 py-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">Working now</h3>
-        {phase !== null && (
-          <span className="text-xs text-muted-foreground">{phaseLabel(phase)}</span>
-        )}
-      </div>
-      {tasks.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {tasks.map((task) => (
-            <TaskProgress key={task.taskId} task={task} />
-          ))}
-        </ul>
-      )}
+      <h3 className="text-sm font-semibold text-foreground">Working now</h3>
+      <ul className="flex flex-col gap-3">
+        {tasks.map((task) => (
+          <TaskProgress key={task.taskId} task={task} />
+        ))}
+      </ul>
     </section>
   );
 }

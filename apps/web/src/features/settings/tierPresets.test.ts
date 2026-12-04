@@ -9,7 +9,6 @@ import {
   rolesForAssistant,
   CUSTOM_TIER,
 } from "@/features/settings/tierPresets";
-import { picksFilledFromTier } from "@/lib/models/tierFill";
 import {
   ANTHROPIC_SMALL,
   OPENAI_STANDARD,
@@ -26,13 +25,7 @@ const strategist = (
   thinker: ReturnType<typeof cfg>,
   worker: ReturnType<typeof cfg>,
 ): TierPreset => ({
-  roles: {
-    lead: thinker,
-    frame: thinker,
-    execution: worker,
-    verification: worker,
-    explore: thinker,
-  },
+  roles: { explore: thinker, repair: worker },
 });
 
 const STANDARD = cfg(OPENAI_STANDARD.id, "medium");
@@ -62,10 +55,10 @@ const PRESETS = {
   },
   helper: {
     openai: {
-      default: { roles: { lead: SMALL } },
-      quality: { roles: { lead: STANDARD } },
-      balanced: { roles: { lead: SMALL } },
-      fast: { roles: { lead: SMALL_LOW } },
+      default: { roles: { explore: SMALL } },
+      quality: { roles: { explore: STANDARD } },
+      balanced: { roles: { explore: SMALL } },
+      fast: { roles: { explore: SMALL_LOW } },
     },
   },
 };
@@ -92,13 +85,8 @@ describe("presetsForProvider", () => {
 
 describe("rolesForAssistant", () => {
   it("names the roles of the assistant in use, and nobody else's", () => {
-    expect(rolesForAssistant(PRESETS, "strategist", "openai")).toEqual([
-      "lead",
-      "frame",
-      "verification",
-      "explore",
-    ]);
-    expect(rolesForAssistant(PRESETS, "helper", "openai")).toEqual(["lead"]);
+    expect(rolesForAssistant(PRESETS, "strategist", "openai")).toEqual(["explore"]);
+    expect(rolesForAssistant(PRESETS, "helper", "openai")).toEqual(["explore"]);
   });
 
   it("names no role while the presets are loading", () => {
@@ -166,25 +154,15 @@ describe("distinctPresets", () => {
 describe("applyTierPreset", () => {
   it("sets the model and effort of every role the researcher picks", () => {
     expect(applyTierPreset(QUALITY_TIER)).toEqual({
-      models: {
-        lead: OPENAI_FLAGSHIP.id,
-        frame: OPENAI_FLAGSHIP.id,
-        verification: OPENAI_STANDARD.id,
-        explore: OPENAI_FLAGSHIP.id,
-      },
-      reasoning: {
-        lead: "high",
-        frame: "high",
-        verification: "medium",
-        explore: "high",
-      },
+      models: { explore: OPENAI_FLAGSHIP.id },
+      reasoning: { explore: "high" },
     });
   });
 
   it("sets the one role of a one-agent assistant", () => {
     expect(applyTierPreset(PRESETS.helper.openai.quality)).toEqual({
-      models: { lead: OPENAI_STANDARD.id },
-      reasoning: { lead: "medium" },
+      models: { explore: OPENAI_STANDARD.id },
+      reasoning: { explore: "medium" },
     });
   });
 
@@ -237,57 +215,16 @@ describe("deriveActiveTier", () => {
   it("recognises a preset when every role the researcher picks matches it", () => {
     // The repair role differs between quality and the deployment's default,
     // and the researcher has no row to pin it on.
-    const models = {
-      lead: OPENAI_FLAGSHIP.id,
-      frame: OPENAI_FLAGSHIP.id,
-      verification: OPENAI_STANDARD.id,
-      explore: OPENAI_FLAGSHIP.id,
-    };
-    const reasoning = {
-      lead: "high" as const,
-      frame: "high" as const,
-      verification: "medium" as const,
-      explore: "high" as const,
-    };
+    const models = { explore: OPENAI_FLAGSHIP.id };
+    const reasoning = { explore: "high" as const };
     expect(
       deriveActiveTier(PRESETS, "strategist", "openai", models, reasoning, "default"),
     ).toBe("quality");
   });
 
-  it("reads a tier saved before the explore pick existed as that tier", () => {
-    const saved = {
-      models: {
-        lead: OPENAI_FLAGSHIP.id,
-        frame: OPENAI_FLAGSHIP.id,
-        verification: OPENAI_STANDARD.id,
-      },
-      reasoning: {
-        lead: "high" as const,
-        frame: "high" as const,
-        verification: "medium" as const,
-      },
-    };
-    const filled = picksFilledFromTier(
-      Object.values(presetsForProvider(PRESETS, "strategist", "openai")),
-      saved,
-    );
-
-    expect(filled.models.explore).toBe(OPENAI_FLAGSHIP.id);
-    expect(
-      deriveActiveTier(
-        PRESETS,
-        "strategist",
-        "openai",
-        filled.models,
-        filled.reasoning,
-        "default",
-      ),
-    ).toBe("quality");
-  });
-
   it("is custom when a single role model is changed", () => {
     const applied = applyTierPreset(QUALITY_TIER);
-    const models = { ...applied.models, verification: OPENAI_FLAGSHIP.id };
+    const models = { ...applied.models, explore: OPENAI_STANDARD.id };
     expect(
       deriveActiveTier(
         PRESETS,
@@ -302,7 +239,7 @@ describe("deriveActiveTier", () => {
 
   it("is custom when a single role effort is changed", () => {
     const applied = applyTierPreset(QUALITY_TIER);
-    const reasoning = { ...applied.reasoning, frame: "low" as const };
+    const reasoning = { ...applied.reasoning, explore: "low" as const };
     expect(
       deriveActiveTier(
         PRESETS,
@@ -341,8 +278,8 @@ describe("deriveActiveTier", () => {
         PRESETS,
         "strategist",
         "openai",
-        { verification: OPENAI_FLAGSHIP.id },
-        { verification: "high" },
+        { explore: OPENAI_FLAGSHIP.id },
+        { explore: "low" },
         "balanced",
       ),
     ).toBe(CUSTOM_TIER);
@@ -362,11 +299,9 @@ describe("deriveActiveTier", () => {
     ).toBe("quality");
   });
 
-  it("fills a role no pin names from the deployment tier", () => {
-    // The planning roles are unpinned, so the deployment tier decides whether
-    // the pinned checking role completes the quality preset.
-    const models = { verification: OPENAI_STANDARD.id };
-    const reasoning = { verification: "medium" as const };
+  it("fills an effort no pin names from the deployment tier", () => {
+    const models = { explore: OPENAI_FLAGSHIP.id };
+    const reasoning = {};
     expect(
       deriveActiveTier(PRESETS, "strategist", "openai", models, reasoning, "quality"),
     ).toBe("quality");
@@ -377,7 +312,7 @@ describe("deriveActiveTier", () => {
 
   it("is custom when a role is missing and the deployment tier is unknown", () => {
     const applied = applyTierPreset(DEFAULT_TIER);
-    const { lead: _lead, ...partial } = applied.models;
+    const { explore: _explore, ...partial } = applied.models;
     expect(
       deriveActiveTier(
         PRESETS,

@@ -35,12 +35,7 @@ const USAGE: UIMessage[] = [
     parts: [
       {
         type: "data-lead-usage",
-        data: { tokens: 1000, costUsd: "0.01", modelId: "openai:gpt" },
-      },
-      {
-        type: "data-sub-agent-call",
-        id: "c1",
-        data: { tokens: 2000, costUsd: "0.02" },
+        data: { tokens: 3000, costUsd: "0.03", modelId: "openai:gpt" },
       },
     ],
   },

@@ -11,7 +11,6 @@ import type { ReactElement } from "react";
 import { toast } from "sonner";
 import type { AuditStartCard } from "@strategist/shared/generated/types/AuditStartCard";
 import { auditStartCardSchema } from "@strategist/shared/generated/zod/auditStartCardSchema";
-import { deleteCascadePayloadSchema } from "@strategist/shared/generated/zod/deleteCascadePayloadSchema";
 
 import { recordProductEvent } from "@/lib/api/productEvents";
 import {
@@ -23,11 +22,7 @@ import {
   approvalSubjectFor,
 } from "@/features/conversation/toolNames";
 
-import {
-  ADOPTION_TOOL_NAME,
-  CONSULT_TOOL_NAME,
-  PROPOSAL_TOOL_NAME,
-} from "../../rail/consultActions";
+import { ADOPTION_TOOL_NAME, CONSULT_TOOL_NAME } from "../../rail/consultActions";
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { useThreadDevMode } from "../../thread/useThreadDevMode";
 import { askedLine, recordedApproval } from "./callRecords";
@@ -38,7 +33,6 @@ import { AuditStartDetails } from "./AuditStartDetails";
 /** The tools whose approval their own card answers. */
 const CARD_TOOLS: ReadonlySet<string> = new Set([
   CONSULT_TOOL_NAME,
-  PROPOSAL_TOOL_NAME,
   ADOPTION_TOOL_NAME,
 ]);
 
@@ -49,8 +43,6 @@ export interface ToolApprovalView {
   decision: ApprovalDecision;
   /** The first line the thread holds for this call: the one written when it asked. */
   asked: string | null;
-  /** Each other step the call removes, as the api named it when it asked. */
-  removes: string[];
   auditStart: AuditStartCard | null;
 }
 
@@ -68,19 +60,6 @@ function decisionOf(part: ToolUIPart | DynamicToolUIPart): ApprovalDecision {
     case "output-error":
       return "approved";
   }
-}
-
-function removedSteps(messages: UIMessage[], toolCallId: string): string[] {
-  for (const message of messages) {
-    for (const part of message.parts) {
-      if (part.type !== "data-delete-cascade") continue;
-      const parsed = deleteCascadePayloadSchema.safeParse(part.data);
-      if (parsed.success && parsed.data.toolCallId === toolCallId) {
-        return parsed.data.removes;
-      }
-    }
-  }
-  return [];
 }
 
 export function auditStartCardOf(
@@ -137,7 +116,6 @@ export function findToolApproval(
         toolName: getToolName(part),
         input: part.input,
         asked: askedLine(messages, toolCallId, part.state === "approval-requested"),
-        removes: removedSteps(messages, toolCallId),
         auditStart: auditStartCardOf(messages, toolCallId),
       };
     }
@@ -198,7 +176,6 @@ export function ToolApprovalCard({
       onDeny={() => respond(false)}
       decision={approval.decision}
       subject={approvalSubjectFor(approval.toolName, approval.asked)}
-      removes={approval.removes}
       details={
         approval.auditStart === null ? null : (
           <AuditStartDetails card={approval.auditStart} />

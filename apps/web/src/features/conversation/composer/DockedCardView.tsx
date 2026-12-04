@@ -3,17 +3,12 @@
 import type { ReactElement } from "react";
 
 import { ConsultCarousel } from "../content/parts/ConsultCarousel";
-import { ProposalCardView } from "../content/parts/ProposalCard";
 import { SeparationCardView } from "../content/parts/SeparationCard";
 import { ToolApprovalCard } from "../content/parts/ToolApprovalControls";
 import type { OpenCard } from "../content/parts/cardAnswers";
 import { pendingConsultOf } from "../content/parts/consultData";
 import type { ConsultDraft } from "../content/parts/consultDraft";
-import {
-  ADOPTION_TOOL_NAME,
-  CONSULT_TOOL_NAME,
-  PROPOSAL_TOOL_NAME,
-} from "../rail/consultActions";
+import { ADOPTION_TOOL_NAME, CONSULT_TOOL_NAME } from "../rail/consultActions";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import type { DockedCard } from "./useDockedCard";
 
@@ -40,10 +35,6 @@ function CardBody({
         />
       );
     }
-    case PROPOSAL_TOOL_NAME:
-      return (
-        <ProposalCardView messageId={card.messageId} toolCallId={card.toolCallId} />
-      );
     case ADOPTION_TOOL_NAME:
       return (
         <SeparationCardView messageId={card.messageId} toolCallId={card.toolCallId} />

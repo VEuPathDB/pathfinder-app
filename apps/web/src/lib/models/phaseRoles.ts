@@ -1,18 +1,23 @@
+import { AUDIT_ASSISTANT_ID, DEFAULT_ASSISTANT_ID } from "@/lib/assistants";
+
 // Role names are data: a tier preset names the roles of the assistant it
 // belongs to, and the tables below are how those names read to a user. A role
 // with no label falls back to the name itself.
 
 export const PHASE_LABELS: Record<string, string> = {
-  lead: "Assistant",
-  frame: "Planning",
-  build: "Building",
-  execution: "Building",
-  verification: "Checking",
-  recover_failed_steps: "Repairing",
-  explore: "Exploring",
+  explore: "Assistant",
   auditor: "Auditing",
   audit_review: "Reviewing",
 };
+
+const PROMPT_ROLES: Readonly<Record<string, string>> = {
+  [DEFAULT_ASSISTANT_ID]: "explore",
+  [AUDIT_ASSISTANT_ID]: "auditor",
+};
+
+export function promptRole(assistantId: string): string {
+  return PROMPT_ROLES[assistantId] ?? assistantId;
+}
 
 export function phaseLabel(phase: string): string {
   return PHASE_LABELS[phase] ?? phase;
@@ -21,10 +26,7 @@ export function phaseLabel(phase: string): string {
 // The roles a researcher picks a model for, each with the line its Settings
 // row shows. A preset role outside this table runs on the deployment's tier.
 export const PICKABLE_ROLE_DESCRIPTIONS = {
-  lead: "Talks with you and decides what happens next.",
-  frame: "Turns your question into a plan of searches and fills in their settings.",
-  verification: "Checks the built strategy and reports what it found.",
-  explore: "Talks a research question through before anything is built.",
+  explore: "Talks with you, works your question through and builds the strategy.",
 } as const;
 
 export type PickableRole = keyof typeof PICKABLE_ROLE_DESCRIPTIONS;

@@ -11,7 +11,6 @@ import {
   handleAdoptionAnswer,
   handleConsultSkip,
   handleConsultSubmit,
-  handleProposalAnswer,
   withConsultAnswers,
 } from "./consultActions";
 
@@ -107,32 +106,6 @@ describe("an answered card", () => {
         {
           event: "card_answered",
           toolName: "consult_user",
-          approved: false,
-          conversationId: CONVERSATION_ID,
-        },
-      ],
-    ]);
-  });
-
-  it("records a proposal yes and a proposal no under propose_changes", () => {
-    const pending = { approvalId: "approval-3", question: "Apply?" };
-
-    handleProposalAnswer(chat, pending, { accepted: true, note: "" });
-    handleProposalAnswer(chat, pending, { accepted: false, note: "not yet" });
-
-    expect(recordProductEvent.mock.calls).toEqual([
-      [
-        {
-          event: "card_answered",
-          toolName: "propose_changes",
-          approved: true,
-          conversationId: CONVERSATION_ID,
-        },
-      ],
-      [
-        {
-          event: "card_answered",
-          toolName: "propose_changes",
           approved: false,
           conversationId: CONVERSATION_ID,
         },

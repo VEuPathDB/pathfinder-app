@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
 import type { Strategy } from "@strategist/shared";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UIMessage } from "ai";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { analysisSnapshotOf } from "@/state/eda";
@@ -22,7 +20,6 @@ import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersCon
 import { EdaPanel } from "./EdaPanel";
 import { RailToggle } from "./RailToggle";
 import { railSourceFixture } from "./railSourceFixture";
-import { makeLedger } from "./review/ledgerFixture";
 import { ReviewPanel } from "./review/ReviewPanel";
 import { StrategyPanel } from "./StrategyPanel";
 
@@ -84,17 +81,6 @@ const requests = { notes: 0 };
 
 const FOLD_TOGGLES = ["Memory1 used"];
 
-function Runtime({ children }: { children: ReactNode }) {
-  const runtime = useLocalRuntime({
-    async run() {
-      return { content: [] };
-    },
-  });
-  return (
-    <AssistantRuntimeProvider runtime={runtime}>{children}</AssistantRuntimeProvider>
-  );
-}
-
 function chat(messages: UIMessage[]): ChatHelpers {
   return {
     id: "shared-tok-1",
@@ -127,10 +113,7 @@ afterEach(() => cleanup());
 describe("a rail with no owner", () => {
   it("shows the strategy and its counts with no action", () => {
     render(
-      <StrategyPanel
-        source={railSourceFixture({ owner: null, strategy: TWO_STEP })}
-        check={null}
-      />,
+      <StrategyPanel source={railSourceFixture({ owner: null, strategy: TWO_STEP })} />,
     );
     expect(screen.getByTestId("strategy-headline")).toHaveTextContent("12");
     expect(screen.getByTestId("compact-step-row-s-list")).toBeVisible();
@@ -141,10 +124,7 @@ describe("a rail with no owner", () => {
 
   it("offers no removal of disconnected steps", () => {
     render(
-      <StrategyPanel
-        source={railSourceFixture({ owner: null, strategy: DETACHED })}
-        check={null}
-      />,
+      <StrategyPanel source={railSourceFixture({ owner: null, strategy: DETACHED })} />,
     );
     expect(screen.getByTestId("compact-strategy-orphans")).toHaveTextContent(
       "1 disconnected",
@@ -154,33 +134,13 @@ describe("a rail with no owner", () => {
 
   it("offers no saved strategy to an empty rail", () => {
     render(
-      <StrategyPanel
-        source={railSourceFixture({ owner: null, strategy: EMPTY })}
-        check={null}
-      />,
+      <StrategyPanel source={railSourceFixture({ owner: null, strategy: EMPTY })} />,
     );
     expect(screen.getByText("No strategy built yet")).toBeVisible();
     expect(screen.queryByTestId("rail-strategy-insert-saved")).toBeNull();
   });
 
   it("offers no owner control in the Review panel", async () => {
-    const ledger = makeLedger({
-      verification: {
-        complete: true,
-        successful: true,
-        caveats: [
-          {
-            kind: "chosen_among",
-            criterionId: "s1",
-            paramDisplayName: "Text term",
-            value: "transport*",
-            source: "chosen",
-            unchosenCount: 0,
-            sentence: "Text term transport* was chosen for you.",
-          },
-        ],
-      },
-    });
     const memory = {
       key: "k1",
       kind: "knowledge",
@@ -189,27 +149,21 @@ describe("a rail with no owner", () => {
       createdAt: "2026-11-01T00:00:00Z",
     };
     render(
-      <Runtime>
-        <ChatHelpersProvider
-          value={chat([
-            {
-              id: "m1",
-              role: "assistant",
-              parts: [
-                { type: "data-ledger-update", data: ledger },
-                { type: "data-memory-retrieved", data: { memories: [memory] } },
-              ],
-            },
-          ])}
-        >
-          <ReviewPanel source={railSourceFixture({ owner: null })} />
-        </ChatHelpersProvider>
-      </Runtime>,
+      <ChatHelpersProvider
+        value={chat([
+          {
+            id: "m1",
+            role: "assistant",
+            parts: [{ type: "data-memory-retrieved", data: { memories: [memory] } }],
+          },
+        ])}
+      >
+        <ReviewPanel source={railSourceFixture({ owner: null })} />
+      </ChatHelpersProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: /^Memory/ }));
 
     const panel = screen.getByTestId("review-panel");
-    expect(panel).toHaveTextContent("transport*");
     expect(panel).toHaveTextContent("Transporter terms");
     expect(
       within(panel)

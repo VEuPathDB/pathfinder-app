@@ -1,21 +1,18 @@
 "use client";
 
 import { useAuiState } from "@assistant-ui/react";
-import { runningPhase } from "@veupathdb/assistant-client";
 import type { TurnStatusPayload } from "@strategist/shared/generated/types/TurnStatusPayload";
 import { turnStatusPayloadSchema } from "@strategist/shared/generated/zod/turnStatusPayloadSchema";
 import { useState } from "react";
 
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { ProviderIcon } from "@/lib/components/ProviderIcon";
-import { phaseLabel } from "@/lib/models/phaseRoles";
 import { isLocalProvider, parseModelString } from "@/lib/models/providerMeta";
 
-import { protocolPart, type StructuralPart } from "../parts";
+import type { StructuralPart } from "../parts";
 import { currentSeconds, statusLineWith, useNowSeconds } from "./statusClock";
 
 const DEFAULT_LABEL = "Thinking...";
-const SUB_AGENT_CALL = "data-sub-agent-call";
 
 interface StatusCarrier {
   status?: { type: string } | undefined;
@@ -32,28 +29,17 @@ function turnStatusData(part: StructuralPart): TurnStatusPayload | null {
 }
 
 // Selectors return primitives so useAuiState's identity check doesn't loop
-// (React #185). An open dispatch names the phase unless a status the turn
-// wrote after it, with no model waited on, is the latest one standing; an
-// empty label withdraws the label before it.
+// (React #185). An empty label withdraws the label before it.
 export function selectStatusLabel(m: StatusCarrier | undefined): string | null {
   if (m == null || m.status?.type !== "running") return null;
-  const parts = m.content.map(protocolPart);
-  const said: { label: string; waitingOnLlm: boolean; at: number }[] = [];
-  let dispatchedAt = -1;
-  m.content.forEach((part, at) => {
-    if (parts[at]?.type === SUB_AGENT_CALL) dispatchedAt = at;
+  const said: string[] = [];
+  for (const part of m.content) {
     const data = turnStatusData(part);
-    if (data === null) return;
+    if (data === null) continue;
     if (data.label.length === 0) said.pop();
-    else said.push({ label: data.label, waitingOnLlm: data.waitingOnLlm ?? false, at });
-  });
-  const standing = said.at(-1);
-  const phase = runningPhase(parts);
-  if (phase === null) return standing?.label ?? DEFAULT_LABEL;
-  if (standing !== undefined && !standing.waitingOnLlm && standing.at > dispatchedAt) {
-    return standing.label;
+    else said.push(data.label);
   }
-  return `${phaseLabel(phase)}...`;
+  return said.at(-1) ?? DEFAULT_LABEL;
 }
 
 function selectStatusModel(m: StatusCarrier | undefined): string | null {

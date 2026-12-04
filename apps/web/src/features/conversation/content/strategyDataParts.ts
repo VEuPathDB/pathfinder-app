@@ -14,10 +14,8 @@ import type { DataPartComponentMap } from "./dataPartComponentMap";
  * comparisons, separations, the facts a turn shows beside its reply, its
  * follow-up rows and the first genes of its result. */
 export type StrategyDataPartKind =
-  | "data-ledger-update"
   | "data-facts"
   | "data-control-test-results"
-  | "data-evidence-card"
   | "data-separation-result"
   | "data-strategy-link"
   | "data-strategy-meta"
@@ -29,16 +27,13 @@ export type StrategyDataPartKind =
   | "data-gene-set"
   | "data-gene-set-list"
   | "data-strategy-revision"
-  | "data-delete-cascade"
   | "data-build-offer"
   | "data-follow-ups"
   | "data-gene-preview";
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
-  "data-ledger-update": noRender,
   "data-facts": DataFactsNotices,
   "data-control-test-results": noRender,
-  "data-evidence-card": noRender,
   "data-separation-result": DataSeparationResult,
   "data-strategy-link": noRender,
   "data-strategy-meta": noRender,
@@ -51,8 +46,6 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-gene-set-list": DataGeneSetList,
   // SupersededBadge reads the revision off the parts array.
   "data-strategy-revision": noRender,
-  // The approval card reads the cascade off the parts array.
-  "data-delete-cascade": noRender,
   "data-build-offer": DataBuildOffer,
   "data-follow-ups": noRender,
   "data-gene-preview": noRender,

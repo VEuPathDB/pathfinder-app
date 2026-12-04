@@ -299,25 +299,6 @@ describe("ToolApprovalControls", () => {
     expect(screen.getByTestId("approval-card-title")).toHaveTextContent(ASKED);
   });
 
-  it("lists each other step the delete removes apart from its question", () => {
-    const removes = [
-      "'Intersect' (116 genes)",
-      "'Signal Peptide' (GenesWithSignalPeptide, 479 genes)",
-    ];
-    renderControls([
-      pendingPart("tool-delete_step"),
-      summaryPart(ASKED),
-      {
-        type: "data-delete-cascade",
-        data: { toolCallId: "call-1", removes },
-      },
-    ]);
-    expect(screen.getByTestId("approval-card-title")).toHaveTextContent(ASKED);
-    expect(
-      screen.getAllByTestId("approval-card-cascade-step").map((li) => li.textContent),
-    ).toEqual(removes);
-  });
-
   it("draws the audit start card under its question", () => {
     renderControls([
       pendingPart("tool-start_gene_model_audit"),
@@ -359,14 +340,6 @@ describe("ToolApprovalControls", () => {
     expect(screen.getByTestId("approval-card").textContent).toBe(
       "Start this audit? Deny Approve",
     );
-  });
-
-  it("draws no cascade for a delete that removes only its own step", () => {
-    renderControls([pendingPart("tool-delete_step"), summaryPart(ASKED)]);
-    expect(screen.getByTestId("approval-card").textContent).toBe(
-      `${ASKED} Deny Approve`,
-    );
-    expect(screen.queryByTestId("approval-card-cascade")).toBeNull();
   });
 
   it("keeps the asked line on a replayed card after the step is gone", () => {
@@ -494,11 +467,6 @@ describe("ToolApprovalControls in the thread", () => {
 
   it("renders nothing for consult_user, whose record the consult card draws", () => {
     renderInThread([respondedPart("tool-consult_user")]);
-    expect(screen.queryByTestId("tool-approval-decision")).not.toBeInTheDocument();
-  });
-
-  it("renders nothing for propose_changes, whose record the proposal card draws", () => {
-    renderInThread([respondedPart("tool-propose_changes")]);
     expect(screen.queryByTestId("tool-approval-decision")).not.toBeInTheDocument();
   });
 

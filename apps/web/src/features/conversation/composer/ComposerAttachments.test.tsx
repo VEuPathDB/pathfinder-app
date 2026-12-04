@@ -68,7 +68,7 @@ function serveCatalog(): void {
         models: [TEXT_ONLY, READER],
         defaultProvider: "openai",
         defaultTier: "default",
-        phaseDefaults: { lead: TEXT_ONLY.id },
+        phaseDefaults: { explore: TEXT_ONLY.id },
       }),
     ),
   );
@@ -85,7 +85,7 @@ describe("AttachButton", () => {
     fireEvent.click(button);
 
     act(() => {
-      useSettingsStore.getState().setPhaseModel("lead", READER.id);
+      useSettingsStore.getState().setPhaseModel("explore", READER.id);
     });
     await waitFor(() => {
       expect(button).toHaveAccessibleName("Attach a gene-ID list, an image or a PDF");

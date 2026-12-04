@@ -38,16 +38,13 @@ describe("traceRenderingKinds", () => {
     const kinds = traceRenderingKinds();
     for (const kind of [
       "data-tool-summary",
-      "data-sub-agent-step",
       "data-task-progress",
       "data-task-completed",
       "data-turn-usage",
       "data-turn-status",
       "data-lead-usage",
       "data-scratchpad-updated",
-      "data-ledger-update",
       "data-strategy-revision",
-      "data-delete-cascade",
       "data-user-question-answers",
       "data-turn-route",
     ]) {

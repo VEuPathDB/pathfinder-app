@@ -26,7 +26,7 @@ const BASE = "http://localhost:3000/strategist";
 function uniform(modelId: string, reasoningEffort = "medium") {
   const config = { modelId, reasoningEffort };
   return {
-    roles: { lead: config, frame: config, execution: config, verification: config },
+    roles: { explore: config },
   };
 }
 
@@ -78,12 +78,7 @@ const CATALOG = {
   ],
   defaultProvider: "openai",
   defaultTier: "default",
-  phaseDefaults: {
-    lead: DEFAULT_MODEL.id,
-    frame: DEFAULT_MODEL.id,
-    execution: DEFAULT_MODEL.id,
-    verification: DEFAULT_MODEL.id,
-  },
+  phaseDefaults: { explore: DEFAULT_MODEL.id },
 };
 
 let payers: Record<string, string> = { openai: "deployment", anthropic: "user" };
@@ -103,10 +98,10 @@ afterEach(() => {
   payers = { openai: "deployment", anthropic: "user" };
 });
 
-const HIGH = { lead: "high", frame: "high", verification: "high" } as const;
+const HIGH = { explore: "high" } as const;
 
 function picksOf(modelId: string) {
-  return { lead: modelId, frame: modelId, verification: modelId };
+  return { explore: modelId };
 }
 
 function useTwoProviderTiers() {
@@ -150,7 +145,9 @@ describe("ModelSettings providers", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Anthropic" }));
     fireEvent.click(await screen.findByRole("button", { name: "Quality" }));
 
-    expect(useSettingsStore.getState().phaseModels["lead"]).toBe(ANTHROPIC_FLAGSHIP.id);
+    expect(useSettingsStore.getState().phaseModels["explore"]).toBe(
+      ANTHROPIC_FLAGSHIP.id,
+    );
   });
 
   it("applies the deployment's Anthropic preset when no key of the researcher pays", async () => {
@@ -160,7 +157,7 @@ describe("ModelSettings providers", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Anthropic" }));
     fireEvent.click(await screen.findByRole("button", { name: "Quality" }));
 
-    expect(useSettingsStore.getState().phaseModels["lead"]).toBe(ANTHROPIC_SMALL.id);
+    expect(useSettingsStore.getState().phaseModels["explore"]).toBe(ANTHROPIC_SMALL.id);
   });
 
   it("moves the stages to the same preset on the new provider", async () => {
@@ -184,7 +181,7 @@ describe("ModelSettings providers", () => {
     useTwoProviderTiers();
     useSettingsStore
       .getState()
-      .applyPhasePreset(picksOf(DEFAULT_MODEL.id), { ...HIGH, frame: "low" });
+      .applyPhasePreset(picksOf(DEFAULT_MODEL.id), { explore: "low" });
     renderSettings();
 
     fireEvent.click(await screen.findByRole("radio", { name: "Anthropic" }));
@@ -251,19 +248,14 @@ describe("ModelSettings providers", () => {
 });
 
 describe("ModelSettings stages", () => {
-  it("shows a row for Assistant, Planning and Checking, and none for the repair role", async () => {
+  it("shows one row, for the assistant", async () => {
     renderSettings();
 
     const rows = await screen.findAllByTestId(/^phase-row-/);
     expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual([
-      "phase-row-lead",
-      "phase-row-frame",
-      "phase-row-verification",
+      "phase-row-explore",
     ]);
     expect(rows[0]).toHaveTextContent(/^Assistant/);
-    expect(rows[1]).toHaveTextContent(/^Planning/);
-    expect(rows[2]).toHaveTextContent(/^Checking/);
-    expect(screen.queryByText("Building")).toBeNull();
   });
 });
 
@@ -271,7 +263,7 @@ describe("ModelSettings stage controls", () => {
   it("gives each stage a reasoning slider, and names the stage's job on hover", async () => {
     renderSettings();
 
-    const row = await screen.findByTestId("phase-row-lead");
+    const row = await screen.findByTestId("phase-row-explore");
     expect(
       await within(row).findByRole("slider", { name: "Reasoning effort" }),
     ).toHaveAttribute("aria-valuetext", "Medium");
@@ -280,36 +272,9 @@ describe("ModelSettings stage controls", () => {
 });
 
 describe("ModelSettings preset match", () => {
-  it("marks a preset as active when the three rows match it", async () => {
-    const high = { modelId: DEFAULT_MODEL.id, reasoningEffort: "high" };
-    const presets = {
-      strategist: {
-        openai: {
-          default: uniform(DEFAULT_MODEL.id),
-          quality: {
-            roles: {
-              lead: high,
-              frame: high,
-              execution: { modelId: DEFAULT_MODEL.id, reasoningEffort: "low" },
-              verification: high,
-            },
-          },
-        },
-      },
-    };
-    server.use(
-      http.get(`${BASE}/api/v1/tiers`, () =>
-        HttpResponse.json({ presets, ownKeyPresets: presets }),
-      ),
-    );
-    const picks = {
-      lead: DEFAULT_MODEL.id,
-      frame: DEFAULT_MODEL.id,
-      verification: DEFAULT_MODEL.id,
-    };
-    useSettingsStore
-      .getState()
-      .applyPhasePreset(picks, { lead: "high", frame: "high", verification: "high" });
+  it("marks a preset as active when the row matches it", async () => {
+    useTwoProviderTiers();
+    useSettingsStore.getState().applyPhasePreset(picksOf(DEFAULT_MODEL.id), HIGH);
     renderSettings();
 
     const quality = await screen.findByRole("button", { name: "Quality" });
@@ -322,7 +287,7 @@ describe("ModelSettings stage defaults", () => {
   it("names a stage's default model by its display name", async () => {
     renderSettings();
 
-    const row = await screen.findByTestId("phase-row-lead");
+    const row = await screen.findByTestId("phase-row-explore");
     expect(await within(row).findByText(/^Default:/)).toHaveTextContent(
       `Default: ${DEFAULT_MODEL.name}`,
     );

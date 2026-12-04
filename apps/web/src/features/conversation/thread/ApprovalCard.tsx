@@ -17,8 +17,6 @@ export interface ApprovalCardProps {
   decision: ApprovalDecision;
   /** What a decided card names, when the call names its target. */
   subject?: string | null;
-  /** Each other step the approved call removes, listed under the question. */
-  removes?: readonly string[];
   details?: ReactNode;
 }
 
@@ -61,7 +59,6 @@ export function ApprovalCard({
   onDeny,
   decision,
   subject = null,
-  removes = [],
   details = null,
 }: ApprovalCardProps): ReactElement {
   if (decision !== "pending") {
@@ -82,21 +79,6 @@ export function ApprovalCard({
       {details === null ? null : (
         <div data-testid="approval-card-details">{details}</div>
       )}
-      {removes.length > 0 ? (
-        <div data-testid="approval-card-cascade" className="text-xs">
-          <p className="text-muted-foreground">It also removes:</p>
-          <ul className="list-disc pl-5">
-            {removes.map((step, index) => (
-              <li
-                key={`${String(index)}:${step}`}
-                data-testid="approval-card-cascade-step"
-              >
-                {step}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
       {showRaw && <ToolInput input={input} className="p-0" />}
       <div data-testid="tool-approval-controls" className="flex justify-end gap-2">
         <Button

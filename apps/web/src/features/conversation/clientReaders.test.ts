@@ -2,8 +2,6 @@ import type { UIMessage } from "ai";
 import {
   isDataPart,
   isToolPart,
-  readSubAgentStep,
-  runningPhase,
   threadUsage,
   turnUsage,
   type MessagePart,
@@ -66,54 +64,30 @@ describe("toTraceParts", () => {
   });
 });
 
-describe("runningPhase over this app's part shapes", () => {
-  it("names the phase whose dispatch is still open", () => {
-    const parts = [
-      {
-        type: "data-sub-agent-call",
-        data: { toolCallId: "c1", phase: "frame", state: "started" },
-      },
-      {
-        type: "data-sub-agent-call",
-        data: { toolCallId: "c1", phase: "frame", state: "completed" },
-      },
-      {
-        type: "data-sub-agent-call",
-        data: { toolCallId: "c2", phase: "build", state: "started" },
-      },
-    ];
+describe("protocolPart over this app's part shapes", () => {
+  it("names an assistant-ui data part by its protocol kind", () => {
+    const part = { type: "data", name: "tool-summary", data: { toolCallId: "c1" } };
 
-    expect(runningPhase(parts)).toBe("build");
-  });
-
-  it("reads an assistant-ui data part once the normalizer names its kind", () => {
-    const part = {
-      type: "data",
-      name: "sub-agent-call",
-      data: { toolCallId: "c1", phase: "verification", state: "started" },
-    };
-
-    expect(runningPhase([part])).toBe(null);
-    expect(runningPhase([protocolPart(part)])).toBe("verification");
+    expect(protocolPart(part)).toEqual({
+      type: "data-tool-summary",
+      data: { toolCallId: "c1" },
+    });
   });
 });
 
 describe("turnUsage and threadUsage", () => {
-  it("sums the lead's own usage and every dispatch it made", () => {
+  it("reads the turn's own usage and model", () => {
     const usage = turnUsage([
       {
         type: "data-lead-usage",
         data: { tokens: 1000, costUsd: "0.01", modelId: "openai:m" },
       },
-      { type: "data-sub-agent-call", data: { tokens: 500, costUsd: "0.002" } },
-      { type: "data-sub-agent-call", data: { tokens: 300, costUsd: "0.001" } },
     ]);
 
     expect(usage.lead).toEqual({ tokens: 1000, costUsd: 0.01 });
     expect(usage.modelId).toBe("openai:m");
-    expect(usage.subAgents.tokens).toBe(800);
-    expect(usage.total.tokens).toBe(1800);
-    expect(usage.total.costUsd).toBeCloseTo(0.013, 12);
+    expect(usage.total.tokens).toBe(1000);
+    expect(usage.total.costUsd).toBeCloseTo(0.01, 12);
   });
 
   it("takes the last lead-usage part of a turn, which is the merged one", () => {
@@ -136,18 +110,14 @@ describe("turnUsage and threadUsage", () => {
 
   it("sums the assistant's turns and leaves the user's messages out", () => {
     const usage = threadUsage([
-      assistant([
-        { type: "data-lead-usage", data: { tokens: 1000, costUsd: "0.01" } },
-        { type: "data-sub-agent-call", data: { tokens: 500, costUsd: "0.002" } },
-      ]),
+      assistant([{ type: "data-lead-usage", data: { tokens: 1000, costUsd: "0.01" } }]),
       assistant([{ type: "data-lead-usage", data: { tokens: 2000, costUsd: "0.02" } }]),
       { id: "u1", role: "user", parts: [{ type: "text", text: "hi" }] } as UIMessage,
     ]);
 
     expect(usage.lead.tokens).toBe(3000);
-    expect(usage.subAgents.tokens).toBe(500);
-    expect(usage.total.tokens).toBe(3500);
-    expect(usage.total.costUsd).toBeCloseTo(0.032, 12);
+    expect(usage.total.tokens).toBe(3000);
+    expect(usage.total.costUsd).toBeCloseTo(0.03, 12);
   });
 });
 
@@ -159,25 +129,11 @@ describe("the part readers the trace and the exhibits use", () => {
       state: "input-available",
       input: {},
     };
-    const data: MessagePart = { type: "data-sub-agent-call", data: {} };
+    const data: MessagePart = { type: "data-tool-summary", data: {} };
 
     expect(isToolPart(call)).toBe(true);
     expect(isToolPart(data)).toBe(false);
     expect(isDataPart(data)).toBe(true);
     expect(isDataPart(call)).toBe(false);
-  });
-
-  it("reads a sub-agent step and refuses one that names no parent", () => {
-    const step = readSubAgentStep({
-      parentToolCallId: "call_parent",
-      kind: "tool",
-      state: "completed",
-      toolCallId: "call_inner",
-      resultSummary: "132 genes",
-    });
-
-    expect(step?.toolCallId).toBe("call_inner");
-    expect(step?.resultSummary).toBe("132 genes");
-    expect(readSubAgentStep({ kind: "tool", state: "completed" })).toBe(undefined);
   });
 });

@@ -49,7 +49,6 @@ import { ExploreMark } from "./ExploreMark";
 import { SupersededBadge } from "./SupersededBadge";
 import { ConsultRecord } from "./parts/ConsultRecap";
 import { UnderReply } from "./UnderReply";
-import { ProposalCard } from "./parts/ProposalCard";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
 import { StoppedNotice } from "./StoppedNotice";
@@ -119,16 +118,6 @@ function ConsultUserToolPart(props: TraceAnchorProps) {
   );
 }
 
-// The proposal card renders where its tool part sits, the same way.
-function ProposeChangesToolPart(props: TraceAnchorProps) {
-  return (
-    <>
-      <TraceAnchor {...props} />
-      <ProposalCard toolCallId={props.toolCallId} />
-    </>
-  );
-}
-
 // The separation card renders where its adoption call sits, the same way.
 function AdoptSeparationToolPart(props: TraceAnchorProps) {
   return (
@@ -146,7 +135,6 @@ const contentComponents = {
     by_name: {
       think: TraceAnchor,
       consult_user: ConsultUserToolPart,
-      propose_changes: ProposeChangesToolPart,
       adopt_separating_strategy: AdoptSeparationToolPart,
     },
     Fallback: TraceAnchor,

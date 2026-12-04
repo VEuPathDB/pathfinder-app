@@ -13,7 +13,6 @@ import type { UIMessage } from "ai";
 
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
 import { AssistantMessage, UserMessage } from "../content/MessageRenderer";
-import { EVIDENCE_CARD } from "../content/parts/evidenceCardFixture";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
@@ -34,9 +33,22 @@ const FACTS = {
     steps: [],
     rootCount: 288,
     caveats: [
-      { kind: "release", sentence: "The prediction uses the site's SignalP release." },
+      {
+        kind: "unrevisable_subset",
+        step: "SignalP",
+        sentence: "SignalP cannot be revised on the site",
+      },
+      {
+        kind: "zero_combine",
+        operator: "INTERSECT",
+        inside: "SignalP",
+        insideCount: 288,
+        outside: "Exported",
+        outsideCount: 0,
+        allAmong: false,
+        sentence: "Exported returned no genes",
+      },
     ],
-    gaps: [{ kind: "unread", sentence: "No control set was attached." }],
   },
 };
 const MEMORY = {
@@ -60,7 +72,6 @@ const SOURCES = {
     sources: [{ id: "s1", url: "https://example.org/a", title: "A paper" }],
   },
 };
-const EVIDENCE = { type: "data-evidence-card" as const, data: EVIDENCE_CARD };
 const REPLY = { type: "text" as const, text: "The strategy is built." };
 
 function link(title: string) {
@@ -152,14 +163,9 @@ describe("TurnAppendix", () => {
   });
 
   it("letters its sections in one fixed order, whatever order they arrived in", () => {
-    render(<Thread content={[MEMORY, SOURCES, EVIDENCE, FACTS, REPLY]} />);
+    render(<Thread content={[MEMORY, SOURCES, FACTS, REPLY]} />);
 
-    expect(headings()).toEqual([
-      "A. Strategy",
-      "B. Evidence",
-      "C. Sources",
-      "D. Recalled memories",
-    ]);
+    expect(headings()).toEqual(["A. Strategy", "B. Sources", "C. Recalled memories"]);
   });
 
   it("draws no section for the strategy's graph snapshot", () => {

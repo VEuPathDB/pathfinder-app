@@ -86,33 +86,30 @@ describe("state/useSettingsStore", () => {
   });
 
   it("setPhaseModel sets and clears per-phase model id", () => {
-    useSettingsStore.getState().setPhaseModel("lead", OPENAI_FLAGSHIP.id);
+    useSettingsStore.getState().setPhaseModel("explore", OPENAI_FLAGSHIP.id);
     expect(useSettingsStore.getState().phaseModels).toEqual({
-      lead: OPENAI_FLAGSHIP.id,
+      explore: OPENAI_FLAGSHIP.id,
     });
-    useSettingsStore.getState().setPhaseModel("frame", ANTHROPIC_SMALL.id);
+    useSettingsStore.getState().setPhaseModel("explore", ANTHROPIC_SMALL.id);
     expect(useSettingsStore.getState().phaseModels).toEqual({
-      lead: OPENAI_FLAGSHIP.id,
-      frame: ANTHROPIC_SMALL.id,
+      explore: ANTHROPIC_SMALL.id,
     });
-    useSettingsStore.getState().setPhaseModel("lead", null);
-    expect(useSettingsStore.getState().phaseModels).toEqual({
-      frame: ANTHROPIC_SMALL.id,
-    });
+    useSettingsStore.getState().setPhaseModel("explore", null);
+    expect(useSettingsStore.getState().phaseModels).toEqual({});
   });
 
   it("setPhaseReasoning sets and clears per-phase reasoning effort", () => {
-    useSettingsStore.getState().setPhaseReasoning("lead", "high");
-    expect(useSettingsStore.getState().phaseReasoning).toEqual({ lead: "high" });
-    useSettingsStore.getState().setPhaseReasoning("lead", null);
+    useSettingsStore.getState().setPhaseReasoning("explore", "high");
+    expect(useSettingsStore.getState().phaseReasoning).toEqual({ explore: "high" });
+    useSettingsStore.getState().setPhaseReasoning("explore", null);
     expect(useSettingsStore.getState().phaseReasoning).toEqual({});
   });
 
   it("resetToDefaults clears every map", () => {
     const store = useSettingsStore;
     store.getState().setShowRawToolCalls(true);
-    store.getState().setPhaseModel("lead", OPENAI_SMALL.id);
-    store.getState().setPhaseReasoning("verification", "low");
+    store.getState().setPhaseModel("explore", OPENAI_SMALL.id);
+    store.getState().setPhaseReasoning("explore", "low");
     store.getState().resetToDefaults();
     const s = store.getState();
     expect(s.showRawToolCalls).toBe(false);
@@ -130,11 +127,11 @@ describe("state/useSettingsStore", () => {
           deleteFromWdk: false,
           firstRunHintDismissed: true,
           phaseModels: {
-            lead: OPENAI_FLAGSHIP.id,
-            execution: ANTHROPIC_SMALL.id,
+            explore: OPENAI_FLAGSHIP.id,
+            lead: ANTHROPIC_SMALL.id,
             site_help: ANTHROPIC_SMALL.id,
           },
-          phaseReasoning: { lead: "high", execution: "low", site_help: "low" },
+          phaseReasoning: { explore: "high", lead: "low", site_help: "low" },
         },
         version: 0,
       }),
@@ -143,14 +140,14 @@ describe("state/useSettingsStore", () => {
     await useSettingsStore.persist.rehydrate();
 
     const s = useSettingsStore.getState();
-    expect(s.phaseModels).toEqual({ lead: OPENAI_FLAGSHIP.id });
-    expect(s.phaseReasoning).toEqual({ lead: "high" });
+    expect(s.phaseModels).toEqual({ explore: OPENAI_FLAGSHIP.id });
+    expect(s.phaseReasoning).toEqual({ explore: "high" });
     expect(s.showRawToolCalls).toBe(true);
     expect(s.firstRunHintDismissed).toBe(true);
   });
 
   it("resetAllPersistedSettings removes the stored model picks", () => {
-    useSettingsStore.getState().setPhaseModel("lead", OPENAI_FLAGSHIP.id);
+    useSettingsStore.getState().setPhaseModel("explore", OPENAI_FLAGSHIP.id);
     expect(window.localStorage.getItem("strategist-settings-20260625")).toContain(
       OPENAI_FLAGSHIP.id,
     );
@@ -169,24 +166,24 @@ describe("usesDefaultModels", () => {
   });
 
   it("fails once a role has a model of its own", () => {
-    useSettingsStore.getState().setPhaseModel("lead", OPENAI_SMALL.id);
+    useSettingsStore.getState().setPhaseModel("explore", OPENAI_SMALL.id);
     expect(usesDefaultModels(useSettingsStore.getState())).toBe(false);
   });
 
   it("fails once a role has an effort of its own", () => {
-    useSettingsStore.getState().setPhaseReasoning("lead", "high");
+    useSettingsStore.getState().setPhaseReasoning("explore", "high");
     expect(usesDefaultModels(useSettingsStore.getState())).toBe(false);
   });
 
   it("fails once a tier preset is applied", () => {
     useSettingsStore
       .getState()
-      .applyPhasePreset({ lead: OPENAI_FLAGSHIP.id }, { lead: "medium" });
+      .applyPhasePreset({ explore: OPENAI_FLAGSHIP.id }, { explore: "medium" });
     expect(usesDefaultModels(useSettingsStore.getState())).toBe(false);
   });
 
   it("holds again after the settings are reset", () => {
-    useSettingsStore.getState().setPhaseModel("lead", OPENAI_SMALL.id);
+    useSettingsStore.getState().setPhaseModel("explore", OPENAI_SMALL.id);
     useSettingsStore.getState().resetToDefaults();
     expect(usesDefaultModels(useSettingsStore.getState())).toBe(true);
   });

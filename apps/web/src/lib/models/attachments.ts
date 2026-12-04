@@ -1,6 +1,6 @@
 import type { ModelCatalogEntry } from "@strategist/shared";
 
-import { AUDIT_ASSISTANT_ID, DEFAULT_ASSISTANT_ID } from "@/lib/assistants";
+import { promptRole } from "@/lib/models/phaseRoles";
 
 // The api holds the same caps and kinds (ai/conversation/attachments.py) and
 // refuses a message that breaks them; the composer says so before it is sent.
@@ -16,12 +16,6 @@ const GENE_ID_EXTENSIONS = [".csv", ".tsv", ".txt"];
 const GENE_ID_TYPES = ["text/csv", "text/tab-separated-values", "text/plain"];
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const PDF_TYPE = "application/pdf";
-
-/** The role whose model reads the user's message, per assistant. */
-const PROMPT_ROLES: Readonly<Record<string, string>> = {
-  [DEFAULT_ASSISTANT_ID]: "lead",
-  [AUDIT_ASSISTANT_ID]: "auditor",
-};
 
 interface FileFacts {
   name: string;
@@ -139,7 +133,7 @@ export function readerModel(
   defaults: Readonly<Record<string, string>>,
   catalog: readonly ModelCatalogEntry[],
 ): ModelCatalogEntry | undefined {
-  const role = PROMPT_ROLES[assistantId] ?? assistantId;
+  const role = promptRole(assistantId);
   const modelId = picks[role] ?? defaults[role];
   return catalog.find((m) => m.id === modelId);
 }

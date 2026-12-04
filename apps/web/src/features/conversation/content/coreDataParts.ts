@@ -1,6 +1,5 @@
 import type { FunctionComponent } from "react";
 
-import { SubAgentTraceAnchor } from "../thread/TraceAnchor";
 import { DataBackgroundTaskStarted } from "./parts/DataBackgroundTaskStarted";
 import { DataTurnFailed } from "./parts/DataTurnFailed";
 import { DataTurnStopped } from "./parts/DataTurnStopped";
@@ -13,10 +12,8 @@ import type { DataPartComponentMap } from "./dataPartComponentMap";
  */
 export const noRender: FunctionComponent<{ data: unknown }> = () => null;
 
-/** Parts any assistant emits: turn state, usage, tasks, sub-agents, memory. */
+/** Parts any assistant emits: turn state, usage, tasks, memory. */
 export type CoreDataPartKind =
-  | "data-sub-agent-call"
-  | "data-sub-agent-step"
   | "data-background-task-started"
   | "data-task-progress"
   | "data-task-completed"
@@ -37,8 +34,6 @@ export type CoreDataPartKind =
   | "data-research.sources";
 
 export const coreDataPartComponents: DataPartComponentMap<CoreDataPartKind> = {
-  "data-sub-agent-call": SubAgentTraceAnchor,
-  "data-sub-agent-step": noRender,
   "data-background-task-started": DataBackgroundTaskStarted,
   // The task row renders a task's progress and outcome from the message.
   "data-task-progress": noRender,

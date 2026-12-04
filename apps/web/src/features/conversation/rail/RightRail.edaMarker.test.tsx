@@ -83,7 +83,7 @@ describe("RightRail eda marker", () => {
       {
         id: "m1",
         role: "assistant",
-        parts: [{ type: "data-ledger-update", data: {} }],
+        parts: [{ type: "data-scratchpad-updated", data: {} }],
       },
     ]);
     expect(screen.queryByText("Study has updates")).toBe(null);

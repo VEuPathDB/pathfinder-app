@@ -13,7 +13,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useSessionStore } from "@/state/useSessionStore";
-import { EVIDENCE_CARD } from "../content/parts/evidenceCardFixture";
 import { StrategyPanel } from "./StrategyPanel";
 import { railSourceFixture } from "./railSourceFixture";
 import { useOwnerRailSource } from "./useOwnerRailSource";
@@ -41,60 +40,15 @@ const STRATEGY: Strategy = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function renderChecked(check: Parameters<typeof StrategyPanel>[0]["check"]) {
-  render(
-    <OwnerPanel
-      check={check}
-      strategy={STRATEGY}
-      siteId="plasmodb"
-      conversationId="conv-1"
-    />,
-  );
-}
-
-const MATCHED = {
-  ...EVIDENCE_CARD,
-  steps: EVIDENCE_CARD.steps.map((step) => ({ ...step, drifted: false })),
-};
-
 describe("StrategyPanel headline", () => {
   afterEach(() => cleanup());
 
   it("shows the result count headline", () => {
-    renderChecked(null);
+    render(
+      <OwnerPanel strategy={STRATEGY} siteId="plasmodb" conversationId="conv-1" />,
+    );
     expect(screen.getByTestId("strategy-headline").textContent).toBe("5genes");
     expect(screen.queryByTestId("rail-strategy-footer")).toBeNull();
-  });
-
-  it("says the counts match", () => {
-    renderChecked({ card: MATCHED, superseded: false });
-    expect(screen.getByTestId("strategy-check").textContent).toBe(
-      "Checked: every count matches PlasmoDB",
-    );
-  });
-
-  it("says how many counts changed", () => {
-    renderChecked({ card: EVIDENCE_CARD, superseded: false });
-    expect(screen.getByTestId("strategy-check").textContent).toBe(
-      "1 count changed on PlasmoDB since the build",
-    );
-  });
-
-  it("says the check is stale", () => {
-    renderChecked({ card: MATCHED, superseded: true });
-    expect(screen.getByTestId("strategy-check").textContent).toBe(
-      "Changed since the last check",
-    );
-  });
-
-  it("says the site did not answer", () => {
-    renderChecked({
-      card: { ...MATCHED, siteRead: "not_answered" },
-      superseded: false,
-    });
-    expect(screen.getByTestId("strategy-check").textContent).toBe(
-      "PlasmoDB did not answer the check",
-    );
   });
 });
 
@@ -110,25 +64,13 @@ describe("StrategyPanel (read-only rail)", () => {
   });
 
   it("shows empty state when no steps", () => {
-    render(
-      <OwnerPanel
-        check={null}
-        strategy={null}
-        siteId="plasmodb"
-        conversationId="conv-1"
-      />,
-    );
+    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
     expect(screen.getByText(/No strategy built yet/i)).toBeTruthy();
   });
 
   it("renders the compact step list and no editor link when steps exist", () => {
     render(
-      <OwnerPanel
-        check={null}
-        strategy={STRATEGY}
-        siteId="plasmodb"
-        conversationId="conv-1"
-      />,
+      <OwnerPanel strategy={STRATEGY} siteId="plasmodb" conversationId="conv-1" />,
     );
     expect(screen.getByTestId("compact-strategy-view")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Open editor" })).toBeNull();
@@ -188,12 +130,7 @@ function renderPanel(strategy: Strategy | null): void {
   qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, [SAVED]);
   render(
     <QueryClientProvider client={qc}>
-      <OwnerPanel
-        check={null}
-        strategy={strategy}
-        siteId="plasmodb"
-        conversationId="conv-1"
-      />
+      <OwnerPanel strategy={strategy} siteId="plasmodb" conversationId="conv-1" />
     </QueryClientProvider>,
   );
 }
@@ -202,15 +139,13 @@ function OwnerPanel({
   strategy,
   siteId,
   conversationId,
-  check,
 }: {
   strategy: Strategy | null;
   siteId: string;
   conversationId: string;
-  check: Parameters<typeof StrategyPanel>[0]["check"];
 }) {
   const source = useOwnerRailSource({ conversationId, strategy, siteId });
-  return <StrategyPanel source={source} check={check} />;
+  return <StrategyPanel source={source} />;
 }
 
 describe("StrategyPanel disconnected steps", () => {
@@ -222,7 +157,6 @@ describe("StrategyPanel disconnected steps", () => {
     const owner = base.owner!;
     render(
       <StrategyPanel
-        check={null}
         source={railSourceFixture({
           strategy: {
             ...STRATEGY,

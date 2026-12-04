@@ -56,7 +56,6 @@ function strategy(size: number): Strategy {
 function Rail() {
   return (
     <OwnerPanel
-      check={null}
       strategy={useQuery(strategyQueryOptions(CONVERSATION)).data ?? null}
       siteId={SITE}
       conversationId={CONVERSATION}
@@ -129,12 +128,7 @@ describe("StrategyPanel refresh", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <OwnerPanel
-          check={null}
-          strategy={null}
-          siteId={SITE}
-          conversationId={CONVERSATION}
-        />
+        <OwnerPanel strategy={null} siteId={SITE} conversationId={CONVERSATION} />
       </QueryClientProvider>,
     );
 
@@ -146,13 +140,11 @@ function OwnerPanel({
   strategy,
   siteId,
   conversationId,
-  check,
 }: {
   strategy: Strategy | null;
   siteId: string;
   conversationId: string;
-  check: Parameters<typeof StrategyPanel>[0]["check"];
 }) {
   const source = useOwnerRailSource({ conversationId, strategy, siteId });
-  return <StrategyPanel source={source} check={check} />;
+  return <StrategyPanel source={source} />;
 }

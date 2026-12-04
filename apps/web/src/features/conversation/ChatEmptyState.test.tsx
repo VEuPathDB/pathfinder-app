@@ -128,7 +128,7 @@ describe("ChatEmptyState first-run hint", () => {
   });
 
   it("hides the notice once a role runs on a model of its own", () => {
-    useSettingsStore.getState().setPhaseModel("lead", "openai:gpt-5.6-mini");
+    useSettingsStore.getState().setPhaseModel("explore", "openai:gpt-5.6-mini");
     drawHint();
 
     expect(screen.queryAllByRole("button", { name: "Settings -> Model" })).toHaveLength(
@@ -137,7 +137,7 @@ describe("ChatEmptyState first-run hint", () => {
   });
 
   it("hides the notice once a role runs at an effort of its own", () => {
-    useSettingsStore.getState().setPhaseReasoning("lead", "high");
+    useSettingsStore.getState().setPhaseReasoning("explore", "high");
     drawHint();
 
     expect(screen.queryAllByRole("button", { name: "Settings -> Model" })).toHaveLength(
@@ -148,7 +148,10 @@ describe("ChatEmptyState first-run hint", () => {
   it("hides the notice once a tier or a provider is picked", () => {
     useSettingsStore
       .getState()
-      .applyPhasePreset({ lead: "anthropic:claude-sonnet-5-5" }, { lead: "medium" });
+      .applyPhasePreset(
+        { explore: "anthropic:claude-sonnet-5-5" },
+        { explore: "medium" },
+      );
     drawHint();
 
     expect(screen.queryAllByRole("button", { name: "Settings -> Model" })).toHaveLength(

@@ -68,7 +68,7 @@ function summaryOf(sections: readonly Section[]): string {
   if (facts?.rootCount != null) {
     parts.push(plural(facts.rootCount, facts.recordNoun ?? "gene"));
   }
-  const caveats = (facts?.caveats ?? []).length + (facts?.gaps ?? []).length;
+  const caveats = (facts?.caveats ?? []).length;
   if (caveats > 0) parts.push(plural(caveats, "caveat"));
   return parts.join(" · ");
 }

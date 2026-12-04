@@ -25,13 +25,9 @@ const BASE = "http://localhost:3000/strategist";
 const CONVERSATION = "c0ffee00-0000-4000-8000-000000000001";
 const OPENAI = DEFAULT_MODEL.id;
 const ANTHROPIC = ANTHROPIC_SMALL.id;
-const ROLES = ["lead", "frame", "execution", "verification"];
+const ROLES = ["explore", "repair"];
 
-const PICKS_ON_ANTHROPIC = {
-  lead: ANTHROPIC,
-  frame: ANTHROPIC,
-  verification: ANTHROPIC,
-};
+const PICKS_ON_ANTHROPIC = { explore: ANTHROPIC };
 
 function preset(modelId: string) {
   const config = { modelId, reasoningEffort: "medium" };

@@ -14,10 +14,6 @@ import {
 } from "@/state/useDockLayout";
 import { useRightRailStore } from "@/state/useRightRailStore";
 
-import {
-  cardIsSuperseded,
-  latestEvidenceCard,
-} from "../content/evidence/evidenceCards";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { shouldAutoOpenReview } from "./autoOpenReview";
 import { EdaPanel } from "./EdaPanel";
@@ -37,10 +33,6 @@ export function RightRail({ source }: { source: RailSource }) {
   const leftDrawn = useLeftSidebarDrawn();
   const chat = useChatHelpers();
   const activity = computeRailActivity(chat.messages);
-  const parts = chat.messages.flatMap((m) => m.parts);
-  const card = latestEvidenceCard(parts);
-  const check =
-    card === null ? null : { card, superseded: cardIsSuperseded(parts, card) };
 
   const [autoOpenChecked, setAutoOpenChecked] = useState<string | null>(null);
   const panelEntrance = useEntrance({
@@ -99,9 +91,7 @@ export function RightRail({ source }: { source: RailSource }) {
                   animate={{ opacity: 1, y: 0 }}
                   className="h-full"
                 >
-                  {openPanel === "strategy" && (
-                    <StrategyPanel source={source} check={check} />
-                  )}
+                  {openPanel === "strategy" && <StrategyPanel source={source} />}
                   {openPanel === "review" && <ReviewPanel source={source} />}
                   {openPanel === "study" && <EdaPanel source={source} />}
                 </motion.div>

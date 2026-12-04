@@ -11,69 +11,21 @@ import { DataFactsNotices } from "./DataFactsNotices";
 const URL =
   "https://qa.amoebadb.org/amoeba.qa/app/workspace/strategies/440299573/440299574/summary:_default";
 const TOXO_RECORD = "https://qa.toxodb.org/toxo.qa/app/record/gene";
-const CLAUSE =
-  "Minimum expression percentile at the site's default of 80: 1,665 genes; at 0: 8,201";
 
 const FACTS: TurnFacts = {
   recordNoun: "gene",
   steps: [
-    {
-      stepId: "s_go",
-      displayName: "GO Term",
-      count: 220,
-      reason: "peptidase activity: no other search names the activity",
-      parameters: [
-        {
-          name: "GoTerm",
-          displayName: "GO term",
-          nameJoint: "GO term: ",
-          value: "GO:0008234",
-          label: "cysteine-type peptidase activity",
-          source: "stated",
-        },
-      ],
-    },
-    {
-      stepId: "s_rna",
-      displayName: "Trophozoite RNA-Seq percentile",
-      count: 1665,
-      parameters: [
-        {
-          name: "min_expression_percentile",
-          displayName: "Minimum expression percentile",
-          nameJoint: "Minimum expression percentile: ",
-          value: "80",
-          source: "default",
-          notes: [CLAUSE],
-        },
-      ],
-    },
+    { stepId: "s_go", displayName: "GO Term", count: 220 },
+    { stepId: "s_rna", displayName: "Trophozoite RNA-Seq percentile", count: 1665 },
     { stepId: "s_and", displayName: "Combine", operator: "INTERSECT", count: 74 },
   ],
   rootCount: 74,
   strategyLink: { siteId: "amoebadb", url: URL },
   caveats: [
     {
-      kind: "controls",
-      positivesReturned: 7,
-      positivesTotal: 10,
-      negativesReturned: 0,
-      negativesTotal: 5,
-      sentence: "7 of 10 positive controls returned",
-    },
-  ],
-  gaps: [
-    {
-      kind: "word",
-      word: "pseudogenes",
-      sentence: "'pseudogenes': no search the strategy runs states it",
-    },
-  ],
-  retired: [
-    {
-      requirement: "above the 50th percentile",
-      state: "withdrawn",
-      sentence: "'above the 50th percentile' is withdrawn",
+      kind: "unrevisable_subset",
+      step: "Trophozoite RNA-Seq percentile",
+      sentence: "Trophozoite RNA-Seq percentile cannot be revised on the site",
     },
   ],
   saved: [{ kind: "gene_set", name: "peptidases draft", count: 74 }],
@@ -132,182 +84,13 @@ describe("DataFacts", () => {
     );
   });
 
-  it("shows why a step runs its search under its name", () => {
+  it("shows a caveat as its sentence", () => {
     render(<DataFacts data={FACTS} />);
-
-    expect(screen.getByTestId("facts-step-reason")).toHaveTextContent(
-      "peptidase activity: no other search names the activity",
-    );
-  });
-
-  it("names the searches a step was chosen over on one plain line", () => {
-    render(
-      <DataFacts
-        data={{
-          recordNoun: "group",
-          steps: [
-            {
-              stepId: "step_7b388339",
-              displayName: "Phyletic Pattern",
-              count: 797,
-              reason:
-                "Expression: The phyletic expression requires every Plasmodium genome.",
-              alsoConsidered: [
-                "Single Copy Orthogroups",
-                "Transform Proteins to Groups",
-                "All Groups",
-              ],
-              recordNoun: "group",
-            },
-          ],
-        }}
-      />,
-    );
-
-    expect(screen.getByTestId("facts-step-considered").textContent).toBe(
-      "Also considered: Single Copy Orthogroups, Transform Proteins to Groups, All Groups",
-    );
-    expect(screen.getByTestId("facts-step-reason").textContent).not.toContain("0.47");
-  });
-
-  it("shows a phyletic expression as its own text in a block a reader can copy", () => {
-    const expression = "pfal+pviv+pber>=3T AND tgon=0T AND hsap+mmus=0T";
-    render(
-      <DataFacts
-        data={{
-          recordNoun: "group",
-          steps: [
-            {
-              stepId: "step_7b388339",
-              displayName: "Phyletic Pattern",
-              count: 797,
-              recordNoun: "group",
-              parameters: [
-                {
-                  name: "phyletic_expression",
-                  displayName: "Expression",
-                  nameJoint: "Expression: ",
-                  value: "names 9 codes in 3 AND clauses, 47 characters",
-                  source: "chosen",
-                  expression,
-                },
-              ],
-            },
-          ],
-        }}
-      />,
-    );
-
-    const row = screen.getByTestId("facts-param");
-    expect(within(row).getByTestId("facts-param-expression").textContent).toBe(
-      expression,
-    );
-    expect(row.textContent).not.toContain("names 9 codes");
-    expect(
-      within(row).getAllByRole("button", { name: "Copy the expression" }),
-    ).toHaveLength(1);
-  });
-
-  it("shows who set each value and the measurement of a default", () => {
-    render(<DataFacts data={FACTS} />);
-
-    const params = screen.getAllByTestId("facts-param");
-    expect(params.map((row) => row.getAttribute("data-source"))).toEqual([
-      "stated",
-      "default",
-    ]);
-    expect(params[0]).toHaveTextContent(
-      "GO term: GO:0008234 (cysteine-type peptidase activity)",
-    );
-    expect(within(params[1]!).getByTestId("facts-param-note")).toHaveTextContent(
-      CLAUSE,
-    );
-  });
-
-  it("writes a value after the joint its fact names", () => {
-    const exons: TurnFacts = {
-      recordNoun: "gene",
-      steps: [
-        {
-          stepId: "s_exons",
-          displayName: "Exon count",
-          count: 40,
-          parameters: [
-            {
-              name: "num_exons_gte",
-              displayName: "Exon Count >=",
-              nameJoint: "Exon Count >= ",
-              value: "2",
-              source: "stated",
-            },
-          ],
-        },
-      ],
-    };
-    render(<DataFacts data={exons} />);
-
-    expect(screen.getByTestId("facts-param").textContent).toMatch(/^Exon Count >= 2/);
-  });
-
-  it("shows who chose a combine's operator beside it", () => {
-    const steps = FACTS.steps ?? [];
-    render(
-      <DataFacts
-        data={{
-          ...FACTS,
-          steps: steps.map((step) =>
-            step.stepId === "s_and" ? { ...step, operatorSource: "chosen" } : step,
-          ),
-        }}
-      />,
-    );
-
-    const [source] = screen.getAllByTestId("facts-step-operator-source");
-    expect(source).toHaveTextContent("(chosen)");
-    expect(source).toHaveAttribute("data-source", "chosen");
-  });
-
-  it("shows no operator source on a step whose operator none read", () => {
-    render(<DataFacts data={FACTS} />);
-
-    expect(screen.queryAllByTestId("facts-step-operator-source")).toHaveLength(0);
-  });
-
-  it("shows caveats, gaps and withdrawn requirements as their sentences", () => {
-    render(<DataFacts data={FACTS} />);
-
-    expect(screen.getByTestId("facts-caveat")).toHaveTextContent(
-      "7 of 10 positive controls returned",
-    );
-    expect(screen.getByTestId("facts-gap")).toHaveTextContent("'pseudogenes'");
-    expect(screen.getByTestId("facts-retired")).toHaveTextContent(
-      "'above the 50th percentile' is withdrawn",
-    );
-  });
-
-  it("shows the caveat of an accepted reading as its sentence", () => {
-    render(
-      <DataFacts
-        data={{
-          ...FACTS,
-          caveats: [
-            {
-              kind: "reading",
-              criterionId: "c_plas",
-              reading: "At least 55 of the 61 genomes (90%)",
-              caveat: "Keeps groups missing from up to 6 genomes",
-              sentence:
-                "Read as 'At least 55 of the 61 genomes (90%)': Keeps groups missing from up to 6 genomes",
-            },
-          ],
-        }}
-      />,
-    );
 
     const caveat = screen.getByTestId("facts-caveat");
-    expect(caveat).toHaveAttribute("data-kind", "reading");
+    expect(caveat).toHaveAttribute("data-kind", "unrevisable_subset");
     expect(caveat).toHaveTextContent(
-      "Read as 'At least 55 of the 61 genomes (90%)': Keeps groups missing from up to 6 genomes",
+      "Trophozoite RNA-Seq percentile cannot be revised on the site",
     );
   });
 
@@ -422,16 +205,6 @@ describe("DataFacts", () => {
     );
   });
 
-  it("shows a stopped check as a notice of its own", () => {
-    render(
-      <DataFactsNotices data={{ ...FACTS, stoppedCheck: "The check was stopped." }} />,
-    );
-
-    expect(screen.getByTestId("facts-stopped-check")).toHaveTextContent(
-      "The check was stopped.",
-    );
-  });
-
   it("shows a reply the product did not check as a notice of its own", () => {
     render(
       <DataFactsNotices
@@ -449,35 +222,16 @@ describe("DataFacts", () => {
     );
   });
 
-  it("shows a change no check verified as a notice of its own", () => {
-    render(
-      <DataFactsNotices
-        data={{
-          ...FACTS,
-          refusal: "",
-          unverified: "Nothing verified the change this turn made to the strategy.",
-        }}
-      />,
-    );
-
-    expect(screen.getByTestId("facts-unverified")).toHaveTextContent(
-      "Nothing verified the change this turn made to the strategy.",
-    );
-  });
-
   it("draws no notice for facts that hold neither", () => {
-    const { container } = render(
-      <DataFactsNotices data={{ ...FACTS, refusal: "", stoppedCheck: "" }} />,
-    );
+    const { container } = render(<DataFactsNotices data={{ ...FACTS, refusal: "" }} />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("leaves the refusal and the stopped check to the notice", () => {
-    render(<DataFacts data={{ ...FACTS, stoppedCheck: "The check was stopped." }} />);
+  it("leaves the refusal to the notice", () => {
+    render(<DataFacts data={FACTS} />);
 
     expect(screen.queryAllByTestId("facts-refusal")).toHaveLength(0);
-    expect(screen.queryAllByTestId("facts-stopped-check")).toHaveLength(0);
   });
 
   it("lists every record the turn read in one table, with the step that listed it", () => {
@@ -497,7 +251,6 @@ describe("DataFacts", () => {
               product: "hypothetical protein",
               stepId: "step_d2536be6",
               stepName: "SignalP",
-              fit: "unclear",
             },
             { url: "https://doi.org/10.1016/j.cell.2008.01.001" },
           ],
@@ -508,7 +261,7 @@ describe("DataFacts", () => {
     const [record0, reference] = screen.getAllByTestId("facts-source");
     expect(
       [...record0!.querySelectorAll("td")].map((cell) => cell.textContent),
-    ).toEqual(["TGME49_200010", "hypothetical protein", "", "SignalP", "", "unclear"]);
+    ).toEqual(["TGME49_200010", "hypothetical protein", "", "SignalP", ""]);
     expect(within(record0!).getByRole("link")).toHaveAttribute("href", record);
     expect(within(reference!).getByRole("link")).toHaveAttribute(
       "href",
@@ -685,35 +438,6 @@ describe("DataFacts", () => {
     );
   });
 
-  it("lists the genes the message names with their records", () => {
-    const record = "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_1133400";
-    render(
-      <DataFacts
-        data={{
-          namedGenes: [
-            {
-              url: record,
-              recordId: "PF3D7_1133400",
-              product: "apical membrane antigen 1",
-              organism: "P. falciparum 3D7",
-            },
-          ],
-        }}
-      />,
-    );
-
-    const named = screen.getByTestId("facts-named-gene");
-    expect([...named.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual([
-      "PF3D7_1133400",
-      "apical membrane antigen 1",
-      "P. falciparum 3D7",
-      "",
-      "",
-      "",
-    ]);
-    expect(within(named).getByRole("link")).toHaveAttribute("href", record);
-  });
-
   it("lists the ids a listing returned in a table named for the step it listed", () => {
     render(
       <DataFacts
@@ -768,7 +492,7 @@ describe("DataFacts", () => {
       [...screen.getByTestId("facts-source").querySelectorAll("td")].map(
         (cell) => cell.textContent,
       ),
-    ).toEqual(["Tbg972.6.590", "hypothetical protein", "", "", "chromosome 6", ""]);
+    ).toEqual(["Tbg972.6.590", "hypothetical protein", "", "", "chromosome 6"]);
   });
 
   it("draws nothing for a kind the turn does not hold", () => {

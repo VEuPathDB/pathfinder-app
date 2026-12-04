@@ -107,11 +107,11 @@ describe("messageRefusal", () => {
 });
 
 describe("readerModel", () => {
-  const defaults = { lead: BLIND.id, frame: READER.id, helper: FLASH.id };
+  const defaults = { explore: BLIND.id, lead: READER.id, helper: FLASH.id };
 
-  it("reads the Lead's model for a Strategist thread", () => {
+  it("reads the explore role's model for a Strategist thread", () => {
     expect(readerModel("strategist", {}, defaults, CATALOG)).toBe(BLIND);
-    expect(readerModel("strategist", { lead: READER.id }, defaults, CATALOG)).toBe(
+    expect(readerModel("strategist", { explore: READER.id }, defaults, CATALOG)).toBe(
       READER,
     );
   });
