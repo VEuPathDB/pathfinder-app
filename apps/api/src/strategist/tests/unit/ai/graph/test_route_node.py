@@ -206,7 +206,7 @@ async def test_a_typed_message_over_the_leads_own_card_goes_to_the_lead(
     command = await route_turn_node(typed, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
         "lead",
-        {"mode": "build", "build_agent": "pipeline"},
+        {"mode": "build"},
         [],
     )
 
@@ -224,7 +224,7 @@ async def test_an_answered_explore_card_resumes_explore(turn: RouteTurn) -> None
     command = await route_turn_node(answered, runtime())
     assert (command.goto, update_of(command), turn.chunks()) == (
         "explore",
-        {"mode": "explore", "build_agent": "pipeline"},
+        {"mode": "explore"},
         [],
     )
 

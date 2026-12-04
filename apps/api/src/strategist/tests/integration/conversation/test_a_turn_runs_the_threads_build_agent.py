@@ -12,10 +12,15 @@ from strategist.assistants.strategist_spec import build_turn_context
 from strategist.persistence.models import User
 from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
-from strategist.services.conversations.thread_mode import keep_thread_mode
+from strategist.services.conversations.thread_mode import (
+    keep_thread_mode,
+    open_thread_mode,
+)
 
 
-async def _thread(session_maker: async_sessionmaker[AsyncSession]) -> Conversation:
+async def _thread(
+    session_maker: async_sessionmaker[AsyncSession], *, opened: bool
+) -> Conversation:
     user_id = uuid4()
     conversation = Conversation(
         assistant_id=STRATEGIST_ASSISTANT_ID,
@@ -29,6 +34,8 @@ async def _thread(session_maker: async_sessionmaker[AsyncSession]) -> Conversati
         await session.flush()
         session.add(conversation)
         await session.flush()
+        if opened:
+            await open_thread_mode(session, conversation_id=conversation.id)
         await keep_thread_mode(session, conversation_id=conversation.id, mode="build")
         await session.commit()
     return conversation
@@ -54,9 +61,24 @@ async def test_a_turn_runs_the_build_agent_its_thread_was_created_with(
 ) -> None:
     del patch_app_db_engine, db_cleaner
     monkeypatch.setattr(get_settings(), "build_agent", "single")
-    thread = await _thread(session_maker)
+    thread = await _thread(session_maker, opened=True)
     monkeypatch.setattr(get_settings(), "build_agent", "pipeline")
 
     context = await build_turn_context(_request(thread))
 
     assert context.build_agent == "single"
+
+
+async def test_a_turn_of_a_thread_begun_before_runs_the_pipeline(
+    patch_app_db_engine: None,
+    db_cleaner: None,
+    session_maker: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    del patch_app_db_engine, db_cleaner
+    monkeypatch.setattr(get_settings(), "build_agent", "single")
+    thread = await _thread(session_maker, opened=False)
+
+    context = await build_turn_context(_request(thread))
+
+    assert context.build_agent == "pipeline"

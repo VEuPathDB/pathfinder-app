@@ -45,7 +45,10 @@ from strategist.services.conversations.responses import (
     build_conversation_response,
     build_conversation_summaries,
 )
-from strategist.services.conversations.thread_mode import thread_mode_of
+from strategist.services.conversations.thread_mode import (
+    open_thread_mode,
+    thread_mode_of,
+)
 from strategist.services.conversations.update_input import (
     ConversationUpdateInput,
     strategy_write_of,
@@ -109,6 +112,7 @@ class ConversationService:
             assistant_id=STRATEGIST_ASSISTANT_ID,
             name=name,
         )
+        await open_thread_mode(self._session, conversation_id=conversation.id)
         await self._repo.update_conversation(
             conversation.id,
             ConversationUpdate(

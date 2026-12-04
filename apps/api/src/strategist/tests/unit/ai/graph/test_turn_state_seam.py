@@ -135,9 +135,9 @@ def test_turn_state_rejects_a_strategy_field_at_the_top_level() -> None:
         )
 
 
-def test_pipeline_state_is_a_turn_state_plus_the_domain_and_the_build_agent() -> None:
+def test_pipeline_state_is_a_turn_state_plus_one_domain_field() -> None:
     assert issubclass(PipelineState, TurnState)
-    assert set(PipelineState.model_fields) == TURN_FIELDS | {"domain", "build_agent"}
+    assert set(PipelineState.model_fields) == TURN_FIELDS | {"domain"}
 
 
 def test_pipeline_state_domain_is_the_strategy_domain_model() -> None:

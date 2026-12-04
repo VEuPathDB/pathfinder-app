@@ -134,7 +134,7 @@ async def route_turn_node(
     if parked is not None:
         return Command(
             goto=_AGENT_OF[parked, build_agent],
-            update={"mode": parked, "build_agent": build_agent},
+            update={"mode": parked},
         )
     writer = get_stream_writer()
     meter = SpendMeter()
@@ -156,7 +156,6 @@ async def route_turn_node(
         goto=_AGENT_OF[route, build_agent],
         update={
             "mode": route,
-            "build_agent": build_agent,
             "pending_approval": None,
             "domain": handed.domain,
             "turn_total_tokens": totals.turn_total_tokens,

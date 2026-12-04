@@ -26,13 +26,13 @@ TASK = uuid4()
 @pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_a_build_turn_of_a_single_agent_thread_goes_to_the_single_agent() -> None:
     command = await route_turn_node(state("build", "m"), runtime("single"))
-    assert (command.goto, update_of(command)["build_agent"]) == ("single", "single")
+    assert command.goto == "single"
 
 
 @pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_an_explore_turn_of_a_single_agent_thread_goes_to_explore() -> None:
     command = await route_turn_node(state("explore", "m"), runtime("single"))
-    assert (command.goto, update_of(command)["build_agent"]) == ("explore", "single")
+    assert command.goto == "explore"
 
 
 @pytest.mark.usefixtures("turn")
@@ -48,7 +48,7 @@ async def test_auto_sends_a_build_of_a_single_agent_thread_to_the_single_agent()
 @pytest.mark.usefixtures("turn", "refusing_decisions")
 async def test_a_build_turn_of_a_pipeline_thread_goes_to_the_lead() -> None:
     command = await route_turn_node(state("build", "m"), runtime("pipeline"))
-    assert (command.goto, update_of(command)["build_agent"]) == ("lead", "pipeline")
+    assert command.goto == "lead"
 
 
 @pytest.mark.usefixtures("refusing_decisions")
@@ -60,7 +60,7 @@ async def test_an_answered_card_of_the_single_agent_resumes_the_single_agent(
     command = await route_turn_node(answered, runtime("single"))
     assert (command.goto, update_of(command), turn.chunks()) == (
         "single",
-        {"mode": "build", "build_agent": "single"},
+        {"mode": "build"},
         [],
     )
 

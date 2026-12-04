@@ -12,13 +12,19 @@ from strategist.persistence.repositories import (
 from strategist.platform.config import get_settings
 
 
+async def open_thread_mode(session: AsyncSession, *, conversation_id: UUID) -> None:
+    await write_thread_mode_row(
+        session,
+        conversation_id=conversation_id,
+        kept=KeptThreadMode(build_agent=get_settings().build_agent),
+    )
+
+
 async def keep_thread_mode(
     session: AsyncSession, *, conversation_id: UUID, mode: ThreadMode
 ) -> None:
     await write_thread_mode_row(
-        session,
-        conversation_id=conversation_id,
-        kept=KeptThreadMode(mode=mode, build_agent=get_settings().build_agent),
+        session, conversation_id=conversation_id, kept=KeptThreadMode(mode=mode)
     )
 
 

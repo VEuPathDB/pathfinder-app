@@ -7,7 +7,6 @@ import pytest
 from fastapi import FastAPI
 from procrastinate.testing import InMemoryConnector
 
-from strategist.platform.config import get_settings
 from strategist.tests._support.explore_turns import serve_recorded_readings
 from strategist.tests.integration.chat._helpers import run_one_chat_turn
 from strategist.tests.integration.chat.conftest import recorded_site_reads
@@ -136,23 +135,3 @@ async def test_the_list_carries_no_mode(
     async with client_for(app, authed_user_id) as client:
         rows = (await client.get("/api/v1/conversations")).json()
     assert [row["mode"] for row in rows] == [None]
-
-
-async def test_the_detail_reads_back_the_build_agent_the_thread_was_created_with(
-    app: FastAPI,
-    authed_user_id: UUID,
-    in_memory_jobs: InMemoryConnector,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(get_settings(), "build_agent", "single")
-    conversation_id = uuid4()
-    await run_one_chat_turn(
-        app=app,
-        user_id=authed_user_id,
-        connector=in_memory_jobs,
-        prompt="Hello there.",
-        conversation_id=conversation_id,
-    )
-    monkeypatch.setattr(get_settings(), "build_agent", "pipeline")
-    detail = await _detail(app, authed_user_id, conversation_id)
-    assert (detail["mode"], detail["buildAgent"]) == ("auto", "single")

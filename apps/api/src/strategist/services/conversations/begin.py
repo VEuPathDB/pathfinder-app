@@ -29,6 +29,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.persistence.repositories.conversation import ConversationRepository
+from strategist.services.conversations.thread_mode import open_thread_mode
 from strategist.services.conversations.turns import (
     TitleGenerator,
     name_conversation_if_unnamed,
@@ -94,6 +95,7 @@ async def begin_conversation(
     if conversation is None:
         msg = f"Conversation {conversation_id} not found after upsert"
         raise RuntimeError(msg)
+    await open_thread_mode(session, conversation_id=conversation_id)
 
     return BeginResult(conversation=conversation, is_new=True)
 

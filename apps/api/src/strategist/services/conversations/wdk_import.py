@@ -10,6 +10,7 @@ from veupathdb.wdk import get_strategy_api
 
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.errors import ErrorCode, NotFoundError
+from strategist.services.conversations.thread_mode import open_thread_mode
 from strategist.services.strategies.wdk_sync import ChatOwner, sync_to_chat
 
 logger = get_logger(__name__)
@@ -44,6 +45,7 @@ async def open_strategy(
             site_id=_require_site_id(site_id),
             assistant_id=assistant_id,
         )
+        await open_thread_mode(session, conversation_id=conversation.id)
         return conversation.id
 
     if conversation_id:

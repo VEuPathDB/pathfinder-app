@@ -26,12 +26,16 @@ resume. `ConversationResponse.mode` reads the row back, and a thread with no row
 A branch or a copy opens on the source thread's mode, and a revert keeps it.
 
 **The thread's build agent.** The same row holds `build_agent` (`BuildAgent`, `pipeline` or
-`single`). The row takes the deployment's `BUILD_AGENT` setting when it is created, and a later
-message never changes it, so a thread runs one build agent for its whole life. A thread with no
-row, and every row written before the column, runs the pipeline. The turn context reads the row
-(`Context.build_agent`), and the route node writes it into `PipelineState.build_agent`. A Build
-turn of a `single` thread goes to the `single` node instead of the Lead; Explore turns are the
-same for both. `ConversationResponse.buildAgent` reads the row back.
+`single`). Only a request that creates a thread reads the deployment's `BUILD_AGENT` setting:
+`services/conversations/thread_mode.py::open_thread_mode` writes the row when
+`begin_conversation`, the create route, an open with no ids or a WDK strategy synced into a new
+thread makes the thread. Every other row is written by `keep_thread_mode` with `pipeline`, and a
+later message changes only the mode. So a thread runs one build agent for its whole life, and a
+thread made before the column, or a fork or a copy of a thread with no row, runs the pipeline.
+A fork or a copy of a thread with a row takes its row. The turn context reads the row
+(`Context.build_agent`), which is the one place routing reads it. A Build turn of a `single`
+thread goes to the `single` node instead of the Lead; Explore turns are the same for both.
+`ConversationResponse.buildAgent` reads the row back.
 
 **Who answers a turn.** The route node decides in this order:
 
