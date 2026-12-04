@@ -75,16 +75,20 @@ def explore_turn_for(state: PipelineState) -> ExploreTurn:
 
 
 def explore_park(
-    output: DeferredToolRequests, deps: LeadDeps, messages: list[ModelMessage]
+    output: DeferredToolRequests,
+    deps: LeadDeps,
+    messages: list[ModelMessage],
+    *,
+    phase: str = EXPLORE_PHASE,
 ) -> PendingApproval | PendingDurableCall | None:
     durable = pending_durable_call(output=output, deps=deps, messages=messages)
     if durable is not None:
-        return durable.model_copy(update={"phase": EXPLORE_PHASE})
+        return durable.model_copy(update={"phase": phase})
     approval = pending_approval(output=output, deps=deps, messages=messages)
     if approval is None:
         return None
-    phase = READINGS_PHASE if approval.tool_name == _HAND_OVER_TOOL else EXPLORE_PHASE
-    return approval.model_copy(update={"phase": phase})
+    parked = READINGS_PHASE if approval.tool_name == _HAND_OVER_TOOL else phase
+    return approval.model_copy(update={"phase": parked})
 
 
 def hands_over(parked: ParkedCall) -> bool:

@@ -2,6 +2,15 @@
 
 ## 2026-12-04
 
+* **A build turn runs one agent on single threads.** The `single` node runs
+  `ai/single/agent.py::build_single_agent` through the Explore node's runner and parks its cards
+  under phase `single`, which resumes there. It writes through `inner_context` with a spec that
+  states only the goal, asks before `build_strategy` over a strategy that exists and before
+  `replace_subtree` at the root, runs a delete or a one-step replace at once, and writes a
+  phyletic expression as text (`write_phyletic_expression`). A Build turn of a `single` thread
+  reads the message's flags only. A delete it cannot place names `build_strategy`
+  (`DeleteSurface.SINGLE`), and `step_columns` names no write tool
+  ([a build turn runs one agent on single threads](decisions/a-build-turn-runs-one-agent-on-single-threads.md)).
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a

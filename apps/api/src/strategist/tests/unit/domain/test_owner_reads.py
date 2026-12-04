@@ -46,6 +46,7 @@ THREAD_TOOLS = frozenset(
         "build_control_set",
         "build_phyletic_expression",
         "build_strategy",
+        "check_strategy",
         "clear_strategy",
         "compare_search_variants",
         "compare_variants_scored",
@@ -119,6 +120,7 @@ THREAD_TOOLS = frozenset(
         "set_structure",
         "start_gene_model_audit",
         "step_columns",
+        "suggest_next_steps",
         "think",
         "unpin_note",
         "update_combine_operator",
@@ -126,6 +128,7 @@ THREAD_TOOLS = frozenset(
         "update_note",
         "update_step_metadata",
         "verify_strategy",
+        "write_phyletic_expression",
     }
 )
 

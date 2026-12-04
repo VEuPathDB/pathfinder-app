@@ -12,6 +12,7 @@ from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.graph import runtime
 from strategist.ai.lead import lead_agent
 from strategist.ai.lead.sub_agent_tools import BUILD_SUB_AGENT_BY_ROLE
+from strategist.ai.single.agent import build_single_agent
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
 from strategist.tests._support.sub_agents import agent_tool_names
 
@@ -40,6 +41,15 @@ ALLOWED: tuple[tuple[str, str, str, str], ...] = (
         (
             "the Lead's branch of delete_rules._the_way_to_clear; a building "
             "pass receives the other branch"
+        ),
+    ),
+    (
+        "single",
+        "clear_strategy",
+        "call clear_strategy to remove every step",
+        (
+            "the Lead's branch of delete_rules._the_way_to_clear; the single "
+            "agent receives its own branch"
         ),
     ),
 )
@@ -77,6 +87,7 @@ def all_tool_names() -> frozenset[str]:
     agents: list[Agent[Any, Any]] = [
         lead_agent.build_lead_agent(),
         build_explore_agent(),
+        build_single_agent(),
         auditor.build_auditor_agent(),
         *(build() for build in BUILD_SUB_AGENT_BY_ROLE.values()),
     ]

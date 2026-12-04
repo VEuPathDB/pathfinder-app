@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+from assistant_core.conversation.history import HISTORY_PROCESSORS
+from assistant_core.graph.tool_summary import count_noun
+from pydantic_ai import Agent, DeferredToolRequests, RunContext
+from pydantic_ai.capabilities import ProcessHistory
+from pydantic_ai.toolsets import AgentToolset
+
+from strategist.ai.agents._instructions import pinned_run_budget, pinned_user_memories
+from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
+from strategist.ai.capabilities.read_once import ReadOnce
+from strategist.ai.capabilities.site_reads import SiteReadFailures
+from strategist.ai.explore.explore_agent import (
+    EXPLORE_MODEL,
+    ExploreAgent,
+    explore_may_call,
+    hold_the_redirect_short,
+    pinned_gene_record_rule,
+    pinned_off_topic_redirect,
+    pinned_research_reads,
+    pinned_unreadable_strategy,
+)
+from strategist.ai.lead.lead_agent import build_sweep_toolset, turn_tool_sources
+from strategist.ai.lead.lead_pins import (
+    pinned_conversation,
+    pinned_eda_sheet,
+    pinned_memory_index,
+    pinned_user_prompt,
+)
+from strategist.ai.lead.linked_pages import pinned_linked_pages
+from strategist.ai.lead.sub_agent_tools import LeadDeps
+from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
+from strategist.ai.single.tools import build_single_toolset
+from strategist.ai.tools.toolsets import eda
+from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow
+from strategist.platform.refusals import agent_capabilities
+
+
+def _row_line(row: FollowUpRow) -> str:
+    counted = "" if row.count is None else f" ({count_noun(row.count, 'gene')})"
+    return f"- {row.label}{counted}"
+
+
+def pinned_open_rows(ctx: RunContext[LeadDeps]) -> str | None:
+    rows = ctx.deps.state.domain.follow_ups.rows
+    if not rows:
+        return None
+    lines = "\n".join(_row_line(row) for row in rows)
+    return f"The rows under your last reply, which the researcher may click:\n{lines}"
+
+
+def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
+    outcome = ctx.deps.state.turn_markers.row_outcome
+    if outcome is None:
+        return None
+    clicked = f'The researcher clicked the row "{outcome.row.label}"'
+    match outcome.reason:
+        case None:
+            counted = (
+                ""
+                if outcome.count is None
+                else f", and the strategy now counts {count_noun(outcome.count, 'gene')}"
+            )
+            return (
+                f"{clicked}. It was applied before this turn{counted}. "
+                "Say what changed and offer fresh rows."
+            )
+        case str() as reason if reason == STALE:
+            return (
+                f"{clicked}, but its step changed on the site after the row was "
+                "offered, so nothing was applied. Say so, read the strategy and "
+                "offer fresh rows."
+            )
+        case str() as reason if reason == SITE_NOT_READ:
+            return (
+                f"{clicked}. Nothing was applied: the strategy on the site could not "
+                "be read. Say so and offer what can be done."
+            )
+        case str() as reason:
+            return (
+                f"{clicked}. Nothing was applied: {reason}. "
+                "Say so and offer what can be done."
+            )
+
+
+def build_single_agent() -> ExploreAgent:
+    toolsets: list[AgentToolset[LeadDeps]] = [
+        build_single_toolset(),
+        eda.build_toolset().filtered(explore_may_call),
+        build_sweep_toolset().filtered(explore_may_call),
+        turn_tool_sources,
+    ]
+    agent: ExploreAgent = Agent(
+        EXPLORE_MODEL,
+        output_type=[str, DeferredToolRequests],
+        deps_type=LeadDeps,
+        instructions=SINGLE_INSTRUCTIONS,
+        toolsets=toolsets,
+        capabilities=agent_capabilities(
+            [
+                ReadOnce[LeadDeps].of("explore"),
+                SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
+                *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
+            ],
+            toolsets=toolsets,
+        ),
+        retries=3,
+        name="single",
+        defer_model_check=True,
+    )
+    for fn in (
+        pinned_user_memories,
+        pinned_memory_index,
+        pinned_conversation,
+        pinned_user_prompt,
+        pinned_linked_pages,
+        pinned_run_budget,
+        pinned_eda_sheet,
+        pinned_research_reads,
+        pinned_gene_record_rule,
+        pinned_unreadable_strategy,
+        pinned_off_topic_redirect,
+        pinned_open_rows,
+        pinned_row_outcome,
+    ):
+        agent.instructions(fn)
+    agent.output_validator(hold_the_redirect_short)
+    return agent

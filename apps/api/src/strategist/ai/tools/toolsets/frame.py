@@ -34,6 +34,7 @@ from strategist.ai.tools.standalone.gene import (
 from strategist.ai.tools.standalone.gene_sets import list_gene_sets
 from strategist.ai.tools.standalone.memory_tools import search_memory
 from strategist.ai.tools.standalone.orthomcl_expressions import (
+    BUILD_PHYLETIC_DESCRIPTION,
     build_phyletic_expression,
     offered_where_the_taxonomy_is,
 )
@@ -83,7 +84,11 @@ def build_toolset() -> AbstractToolset[AgentDeps]:
             get_search_overview,
             get_parameter_options,
             lookup_phyletic_codes,
-            Tool(build_phyletic_expression, prepare=offered_where_the_taxonomy_is),
+            Tool(
+                build_phyletic_expression,
+                prepare=offered_where_the_taxonomy_is,
+                description=BUILD_PHYLETIC_DESCRIPTION,
+            ),
             list_saved_strategies,
             list_gene_sets,
             Tool(set_criterion, prepare=name_the_open_sheets),

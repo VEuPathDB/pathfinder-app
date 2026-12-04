@@ -43,7 +43,7 @@ _ROW = FollowUpRow(
 def visited(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     order: list[str] = []
 
-    def _agent() -> Any:
+    def _agent(**_seat: object) -> Any:
         async def _node(state: PipelineState) -> dict[str, Any]:
             order.append(f"single:{state.user_prompt}")
             return {}

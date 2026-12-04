@@ -21,6 +21,7 @@ from strategist.ai.agents.verification import build_verification_agent
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.lead._lead_instructions import LEAD_INSTRUCTIONS
 from strategist.ai.lead.lead_agent import build_lead_agent
+from strategist.ai.single.agent import build_single_agent
 
 
 class _Property(BaseModel):
@@ -50,6 +51,7 @@ def _inventory() -> dict[str, Tool[Any]]:
     found: dict[str, Tool[Any]] = {}
     for build in (
         build_explore_agent,
+        build_single_agent,
         build_lead_agent,
         build_frame_agent,
         build_execution_agent,

@@ -116,7 +116,7 @@ _SHARED_TOOLS: Final = frozenset(
 )
 
 
-def _explore_may_call(ctx: RunContext[LeadDeps], tool_def: ToolDefinition) -> bool:
+def explore_may_call(ctx: RunContext[LeadDeps], tool_def: ToolDefinition) -> bool:
     del ctx
     return tool_def.name in _SHARED_TOOLS
 
@@ -166,8 +166,8 @@ def hold_the_redirect_short(
 def build_explore_agent() -> ExploreAgent:
     toolsets: list[AgentToolset[LeadDeps]] = [
         build_explore_toolset(),
-        eda.build_toolset().filtered(_explore_may_call),
-        build_sweep_toolset().filtered(_explore_may_call),
+        eda.build_toolset().filtered(explore_may_call),
+        build_sweep_toolset().filtered(explore_may_call),
         turn_tool_sources,
     ]
     agent: ExploreAgent = Agent(

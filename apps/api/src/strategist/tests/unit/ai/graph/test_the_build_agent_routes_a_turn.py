@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.graph.turn_state import DurableTaskResult
+from langgraph.types import Command
 
+from strategist.ai.graph import route_node
+from strategist.ai.graph.read_ahead import ReadAhead
 from strategist.ai.graph.route_node import route_turn_node
-from strategist.ai.graph.state import PipelineState
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.lead.message_intent import flagged_intent
 from strategist.domain.follow_ups import ClickedRow
+from strategist.domain.message_reading import MessageFlags
 from strategist.tests._support.explore_turns import update_of
 from strategist.tests.unit.ai.graph._route_turns import (
     RouteTurn,
@@ -38,7 +44,7 @@ async def test_an_explore_turn_of_a_single_agent_thread_goes_to_explore() -> Non
     assert command.goto == "explore"
 
 
-@pytest.mark.usefixtures("turn")
+@pytest.mark.usefixtures("turn", "reads")
 async def test_auto_sends_a_build_of_a_single_agent_thread_to_the_single_agent() -> (
     None
 ):
@@ -132,3 +138,66 @@ async def test_a_click_over_a_parked_card_answers_the_card_and_applies_no_row(
         {"mode": "build"},
         [],
     )
+
+
+_INTENT = flagged_intent(MessageFlags())
+_FLAGS = ReadAhead(route="explore", fingerprint="flags", intent=_INTENT)
+
+
+@pytest.fixture
+def reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    asked: list[str] = []
+
+    async def _reader(*_args: object, **_kwargs: object) -> ReadAhead:
+        asked.append("reader")
+        return ReadAhead(route="build", fingerprint="", intent=_INTENT)
+
+    async def _flags(*_args: object) -> ReadAhead:
+        asked.append("flags")
+        return _FLAGS
+
+    monkeypatch.setattr(route_node, "read_ahead", _reader)
+    monkeypatch.setattr(route_node, "read_the_flags", _flags)
+    return asked
+
+
+def _read_ahead(command: Command[Any]) -> ReadAhead | None:
+    domain: StrategyDomainState = update_of(command)["domain"]
+    return domain.turn_markers.read_ahead
+
+
+@pytest.mark.usefixtures("turn", "refusing_decisions")
+async def test_a_build_turn_of_a_single_agent_thread_reads_only_the_flags(
+    reads: list[str],
+) -> None:
+    command = await route_turn_node(state("build", "m"), runtime("single"))
+
+    assert (command.goto, reads, _read_ahead(command)) == (
+        "single",
+        ["flags"],
+        _FLAGS,
+    )
+
+
+@pytest.mark.usefixtures("turn")
+async def test_auto_reads_only_the_flags_beside_a_single_agent_build(
+    reads: list[str],
+) -> None:
+    command = await route_turn_node(
+        state("auto", "Build it [[arc:build-journey]]"), runtime("single")
+    )
+
+    assert (command.goto, reads, _read_ahead(command)) == (
+        "single",
+        ["flags"],
+        _FLAGS,
+    )
+
+
+@pytest.mark.usefixtures("turn", "refusing_decisions")
+async def test_a_build_turn_of_a_pipeline_thread_reads_nothing_ahead(
+    reads: list[str],
+) -> None:
+    command = await route_turn_node(state("build", "m"), runtime("pipeline"))
+
+    assert (command.goto, reads, _read_ahead(command)) == ("lead", [], None)

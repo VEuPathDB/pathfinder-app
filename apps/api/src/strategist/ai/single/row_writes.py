@@ -79,7 +79,7 @@ async def row_operations(
             return [ReplaceSubtreeOp(step_id=target, subtree=subtree)]
         case "remove_step":
             refuse_a_delete_the_graph_cannot_place(
-                graph, sync_state, target, DeleteSurface.LEAD
+                graph, sync_state, target, DeleteSurface.SINGLE
             )
             resolution = delete_resolution(graph, sync_state, target)
             return [DeleteStepOp(step_id=target, resolution=resolution)]

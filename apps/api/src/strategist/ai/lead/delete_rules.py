@@ -41,13 +41,21 @@ class DeleteSurface(StrEnum):
 
     LEAD = "lead"
     BUILDING = "building"
+    SINGLE = "single"
 
 
 def _the_way_to_clear(surface: DeleteSurface) -> str:
     """How this caller removes every step, since no single delete does."""
-    if surface is DeleteSurface.LEAD:
-        return "call clear_strategy to remove every step of the conversation"
-    return "stop and report it to the Lead, which can clear the strategy"
+    match surface:
+        case DeleteSurface.LEAD:
+            return "call clear_strategy to remove every step of the conversation"
+        case DeleteSurface.SINGLE:
+            return (
+                "call build_strategy to replace every step, which the researcher "
+                "approves first"
+            )
+        case DeleteSurface.BUILDING:
+            return "stop and report it to the Lead, which can clear the strategy"
 
 
 def roots_by_size(graph: StrategyGraph) -> str:

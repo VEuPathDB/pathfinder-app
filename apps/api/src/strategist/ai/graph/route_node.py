@@ -111,6 +111,20 @@ async def _read_beside_the_route(
         await asyncio.gather(flags, reading, return_exceptions=True)
 
 
+async def _flags_beside_the_route(
+    state: PipelineState, handed: PipelineState, runtime: Runtime[Context]
+) -> tuple[TurnRoute, ReadAhead]:
+    flags = asyncio.create_task(read_the_flags(handed, runtime.context))
+    try:
+        route: TurnRoute = (
+            "build" if state.mode == "build" else await _decided_route(state, runtime)
+        )
+        return route, await flags
+    finally:
+        flags.cancel()
+        await asyncio.gather(flags, return_exceptions=True)
+
+
 async def _routed(
     state: PipelineState,
     handed: PipelineState,
@@ -119,10 +133,12 @@ async def _routed(
 ) -> tuple[TurnRoute, ReadAhead | None]:
     if not state.user_prompt:
         return ("explore" if state.mode == "explore" else "build"), None
-    if state.mode == "build":
-        return "build", None
     if state.mode == "explore":
         return "explore", await read_the_flags(handed, runtime.context)
+    if runtime.context.build_agent == "single":
+        return await _flags_beside_the_route(state, handed, runtime)
+    if state.mode == "build":
+        return "build", None
     return await _read_beside_the_route(state, handed, runtime, meter)
 
 
