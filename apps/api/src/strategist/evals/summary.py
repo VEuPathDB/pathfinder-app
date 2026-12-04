@@ -13,6 +13,7 @@ from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import PhyleticTree
 
+from strategist.domain.modes import BuildAgent
 from strategist.evals.case import EvalCase
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import StrategyDistance
@@ -87,6 +88,7 @@ class EvalRunSummary(CamelModel):
     provider: str
     assistant_id: str
     ran_at: str
+    build_agent: BuildAgent = "pipeline"
     cases: list[CaseResult] = Field(default_factory=list)
 
     @computed

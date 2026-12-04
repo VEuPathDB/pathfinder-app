@@ -600,3 +600,10 @@ def test_flush_writes_the_turns_wall_time(tmp_path: Path) -> None:
     timing = json.loads((out / "timing.json").read_text())
     assert timing["ended"] >= timing["started"]
     assert timing["wall_seconds"] == round(timing["ended"] - timing["started"], 3)
+
+
+def test_a_turn_that_shows_follow_up_rows_offered_rows(tmp_path: Path) -> None:
+    quiet, offered = _new(tmp_path / "quiet"), _new(tmp_path / "offered")
+    _write(offered, {"type": "data-follow-ups", "data": {"rows": []}})
+
+    assert (quiet.offered_rows(), offered.offered_rows()) == (False, True)

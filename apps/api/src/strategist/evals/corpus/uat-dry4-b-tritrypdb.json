@@ -26,14 +26,15 @@
     "passedChecks": null,
     "failedChecks": null,
     "unexpressedRequirements": null,
-    "turnReplyMentions": {
-      "0": [
-        "Leishmania infantum JPCM5 (stated)"
-      ]
-    },
+    "turnReplyMentions": {},
     "turnReplyOmits": {
       "1": [
         "site's default 0"
+      ]
+    },
+    "turnFactsMentions": {
+      "0": [
+        "Leishmania infantum JPCM5 (stated)"
       ]
     },
     "assumedStated": 0,

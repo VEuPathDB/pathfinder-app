@@ -4,6 +4,7 @@ from typing import Final, Literal
 
 type ThreadMode = Literal["auto", "explore", "build"]
 type TurnRoute = Literal["explore", "build"]
+type BuildAgent = Literal["pipeline", "single"]
 
 EXPLORE_PHASE: Final = "explore"
 READINGS_PHASE: Final = "readings"

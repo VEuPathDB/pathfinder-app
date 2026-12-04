@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -67,10 +68,12 @@ class _Capture:
         text: str,
         refused: tuple[str, ...] = (),
         facts: TurnFacts | None = None,
+        rows: bool = False,
     ) -> None:
         self._text = text
         self._refused = list(refused)
         self._facts = facts
+        self._rows = rows
 
     def assistant_text(self) -> str:
         return self._text
@@ -80,6 +83,9 @@ class _Capture:
 
     def refused_tools(self) -> list[str]:
         return self._refused
+
+    def offered_rows(self) -> bool:
+        return self._rows
 
 
 class _Installed(NamedTuple):
@@ -134,6 +140,7 @@ def _install(
             ends_on=ends_on,
             refused_tools=refused_tools,
             consult_options=turns.consult_options,
+            offered_rows=turns.offered_rows,
         )
 
     async def _forget(user_id: UUID) -> None:
@@ -1245,6 +1252,71 @@ async def test_the_corpus_runs_every_case_in_the_mode_it_names(
     monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
 
     await eval_runner.run_corpus(run_root=tmp_path)
-    await eval_runner.run_corpus(run_root=tmp_path, mode="auto")
+    await eval_runner.run_corpus(
+        run_root=tmp_path, run=eval_runner.CorpusRun(mode="auto")
+    )
 
     assert modes == ["build", "auto"]
+
+
+async def test_the_rows_the_last_turn_offered_are_observed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _install(monkeypatch, [{100}, {100}, {100}, {100}])
+    offered = iter([True, False, False, True])
+
+    async def _drive(args: RunArgs) -> tuple[_Capture, Gate]:
+        return _Capture(args.prompt, rows=next(offered)), Gate(kind="none")
+
+    monkeypatch.setattr(eval_runner, "drive_run", _drive)
+
+    first = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
+    second = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
+
+    assert (first.offered_rows, second.offered_rows) == (False, True)
+
+
+async def test_the_corpus_runs_on_the_build_agent_it_names(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv(eval_runner.BUILD_AGENT_VARIABLE, raising=False)
+    seen: list[str | None] = []
+
+    async def _site_build(site_id: str) -> str:
+        del site_id
+        return "71"
+
+    async def _run_one_case(
+        case: EvalCase,
+        *,
+        run_root: Path,
+        effort: str | None,
+        via_worker: bool,
+        wdk_token: EnvToken | None,
+        mode: ThreadMode,
+    ) -> ObservedOutcome:
+        del case, run_root, effort, via_worker, wdk_token, mode
+        seen.append(os.environ.get(eval_runner.BUILD_AGENT_VARIABLE))
+        return ObservedOutcome(built_strategy=True, verified=None)
+
+    verified = _case("build it").model_copy(
+        update={
+            "name": "uat-s1-plasmodb",
+            "expected": ExpectedOutcome(builds_strategy=True, verified=True),
+        }
+    )
+    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [verified])
+    monkeypatch.setattr(eval_runner, "site_build", _site_build)
+    monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
+
+    single = await eval_runner.run_corpus(
+        run_root=tmp_path, run=eval_runner.CorpusRun(build_agent="single")
+    )
+    pipeline = await eval_runner.run_corpus(run_root=tmp_path)
+
+    assert seen == ["single", "pipeline"]
+    assert os.environ.get(eval_runner.BUILD_AGENT_VARIABLE) is None
+    assert [
+        (summary.build_agent, summary.cases[0].verdict)
+        for summary in (single, pipeline)
+    ] == [("single", "pass"), ("pipeline", "fail")]

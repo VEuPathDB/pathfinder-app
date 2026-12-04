@@ -32,6 +32,9 @@ class _Capture:
     def refused_tools(self) -> list[str]:
         return []
 
+    def offered_rows(self) -> bool:
+        return False
+
 
 class _Observed:
     def __init__(self) -> None:

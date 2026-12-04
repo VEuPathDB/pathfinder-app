@@ -17,9 +17,11 @@ expressions against the taxonomy its site serves then.
 from __future__ import annotations
 
 import datetime
+import os
 import re
 import shutil
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -28,7 +30,7 @@ from assistant_core.memory.lifespan import lifespan_memory_store
 from assistant_core.memory.store import MemoryStore
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.types import ReasoningEffort
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext
 from veupathdb.domain.parameters import PhyleticTree
@@ -51,7 +53,7 @@ from strategist.devtools.chat import (
 )
 from strategist.devtools.gates import Gate, consult_labels, gate_end
 from strategist.devtools.transcript import facts_lines
-from strategist.domain.modes import ThreadMode
+from strategist.domain.modes import BuildAgent, ThreadMode
 from strategist.domain.reply_note import linked_records
 from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.written_links import unescaped_markdown
@@ -87,6 +89,22 @@ _GENE_LIST_SUFFIXES = frozenset({".csv", ".tsv", ".txt"})
 _GENE_ID_HEADER = re.compile(r"^gene.?id$", re.IGNORECASE)
 # The cards one turn answers before it is left as it stands.
 _MAX_ANSWERS = 8
+BUILD_AGENT_VARIABLE = "BUILD_AGENT"
+
+
+@contextmanager
+def build_agent_in_force(agent: BuildAgent) -> Iterator[None]:
+    previous = os.environ.get(BUILD_AGENT_VARIABLE)
+    os.environ[BUILD_AGENT_VARIABLE] = agent
+    get_settings.cache_clear()
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(BUILD_AGENT_VARIABLE, None)
+        else:
+            os.environ[BUILD_AGENT_VARIABLE] = previous
+        get_settings.cache_clear()
 
 
 def checkpointed_verdict(values: Mapping[str, object]) -> bool | None:
@@ -162,6 +180,7 @@ class TurnsShown:
     checks: CheckCounts | None = None
     record_ids: list[list[str]] = field(default_factory=list)
     consult_options: list[str] = field(default_factory=list)
+    offered_rows: bool = False
 
 
 async def observe(
@@ -210,6 +229,7 @@ async def observe(
         refused_tools=refused_tools,
         assumed=unshown_assumed_values(checkpointed, turns.last_facts),
         consult_options=turns.consult_options,
+        offered_rows=turns.offered_rows,
         verdicts=await stored_verdicts(threads),
     )
 
@@ -372,6 +392,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
     record_ids: list[list[str]] = []
     last_facts: TurnFacts | None = None
     reviewed: CheckCounts | None = None
+    rows = False
     ended = Gate(kind="none")
     refused: list[str] = []
     cards = _CardAnswers(case.gates)
@@ -415,6 +436,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
             refused.extend(capture.refused_tools())
             facts = capture.turn_facts() or facts
         last_facts = facts or last_facts
+        rows = capture.offered_rows()
         rendered = capture.assistant_text()
         replies.append(unescaped_markdown(rendered))
         shown_facts.append(facts_text(facts))
@@ -431,6 +453,7 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
             checks=reviewed,
             record_ids=record_ids,
             consult_options=consult_labels(ended),
+            offered_rows=rows,
         ),
         step_ids_unchanged=(before == after) if before else None,
         ends_on=gate_end(ended),
@@ -523,24 +546,38 @@ async def read_taxonomies(cases: list[EvalCase]) -> dict[str, PhyleticTree]:
     return read
 
 
+class CorpusRun(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    only: list[str] = Field(default_factory=list)
+    effort: ReasoningEffort | None = None
+    via_worker: bool = False
+    wdk_token: EnvToken | None = None
+    mode: ThreadMode = "build"
+    build_agent: BuildAgent = "pipeline"
+
+
+_DEFAULT_RUN = CorpusRun()
+
+
 async def run_corpus(
-    *,
-    run_root: Path,
-    only: list[str] | None = None,
-    effort: ReasoningEffort | None = None,
-    via_worker: bool = False,
-    wdk_token: EnvToken | None = None,
-    mode: ThreadMode = "build",
+    *, run_root: Path, run: CorpusRun = _DEFAULT_RUN
 ) -> EvalRunSummary:
     """Run the corpus and return the summary. Cases run one at a time.
 
     Every case writes the same checkpoint store, so concurrency is one. Each
     site's build, and the taxonomy of each site whose cases state expressions,
-    is read once, before the first case.
+    is read once, before the first case. Every thread the run opens takes the
+    run's build agent, and every case is graded on it.
     """
-    if wdk_token is not None:
-        await registered_token(wdk_token)
-    cases = [case for case in load_corpus() if not only or case.name in only]
+    with build_agent_in_force(run.build_agent):
+        return await _run_corpus(run_root, run)
+
+
+async def _run_corpus(run_root: Path, run: CorpusRun) -> EvalRunSummary:
+    if run.wdk_token is not None:
+        await registered_token(run.wdk_token)
+    cases = [case for case in load_corpus() if not run.only or case.name in run.only]
     builds = {site: await site_build(site) for site in {c.site_id for c in cases}}
     taxonomies = await read_taxonomies(cases)
     dataset = build_dataset(cases, builds, taxonomies)
@@ -549,17 +586,18 @@ async def run_corpus(
 
     async def task(case: EvalCase) -> ObservedOutcome:
         try:
-            return await run_one_case(
+            observed = await run_one_case(
                 case,
                 run_root=run_root,
-                effort=effort,
-                via_worker=via_worker,
-                wdk_token=wdk_token,
-                mode=mode,
+                effort=run.effort,
+                via_worker=run.via_worker,
+                wdk_token=run.wdk_token,
+                mode=run.mode,
             )
         except LoginUnansweredError as exc:
             not_run[case.name] = str(exc)
             raise
+        return observed.model_copy(update={"build_agent": run.build_agent})
 
     report = await dataset.evaluate(task, max_concurrency=1, progress=False)
 
@@ -588,16 +626,20 @@ async def run_corpus(
         harness=HARNESS,
         provider=get_settings().strategist_chat_provider,
         assistant_id=cases[0].assistant_id if cases else "",
+        build_agent=run.build_agent,
         ran_at=datetime.datetime.now(tz=datetime.UTC).isoformat(timespec="seconds"),
         cases=sorted(results, key=lambda result: result.name),
     )
 
 
 __all__ = [
+    "BUILD_AGENT_VARIABLE",
     "HARNESS",
     "CaseThreads",
+    "CorpusRun",
     "TurnsShown",
     "assumed_label",
+    "build_agent_in_force",
     "build_dataset",
     "facts_text",
     "observe",

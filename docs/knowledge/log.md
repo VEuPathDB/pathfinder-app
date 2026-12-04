@@ -1,5 +1,18 @@
 # Log
 
+## 2026-12-04
+
+* **The corpus grades outcomes either build agent can produce.** `evals run --build-agent
+  pipeline|single` sets `BUILD_AGENT` for the run and grades every case on that agent:
+  `ExpectedOutcome.graded_on` drops `verified`, the check counts and `turnFactsMentions` (the
+  pipeline's facts wording, moved out of `turnReplyMentions` in three cases) for a single-agent
+  run, and a single-agent turn that ends on follow-up rows meets `endsOn: consult`. The count
+  case takes its count from a build of `GenesByGeneType` or from a reply that states 5,318 and
+  names the site record it read (`expected.countSource`); a site record read is provenance
+  ([a question a search answers](decisions/a-question-a-search-answers-is-a-build.md)). The
+  declined offer of N7 is a typed message, and its outcome is the unchanged strategy, not the
+  pipeline's refusal sentence ([the curation rubric](conventions/eval-curation-rubric.md)).
+
 ## 2026-12-02
 
 * **Both bounds of a range are held.** A stated range is two requirements with one side each.

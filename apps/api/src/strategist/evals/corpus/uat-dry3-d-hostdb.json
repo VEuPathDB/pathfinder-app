@@ -28,7 +28,13 @@
     "passedChecks": null,
     "failedChecks": null,
     "unexpressedRequirements": null,
-    "turnReplyMentions": {
+    "turnReplyMentions": {},
+    "turnReplyOmits": {
+      "0": [
+        "(Example: chr22)"
+      ]
+    },
+    "turnFactsMentions": {
       "0": [
         "not set (site placeholder)"
       ],
@@ -37,11 +43,6 @@
       ],
       "2": [
         "9 genes, 0 genes before this turn's edit"
-      ]
-    },
-    "turnReplyOmits": {
-      "0": [
-        "(Example: chr22)"
       ]
     },
     "sameRecordsAs": {

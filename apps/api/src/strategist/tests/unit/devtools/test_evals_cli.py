@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from strategist.devtools import evals
+from strategist.devtools.eval_runner import CorpusRun
 from strategist.devtools.evals import _build_parser, main
 from strategist.evals.case import ExpectedOutcome, GatePlan
 from strategist.evals.summary import CaseResult, EvalRunSummary
@@ -150,8 +153,9 @@ def test_run_builds_unless_asked() -> None:
 def test_run_hands_the_mode_to_the_corpus(monkeypatch: pytest.MonkeyPatch) -> None:
     received: list[object] = []
 
-    async def _run_corpus(**options: object) -> EvalRunSummary:
-        received.append(options["mode"])
+    async def _run_corpus(*, run_root: Path, run: CorpusRun) -> EvalRunSummary:
+        del run_root
+        received.append(run.mode)
         return EvalRunSummary(
             harness="pydantic-evals",
             provider="mock",
@@ -165,3 +169,37 @@ def test_run_hands_the_mode_to_the_corpus(monkeypatch: pytest.MonkeyPatch) -> No
     assert main(["run", "--sites", _QA]) == 0
     assert main(["run", "--sites", _QA, "--mode", "explore"]) == 0
     assert received == ["build", "explore"]
+
+
+def test_run_grades_the_pipeline_unless_asked() -> None:
+    parser = _build_parser()
+
+    assert parser.parse_args(["run", "--sites", _QA]).build_agent == "pipeline"
+    single = parser.parse_args(["run", "--sites", _QA, "--build-agent", "single"])
+    assert single.build_agent == "single"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["run", "--sites", _QA, "--build-agent", "lead"])
+
+
+@pytest.mark.usefixtures("restored_sites_file")
+def test_run_hands_the_build_agent_to_the_corpus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    received: list[object] = []
+
+    async def _run_corpus(*, run_root: Path, run: CorpusRun) -> EvalRunSummary:
+        del run_root
+        received.append(run.build_agent)
+        return EvalRunSummary(
+            harness="pydantic-evals",
+            provider="mock",
+            assistant_id="strategist",
+            ran_at="2026-08-23T00:00:00+00:00",
+            cases=[],
+        )
+
+    monkeypatch.setattr(evals, "run_corpus", _run_corpus)
+
+    assert main(["run", "--sites", _QA, "--build-agent", "single"]) == 0
+    assert main(["run", "--sites", _QA]) == 0
+    assert received == ["single", "pipeline"]

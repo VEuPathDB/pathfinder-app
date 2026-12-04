@@ -20,6 +20,7 @@ from strategist.assistants.registry import assistant_role_models
 from strategist.assistants.strategist_spec import build_strategist_spec
 from strategist.devtools import chat, eval_runner, evals, run_models
 from strategist.devtools.chat import EnvToken, RespondArgs, RunArgs
+from strategist.devtools.eval_runner import CorpusRun
 from strategist.devtools.gates import Gate
 from strategist.evals.case import (
     CaseProvenance,
@@ -371,8 +372,9 @@ def test_an_eval_run_pins_the_model_reads_the_token_and_prints_the_roles(
     monkeypatch.setenv("PF_QA_TOKEN", _TOKEN)
     received: dict[str, object] = {}
 
-    async def _run_corpus(**options: object) -> EvalRunSummary:
-        received.update(options)
+    async def _run_corpus(*, run_root: Path, run: CorpusRun) -> EvalRunSummary:
+        del run_root
+        received["wdk_token"] = run.wdk_token
         received["roles"] = run_models.resolved_roles()
         return _summary()
 
@@ -444,6 +446,9 @@ class _Capture:
 
     def refused_tools(self) -> list[str]:
         return []
+
+    def offered_rows(self) -> bool:
+        return False
 
 
 def _case() -> EvalCase:

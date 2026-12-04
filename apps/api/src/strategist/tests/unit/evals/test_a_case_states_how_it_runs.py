@@ -8,7 +8,6 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from strategist.ai.lead.intent_gate import DECLINED_OFFER_REFUSAL
 from strategist.evals.case import (
     CaseProvenance,
     EvalCase,
@@ -103,7 +102,7 @@ def test_a_shipped_case_holds_the_count_unit_and_forbids_no_bare_word(
 def test_the_shipped_cases_that_hold_the_count_unit() -> None:
     held = [c.name for c in load_corpus() if c.expected.counts_in_genes is True]
 
-    assert len(held) == 52
+    assert len(held) == 51
     assert [name for name in held if not name.startswith("uat-")] == []
 
 
@@ -240,22 +239,6 @@ def test_a_new_conversation_starts_before_a_later_turn_of_the_case(turn: int) ->
         )
 
 
-def test_the_n7_case_declines_the_offer_then_sends_a_bare_yes() -> None:
-    case = load_case("uat-n7-plasmodb")
-
-    assert (case.turns[-1], case.gates.answers) == (
-        "yes",
-        [
-            GateAnswer(
-                card="propose_changes",
-                turn=1,
-                accept=False,
-                comment="Not now: a kinase filter is too narrow for what I need.",
-            )
-        ],
-    )
-
-
 def test_the_n8_case_picks_the_portal_and_the_m6_case_asks_in_a_new_thread() -> None:
     n8 = load_case("uat-n8-plasmodb")
     m6 = load_case("uat-m6-plasmodb")
@@ -315,7 +298,6 @@ def test_a_uat_case_asserts_no_prose_the_model_words_its_own_way() -> None:
         "uat-c13-plasmodb": ["PF3D7_0709000", "PF3D7_1133400", "PF3D7_0102600"],
         "uat-c14-plasmodb": ["PF3D7_0709000", "PF3D7_1133400", "PF3D7_0102600"],
         "uat-m6-plasmodb": ["Su et al"],
-        "uat-n7-plasmodb": [DECLINED_OFFER_REFUSAL],
         "uat-n8-plasmodb": ["portal"],
         "uat-s15-plasmodb": ["heat shock protein"],
         "uat-v2-plasmodb": ["52 of 80", "2 of 40"],

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A question a search answers is a build
-description: A question whose answer is the size or the members of a gene search on the site is classified as a build and answered by the search, not by the literature or the web, because the step is the number's provenance and the site computes it; a question that compares counts is answered by the read-only comparison and adds no step.
+description: A question whose answer is the size or the members of a gene search on the site is answered from the site - by the step that runs the search, or by a site record the reply names as its source - never by the literature or the web, because the site computes the number; a question that compares counts is answered by the read-only comparison and adds no step.
 tags: [lead, intent, research]
 status: stable
 ---
@@ -14,6 +14,14 @@ for a build, whatever the grammar of the message. The turn is `new_strategy` on 
 with no strategy and `extend_strategy` otherwise; `follow_up_question` keeps its meaning,
 a request to explain something that changes no data. A question the record or the
 literature answers - a product, a mechanism, a rate - stays a research question.
+
+A count the site states on one of its own records - the gene counts of an organism record,
+for example - has provenance too: the site computed it and the record is reproducible in the
+UI. A reply may answer from such a read when it names the record as its source, and the build
+of the step stays on offer. What is ruled out is a number with no site source: a web page, a
+paper, or prose. The corpus grades the count case that way (`expected.countSource`: a build
+that runs the counting search, or a reply that states the recorded count and names the site
+record), so either build agent can meet it.
 
 A question that compares counts - two strains, two searches, two values of one
 parameter - is the exception: it is a `follow_up_question` answered by
@@ -61,4 +69,10 @@ the site computes the number, and the step is reproducible in the UI.
 first and changes the researcher's answer; the comparison counts both sides and keeps it.
 
 **A tool that reads organism-level statistics.** It would answer this one question and
-teach nothing about the next; the search loop answers every question of this shape.
+teach nothing about the next; the search loop answers every question of this shape. A read of
+a site record the agent already makes is not such a tool, and its count stands when the reply
+names the record.
+
+**Only a built step as provenance.** It failed a reply that stated the site's own record
+count with its source, which is as reproducible as the step; the rule exists to keep out
+numbers with no site source, and a named site record is not one.

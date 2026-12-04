@@ -32,7 +32,7 @@ def count_difference(
     build_now: str,
 ) -> CaseDifference | None:
     """The recorded root count against the produced one, each with its build."""
-    recorded = case.expected.root_count
+    recorded = case.expected.judged_root_count(built=observed.built_strategy)
     if recorded is None or observed.root_count == recorded.count:
         return None
     return CaseDifference(
@@ -52,7 +52,7 @@ def classify(
     """Every difference but the count fails; the count alone drifts only on a new build."""
     if score_case(case, observed, taxonomy).differences:
         return "fail"
-    recorded = case.expected.root_count
+    recorded = case.expected.judged_root_count(built=observed.built_strategy)
     if recorded is None or observed.root_count == recorded.count:
         return "pass"
     if observed.root_count is None or build_now == recorded.build:

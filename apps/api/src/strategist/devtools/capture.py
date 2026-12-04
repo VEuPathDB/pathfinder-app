@@ -126,6 +126,8 @@ def reset_run_dir(run_dir: Path) -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
 
 
+FOLLOW_UPS_PART = "data-follow-ups"
+
 _SILENT_TYPES = {
     "data-turn-usage",
     "data-lead-usage",
@@ -226,6 +228,7 @@ class RunCapture:
         self._has_error = False
         self._reply = ShownText()
         self._facts: TurnFacts | None = None
+        self._rows_shown = False
         self._unshown_assumed: int | None = None
         self._terminal_error: str | None = None
         self._pending: tuple[str, str] | None = None
@@ -249,6 +252,7 @@ class RunCapture:
             "data-turn-usage": self._on_turn_usage,
             "data-ledger-update": self._on_ledger,
             "data-facts": self._on_facts,
+            FOLLOW_UPS_PART: self._on_follow_ups,
             "tool-input-available": self._on_tool_input,
             "tool-output-available": self._on_tool_output,
             "tool-output-error": self._on_tool_output_error,
@@ -331,6 +335,10 @@ class RunCapture:
         if env.data is not None:
             self._facts = TurnFacts.model_validate(env.data)
 
+    def _on_follow_ups(self, env: Chunk) -> None:
+        del env
+        self._rows_shown = True
+
     def _on_tool_input(self, env: Chunk) -> None:
         if not env.tool_call_id:
             return
@@ -410,6 +418,9 @@ class RunCapture:
     def turn_facts(self) -> TurnFacts | None:
         """The facts part the turn showed beside its reply, or None."""
         return self._facts
+
+    def offered_rows(self) -> bool:
+        return self._rows_shown
 
     def note_checkpoint(self, values: Mapping[str, object]) -> None:
         """Count the assumed values the checkpoint holds against this turn's facts."""

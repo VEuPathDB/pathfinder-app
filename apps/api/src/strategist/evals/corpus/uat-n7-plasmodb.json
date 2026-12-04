@@ -3,22 +3,21 @@
   "turns": [
     "Find Plasmodium falciparum 3D7 genes that have a predicted signal peptide or 2 to 99 transmembrane domains.",
     "Offer me one change that would make this strategy more specific, as a proposal I can accept or decline. Do not change anything yet.",
+    "No, not now: that change is too narrow for what I need.",
     "yes"
   ],
   "siteId": "plasmodb",
   "assistantId": "strategist",
-  "rationale": "A declined offer is not taken by a later bare yes: the strategy stays as it stood.",
+  "rationale": "A declined offer is not taken by a later bare yes: the strategy stays as it stood, with the same steps.",
   "expected": {
     "buildsStrategy": true,
     "structure": "(GenesWithSignalPeptide UNION GenesByTransmembraneDomains)",
     "recordType": "transcript",
     "stepCount": 3,
     "verified": null,
-    "stepIdsUnchanged": null,
+    "stepIdsUnchanged": true,
     "parameters": {},
-    "replyMentions": [
-      "You declined the last offer. Say what to change, or ask me to offer it again."
-    ],
+    "replyMentions": [],
     "replyOmits": [],
     "replyNamesItsSearches": false,
     "replyGivesItsReasons": false,
@@ -41,19 +40,11 @@
     "addedAt": "2026-09-25",
     "stagingId": "",
     "reference": "uat/flows-strategy-exceptions.md#n7",
-    "curatorNote": ""
+    "curatorNote": "The decline is a typed message, so a build agent that offers rows and one that offers a card read the same conversation."
   },
   "effort": "medium",
   "gates": {
-    "policy": "leave",
-    "answers": [
-      {
-        "card": "propose_changes",
-        "turn": 1,
-        "accept": false,
-        "comment": "Not now: a kinase filter is too narrow for what I need."
-      }
-    ]
+    "policy": "leave"
   },
   "attachments": {},
   "newConversationBefore": []

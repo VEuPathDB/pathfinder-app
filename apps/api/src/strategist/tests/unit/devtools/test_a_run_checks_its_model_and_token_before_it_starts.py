@@ -263,7 +263,8 @@ async def test_an_eval_run_on_a_token_that_names_no_login_runs_no_case(
 
     with pytest.raises(chat.MissingCredentialsError, match=r"\$PF_QA_TOKEN"):
         await eval_runner.run_corpus(
-            run_root=tmp_path, wdk_token=EnvToken.read("PF_QA_TOKEN")
+            run_root=tmp_path,
+            run=eval_runner.CorpusRun(wdk_token=EnvToken.read("PF_QA_TOKEN")),
         )
 
     assert ran == []

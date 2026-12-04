@@ -15,7 +15,7 @@ def test_the_cysteine_case_shows_the_word_and_phrase_counts_and_the_organism_sta
     expected = case.expected
 
     assert len(case.turns) == 3
-    assert expected.turn_reply_mentions == {0: ["Roberts-Thomson (stated)"]}
+    assert expected.turn_facts_mentions == {0: ["Roberts-Thomson (stated)"]}
     assert expected.parameters["GenesByText"] == {
         "text_search_organism": "Giardia muris strain Roberts-Thomson"
     }
@@ -28,6 +28,6 @@ def test_the_zinc_finger_case_shows_the_organism_stated() -> None:
     case = _BY_NAME["uat-dry4-b-tritrypdb"]
     expected = case.expected
 
-    assert expected.turn_reply_mentions == {0: ["Leishmania infantum JPCM5 (stated)"]}
+    assert expected.turn_facts_mentions == {0: ["Leishmania infantum JPCM5 (stated)"]}
     assert expected.turn_reply_omits == {1: ["site's default 0"]}
     assert case.assert_de_identified()

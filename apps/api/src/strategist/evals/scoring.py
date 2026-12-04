@@ -13,8 +13,10 @@ from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, fold, walk
 
+from strategist.domain.modes import BuildAgent
 from strategist.domain.strategy.step_rationale import said_beside
 from strategist.domain.strategy.step_words import StepWords
+from strategist.evals.canonical_structure import NO_STRATEGY, canonical_structure
 from strategist.evals.case import EvalCase, GateEnd
 from strategist.evals.check_counts import CheckCounts, check_differences
 from strategist.evals.difference import CaseDifference
@@ -25,10 +27,14 @@ from strategist.evals.distance import (
     tree_from_signature,
 )
 from strategist.evals.expressions import expression_differences
-from strategist.evals.phrases import PhraseTexts, phrase_differences, shown
+from strategist.evals.phrases import (
+    PhraseTexts,
+    holds_phrase,
+    phrase_differences,
+    shown,
+    states_count,
+)
 from strategist.evals.verdict_scoring import ObservedVerdict, verdict_differences
-
-NO_STRATEGY = "(none)"
 
 
 def _node_signature(node: StrategyStepNode, inputs: list[str]) -> str:
@@ -45,43 +51,6 @@ def _node_signature(node: StrategyStepNode, inputs: list[str]) -> str:
 def structure_signature(ast: StrategyAst) -> str:
     """The shape of *ast* as one string: search names and operators, no ids."""
     return fold(ast.root, _node_signature)
-
-
-# The combines whose result does not depend on which input comes first.
-_ORDER_FREE = frozenset({"INTERSECT", "UNION"})
-
-_MIRRORED = {"RMINUS": "MINUS", "RONLY": "LONLY"}
-
-
-def _operands(node: ComparisonNode, operator: str) -> list[str]:
-    if node.is_combine and node.operator == operator:
-        return [part for child in node.children for part in _operands(child, operator)]
-    return [_canonical(node)]
-
-
-def _canonical(node: ComparisonNode) -> str:
-    if node.is_combine and node.operator in _ORDER_FREE:
-        first, *rest = sorted(_operands(node, node.operator))
-        for operand in rest:
-            first = f"({first} {node.operator} {operand})"
-        return first
-    inputs = [_canonical(child) for child in node.children]
-    if node.is_combine and node.operator in _MIRRORED:
-        return f"({inputs[1]} {_MIRRORED[node.operator]} {inputs[0]})"
-    if node.is_combine:
-        return f"({inputs[0]} {node.operator} {inputs[1]})"
-    if inputs:
-        return f"{node.search_name}({inputs[0]})"
-    return node.search_name
-
-
-def canonical_structure(signature: str) -> str:
-    """The signature with each chain of one INTERSECT or UNION operator read as
-    a set of operands, so two builds that differ only in their order or nesting
-    compare equal."""
-    if signature == NO_STRATEGY:
-        return signature
-    return _canonical(tree_from_signature(signature))
 
 
 def step_titles(ast: StrategyAst) -> list[str]:
@@ -137,6 +106,7 @@ class ObservedOutcome(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     built_strategy: bool
+    build_agent: BuildAgent = "pipeline"
     structure: str | None = None
     record_type: str | None = None
     step_count: int | None = None
@@ -165,12 +135,23 @@ class ObservedOutcome(CamelModel):
     root_count: int | None = None
     # None when the last turn stopped on a gate no card shows, such as a task.
     ends_on: GateEnd | None = None
+    offered_rows: bool = False
     # The tool of each refused call over every turn of the case, in order.
     refused_tools: list[str] = Field(default_factory=list)
     # Applied values the request did not state, or None when nothing counted them.
     assumed: int | None = None
     consult_options: list[str] = Field(default_factory=list)
     verdicts: dict[str, ObservedVerdict] = Field(default_factory=dict)
+
+    def shows_end(self, end: GateEnd) -> bool:
+        if end == self.ends_on:
+            return True
+        return (
+            end == "consult"
+            and self.build_agent == "single"
+            and self.ends_on == "none"
+            and self.offered_rows
+        )
 
 
 class CaseScore(CamelModel):
@@ -226,13 +207,18 @@ def _value_differences(
             observed.final_count_below_every_input,
         ),
         ("countsInGenes", expected.counts_in_genes, observed.counts_in_genes),
-        ("endsOn", expected.ends_on, observed.ends_on),
     )
     differences = [
         CaseDifference(field=field, expected=str(want), actual=str(got))
         for field, want, got in compared
         if want is not None and want != got
     ]
+    if expected.ends_on is not None and not observed.shows_end(expected.ends_on):
+        differences.append(
+            CaseDifference(
+                field="endsOn", expected=expected.ends_on, actual=str(observed.ends_on)
+            )
+        )
     # A run that counted no assumed values says nothing about them.
     stated, assumed = expected.assumed_stated, observed.assumed
     if stated is not None and assumed is not None and stated != assumed:
@@ -258,6 +244,37 @@ def _phrase_differences(
             consult_options=observed.consult_options,
         ),
     )
+
+
+def _count_source_differences(
+    case: EvalCase,
+    observed: ObservedOutcome,
+) -> list[CaseDifference]:
+    source, recorded = case.expected.count_source, case.expected.root_count
+    if source is None or recorded is None:
+        return []
+    if observed.built_strategy:
+        built = canonical_structure(observed.structure or NO_STRATEGY)
+        if built == canonical_structure(source.built_structure):
+            return []
+        return [
+            CaseDifference(
+                field="countSource",
+                expected=source.built_structure,
+                actual=observed.structure or NO_STRATEGY,
+            )
+        ]
+    text = shown(observed.facts_text, observed.reply_text)
+    named = any(holds_phrase(name, text) for name in source.read_names)
+    if named and states_count(text, recorded.count):
+        return []
+    return [
+        CaseDifference(
+            field="countSource",
+            expected=f"{recorded.count:,} from {' | '.join(source.read_names)}",
+            actual=observed.reply_text[:200],
+        )
+    ]
 
 
 def _title_differences(
@@ -406,6 +423,9 @@ def score_case(
     case: EvalCase, observed: ObservedOutcome, taxonomy: PhyleticTree | None = None
 ) -> CaseScore:
     """Compare one run against its case. Every difference is reported."""
+    case = case.model_copy(
+        update={"expected": case.expected.graded_on(observed.build_agent)}
+    )
     distance = _distance(case, observed)
     build = _build_difference(case, observed)
     if build is not None:
@@ -420,6 +440,7 @@ def score_case(
         + _parameter_differences(case, observed)
         + expression_differences(case.expected.expressions, observed.tree, taxonomy)
         + _phrase_differences(case, observed)
+        + _count_source_differences(case, observed)
         + _title_differences(case, observed)
         + check_differences(case.expected, observed.checks)
         + _record_differences(case, observed)
@@ -434,10 +455,8 @@ def score_case(
 
 
 __all__ = [
-    "NO_STRATEGY",
     "CaseScore",
     "ObservedOutcome",
-    "canonical_structure",
     "final_count_below_every_input",
     "root_count",
     "root_operator",

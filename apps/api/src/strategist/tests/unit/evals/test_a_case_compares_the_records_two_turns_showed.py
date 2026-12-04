@@ -134,6 +134,24 @@ def _linked(*ids: str) -> str:
     return "The sample is " + ", ".join(f"[{i}](https://x/{i})" for i in ids) + "."
 
 
+class _Capture:
+    def __init__(self, facts: TurnFacts | None, reply: str) -> None:
+        self._facts = facts
+        self._reply = reply
+
+    def assistant_text(self) -> str:
+        return self._reply
+
+    def turn_facts(self) -> TurnFacts | None:
+        return self._facts
+
+    def refused_tools(self) -> list[str]:
+        return []
+
+    def offered_rows(self) -> bool:
+        return False
+
+
 @pytest.mark.parametrize(
     ("shown", "replies", "kept"),
     [
@@ -166,20 +184,6 @@ async def test_the_runner_keeps_the_records_each_turn_showed(
 ) -> None:
     turns: list[tuple[TurnFacts | None, str]] = list(zip(shown, replies, strict=True))
     observed: list[list[list[str]]] = []
-
-    class _Capture:
-        def __init__(self, facts: TurnFacts | None, reply: str) -> None:
-            self._facts = facts
-            self._reply = reply
-
-        def assistant_text(self) -> str:
-            return self._reply
-
-        def turn_facts(self) -> TurnFacts | None:
-            return self._facts
-
-        def refused_tools(self) -> list[str]:
-            return []
 
     async def _drive(args: RunArgs) -> tuple[_Capture, Gate]:
         del args

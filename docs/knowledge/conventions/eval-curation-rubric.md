@@ -41,14 +41,20 @@ curator's judgment outranks this rubric; when it does, the case records why.
 8. The expectation must hold under a real model, not only under the mock.
    A case whose pass depends on the mock's marker routing is a pipeline test
    and belongs in the integration suite, not the corpus.
+9. The expectation names an outcome either build agent can produce: a
+   strategy, a count, a gate, a phrase of the reply. Wording only the
+   pipeline's facts part writes goes in `turnFactsMentions`, and `verified`
+   and the check counts are filled only by the pipeline's check; a run on the
+   single agent is graded on neither. A refusal a card makes is typed as the
+   researcher's next message, so both agents read the same conversation.
 
 ## Mechanics
 
-9. Provenance carries: site, assistant, promotion date, staging id - never
-   the user. The promotion constraint enforces the last clause; the curator
-   enforces the rest of rule 1 because regex cannot.
-10. Every promoted case runs once (mock) before the promotion is committed;
+10. Provenance carries: site, assistant, promotion date, staging id - never
+    the user. The promotion constraint enforces the last clause; the curator
+    enforces the rest of rule 1 because regex cannot.
+11. Every promoted case runs once (mock) before the promotion is committed;
     a case that errors is not promoted.
-11. Cadence: review the staged queue weekly; a queue older than two weeks is
+12. Cadence: review the staged queue weekly; a queue older than two weeks is
     a signal the rubric or the cadence is wrong, not that curation should be
     automated.
