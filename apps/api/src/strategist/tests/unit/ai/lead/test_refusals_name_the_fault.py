@@ -213,7 +213,7 @@ class TestADeleteTheThreadCannotPlace:
         assert "Nothing was removed" in found
         assert "step_3" in found
 
-    def test_the_single_agent_is_told_to_rebuild_after_asking(self) -> None:
+    def test_the_single_agent_is_told_to_clear_after_asking(self) -> None:
         graph = _two_rooted_thread()
 
         with pytest.raises(ModelRetry) as excinfo:
@@ -222,6 +222,6 @@ class TestADeleteTheThreadCannotPlace:
             )
 
         assert str(excinfo.value).endswith(
-            "or call build_strategy to replace every step, which the researcher "
+            "or call clear_strategy to remove every step, which the researcher "
             "approves first."
         )

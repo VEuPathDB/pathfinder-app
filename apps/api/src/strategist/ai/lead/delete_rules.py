@@ -51,7 +51,7 @@ def _the_way_to_clear(surface: DeleteSurface) -> str:
             return "call clear_strategy to remove every step of the conversation"
         case DeleteSurface.SINGLE:
             return (
-                "call build_strategy to replace every step, which the researcher "
+                "call clear_strategy to remove every step, which the researcher "
                 "approves first"
             )
         case DeleteSurface.BUILDING:
@@ -170,6 +170,14 @@ def delete_cascade(
     except ApplyError:
         return []
     return sorted(set(dropped))
+
+
+def leaves_no_step(
+    graph: StrategyGraph, sync_state: SyncStateProtocol | None, step_id: str
+) -> bool:
+    return bool(graph.steps) and set(delete_cascade(graph, sync_state, step_id)) >= set(
+        graph.steps
+    )
 
 
 def refuse_a_delete_the_card_did_not_list(

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A build turn runs one agent on single threads
-description: On a thread created with the single build agent, a Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces the whole strategy (the asked revision rides the checkpoint, so a moved strategy asks again) and before a sweep, parks its cards under its own phase, undoes through the Lead's undo target, and writes a phyletic expression as text. The Lead's spec checks on these writes, a second approval path for the measured strategy, and a handle for the phyletic expression were rejected.
+description: On a thread created with the single build agent, a Build turn runs one agent (`ai/single/`) that holds Explore's reads, the counts, the write tools, gene sets and controls, the lent catalog reads, the rows and the strategy check, with no operational spec, no sub-agents and no FRAME card. It asks before a write that replaces or empties the whole strategy (the asked revision rides the checkpoint, so a moved strategy asks again) and before a sweep, parks its cards under its own phase, undoes through the Lead's undo target, and writes a phyletic expression as text. The Lead's spec checks on these writes, a second approval path for the measured strategy, and a handle for the phyletic expression were rejected.
 tags: [agents, single-agent, approvals, graph, rows]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
 status: stable
@@ -38,7 +38,10 @@ root ask first, and so do `insert_saved_strategy` with no target step and
 `adopt_separating_strategy` over a strategy that exists, through one check
 (`ai/single/replacing.py::ask_before_replacing`): the call raises `ApprovalRequired`, and a
 `data-tool-summary` part asks "Replace the current strategy (N steps, M genes) with a new
-one?". The question keeps the strategy revision it asked about on
+one?". `clear_strategy`, which runs the Lead's clear (`ai/lead/lead_tools.py::clear_the_strategy`),
+and a `delete_step` whose cascade takes every step (`ai/lead/delete_rules.py::leaves_no_step`,
+read from the graph) ask through the same check, "Clear the current strategy (N steps, M
+genes)?". The question keeps the strategy revision it asked about on
 `StrategyDomainState.replacements_asked`, keyed by the call; a yes writes only when the
 strategy still holds that revision, and otherwise asks again; a no drops the revision, and
 so does a copy of the thread for another account. The web shows the latest question the call
@@ -46,14 +49,15 @@ wrote while it waits (`content/parts/callRecords.ts::askedLine`), for the generi
 and for the separation card alike, and a separation card whose adopt ran unasked says it was
 built at once. `consult_user` registers with the Lead's `consult_can_ask` (`consult_tool`),
 `separate_controls` with the Lead's options (`separation_tool`), and asks for a real blocker
-only. A first build, a delete and a replace of one step run at once.
+only. A first build, and a delete or a replace of one step that leaves a step standing, run
+at once.
 
 **The undo.** `undo_last_change` rebuilds the whole stored tree through `write_tree` and asks
 nothing. The researcher asked for the undo, so a question would ask them twice. This agent
 holds no spec to diff against the stored revision, so it cannot push only the difference the
 Lead pushes; a rebuild may mint WDK steps again that the change did not touch, and the restored
 strategy is still the stored revision. `optimize_search_parameters` and `ask_to_read_the_account`
-ask as they do for Explore. A delete the graph cannot place names `build_strategy`
+ask as they do for Explore. A delete the graph cannot place names `clear_strategy`
 (`DeleteSurface.SINGLE`), the way out this agent holds.
 
 **The phyletic expression.** `write_phyletic_expression` returns the expression's text.

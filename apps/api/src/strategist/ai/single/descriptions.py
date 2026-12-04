@@ -28,3 +28,7 @@ sensible default. A question a tool recorded, such as ask_eda_cut's, is asked \
 exactly as recorded: its prompt and its option labels. Otherwise choose a sensible \
 default, build, and say what you chose. This pauses the turn; the answers come back \
 to you. reply streams above the card as the turn's reply."""
+
+CLEAR_DESCRIPTION: Final = """\
+Remove every step of the strategy so the researcher can start over. The researcher \
+is asked first."""

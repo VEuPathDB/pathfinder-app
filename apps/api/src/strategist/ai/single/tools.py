@@ -23,15 +23,20 @@ from strategist.ai.explore.account_reads import (
 )
 from strategist.ai.explore.explore_tools import catalog_reads
 from strategist.ai.lead.consult_tool import consult_tool
-from strategist.ai.lead.delete_rules import DeleteSurface
+from strategist.ai.lead.delete_rules import DeleteSurface, leaves_no_step
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_reads import get_live_strategy_state
-from strategist.ai.lead.lead_tools import export_gene_set, list_gene_sets, save_gene_set
+from strategist.ai.lead.lead_tools import (
+    clear_the_strategy,
+    export_gene_set,
+    list_gene_sets,
+    save_gene_set,
+)
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.single.check_strategy import check_strategy
-from strategist.ai.single.descriptions import CONSULT_DESCRIPTION
-from strategist.ai.single.replacing import ask_before_replacing
+from strategist.ai.single.descriptions import CLEAR_DESCRIPTION, CONSULT_DESCRIPTION
+from strategist.ai.single.replacing import WholeWrite, ask_before_replacing
 from strategist.ai.single.restores import (
     ADOPT_DESCRIPTION,
     INSERT_SAVED_DESCRIPTION,
@@ -63,6 +68,7 @@ from strategist.ai.tools.standalone.control_sets import (
     read_gene_ids_from_strategy,
     use_control_set,
 )
+from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
 from strategist.ai.tools.standalone.gene_record import (
     offered_where_genes_are_held,
     read_gene_record,
@@ -190,9 +196,18 @@ async def update_combine_operator(
 async def delete_step(
     ctx: RunContext[LeadDeps], step_id: str
 ) -> ToolReturn[JSONObject]:
+    session = ctx.deps.runtime.strategy_session
+    graph = session.get_graph(None)
+    if graph is not None and leaves_no_step(graph, session.sync_state, step_id):
+        ask_before_replacing(ctx, WholeWrite.CLEAR)
     return await strategy_edits.delete_the_step(
         inner_context(ctx), step_id, surface=DeleteSurface.SINGLE
     )
+
+
+async def clear_strategy(ctx: RunContext[LeadDeps]) -> ToolReturn[ClearStrategyResult]:
+    ask_before_replacing(ctx, WholeWrite.CLEAR)
+    return await clear_the_strategy(ctx, keep_control_sets=False)
 
 
 async def get_strategy(
@@ -270,6 +285,7 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
                 description=getdoc(strategy_edits.update_combine_operator),
             ),
             Tool(delete_step, description=getdoc(strategy_edits.delete_step)),
+            Tool(clear_strategy, description=CLEAR_DESCRIPTION),
             Tool(replace_subtree, description=_REPLACE_DESCRIPTION),
             Tool(get_strategy, description=getdoc(strategy_graph.get_strategy)),
             Tool(save_gene_set),

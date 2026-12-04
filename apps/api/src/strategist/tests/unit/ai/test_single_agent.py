@@ -77,6 +77,7 @@ _TOOLS = frozenset(
         "update_leaf_params",
         "update_combine_operator",
         "delete_step",
+        "clear_strategy",
         "replace_subtree",
         "get_strategy",
         "save_gene_set",

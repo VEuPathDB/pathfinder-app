@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+* **A single-agent write that empties the strategy asks first.** `clear_strategy` on the
+  single agent runs the Lead's clear, and a `delete_step` whose cascade takes every step
+  (`leaves_no_step`, read from the graph) asks "Clear the current strategy (N steps, M
+  genes)?" through `ask_before_replacing`; a delete that leaves a step standing still runs at
+  once
+  ([a build turn runs one agent on single threads](decisions/a-build-turn-runs-one-agent-on-single-threads.md)).
 * **A turn names only the search steps that stand.** The record of added steps drops a step
   removed or replaced later in the same turn, on both agents, and the budget report says
   "search step", since a combine runs no search and is not counted.
