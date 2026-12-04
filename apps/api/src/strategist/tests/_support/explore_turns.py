@@ -30,6 +30,7 @@ from strategist.domain.message_reading import MessageFlags
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.domain.withdrawn_text import ShownText
 from strategist.services.experiment import reading_count, variant_comparison
+from strategist.tests._support.arrival import serve_no_last_change
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.record_classes import recorded_searches
 from strategist.tests._support.recorded_columns import recorded_body
@@ -159,6 +160,7 @@ def install_explore_doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
         doubles.charges.append((user_id, sum(spend.tokens for spend in spent)))
 
     monkeypatch.setattr(explore_node, "charge_spend", _charge)
+    serve_no_last_change(monkeypatch)
     monkeypatch.setattr(
         explore_node, "get_stream_writer", lambda: doubles.payloads.append
     )

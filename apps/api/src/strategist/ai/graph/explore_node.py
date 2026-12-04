@@ -76,6 +76,7 @@ from strategist.ai.graph._reply_stream import (
     admitted,
 )
 from strategist.ai.graph._result_preview import show_a_changed_result
+from strategist.ai.graph.arrival import record_the_strategy_found
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -315,6 +316,9 @@ async def _run_explore_turn(
     if fresh:
         state.domain.record_request_text(state.user_prompt)
         hold_the_flags(deps)
+        await record_the_strategy_found(
+            state.turn_markers, context, state.conversation_id
+        )
     agent = seat.build_agent()
     model = resolve_explore_model_context(
         agent,

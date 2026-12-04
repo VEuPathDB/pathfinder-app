@@ -20,6 +20,7 @@ from strategist.assistants.strategist_spec import build_strategist_spec
 from strategist.domain.follow_ups import FollowUpRow, FollowUpRows, RowOutcome
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.live_counts import SiteRead
+from strategist.tests._support.arrival import serve_no_last_change
 from strategist.tests._support.run_context import turn_runtime
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     StubAPI,
@@ -57,6 +58,7 @@ def visited(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         order.append("site_read")
         return SiteRead()
 
+    serve_no_last_change(monkeypatch)
     monkeypatch.setattr(builder, "make_explore_node", _agent)
     monkeypatch.setattr(apply_row_node, "read_the_site_into_the_thread", _read)
     return order

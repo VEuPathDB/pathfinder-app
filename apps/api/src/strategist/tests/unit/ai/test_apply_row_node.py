@@ -25,6 +25,7 @@ from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.unread import Unread
 from strategist.services.strategies.live_counts import SiteRead
+from strategist.tests._support.arrival import serve_no_last_change
 from strategist.tests._support.explore_turns import chunks_of, update_of
 from strategist.tests._support.run_context import turn_runtime
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
@@ -58,6 +59,11 @@ def site_reads(monkeypatch: pytest.MonkeyPatch) -> list[UUID]:
 
     monkeypatch.setattr(apply_row_node, "read_the_site_into_the_thread", _read)
     return reads
+
+
+@pytest.fixture(autouse=True)
+def _no_last_change(monkeypatch: pytest.MonkeyPatch) -> None:
+    serve_no_last_change(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
