@@ -247,11 +247,12 @@ def test_a_run_that_read_no_strategy_built_nothing(tmp_path: Path) -> None:
 
     observed = observed_from_run_directory(tmp_path)
 
-    assert (observed.built_strategy, observed.structure, observed.reply_text) == (
-        False,
-        None,
-        "Nothing ran.",
-    )
+    assert (
+        observed.built_strategy,
+        observed.structure,
+        observed.reply_text,
+        observed.tool_reads,
+    ) == (False, None, "Nothing ran.", [])
 
 
 def test_the_facts_are_the_last_a_turn_showed(tmp_path: Path) -> None:

@@ -3,11 +3,15 @@ from __future__ import annotations
 import json
 
 import pytest
+from assistant_core.capabilities.repetition_guard import REPETITION_MARKER
 from pydantic import JsonValue
 
+from strategist.devtools.capture import tool_reads_of
+from strategist.devtools.models import CapturedToolCall
 from strategist.domain.modes import BuildAgent
 from strategist.evals.case import CountSource, EvalCase, ExpectedOutcome
 from strategist.evals.count_unit import answered_in_genes
+from strategist.evals.counted_search import UnreadCountError
 from strategist.evals.drift import classify, count_difference
 from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
 from strategist.evals.store import load_case, load_corpus
@@ -34,6 +38,9 @@ _TABLE = ToolRead(
     tool="read_search_table",
     output='{"rows": [{"organism": "Plasmodium falciparum 3D7", "genecount": "5318"}]}',
 )
+
+
+_READ_COUNT = "P. falciparum 3D7 has 5,318 protein-coding genes."
 
 
 def _count_case() -> EvalCase:
@@ -123,14 +130,12 @@ def test_a_count_the_named_search_counted_is_a_site_source(agent: BuildAgent) ->
         _counted("GenesByTaxon"),
         _counted("GenesByTaxon", label="GenesByGeneType"),
         _counted("GenesByGeneType", values={"min": 5318}, genes=5268),
-        ToolRead(tool="count_search", output="The same call was refused twice."),
         ToolRead(tool="read_search_table", output='{"geneCount": 5318}'),
     ],
     ids=[
         "another search counted",
         "the search named only in its label",
         "the count only in its values",
-        "a call that returned prose",
         "a record read with no record named",
     ],
 )
@@ -289,4 +294,37 @@ def test_a_counted_search_is_read_under_either_key_spelling(by_alias: bool) -> N
     )
     output = json.dumps(counted.model_dump(mode="json", by_alias=by_alias))
 
-    assert _SOURCE.counted("count_search", output) == 5318
+    assert _SOURCE.counts([("count_search", output)]) == {5318}
+
+
+def test_a_call_the_repetition_guard_answered_is_no_source() -> None:
+    guarded = CapturedToolCall(
+        seq=1,
+        tool="count_search",
+        tool_call_id="t1",
+        status="completed",
+        result=f"Refused: {REPETITION_MARKER} and no intervening state change.",
+    )
+
+    reads = tool_reads_of([guarded])
+
+    assert (reads, fields(_count_case(), _read(_READ_COUNT, *reads))) == (
+        [],
+        ["countSource"],
+    )
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        '{"searchName": "GenesByGeneType", "geneCount": "many"}',
+        '{"searchName": "GenesByGeneType"}',
+        "No JSON here.",
+    ],
+    ids=["a count that is no number", "no count", "prose"],
+)
+def test_a_count_the_grader_cannot_read_raises(output: str) -> None:
+    observed = _read(_READ_COUNT, ToolRead(tool="count_search", output=output))
+
+    with pytest.raises(UnreadCountError, match="count_search"):
+        score_case(_count_case(), observed)

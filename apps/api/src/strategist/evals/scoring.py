@@ -321,7 +321,7 @@ def sourced_counts(
         for read in observed.tool_reads
         if source.reads_record(read.tool, named=named)
     ]
-    counted = {source.counted(read.tool, read.output) for read in observed.tool_reads}
+    counted = source.counts((read.tool, read.output) for read in observed.tool_reads)
     return [
         count
         for count in stated_counts(text)

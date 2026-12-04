@@ -1376,29 +1376,8 @@ async def test_a_single_run_counts_no_assumed_values(
     assert (single.cases[0].assumed, pipeline.cases[0].assumed) == (None, 0)
 
 
-async def test_a_count_read_is_observed_in_the_unit_the_reply_states(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    _install(monkeypatch, [{100}])
-    table = ToolRead(tool="read_search_table", output='{"genecount": "5318"}')
-
-    async def _observe(
-        threads: eval_runner.CaseThreads,
-        turns: eval_runner.TurnsShown,
-        *,
-        step_ids_unchanged: bool | None,
-        ends_on: GateEnd | None,
-        refused_tools: list[str],
-    ) -> ObservedOutcome:
-        del threads, turns, step_ids_unchanged, ends_on, refused_tools
-        return ObservedOutcome(
-            built_strategy=False,
-            reply_text="The organism record lists 5,318 protein-coding transcripts.",
-            tool_reads=[table],
-        )
-
-    monkeypatch.setattr(eval_runner, "observe", _observe)
-    case = _case("How many?").model_copy(
+def _count_case() -> EvalCase:
+    return _case("How many?").model_copy(
         update={
             "expected": ExpectedOutcome(
                 builds_strategy=None,
@@ -1416,6 +1395,60 @@ async def test_a_count_read_is_observed_in_the_unit_the_reply_states(
         }
     )
 
-    observed = await eval_runner.run_one_case(case, run_root=tmp_path)
+
+def _observing(monkeypatch: pytest.MonkeyPatch, reply: str, read: ToolRead) -> None:
+    _install(monkeypatch, [{100}])
+
+    async def _observe(
+        threads: eval_runner.CaseThreads,
+        turns: eval_runner.TurnsShown,
+        *,
+        step_ids_unchanged: bool | None,
+        ends_on: GateEnd | None,
+        refused_tools: list[str],
+    ) -> ObservedOutcome:
+        del threads, turns, step_ids_unchanged, ends_on, refused_tools
+        return ObservedOutcome(
+            built_strategy=False, reply_text=reply, tool_reads=[read]
+        )
+
+    monkeypatch.setattr(eval_runner, "observe", _observe)
+
+
+async def test_a_count_read_is_observed_in_the_unit_the_reply_states(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _observing(
+        monkeypatch,
+        "The organism record lists 5,318 protein-coding transcripts.",
+        ToolRead(tool="read_search_table", output='{"genecount": "5318"}'),
+    )
+
+    observed = await eval_runner.run_one_case(_count_case(), run_root=tmp_path)
 
     assert observed.counts_in_genes is False
+
+
+async def test_a_count_the_grader_cannot_read_is_an_error_case(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    async def _site_build(site_id: str) -> str:
+        del site_id
+        return "71"
+
+    _observing(
+        monkeypatch,
+        "3D7 has 5,318 protein-coding genes.",
+        ToolRead(
+            tool="count_search",
+            output='{"searchName": "GenesByGeneType", "geneCount": "many"}',
+        ),
+    )
+    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [_count_case()])
+    monkeypatch.setattr(eval_runner, "site_build", _site_build)
+
+    summary = await eval_runner.run_corpus(run_root=tmp_path)
+
+    (result,) = summary.cases
+    assert (summary.errored, summary.failed, result.error is not None) == (1, 0, True)
+    assert "count_search" in (result.error or "")

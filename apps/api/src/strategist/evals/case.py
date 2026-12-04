@@ -8,23 +8,17 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Iterable
-from typing import Annotated, Literal
+from typing import Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import ReasoningEffort
-from pydantic import (
-    ConfigDict,
-    Field,
-    Json,
-    TypeAdapter,
-    field_validator,
-    model_validator,
-)
+from pydantic import ConfigDict, Field, field_validator, model_validator
 from veupathdb.domain.parameters import PhyleticExpression
 from veupathdb.errors import ValidationError
 
 from strategist.domain.audit.verdicts import VerdictKind
 from strategist.domain.modes import BuildAgent
+from strategist.evals.counted_search import counted_search
 from strategist.evals.redaction import assert_redacted
 
 CaseOrigin = Literal["promoted", "cataloged-failure", "uat-flow"]
@@ -149,18 +143,6 @@ class RecordedCount(CamelModel):
     measured_on: datetime.date
 
 
-class CountedSearch(CamelModel):
-    model_config = ConfigDict(extra="ignore", frozen=True)
-
-    search_name: str
-    gene_count: int
-
-
-_COUNT_OUTPUT: TypeAdapter[CountedSearch | str] = TypeAdapter(
-    Annotated[Json[CountedSearch] | str, Field(union_mode="left_to_right")]
-)
-
-
 class CountSource(CamelModel):
     model_config = ConfigDict(frozen=True)
 
@@ -173,16 +155,17 @@ class CountSource(CamelModel):
     def reads_record(self, tool: str, *, named: bool) -> bool:
         return named and tool in self.read_tools
 
-    def counted(self, tool: str, output: str) -> int | None:
-        if tool not in self.count_tools:
-            return None
-        match _COUNT_OUTPUT.validate_python(output):
-            case CountedSearch(search_name=name, gene_count=count) if (
-                name == self.built_structure
-            ):
-                return count
-            case _:
-                return None
+    def counts(self, outputs: Iterable[tuple[str, str]]) -> set[int]:
+        searches = [
+            counted_search(tool, output)
+            for tool, output in outputs
+            if tool in self.count_tools
+        ]
+        return {
+            search.gene_count
+            for search in searches
+            if search.search_name == self.built_structure
+        }
 
 
 class ExpectedOutcome(CamelModel):
@@ -390,7 +373,6 @@ __all__ = [
     "CaseOrigin",
     "CaseProvenance",
     "CountSource",
-    "CountedSearch",
     "EvalCase",
     "ExpectedOutcome",
     "GateAnswer",

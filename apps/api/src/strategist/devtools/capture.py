@@ -152,7 +152,7 @@ def tool_reads_of(calls: Iterable[CapturedToolCall]) -> list[ToolRead]:
     return [
         ToolRead(tool=call.tool, output=call.result or "")
         for call in calls
-        if call.status == "completed"
+        if call.status == "completed" and not refused(call)
     ]
 
 
