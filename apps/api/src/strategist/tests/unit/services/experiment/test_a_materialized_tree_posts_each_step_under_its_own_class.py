@@ -212,7 +212,7 @@ def _serve_gold(monkeypatch: pytest.MonkeyPatch) -> _GoldAPI:
     async def _no_organisms(*_args: object) -> dict[str, frozenset[str]]:
         return {}
 
-    monkeypatch.setattr(organism_params, "tree_organism_parameters", _no_marks)
+    monkeypatch.setattr(_tree_write, "tree_organism_parameters", _no_marks)
     monkeypatch.setattr(organism_params, "tree_dataset_organisms", _no_organisms)
     monkeypatch.setattr("strategist.services.eval.get_strategy_api", lambda _s: api)
     return api

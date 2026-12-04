@@ -8,10 +8,10 @@
   a count of 0, an asked search, value or operator the strategy lacks) and an INTERSECT of
   organisms no transform joins, read for the tree it checks through
   `tree_cross_organism_refusal`, which reads the organism marks, dataset organisms and taxa the
-  same way the tree write does (`tree_organisms`). One judge call on the turn's model, with the
+  same way the tree write does (`marked_tree_organisms`). One judge call on the turn's model, with the
   capabilities every agent carries and the run's model settings, metered to the turn, lists
-  only contradictions of the researcher's words; a judge that fails leaves the code checks and
-  a `not_reviewed` mismatch, so the turn goes on. `search_for_searches` takes an optional
+  only contradictions of the researcher's words; a judge that fails or is declined leaves the code checks
+  and a `not_reviewed` mismatch, so the turn goes on. `search_for_searches` takes an optional
   `criterion`; the latest lookup of a criterion decides whether the turn holds it as one the
   site has no search for (`LackingCriteria`), which the check reports and the judge never
   counts as a mismatch ([a step says what runs](decisions/a-step-says-what-runs.md)).

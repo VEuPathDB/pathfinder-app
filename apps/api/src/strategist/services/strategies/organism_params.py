@@ -215,7 +215,14 @@ class TreeOrganisms:
 
 
 async def tree_organisms(site_id: str, root: StrategyStepNode) -> TreeOrganisms:
-    marks = await tree_organism_parameters(site_id, root)
+    return await marked_tree_organisms(
+        site_id, root, await tree_organism_parameters(site_id, root)
+    )
+
+
+async def marked_tree_organisms(
+    site_id: str, root: StrategyStepNode, marks: dict[str, str]
+) -> TreeOrganisms:
     datasets = await tree_dataset_organisms(site_id, root, marks)
     taxa = await tree_taxa(site_id, root, marks, datasets)
     return TreeOrganisms(marks=marks, datasets=datasets, taxa=taxa)

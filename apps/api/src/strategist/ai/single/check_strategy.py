@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import cast
 
+from assistant_core.errors import ModelDeclinedError
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.exceptions import AgentRunError
@@ -128,6 +129,13 @@ async def check_strategy(
     return StrategyCheck(mismatches=found, strategy=lines)
 
 
+def _not_reviewed(reason: str) -> Mismatch:
+    return Mismatch(
+        kind="not_reviewed",
+        detail=f"The review of the strategy against the request did not run: {reason}",
+    )
+
+
 async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> list[Mismatch]:
     match ctx.model:
         case Model() as model:
@@ -139,15 +147,9 @@ async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> list[Mismatch]:
                     usage=ctx.usage,
                 )
             except AgentRunError as exc:
-                return [
-                    Mismatch(
-                        kind="not_reviewed",
-                        detail=(
-                            "The review of the strategy against the request did "
-                            f"not run: {exc.message}"
-                        ),
-                    )
-                ]
+                return [_not_reviewed(exc.message)]
+            except ModelDeclinedError:
+                return [_not_reviewed("the model declined to review it.")]
         case other:
             msg = f"The strategy judge needs a request-response model, not {other.model_id}."
             raise TypeError(msg)

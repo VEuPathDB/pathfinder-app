@@ -7,7 +7,11 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic import JsonValue, ValidationError
 from pydantic_ai import RunContext
-from pydantic_ai.exceptions import ModelAPIError, ModelEmptyResponseError
+from pydantic_ai.exceptions import (
+    ContentFilterError,
+    ModelAPIError,
+    ModelEmptyResponseError,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -454,3 +458,29 @@ async def test_a_judge_request_that_fails_once_is_sent_again() -> None:
     )
 
     assert (found.mismatches, len(calls)) == ([], 2)
+
+
+@pytest.mark.asyncio
+async def test_a_judge_the_model_declines_leaves_the_code_checks_and_says_so() -> None:
+    def _declines(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        del messages, info
+        msg = "refused"
+        raise ContentFilterError(msg)
+
+    ctx = replace(_context(_Judge({})), model=FunctionModel(_declines))
+
+    found = await check_strategy(
+        ctx,
+        [*_ASKED, AskedValue(search_name="GenesByText", parameter="text", value="x")],
+    )
+
+    assert found.mismatches == [
+        Mismatch(kind="missing_search", detail="No step runs GenesByText."),
+        Mismatch(
+            kind="not_reviewed",
+            detail=(
+                "The review of the strategy against the request did not run: "
+                "the model declined to review it."
+            ),
+        ),
+    ]
