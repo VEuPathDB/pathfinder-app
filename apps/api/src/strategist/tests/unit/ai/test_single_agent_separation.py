@@ -14,6 +14,7 @@ from strategist.ai.tools.standalone import strategy
 from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.domain.strategy.minted_spec import minted_root
 from strategist.domain.strategy.session import StrategySession
+from strategist.domain.strategy.step_words import StepWords
 from strategist.services.control_sets import ControlSetResponse, NewControlSet
 from strategist.tests._support.database import detached_session
 from strategist.tests._support.separation import (
@@ -32,6 +33,7 @@ from strategist.tests.unit.ai._single_turns import (
     held_strategy,
     single_context,
 )
+from strategist.tests.unit.ai.tools.conftest import summary_of
 
 __all__ = ["asked"]
 
@@ -41,6 +43,7 @@ _CONTROL_SET_ID = "5f1c6a2e-0000-4000-8000-00000000c0de"
 class _Writes:
     def __init__(self) -> None:
         self.pushed: list[StrategyStepNode] = []
+        self.words: list[StepWords] = []
         self.saved: list[NewControlSet] = []
 
 
@@ -50,6 +53,7 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> _Writes:
 
     async def _built(**kwargs: Any) -> BuildOutcome:
         seen.pushed.append(kwargs["root"])
+        seen.words.append(kwargs["deps"].step_words)
         return BuildOutcome(pushed_step_ids=[kwargs["root"].id])
 
     async def _created(
@@ -103,8 +107,11 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
     minted = minted_root(recorded_offer().spec)
     assert minted is not None
 
-    await restores.adopt_separating_strategy(ctx, str(TASK_ID))
+    adopted = await restores.adopt_separating_strategy(ctx, str(TASK_ID))
 
+    assert summary_of(adopted).model_dump(by_alias=True)["data"]["summary"] == (
+        "Built the offered strategy, 0 steps, count not available"
+    )
     [pushed] = writes.pushed
     domain = ctx.deps.state.domain
     assert sorted(
@@ -112,6 +119,18 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
     ) == sorted(s.search_name for s in flatten_tree(minted).values() if s.search_name)
     assert [s.source for s in writes.saved] == ["separation"]
     assert [held.id for held in domain.control_sets] == [_CONTROL_SET_ID]
+
+
+async def test_an_adopted_offer_states_why_each_step_runs(writes: _Writes) -> None:
+    offer = recorded_offer()
+
+    await restores.adopt_separating_strategy(_offered(empty_strategy()), str(TASK_ID))
+
+    [words] = writes.words
+    assert (words.criterion_texts, words.rationales) == (
+        {c.id: c.text for c in offer.spec.criteria},
+        {c.id: c.rationale for c in offer.spec.criteria},
+    )
 
 
 async def test_an_offer_over_a_strategy_asks_first(

@@ -19,7 +19,7 @@ from strategist.tests.integration.persistence._migration_db import (
 )
 
 PREVIOUS_REVISION = "2026_11_24_0001"
-REVISION = "2026_12_04_0001"
+REVISION = "2026_12_05_0001"
 USER_ID = uuid4()
 CONVERSATION_ID = uuid4()
 ANALYSIS_ID = "4XlEvvr"

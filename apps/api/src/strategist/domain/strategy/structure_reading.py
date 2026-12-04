@@ -12,12 +12,6 @@ from veupathdb.domain.strategy import (
 )
 
 MIN_COMBINE_INPUTS = 2
-COLOCATION_SHAPE = (
-    'a colocation is {"kind": "combine", "operator": "COLOCATE", '
-    '"colocationParams": {...}, "inputs": [<genes>, <features>]}, where a field '
-    "it leaves out takes the site's default, and no other node states "
-    "colocationParams."
-)
 NODE_SHAPES = {
     "leaf": (
         'a leaf is {"kind": "leaf", "criterionId": "<id>"}: one bound criterion, '
@@ -29,38 +23,22 @@ NODE_SHAPES = {
         "subtrees, with no criterionId. A tree of one criterion is that "
         "criterion's leaf; with no criterion left, there is no tree to set."
     ),
-    "transform": (
-        'a transform is {"kind": "transform", "criterionId": "<id>", "inputs": '
-        "[<subtree>]}: one criterion that maps exactly one input subtree, with no "
-        "operator."
-    ),
-    "copy": (
-        'a copy is {"kind": "copy", "inputs": [<subtree>]}: exactly one subtree '
-        "the tree already states, with no criterionId and no operator."
-    ),
 }
 
 
 def shape_refusal(
-    kind: str,
+    kind: Literal["leaf", "combine"],
     *,
     named: bool,
     operator: CombineOp | None,
-    colocated: bool,
     count: int,
 ) -> str | None:
     joined = operator is not None
     fits = {
         "leaf": named and not joined and count == 0,
         "combine": joined and not named and count >= MIN_COMBINE_INPUTS,
-        "transform": named and not joined and count == 1,
-        "copy": not named and not joined and count == 1,
     }[kind]
-    if not fits:
-        return NODE_SHAPES[kind]
-    if colocated and operator is not CombineOp.COLOCATE:
-        return COLOCATION_SHAPE
-    return None
+    return None if fits else NODE_SHAPES[kind]
 
 
 class SpareWrapper(BaseModel):

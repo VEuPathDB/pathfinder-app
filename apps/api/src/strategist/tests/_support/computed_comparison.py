@@ -2,21 +2,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import TypeAdapter
-from veupathdb_mcp.catalog import PhyleticPattern
 from veupathdb_mcp.wdk import ComputedComparisonResult
 
 from strategist.domain.strategy.computed_groups import HeldComparison
-
-PATTERN: PhyleticPattern = TypeAdapter(PhyleticPattern).validate_python(
-    {
-        "kind": "compare",
-        "left": {"kind": "codes", "codes": ["aaaa"]},
-        "right": {"kind": "codes", "codes": ["bbbb"]},
-        "reading": "averages",
-        "condition": "more_than",
-    }
-)
 
 GROUP_IDS = ("OG7_0000001", "OG7_0000002", "OGR7r1_0000123")
 COMPARISON = ComputedComparisonResult.model_validate(
@@ -55,5 +43,5 @@ COMPARISON = ComputedComparisonResult.model_validate(
 )
 
 
-def held_comparison(pattern: PhyleticPattern, computed_on: date) -> HeldComparison:
-    return HeldComparison(pattern=pattern, answer=COMPARISON, computed_on=computed_on)
+def held_comparison(computed_on: date) -> HeldComparison:
+    return HeldComparison(answer=COMPARISON, computed_on=computed_on)

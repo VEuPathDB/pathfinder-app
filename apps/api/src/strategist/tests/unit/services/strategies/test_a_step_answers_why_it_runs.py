@@ -1,4 +1,4 @@
-"""A served step says why it runs what it runs: the stored search choice, or
+"""A served step says why it runs what it runs: the stored controls reason, or
 the compute its own analysis document holds."""
 
 from __future__ import annotations
@@ -10,33 +10,17 @@ from veupathdb.eda import EdaAnalysisDetail
 from strategist.ai.tools.standalone.graph_helpers import serialize_step
 from strategist.domain.strategy.analysis_binding import AnalysisKind
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.domain.strategy.step_rationale import (
-    AnalysisRationale,
-    ComparedSearch,
-    SearchRationale,
-)
+from strategist.domain.strategy.step_rationale import AnalysisRationale
 from strategist.domain.strategy.step_words import StampedKind, StepWords
 from strategist.services.conversations.responses import derive_steps_from_strategy_ast
 from strategist.services.eda.export import eda_step_request
+from strategist.tests._support.controls_rationale import controls_chosen
 from strategist.tests._support.eda_wire import fixture
 
 _EXPORTED = "GenesByExportPrediction"
 _COMPUTE = "GenesByEdaVizWithCompute"
 _DATASET = "DS_e973eadd57"
-_CHOSEN = SearchRationale(
-    search_name=_EXPORTED,
-    basis="nearest",
-    term="GPI anchor",
-    reason="no search states a GPI anchor; Exported Protein is the nearest",
-    similarity=0.44,
-    compared=[
-        ComparedSearch(
-            name="GenesByText", display_name="Gene Text Search", similarity=0.41
-        )
-    ],
-    query="genes with a predicted GPI anchor",
-    tool_call_id="call_gpi",
-)
+_CHOSEN = controls_chosen(_EXPORTED)
 
 
 def _leaf(step_id: str, search_name: str = _EXPORTED) -> StrategyStepNode:
@@ -70,13 +54,13 @@ def _exported_step() -> StrategyStepNode:
     )
 
 
-def test_a_stored_step_answers_with_its_search_choice() -> None:
+def test_a_stored_step_answers_with_its_reason() -> None:
     ast = _stored(_leaf("step_a"), StepWords(rationales={"step_a": _CHOSEN}))
 
     assert derive_steps_from_strategy_ast(ast)[0].rationale == _CHOSEN
 
 
-def test_a_live_step_answers_with_its_search_choice() -> None:
+def test_a_live_step_answers_with_its_reason() -> None:
     graph = StrategyGraph("g1", "GPI", "plasmodb")
     graph.steps.update(flatten_tree(_leaf("step_a")))
     graph.recompute_roots()

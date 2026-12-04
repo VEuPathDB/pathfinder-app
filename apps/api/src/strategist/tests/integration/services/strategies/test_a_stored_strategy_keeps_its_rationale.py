@@ -14,7 +14,6 @@ from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, flatten_tre
 
 from strategist.ai.tools.standalone.graph_helpers import serialize_step
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.domain.strategy.step_rationale import ComparedSearch, SearchRationale
 from strategist.domain.strategy.step_words import StepWords
 from strategist.persistence.models import ConversationStrategy, User
 from strategist.persistence.repositories import ConversationRepository
@@ -28,22 +27,10 @@ from strategist.services.strategies.session_factory import (
     build_strategy_session,
     persisted_graph,
 )
+from strategist.tests._support.controls_rationale import controls_chosen
 
 _TAXON = "GenesByTaxon"
-_CHOSEN = SearchRationale(
-    search_name=_TAXON,
-    basis="parameter",
-    term="Organism",
-    reason="sets Organism to Plasmodium falciparum 3D7",
-    similarity=0.71,
-    compared=[
-        ComparedSearch(
-            name="GenesByText", display_name="Gene Text Search", similarity=0.4
-        )
-    ],
-    query="all P. falciparum 3D7 genes",
-    tool_call_id="call_taxon",
-)
+_CHOSEN = controls_chosen(_TAXON)
 
 
 @pytest.fixture

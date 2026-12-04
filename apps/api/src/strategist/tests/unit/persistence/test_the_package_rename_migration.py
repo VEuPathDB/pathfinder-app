@@ -12,7 +12,7 @@ from pydantic_ai.ui.vercel_ai.request_types import TextUIPart
 
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
-from strategist.domain.strategy.constraints import ConstraintKind
+from strategist.domain.strategy.analysis_binding import AnalysisKind
 from strategist.tests._support.checkpoint_state import populated_state, search_overview
 
 _ROOT = pathlib.Path(__file__).resolve().parents[5]
@@ -109,8 +109,8 @@ def test_the_upgrade_names_each_type_under_the_new_package() -> None:
     old = _recorded()["domain"]
     new = _upgraded(old)
 
-    assert old.count(b"pathfinder.") == 4
-    assert new.count(b"strategist.") == 4
+    assert old.count(b"pathfinder.") == 1
+    assert new.count(b"strategist.") == 1
     assert b"pathfinder" not in new
 
 
@@ -132,14 +132,14 @@ def test_a_blob_that_names_no_module_of_the_package_is_unchanged() -> None:
 
 def test_a_type_nested_in_lists_and_maps_is_renamed_in_place() -> None:
     value = {
-        "kinds": [ConstraintKind.ORGANISM],
+        "kinds": [AnalysisKind.COMPUTE],
         "found": {"GenesByTaxon": [search_overview("gene")]},
     }
     _, current = _SERDE.dumps_typed(value)
 
     old = _downgraded(current)
 
-    assert b"pathfinder.domain.strategy.constraints" in old
+    assert b"pathfinder.domain.strategy.analysis_binding" in old
     assert b"strategist" not in old
     assert _upgraded(old) == current
     assert _SERDE.loads_typed(("msgpack", _upgraded(old))) == value

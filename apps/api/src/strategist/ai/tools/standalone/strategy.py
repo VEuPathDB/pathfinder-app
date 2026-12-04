@@ -6,7 +6,7 @@ operation and applies it through the single commit path.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, cast
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
@@ -32,9 +32,9 @@ from strategist.ai.tools.standalone._validation_helpers import (
 from strategist.ai.tools.standalone.graph_helpers import count_summary
 from strategist.ai.tools.standalone.stated_typing import typed_operations, typed_tree
 from strategist.ai.tools.standalone.strategy_refusals import (
-    _no_graph,
     _refused,
     departures_refused,
+    no_graph,
     operation_refused_message,
     wdk_refused_the_edit,
 )
@@ -50,6 +50,7 @@ from strategist.domain.strategy.build_outcome import (
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph
+from strategist.domain.strategy.step_words import StepWords
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.result_list import live_result_list_url
 from strategist.services.strategies.tree_build import build_the_tree
@@ -143,7 +144,7 @@ async def build_strategy(
     session = deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
-        return _no_graph(ctx, graph_id)
+        return no_graph(ctx, graph_id)
 
     current = _current_revision(graph)
     if current and base_revision != current:
@@ -174,14 +175,16 @@ async def written_tree(
     *,
     description: str | None = None,
     graph_id: str | None = None,
+    words: StepWords | None = None,
 ) -> WrittenTree | None:
     session = ctx.deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
         return None
     with departures_refused():
+        deps = ctx.deps.to_strategy_context()
         outcome = await build_the_tree(
-            deps=ctx.deps.to_strategy_context(),
+            deps=deps if words is None else replace(deps, step_words=words),
             root=root,
             description=description,
         )
@@ -210,7 +213,7 @@ async def write_tree(
 ) -> ToolReturn[JSONObject]:
     written = await written_tree(ctx, root, description=description, graph_id=graph_id)
     if written is None:
-        return _no_graph(ctx, graph_id)
+        return no_graph(ctx, graph_id)
     return with_summary(
         written.payload,
         written.size,
@@ -255,7 +258,7 @@ async def apply_operations(
     session = deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
-        return _no_graph(ctx, graph_id)
+        return no_graph(ctx, graph_id)
 
     current = _current_revision(graph)
     if base_revision != current:

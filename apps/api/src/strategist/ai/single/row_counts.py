@@ -13,7 +13,7 @@ from strategist.services.evidence.comparisons import run_search_membership
 from strategist.services.evidence.step_answers import ids_the_step_lists
 from strategist.services.experiment.variant_comparison import VariantInput
 from strategist.services.gene_sets.step_genes import StepIds
-from strategist.services.strategies.slow_searches import shows_no_count
+from strategist.services.strategies.slow_searches import shows_no_count, timed
 
 
 def _measurable(ctx: RunContext[LeadDeps], row: FollowUpRow) -> bool:
@@ -37,7 +37,9 @@ async def _joined(
     )
     spec = await resolved_search(ctx, search, record_type=record_type)
     site_id = ctx.deps.runtime.strategy_session.site_id
-    membership = await run_search_membership(site_id, spec, listed.gene_ids)
+    membership = await timed(
+        site_id, search_name, run_search_membership(site_id, spec, listed.gene_ids)
+    )
     if membership.unread:
         return None
     return joined_count(

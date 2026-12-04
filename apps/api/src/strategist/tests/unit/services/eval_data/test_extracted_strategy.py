@@ -8,7 +8,7 @@ from assistant_core.platform.types import JSONObject
 from pydantic import TypeAdapter, ValidationError
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 
-from strategist.domain.strategy.step_rationale import SearchRationale
+from strategist.domain.strategy.step_rationale import ControlsRationale
 from strategist.domain.strategy.step_words import StepWords
 from strategist.evals.extract import EvalExtract, ExtractedTurn
 from strategist.evals.redaction import EMAIL_PLACEHOLDER
@@ -16,21 +16,15 @@ from strategist.services.eval_data.extraction import (
     extracted_strategy,
     failed_redaction,
 )
+from strategist.tests._support.controls_rationale import controls_chosen
 
 _EXPORTED = "GenesByExportPrediction"
 # The stored metadata as written, so no label is derived again on the read.
 _STORED_WORDS = TypeAdapter(dict[str, dict[str, dict[str, object]]])
 
 
-def _chosen(reason: str) -> SearchRationale:
-    return SearchRationale(
-        search_name=_EXPORTED,
-        basis="nearest",
-        term="GPI anchor",
-        reason=reason,
-        query="GPI anchor genes ada@example.org asked for",
-        tool_call_id="call_gpi",
-    )
+def _chosen(reason: str) -> ControlsRationale:
+    return controls_chosen("GenesByExportPrediction", basis=reason)
 
 
 def _stored(words: StepWords) -> StrategyAst:
@@ -56,9 +50,7 @@ def test_the_staged_strategy_carries_each_steps_reason_redacted() -> None:
 
     assert staged is not None
     ast = StrategyAst.model_validate(staged.strategy_ast)
-    redacted = _chosen(f"nearest to a GPI anchor, per {EMAIL_PLACEHOLDER}").model_copy(
-        update={"query": f"GPI anchor genes {EMAIL_PLACEHOLDER} asked for"}
-    )
+    redacted = _chosen(f"nearest to a GPI anchor, per {EMAIL_PLACEHOLDER}")
     assert (
         ast.name,
         StepWords.of(ast).criterion_texts,
@@ -84,23 +76,6 @@ def test_a_strategy_with_no_stored_words_stages_no_reason() -> None:
 
     assert staged is not None
     assert (staged.rationales, staged.strategy_ast["metadata"]) == ({}, None)
-
-
-def test_the_stored_label_of_a_reason_is_redacted_with_its_term() -> None:
-    chosen = _chosen("nearest to what ada@example.org asked").model_copy(
-        update={"term": "ada@example.org"}
-    )
-    words = StepWords(rationales={"step_1": SearchRationale.model_validate(chosen)})
-
-    staged = extracted_strategy(
-        record_type="transcript",
-        step_count=1,
-        strategy_ast=_stored(words).model_dump(by_alias=True, mode="json"),
-    )
-
-    assert staged is not None
-    stored = _STORED_WORDS.validate_python(staged.strategy_ast["metadata"])
-    assert stored["rationales"]["step_1"]["short"] == f"nearest to {EMAIL_PLACEHOLDER}"
 
 
 _UNPARSED: JSONObject = {

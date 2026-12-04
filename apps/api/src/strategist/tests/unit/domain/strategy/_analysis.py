@@ -7,7 +7,6 @@ from veupathdb.domain.strategy import StrategyStepNode
 
 from strategist.domain.eda_parts import EdaComparison
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
-from strategist.domain.strategy.operational_spec import Criterion
 
 DATASET = "DS_e973eadd57"
 EXPORTED = "step_2c6dce8d"
@@ -61,31 +60,6 @@ def binding(*, significance: float = 0.05) -> AnalysisBinding:
         effect_size_threshold=1.0,
         significance_threshold=significance,
         words=WORDS,
-        step_parameters={
-            "eda_dataset_id": StringValue(value=DATASET),
-            "eda_analysis_spec": document(significance),
-        },
-    )
-
-
-def analysed(
-    step_id: str = EXPORTED, *, bound: AnalysisBinding | None = None
-) -> Criterion:
-    """The criterion the export is, stated by its binding."""
-    return Criterion(
-        id=step_id,
-        text=WORDS,
-        search_name=COMPUTE_SEARCH,
-        analysis=bound or binding(),
-    )
-
-
-def pending(criterion_id: str = "c_24h_vs_36_up") -> Criterion:
-    """A comparison only the analysis workflow realizes, waiting for it."""
-    return Criterion(
-        id=criterion_id,
-        text="genes higher at 24 h than at 36 h, significant",
-        needs_analysis_on=DATASET,
     )
 
 
@@ -97,5 +71,8 @@ def exported_step(
         id=step_id,
         search_name=COMPUTE_SEARCH,
         display_name="Genes higher in 24h than in 18h",
-        parameters=dict(binding(significance=significance).step_parameters),
+        parameters={
+            "eda_dataset_id": StringValue(value=DATASET),
+            "eda_analysis_spec": document(significance),
+        },
     )

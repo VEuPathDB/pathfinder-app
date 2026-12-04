@@ -1,4 +1,4 @@
-"""A saved insert the spec refuses answers the agent, not an unhandled error."""
+"""A saved insert the apply refuses answers the agent, not an unhandled error."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from strategist.tests._support.database import detached_session
 from ._strategy_edit_stubs import ctx, leaf, session_with
 
 _TARGET = "step_780fd940"
-_REFUSAL = "the criterion 'binding' states go_term = 'GO:0005515'"
+_REFUSAL = "the saved strategy 7777 holds no step of record type transcript"
 
 
 def _deps() -> AgentDeps:

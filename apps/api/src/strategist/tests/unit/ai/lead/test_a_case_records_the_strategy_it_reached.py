@@ -88,6 +88,41 @@ def test_a_search_that_once_emptied_and_now_counts_is_a_recovery() -> None:
     assert cases[1][0].content["fixed_params"] == {"text_expression": "kinase"}
 
 
+def _keys(**counts: int) -> list[str]:
+    state = pipeline_state(user_prompt="yes")
+    state.domain.record_request_text("Kinases in falciparum")
+    return [
+        key
+        for _, key in collect_case_candidates(
+            state, graph=_graph(), counts=_counts(**counts)
+        )
+    ]
+
+
+def test_two_turns_on_the_same_case_write_one_key() -> None:
+    assert _keys(s1=40, s2=90, s3=12) == _keys(s1=40, s2=90, s3=12)
+
+
+def test_a_different_count_is_a_different_case() -> None:
+    assert _keys(s1=40, s2=90, s3=12) != _keys(s1=40, s2=90, s3=13)
+
+
+def test_a_search_that_is_still_empty_leaves_no_recovery_case() -> None:
+    state = pipeline_state(
+        domain=StrategyDomainState(
+            zero_result_history=[
+                ZeroResultStep(search_name="GenesByTextSearch", criterion_text="kinase")
+            ]
+        )
+    )
+
+    cases = collect_case_candidates(
+        state, graph=_graph(), counts=_counts(s1=40, s2=0, s3=0)
+    )
+
+    assert [value.content["case"] for value, _ in cases] == ["outcome"]
+
+
 def test_a_turn_records_each_search_it_emptied_once() -> None:
     domain = StrategyDomainState()
 

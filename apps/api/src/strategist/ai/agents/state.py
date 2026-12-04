@@ -19,7 +19,6 @@ from strategist.ai.agents.shown_experiment import ShownExperiment
 from strategist.domain.refusal import RefusalLedger
 from strategist.domain.strategy.computed_groups import HeldComparison
 from strategist.domain.strategy.strategy_check import LackingCriteria
-from strategist.services.strategies.measurements import TurnCounts
 
 
 class ParamVocabSnapshot(BaseModel):
@@ -127,9 +126,6 @@ class AgentToolState:
     # Every message the researcher wrote for the request, oldest first. A value
     # whose words they hold is theirs.
     request_messages: list[str] = field(default_factory=list)
-    # The counts read for other readings of bound values. Every pass of the
-    # turn shares it, so one configuration is read once.
-    turn_counts: TurnCounts = field(default_factory=TurnCounts)
     unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
     def record_lookup(

@@ -10,18 +10,18 @@ from strategist.domain.strategy.operational_spec import BoundValue, ValueSource
 
 
 def stated(value: ParamValue, basis: str = "") -> BoundValue:
-    """One value the request states."""
-    return BoundValue(value=value, source="stated", basis=basis)
+    """One value a card states."""
+    return BoundValue(value=value, source="card", basis=basis)
 
 
 def _source(
     name: str, defaulted: Collection[str], chosen: Mapping[str, str]
 ) -> ValueSource:
     if name in defaulted:
-        return "default"
+        return "held"
     if name in chosen:
         return "chosen"
-    return "stated"
+    return "card"
 
 
 def bound(
@@ -30,9 +30,9 @@ def bound(
     defaulted: Collection[str] = (),
     chosen: Mapping[str, str] | None = None,
 ) -> dict[str, BoundValue]:
-    """The values as a criterion binds them: stated, except the ``defaulted``
-    names, which hold the site default, and the ``chosen`` ones, each with the
-    reason the model gave."""
+    """The values as a criterion binds them: from a card, except the ``defaulted``
+    names, which the site holds, and the ``chosen`` ones, each with the reason
+    the model gave."""
     reasons = chosen or {}
     return {
         name: BoundValue(

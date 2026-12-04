@@ -2,27 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 
-from pydantic import ConfigDict, Field
 from veupathdb.domain.strategy import StrategyStepNode, walk
-from veupathdb.model import CamelModel
 
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    StructureNode,
-    criteria_under,
-)
 from strategist.domain.strategy.organism_scope import (
-    SelectedOrganisms,
-    SiteTaxa,
     output_organisms,
 )
-from strategist.domain.strategy.orthology import projected_steps
 
 ORTHOLOGY_TRANSFORM = "GenesByOrthologs"
-_PAIR = 2
 
 
 def scope_text(scope: set[str]) -> str:
@@ -127,97 +115,4 @@ def remedy_for(
     return (
         f"Scope every seed to one organism: {scope_text(scopes[0])} or "
         f"{scope_text(scopes[1])}."
-    )
-
-
-class OrthologyMapping(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    mapped: list[str]
-    searches: list[str] = Field(default_factory=list)
-    source: list[str]
-    target: list[str]
-
-    @property
-    def transform_id(self) -> str:
-        return f"{'_'.join(self.mapped)}_orthologs"
-
-    def wraps(self, node: StructureNode) -> bool:
-        return node.kind != "copy" and criteria_under(node) == frozenset(self.mapped)
-
-    def reaches(self, spec: OperationalSpec) -> bool:
-        held = {c.id for c in spec.criteria}
-        return (
-            spec.structure is not None
-            and set(self.mapped) <= held
-            and any(self.wraps(node) for node in _structure_nodes(spec.structure.root))
-        )
-
-    def reason(self) -> str:
-        source, target = scope_text(set(self.source)), scope_text(set(self.target))
-        if not self.searches:
-            return f"The genes of {source} reach {target} through their orthologs."
-        return (
-            f"The {', '.join(self.searches)} search runs on an experiment of "
-            f"{source}, and no parameter changes that organism, so its genes reach "
-            f"{target} through their orthologs."
-        )
-
-
-def _structure_nodes(node: StructureNode) -> Iterator[StructureNode]:
-    yield node
-    for child in node.inputs:
-        yield from _structure_nodes(child)
-
-
-def _meets(source: set[str], target: set[str], taxa: SiteTaxa) -> bool:
-    held = SelectedOrganisms(entries=frozenset(source), taxa=taxa)
-    aimed = SelectedOrganisms(entries=frozenset(target), taxa=taxa)
-    return bool(held.unplaced or aimed.unplaced) or held.meets(aimed)
-
-
-def _offer(
-    combine: StructureNode,
-    by_id: Mapping[str, Criterion],
-    marked: Mapping[str, str],
-    datasets: Mapping[str, frozenset[str]],
-    taxa: SiteTaxa,
-) -> list[OrthologyMapping]:
-    sides = [projected_steps(child, by_id) for child in combine.inputs]
-    scopes = [output_organisms(side, marked, datasets) for side in sides]
-    known = [scope for scope in scopes if scope is not None]
-    if len(known) != len(scopes):
-        return []
-    runs = [experiment_searches(side, datasets) for side in sides]
-    on_experiments = [index for index, searches in enumerate(runs) if searches]
-    if len(on_experiments) == 1:
-        [index] = on_experiments
-        movable = [index]
-    elif len(sides) == _PAIR:
-        movable = [0, 1]
-    else:
-        return []
-    found: list[OrthologyMapping] = []
-    for index in movable:
-        target = set[str]().union(*(s for at, s in enumerate(known) if at != index))
-        if _meets(known[index], target, taxa):
-            return []
-        found.append(
-            OrthologyMapping(
-                mapped=sorted(criteria_under(combine.inputs[index])),
-                searches=runs[index],
-                source=sorted(known[index]),
-                target=sorted(target),
-            )
-        )
-    return found
-
-
-def _wrapped(
-    node: StructureNode, mapping: OrthologyMapping, transform_id: str
-) -> StructureNode:
-    if mapping.wraps(node):
-        return StructureNode(kind="transform", criterion_id=transform_id, inputs=[node])
-    return node.model_copy(
-        update={"inputs": [_wrapped(c, mapping, transform_id) for c in node.inputs]}
     )

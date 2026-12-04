@@ -19,7 +19,6 @@ from pydantic_ai.messages import (
     PartStartEvent,
 )
 from pydantic_ai.run import AgentRunResultEvent
-from veupathdb.wdk import SiteInfo
 
 from strategist.ai.capabilities.metering import (
     SpendMeter,
@@ -45,7 +44,6 @@ class LeadRunCapture:
     # The text of the error chunk that ended the run, when one did.
     run_error: str | None = None
     provider_failed: bool = False
-    unanswered_site: SiteInfo | None = None
     # Whether the model produced any part of an answer in this run.
     model_answered: bool = False
     refusals: dict[str, ToolRefusal] = field(default_factory=dict)

@@ -48,7 +48,6 @@ async def test_a_volcano_export_of_an_upload_runs_the_deseq_user_dataset_search(
         "eda_dataset_id": SinglePickValue(value=UPLOAD_DATASET),
         "eda_analysis_spec": plan.node.parameters["eda_analysis_spec"],
     }
-    assert routed.binding.step_parameters == routed.node.parameters
     assert routed.stamped.search_name == "GenesByDESeqUserDataset"
     assert routed.stamped.kind is AnalysisKind.COMPUTE
     assert routed.binding.effect_size_threshold == 5.0

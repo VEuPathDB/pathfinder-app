@@ -220,17 +220,3 @@ async def _bound_analysis(
         dataset_id="DS_a",
         analysis_id="A",
     )
-
-
-async def test_a_subset_change_counts_the_revision(
-    session_maker: async_sessionmaker[AsyncSession], conversation: Conversation
-) -> None:
-    repo = ConversationAnalysesRepository(session_factory=session_maker)
-    await _bound_analysis(repo, conversation.id)
-
-    revision = await repo.increment_after_subset_change(conversation_id=conversation.id)
-
-    assert revision == 1
-    view = await repo.get(conversation_id=conversation.id)
-    assert view is not None
-    assert view.revision == 1

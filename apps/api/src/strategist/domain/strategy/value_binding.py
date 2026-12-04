@@ -18,8 +18,7 @@ from veupathdb.domain.parameters import (
 from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.domain.strategy.number_precision import shown_decimals
-from strategist.domain.strategy.operational_spec import BoundValue
-from strategist.domain.strategy.stated_source import StatedSource, UnstatedSource
+from strategist.domain.strategy.operational_spec import BoundValue, ValueSource
 from strategist.domain.strategy.value_label import value_label
 from strategist.domain.strategy.value_text import (
     bounds_text,
@@ -49,16 +48,17 @@ def _filter_words(value: ParamValue, info: ParameterInfo) -> str:
 
 def _bound(
     value: ParamValue,
-    source: UnstatedSource | StatedSource,
+    source: ValueSource,
     basis: str,
     info: ParameterInfo | None,
     sheet: Sequence[ParameterInfo],
 ) -> BoundValue:
     if info is None:
-        return BoundValue(value=value, source="held").sourced(source, basis)
+        return BoundValue(value=value, source=source, basis=basis)
     return BoundValue(
         value=value,
-        source="held",
+        source=source,
+        basis=basis,
         display_name=info.display_name,
         label=value_label(value, info, sheet),
         placeholder=info.is_placeholder(to_wire(value)),
@@ -67,12 +67,12 @@ def _bound(
         number=info.is_number or info.param_kind in _NUMBER_KINDS,
         decimals=shown_decimals(info.default_value),
         words=_filter_words(value, info),
-    ).sourced(source, basis)
+    )
 
 
 def bind_values(
     values: Mapping[str, ParamValue],
-    source: UnstatedSource | StatedSource,
+    source: ValueSource,
     sheet: Sequence[ParameterInfo],
     basis: str = "",
 ) -> dict[str, BoundValue]:
@@ -84,19 +84,6 @@ def bind_values(
         name: _bound(value, source, basis, by_name.get(name), sheet)
         for name, value in values.items()
     }
-
-
-def _kept(held: BoundValue, read: BoundValue) -> BoundValue:
-    return read.model_copy(
-        update={
-            "source": held.source,
-            "basis": held.basis,
-            "carried_from": held.carried_from,
-            "taxon": held.taxon,
-            "choice": held.choice,
-            "label": held.label or read.label,
-        }
-    )
 
 
 def parents_moved(

@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import re
 
+from veupathdb.domain.strategy.organism import extract_output_organisms
+from veupathdb.domain.strategy.tree import leaves
+
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
 from strategist.ai.explore._explore_instructions import EXPLORE_INSTRUCTIONS
-from strategist_scripted.models.site_values import SiteValues
+from strategist_scripted.models.site_values import recorded_marks
+from strategist_scripted.seeds.catalog import get_seeds_for_site
 
 GENE_ID_PATTERN = re.compile(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z]?\d{3,}\b")
 _GENE_SITES = (
@@ -28,7 +32,17 @@ def site_organism_genera() -> set[str]:
     return {
         organism.split()[0]
         for site in _GENE_SITES
-        for organism in (SiteValues.for_site(site).organism,)
+        for seed in get_seeds_for_site(site)
+        for leaf in leaves(seed.step_node())
+        for organism in extract_output_organisms(
+            leaf,
+            {
+                search: param
+                for search, param in recorded_marks(site).items()
+                if param is not None
+            },
+        )
+        or ()
     }
 
 

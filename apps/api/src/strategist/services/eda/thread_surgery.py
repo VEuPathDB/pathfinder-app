@@ -25,7 +25,6 @@ from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.persistence.repositories.conversation_analysis import (
     bind_analysis_row,
     bump_analysis_row,
-    changed_subset_row,
     read_analysis_row,
     unbind_analysis_row,
 )
@@ -322,7 +321,7 @@ async def _adopt(
         dataset_id=recorded.dataset_id,
         filters=filters,
     )
-    await changed_subset_row(session, conversation_id=conversation_id)
+    await bump_analysis_row(session, conversation_id=conversation_id)
     return None
 
 

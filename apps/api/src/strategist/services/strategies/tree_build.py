@@ -14,13 +14,9 @@ from veupathdb.domain.strategy import (
 
 from strategist.domain.strategy.build_outcome import (
     BuildOutcome,
-    NodeResult,
     StepPushFailure,
-    built_counts,
-    node_status,
 )
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
-from strategist.domain.strategy.orthology import OrganismChange, organism_change
 from strategist.domain.strategy.revision import answer_revision
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
@@ -39,7 +35,6 @@ from strategist.services.strategies.graph_rollback import (
     restore_graph,
 )
 from strategist.services.strategies.naming import name_the_push
-from strategist.services.strategies.organism_params import tree_organism_parameters
 from strategist.services.strategies.persist import (
     persist_strategy_ast_to_conversation,
 )
@@ -52,7 +47,6 @@ def outcome_of(
     sync_state: WDKSyncState,
     *,
     nodes: list[StrategyStep],
-    change: OrganismChange | None,
 ) -> BuildOutcome:
     outcome = BuildOutcome(
         pushed_step_ids=list(committed.pushed),
@@ -64,7 +58,6 @@ def outcome_of(
             for sid, count in sync_state.step_counts.items()
             if committed.put and count == 0
         ),
-        organism_change=change,
         not_read=sync_state.strategy_not_read,
     )
     if committed.not_read:
@@ -75,17 +68,6 @@ def outcome_of(
             )
             for node in nodes
         ]
-        outcome.node_results = [
-            NodeResult(
-                node_id=node.id,
-                search_name=wdk_search_name(node),
-                status="failed",
-                error=unread.error,
-            )
-            for node in nodes
-        ]
-        return outcome
-    outcome.node_results = node_results(nodes, sync_state, outcome)
     return outcome
 
 
@@ -93,26 +75,6 @@ def _the_strategy_put(committed: CommittedTree, sync_state: WDKSyncState) -> int
     if committed.sync is not None:
         return committed.sync.wdk_strategy_id
     return sync_state.wdk_strategy_id if committed.put else None
-
-
-def node_results(
-    nodes: list[StrategyStep],
-    sync_state: WDKSyncState,
-    outcome: BuildOutcome,
-) -> list[NodeResult]:
-    """One result per node, its status read at the counts the sync state holds."""
-    failed = {f.step_id: f.error for f in outcome.failed_steps}
-    counts = built_counts(None, sync_state)
-    return [
-        NodeResult(
-            node_id=node.id,
-            search_name=wdk_search_name(node),
-            wdk_step_id=sync_state.wdk_step_ids.get(node.id),
-            status=node_status(count=counts.of(node.id), failed=node.id in failed),
-            error=failed.get(node.id),
-        )
-        for node in nodes
-    ]
 
 
 def _replace_graph_contents(
@@ -191,7 +153,6 @@ async def build_the_tree(
         sync_result=None,
     )
 
-    marks = await tree_organism_parameters(deps.site_id, root)
     try:
         committed = await commit_tree(
             site_id=deps.site_id,
@@ -222,7 +183,6 @@ async def build_the_tree(
         committed,
         sync_state,
         nodes=nodes,
-        change=organism_change(root, marks),
     )
     await persist_strategy_ast_to_conversation(
         deps=deps,

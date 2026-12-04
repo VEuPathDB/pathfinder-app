@@ -61,21 +61,3 @@ def test_a_column_the_site_refuses_is_not_shown() -> None:
     fit = _fit(0, 0, refused=400)
 
     assert (fit.fits, fit.shown, fit.sentence) == ("not_shown", False, _REFUSED)
-
-
-def test_a_fit_and_its_records_with_no_value_fit_inside_the_step() -> None:
-    assert _fit(800, 840, no_value=100).nesting_problem == (
-        "a column fit holds fitting_at_most + no_value <= total"
-    )
-
-
-def test_the_counts_cannot_exceed_each_other() -> None:
-    assert _fit(10, 8).nesting_problem == (
-        "a column fit holds fitting <= fitting_at_most <= total"
-    )
-
-
-def test_a_refused_column_carries_no_count() -> None:
-    assert _fit(3, 8, refused=400).nesting_problem == (
-        "a column the site refused carries no count"
-    )

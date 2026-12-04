@@ -22,7 +22,6 @@ from strategist.domain.private_inputs import (
 from strategist.domain.strategy.step_rationale import (
     AnalysisRationale,
     ControlsRationale,
-    SearchRationale,
 )
 
 UPLOAD = "EDAUD_sF88g1cwo00gw"
@@ -112,31 +111,6 @@ LIST_INPUTS = inputs_for_viewer(
     },
     include_account_reads=False,
 )
-
-
-def _search(reason: str) -> SearchRationale:
-    return SearchRationale(
-        search_name="GeneByLocusTag",
-        basis="parameter",
-        term="Gene ID list",
-        reason=reason,
-        tool_call_id="c-1",
-        derived_from={"ds_gene_ids": "330713643", "text_expression": "kinase"},
-    )
-
-
-def test_a_reason_that_quotes_a_withheld_input_is_cleared() -> None:
-    reasons = ["It reads the saved list 330713643.", "Saved list 330713643, kinases."]
-
-    assert [_search(r).for_viewer(LIST_INPUTS) for r in reasons] == [None, None]
-
-
-def test_a_reason_keeps_only_the_inputs_the_viewer_reads() -> None:
-    seen = _search("Kinases by name.").for_viewer(LIST_INPUTS)
-
-    assert seen == _search("Kinases by name.").model_copy(
-        update={"derived_from": {"text_expression": "kinase"}}
-    )
 
 
 @pytest.mark.parametrize(

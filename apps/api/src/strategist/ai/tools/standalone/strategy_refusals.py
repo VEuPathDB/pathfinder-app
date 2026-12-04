@@ -42,7 +42,7 @@ def _refused(
     )
 
 
-def _no_graph(
+def no_graph(
     ctx: RunContext[AgentDeps],
     graph_id: str | None,
 ) -> ToolReturn[JSONObject]:

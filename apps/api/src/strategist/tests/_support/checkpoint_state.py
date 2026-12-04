@@ -25,13 +25,8 @@ from strategist.domain.follow_ups import (
     FollowUpRows,
 )
 from strategist.domain.separation import SeparationOffer
-from strategist.domain.strategy.constraints import (
-    ConstraintKind,
-)
 from strategist.domain.strategy.operational_spec import (
     Criterion,
-    DroppedCriterion,
-    OpenSlot,
     OperationalSpec,
     SpecStructure,
     StructureNode,
@@ -87,11 +82,9 @@ def operational_spec() -> OperationalSpec:
                 text="kinases",
                 search_name="GenesByGoTerm",
                 resolved_params=bound({"go_term": StringValue(value="GO:0004672")}),
-                open_params=[OpenSlot(criterion_id="c1", param_name="evidence_code")],
             ),
             Criterion(id="c2", text="P. falciparum", search_name="GenesByTaxon"),
         ],
-        dropped=[DroppedCriterion(text="host response", reason="no gene search")],
         structure=SpecStructure(
             root=StructureNode(
                 kind="combine",
@@ -110,11 +103,7 @@ def domain_state() -> StrategyDomainState:
         discovered_searches={"GenesByTaxon": search_overview("transcript")},
         created_gene_sets=[CreatedGeneSet(id="gs-1", name="kinase hits", gene_count=2)],
         open_questions=[
-            OpenQuestion(
-                question="Which gametocyte RNA-seq study?",
-                dimension=ConstraintKind.DATA_TYPE,
-                recommended_value="P. falciparum 3D7 gametocyte RNA-seq",
-            ),
+            OpenQuestion(question="Which gametocyte RNA-seq study?"),
         ],
         offered_readings={
             "kinases": OfferedReading(

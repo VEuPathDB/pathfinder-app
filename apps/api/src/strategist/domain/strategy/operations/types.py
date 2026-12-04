@@ -175,9 +175,3 @@ RemovingOperation = Annotated[
 
 KINDS_A_BATCH_REFUSES = _tags_of(RemovingOperation)
 """The tags only a tool of their own carries, because each removes steps."""
-
-
-class OperationChoice(CamelModel):
-    resolution: DeleteResolution
-    title: str
-    description: str

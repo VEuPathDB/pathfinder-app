@@ -1,4 +1,4 @@
-"""A criterion's search choice rides the spec and the stored words of its step."""
+"""A criterion's reason rides the spec and the stored words of its step."""
 
 from __future__ import annotations
 
@@ -9,34 +9,12 @@ from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     SpecStructure,
 )
-from strategist.domain.strategy.spec_hydration import criterion_analysing
-from strategist.domain.strategy.step_rationale import (
-    AnalysisRationale,
-    ComparedSearch,
-    SearchRationale,
-)
-from strategist.domain.strategy.step_words import (
-    AddedSearch,
-    StepWords,
-    added_searches,
-    step_words,
-)
-from strategist.tests.unit.domain.strategy._analysis import COMPUTE_SEARCH, binding
+from strategist.domain.strategy.step_words import StepWords, step_words
+from strategist.tests._support.controls_rationale import controls_chosen
 
 from ._builders import graph_of, spec_leaf, three_step_root
 
-_CHOSEN = SearchRationale(
-    search_name="GenesByText",
-    basis="parameter",
-    term="Text term",
-    reason="sets Text term to protease",
-    similarity=0.62,
-    compared=[
-        ComparedSearch(name="GenesByGoTerm", display_name="GO Term", similarity=0.51)
-    ],
-    query="protease genes",
-    tool_call_id="call_7",
-)
+_CHOSEN = controls_chosen("GenesByText")
 _TEXT = Criterion(
     id="c_text",
     text="protease genes",
@@ -63,30 +41,10 @@ def test_the_words_carry_each_criterions_reason_by_its_id() -> None:
     )
 
 
-def test_an_analysis_criterion_gives_its_compute_as_its_reason() -> None:
-    analysed = criterion_analysing(_TEXT, COMPUTE_SEARCH, binding())
-
-    assert (analysed.rationale, analysed.step_rationale) == (
-        None,
-        AnalysisRationale.of(binding()),
-    )
-
-
-def test_an_added_search_carries_its_reason() -> None:
-    assert added_searches(_spec(_TEXT), {"c_text"}) == [
-        AddedSearch(
-            step_id="c_text",
-            search_display_name="Gene Text Search",
-            criterion_text="protease genes",
-            rationale=_CHOSEN,
-        )
-    ]
-
-
 def test_newer_words_replace_a_steps_reason_and_forget_a_removed_step() -> None:
     graph = graph_of(three_step_root())
     graph.note_words(StepWords(rationales={"step_text": _CHOSEN, "gone": _CHOSEN}))
-    rebound = _CHOSEN.model_copy(update={"reason": "sets Text term to kinase"})
+    rebound = _CHOSEN.model_copy(update={"basis": "kinase"})
 
     graph.note_words(StepWords(rationales={"step_text": rebound}))
 

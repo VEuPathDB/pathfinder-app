@@ -1,4 +1,4 @@
-"""A saved strategy is the one criterion that references it, however it is wrapped."""
+"""An expanded saved strategy is edited in place, however it is wrapped."""
 
 from __future__ import annotations
 
@@ -6,22 +6,19 @@ from uuid import uuid4
 
 import pytest
 from pydantic import JsonValue
-from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
+from veupathdb.domain.strategy import (
+    COMBINE_SEARCH_NAME,
+    CombineOp,
+    StrategyStepNode,
+    clone_with_fresh_ids,
+    walk,
+)
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.strategy_edits import replace_subtree
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    SpecStructure,
-    StructureNode,
-)
-from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
-from strategist.domain.strategy.spec_tree import (
-    build_step_tree,
-)
+from strategist.domain.strategy.combine_naming import combine_display_name
 from strategist.tests._support.stated import stated_tree
 from strategist.tests._support.tool_returns import returned
 
@@ -55,43 +52,25 @@ def _saved_union() -> StrategyStepNode:
     ).model_copy(update={"display_name": "Union"})
 
 
-def _saved_strategy_spec() -> OperationalSpec:
+def _over_a_saved_strategy() -> StrategyStepNode:
     """An InterPro leaf intersected with a saved strategy of two searches."""
-    saved = _saved_union()
-    return OperationalSpec(
-        goal="kinases",
-        criteria=[
-            Criterion(
-                id="c1", text="InterPro kinase domain", search_name="GenesByInterpro"
-            ),
-            Criterion(
-                id="c2",
-                text="the saved kinase strategy",
-                saved_strategy_ref=SavedStrategyRef(
-                    conversation_id="conv",
-                    name="kinases",
-                    wdk_strategy_id=999,
-                    step_count=3,
-                    subtree=saved,
-                ),
-            ),
-        ],
-        structure=SpecStructure(
-            root=StructureNode(
-                kind="combine",
-                operator=CombineOp.INTERSECT,
-                inputs=[
-                    StructureNode(kind="leaf", criterion_id="c1"),
-                    StructureNode(kind="leaf", criterion_id="c2"),
-                ],
-            )
-        ),
+    return StrategyStepNode(
+        search_name=COMBINE_SEARCH_NAME,
+        operator=CombineOp.INTERSECT,
+        display_name=combine_display_name(CombineOp.INTERSECT),
+        primary_input=StrategyStepNode(id="c1", search_name="GenesByInterpro"),
+        secondary_input=_saved_as("c2"),
+        expanded_strategy_id=999,
+        expanded_name="kinases",
     )
 
 
+def _saved_as(step_id: str) -> StrategyStepNode:
+    return clone_with_fresh_ids(_saved_union()).model_copy(update={"id": step_id})
+
+
 def _saved_strategy_deps() -> AgentDeps:
-    spec = _saved_strategy_spec()
-    built = build_step_tree(spec)
+    built = _over_a_saved_strategy()
     wdk_ids = {node.id: 700 + i for i, node in enumerate(walk(built))}
     return AgentDeps(
         site_id="plasmodb",
@@ -131,31 +110,8 @@ class TestASavedStrategyReference:
         assert _names_written(stub_api) == [_TEXT_NAME]
 
 
-def _only_saved_strategy_spec() -> OperationalSpec:
-    """One criterion, a saved strategy of two searches, with no combine over it."""
-    saved = _saved_union()
-    return OperationalSpec(
-        goal="the saved kinases",
-        criteria=[
-            Criterion(
-                id="c1",
-                text="the saved kinase strategy",
-                saved_strategy_ref=SavedStrategyRef(
-                    conversation_id="conv",
-                    name="kinases",
-                    wdk_strategy_id=999,
-                    step_count=3,
-                    subtree=saved,
-                ),
-            ),
-        ],
-        structure=SpecStructure(root=StructureNode(kind="leaf", criterion_id="c1")),
-    )
-
-
 def _only_saved_strategy_deps() -> AgentDeps:
-    spec = _only_saved_strategy_spec()
-    built = build_step_tree(spec)
+    built = _saved_as("c1")
     wdk_ids = {node.id: 800 + i for i, node in enumerate(walk(built))}
     return AgentDeps(
         site_id="plasmodb",

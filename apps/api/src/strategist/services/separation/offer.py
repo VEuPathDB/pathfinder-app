@@ -8,12 +8,13 @@ step returned as its reason.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 from uuid import UUID
 
 from pydantic import TypeAdapter
 from veupathdb.domain.strategy import CombineOp
+from veupathdb_mcp.catalog import ParameterInfo
 from veupathdb_mcp.separation import (
     MeasuredCandidate,
     SeparationNode,
@@ -39,7 +40,6 @@ from strategist.domain.strategy.operational_spec import (
     SpecStructure,
     StructureNode,
 )
-from strategist.domain.strategy.spec_hydration import Sheets
 from strategist.domain.strategy.step_rationale import ControlsRationale, ControlsSource
 from strategist.domain.strategy.value_binding import bind_values
 from strategist.services.evidence.control_enrichment import control_enrichment
@@ -57,7 +57,7 @@ _SOURCE: TypeAdapter[ControlsSource] = TypeAdapter(ControlsSource)
 
 
 class _Reading(NamedTuple):
-    sheets: Sheets
+    sheets: Mapping[str, Sequence[ParameterInfo]]
     radio_pairs: Mapping[str, Mapping[str, str]]
 
 

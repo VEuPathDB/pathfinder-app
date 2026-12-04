@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 from veupathdb.domain.parameters import MultiPickValue, StringValue
-from veupathdb.domain.strategy import ColocationParams, CombineOp
+from veupathdb.domain.strategy import CombineOp
 
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
@@ -122,7 +122,6 @@ def test_a_nested_combination_is_bracketed() -> None:
             StructureNode(
                 kind="combine",
                 operator=CombineOp.COLOCATE,
-                colocation_params=ColocationParams(),
                 inputs=[spec_leaf("a"), spec_leaf("b")],
             ),
             "A reading combines searches with INTERSECT, UNION or MINUS, not COLOCATE.",
@@ -197,7 +196,7 @@ def test_a_value_at_the_site_default_is_named_too() -> None:
                 **_TM.resolved_params,
                 "min_tm": BoundValue(
                     value=StringValue(value="7"),
-                    source="default",
+                    source="held",
                     label="7",
                     at_default=True,
                 ),

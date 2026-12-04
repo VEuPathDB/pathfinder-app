@@ -20,7 +20,6 @@ __all__ = [
     "ConversationAnalysesRepository",
     "bind_analysis_row",
     "bump_analysis_row",
-    "changed_subset_row",
     "read_analysis_row",
     "unbind_analysis_row",
 ]
@@ -89,27 +88,6 @@ async def bump_analysis_row(
     return revision or 0
 
 
-async def changed_subset_row(
-    session: AsyncSession,
-    *,
-    conversation_id: UUID,
-) -> int:
-    """The new revision of an analysis whose subset moved, and no preview.
-
-    A count taken before the change describes another subset, so the analysis
-    holds no count until the next preview.
-    """
-    revision = (
-        await session.execute(
-            update(ConversationAnalysis)
-            .where(ConversationAnalysis.conversation_id == conversation_id)
-            .values(revision=ConversationAnalysis.revision + 1)
-            .returning(ConversationAnalysis.revision)
-        )
-    ).scalar_one_or_none()
-    return revision or 0
-
-
 async def unbind_analysis_row(
     session: AsyncSession,
     *,
@@ -166,16 +144,6 @@ class ConversationAnalysesRepository:
         """
         async with self._session_factory() as session:
             revision = await bump_analysis_row(
-                session,
-                conversation_id=conversation_id,
-            )
-            await session.commit()
-            return revision
-
-    async def increment_after_subset_change(self, *, conversation_id: UUID) -> int:
-        """The new revision, with the preview of the old subset forgotten."""
-        async with self._session_factory() as session:
-            revision = await changed_subset_row(
                 session,
                 conversation_id=conversation_id,
             )

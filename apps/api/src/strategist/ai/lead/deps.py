@@ -17,7 +17,6 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import RefusalBook
-from strategist.services.strategies.measurements import TurnCounts
 
 
 @dataclass
@@ -30,7 +29,6 @@ class LeadDeps:
     )
     durable_deferrals: dict[str, DurableDeferral] = field(default_factory=dict)
     created_gene_sets: list[CreatedGeneSet] = field(default_factory=list)
-    turn_counts: TurnCounts = field(default_factory=TurnCounts)
     refused_tally_columns: dict[int, set[str]] = field(default_factory=dict)
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)

@@ -40,12 +40,6 @@ class ThresholdSides(CamelModel):
     below: Annotated[int, number_at_least(0)]
     below_at_most: Annotated[int, number_at_least(0)]
 
-    @property
-    def nesting_problem(self) -> str:
-        if self.above > self.above_at_most or self.below > self.below_at_most:
-            return "each side of a threshold holds surely <= at_most"
-        return ""
-
     def sentence(self, total: int, counted_in: CountedIn, display_name: str) -> str:
         return (
             f"{_counted(self.above, self.above_at_most)} of {total} {counted_in} "
@@ -101,21 +95,6 @@ class ColumnFit(CamelModel):
     @computed
     def shown(self) -> bool:
         return self.refused_status is None
-
-    @property
-    def nesting_problem(self) -> str:
-        if not self.fitting <= self.fitting_at_most <= self.total:
-            return "a column fit holds fitting <= fitting_at_most <= total"
-        if self.fitting_at_most + self.no_value > self.total:
-            return "a column fit holds fitting_at_most + no_value <= total"
-        if any(
-            max(side.above_at_most, side.below_at_most) > self.total
-            for side in self.sides
-        ):
-            return "a side of a threshold holds at most the step's records"
-        if not self.shown and (self.total or self.sides):
-            return "a column the site refused carries no count"
-        return next((p for side in self.sides if (p := side.nesting_problem)), "")
 
     @computed
     def fits(self) -> ColumnFitState:

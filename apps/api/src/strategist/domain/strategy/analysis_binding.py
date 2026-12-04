@@ -6,7 +6,6 @@ from enum import StrEnum
 from typing import Literal, assert_never
 
 from pydantic import ConfigDict, Field
-from veupathdb.domain.parameters import ParamValue
 from veupathdb.model import CamelModel
 
 from strategist.domain.eda_parts import EdaComparison, EdaEffectDirection
@@ -46,15 +45,13 @@ class SubsetBasis(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     filter: str
-    basis: Literal["study", "stated", "card"]
+    basis: Literal["study", "card"]
     picked: str = ""
 
     def clause(self) -> str:
         match self.basis:
             case "study":
                 return f"{self.filter}: the study's own class"
-            case "stated":
-                return f"{self.filter}: the researcher's words"
             case "card":
                 return f'{self.filter}: picked on a card, "{self.picked}"'
             case _:
@@ -64,9 +61,8 @@ class SubsetBasis(CamelModel):
 class AnalysisBinding(CamelModel):
     """The genes one exported analysis selects, and the document that selects them.
 
-    ``step_parameters`` is the step's own document, carried as an opaque value
-    like a saved strategy's subtree. ``value_entity_id`` and ``value_variable``
-    name the variable the compute measured; a variable id is scoped to its entity.
+    ``value_entity_id`` and ``value_variable`` name the variable the compute
+    measured; a variable id is scoped to its entity.
     ``effect_size_label`` is the unit of the effect size, as the compute named it.
     """
 
@@ -81,7 +77,6 @@ class AnalysisBinding(CamelModel):
     significance_threshold: float | None = None
     subset: list[str] = Field(default_factory=list)
     words: str
-    step_parameters: dict[str, ParamValue] = Field(default_factory=dict)
     # What the export read beside the document: the study's names for the
     # filters and the measured variable, and the counts of the cut.
     shown_subset: list[str] = Field(default_factory=list)
@@ -95,7 +90,6 @@ class AnalysisBinding(CamelModel):
         return self.model_copy(
             update={
                 "words": "",
-                "step_parameters": {},
                 "shown_subset": [],
                 "value_variable_name": "",
                 "tallies": None,

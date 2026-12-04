@@ -91,6 +91,9 @@ from strategist.domain.modes import (
 from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.platform.tiers import EXPLORE_ROLE
+from strategist.services.strategies.session_factory import (
+    refuse_a_build_on_an_unreadable_plan,
+)
 
 _FINALIZE: Literal["finalize_turn"] = "finalize_turn"
 
@@ -286,6 +289,8 @@ async def _run_explore_turn(
     writer = get_stream_writer()
     state = rebuilt_state(state)
     context = runtime.context
+    if seat.phase == SINGLE_PHASE:
+        refuse_a_build_on_an_unreadable_plan(context.strategy_session)
     turn = record_explore_turn(state)
     fresh = turn.answered is None
     if not fresh:

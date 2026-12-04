@@ -5,20 +5,14 @@ from __future__ import annotations
 
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 
-from strategist.domain.strategy.step_rationale import SearchRationale
 from strategist.domain.strategy.step_words import StepWords
 from strategist.evals.case import CaseProvenance, EvalCase, ExpectedOutcome, GatePlan
 from strategist.evals.scoring import ObservedOutcome, score_case, step_reasons
 from strategist.evals.store import load_case
+from strategist.tests._support.controls_rationale import controls_chosen
 
 _EXPORTED = "GenesByExportPrediction"
-_CHOSEN = SearchRationale(
-    search_name=_EXPORTED,
-    basis="nearest",
-    term="GPI anchor",
-    reason="no search states a GPI anchor; Exported Protein scored nearest",
-    tool_call_id="call_gpi",
-)
+_CHOSEN = controls_chosen(_EXPORTED)
 _REASONS = ExpectedOutcome(builds_strategy=None, reply_gives_its_reasons=True)
 
 
@@ -62,7 +56,9 @@ def _built(reply: str) -> ObservedOutcome:
 
 
 def test_a_step_with_a_recorded_reason_is_read_by_its_title_and_term() -> None:
-    assert step_reasons(_stored(_EXPORTED)) == [("Exported Protein", "GPI anchor")]
+    assert step_reasons(_stored(_EXPORTED)) == [
+        ("Exported Protein", "42 of 80 positives")
+    ]
 
 
 def test_a_step_that_runs_another_search_now_gives_no_reason() -> None:

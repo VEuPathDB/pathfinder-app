@@ -126,7 +126,7 @@ def sheet_taxa(
             continue
         tree = organism_trees(sheets[search_name]).get(param)
         if tree is not None:
-            taxa.update(tree.parents)
+            taxa.update(tree)
     return taxa
 
 

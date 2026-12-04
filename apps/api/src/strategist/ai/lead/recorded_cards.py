@@ -17,11 +17,7 @@ def card_questions(questions: Sequence[OpenQuestion]) -> list[CardQuestion]:
             id=f"q{index}",
             prompt=question.question,
             options=[
-                ConsultOption(
-                    label=o.label,
-                    description=o.description,
-                    recommended=o.label == question.recommended_value,
-                )
+                ConsultOption(label=o.label, description=o.description)
                 for o in question.options
             ],
         )

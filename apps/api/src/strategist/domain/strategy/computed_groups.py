@@ -8,7 +8,6 @@ from typing import Literal
 from assistant_core.graph.tool_summary import count_noun
 from pydantic import ConfigDict
 from veupathdb.model import CamelModel
-from veupathdb_mcp.catalog import PhyleticPattern
 from veupathdb_mcp.wdk import ComputedComparisonResult, ComputedSet
 
 from strategist.domain.statistic_facts import (
@@ -175,10 +174,8 @@ def _held_by(answer: ComputedComparisonResult) -> str:
 class HeldComparison(CamelModel):
     model_config = ConfigDict(frozen=True)
 
-    pattern: PhyleticPattern
     answer: ComputedComparisonResult
     computed_on: date
-    dataset_id: str | None = None
 
     @property
     def handle(self) -> str:
@@ -187,20 +184,6 @@ class HeldComparison(CamelModel):
     @property
     def fact_id(self) -> str:
         return statistic_id("group_comparison", [self.handle])
-
-    def step_name(self, question: str) -> str:
-        return f"{question} ({COMPUTED_ROUTE}, {self.computed_on.isoformat()})"
-
-    def description(self, site_name: str) -> str:
-        return (
-            f"A {COMPUTED_ROUTE} of {site_name}'s data on "
-            f"{self.computed_on.isoformat()}: the "
-            f"{count_noun(self.answer.groups, 'group')} the comparison selected, "
-            f"uploaded as a list. {SNAPSHOT_CAVEAT}"
-        )
-
-    def label(self) -> str:
-        return f"the {count_noun(self.answer.groups, 'group')} of the comparison"
 
     def facts(self) -> ComparisonFacts:
         answer = self.answer

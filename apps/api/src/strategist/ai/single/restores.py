@@ -15,8 +15,9 @@ from strategist.ai.single.adoption import attach_the_controls, unknown_offer_mes
 from strategist.ai.single.replacing import ask_before_replacing
 from strategist.ai.tools.standalone import strategy_edits
 from strategist.ai.tools.standalone.strategy import WrittenTree, written_tree
-from strategist.ai.tools.standalone.strategy_refusals import _no_graph
+from strategist.ai.tools.standalone.strategy_refusals import no_graph
 from strategist.domain.strategy.minted_spec import minted_root
+from strategist.domain.strategy.step_words import step_words
 from strategist.services.strategies.insert_saved import clone_saved_strategy
 
 OFFER_NOT_BUILT: Final = (
@@ -54,7 +55,7 @@ def _reported(
     ctx: RunContext[LeadDeps], written: WrittenTree | None, done: str
 ) -> ToolReturn[JSONObject]:
     if written is None:
-        return _no_graph(inner_context(ctx), None)
+        return no_graph(inner_context(ctx), None)
     return with_summary(
         written.payload,
         f"{done}, {written.size}",
@@ -99,6 +100,6 @@ async def adopt_separating_strategy(
     if root is None:
         raise ModelRetry(OFFER_NOT_BUILT)
     ask_before_replacing(ctx)
-    written = await written_tree(inner_context(ctx), root)
+    written = await written_tree(inner_context(ctx), root, words=step_words(offer.spec))
     await attach_the_controls(ctx.deps, offer)
     return _reported(ctx, written, "Built the offered strategy")

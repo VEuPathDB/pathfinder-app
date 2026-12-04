@@ -8,17 +8,12 @@ from pydantic import JsonValue
 from veupathdb.domain.parameters import (
     PHYLETIC_EXPRESSION_PARAM,
     ParamValue,
-    PhyleticExpression,
-    PhyleticTree,
     shown_stated,
     to_wire,
 )
 
 from strategist.domain.strategy.computed_groups import COMPARISON_PREFIX
-from strategist.domain.strategy.expression_folds import condensed_reading
 
-READING_LIMIT = 2_000
-_DESCRIBED_LIMIT = 200
 _PREFIX = "expr:"
 _DIGITS = 12
 _HANDLE = re.compile(rf"{_PREFIX}[0-9a-f]{{{_DIGITS}}}")
@@ -66,19 +61,9 @@ def cut_stated(text: str, limit: int) -> str:
     return f"{text[:limit]} (cut from {len(text):,} characters)"
 
 
-def expression_reading(text: str, tree: PhyleticTree) -> str:
-    expression = PhyleticExpression.parse(text)
-    described = expression.describe(tree)
-    if len(described) <= _DESCRIBED_LIMIT:
-        return described
-    return condensed_reading(expression, len(text), tree, READING_LIMIT)
-
-
 __all__ = [
-    "READING_LIMIT",
     "cut_stated",
     "expression_handle",
-    "expression_reading",
     "handles_in",
     "is_handle",
     "shown_wire",

@@ -70,7 +70,6 @@ def test_chunk_parses_envelope_fields() -> None:
     )
     assert c.type == "tool-approval-request"
     assert c.tool_call_id == "call_x"
-    assert c.approval_id == "call_x"
 
 
 def test_a_retried_call_returned_nothing_the_capture_reads() -> None:

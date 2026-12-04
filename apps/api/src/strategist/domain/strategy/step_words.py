@@ -9,18 +9,14 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb.model import CamelModel
 
 from strategist.domain.strategy.analysis_binding import AnalysisKind
-from strategist.domain.strategy.operational_spec import (
-    OperationalSpec,
-    RequirementLink,
-)
+from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.step_naming import StepTitle, criterion_title
-from strategist.domain.strategy.step_rationale import ChosenRationale, StepRationale
+from strategist.domain.strategy.step_rationale import ControlsRationale, StepRationale
 
 __all__ = [
     "AddedSearch",
     "StampedKind",
     "StepWords",
-    "added_searches",
     "step_words",
 ]
 
@@ -54,8 +50,7 @@ class StepWords(CamelModel):
 
     criterion_texts: dict[str, str] = Field(default_factory=dict)
     analysis_kinds: dict[str, OnErrorOmit[StampedKind]] = Field(default_factory=dict)
-    rationales: dict[str, OnErrorOmit[ChosenRationale]] = Field(default_factory=dict)
-    answers: dict[str, list[RequirementLink]] = Field(default_factory=dict)
+    rationales: dict[str, OnErrorOmit[ControlsRationale]] = Field(default_factory=dict)
     titles: dict[str, OnErrorOmit[StepTitle]] = Field(default_factory=dict)
 
     @classmethod
@@ -68,7 +63,6 @@ class StepWords(CamelModel):
             self.criterion_texts
             or self.analysis_kinds
             or self.rationales
-            or self.answers
             or self.titles
         )
 
@@ -83,7 +77,7 @@ class StepWords(CamelModel):
 
     def rationale_of(
         self, step_id: str, search_name: str | None
-    ) -> ChosenRationale | None:
+    ) -> ControlsRationale | None:
         """Why the step runs its search, while it runs the search it was chosen for."""
         chosen = self.rationales.get(step_id)
         return (
@@ -103,14 +97,10 @@ class StepWords(CamelModel):
         titles = self.titles | newer.titles
         kept = {s: r for s, r in self.rationales.items() if s not in spoken}
         rationales = kept | newer.rationales
-        answers = {
-            s: a for s, a in self.answers.items() if s not in spoken
-        } | newer.answers
         return StepWords(
             criterion_texts={s: t for s, t in texts.items() if s in held},
             analysis_kinds={s: k for s, k in kinds.items() if s in held},
             rationales={s: r for s, r in rationales.items() if s in held},
-            answers={s: a for s, a in answers.items() if s in held},
             titles={s: t for s, t in titles.items() if s in held},
         )
 
@@ -134,22 +124,5 @@ def step_words(spec: OperationalSpec) -> StepWords:
     return StepWords(
         criterion_texts={c.id: c.text for c in searched},
         rationales={c.id: c.rationale for c in searched if c.rationale is not None},
-        answers={c.id: c.answers for c in searched if c.answers},
         titles={c.id: criterion_title(c) for c in searched},
     )
-
-
-def added_searches(
-    spec: OperationalSpec, step_ids: Collection[str]
-) -> list[AddedSearch]:
-    """The searches the named steps run, for criteria whose search has a name."""
-    return [
-        AddedSearch(
-            step_id=c.id,
-            search_display_name=c.search_display_name,
-            criterion_text=c.text,
-            rationale=c.step_rationale,
-        )
-        for c in spec.criteria
-        if c.id in step_ids and c.search_name and c.search_display_name
-    ]

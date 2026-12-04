@@ -2,16 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Container, Mapping
 from dataclasses import dataclass, field
-from typing import Literal
 
-from veupathdb.model import CamelModel
-
-from strategist.domain.strategy.orthology import OrganismChange
 from strategist.domain.strategy.session import StrategyGraph, strategy_root_id
 from strategist.domain.strategy.types import SyncStateProtocol
 from strategist.domain.unread import Unread
-
-NodeStatus = Literal["ok", "zero", "failed"]
 
 
 def citable_count(
@@ -70,24 +64,6 @@ def built_counts(
     )
 
 
-def node_status(*, count: int | None, failed: bool) -> NodeStatus:
-    if failed:
-        return "failed"
-    if count == 0:
-        return "zero"
-    return "ok"
-
-
-class NodeResult(CamelModel):
-    """Per-node build result surfaced to the Ledger/UI."""
-
-    node_id: str
-    search_name: str
-    wdk_step_id: int | None = None
-    status: NodeStatus
-    error: str | None = None
-
-
 # A WDK answer at or above this status is the service failing, not a refusal.
 _SERVER_ERROR = 500
 
@@ -115,9 +91,6 @@ class BuildOutcome:
     skipped_step_ids: list[str] = field(default_factory=list)
     wdk_strategy_id: int | None = None
     zero_step_ids: list[str] = field(default_factory=list)
-    node_results: list[NodeResult] = field(default_factory=list)
-    # Set when the records belong to another organism than the seed searched.
-    organism_change: OrganismChange | None = None
     not_read: Unread | None = None
 
     @property

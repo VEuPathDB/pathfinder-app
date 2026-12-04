@@ -9,11 +9,6 @@ from veupathdb.domain.strategy import (
     walk,
 )
 
-from strategist.domain.strategy.operational_spec import (
-    Criterion,
-    OperationalSpec,
-    SpecStructure,
-)
 from strategist.domain.strategy.operations import (
     AddLeafOp,
     WireInputOp,
@@ -23,24 +18,17 @@ from strategist.domain.strategy.operations.types import (
     AttachNewRoot,
     GraphOperation,
 )
-from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
-from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.slot_writes import (
     SlotWrite,
     evicted_by,
     overwritten_slot,
     placeholder_names,
 )
-from strategist.domain.strategy.spec_tree import (
-    build_step_tree,
-)
 
 from ._builders import (
     combine,
     graph_with,
     leaf,
-    spec_joined,
-    spec_leaf,
     transform,
 )
 
@@ -57,46 +45,6 @@ def test_a_tree_of_real_searches_carries_no_placeholder() -> None:
     assert placeholder_names(n.search_name for n in walk(tree)) == ()
 
 
-def _spec_over_a_saved_strategy() -> OperationalSpec:
-    """One InterPro leaf intersected with a saved strategy of two searches."""
-    saved = combine(
-        "saved_root",
-        leaf("saved_a", search_name="GenesByGoTerm"),
-        leaf("saved_b", search_name="GenesByText"),
-        operator=CombineOp.UNION,
-    )
-    return OperationalSpec(
-        goal="kinases",
-        criteria=[
-            Criterion(
-                id="c1", text="InterPro kinase domain", search_name="GenesByInterpro"
-            ),
-            Criterion(
-                id="c2",
-                text="the saved kinase strategy",
-                saved_strategy_ref=SavedStrategyRef(
-                    conversation_id="conv",
-                    name="kinases",
-                    wdk_strategy_id=999,
-                    step_count=3,
-                    subtree=saved,
-                ),
-            ),
-        ],
-        structure=SpecStructure(
-            root=spec_joined(CombineOp.INTERSECT, spec_leaf("c1"), spec_leaf("c2"))
-        ),
-    )
-
-
-def _built_over_a_saved_strategy() -> tuple[StrategyGraph, set[str]]:
-    """The graph a saved-strategy spec builds, and the criterion ids it minted."""
-    spec = _spec_over_a_saved_strategy()
-    built = build_step_tree(spec)
-    renumbered = spec
-    return graph_with([built]), {c.id for c in renumbered.criteria}
-
-
 def test_a_display_name_of_the_sentinel_form_is_not_a_placeholder() -> None:
     """A criterion's text becomes the display name, so only the search counts."""
     named = StrategyStepNode(
@@ -107,41 +55,6 @@ def test_a_display_name_of_the_sentinel_form_is_not_a_placeholder() -> None:
         placeholder_names(n.search_name for n in walk(combine("c", named, leaf("b"))))
         == ()
     )
-
-
-def _spec_of_only_a_saved_strategy() -> OperationalSpec:
-    """One criterion, a saved strategy of two searches, with no combine over it."""
-    saved = combine(
-        "saved_root",
-        leaf("saved_a", search_name="GenesByGoTerm"),
-        leaf("saved_b", search_name="GenesByText"),
-        operator=CombineOp.UNION,
-    )
-    return OperationalSpec(
-        goal="the saved kinases",
-        criteria=[
-            Criterion(
-                id="c1",
-                text="the saved kinase strategy",
-                saved_strategy_ref=SavedStrategyRef(
-                    conversation_id="conv",
-                    name="kinases",
-                    wdk_strategy_id=999,
-                    step_count=3,
-                    subtree=saved,
-                ),
-            ),
-        ],
-        structure=SpecStructure(root=spec_leaf("c1")),
-    )
-
-
-def _built_over_only_a_saved_strategy() -> tuple[StrategyGraph, set[str]]:
-    """The graph that spec builds, and the one criterion id it minted."""
-    spec = _spec_of_only_a_saved_strategy()
-    built = build_step_tree(spec)
-    renumbered = spec
-    return graph_with([built]), {c.id for c in renumbered.criteria}
 
 
 def test_a_new_leaf_into_an_occupied_slot_names_the_step_it_overwrites() -> None:

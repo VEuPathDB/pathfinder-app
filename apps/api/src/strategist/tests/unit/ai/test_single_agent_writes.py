@@ -5,7 +5,9 @@ from uuid import uuid4
 
 import pytest
 from assistant_core.capabilities.refused_calls import CallRefused
+from assistant_core.platform.types import JSONObject
 from pydantic_ai import ApprovalRequired
+from pydantic_ai.messages import ToolReturn
 from veupathdb.domain.strategy import CombineOp, StrategyAst, flatten_tree
 from veupathdb.wdk import WDKSearch
 
@@ -38,6 +40,7 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     leaf,
     stated_leaf,
 )
+from strategist.tests.unit.ai.tools.conftest import summary_of
 
 pytestmark = pytest.mark.unrecorded_searches("GroupsByPhyleticPattern")
 
@@ -248,7 +251,7 @@ async def test_an_approved_saved_strategy_becomes_the_strategy(
     with pytest.raises(ApprovalRequired):
         await restores.insert_saved_strategy(ctx, _SAVED_ID)
 
-    await restores.insert_saved_strategy(approved(ctx), _SAVED_ID)
+    inserted = await restores.insert_saved_strategy(approved(ctx), _SAVED_ID)
 
     graph = session.graph
     assert graph is not None
@@ -257,6 +260,7 @@ async def test_an_approved_saved_strategy_becomes_the_strategy(
         1,
         [REPLACE_QUESTION],
     )
+    assert _summary(inserted) == "Used a saved strategy, 3 steps, 100 genes"
 
 
 async def test_a_saved_strategy_joined_to_a_step_runs_at_once(
@@ -274,6 +278,10 @@ async def test_a_saved_strategy_joined_to_a_step_runs_at_once(
     assert graph is not None
     joined = [s for s in graph.steps.values() if s.expanded_strategy_id == _SAVED_ID]
     assert ([s.primary_input_id for s in joined], asked.summaries()) == (["a"], [])
+
+
+def _summary(returned: ToolReturn[JSONObject]) -> object:
+    return summary_of(returned).model_dump(by_alias=True)["data"]["summary"]
 
 
 def _revision_view(ast: StrategyAst) -> StrategyRevisionView:
@@ -312,11 +320,12 @@ async def test_an_undo_after_a_delete_restores_the_strategy_before_it(
     await tools.delete_step(ctx, "a")
     _serve_previous(monkeypatch, _revision_view(before))
 
-    await restores.undo_last_change(ctx)
+    undone = await restores.undo_last_change(ctx)
 
     restored = session.graph
     assert restored is not None
     assert strategy_revision(restored.to_strategy_ast()) == strategy_revision(before)
+    assert _summary(undone) == "Undid the last change, 3 steps, 100 genes"
 
 
 async def test_an_undo_with_no_earlier_strategy_names_no_tool_it_lacks(

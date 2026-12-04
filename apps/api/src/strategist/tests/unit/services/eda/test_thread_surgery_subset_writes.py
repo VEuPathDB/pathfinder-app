@@ -63,11 +63,10 @@ def _live(filters: Sequence[EdaFilter]) -> EdaAnalysisDetail:
 
 
 class _RowWrites:
-    """Which row function the restore called for the thread."""
+    """The threads whose analysis revision the restore moved."""
 
     def __init__(self) -> None:
-        self.counted: list[UUID] = []
-        self.counted_and_cleared: list[UUID] = []
+        self.bumped: list[UUID] = []
 
 
 @pytest.fixture
@@ -76,16 +75,10 @@ def rows(monkeypatch: pytest.MonkeyPatch) -> _RowWrites:
 
     async def _bump(session: AsyncSession, *, conversation_id: UUID) -> int:
         del session
-        written.counted.append(conversation_id)
-        return 3
-
-    async def _changed(session: AsyncSession, *, conversation_id: UUID) -> int:
-        del session
-        written.counted_and_cleared.append(conversation_id)
+        written.bumped.append(conversation_id)
         return 3
 
     monkeypatch.setattr(thread_surgery, "bump_analysis_row", _bump)
-    monkeypatch.setattr(thread_surgery, "changed_subset_row", _changed)
     return written
 
 
@@ -130,10 +123,9 @@ def _wire_restore(
     monkeypatch.setattr(thread_surgery, "read_analysis_row", _row)
 
 
-async def test_a_revert_that_moves_the_subset_forgets_the_count(
+async def test_a_revert_that_moves_the_subset_moves_the_revision(
     monkeypatch: pytest.MonkeyPatch, rows: _RowWrites
 ) -> None:
-    """The restored subset is not the one a preview counted."""
     conversation_id = uuid4()
     patched: list[list[EdaFilter]] = []
     _wire_restore(monkeypatch, patched)
@@ -145,5 +137,4 @@ async def test_a_revert_that_moves_the_subset_forgets_the_count(
     )
 
     assert patched == [[_filter("gametocyte")]]
-    assert rows.counted_and_cleared == [conversation_id]
-    assert rows.counted == []
+    assert rows.bumped == [conversation_id]

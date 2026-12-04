@@ -17,6 +17,7 @@ from strategist.ai.explore.account_reads import (
 from strategist.services.conversations.thread_reading import ThreadListing
 from strategist.services.gene_sets.types import GeneSet
 from strategist.tests._support.run_context import lead_run_context
+from strategist.tests.unit.ai.tools.conftest import summary_of
 
 _THREADS: TypeAdapter[list[ThreadListing]] = TypeAdapter(list[ThreadListing])
 _THREAD = ThreadListing(
@@ -52,12 +53,16 @@ async def test_an_approved_ask_lets_the_turns_reads_run(standing: list[bool]) ->
     del standing
     ctx = lead_run_context()
 
-    await ask_to_read_the_account(
-        replace(ctx, tool_call_approved=True), what="your other threads"
+    allowed = await ask_to_read_the_account(
+        replace(ctx, tool_call_approved=True, tool_call_id="call-ask"),
+        what="your other threads",
     )
     listed = await list_my_threads(ctx)
 
     assert _THREADS.validate_python(listed.return_value) == [_THREAD]
+    assert summary_of(allowed).model_dump(by_alias=True)["data"]["summary"] == (
+        "Allowed to read your account"
+    )
 
 
 async def test_a_standing_leave_needs_no_ask(standing: list[bool]) -> None:

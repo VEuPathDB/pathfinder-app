@@ -5,12 +5,13 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from strategist.domain.strategy.step_rationale import SearchRationale
+from strategist.domain.strategy.step_rationale import ControlsRationale
 from strategist.evals.extract import (
     EvalExtract,
     ExtractedStrategy,
     ExtractedTurn,
 )
+from strategist.tests._support.controls_rationale import controls_chosen
 
 
 def _extract(**overrides: object) -> EvalExtract:
@@ -69,15 +70,8 @@ def test_an_extract_with_no_strategy_is_valid() -> None:
     assert extract.strategy is None
 
 
-def _chosen(reason: str) -> SearchRationale:
-    return SearchRationale(
-        search_name="GenesByExportPrediction",
-        basis="nearest",
-        term="GPI anchor",
-        reason=reason,
-        query="genes with a predicted GPI anchor",
-        tool_call_id="call_gpi",
-    )
+def _chosen(reason: str) -> ControlsRationale:
+    return controls_chosen("GenesByExportPrediction", basis=reason)
 
 
 def _strategy(**fields: object) -> ExtractedStrategy:

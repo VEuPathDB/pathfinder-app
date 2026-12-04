@@ -33,7 +33,6 @@ Sentence = Annotated[str, BeforeValidator(_one_line), StringConstraints(min_leng
 
 class Check(StrEnum):
     ARGUMENTS = "arguments"
-    COUNT = "count"
     EVERY_ENTRY = "every_entry"
     GENE_IDS = "gene_ids"
     IN_PLACE = "in_place"

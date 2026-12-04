@@ -65,12 +65,12 @@ def test_a_new_keyed_agent_built_the_plain_way_is_found() -> None:
 agent = Agent(
     model,
     toolsets=[KeyedRefusalToolset(wrapped=tools)],
-    capabilities=[ToolResilience()],
+    capabilities=[OtherCapability()],
 )
 other = Agent(
     model,
     toolsets=[KeyedRefusalToolset(wrapped=tools)],
-    capabilities=agent_capabilities([ToolResilience()], toolsets=[]),
+    capabilities=agent_capabilities([OtherCapability()], toolsets=[]),
 )
 """
     paired = """
@@ -78,7 +78,7 @@ toolsets = [KeyedRefusalToolset(wrapped=tools)]
 agent = Agent(
     model,
     toolsets=toolsets,
-    capabilities=agent_capabilities([ToolResilience()], toolsets=toolsets),
+    capabilities=agent_capabilities([OtherCapability()], toolsets=toolsets),
 )
 """
 

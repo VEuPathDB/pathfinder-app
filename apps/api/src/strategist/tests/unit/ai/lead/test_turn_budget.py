@@ -17,10 +17,10 @@ from strategist.ai.lead.turn_budget import (
 )
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.session import StrategySession
-from strategist.domain.strategy.step_rationale import SearchRationale
 from strategist.domain.strategy.step_words import AddedSearch
 from strategist.platform.config import get_settings
 from strategist.services.strategies.sync_state import ensure_sync_state
+from strategist.tests._support.controls_rationale import controls_chosen
 from strategist.tests.unit.ai.lead._budget_stop_turn import (
     ADDED,
     ADDED_LINE,
@@ -219,23 +219,13 @@ def _holding_the_second_step() -> StrategySession:
 
 
 def test_a_step_with_a_reason_is_named_with_it() -> None:
-    reasoned = ADDED.model_copy(
-        update={
-            "rationale": SearchRationale(
-                search_name=SEARCH,
-                basis="parameter",
-                term="Minimum ExportPred Score",
-                reason="sets Minimum ExportPred Score to 10",
-                tool_call_id="call_1",
-            )
-        }
-    )
+    reasoned = ADDED.model_copy(update={"rationale": controls_chosen(SEARCH)})
     turn = TurnMarkers(edited=True, added_searches=[reasoned])
 
     report = _report(built_session(), turn=turn)
 
     assert report.split("\n\n")[1] == (
-        f'This turn added 1 search step: "{TITLE}" ({WORDS}; sets Minimum ExportPred Score).'
+        f'This turn added 1 search step: "{TITLE}" ({WORDS}; recovers 42 of 80 positives, admits 0 of 40 negatives).'
     )
 
 

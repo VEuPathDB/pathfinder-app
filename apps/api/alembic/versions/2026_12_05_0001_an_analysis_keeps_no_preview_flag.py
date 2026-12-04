@@ -3,7 +3,7 @@ from collections.abc import Sequence
 import sqlalchemy
 from alembic import op
 
-revision: str = "2026_12_04_0001"
+revision: str = "2026_12_05_0001"
 down_revision: str | Sequence[str] | None = "2026_11_24_0001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

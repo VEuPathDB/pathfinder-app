@@ -9,13 +9,11 @@ import pytest
 from veupathdb.domain.parameters import MultiPickValue, StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, walk
 
-from strategist.domain.strategy.operational_spec import Criterion
 from strategist.domain.strategy.organism_scope import output_organisms
 from strategist.domain.strategy.validate import (
     cross_organism_refusal,
     first_cross_organism_refusal,
 )
-from strategist.tests._support.bound_values import bound
 
 from ._builders import combine
 
@@ -115,22 +113,6 @@ class TestTheScopeOfAStep:
         )
 
         assert output_organisms(step, _MARKED, _datasets(step)) == {_HOMINIS}
-
-
-def _criterion(
-    criterion_id: str,
-    search_name: str,
-    organism_param: str | None,
-    organisms: list[str],
-) -> Criterion:
-    return Criterion(
-        id=criterion_id,
-        text=criterion_id,
-        search_name=search_name,
-        organism_param=organism_param,
-        dataset_organisms=organisms,
-        resolved_params=bound({"organism": MultiPickValue(values=[_UKMEL1])}),
-    )
 
 
 class TestAnIntersectWithADatasetSearch:

@@ -4,25 +4,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import TypeAdapter
-from veupathdb_mcp.catalog import PhyleticPattern
 from veupathdb_mcp.wdk import ComputedSet, SpeciesGenomes
 
 from strategist.tests._support.computed_comparison import held_comparison
 
-_PATTERN: PhyleticPattern = TypeAdapter(PhyleticPattern).validate_python(
-    {
-        "kind": "compare",
-        "left": {"kind": "codes", "codes": ["TOXO"]},
-        "right": {"kind": "codes", "codes": ["PLAS"]},
-        "reading": "averages",
-        "condition": "more_than",
-    }
-)
-
 
 def test_two_species_tied_for_the_most_genomes_lead_together() -> None:
-    held = held_comparison(_PATTERN, date(2026, 10, 25))
+    held = held_comparison(date(2026, 10, 25))
     left, _ = held.answer.sets
     tied = ComputedSet(
         side="right",

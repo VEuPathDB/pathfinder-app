@@ -70,7 +70,6 @@ def test_a_compute_export_reads_as_its_comparison_and_its_cut() -> None:
     assert binding.words == (
         "Genes that differ between normal and febrile (DESeq, |effect| >= 1, p <= 0.05)"
     )
-    assert binding.step_parameters == parameters
 
 
 def test_a_one_sided_export_names_the_group_it_keeps() -> None:

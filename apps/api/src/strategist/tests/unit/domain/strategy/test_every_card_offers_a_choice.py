@@ -3,73 +3,72 @@ the others do not; no path builds one that offers a single option."""
 
 from __future__ import annotations
 
-from strategist.domain.strategy.constraints import ConstraintKind
-from strategist.domain.strategy.question_options import SetValues, TypedOption
-from strategist.domain.strategy.questions import AskedQuestion, OpenQuestion
+from typing import Literal
 
-_TM_PROMPT = (
-    "How should the strategy handle a signal peptide that may be counted as one "
-    "transmembrane helix?"
+import pytest
+from pydantic import ValidationError
+
+from strategist.domain.strategy.question_options import (
+    PickClass,
+    PickTail,
+    TailRule,
+    TypedOption,
 )
+from strategist.domain.strategy.questions import OpenQuestion
+
+_PROMPT = "Which cut of fold change selects the genes you mean?"
 
 
-def _sets(option_id: str, value: str) -> TypedOption:
+def _tail(option_id: str, percent: Literal[5, 10]) -> TypedOption:
+    rule = TailRule(end="high", percent=percent)
     return TypedOption(
         id=option_id,
-        label=f"Minimum Number of Transmembrane Domains {value}",
-        binding=SetValues(criterion_id="step_tm", params={"min_tm": value}),
+        label=f"top {percent}% of fold change",
+        binding=PickTail(rule=rule, variable_name="fold change"),
     )
 
 
 def test_a_question_with_one_option_is_answered_in_words() -> None:
-    question = OpenQuestion(question=_TM_PROMPT, options=[_sets("three", "3")])
+    question = OpenQuestion(question=_PROMPT, options=[_tail("top-5", 5)])
 
     assert question.options == []
 
 
-def test_two_options_that_bind_the_same_values_are_one_option() -> None:
+def test_two_options_that_bind_the_same_cut_are_one_option() -> None:
     question = OpenQuestion(
-        question=_TM_PROMPT, options=[_sets("three", "3"), _sets("3", "3")]
+        question=_PROMPT, options=[_tail("top-5", 5), _tail("five", 5)]
     )
 
     assert question.options == []
 
 
-def test_a_question_offering_two_values_is_asked() -> None:
+def test_two_options_with_one_id_are_one_option() -> None:
+    twice = TypedOption(
+        id="a",
+        label="a",
+        binding=PickClass(entity_id="e", variable_id="v", value="a"),
+    )
+
+    assert OpenQuestion(question=_PROMPT, options=[twice, twice]).options == []
+
+
+def test_a_question_offering_two_cuts_is_asked() -> None:
     asked = OpenQuestion(
-        question=_TM_PROMPT, options=[_sets("two", "2"), _sets("three", "3")]
+        question=_PROMPT, options=[_tail("top-5", 5), _tail("top-10", 10)]
     )
 
     assert [o.binding for o in asked.options] == [
-        SetValues(criterion_id="step_tm", params={"min_tm": "2"}),
-        SetValues(criterion_id="step_tm", params={"min_tm": "3"}),
+        PickTail(rule=TailRule(end="high", percent=5), variable_name="fold change"),
+        PickTail(rule=TailRule(end="high", percent=10), variable_name="fold change"),
     ]
 
 
 def test_a_free_text_question_offers_no_option() -> None:
-    assert OpenQuestion(question=_TM_PROMPT).options == []
+    assert OpenQuestion(question=_PROMPT).options == []
 
 
-def test_a_question_a_model_writes_with_one_label_is_asked_in_words() -> None:
-    """A card whose one option is the cutoff to apply offers no choice."""
-    asked = AskedQuestion(
-        question=(
-            "Should the step be recreated with an absolute effect-size cutoff of 1.5?"
-        ),
-        dimension=ConstraintKind.STATISTICAL_THRESHOLD,
-        options=["1.5"],
-    )
-
-    assert asked.options == []
-
-
-def test_the_labels_of_a_question_that_binds_nothing_are_no_options() -> None:
-    asked = AskedQuestion(
-        question=_TM_PROMPT,
-        options=[
-            "Keep the current inclusive rule: at least 2 predicted TM domains",
-            "Use a conservative corrected rule: at least 3 predicted TM domains",
-        ],
-    ).typed()
-
-    assert asked.options == []
+def test_a_free_text_binding_does_not_exist() -> None:
+    with pytest.raises(ValidationError):
+        TypedOption.model_validate(
+            {"id": "other", "label": "Another floor", "binding": {"kind": "free_text"}}
+        )

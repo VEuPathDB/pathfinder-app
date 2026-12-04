@@ -26,7 +26,6 @@ def agent_deps_for(deps: LeadDeps) -> AgentDeps:
             computed_comparisons=dict(state.domain.computed_comparisons),
             created_gene_sets=deps.created_gene_sets,
             request_messages=state.researcher_messages(),
-            turn_counts=deps.turn_counts,
             refused_searches=state.turn_markers.refused_searches,
             unavailable_criteria=state.turn_markers.unavailable_criteria,
         ),

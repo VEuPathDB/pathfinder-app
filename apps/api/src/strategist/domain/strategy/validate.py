@@ -78,10 +78,6 @@ def first_cross_organism_refusal(
     return None
 
 
-def _criteria_of(step: StrategyStepNode) -> frozenset[str]:
-    return frozenset(n.id for n in _nodes(step) if n.infer_kind() != "combine")
-
-
 def _nodes(node: StrategyStepNode) -> Iterator[StrategyStepNode]:
     yield node
     for child in node.inputs():

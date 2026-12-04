@@ -1,43 +1,15 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
 from typing import Literal
 
 from pydantic import ConfigDict, Field, ValidationError, model_validator
-from pydantic.json_schema import SkipJsonSchema
-from veupathdb.domain.parameters import (
-    ParamKind,
-    ParamValue,
-    UnboundParameter,
-    value_kind,
-)
-from veupathdb.domain.strategy import ColocationParams, CombineOp
+from veupathdb.domain.parameters import ParamValue
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 
 from strategist.domain.shown_name import ShownName
-from strategist.domain.strategy.analysis_binding import AnalysisBinding
-from strategist.domain.strategy.constraints import Constraint, Statistic
-from strategist.domain.strategy.genome_group import GenomeGroup
-from strategist.domain.strategy.measurement_kinds import (
-    TAKEN_FROM_A_READ,
-    MeasurementKind,
-)
-from strategist.domain.strategy.named_taxa import NamedTaxon
-from strategist.domain.strategy.operator_reads import OperatorReading
 from strategist.domain.strategy.ranking import Weight
-from strategist.domain.strategy.readings import why_no_readings
-from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
-from strategist.domain.strategy.stated_source import (
-    NamedChoice,
-    StatedSource,
-    UnstatedSource,
-    sourced_fields,
-)
-from strategist.domain.strategy.step_rationale import (
-    AnalysisRationale,
-    ChosenRationale,
-    StepRationale,
-)
+from strategist.domain.strategy.step_rationale import ControlsRationale
 from strategist.domain.strategy.structure_reading import (
     NODE_SHAPES,
     SpareWrapper,
@@ -46,36 +18,19 @@ from strategist.domain.strategy.structure_reading import (
 )
 
 CriterionRole = Literal["seed", "filter", "transform", "exclude"]
-
-
-class OpenSlot(UnboundParameter):
-    """An unbound parameter, and the criterion of this spec that holds it.
-
-    ``criterion_id`` is empty while the slot names a parameter alone, and holds
-    the criterion once the slot is attached to one. ``param_kind`` is the kind
-    of value the parameter takes, as its sheet gives it.
-    """
-
-    criterion_id: str = ""
-    param_kind: ParamKind = "string"
-    pasted: bool = False
-
-
-ValueSource = Literal["stated", "chosen", "default", "card", "held"]
+ValueSource = Literal["chosen", "card", "held"]
 
 
 class BoundValue(CamelModel):
     """A bound value, who set it, and what the published sheet says of it.
-    ``basis`` is the request's words, the model's reason or the card's option
-    id; a default and a held value have none. No sheet read, no sheet fields."""
+    ``basis`` is the model's reason or the card's option id; a held value has
+    none. No sheet read, no sheet fields."""
 
     model_config = ConfigDict(frozen=True)
 
     value: ParamValue
     source: ValueSource
     basis: str = ""
-    # The option criterion a fold carried this value from, empty otherwise.
-    carried_from: str = ""
     display_name: ShownName = ""
     # The vocabulary's label of a pick, a filter field or a species code.
     label: str = ""
@@ -89,82 +44,21 @@ class BoundValue(CamelModel):
     number: bool = False
     # The decimal places the sheet's initial value shows, None for no number.
     decimals: int | None = None
-    # The taxon a message names whose organisms the pick takes, else None.
-    taxon: NamedTaxon | None = None
     # A filter value in words, each field by the name the sheet shows.
     words: str = ""
-    choice: NamedChoice | None = None
 
     @property
     def unset(self) -> bool:
         """Whether the value states nothing the site does not already send."""
         return self.placeholder or self.at_default
 
-    def carried(self, criterion_id: str) -> BoundValue:
-        """The value as a fold carries it from the option criterion."""
-        return self.model_copy(update={"carried_from": criterion_id})
-
-    def sourced(
-        self, source: UnstatedSource | StatedSource, basis: str = ""
-    ) -> BoundValue:
-        """The value with who set it decided, and the words that decided it."""
-        return self.model_copy(update={**sourced_fields(source, basis), "choice": None})
-
-    def judged(self, stated: frozenset[str]) -> BoundValue:
-        if self.choice is None:
-            return self
-        return self.model_copy(update=self.choice.judged_fields(stated))
-
-
-class Measurement(CamelModel):
-    """A count the site returned for another reading of one bound value, a
-    label, the options a pick did not take, or why the value has no reading.
-
-    ``reading`` is that other reading as the reply may show it, or for
-    ``not_measurable`` the reason. ``count`` is None for a reading the site
-    answers as words and for a reading whose count did not arrive.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    kind: MeasurementKind
-    param: str
-    count: int | None = None
-    label: str = ""
-    reading: str = ""
-
-    @model_validator(mode="after")
-    def _a_pick_from_a_read_states_its_count(self) -> Measurement:
-        if self.kind in TAKEN_FROM_A_READ and self.count is None:
-            msg = f"a {self.kind} measurement states how many entries the pick took"
-            raise ValueError(msg)
-        return self
-
-
-class DroppedCriterion(CamelModel):
-    """A criterion with no realizable WDK search. It is surfaced, never dropped."""
-
-    text: str
-    reason: str
-    # The EDA dataset a drop recorded before a criterion could wait for its
-    # analysis. The turn entry restates it as such a criterion.
-    eda_dataset_id: str | None = None
-    # The requirements the dropped criterion linked, which stay open. Each is
-    # a gap while no criterion of the spec links it.
-    requirements: list[Constraint] = Field(default_factory=list)
-
 
 class StructureNode(CamelModel):
-    """One node of the stated tree.
+    """One node of the stated tree: a criterion's leaf, or a combine."""
 
-    A copy restates the subtree it holds, which the tree states elsewhere, and
-    is stated as criteria of its own before anything builds it.
-    """
-
-    kind: Literal["leaf", "combine", "transform", "copy"]
+    kind: Literal["leaf", "combine"]
     criterion_id: str | None = None
     operator: CombineOp | None = None
-    colocation_params: ColocationParams | None = None
     inputs: list[StructureNode] = Field(default_factory=list)
 
     @model_validator(mode="before")
@@ -183,28 +77,22 @@ class StructureNode(CamelModel):
             self.kind,
             named=self.criterion_id is not None,
             operator=self.operator,
-            colocated=self.colocation_params is not None,
             count=len(self.inputs),
         )
         if refusal is not None:
             raise ValueError(refusal)
         return self
 
-    def region(self, held: ColocationParams | None = None) -> ColocationParams | None:
-        if self.operator is not CombineOp.COLOCATE:
-            return None
-        return self.colocation_params or held or ColocationParams()
-
     @property
     def combine_operator(self) -> CombineOp:
-        """The operator of a combine. Only a copy that skips validation has none."""
+        """The operator of a combine."""
         if self.operator is None:
             raise ValueError(NODE_SHAPES[self.kind])
         return self.operator
 
     @property
     def named_criterion(self) -> str:
-        """The criterion a leaf or a transform runs."""
+        """The criterion a leaf runs."""
         if self.criterion_id is None:
             raise ValueError(NODE_SHAPES[self.kind])
         return self.criterion_id
@@ -214,163 +102,37 @@ class SpecStructure(CamelModel):
     root: StructureNode
 
 
-def criteria_under(node: StructureNode) -> frozenset[str]:
-    """The criteria this subtree names; a combine and a copy name none of their own."""
-    own = frozenset({node.criterion_id}) if node.criterion_id else frozenset[str]()
-    return own.union(*(criteria_under(child) for child in node.inputs))
-
-
-def combine_nodes(node: StructureNode) -> Iterator[StructureNode]:
-    if node.kind == "combine":
-        yield node
-    for child in node.inputs:
-        yield from combine_nodes(child)
-
-
-class RequirementLink(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    requirement: str
-    param: str | None = None
-    result_size: bool = False
-    statistic: Statistic = "unspecified"
-
-    @model_validator(mode="after")
-    def _a_result_size_names_no_parameter(self) -> RequirementLink:
-        if self.result_size and self.param is not None:
-            msg = "a link to the result size names no parameter"
-            raise ValueError(msg)
-        return self
-
-
 class Criterion(CamelModel):
     id: str
     text: str
-    answers: list[RequirementLink] = Field(default_factory=list)
     search_name: str = ""
     # The search's name on the site, which is what its step is titled.
     search_display_name: str | None = None
-    # Set instead of ``search_name`` when the criterion reuses a saved strategy.
-    saved_strategy_ref: SavedStrategyRef | None = None
-    # The record type the site lists the search under, or the saved strategy's.
+    # The record type the site lists the search under.
     record_class: str | None = None
     role: CriterionRole = "filter"
     # The parameter WDK marks as the search's organism, None when it marks none.
     organism_param: str | None = None
     radio_pairs: dict[str, str] = Field(default_factory=dict)
-    # The organisms of the one dataset the search runs on, read when it binds.
-    # Empty when no one dataset of the site names the search.
-    dataset_organisms: list[str] = Field(default_factory=list)
     resolved_params: dict[str, BoundValue] = Field(default_factory=dict)
-    # The counts the site returned for other readings of the bound values.
-    measurements: list[Measurement] = Field(default_factory=list)
-    open_params: list[OpenSlot] = Field(default_factory=list)
-    # The records the binding matched when it was bound. None when no count
-    # arrived, and whenever a value changes after the count.
-    result_count: int | None = None
-    # The exported analysis this criterion is, once the EDA tools bound it.
-    analysis: AnalysisBinding | None = None
-    # The dataset whose analysis workflow realizes this criterion, while it waits.
-    needs_analysis_on: str | None = None
-    # Why the criterion runs its search: FRAME's choice when it binds it, or
-    # the controls a separation measured it against.
-    rationale: ChosenRationale | None = None
-    genome_group: GenomeGroup | None = None
-    absence_of: str = ""
+    # The controls a separation measured the criterion's search against.
+    rationale: ControlsRationale | None = None
     weight: Weight = None
-    carried: bool = False
 
     @property
     def bound(self) -> bool:
-        return bool(self.search_name) or self.saved_strategy_ref is not None
-
-    def links(self, requirement_id: str) -> bool:
-        return any(link.requirement == requirement_id for link in self.answers)
-
-    @property
-    def pending_analysis(self) -> bool:
-        """Whether the criterion waits for the analysis workflow to realize it."""
-        return self.needs_analysis_on is not None
+        return bool(self.search_name)
 
     @property
     def param_values(self) -> dict[str, ParamValue]:
         """The bound values, without who set them."""
         return {name: bound.value for name, bound in self.resolved_params.items()}
 
-    def set_by(self, source: ValueSource) -> dict[str, BoundValue]:
-        """The bound values this source set, by parameter name."""
-        return {
-            name: bound
-            for name, bound in self.resolved_params.items()
-            if bound.source == source
-        }
-
-    def kind_of(self, param: str) -> ParamKind:
-        held = self.resolved_params.get(param)
-        kind = value_kind(held.value) if held is not None else None
-        if kind is not None:
-            return kind
-        kinds: dict[str, ParamKind] = {
-            s.param_name: s.param_kind for s in self.open_params
-        }
-        text: ParamKind = "string"
-        return kinds.get(param, text)
-
-    def why_no_readings(self, param: str) -> str:
-        slot = next((s for s in self.open_params if s.param_name == param), None)
-        beside = any(s.param_name != param for s in self.open_params)
-        return why_no_readings(
-            self.kind_of(param),
-            listed=slot is not None and bool(slot.options),
-            pasted=slot is not None and slot.pasted,
-            open_beside=self.id if beside else "",
-        )
-
-    def defaulted(self) -> list[str]:
-        """The params holding the site default, sorted by name."""
-        return sorted(self.set_by("default"))
-
-    @property
-    def step_parameters(self) -> dict[str, ParamValue]:
-        """The parameters the criterion's step carries."""
-        if self.analysis is not None:
-            return dict(self.analysis.step_parameters)
-        return self.param_values
-
-    @property
-    def step_rationale(self) -> StepRationale | None:
-        """Why the step runs what it runs: its analysis, else the search choice."""
-        if self.analysis is not None:
-            return AnalysisRationale.of(self.analysis)
-        return self.rationale
-
-    def counted_at(self, count: int | None) -> Criterion:
-        """The criterion with a bind count that did not arrive replaced by the
-        count its built step holds, which counts the same values."""
-        if self.result_count is not None or count is None:
-            return self
-        return self.model_copy(
-            update={
-                "result_count": count,
-                "measurements": [
-                    m.model_copy(update={"count": count})
-                    if m.kind == "bound_count" and m.count is None
-                    else m
-                    for m in self.measurements
-                ],
-            }
-        )
-
 
 class OperationalSpec(CamelModel):
     goal: str = ""
-    title: str = ""
     criteria: list[Criterion] = Field(default_factory=list)
     structure: SpecStructure | None = None
-    dropped: list[DroppedCriterion] = Field(default_factory=list)
-    open_slots: list[OpenSlot] = Field(default_factory=list)
-    operator_reads: list[OperatorReading] = Field(default_factory=list)
-    unfinished: SkipJsonSchema[bool] = False
 
     @model_validator(mode="after")
     def _one_criterion_per_id(self) -> OperationalSpec:
@@ -381,15 +143,6 @@ class OperationalSpec(CamelModel):
             msg = f"the spec names criteria {repeated} more than once"
             raise ValueError(msg)
         return self
-
-    def counted_at(self, step_counts: Mapping[str, int | None]) -> OperationalSpec:
-        """The spec with each criterion whose bind count did not arrive counted
-        at its built step's count."""
-        return self.model_copy(
-            update={
-                "criteria": [c.counted_at(step_counts.get(c.id)) for c in self.criteria]
-            }
-        )
 
     @property
     def record_type(self) -> str | None:
@@ -402,26 +155,9 @@ class OperationalSpec(CamelModel):
 
     @property
     def ready_to_build(self) -> bool:
-        """Whether a build has criteria to mint and nothing holds it back."""
-        built = [c for c in self.criteria if not c.pending_analysis]
-        if self.unfinished or not built or self.structure is None or self.open_slots:
-            return False
-        return not self.asks_an_operator and all(
-            c.bound and not c.open_params for c in built
+        """Whether every criterion is bound and a structure places them."""
+        return (
+            self.structure is not None
+            and bool(self.criteria)
+            and all(c.bound for c in self.criteria)
         )
-
-    @property
-    def asks_an_operator(self) -> bool:
-        return any(r.read == "disagrees" for r in self.held_operator_reads())
-
-    def held_operator_reads(self) -> list[OperatorReading]:
-        held = [] if self.structure is None else combine_nodes(self.structure.root)
-        combines = [(criteria_under(n), n.operator) for n in held]
-        return [r for r in self.operator_reads if any(r.reads(*c) for c in combines)]
-
-
-def structure_criteria(structure: SpecStructure | None) -> frozenset[str]:
-    """The criterion ids a structure states a step for."""
-    if structure is None:
-        return frozenset()
-    return criteria_under(structure.root)

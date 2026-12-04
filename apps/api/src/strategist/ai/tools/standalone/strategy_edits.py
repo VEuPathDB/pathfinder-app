@@ -35,10 +35,10 @@ from strategist.ai.tools.standalone.graph_helpers import (
 from strategist.ai.tools.standalone.stated_typing import typed_tree, typed_values
 from strategist.ai.tools.standalone.strategy_refusals import (
     _graph_missing,
-    _no_graph,
     _refused,
     _step_edit_refused,
     departures_refused,
+    no_graph,
     operation_refused_message,
     wdk_refused_the_edit,
 )
@@ -264,7 +264,7 @@ async def delete_the_step(
     session = deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
-        return _no_graph(ctx, graph_id)
+        return no_graph(ctx, graph_id)
     held_step(graph, step_id)
     refuse_a_delete_the_graph_cannot_place(graph, session.sync_state, step_id)
     resolution = delete_resolution(graph, session.sync_state, step_id)
@@ -300,7 +300,7 @@ async def replace_subtree(
     session = deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
-        return _no_graph(ctx, graph_id)
+        return no_graph(ctx, graph_id)
     held_step(graph, step_id)
 
     subtree = await typed_tree(deps.resolving(), new_subtree)
@@ -346,7 +346,7 @@ async def insert_saved_strategy(
     session = deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
-        return _no_graph(ctx, graph_id)
+        return no_graph(ctx, graph_id)
     held_step(graph, target_step_id)
 
     if deps.conversation_id is None or deps.db_session_factory is None:

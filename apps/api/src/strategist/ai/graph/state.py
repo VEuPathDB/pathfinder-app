@@ -54,7 +54,7 @@ class StrategyDomainState(BaseModel):
     # again only when the state differs from this.
     eda_analysis: EdaAnalysisFacts | None = None
     # The statistics the EDA service computed on this thread, the latest read of
-    # each id. A later turn's pins list them.
+    # each id. A later turn's facts hold them.
     statistics: list[StatisticFact] = Field(default_factory=list)
     # The records the latest facts part that showed records showed, each with
     # its page. A later turn cites them and reads them as the genes shown.

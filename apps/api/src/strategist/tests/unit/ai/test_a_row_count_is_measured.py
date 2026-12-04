@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pytest
+from cachetools import TTLCache
 from pydantic_ai import RunContext
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
@@ -24,6 +25,7 @@ from strategist.tests._support.run_context import lead_run_context
 from strategist.tests.unit.ai._row_catalog import install_row_catalog
 
 _ROOT_IDS = [f"PF3D7_{n:07d}" for n in range(100)]
+_RNA_SEQ = "GenesByRNASeqEvidence"
 
 
 @dataclass
@@ -144,6 +146,26 @@ async def test_an_expensive_or_slow_search_shows_no_count(
     ]
     assert await _counts(_context(), stated) == [None, None, 30, None]
     assert site.asked == [("GenesByRNASeqEvidence", 100)]
+
+
+@dataclass(frozen=True)
+class _Mark:
+    slow_count_seconds: float
+
+
+@pytest.mark.parametrize(("mark", "slow"), [(0.0, True), (3600.0, False)])
+async def test_a_row_read_slower_than_the_mark_marks_its_search(
+    site: _Site, monkeypatch: pytest.MonkeyPatch, mark: float, slow: bool
+) -> None:
+    monkeypatch.setattr(slow_searches, "_SLOW_SEARCHES", TTLCache(maxsize=8, ttl=60))
+    monkeypatch.setattr(slow_searches, "get_settings", lambda: _Mark(mark))
+
+    await _counts(_context(), [_add(CombineOp.INTERSECT)])
+
+    assert (site.asked, slow_searches.counts_slowly("plasmodb", _RNA_SEQ)) == (
+        [(_RNA_SEQ, 100)],
+        slow,
+    )
 
 
 async def test_a_root_read_in_part_shows_no_count(site: _Site) -> None:

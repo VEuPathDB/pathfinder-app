@@ -33,10 +33,6 @@ class OfferedReading(CamelModel):
 _BUILD_MESSAGE: Final = re.compile(r'Build "(?P<label>.+)"\.')
 
 
-def build_message(label: str) -> str:
-    return f'Build "{label}".'
-
-
 def label_built_by(message: str) -> str | None:
     found = _BUILD_MESSAGE.fullmatch(message.strip())
     return None if found is None else found["label"]
@@ -62,7 +58,6 @@ _COUNTED: Final[
     CombineOp.UNION: operator.or_,
     CombineOp.MINUS: operator.sub,
 }
-_KINDS: Final = frozenset({"leaf", "combine"})
 _RIGHT_ROLES: Final[dict[CombineOp, CriterionRole]] = {
     CombineOp.INTERSECT: "filter",
     CombineOp.MINUS: "exclude",
@@ -84,11 +79,6 @@ def _nodes(node: StructureNode) -> Iterator[StructureNode]:
 
 def reading_shape_refusal(root: StructureNode, names: Sequence[str]) -> str | None:
     for node in _nodes(root):
-        if node.kind not in _KINDS:
-            return (
-                f"A reading states searches and combines, not a {node.kind}. "
-                "Build states a transform or a copy."
-            )
         if node.kind == "combine" and node.combine_operator not in _COUNTED:
             return (
                 "A reading combines searches with INTERSECT, UNION or MINUS, "
@@ -194,7 +184,6 @@ def reading_label(spec: OperationalSpec) -> str:
 
 __all__ = [
     "OfferedReading",
-    "build_message",
     "combined_ids",
     "label_built_by",
     "picked_plan_text",

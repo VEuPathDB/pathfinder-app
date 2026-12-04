@@ -36,8 +36,6 @@ def _refusal(raw: dict[str, Any]) -> str:
             "operator": "UNION",
             "inputs": [_LEAF, _OTHER_LEAF, {"kind": "leaf", "criterionId": "c_gpi"}],
         },
-        {"kind": "transform", "criterionId": "c_orthologs", "inputs": [_LEAF]},
-        {"kind": "copy", "inputs": [_LEAF]},
     ],
 )
 def test_each_kind_in_its_shape_is_accepted(raw: dict[str, Any]) -> None:
@@ -94,48 +92,6 @@ def test_a_combine_without_an_operator_or_with_a_criterion_is_refused(
     raw: dict[str, Any],
 ) -> None:
     assert _refusal(raw).startswith('Value error, a combine is {"kind": "combine"')
-
-
-@pytest.mark.parametrize(
-    "raw",
-    [
-        {"kind": "transform", "inputs": [_LEAF]},
-        {"kind": "transform", "criterionId": "c_orthologs"},
-        {
-            "kind": "transform",
-            "criterionId": "c_orthologs",
-            "inputs": [_LEAF, _OTHER_LEAF],
-        },
-        {
-            "kind": "transform",
-            "criterionId": "c_orthologs",
-            "operator": "UNION",
-            "inputs": [_LEAF],
-        },
-    ],
-)
-def test_a_transform_off_its_shape_is_refused(raw: dict[str, Any]) -> None:
-    assert _refusal(raw) == (
-        'Value error, a transform is {"kind": "transform", "criterionId": "<id>", '
-        '"inputs": [<subtree>]}: one criterion that maps exactly one input '
-        "subtree, with no operator."
-    )
-
-
-@pytest.mark.parametrize(
-    "raw",
-    [
-        {"kind": "copy"},
-        {"kind": "copy", "inputs": [_LEAF, _OTHER_LEAF]},
-        {"kind": "copy", "criterionId": "c_secreted", "inputs": [_LEAF]},
-        {"kind": "copy", "operator": "INTERSECT", "inputs": [_LEAF]},
-    ],
-)
-def test_a_copy_off_its_shape_is_refused(raw: dict[str, Any]) -> None:
-    assert _refusal(raw) == (
-        'Value error, a copy is {"kind": "copy", "inputs": [<subtree>]}: exactly '
-        "one subtree the tree already states, with no criterionId and no operator."
-    )
 
 
 def test_a_structure_refuses_an_intersect_of_nothing() -> None:

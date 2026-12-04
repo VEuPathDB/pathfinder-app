@@ -18,7 +18,6 @@ from veupathdb.domain.strategy import (
 
 from strategist.domain.strategy.operational_spec import (
     Criterion,
-    OpenSlot,
     OperationalSpec,
     SpecStructure,
     StructureNode,
@@ -70,16 +69,6 @@ class TestReadyToBuild:
             goal="g",
             criteria=[Criterion(id="c1", text="t")],
             structure=SpecStructure(root=_leaf_node("c1")),
-        )
-
-        assert spec.ready_to_build is False
-
-    def test_an_open_slot_blocks(self) -> None:
-        spec = OperationalSpec(
-            goal="g",
-            criteria=[_bound("c1", "S")],
-            structure=SpecStructure(root=_leaf_node("c1")),
-            open_slots=[OpenSlot(criterion_id="c1", param_name="x")],
         )
 
         assert spec.ready_to_build is False
@@ -136,32 +125,6 @@ class TestTheSeam:
         assert node.secondary_input.search_name == "S3"
         assert node.primary_input is not None
         assert node.primary_input.search_name == COMBINE_SEARCH_NAME
-
-    def test_transform_node_builds_a_transform_step_with_primary_input(self) -> None:
-        """A transform criterion applies its search to an INPUT subtree, so it
-        must materialize as a WDK transform step and not a standalone leaf."""
-        spec = OperationalSpec(
-            goal="g",
-            criteria=[
-                _bound("c_seed", "GenesByRNASeqGametocytes"),
-                _bound("c_ortho", "GenesByOrthologs"),
-            ],
-            structure=SpecStructure(
-                root=StructureNode(
-                    kind="transform",
-                    criterion_id="c_ortho",
-                    inputs=[_leaf_node("c_seed")],
-                )
-            ),
-        )
-
-        tree = _step_tree(spec)
-
-        assert tree.infer_kind() == "transform"
-        assert tree.search_name == "GenesByOrthologs"
-        assert tree.secondary_input is None
-        assert tree.primary_input is not None
-        assert tree.primary_input.search_name == "GenesByRNASeqGametocytes"
 
     def test_seam_unbound_criterion_raises(self) -> None:
         spec = OperationalSpec(
@@ -313,24 +276,12 @@ def _protease_spec() -> OperationalSpec:
                 ),
             ),
             Criterion(id="c2_go", text="proteolysis GO", search_name="GenesByGoTerm"),
-            Criterion(
-                id="c3_orthologs",
-                text="P. vivax orthologs",
-                search_name="GenesByOrthologs",
-                role="transform",
-            ),
         ],
         structure=SpecStructure(
-            root=StructureNode(
-                kind="transform",
-                criterion_id="c3_orthologs",
-                inputs=[
-                    _joined(
-                        CombineOp.INTERSECT,
-                        _leaf_node("c1_protease_text"),
-                        _leaf_node("c2_go"),
-                    )
-                ],
+            root=_joined(
+                CombineOp.INTERSECT,
+                _leaf_node("c1_protease_text"),
+                _leaf_node("c2_go"),
             )
         ),
     )
@@ -340,4 +291,4 @@ class TestCriterionIdsAreStepIds:
     def test_each_criterion_is_the_id_of_the_step_it_built(self) -> None:
         built = flatten_tree(build_step_tree(_protease_spec()))
 
-        assert {"c1_protease_text", "c2_go", "c3_orthologs"} <= set(built)
+        assert {"c1_protease_text", "c2_go"} <= set(built)

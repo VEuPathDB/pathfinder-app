@@ -249,7 +249,6 @@ def analysis_binding(
         dataset_id=dataset_id,
         subset=subset,
         words=_subset_words(spec.display_name, shown or subset),
-        step_parameters=dict(parameters),
         shown_subset=shown,
     )
     volcano = _the_volcano(spec.descriptor) if reads_a_volcano else None

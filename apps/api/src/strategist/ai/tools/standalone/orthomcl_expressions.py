@@ -192,13 +192,9 @@ async def _written(
 
 
 def _computed(
-    ctx: RunContext[AgentDeps],
-    pattern: PhyleticPattern,
-    answer: ComputedComparisonResult,
+    ctx: RunContext[AgentDeps], answer: ComputedComparisonResult
 ) -> ComputedComparison:
-    held = HeldComparison(
-        pattern=pattern, answer=answer, computed_on=datetime.now(UTC).date()
-    )
+    held = HeldComparison(answer=answer, computed_on=datetime.now(UTC).date())
     ctx.deps.agent_state.computed_comparisons[held.handle] = held
     return ComputedComparison.of(held)
 
@@ -250,7 +246,7 @@ async def write_phyletic_expression(
     built, tree = await _answered(ctx, pattern, tool="write_phyletic_expression")
     match built:
         case ComputedComparisonResult():
-            shown = _computed(ctx, pattern, built)
+            shown = _computed(ctx, built)
             return with_summary(shown, _computed_line(shown), ctx=ctx)
     written = WrittenExpression(
         expression=built.expression,

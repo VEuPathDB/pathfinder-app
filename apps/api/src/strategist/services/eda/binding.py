@@ -49,7 +49,6 @@ __all__ = [
     "bind_conversation_analysis",
     "bound_conversation_analysis",
     "bound_or_conflict",
-    "bump_after_subset_change",
     "bump_analysis_revision",
     "open_analysis_or_conflict",
     "read_analysis",
@@ -94,11 +93,6 @@ async def bound_conversation_analysis(
     conversation_id: UUID,
 ) -> ConversationAnalysisView | None:
     return await _repo().get(conversation_id=conversation_id)
-
-
-async def bump_after_subset_change(*, conversation_id: UUID) -> int:
-    """Count one subset mutation. The preview of the old subset is forgotten."""
-    return await _repo().increment_after_subset_change(conversation_id=conversation_id)
 
 
 async def bump_analysis_revision(*, conversation_id: UUID) -> int:
@@ -241,7 +235,7 @@ async def apply_filters(
         dataset_id=dataset_id,
         filters=filters,
     )
-    revision = await bump_after_subset_change(conversation_id=conversation_id)
+    revision = await bump_analysis_revision(conversation_id=conversation_id)
     entry, study = await get_study_detail_for_dataset(site_id, dataset_id)
     return await analysis_state(
         site_id=site_id,

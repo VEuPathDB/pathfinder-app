@@ -14,12 +14,9 @@ from veupathdb_mcp.catalog import ParameterInfo
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
 )
-from strategist.domain.strategy.stated_source import StatedSource
 from strategist.domain.strategy.value_binding import bind_values
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import client_search, suite_search
-
-_STATED = StatedSource(words="")
 
 # plasmodb GenesByText as WDK publishes it: text_expression starts at "*reductase".
 _TEXT = sheet_of(list(suite_search("search_genes_by_text").parameters or []))
@@ -58,7 +55,7 @@ def test_a_pick_is_built_with_the_display_name_and_the_labels_of_its_sheet() -> 
 
 def test_a_text_at_its_published_initial_value_is_at_default() -> None:
     bound = bind_values(
-        {"text_expression": StringValue(value="*reductase")}, "default", _TEXT
+        {"text_expression": StringValue(value="*reductase")}, "held", _TEXT
     )
 
     assert (bound["text_expression"].at_default, bound["text_expression"].unset) == (
@@ -74,7 +71,7 @@ def test_a_site_prompt_is_a_placeholder() -> None:
             "chromosomeOptional": StringValue(value="Choose chromosome"),
             "start_point": NumberValue(value=1),
         },
-        "default",
+        "held",
         _LOCATION,
     )
 
@@ -90,7 +87,7 @@ def test_a_multi_pick_is_at_default_whatever_spacing_the_site_writes() -> None:
 
     held = bind_values(
         {organism.name: MultiPickValue(values=["Plasmodium falciparum 3D7"])},
-        "default",
+        "held",
         [organism],
     )[organism.name]
 
@@ -108,26 +105,13 @@ def test_a_value_the_sheet_does_not_list_carries_no_sheet_fields() -> None:
     }
 
 
-def test_a_fold_carries_a_value_from_its_option() -> None:
-    held = bind_values(
-        {"text_expression": StringValue(value="kinase")}, "chosen", _TEXT
-    )
-
-    carried = held["text_expression"].carried("c_option")
-
-    assert (carried.carried_from, carried.display_name) == (
-        "c_option",
-        "Text term (use * as wildcard)",
-    )
-
-
 def test_a_hidden_parameter_is_bound_not_visible() -> None:
     bound = bind_values(
         {
             "profile_pattern": StringValue(value="hsap=1T"),
             "included_species": StringValue(value="pfal"),
         },
-        "default",
+        "held",
         _ORTHOLOGS,
     )
 
@@ -139,7 +123,7 @@ def test_a_hidden_parameter_is_bound_not_visible() -> None:
 
 def test_a_hidden_parameter_with_a_vocabulary_is_bound_not_visible() -> None:
     bound = bind_values(
-        {"channel": StringValue(value="Channel 1")}, "default", _PERCENTILE
+        {"channel": StringValue(value="Channel 1")}, "held", _PERCENTILE
     )
 
     assert bound["channel"].visible is False

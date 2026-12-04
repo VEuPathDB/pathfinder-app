@@ -147,7 +147,7 @@ def _labelled(
 ) -> BoundValue:
     return BoundValue(
         value=value,
-        source="stated",
+        source="card",
         label=label,
         visible=visible,
         at_default=at_default,
@@ -160,7 +160,7 @@ def test_a_criterion_titles_its_step_by_the_search_and_the_bound_labels() -> Non
         GoTerm=_labelled(_KINASE, "protein kinase"),
         hidden=_labelled(_TRANSFERASE, "hidden", visible=False),
         initial=_labelled(_TRANSFERASE, "initial", at_default=True),
-        min_score=BoundValue(value=NumberValue(value=1), source="stated"),
+        min_score=BoundValue(value=NumberValue(value=1), source="card"),
     )
 
     assert criterion_title(criterion) == _KINASE_TITLE
