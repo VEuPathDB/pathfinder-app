@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 from pydantic_ai import ModelRetry
-from veupathdb.domain.parameters import StringValue
-from veupathdb.wdk import WDKSearch
+from veupathdb.domain.parameters import ParamValue, StringValue
+from veupathdb.wdk import WDKParameter, WDKSearch
 from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
 
 from strategist.ai.tools.standalone._variant_targets import resolved_variants
@@ -120,5 +120,37 @@ async def test_a_tree_that_does_not_read_names_the_orthomcl_route(
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [_profile(included_species="pfal", excluded_species="hsap")],
+            ResolveContext(site_id="plasmodb"),
+        )
+
+
+async def test_the_variant_runs_the_pattern_the_write_path_derives(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _write_path(
+        declarations: list[WDKParameter],
+        stated: dict[str, ParamValue],
+        about: ResolveContext,
+    ) -> dict[str, ParamValue]:
+        del declarations, about
+        assert stated["excluded_species"] == StringValue(value="hsap")
+        return {"profile_pattern": StringValue(value="%hsap:N%pber:Y%")}
+
+    monkeypatch.setattr(variant_comparison, "phyletic_values_required", _write_path)
+
+    (spec,) = await resolved_variants(
+        StrategySession(site_id="plasmodb"),
+        [_profile(included_species="pfal", excluded_species="hsap")],
+        ResolveContext(site_id="plasmodb"),
+    )
+
+    assert spec.parameters["profile_pattern"] == StringValue(value="%hsap:N%pber:Y%")
+
+
+async def test_lists_that_select_nothing_are_refused() -> None:
+    with pytest.raises(ModelRetry, match="select no species"):
+        await resolved_variants(
+            StrategySession(site_id="plasmodb"),
+            [_profile(included_species="", excluded_species="")],
             ResolveContext(site_id="plasmodb"),
         )
