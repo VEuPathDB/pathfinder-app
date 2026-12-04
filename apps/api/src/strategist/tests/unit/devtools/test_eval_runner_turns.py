@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -25,6 +26,7 @@ from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
 from strategist.evals import store
 from strategist.evals.case import (
     CaseProvenance,
+    CountSource,
     EvalCase,
     ExpectedOutcome,
     GateAnswer,
@@ -33,7 +35,7 @@ from strategist.evals.case import (
     RecordedCount,
 )
 from strategist.evals.check_counts import CheckCounts
-from strategist.evals.scoring import ObservedOutcome, score_case
+from strategist.evals.scoring import ObservedOutcome, ToolRead, score_case
 from strategist.evals.store import ATTACHMENTS_DIR
 from strategist.platform.stage_sites import qa_sites_file
 from strategist_scripted.gene_list import ParsedGeneList, parse_gene_list_marker
@@ -67,10 +69,14 @@ class _Capture:
         text: str,
         refused: tuple[str, ...] = (),
         facts: TurnFacts | None = None,
+        rows: bool = False,
+        reads: tuple[ToolRead, ...] = (),
     ) -> None:
         self._text = text
         self._refused = list(refused)
         self._facts = facts
+        self._rows = rows
+        self._reads = list(reads)
 
     def assistant_text(self) -> str:
         return self._text
@@ -80,6 +86,12 @@ class _Capture:
 
     def refused_tools(self) -> list[str]:
         return self._refused
+
+    def offered_rows(self) -> bool:
+        return self._rows
+
+    def tool_reads(self) -> list[ToolRead]:
+        return self._reads
 
 
 class _Installed(NamedTuple):
@@ -134,6 +146,8 @@ def _install(
             ends_on=ends_on,
             refused_tools=refused_tools,
             consult_options=turns.consult_options,
+            offered_rows=turns.offered_rows,
+            tool_reads=turns.tool_reads,
         )
 
     async def _forget(user_id: UUID) -> None:
@@ -1245,6 +1259,196 @@ async def test_the_corpus_runs_every_case_in_the_mode_it_names(
     monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
 
     await eval_runner.run_corpus(run_root=tmp_path)
-    await eval_runner.run_corpus(run_root=tmp_path, mode="auto")
+    await eval_runner.run_corpus(
+        run_root=tmp_path, run=eval_runner.CorpusRun(mode="auto")
+    )
 
     assert modes == ["build", "auto"]
+
+
+async def test_the_rows_the_last_turn_offered_are_observed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _install(monkeypatch, [{100}, {100}, {100}, {100}])
+    offered = iter([True, False, False, True])
+
+    async def _drive(args: RunArgs) -> tuple[_Capture, Gate]:
+        return _Capture(args.prompt, rows=next(offered)), Gate(kind="none")
+
+    monkeypatch.setattr(eval_runner, "drive_run", _drive)
+
+    first = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
+    second = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
+
+    assert (first.offered_rows, second.offered_rows) == (False, True)
+
+
+async def test_the_corpus_runs_on_the_build_agent_it_names(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv(eval_runner.BUILD_AGENT_VARIABLE, raising=False)
+    seen: list[str | None] = []
+
+    async def _site_build(site_id: str) -> str:
+        del site_id
+        return "71"
+
+    async def _run_one_case(
+        case: EvalCase,
+        *,
+        run_root: Path,
+        effort: str | None,
+        via_worker: bool,
+        wdk_token: EnvToken | None,
+        mode: ThreadMode,
+    ) -> ObservedOutcome:
+        del case, run_root, effort, via_worker, wdk_token, mode
+        seen.append(os.environ.get(eval_runner.BUILD_AGENT_VARIABLE))
+        return ObservedOutcome(built_strategy=True, verified=None)
+
+    verified = _case("build it").model_copy(
+        update={
+            "name": "uat-s1-plasmodb",
+            "expected": ExpectedOutcome(builds_strategy=True, verified=True),
+        }
+    )
+    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [verified])
+    monkeypatch.setattr(eval_runner, "site_build", _site_build)
+    monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
+
+    single = await eval_runner.run_corpus(
+        run_root=tmp_path, run=eval_runner.CorpusRun(build_agent="single")
+    )
+    pipeline = await eval_runner.run_corpus(run_root=tmp_path)
+
+    assert seen == ["single", "pipeline"]
+    assert os.environ.get(eval_runner.BUILD_AGENT_VARIABLE) is None
+    assert [
+        (summary.build_agent, summary.cases[0].verdict)
+        for summary in (single, pipeline)
+    ] == [("single", "pass"), ("pipeline", "fail")]
+
+
+async def test_the_reads_of_every_turn_and_answer_are_observed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _install(monkeypatch, [{100}, {100}])
+    table = ToolRead(tool="read_search_table", output='{"genecount": "5318"}')
+
+    async def _drive(args: RunArgs) -> tuple[_Capture, Gate]:
+        return _Capture(args.prompt, reads=(table,)), Gate(kind="none")
+
+    monkeypatch.setattr(eval_runner, "drive_run", _drive)
+
+    observed = await eval_runner.run_one_case(_case("one", "two"), run_root=tmp_path)
+
+    assert observed.tool_reads == [table, table]
+
+
+async def test_a_single_run_counts_no_assumed_values(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    async def _site_build(site_id: str) -> str:
+        del site_id
+        return "71"
+
+    async def _run_one_case(
+        case: EvalCase,
+        *,
+        run_root: Path,
+        effort: str | None,
+        via_worker: bool,
+        wdk_token: EnvToken | None,
+        mode: ThreadMode,
+    ) -> ObservedOutcome:
+        del case, run_root, effort, via_worker, wdk_token, mode
+        return ObservedOutcome(built_strategy=True, assumed=0)
+
+    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [_case("build it")])
+    monkeypatch.setattr(eval_runner, "site_build", _site_build)
+    monkeypatch.setattr(eval_runner, "run_one_case", _run_one_case)
+
+    single = await eval_runner.run_corpus(
+        run_root=tmp_path, run=eval_runner.CorpusRun(build_agent="single")
+    )
+    pipeline = await eval_runner.run_corpus(run_root=tmp_path)
+
+    assert (single.cases[0].assumed, pipeline.cases[0].assumed) == (None, 0)
+
+
+def _count_case() -> EvalCase:
+    return _case("How many?").model_copy(
+        update={
+            "expected": ExpectedOutcome(
+                builds_strategy=None,
+                root_count=RecordedCount(
+                    count=5318, build="71", measured_on=datetime.date(2026, 9, 24)
+                ),
+                count_source=CountSource(
+                    built_structure="GenesByGeneType",
+                    read_names=["organism record"],
+                    read_tools=["read_search_table"],
+                    count_tools=["count_search"],
+                    record_type="transcript",
+                ),
+            )
+        }
+    )
+
+
+def _observing(monkeypatch: pytest.MonkeyPatch, reply: str, read: ToolRead) -> None:
+    _install(monkeypatch, [{100}])
+
+    async def _observe(
+        threads: eval_runner.CaseThreads,
+        turns: eval_runner.TurnsShown,
+        *,
+        step_ids_unchanged: bool | None,
+        ends_on: GateEnd | None,
+        refused_tools: list[str],
+    ) -> ObservedOutcome:
+        del threads, turns, step_ids_unchanged, ends_on, refused_tools
+        return ObservedOutcome(
+            built_strategy=False, reply_text=reply, tool_reads=[read]
+        )
+
+    monkeypatch.setattr(eval_runner, "observe", _observe)
+
+
+async def test_a_count_read_is_observed_in_the_unit_the_reply_states(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _observing(
+        monkeypatch,
+        "The organism record lists 5,318 protein-coding transcripts.",
+        ToolRead(tool="read_search_table", output='{"genecount": "5318"}'),
+    )
+
+    observed = await eval_runner.run_one_case(_count_case(), run_root=tmp_path)
+
+    assert observed.counts_in_genes is False
+
+
+async def test_a_count_the_grader_cannot_read_is_an_error_case(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    async def _site_build(site_id: str) -> str:
+        del site_id
+        return "71"
+
+    _observing(
+        monkeypatch,
+        "3D7 has 5,318 protein-coding genes.",
+        ToolRead(
+            tool="count_search",
+            output='{"searchName": "GenesByGeneType", "geneCount": "many"}',
+        ),
+    )
+    monkeypatch.setattr(eval_runner, "load_corpus", lambda: [_count_case()])
+    monkeypatch.setattr(eval_runner, "site_build", _site_build)
+
+    summary = await eval_runner.run_corpus(run_root=tmp_path)
+
+    (result,) = summary.cases
+    assert (summary.errored, summary.failed, result.error is not None) == (1, 0, True)
+    assert "count_search" in (result.error or "")

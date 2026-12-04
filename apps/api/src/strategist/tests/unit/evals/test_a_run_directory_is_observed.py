@@ -11,6 +11,7 @@ import pytest
 from veupathdb.domain.parameters import PhyleticTree, TaxonEntry
 
 from strategist.devtools.gates import Gate, GateConsultQuestion, GateOption
+from strategist.devtools.models import CapturedToolCall
 from strategist.evals.case import EvalCase
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import COMBINE_LABEL, ComparisonNode
@@ -246,11 +247,12 @@ def test_a_run_that_read_no_strategy_built_nothing(tmp_path: Path) -> None:
 
     observed = observed_from_run_directory(tmp_path)
 
-    assert (observed.built_strategy, observed.structure, observed.reply_text) == (
-        False,
-        None,
-        "Nothing ran.",
-    )
+    assert (
+        observed.built_strategy,
+        observed.structure,
+        observed.reply_text,
+        observed.tool_reads,
+    ) == (False, None, "Nothing ran.", [])
 
 
 def test_the_facts_are_the_last_a_turn_showed(tmp_path: Path) -> None:
@@ -370,3 +372,39 @@ def test_the_observed_tree_holds_each_leafs_wire_values(tmp_path: Path) -> None:
             ),
         ),
     )
+
+
+@pytest.mark.parametrize(
+    ("unit", "verdict", "differences"),
+    [("genes", "pass", []), ("transcripts", "fail", ["countsInGenes"])],
+)
+def test_a_saved_read_answer_is_graded_on_its_source_and_unit(
+    tmp_path: Path, unit: str, verdict: str, differences: list[str]
+) -> None:
+    turn = _part(
+        tmp_path / "turn-1",
+        _Edit(
+            reply=f"The organism record lists 5,318 protein-coding {unit}.",
+            read=False,
+            checked=False,
+        ),
+    )
+    table = {"rows": [{"organism": "Plasmodium falciparum 3D7", "genecount": "5318"}]}
+    call = CapturedToolCall(
+        seq=1,
+        tool="read_search_table",
+        tool_call_id="t1",
+        status="completed",
+        result=json.dumps(table),
+        output=table,
+    )
+    (turn / "tools").mkdir()
+    (turn / "tools" / "01-read_search_table.json").write_text(call.model_dump_json())
+
+    graded = score_run_directory(load_case("uat-s14-plasmodb"), tmp_path, None, "71")
+
+    assert (
+        graded.verdict,
+        [d.field for d in graded.differences],
+        graded.observed_count,
+    ) == (verdict, differences, 5318)

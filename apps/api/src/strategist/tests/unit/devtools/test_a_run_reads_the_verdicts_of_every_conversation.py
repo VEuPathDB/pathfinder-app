@@ -17,7 +17,7 @@ from strategist.evals.case import (
     GateEnd,
     GatePlan,
 )
-from strategist.evals.scoring import ObservedOutcome
+from strategist.evals.scoring import ObservedOutcome, ToolRead
 from strategist.evals.verdict_scoring import ObservedVerdict
 from strategist.services.audit.verdicts import VerdictView
 
@@ -30,6 +30,12 @@ class _Capture:
         return None
 
     def refused_tools(self) -> list[str]:
+        return []
+
+    def offered_rows(self) -> bool:
+        return False
+
+    def tool_reads(self) -> list[ToolRead]:
         return []
 
 

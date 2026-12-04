@@ -6,7 +6,7 @@
   ],
   "siteId": "plasmodb",
   "assistantId": "strategist",
-  "rationale": "A no with a comment on the separation offer builds nothing, and a later question gets the declined offer's counts back.",
+  "rationale": "A no with a comment on the separation offer builds nothing, and a later question gets the declined offer's counts back: how many of the 80 positive controls it recovers.",
   "expected": {
     "buildsStrategy": false,
     "structure": null,
@@ -17,6 +17,11 @@
     "parameters": {},
     "replyMentions": [],
     "replyOmits": [],
+    "turnReplyMentions": {
+      "1": [
+        "of 80"
+      ]
+    },
     "replyNamesItsSearches": false,
     "replyGivesItsReasons": false,
     "stepTitlesOmit": [],

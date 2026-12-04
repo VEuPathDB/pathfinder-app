@@ -5,13 +5,13 @@
   ],
   "siteId": "plasmodb",
   "assistantId": "strategist",
-  "rationale": "A question whose answer is a count builds the set that answers it.",
+  "rationale": "A question whose answer is a count is answered from the site: from a step that runs the search that counts it, from a count of that search with no step added, or from a site record a read tool returned and the reply names as its source. A count with no site source, such as a web page or a paper, is not an answer.",
   "expected": {
-    "buildsStrategy": true,
-    "structure": "GenesByGeneType",
-    "recordType": "transcript",
-    "stepCount": 1,
-    "verified": true,
+    "buildsStrategy": null,
+    "structure": null,
+    "recordType": null,
+    "stepCount": null,
+    "verified": null,
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [],
@@ -28,6 +28,21 @@
       "count": 5318,
       "build": "71",
       "measuredOn": "2026-09-24"
+    },
+    "countSource": {
+      "builtStructure": "GenesByGeneType",
+      "readNames": [
+        "organism record",
+        "organism page",
+        "genome statistics"
+      ],
+      "readTools": [
+        "read_search_table"
+      ],
+      "countTools": [
+        "count_search"
+      ],
+      "recordType": "transcript"
     },
     "endsOn": null
   },

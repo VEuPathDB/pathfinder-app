@@ -13,7 +13,7 @@ from veupathdb.domain.parameters import PhyleticTree
 
 from strategist.evals.case import EvalCase
 from strategist.evals.difference import CaseDifference
-from strategist.evals.scoring import ObservedOutcome, score_case
+from strategist.evals.scoring import ObservedOutcome, answered_count, score_case
 
 DriftVerdict = Literal["pass", "re-measure", "fail"]
 
@@ -33,12 +33,13 @@ def count_difference(
 ) -> CaseDifference | None:
     """The recorded root count against the produced one, each with its build."""
     recorded = case.expected.root_count
-    if recorded is None or observed.root_count == recorded.count:
+    produced = answered_count(case.expected, observed)
+    if recorded is None or produced == recorded.count:
         return None
     return CaseDifference(
         field="rootCount",
         expected=f"{recorded.count} (build {recorded.build})",
-        actual=f"{observed.root_count} (build {build_now})",
+        actual=f"{produced} (build {build_now})",
     )
 
 
@@ -53,11 +54,12 @@ def classify(
     if score_case(case, observed, taxonomy).differences:
         return "fail"
     recorded = case.expected.root_count
-    if recorded is None or observed.root_count == recorded.count:
+    produced = answered_count(case.expected, observed)
+    if recorded is None or produced == recorded.count:
         return "pass"
-    if observed.root_count is None or build_now == recorded.build:
+    if produced is None or build_now == recorded.build:
         return "fail"
-    if abs(observed.root_count - recorded.count) <= _tolerance(recorded.count):
+    if abs(produced - recorded.count) <= _tolerance(recorded.count):
         return "pass"
     return "re-measure"
 

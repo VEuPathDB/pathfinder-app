@@ -16,6 +16,7 @@ from strategist.devtools.capture import (
     reset_run_dir,
 )
 from strategist.devtools.diagnosis import LOOP_THRESHOLD
+from strategist.evals.scoring import ToolRead
 from strategist.platform.durable_worker import durable_call_refusal
 
 
@@ -600,3 +601,28 @@ def test_flush_writes_the_turns_wall_time(tmp_path: Path) -> None:
     timing = json.loads((out / "timing.json").read_text())
     assert timing["ended"] >= timing["started"]
     assert timing["wall_seconds"] == round(timing["ended"] - timing["started"], 3)
+
+
+def test_a_turn_that_shows_follow_up_rows_offered_rows(tmp_path: Path) -> None:
+    quiet, offered = _new(tmp_path / "quiet"), _new(tmp_path / "offered")
+    _write(offered, {"type": "data-follow-ups", "data": {"rows": []}})
+
+    assert (quiet.offered_rows(), offered.offered_rows()) == (False, True)
+
+
+def test_the_reads_are_the_completed_calls_and_what_they_returned(
+    tmp_path: Path,
+) -> None:
+    cap = _new(tmp_path)
+    for tcid, tool in (("t1", "read_search_table"), ("t2", "web_search")):
+        _write(
+            cap, {"type": "tool-input-available", "toolCallId": tcid, "toolName": tool}
+        )
+    _write(
+        cap,
+        {"type": "tool-output-available", "toolCallId": "t1", "output": {"n": 5318}},
+    )
+
+    assert cap.tool_reads() == [
+        ToolRead(tool="read_search_table", output='{"n": 5318}')
+    ]

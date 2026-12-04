@@ -35,12 +35,13 @@
     "passedChecks": null,
     "failedChecks": null,
     "unexpressedRequirements": null,
-    "turnReplyMentions": {
+    "turnReplyMentions": {},
+    "turnReplyOmits": {},
+    "turnFactsMentions": {
       "0": [
         "Roberts-Thomson (stated)"
       ]
     },
-    "turnReplyOmits": {},
     "assumedStated": 0,
     "rootCount": null,
     "endsOn": "none"

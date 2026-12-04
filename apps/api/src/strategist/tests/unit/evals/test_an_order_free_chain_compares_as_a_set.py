@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from strategist.evals.scoring import canonical_structure
+from strategist.evals.canonical_structure import canonical_structure
 
 
 def test_a_reordered_intersect_chain_compares_equal() -> None:

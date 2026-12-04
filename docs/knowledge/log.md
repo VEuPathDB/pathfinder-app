@@ -22,6 +22,19 @@
   `criterion`; the latest lookup of a criterion decides whether the turn holds it as one the
   site has no search for (`LackingCriteria`), which the check reports and the judge never
   counts as a mismatch ([a step says what runs](decisions/a-step-says-what-runs.md)).
+* **The corpus grades outcomes either build agent can produce.** `evals run --build-agent
+  pipeline|single` sets `BUILD_AGENT` for the run and grades every case on that agent:
+  `ExpectedOutcome.graded_on` drops `verified`, the check counts and `turnFactsMentions` (the
+  pipeline's facts wording, moved out of `turnReplyMentions` in three cases) for a single-agent
+  run, and a single-agent turn that ends on follow-up rows meets `endsOn: consult`. The count
+  case, now one case (uat-s14), takes its count from a build of `GenesByGeneType`, from a
+  reply that states a count `count_search` returned for that search, or from a reply that
+  names the site record and states a count `read_search_table` returned, judged for drift as
+  a built count is and held to the unit the site counts in (`expected.countSource`); a site
+  record read is provenance
+  ([a count is answered from the site](decisions/a-count-is-answered-from-the-site.md)). The
+  declined offer of N7 is a typed message, and its outcome is the unchanged strategy, not the
+  pipeline's refusal sentence ([the curation rubric](conventions/eval-curation-rubric.md)).
 
 ## 2026-12-02
 
@@ -87,7 +100,7 @@
   wrappers over the reads FRAME and Explore call, each described for the Lead. Asked how a
   search by one parameter compares with a search by another, the Lead finds the second
   search and reads the entry its vocabulary holds before it counts, instead of asking the
-  researcher for it ([a question a search answers](decisions/a-question-a-search-answers-is-a-build.md)).
+  researcher for it ([a count is answered from the site](decisions/a-count-is-answered-from-the-site.md)).
   The other-sites note of `search_for_searches` names no tool, since the Lead holds no
   `read_experiment` ([another site informs](decisions/another-site-informs-and-never-binds.md)).
 
@@ -7134,7 +7147,7 @@
   reads names the shape of the failure and never the provider's response body.
 * **A question a search answers is a build.** "How many genes" and "which genes" are
   classified as builds and answered by the step's size, with the step as provenance; see
-  [A question a search answers is a build](decisions/a-question-a-search-answers-is-a-build.md).
+  [A count is answered from the site](decisions/a-count-is-answered-from-the-site.md).
 * **A SearXNG metasearch runs in the stack and answers web searches first.** The `searxng`
   service (compose, and `quadlets/pathfinder-searxng.container`) serves the research
   server only, with `deploy/searxng/settings.yml` turning its JSON format on and its

@@ -14,11 +14,12 @@ from veupathdb.wdk import WDKStrategyDetails
 from veupathdb_mcp.wdk import WireStep, build_snapshot_from_wdk
 
 from strategist.ai.lead.ledger import InvestigationLedger
+from strategist.devtools.capture import tool_reads_of
 from strategist.devtools.gates import Gate, consult_labels, gate_end
-from strategist.devtools.models import PhaseSnapshot
+from strategist.devtools.models import CapturedToolCall, PhaseSnapshot
 from strategist.domain.written_links import unescaped_markdown
 from strategist.evals.case import EvalCase, ExpectedOutcome
-from strategist.evals.count_unit import counts_in_genes
+from strategist.evals.count_unit import counts_in_genes, with_read_unit
 from strategist.evals.distance import COMBINE_LABEL, ComparisonNode
 from strategist.evals.phrases import shown
 from strategist.evals.scoring import (
@@ -81,6 +82,14 @@ def _shape(read: WDKStrategyDetails) -> tuple[object, ...]:
         for step_id, step in read.steps.items()
     }
     return (read.step_tree, steps)
+
+
+def _tool_calls(part: Path) -> list[CapturedToolCall]:
+    tools = part / "tools"
+    return [
+        CapturedToolCall.model_validate_json(path.read_text())
+        for path in sorted(tools.glob("*.json") if tools.is_dir() else [])
+    ]
 
 
 def _section(transcript: str, heading: str) -> str:
@@ -148,6 +157,7 @@ def observed_from_run_directory(case_dir: Path) -> ObservedOutcome:
         turn_facts=facts,
         ends_on=gate_end(gate),
         consult_options=consult_labels(gate),
+        tool_reads=tool_reads_of(call for part in parts for call in _tool_calls(part)),
     )
     if not reads:
         return observed
@@ -188,7 +198,8 @@ def score_run_directory(
     if unobserved:
         msg = f"a run directory does not hold {', '.join(unobserved)}"
         raise UnobservedFieldError(msg)
-    return judged(case, observed_from_run_directory(case_dir), build, taxonomy)
+    observed = with_read_unit(case.expected, observed_from_run_directory(case_dir))
+    return judged(case, observed, build, taxonomy)
 
 
 __all__ = [

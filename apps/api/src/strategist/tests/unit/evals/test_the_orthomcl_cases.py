@@ -6,9 +6,10 @@ import pytest
 from pydantic import ValidationError
 from veupathdb.domain.parameters import PhyleticExpression, PhyleticTree, TaxonEntry
 
+from strategist.evals.canonical_structure import canonical_structure
 from strategist.evals.case import EvalCase, ExpectedOutcome
 from strategist.evals.distance import ComparisonNode
-from strategist.evals.scoring import ObservedOutcome, canonical_structure, score_case
+from strategist.evals.scoring import ObservedOutcome, score_case
 from strategist.evals.store import CORPUS_DIR
 
 _FILES = sorted(CORPUS_DIR.glob("orthomcl-*.json"))

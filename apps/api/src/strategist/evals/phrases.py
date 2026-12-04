@@ -70,6 +70,26 @@ def _phrase_check(
     ]
 
 
+def holds_phrase(phrase: str, text: str) -> bool:
+    return _shows(phrase, _phrase_form(text))
+
+
+def states_count(text: str, count: int) -> bool:
+    return any(
+        re.search(rf"(?<![\d.,]){re.escape(written)}(?!\d|[.,]\d)", text)
+        for written in (f"{count:,}", str(count))
+    )
+
+
+def stated_counts(text: str) -> list[int]:
+    return [
+        int(found.replace(",", ""))
+        for found in re.findall(
+            r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+)(?!\w|[.,]\d)", text
+        )
+    ]
+
+
 def _holds(label: str, mention: str) -> bool:
     if not mention.isdigit():
         return _shows(mention, _phrase_form(label))
@@ -112,6 +132,7 @@ def phrase_differences(
     by_turn = (
         ("turnReplyMentions", expected.turn_reply_mentions, False),
         ("turnReplyOmits", expected.turn_reply_omits, True),
+        ("turnFactsMentions", expected.turn_facts_mentions, False),
     )
     for field, phrases_of, omits in by_turn:
         for turn, phrases in sorted(phrases_of.items()):
@@ -126,4 +147,11 @@ def phrase_differences(
     return [*differences, *_consult_differences(expected, texts.consult_options)]
 
 
-__all__ = ["PhraseTexts", "phrase_differences", "shown"]
+__all__ = [
+    "PhraseTexts",
+    "holds_phrase",
+    "phrase_differences",
+    "shown",
+    "stated_counts",
+    "states_count",
+]
