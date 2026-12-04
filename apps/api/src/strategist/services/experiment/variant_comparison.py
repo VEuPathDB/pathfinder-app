@@ -36,12 +36,10 @@ from veupathdb.wdk import (
 )
 from veupathdb_mcp.catalog import (
     ParameterInfo,
-    PhyleticListError,
-    PhyleticNoSelection,
     ResolveContext,
     format_param_info_typed,
     organism_parameter_of,
-    phyletic_values_of,
+    phyletic_values_required,
     read_search_definition,
     wdk_fetch_at,
 )
@@ -187,10 +185,7 @@ async def phyletic_values(
     ``PhyleticListError`` for lists that select nothing or name no entry, and
     for a species tree that does not read."""
     definition = await read_search_definition(about.site_id, record_type, search_name)
-    derived = await phyletic_values_of(definition.parameters or [], values, about)
-    if not derived:
-        raise PhyleticListError(PhyleticNoSelection())
-    return derived
+    return await phyletic_values_required(definition.parameters or [], values, about)
 
 
 def _in_place(ast: StrategyAst, step_id: str, spec: VariantSpec) -> StrategyAst:

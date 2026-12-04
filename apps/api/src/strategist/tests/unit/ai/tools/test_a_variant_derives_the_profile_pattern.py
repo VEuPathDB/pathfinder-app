@@ -136,7 +136,7 @@ async def test_the_variant_runs_the_pattern_the_write_path_derives(
         assert stated["excluded_species"] == StringValue(value="hsap")
         return {"profile_pattern": StringValue(value="%hsap:N%pber:Y%")}
 
-    monkeypatch.setattr(variant_comparison, "phyletic_values_of", _write_path)
+    monkeypatch.setattr(variant_comparison, "phyletic_values_required", _write_path)
 
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),

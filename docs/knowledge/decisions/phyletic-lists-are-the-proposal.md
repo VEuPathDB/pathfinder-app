@@ -156,14 +156,16 @@ the pattern and the two lists, tested in
 decides a search is phyletic and builds its tree, so the sheet, the binding and
 the wire guard cannot disagree about it;
 `veupathdb_mcp/catalog/param_phyletic.py:derive_phyletic_overrides` is the binding,
-and `veupathdb_mcp/catalog/param_phyletic.py:phyletic_values_of` is its one entry.
-Three paths call it: the resolver (`set_criterion` passes the two proposed lists
+and `veupathdb_mcp/catalog/param_phyletic.py:phyletic_values_of` is its one entry;
+`phyletic_values_required` beside it refuses lists that select nothing, the
+one home of that refusal. Three paths derive the pattern: the resolver (`set_criterion` passes the two proposed lists
 and the search's definition to `resolve_params_with_intent(..., definition=)`,
 `ai/tools/standalone/_frame_proposals.py:resolve_proposals`), which derives
 `profile_pattern` and refuses a stated one; every write (`validate_parameters`),
 which derives the pattern from the lists the step holds after the edit and
 replaces a stated or held pattern with the derived one; and a variant
-(`services/experiment/variant_comparison.py:phyletic_values`).
+(`services/experiment/variant_comparison.py:phyletic_values`, through
+`phyletic_values_required`).
 Conformance: `packages/spec/phyletic_conformance.json` is one clade tree and one
 expected binding per selection, read by
 `apps/api/src/strategist/tests/unit/test_phyletic_conformance.py`, so the
