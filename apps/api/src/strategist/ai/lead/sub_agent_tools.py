@@ -25,7 +25,8 @@ from veupathdb_mcp.records import LinkReading
 from strategist.ai.agents.execution import EXECUTION_MODEL, build_execution_agent
 from strategist.ai.agents.frame import FRAME_MODEL, build_frame_agent
 from strategist.ai.agents.roles import PhaseRole, StageRole
-from strategist.ai.agents.state import CreatedGeneSet, ShownExperiment
+from strategist.ai.agents.shown_experiment import ShownExperiment
+from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.agents.tool_vocabulary import build_tool_repetition_guard
 from strategist.ai.agents.verification import (
     VERIFICATION_MODEL,
@@ -42,6 +43,7 @@ from strategist.domain.strategy.constraints import Constraint, ConstraintKind
 from strategist.domain.strategy.orthology import restate_copies
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy.site_set_reads import SiteSetReads
+from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.model_keys import is_mock_deployment
@@ -315,6 +317,7 @@ class LeadDeps:
     # The pages the message links to, read once before the turn's agent runs.
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
+    unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
     @property
     def conversation_id(self) -> UUID | None:

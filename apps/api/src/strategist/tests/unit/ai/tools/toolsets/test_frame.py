@@ -62,7 +62,9 @@ _MOUNTED: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "read_experiment": (frozenset({"dataset_id"}), frozenset({"dataset_id"})),
     "search_example_plans": (frozenset({"limit", "query"}), frozenset({"query"})),
     "search_for_searches": (
-        frozenset({"category", "keywords", "limit", "query", "record_type"}),
+        frozenset(
+            {"category", "criterion", "keywords", "limit", "query", "record_type"}
+        ),
         frozenset({"query", "record_type"}),
     ),
     "search_memory": (frozenset({"kind", "query", "top_k"}), frozenset({"query"})),

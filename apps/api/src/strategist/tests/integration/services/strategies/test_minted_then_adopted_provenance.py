@@ -24,7 +24,7 @@ from veupathdb.wdk import (
 from strategist.persistence.models import User
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.services.eval import build_gold_strategy
-from strategist.services.strategies import _tree_write, commit_tree
+from strategist.services.strategies import _tree_write, commit_tree, organism_params
 from strategist.tests._support.wdk_write_stubs import keeps_every_value
 
 _SITE = "plasmodb"
@@ -124,7 +124,7 @@ async def test_a_gold_strategy_thread_claims_the_strategy_it_minted(
         return {}
 
     monkeypatch.setattr(_tree_write, "tree_organism_parameters", _no_marks)
-    monkeypatch.setattr(_tree_write, "tree_dataset_organisms", _no_organisms)
+    monkeypatch.setattr(organism_params, "tree_dataset_organisms", _no_organisms)
 
     result = await build_gold_strategy(
         gold_id="gold-1",

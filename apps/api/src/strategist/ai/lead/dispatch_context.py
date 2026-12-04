@@ -144,6 +144,7 @@ def agent_deps_for(deps: LeadDeps) -> AgentDeps:
             turn_counts=deps.turn_counts,
             offered_readings=offered_readings(state),
             refused_searches=state.turn_markers.refused_searches,
+            unavailable_criteria=deps.unavailable_criteria,
         ),
         turn_markers=state.turn_markers,
         ledger_summary=ledger.render_summary(),

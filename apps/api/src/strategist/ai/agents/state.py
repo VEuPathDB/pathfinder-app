@@ -16,6 +16,7 @@ from veupathdb.domain.strategy import CombineOp
 from veupathdb_mcp.catalog import ExperimentCard, ParameterInfo, SheetEntry
 
 from strategist.ai.agents.lookup_record import LookupRecord
+from strategist.ai.agents.shown_experiment import ShownExperiment
 from strategist.ai.agents.unserved import UnservedSearch
 from strategist.domain.refusal import RefusalLedger
 from strategist.domain.strategy.computed_groups import HeldComparison
@@ -43,6 +44,7 @@ from strategist.domain.strategy.orthology_request import OrthologyRequest
 from strategist.domain.strategy.readings import ReadValues
 from strategist.domain.strategy.site_set_reads import site_set_names
 from strategist.domain.strategy.spec_reconciliation import spec_without_steps
+from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.domain.strategy.value_choice import spec_judged
 from strategist.services.strategies.cut_picks import OptionsRead
 from strategist.services.strategies.measurements import TurnCounts
@@ -176,17 +178,6 @@ class CatalogRead(BaseModel):
         return next((h for h in self.hits if h.name == name), None)
 
 
-class ShownExperiment(BaseModel):
-    """Another site's experiment a catalog read of this pass showed. It binds nothing."""
-
-    model_config = ConfigDict(frozen=True)
-
-    site_id: str
-    dataset_id: str
-    # The searches it feeds that the thread's own site does not publish.
-    searches_only_there: list[str] = Field(default_factory=list)
-
-
 @dataclass
 class AgentToolState:
     discovered_searches: dict[str, SearchOverview] = field(default_factory=dict)
@@ -247,6 +238,7 @@ class AgentToolState:
     turn_counts: TurnCounts = field(default_factory=TurnCounts)
     offered_readings: list[ReadValues] = field(default_factory=list)
     orthology_reach: OrthologyReach = field(default_factory=OrthologyReach)
+    unavailable_criteria: LackingCriteria = field(default_factory=LackingCriteria)
 
     def record_read(self, search_name: str, infos: Iterable[ParameterInfo]) -> None:
         self.infos_read_this_pass[search_name] = list(infos)

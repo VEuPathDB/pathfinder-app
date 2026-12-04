@@ -4,6 +4,7 @@ the dataset a step runs on, read from the catalog."""
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 
 from assistant_core.platform.logging import get_logger
 from veupathdb.domain.parameters import ParamValue, StringValue
@@ -201,16 +202,39 @@ async def _site_organisms(site_id: str) -> list[str]:
         return []
 
 
+@dataclass(frozen=True)
+class TreeOrganisms:
+    marks: dict[str, str]
+    datasets: dict[str, frozenset[str]]
+    taxa: SiteTaxa
+
+    def refusal(self, root: StrategyStepNode) -> str | None:
+        return first_cross_organism_refusal(
+            root, self.marks, self.datasets, taxa=self.taxa
+        )
+
+
+async def tree_organisms(site_id: str, root: StrategyStepNode) -> TreeOrganisms:
+    return await marked_tree_organisms(
+        site_id, root, await tree_organism_parameters(site_id, root)
+    )
+
+
+async def marked_tree_organisms(
+    site_id: str, root: StrategyStepNode, marks: dict[str, str]
+) -> TreeOrganisms:
+    datasets = await tree_dataset_organisms(site_id, root, marks)
+    taxa = await tree_taxa(site_id, root, marks, datasets)
+    return TreeOrganisms(marks=marks, datasets=datasets, taxa=taxa)
+
+
 async def tree_cross_organism_refusal(
     site_id: str, root: StrategyStepNode
 ) -> str | None:
     """Why the first INTERSECT of the tree can never meet, or None when each one
     can or a scope is unknown. The organism tree is read only when two scopes
     differ by name."""
-    marks = await tree_organism_parameters(site_id, root)
-    datasets = await tree_dataset_organisms(site_id, root, marks)
-    taxa = await tree_taxa(site_id, root, marks, datasets)
-    return first_cross_organism_refusal(root, marks, datasets, taxa=taxa)
+    return (await tree_organisms(site_id, root)).refusal(root)
 
 
 async def tree_taxa(

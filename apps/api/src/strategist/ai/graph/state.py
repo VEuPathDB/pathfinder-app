@@ -464,6 +464,10 @@ class PipelineState(TurnState):
         found = [domain.original_request, *domain.request_messages, self.user_prompt]
         return list(dict.fromkeys(text for text in found if text))
 
+    def said_messages(self) -> list[str]:
+        said = [exchange.said for exchange in self.domain.exchanges]
+        return list(dict.fromkeys(text for text in [*said, self.user_prompt] if text))
+
     def record_resync(self, outcome: BuildOutcome) -> None:
         """Take the counts a sync read, and the searches it found empty.
 
