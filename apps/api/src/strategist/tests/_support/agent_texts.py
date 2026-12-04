@@ -26,6 +26,7 @@ from strategist.ai.prompts.loader import (
     load_request_guide,
     load_system_prompt,
 )
+from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
 from strategist.tests._support.literal_reach import Literal, all_literals, reach
 from strategist.tests._support.sub_agents import agent_tool_names
 from strategist.tests._support.tool_names import held_tool_names
@@ -160,6 +161,12 @@ AGENT_SITES: tuple[AgentSite, ...] = (
         "conversation-title",
         None,
         lambda: [_TITLE_INSTRUCTIONS],
+    ),
+    AgentSite(
+        "strategist.ai.single.check_strategy._judge",
+        "strategy-judge",
+        None,
+        lambda: [JUDGE_INSTRUCTIONS],
     ),
 )
 

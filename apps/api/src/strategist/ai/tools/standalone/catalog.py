@@ -2,7 +2,7 @@
 transforms, phyletic codes and example public strategies."""
 
 from collections.abc import Sequence
-from typing import cast
+from typing import Literal, cast
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import with_summary
@@ -29,6 +29,7 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
     rank_other_sites,
     with_other_sites,
 )
+from strategist.domain.strategy.strategy_check import UnavailableCriterion
 from strategist.domain.unread import Unread
 from strategist.services.strategies.record_classes import (
     ListedTransform,
@@ -87,6 +88,8 @@ async def search_for_searches(
     keywords: list[str] | None = None,
     category: str | None = None,
     limit: int = 20,
+    *,
+    criterion: str | None = None,
 ) -> ToolReturn[list[JSONObject]]:
     """Find WDK searches by description and/or keywords.
 
@@ -116,6 +119,9 @@ async def search_for_searches(
             Example: ['Su_strand_specific', 'Percentile', 'pfal3D7']
         category: Filter to a specific search subcategory from the site ontology.
         limit: Max results to return.
+        criterion: The researcher's words for the criterion this lookup looks
+            for. When no search states it, the turn records it as a criterion
+            this site has no search for.
     """
     try:
         matches = await catalog.search_for_searches(
@@ -133,7 +139,12 @@ async def search_for_searches(
             ctx=ctx,
             status="warn",
         )
-    note = _ranking_note(matches, ctx.deps.site_id, query)
+    closeness = _closeness(matches, query)
+    note = _ranking_note(closeness, ctx.deps.site_id, query)
+    if criterion is not None and closeness in ("none", "faint"):
+        ctx.deps.agent_state.unavailable_criteria.append(
+            UnavailableCriterion(criterion=criterion, query=query, reason="no_search")
+        )
     # The reader's number is what the query ranked, not the universal searches
     # every result list carries.
     found = len(matches)
@@ -187,8 +198,11 @@ async def search_for_searches(
     return with_summary(results, summary, ctx=ctx, status=status)
 
 
-def _ranking_note(matches: list[SearchMatch], site_id: str, query: str) -> str | None:
-    """The sentence that states how close the ranking came, or None when close.
+type _Closeness = Literal["none", "unscored", "faint", "close"]
+
+
+def _closeness(matches: list[SearchMatch], query: str) -> _Closeness:
+    """How close the ranking came to the query.
 
     A hit the index did not score says nothing about closeness, so only the
     scored hits are measured against the floor.
@@ -205,20 +219,31 @@ def _ranking_note(matches: list[SearchMatch], site_id: str, query: str) -> str |
         best_similarity=best,
     )
     if not matches:
-        return (
-            f"No search on {site_id} matched '{query}'; only the searches every "
-            f"site offers are listed."
-        )
+        return "none"
     if best is None:
-        return (
-            "The semantic index scored none of these results; the ranking is by "
-            "keyword only."
-        )
+        return "unscored"
     if best < _FAINT_MATCH:
-        return (
-            f"No search on {site_id} states '{query}' closely; the nearest are listed."
-        )
-    return None
+        return "faint"
+    return "close"
+
+
+def _ranking_note(closeness: _Closeness, site_id: str, query: str) -> str | None:
+    """The sentence that states how close the ranking came, or None when close."""
+    match closeness:
+        case "none":
+            return (
+                f"No search on {site_id} matched '{query}'; only the searches every "
+                f"site offers are listed."
+            )
+        case "unscored":
+            return (
+                "The semantic index scored none of these results; the ranking is by "
+                "keyword only."
+            )
+        case "faint":
+            return f"No search on {site_id} states '{query}' closely; the nearest are listed."
+        case "close":
+            return None
 
 
 async def browse_search_categories(

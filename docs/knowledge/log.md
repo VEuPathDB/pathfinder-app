@@ -1,5 +1,17 @@
 # Log
 
+## 2026-12-04
+
+* **A strategy is checked against the request.** `check_strategy`
+  (`ai/single/check_strategy.py`) runs the deterministic checks of
+  `domain/strategy/strategy_check.py` (no strategy, more than one root, a step with no count or
+  a count of 0, an asked search, value or operator the strategy lacks, an INTERSECT of organisms
+  no transform joins, through the one cross-organism rule in `validate.py`) and one judge call on
+  the turn's model, metered to the turn, that lists only contradictions of the researcher's
+  words. `search_for_searches` takes an optional `criterion`; a lookup that finds nothing matched
+  or nothing close records an `UnavailableCriterion`, which the check reports and the judge
+  never counts as a mismatch ([a step says what runs](decisions/a-step-says-what-runs.md)).
+
 ## 2026-12-02
 
 * **Both bounds of a range are held.** A stated range is two requirements with one side each.
