@@ -16,12 +16,12 @@ from strategist.ai.lead import frame_dispatch
 from strategist.ai.lead._lead_instructions import LEAD_INSTRUCTIONS
 from strategist.ai.lead.deltas import FrameResult
 from strategist.ai.lead.frame_dispatch import run_frame
-from strategist.ai.lead.site_routes import site_route_sentence
 from strategist.domain.strategy.constraints import ConstraintKind
 from strategist.domain.strategy.requirement_reports import (
     RequirementProblem,
     RequirementReport,
 )
+from strategist.services.site_routes import site_route_sentence
 from strategist.tests._support.held_answers import let_through, said
 from strategist.tests.unit.ai.lead.conftest import (
     lead_deps,

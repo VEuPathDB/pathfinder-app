@@ -10,19 +10,19 @@ from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.domain.parameters import WDKTreeBoxVocabNode
-from veupathdb.wdk import WDKSearch
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import ExperimentMatch, UnknownExperimentError
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.domain.unread import Unread
+from strategist.services.strategies.organism_elsewhere import (
+    INDEX_DOWN,
+    reach_sentence,
+)
 from strategist.services.strategies.record_classes import input_classes
 
 logger = get_logger(__name__)
-
-INDEX_DOWN = Unread(reason="the search index did not answer")
 
 # The gene record type, and the parameter a gene search names its organism in.
 _GENES = "transcript"
@@ -121,40 +121,6 @@ def another_sites_entry(ctx: RunContext[AgentDeps], value: str) -> str | None:
         f"its condition or stage into search_for_searches on {site_id}, cite it in "
         f"why.sources, or carry its genes by orthology on the VEuPathDB portal, where "
         f"one strategy holds both organisms."
-    )
-
-
-def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
-    """The top entries of a parameter's vocabulary tree, in the sheet's order.
-
-    WDK roots a tree at a node that is not an entry, so its children are the top.
-    A flat vocabulary has no tree and answers none.
-    """
-    param = next((p for p in definition.parameters or [] if p.name == param_name), None)
-    match None if param is None else param.vocabulary:
-        case WDKTreeBoxVocabNode() as root:
-            return [child.data.display for child in root.children]
-        case _:
-            return []
-
-
-def joined(names: Sequence[str]) -> str:
-    """The names as a sentence lists them: "A", "A and B", "A, B and C"."""
-    if len(names) <= 1:
-        return "".join(names)
-    return f"{', '.join(names[:-1])} and {names[-1]}"
-
-
-def reach_sentence(
-    definition: WDKSearch, param_name: str, site_id: str, organism: str
-) -> str:
-    """What the transform's organism tree reaches, and where a transform to the
-    organism runs instead."""
-    return (
-        f"{definition.display_name} on {site_id} reaches "
-        f"{joined(tree_tops(definition, param_name))}; a transform to "
-        f"{organism} runs on the VEuPathDB portal, where one strategy holds both "
-        f"organisms."
     )
 
 

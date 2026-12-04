@@ -76,11 +76,14 @@ switch. When a transform's organism value is on no entry of its sheet and
 what the transform reaches here and the sentence "This needs the VEuPathDB
 Portal, where one strategy holds both organisms. Open a new conversation there;
 this conversation stays on <Site>." with the link `/strategist/veupathdb/conversation`
-(`_frame_proposals.py::portal_only_sentence`). The retry records the sentence
+(`services/strategies/organism_elsewhere.py::elsewhere_route`, which reads the
+sentence from `services/site_routes.py::portal_route_sentence`). The retry records the sentence
 on the pass (`AgentToolState.portal_route`); a pass that then changed nothing
 answers the Lead with the sentence alone and no question
 (`frame_dispatch.py::_accepted`), and one that changed something carries it
-ahead of its summary. The Lead gives it word for word.
+ahead of its summary. The Lead gives it word for word. A write refused for an
+organism another site holds names the portal, whoever wrote it: the commit's
+refusal (`commit_tree.py::_Commit.validate`) ends with the same route.
 
 # Why the orthology sentence names the portal
 

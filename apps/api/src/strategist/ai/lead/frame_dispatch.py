@@ -39,11 +39,6 @@ from strategist.ai.lead.operator_reader import read_the_operators
 from strategist.ai.lead.phase_stop import PhaseStop, PhaseStopReason
 from strategist.ai.lead.readings import count_readings
 from strategist.ai.lead.recorded_cards import card_questions
-from strategist.ai.lead.site_routes import (
-    new_conversation_url,
-    portal_site_id,
-    site_route_sentence,
-)
 from strategist.ai.lead.sub_agent_stream import (
     PhaseRun,
     SubAgentApprovalWait,
@@ -65,6 +60,11 @@ from strategist.domain.strategy.requirement_reports import (
 )
 from strategist.domain.strategy.site_set_reads import searches_holding_values
 from strategist.domain.strategy.spec_diff import CriterionChange, diff_specs
+from strategist.services.site_routes import (
+    new_conversation_url,
+    portal_site_id,
+    site_route_sentence,
+)
 from strategist.services.strategies.data_marks import read_data_marks
 from strategist.services.strategies.organism_params import refreshed_reach
 from strategist.services.strategies.sheet_params import (
