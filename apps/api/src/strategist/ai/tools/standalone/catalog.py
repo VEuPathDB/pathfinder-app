@@ -24,7 +24,6 @@ from veupathdb_mcp.catalog import (
 from strategist.ai.agents.state import CatalogHit, CatalogRead
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_elsewhere import (
-    own_search_names,
     rank_other_sites,
     with_other_sites,
 )
@@ -181,10 +180,7 @@ async def search_for_searches(
             summary += f"; other sites not read: {reason}"
             status: ToolSummaryStatus = "warn"
         case ranked:
-            shown = state.record_elsewhere(
-                (match.card for match in ranked),
-                await own_search_names(ctx.deps.site_id) if ranked else frozenset(),
-            )
+            shown = state.record_elsewhere(match.card for match in ranked)
             others = len({entry.site_id for entry in shown})
             if others:
                 sites = "site" if others == 1 else "sites"

@@ -94,9 +94,8 @@ def _landed(step_id: str, replace_step_id: str | None, join: ExportJoin | None) 
     if replace_step_id is not None:
         return f"Step {step_id} replaced {replace_step_id}"
     if join is not None:
-        side = f", {step_id} first" if join.export_first else ""
         joined = f"{join.joined_step_id} ({join.operator.value})"
-        return f"Step {step_id} combined with {joined}{side}"
+        return f"Step {step_id} combined with {joined}"
     return f"Step {step_id} added to the strategy"
 
 

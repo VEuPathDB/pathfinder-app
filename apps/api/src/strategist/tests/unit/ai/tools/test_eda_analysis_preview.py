@@ -112,10 +112,6 @@ async def _preview_with_missing(_site: str, **_kwargs: object) -> SubsetPreview:
     )
 
 
-async def _record_preview(*, conversation_id: object) -> None:
-    del conversation_id
-
-
 async def _genes_counted(
     _site: str, *, study: EdaStudyDetail, entity_id: str, filters: object
 ) -> GeneCount:
@@ -125,7 +121,6 @@ async def _genes_counted(
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, preview: object) -> None:
-    monkeypatch.setattr(eda_analysis, "record_subset_preview", _record_preview)
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
     monkeypatch.setattr(eda_analysis, "read_analysis", read_analysis_detail)
     monkeypatch.setattr(eda_analysis, "preview_subset", preview)
@@ -255,27 +250,6 @@ async def test_a_preview_reports_the_records_with_no_value_for_the_variable(
     result = returned(answer, EdaSubsetPreviewResult)
     assert result.num_missing_cases == 12
     assert "12 records" in result.guidance
-
-
-async def test_a_preview_records_the_count_on_the_thread_s_analysis(
-    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
-) -> None:
-    """The count belongs to the analysis, so a later message can export it."""
-    counted: list[UUID | None] = []
-
-    async def _record(*, conversation_id: UUID | None) -> None:
-        counted.append(conversation_id)
-
-    _wire(monkeypatch, _preview_ok)
-    monkeypatch.setattr(eda_analysis, "record_subset_preview", _record)
-
-    await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
-
-    assert counted == [lead_ctx.deps.state.conversation_id]
-    open_analysis = lead_ctx.deps.state.domain.open_eda_analysis
-    assert open_analysis is not None
-    assert open_analysis.analysis_id == ANALYSIS_ID
-    assert open_analysis.subset_previewed
 
 
 async def _applied(

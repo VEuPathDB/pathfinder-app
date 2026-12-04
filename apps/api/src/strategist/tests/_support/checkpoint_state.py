@@ -26,9 +26,7 @@ from strategist.domain.follow_ups import (
 )
 from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.constraints import (
-    Constraint,
     ConstraintKind,
-    ConstraintSource,
 )
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -67,7 +65,6 @@ def search_overview(record_type: str) -> SearchOverview:
         record_type=record_type,
         description="Organism-scoped gene search",
         parameter_names=["organism"],
-        required_params=["organism"],
     )
 
 
@@ -84,7 +81,6 @@ def memory_value() -> MemoryValue:
 def operational_spec() -> OperationalSpec:
     return OperationalSpec(
         goal="find drug targets",
-        interpreted_goal="protein kinases in P. falciparum",
         criteria=[
             Criterion(
                 id="c1",
@@ -96,15 +92,6 @@ def operational_spec() -> OperationalSpec:
             Criterion(id="c2", text="P. falciparum", search_name="GenesByTaxon"),
         ],
         dropped=[DroppedCriterion(text="host response", reason="no gene search")],
-        constraints=[
-            Constraint(
-                id="0000000000c1",
-                kind=ConstraintKind.ORGANISM,
-                requested_value="P. falciparum 3D7",
-                label="organism",
-                source=ConstraintSource.USER_EXPLICIT,
-            ),
-        ],
         structure=SpecStructure(
             root=StructureNode(
                 kind="combine",

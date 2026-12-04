@@ -3,21 +3,14 @@ reading the researcher accepted for a criterion."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import (
-    HeldValue,
     ParamKind,
-    ParamValue,
-    same_param_value,
-    value_kind,
 )
 from veupathdb.model import CamelModel
-
-from strategist.domain.clipped import text_clipped_to
 
 _READING_LIMIT = 90
 _LABEL_LIMIT = 120
@@ -40,16 +33,7 @@ def why_no_readings(
 
 
 class ReadingChooser(StrEnum):
-    RESEARCHER_ON_A_CARD = "researcher_on_a_card"
     ASSISTANT = "assistant"
-
-
-class Reading(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    label: Annotated[str, Field(min_length=1), text_clipped_to(_READING_LIMIT)]
-    value: str = Field(min_length=1)
-    caveat: Annotated[str, text_clipped_to(_CAVEAT_LIMIT)] = ""
 
 
 class ReadValues(CamelModel):
@@ -82,30 +66,4 @@ class AcceptedReading(CamelModel):
     params: dict[str, str] = Field(min_length=1)
     replaces: list[str] = Field(default_factory=list)
     names_no_requirement: bool = False
-    stand_in: str = ""
     chosen_by: ReadingChooser = ReadingChooser.ASSISTANT
-
-    def unbound(self, values: Mapping[str, ParamValue]) -> list[str]:
-        return [
-            name
-            for name, wire in self.params.items()
-            if name not in values or values[name] != HeldValue(wire=wire)
-        ]
-
-    def same_reading(
-        self, other: AcceptedReading | None, values: Mapping[str, ParamValue]
-    ) -> bool:
-        return (
-            other is not None
-            and other.reading == self.reading
-            and other.params.keys() == self.params.keys()
-            and all(
-                same_param_value(
-                    name,
-                    value_kind(values[name]) if name in values else None,
-                    HeldValue(wire=wire),
-                    HeldValue(wire=other.params[name]),
-                )
-                for name, wire in self.params.items()
-            )
-        )

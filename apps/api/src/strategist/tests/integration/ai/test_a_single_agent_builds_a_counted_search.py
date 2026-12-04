@@ -44,7 +44,6 @@ def single_agent_deployment(
     monkeypatch.setenv(_TOKEN_VARIABLE, require_wdk_creds)
     monkeypatch.setattr(pydantic_ai.models, "ALLOW_MODEL_REQUESTS", True)
     get_settings.cache_clear()
-    monkeypatch.setattr(get_settings(), "build_agent", "single")
     reset = veupathdb_auth_token_ctx.set(require_wdk_creds)
     yield
     veupathdb_auth_token_ctx.reset(reset)

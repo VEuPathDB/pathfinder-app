@@ -42,10 +42,6 @@ async def _bound(_ctx: object) -> ConversationAnalysisView:
     )
 
 
-async def _record_preview(*, conversation_id: object) -> None:
-    del conversation_id
-
-
 async def _genes_counted(
     _site: str, *, study: EdaStudyDetail, entity_id: str, filters: object
 ) -> GeneCount:
@@ -71,7 +67,6 @@ def _wire(monkeypatch: pytest.MonkeyPatch, preview: SubsetPreview) -> None:
         return preview
 
     monkeypatch.setattr(binding, "subset_entity_counts", recorded_entity_counts)
-    monkeypatch.setattr(eda_analysis, "record_subset_preview", _record_preview)
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
     monkeypatch.setattr(eda_analysis, "read_analysis", read_analysis_detail)
     monkeypatch.setattr(eda_analysis, "preview_subset", previewed)

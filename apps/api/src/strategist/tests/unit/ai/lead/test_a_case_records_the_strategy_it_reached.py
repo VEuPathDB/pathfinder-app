@@ -3,6 +3,7 @@ from __future__ import annotations
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import CombineOp, StepKind, StrategyStep
 
+from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.graph.turn_records import ZeroResultStep
 from strategist.ai.lead.case_memory import collect_case_candidates
@@ -100,6 +101,7 @@ def test_a_turn_records_each_search_it_emptied_once() -> None:
 
 def test_the_strategy_memory_holds_the_steps_the_site_counted() -> None:
     state = pipeline_state(user_prompt="Kinases in falciparum")
+    state.turn_markers.strategy_checked = True
 
     candidates = collect_memory_candidates(
         state, graph=_graph(), counts=_counts(s1=40, s2=90, s3=12)
@@ -107,3 +109,16 @@ def test_the_strategy_memory_holds_the_steps_the_site_counted() -> None:
 
     strategy = [value for value, _ in candidates if value.kind == "strategy"]
     assert [v.content["root_count"] for v in strategy] == [12]
+
+
+def test_an_unchecked_turn_offers_only_its_gene_set_notes() -> None:
+    state = pipeline_state(user_prompt="Kinases in falciparum")
+    state.domain.created_gene_sets = [
+        CreatedGeneSet(id="gs1", name="Kinases", gene_count=105)
+    ]
+
+    candidates = collect_memory_candidates(
+        state, graph=_graph(), counts=_counts(s1=40, s2=90, s3=12)
+    )
+
+    assert [key for _, key in candidates] == ["gene_set_note:gs1"]

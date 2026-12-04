@@ -117,10 +117,6 @@ class ColumnFit(CamelModel):
             return "a column the site refused carries no count"
         return next((p for side in self.sides if (p := side.nesting_problem)), "")
 
-    @property
-    def holds_no_value(self) -> bool:
-        return self.total > 0 and self.no_value == self.total
-
     @computed
     def fits(self) -> ColumnFitState:
         """How many records of the step hold a value inside every bound."""
@@ -155,11 +151,6 @@ class ColumnFit(CamelModel):
         ]
         unvalued = [f"{self.no_value} hold no value"] if self.no_value else []
         return "; ".join([*inside, *sides, *unvalued])
-
-    @property
-    def column_key(self) -> tuple[int, str]:
-        """The step and the column this fit reads."""
-        return self.wdk_step_id, self.column
 
     def texts(self) -> list[str]:
         return [self.criterion_text, self.display_name, self.bound_value]

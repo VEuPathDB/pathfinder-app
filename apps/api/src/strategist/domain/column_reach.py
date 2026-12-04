@@ -39,8 +39,5 @@ class StepReach(CamelModel):
             return "transform"
         return "none"
 
-    def unfollowed(self, tallies: int) -> bool:
-        return self.reach == "transform" and tallies == self.tallies_before
-
 
 __all__ = ["ColumnReach", "ReachedColumn", "StepReach", "TransformReach"]

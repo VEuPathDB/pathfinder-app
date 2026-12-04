@@ -222,50 +222,15 @@ async def _bound_analysis(
     )
 
 
-async def test_a_preview_is_recorded_on_the_open_analysis(
+async def test_a_subset_change_counts_the_revision(
     session_maker: async_sessionmaker[AsyncSession], conversation: Conversation
 ) -> None:
     repo = ConversationAnalysesRepository(session_factory=session_maker)
     await _bound_analysis(repo, conversation.id)
-
-    await repo.mark_previewed(conversation_id=conversation.id)
-
-    view = await repo.get(conversation_id=conversation.id)
-    assert view is not None
-    assert view.subset_previewed is True
-
-
-async def test_a_subset_change_counts_the_revision_and_forgets_the_preview(
-    session_maker: async_sessionmaker[AsyncSession], conversation: Conversation
-) -> None:
-    """A count taken before the change describes another subset."""
-    repo = ConversationAnalysesRepository(session_factory=session_maker)
-    await _bound_analysis(repo, conversation.id)
-    await repo.mark_previewed(conversation_id=conversation.id)
 
     revision = await repo.increment_after_subset_change(conversation_id=conversation.id)
 
     assert revision == 1
     view = await repo.get(conversation_id=conversation.id)
     assert view is not None
-    assert view.subset_previewed is False
-
-
-async def test_binding_another_analysis_forgets_the_preview(
-    session_maker: async_sessionmaker[AsyncSession], conversation: Conversation
-) -> None:
-    repo = ConversationAnalysesRepository(session_factory=session_maker)
-    await _bound_analysis(repo, conversation.id)
-    await repo.mark_previewed(conversation_id=conversation.id)
-
-    await repo.bind(
-        conversation_id=conversation.id,
-        site_id="plasmodb",
-        dataset_id="DS_b",
-        analysis_id="B",
-    )
-
-    view = await repo.get(conversation_id=conversation.id)
-    assert view is not None
-    assert view.subset_previewed is False
-    assert view.analysis_id == "B"
+    assert view.revision == 1

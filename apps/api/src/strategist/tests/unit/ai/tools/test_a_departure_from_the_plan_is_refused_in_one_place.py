@@ -24,7 +24,7 @@ def test_a_departure_is_refused_with_every_problem_and_nothing_written() -> None
     problems = Problems(
         found=(
             Problem(
-                key=RefusalKey(check=Check.THE_VALUE_TO_THE_SPEC),
+                key=RefusalKey(check=Check.STATED_VALUE),
                 sentence="c_a states organism 3D7, and the write sends HB3.",
             ),
         )

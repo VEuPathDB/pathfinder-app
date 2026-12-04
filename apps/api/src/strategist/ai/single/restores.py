@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
@@ -12,7 +13,9 @@ from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.lead.undo_target import strategy_to_undo_to
 from strategist.ai.single.adoption import attach_the_controls, unknown_offer_message
 from strategist.ai.single.replacing import ask_before_replacing
-from strategist.ai.tools.standalone import strategy, strategy_edits
+from strategist.ai.tools.standalone import strategy_edits
+from strategist.ai.tools.standalone.strategy import WrittenTree, written_tree
+from strategist.ai.tools.standalone.strategy_refusals import _no_graph
 from strategist.domain.strategy.minted_spec import minted_root
 from strategist.services.strategies.insert_saved import clone_saved_strategy
 
@@ -47,11 +50,26 @@ INSERT_SAVED_DESCRIPTION: Final = (
 )
 
 
+def _reported(
+    ctx: RunContext[LeadDeps], written: WrittenTree | None, done: str
+) -> ToolReturn[JSONObject]:
+    if written is None:
+        return _no_graph(inner_context(ctx), None)
+    return with_summary(
+        written.payload,
+        f"{done}, {written.size}",
+        ctx=ctx,
+        status=written.status,
+        extra=written.chunks,
+    )
+
+
 async def undo_last_change(ctx: RunContext[LeadDeps]) -> ToolReturn[JSONObject]:
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     live = None if graph is None else graph.to_strategy_ast()
     pair = await strategy_to_undo_to(ctx.deps, live, NO_EARLIER_REVISION)
-    return await strategy.write_tree(inner_context(ctx), pair.stored.root)
+    written = await written_tree(inner_context(ctx), pair.stored.root)
+    return _reported(ctx, written, "Undid the last change")
 
 
 async def insert_saved_strategy(
@@ -66,7 +84,8 @@ async def insert_saved_strategy(
         )
     ask_before_replacing(ctx)
     cloned = await clone_saved_strategy(ctx.deps.runtime.site_id, saved_wdk_strategy_id)
-    return await strategy.write_tree(inner_context(ctx), cloned.root)
+    written = await written_tree(inner_context(ctx), cloned.root)
+    return _reported(ctx, written, "Used a saved strategy")
 
 
 async def adopt_separating_strategy(
@@ -80,6 +99,6 @@ async def adopt_separating_strategy(
     if root is None:
         raise ModelRetry(OFFER_NOT_BUILT)
     ask_before_replacing(ctx)
-    built = await strategy.write_tree(inner_context(ctx), root)
+    written = await written_tree(inner_context(ctx), root)
     await attach_the_controls(ctx.deps, offer)
-    return built
+    return _reported(ctx, written, "Built the offered strategy")

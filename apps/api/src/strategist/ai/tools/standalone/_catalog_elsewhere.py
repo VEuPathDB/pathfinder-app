@@ -95,13 +95,6 @@ async def rank_other_sites(
         return INDEX_DOWN
 
 
-async def own_search_names(site_id: str) -> frozenset[str]:
-    """The gene searches the thread's own site publishes."""
-    return frozenset(
-        listed.url_segment for listed in await catalog.get_raw_searches(site_id, _GENES)
-    )
-
-
 async def _orthology_route(site_id: str, organism: str) -> str:
     """The sentence for the site's gene transform that names an organism."""
     for listed in await catalog.get_raw_searches(site_id, _GENES):

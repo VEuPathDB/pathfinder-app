@@ -132,13 +132,6 @@ class TypedOption(CamelModel):
     description: str = ""
     binding: OptionBinding
 
-    def offered_reading(self) -> ReadValues | None:
-        match self.binding:
-            case ReadValues() as read:
-                return read
-            case _:
-                return None
-
     def binds_into(self, left_out: Collection[str]) -> bool:
         match self.binding:
             case (
@@ -151,23 +144,6 @@ class TypedOption(CamelModel):
                 return True
             case SaveComputedGroups() | PickTail() | PickClass():
                 return False
-
-    def mapping_carried(self) -> OrthologyMapping | None:
-        match self.binding:
-            case MapByOrthology(mapping=mapping, leave_out=False):
-                return mapping
-            case _:
-                return None
-
-    def values_bound(self) -> SetValues | None:
-        match self.binding:
-            case (
-                SetValues(criterion_id=criterion_id, params=params)
-                | ReadValues(criterion_id=criterion_id, params=params)
-            ):
-                return SetValues(criterion_id=criterion_id, params=params)
-            case _:
-                return None
 
 
 def option_id(label: str) -> str:

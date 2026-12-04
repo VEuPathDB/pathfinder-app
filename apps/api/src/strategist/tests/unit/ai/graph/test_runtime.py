@@ -52,7 +52,6 @@ def test_agent_deps_is_pydantic_and_lists_live_fields() -> None:
         "tool_sources",
         "agent_state",
         "turn_markers",
-        "service_outage",
         "tool_repetition_guard",
         "user_prompt",
         "control_sets",
@@ -110,7 +109,6 @@ def test_dispatch_deps_copy_state_into_scratchpad() -> None:
         record_type="transcript",
         description="",
         parameter_names=["dataset"],
-        required_params=["dataset"],
     )
     state = state.model_copy(
         update={

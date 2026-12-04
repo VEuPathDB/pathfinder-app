@@ -30,7 +30,6 @@ def test_the_row_holds_only_the_reference_its_revision_and_the_preview() -> None
         "dataset_id",
         "analysis_id",
         "revision",
-        "subset_previewed",
         "created_at",
     }
 
@@ -65,12 +64,4 @@ def test_the_view_reads_the_reference_and_refuses_anything_else() -> None:
         "dataset_id",
         "analysis_id",
         "revision",
-        "subset_previewed",
     }
-
-
-def test_the_preview_of_the_subset_is_recorded_on_the_analysis() -> None:
-    """The export follows the count, and the count outlives its message."""
-    previewed = ConversationAnalysis.__table__.c.subset_previewed
-    assert previewed.nullable is False
-    assert previewed.server_default.arg == "false"

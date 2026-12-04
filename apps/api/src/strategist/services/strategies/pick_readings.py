@@ -19,9 +19,6 @@ from strategist.domain.strategy.value_binding import pick_terms
 from strategist.services.strategies.parameter_rules import rules_of
 
 CountWith = Callable[[Mapping[str, ParamValue]], Awaitable[int | None]]
-# A vocabulary this size is listed whole beside a pick; a larger one is named
-# by the count of the options the pick did not take.
-LISTED_OPTIONS = 30
 # The other options of a single pick counted within the bind's budget.
 COUNTED_OPTIONS = 3
 
@@ -73,8 +70,6 @@ def options_not_taken(
         Measurement(
             kind="options_not_taken",
             param=name,
-            unchosen=untaken if len(options) <= LISTED_OPTIONS else [],
-            unchosen_count=len(untaken),
         )
     ]
 
@@ -126,7 +121,6 @@ async def _single_pick(
 
 __all__ = [
     "COUNTED_OPTIONS",
-    "LISTED_OPTIONS",
     "CountWith",
     "site_default",
     "tree_note",

@@ -21,7 +21,6 @@ __all__ = [
     "bind_analysis_row",
     "bump_analysis_row",
     "changed_subset_row",
-    "mark_analysis_previewed_row",
     "read_analysis_row",
     "unbind_analysis_row",
 ]
@@ -62,7 +61,6 @@ async def bind_analysis_row(
         "dataset_id": dataset_id,
         "analysis_id": analysis_id,
         "revision": 0,
-        "subset_previewed": False,
     }
     await session.execute(
         insert(ConversationAnalysis)
@@ -105,27 +103,11 @@ async def changed_subset_row(
         await session.execute(
             update(ConversationAnalysis)
             .where(ConversationAnalysis.conversation_id == conversation_id)
-            .values(
-                revision=ConversationAnalysis.revision + 1,
-                subset_previewed=False,
-            )
+            .values(revision=ConversationAnalysis.revision + 1)
             .returning(ConversationAnalysis.revision)
         )
     ).scalar_one_or_none()
     return revision or 0
-
-
-async def mark_analysis_previewed_row(
-    session: AsyncSession,
-    *,
-    conversation_id: UUID,
-) -> None:
-    """Record that a preview counted the subset of the open analysis."""
-    await session.execute(
-        update(ConversationAnalysis)
-        .where(ConversationAnalysis.conversation_id == conversation_id)
-        .values(subset_previewed=True),
-    )
 
 
 async def unbind_analysis_row(
@@ -199,12 +181,6 @@ class ConversationAnalysesRepository:
             )
             await session.commit()
             return revision
-
-    async def mark_previewed(self, *, conversation_id: UUID) -> None:
-        """Record the count on the thread's analysis, if it holds one."""
-        async with self._session_factory() as session:
-            await mark_analysis_previewed_row(session, conversation_id=conversation_id)
-            await session.commit()
 
     async def unbind(self, *, conversation_id: UUID) -> None:
         async with self._session_factory() as session:

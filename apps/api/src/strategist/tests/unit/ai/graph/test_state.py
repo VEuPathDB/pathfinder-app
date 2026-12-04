@@ -40,7 +40,6 @@ def test_state_carries_discovered_searches(base_state: PipelineState) -> None:
         record_type="transcript",
         description="",
         parameter_names=["dataset"],
-        required_params=["dataset"],
     )
     state = base_state.model_copy(
         update={

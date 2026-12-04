@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 
 from pydantic import ConfigDict, Field
-from veupathdb.domain.parameters import species_of
 from veupathdb.domain.strategy import StrategyStepNode, walk
 from veupathdb.model import CamelModel
 
@@ -138,10 +137,6 @@ class OrthologyMapping(CamelModel):
     searches: list[str] = Field(default_factory=list)
     source: list[str]
     target: list[str]
-
-    @property
-    def same_species(self) -> bool:
-        return len({species_of(o) for o in [*self.source, *self.target]}) == 1
 
     @property
     def transform_id(self) -> str:

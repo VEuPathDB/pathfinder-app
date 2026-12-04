@@ -81,7 +81,7 @@ async def test_a_ranked_card_is_read_and_its_references_recorded(
 
     ranked = await rank_other_sites(ctx, CRYPTO_CARD.index_text())
     assert isinstance(ranked, list)
-    ctx.deps.agent_state.record_elsewhere((match.card for match in ranked), frozenset())
+    ctx.deps.agent_state.record_elsewhere(match.card for match in ranked)
     read = returned(await read_experiment(ctx, "DS_63b0de882c"), ExperimentRead)
 
     assert (ranked[0].card.site_id, ranked[0].card.dataset_id) == (

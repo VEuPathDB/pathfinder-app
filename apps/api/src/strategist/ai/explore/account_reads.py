@@ -73,7 +73,9 @@ async def _has_leave(ctx: RunContext[LeadDeps]) -> None:
     raise ModelRetry(_NO_LEAVE)
 
 
-async def ask_to_read_the_account(ctx: RunContext[LeadDeps], what: str) -> str:
+async def ask_to_read_the_account(
+    ctx: RunContext[LeadDeps], what: str
+) -> ToolReturn[str]:
     """Ask the researcher's leave to read their strategies, their other
     Strategist conversations or the genes of their gene sets.
 
@@ -88,7 +90,11 @@ async def ask_to_read_the_account(ctx: RunContext[LeadDeps], what: str) -> str:
     if not ctx.tool_call_approved:
         raise ApprovalRequired
     ctx.deps.state.turn_markers.account_reads_allowed = True
-    return "The researcher allowed it. Read what you asked for."
+    return with_summary(
+        "The researcher allowed it. Read what you asked for.",
+        "Allowed to read your account",
+        ctx=ctx,
+    )
 
 
 async def read_my_strategies(

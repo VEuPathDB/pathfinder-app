@@ -11,8 +11,6 @@ _TALLIES = CutTallies(
     retained=33,
     retained_up=33,
     retained_down=34,
-    at_any_effect=55,
-    at_any_significance=49,
 )
 
 

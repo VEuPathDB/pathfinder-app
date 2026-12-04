@@ -57,8 +57,7 @@ that find it. It is not a filter with the other evidence in ``also``.
 an alternative.
 - Strategist names each proposal from its searches, values and operators. Use that name, and \
 never describe a proposal as doing more than its searches do.
-- Build frames the plan the researcher picks, checks it \
-and builds it.
+- Build builds the plan the researcher picks and checks it.
 - With one proposal, a Build button under your reply hands it to Build, so do not ask the \
 researcher to switch modes or to reply. Do not offer a card for one proposal.
 - With two or more proposals that are alternatives, end the turn with ``consult_user``: one \

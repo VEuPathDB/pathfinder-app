@@ -122,7 +122,6 @@ def _wire_restore(
             dataset_id=_DATASET,
             analysis_id=_ANALYSIS,
             revision=2,
-            subset_previewed=True,
         )
 
     monkeypatch.setattr(thread_surgery, "newest_analysis_state", _newest)

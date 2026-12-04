@@ -63,26 +63,6 @@ def test_a_column_the_site_refuses_is_not_shown() -> None:
     assert (fit.fits, fit.shown, fit.sentence) == ("not_shown", False, _REFUSED)
 
 
-def test_records_with_no_value_are_stated_beside_the_fit() -> None:
-    fit = _fit(740, 840, no_value=100)
-
-    assert (fit.fits, fit.holds_no_value, fit.sentence) == (
-        "some",
-        False,
-        "740 of 840 transcripts fit # TM Domains (2 to 99); 100 hold no value",
-    )
-
-
-def test_a_column_no_record_holds_a_value_of_is_stated_so() -> None:
-    fit = _fit(0, 840, no_value=840)
-
-    assert (fit.fits, fit.holds_no_value, fit.sentence) == (
-        "none",
-        True,
-        "0 of 840 transcripts fit # TM Domains (2 to 99); 840 hold no value",
-    )
-
-
 def test_a_fit_and_its_records_with_no_value_fit_inside_the_step() -> None:
     assert _fit(800, 840, no_value=100).nesting_problem == (
         "a column fit holds fitting_at_most + no_value <= total"

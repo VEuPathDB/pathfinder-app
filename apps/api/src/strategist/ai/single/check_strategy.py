@@ -4,9 +4,11 @@ from collections.abc import Sequence
 from typing import cast
 
 from assistant_core.errors import ModelDeclinedError
+from assistant_core.graph.tool_summary import with_summary
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.exceptions import AgentRunError
+from pydantic_ai.messages import ToolReturn
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from veupathdb.domain.strategy import CombineOp
@@ -90,7 +92,7 @@ async def check_strategy(
     ctx: RunContext[LeadDeps],
     asked_values: list[AskedValue],
     asked_operators: list[CombineOp] | None = None,
-) -> StrategyCheck:
+) -> ToolReturn[StrategyCheck]:
     """Check the strategy the site holds against what the researcher asked. Read-only.
 
     Code compares the values and operators you pass with the site's steps, checks
@@ -127,7 +129,18 @@ async def check_strategy(
         prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
         found.extend(await _judged(ctx, prompt))
     ctx.deps.state.turn_markers.strategy_checked = bool(lines) and not found
-    return StrategyCheck(mismatches=found, strategy=lines)
+    checked = StrategyCheck(mismatches=found, strategy=lines)
+    if not lines:
+        return with_summary(checked, "No strategy to check", ctx=ctx, status="empty")
+    if found:
+        return with_summary(
+            checked,
+            f"{len(found)} {'mismatch' if len(found) == 1 else 'mismatches'} "
+            "with the request",
+            ctx=ctx,
+            status="warn",
+        )
+    return with_summary(checked, "Matches the request", ctx=ctx)
 
 
 def _not_reviewed(reason: str) -> Mismatch:

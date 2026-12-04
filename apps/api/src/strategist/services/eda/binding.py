@@ -54,7 +54,6 @@ __all__ = [
     "open_analysis_or_conflict",
     "read_analysis",
     "read_analysis_state",
-    "record_subset_preview",
     "unbind_conversation_analysis",
 ]
 
@@ -100,11 +99,6 @@ async def bound_conversation_analysis(
 async def bump_after_subset_change(*, conversation_id: UUID) -> int:
     """Count one subset mutation. The preview of the old subset is forgotten."""
     return await _repo().increment_after_subset_change(conversation_id=conversation_id)
-
-
-async def record_subset_preview(*, conversation_id: UUID) -> None:
-    """Record that a preview counted the open analysis's subset."""
-    await _repo().mark_previewed(conversation_id=conversation_id)
 
 
 async def bump_analysis_revision(*, conversation_id: UUID) -> int:

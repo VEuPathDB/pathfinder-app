@@ -40,8 +40,6 @@ class CutTallies(CamelModel):
     retained: int
     retained_up: int
     retained_down: int
-    at_any_effect: int
-    at_any_significance: int
 
 
 class SubsetBasis(CamelModel):
@@ -87,7 +85,6 @@ class AnalysisBinding(CamelModel):
     # What the export read beside the document: the study's names for the
     # filters and the measured variable, and the counts of the cut.
     shown_subset: list[str] = Field(default_factory=list)
-    value_variable_name: str = ""
     tallies: CutTallies | None = None
     subset_basis: list[SubsetBasis] = Field(default_factory=list)
 
@@ -112,11 +109,3 @@ class AnalysisBinding(CamelModel):
         return (bool(self.subset) and not self.shown_subset) or (
             self.value_variable is not None and self.tallies is None
         )
-
-    def subset_as_shown(self) -> list[str]:
-        """The subset in the study's own names, or by variable id when no read
-        of the study named them."""
-        return self.shown_subset or self.subset
-
-    def basis_line(self) -> str:
-        return "; ".join(basis.clause() for basis in self.subset_basis)

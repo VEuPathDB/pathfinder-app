@@ -86,21 +86,3 @@ def test_the_recorded_marks_cover_every_search_the_seeds_run(site_id: str) -> No
     marks = recorded_marks(site_id)
 
     assert run - set(marks) == set()
-
-
-def test_the_portal_organisms_are_the_portal_seeds_most_run_first() -> None:
-    assert SiteValues.for_site("vectorbase").portal_organisms[:3] == (
-        "Neospora caninum Liverpool",
-        "Trypanosoma cruzi CL Brener Esmeraldo-like",
-        "Plasmodium vivax Sal-1",
-    )
-
-
-def test_the_portal_organisms_leave_out_the_site_organism() -> None:
-    held = SiteValues.for_site("veupathdb")
-
-    assert held.organism == "Neospora caninum Liverpool"
-    assert held.portal_organisms[:2] == (
-        "Trypanosoma cruzi CL Brener Esmeraldo-like",
-        "Plasmodium vivax Sal-1",
-    )

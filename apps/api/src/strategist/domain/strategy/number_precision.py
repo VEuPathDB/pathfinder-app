@@ -23,18 +23,6 @@ def _at(number: Decimal, places: int) -> Decimal:
     return number.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
 
 
-def rounded_number(text: str, decimals: int | None) -> str | None:
-    """The number at ``decimals`` places, capped at four significant digits,
-    and at four significant digits when ``decimals`` shows zero. None when the
-    text is no number. An integer is unchanged."""
-    if _A_DECIMAL.fullmatch(text) is None:
-        return None
-    number = Decimal(text)
-    if number == number.to_integral_value():
-        return text
-    return _written(number, decimals)
-
-
 def significant_number(value: float) -> str:
     """The number at four significant digits, its whole part in full."""
     return _written(Decimal(str(value)), None)
@@ -49,4 +37,4 @@ def _written(number: Decimal, decimals: int | None) -> str:
     return written.rstrip("0").rstrip(".") if "." in written else written
 
 
-__all__ = ["rounded_number", "shown_decimals", "significant_number"]
+__all__ = ["shown_decimals", "significant_number"]

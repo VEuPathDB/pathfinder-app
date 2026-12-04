@@ -197,7 +197,6 @@ def _criterion(
         organism_param=next((i.name for i in sheet if i.organism_param), None),
         radio_pairs=radio_halves(definition),
         resolved_params=bind_values(spec.parameters, "card", sheet),
-        confidence=1.0,
         weight=weight,
     )
 

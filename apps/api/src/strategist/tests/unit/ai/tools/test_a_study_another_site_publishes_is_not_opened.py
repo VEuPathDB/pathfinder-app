@@ -53,7 +53,6 @@ async def test_opening_a_study_vectorbase_publishes_is_refused_with_the_site(
         )
 
     assert str(refused.value).startswith(_SENTENCE)
-    assert lead_ctx.deps.state.domain.open_eda_analysis is None
     opened.assert_not_awaited()
 
 

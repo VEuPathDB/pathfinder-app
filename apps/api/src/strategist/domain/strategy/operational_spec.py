@@ -23,10 +23,9 @@ from strategist.domain.strategy.measurement_kinds import (
     MeasurementKind,
 )
 from strategist.domain.strategy.named_taxa import NamedTaxon
-from strategist.domain.strategy.number_precision import rounded_number
 from strategist.domain.strategy.operator_reads import OperatorReading
 from strategist.domain.strategy.ranking import Weight
-from strategist.domain.strategy.readings import AcceptedReading, why_no_readings
+from strategist.domain.strategy.readings import why_no_readings
 from strategist.domain.strategy.saved_strategy_ref import SavedStrategyRef
 from strategist.domain.strategy.stated_source import (
     NamedChoice,
@@ -94,20 +93,12 @@ class BoundValue(CamelModel):
     taxon: NamedTaxon | None = None
     # A filter value in words, each field by the name the sheet shows.
     words: str = ""
-    published_min: float | None = None
-    published_max: float | None = None
     choice: NamedChoice | None = None
 
     @property
     def unset(self) -> bool:
         """Whether the value states nothing the site does not already send."""
         return self.placeholder or self.at_default
-
-    def rounded(self) -> str | None:
-        """The value at its sheet's precision; None for a word or a stated value."""
-        if not self.number or self.source == "stated":
-            return None
-        return rounded_number(self.value.to_wire(), self.decimals)
 
     def carried(self, criterion_id: str) -> BoundValue:
         """The value as a fold carries it from the option criterion."""
@@ -132,8 +123,6 @@ class Measurement(CamelModel):
     ``reading`` is that other reading as the reply may show it, or for
     ``not_measurable`` the reason. ``count`` is None for a reading the site
     answers as words and for a reading whose count did not arrive.
-    ``unchosen`` lists the labels of the options not taken while the
-    vocabulary is small enough to list; ``unchosen_count`` counts them always.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -143,8 +132,6 @@ class Measurement(CamelModel):
     count: int | None = None
     label: str = ""
     reading: str = ""
-    unchosen: list[str] = Field(default_factory=list)
-    unchosen_count: int = 0
 
     @model_validator(mode="after")
     def _a_pick_from_a_read_states_its_count(self) -> Measurement:
@@ -152,17 +139,6 @@ class Measurement(CamelModel):
             msg = f"a {self.kind} measurement states how many entries the pick took"
             raise ValueError(msg)
         return self
-
-
-class ParameterAlternatives(CamelModel):
-    """A vocabulary parameter of a binding, and the values it did not take."""
-
-    param_name: str
-    bound: list[str]
-    option_count: int
-    # Empty when the vocabulary is too large to list, or when a bound term
-    # stands for options it is not listed among.
-    other_options: list[str] = Field(default_factory=list)
 
 
 class DroppedCriterion(CamelModel):
@@ -176,17 +152,6 @@ class DroppedCriterion(CamelModel):
     # The requirements the dropped criterion linked, which stay open. Each is
     # a gap while no criterion of the spec links it.
     requirements: list[Constraint] = Field(default_factory=list)
-
-
-class UnexpressedText(CamelModel):
-    """A requirement a drop holds open that no criterion of the spec links."""
-
-    model_config = ConfigDict(frozen=True)
-
-    word: str
-    stated_in: str
-    why: str
-    requirement: Constraint
 
 
 class StructureNode(CamelModel):
@@ -297,14 +262,9 @@ class Criterion(CamelModel):
     # Empty when no one dataset of the site names the search.
     dataset_organisms: list[str] = Field(default_factory=list)
     resolved_params: dict[str, BoundValue] = Field(default_factory=dict)
-    # The name the site shows each bound parameter by, read when it binds.
-    param_display_names: dict[str, ShownName] = Field(default_factory=dict)
     # The counts the site returned for other readings of the bound values.
     measurements: list[Measurement] = Field(default_factory=list)
     open_params: list[OpenSlot] = Field(default_factory=list)
-    confidence: float = 0.0
-    # The choices inside a criterion that matches no record. Empty otherwise.
-    alternatives: list[ParameterAlternatives] = Field(default_factory=list)
     # The records the binding matched when it was bound. None when no count
     # arrived, and whenever a value changes after the count.
     result_count: int | None = None
@@ -315,23 +275,10 @@ class Criterion(CamelModel):
     # Why the criterion runs its search: FRAME's choice when it binds it, or
     # the controls a separation measured it against.
     rationale: ChosenRationale | None = None
-    # Words of the text that narrow it and that no search the binding pass read
-    # can state. Each is reported unmet until a search states it.
-    accepted_reading: AcceptedReading | None = None
     genome_group: GenomeGroup | None = None
-    required_genomes_name: str = ""
     absence_of: str = ""
     weight: Weight = None
     carried: bool = False
-
-    @property
-    def node_kind(self) -> Literal["leaf", "transform"]:
-        return "transform" if self.role == "transform" else "leaf"
-
-    @property
-    def unread_text(self) -> str:
-        group = self.genome_group
-        return self.text if group is None else group.unstated_in(self.text)
 
     @property
     def bound(self) -> bool:
@@ -339,11 +286,6 @@ class Criterion(CamelModel):
 
     def links(self, requirement_id: str) -> bool:
         return any(link.requirement == requirement_id for link in self.answers)
-
-    @property
-    def held_reading(self) -> AcceptedReading | None:
-        held = self.accepted_reading
-        return None if held is None or held.unbound(self.param_values) else held
 
     @property
     def pending_analysis(self) -> bool:
@@ -355,13 +297,6 @@ class Criterion(CamelModel):
         """The bound values, without who set them."""
         return {name: bound.value for name, bound in self.resolved_params.items()}
 
-    @property
-    def shown_values(self) -> dict[str, BoundValue]:
-        """The bound values whose parameter the site shows, by parameter name."""
-        return {
-            name: bound for name, bound in self.resolved_params.items() if bound.visible
-        }
-
     def set_by(self, source: ValueSource) -> dict[str, BoundValue]:
         """The bound values this source set, by parameter name."""
         return {
@@ -369,12 +304,6 @@ class Criterion(CamelModel):
             for name, bound in self.resolved_params.items()
             if bound.source == source
         }
-
-    def display_name_of(self, param: str) -> str:
-        """The name the site shows the parameter by, else the parameter's own."""
-        held = self.resolved_params.get(param)
-        shown = "" if held is None else held.display_name
-        return shown or self.param_display_names.get(param) or param
 
     def kind_of(self, param: str) -> ParamKind:
         held = self.resolved_params.get(param)
@@ -435,14 +364,11 @@ class Criterion(CamelModel):
 
 class OperationalSpec(CamelModel):
     goal: str = ""
-    interpreted_goal: str = ""
-    organism_scope: str | None = None
     title: str = ""
     criteria: list[Criterion] = Field(default_factory=list)
     structure: SpecStructure | None = None
     dropped: list[DroppedCriterion] = Field(default_factory=list)
     open_slots: list[OpenSlot] = Field(default_factory=list)
-    constraints: list[Constraint] = Field(default_factory=list)
     operator_reads: list[OperatorReading] = Field(default_factory=list)
     unfinished: SkipJsonSchema[bool] = False
 
@@ -455,20 +381,6 @@ class OperationalSpec(CamelModel):
             msg = f"the spec names criteria {repeated} more than once"
             raise ValueError(msg)
         return self
-
-    def unexpressed(self) -> list[UnexpressedText]:
-        """Every requirement a drop holds open that no criterion of the spec links."""
-        return [
-            UnexpressedText(
-                word=kept.requested_value,
-                stated_in=kept.label,
-                why=d.reason,
-                requirement=kept,
-            )
-            for d in self.dropped
-            for kept in d.requirements
-            if not any(c.links(kept.id) for c in self.criteria)
-        ]
 
     def counted_at(self, step_counts: Mapping[str, int | None]) -> OperationalSpec:
         """The spec with each criterion whose bind count did not arrive counted

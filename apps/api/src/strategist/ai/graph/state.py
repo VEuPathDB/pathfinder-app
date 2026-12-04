@@ -17,7 +17,7 @@ from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
 from strategist.ai.graph.saved_domain import read_by_this_build
 from strategist.ai.graph.turn_records import TurnMarkers, ZeroResultStep
 from strategist.domain.eda_parts import OpenEdaSheet
-from strategist.domain.eda_thread import EdaAnalysisFacts, OpenEdaAnalysis
+from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.domain.evidence import NamedControlSet
 from strategist.domain.exchanges import Exchange, kept_exchanges
 from strategist.domain.follow_ups import ClickedRow, FollowUpRows
@@ -53,9 +53,6 @@ class StrategyDomainState(BaseModel):
     # The analysis-state card the thread last showed. A tool emits the card
     # again only when the state differs from this.
     eda_analysis: EdaAnalysisFacts | None = None
-    # The analysis the thread holds open, read from the binding at turn entry.
-    # Never persisted: another surface can close or replace it between turns.
-    open_eda_analysis: OpenEdaAnalysis | None = None
     # The statistics the EDA service computed on this thread, the latest read of
     # each id. A later turn's pins list them.
     statistics: list[StatisticFact] = Field(default_factory=list)

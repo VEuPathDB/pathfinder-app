@@ -10,7 +10,6 @@ from assistant_core.capabilities.repetition_guard import BlockRule
 from assistant_core.conversation.stream_parts.agent_topology import lead_usage_event
 from assistant_core.graph.emit import emit_chunk, emit_turn_usage
 from assistant_core.graph.turn_state import (
-    ParkedCall,
     PendingApproval,
 )
 from assistant_core.platform.types import ReasoningEffort
@@ -53,8 +52,6 @@ class LeadRunCapture:
     lead_model: str = ""
     lead_reasoning_effort: ReasoningEffort | None = None
     pending_approval: PendingApproval | None = None
-    # The parked call this run's answer resumed, when no new message came with it.
-    answered_call: ParkedCall | None = None
     # The facts are settled once, when the run ends, and every reply written
     # after that is rendered from them; a reply streamed before is rendered
     # from the facts written beside it then.

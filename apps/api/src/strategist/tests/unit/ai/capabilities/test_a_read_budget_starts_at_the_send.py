@@ -55,7 +55,7 @@ async def test_a_send_past_its_budget_is_one_failed_call() -> None:
         sent = _site(router, 1.0)
         with pytest.raises(ToolFailed) as failed:
             await read_in_time(
-                "get_sample_records",
+                "read_step_ids",
                 "step 42",
                 lambda: client.post(_REPORT, json={}),
                 budget_seconds=0.01,
@@ -64,7 +64,7 @@ async def test_a_send_past_its_budget_is_one_failed_call() -> None:
     assert ([path.endswith(_REPORT) for path in sent], str(failed.value)) == (
         [True],
         (
-            "get_sample_records got no answer from the site (no answer within "
+            "read_step_ids got no answer from the site (no answer within "
             "0.01 s for step 42). Nothing was read and the strategy is unchanged. "
             "Say that the site did not answer this read, and answer from what the "
             "turn already holds."
@@ -80,7 +80,7 @@ async def test_time_in_the_turns_line_does_not_count_against_the_budget() -> Non
         ahead = asyncio.create_task(_held(turn.line(SITE), 1.0))
         await asyncio.sleep(0)
         answer = await read_in_time(
-            "get_sample_records",
+            "read_step_ids",
             "step 42",
             lambda: client.post(_REPORT, json={}),
             budget_seconds=0.5,

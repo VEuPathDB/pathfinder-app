@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Literal, get_args
 
-from pydantic import Discriminator, Field
+from pydantic import Discriminator
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import (
     ColocationParams,
@@ -181,5 +181,3 @@ class OperationChoice(CamelModel):
     resolution: DeleteResolution
     title: str
     description: str
-    is_default: bool
-    will_delete: list[str] = Field(default_factory=list)

@@ -13,8 +13,6 @@ from strategist.ai.agents.state import (
     AgentToolState,
     SearchOverview,
 )
-from strategist.tests._support.param_infos import sheet_of
-from strategist.tests._support.recorded_searches import suite_search
 
 
 def test_a_search_overview_carries_no_selection_verdict() -> None:
@@ -62,17 +60,3 @@ def test_the_lookups_of_one_parameter_hold_every_entry_they_matched() -> None:
             matched={"PF01395": "OBP", "PF22651": "PBP/GOBP"}
         )
     }
-
-
-def test_a_parameter_read_as_site_set_this_pass_is_set_by_the_site() -> None:
-    state = AgentToolState()
-    state.record_read(
-        "GenesByText",
-        sheet_of(list(suite_search("search_genes_by_text").parameters or [])),
-    )
-
-    assert (
-        state.sets_the_site("GenesByText", "document_type"),
-        state.sets_the_site("GenesByText", "text_expression"),
-        state.sets_the_site("GenesByLocation", "document_type"),
-    ) == (True, False, False)

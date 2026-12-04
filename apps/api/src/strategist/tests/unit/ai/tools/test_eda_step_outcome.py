@@ -1,0 +1,158 @@
+"""What an EDA export leaves behind: the parts it emits and the cut it records."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from pydantic_ai import RunContext
+from pydantic_ai.exceptions import ModelRetry
+from veupathdb.eda import EdaAnalysisDetail
+from veupathdb_mcp import ToolErrorPayload
+
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
+from strategist.domain.strategy.build_outcome import StepPushFailure
+from strategist.domain.strategy.session import StrategyGraph, StrategySession
+from strategist.platform.errors import ErrorCode
+from strategist.services.strategies.commit import CommitResult
+from strategist.tests._support.eda_doubles import ANALYSIS_ID
+from strategist.tests._support.eda_step_doubles import (
+    DE_DATASET,
+    WDK_STRATEGY_ID,
+    de_analysis,
+    phenotype_subset,
+    pushing_commit,
+    recording_commit,
+    sample_filter,
+    wire_analysis,
+    wire_gene_count,
+)
+from strategist.tests._support.run_context import lead_run_context
+from strategist.tests._support.tool_returns import returned
+
+
+@pytest.fixture
+def lead_ctx() -> RunContext[LeadDeps]:
+    session = StrategySession(site_id="plasmodb")
+    session.add_graph(StrategyGraph("g1", "Test", "plasmodb"))
+    return lead_run_context(
+        user_prompt="export the febrile subset", strategy_session=session
+    )
+
+
+def _wire(
+    monkeypatch: pytest.MonkeyPatch, *, detail: EdaAnalysisDetail, commit: object
+) -> None:
+    wire_analysis(monkeypatch, eda_step, detail)
+    wire_gene_count(monkeypatch)
+    monkeypatch.setattr(eda_step, "apply_operations_and_commit", commit)
+
+
+async def test_the_step_emits_the_parts_the_workbench_already_listens_to(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    _wire(monkeypatch, detail=phenotype_subset(), commit=recording_commit([]))
+
+    answer = await eda_step.export_the_analysis(lead_ctx)
+
+    kinds = [c.type for c in answer.metadata]
+    assert "data-graph-snapshot" in kinds
+    assert "data-strategy-link" not in kinds
+
+
+async def test_a_commit_with_a_wdk_url_also_emits_the_strategy_link(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    _wire(
+        monkeypatch,
+        detail=phenotype_subset(),
+        commit=recording_commit(
+            [], wdk_url="https://qa.plasmodb.org/plasmo.qa/app/workspace"
+        ),
+    )
+
+    answer = await eda_step.export_the_analysis(lead_ctx)
+
+    kinds = [c.type for c in answer.metadata]
+    assert kinds == ["data-graph-snapshot", "data-strategy-link"]
+    result = returned(answer, EdaStepCreated)
+    assert result.wdk_strategy_id == WDK_STRATEGY_ID
+
+
+def _refusing_commit(status: int | None) -> Any:
+    async def commit(*, deps: object, ops: list[Any]) -> CommitResult:
+        del deps, ops
+        return CommitResult(
+            description="added",
+            failures=[
+                StepPushFailure(
+                    step_id="step_1",
+                    search_name="EdaSubsettingStep",
+                    error="WDK refused the analysis spec",
+                    wdk_status=status,
+                )
+            ],
+        )
+
+    return commit
+
+
+async def test_a_step_wdk_refused_is_retried_with_wdks_message(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    """A refusal of the values is a retry, not a step the answer calls added."""
+    _wire(monkeypatch, detail=phenotype_subset(), commit=_refusing_commit(422))
+
+    with pytest.raises(ModelRetry) as excinfo:
+        await eda_step.export_the_analysis(lead_ctx)
+
+    assert "WDK refused the analysis spec" in str(excinfo.value)
+
+
+async def test_a_step_the_site_never_took_answers_with_the_error(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    """An answer a retry cannot mend is the tool's error, not a success model."""
+    _wire(monkeypatch, detail=phenotype_subset(), commit=_refusing_commit(None))
+
+    answer = await eda_step.export_the_analysis(lead_ctx)
+
+    error = returned(answer, ToolErrorPayload)
+    assert error.code == ErrorCode.WDK_ERROR.value
+    assert "WDK refused the analysis spec" in error.message
+
+
+async def test_the_export_records_what_the_case_remembers(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    """The cut the turn exported, kept for the case the turn leaves behind."""
+    session = lead_ctx.deps.runtime.strategy_session
+    _wire(
+        monkeypatch,
+        detail=de_analysis(filters=[sample_filter()], with_computation=True),
+        commit=pushing_commit([], session=session, count=212),
+    )
+
+    answer = await eda_step.export_the_analysis(
+        lead_ctx,
+        volcano=VolcanoCut(
+            effect_size_threshold=1.5,
+            significance_threshold=0.01,
+            effect_direction="upOnly",
+        ),
+    )
+
+    export = lead_ctx.deps.state.turn_markers.eda_export
+    assert export is not None
+    assert export.dataset_id == DE_DATASET
+    assert export.analysis_id == ANALYSIS_ID
+    assert export.search_name == "GenesByEdaVizWithCompute"
+    result = returned(answer, EdaStepCreated)
+    assert export.step_id == result.step_id
+    assert export.is_compute_backed is True
+    assert export.effect_size_threshold == 1.5
+    assert export.significance_threshold == 0.01
+    assert export.effect_direction == "upOnly"

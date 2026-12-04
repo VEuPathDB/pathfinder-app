@@ -14,7 +14,6 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.readings import (
     AcceptedReading,
-    Reading,
     ReadingChooser,
     ReadValues,
 )
@@ -40,10 +39,8 @@ def criterion_with(
         resolved_params={}
         if bound is None
         else {_EXPRESSION: BoundValue(value=StringValue(value=bound), source="chosen")},
-        param_display_names={_EXPRESSION: "Expression"},
         measurements=measurements,
         result_count=None if bound is None else 395,
-        accepted_reading=accepted,
     )
 
 
@@ -90,10 +87,3 @@ def test_an_accepted_reading_is_held_to_the_card_limits(
 ) -> None:
     with pytest.raises(ValidationError):
         AcceptedReading.model_validate({"params": {_EXPRESSION: SHARE}} | fields)
-
-
-_ONE = [Reading(label="Every genome", value=EVERY)]
-
-
-def test_a_reading_label_is_clipped_to_leave_room_for_its_count() -> None:
-    assert Reading(label="x" * 91, value=EVERY).label == "x" * 87 + "..."

@@ -24,8 +24,6 @@ class OperatorReading(CamelModel):
     criteria: list[str] = Field(min_length=2)
     built: CombineOp
     read: OperatorRead
-    read_operator: CombineOp | None = None
-    confidence: float = Field(default=0.0, ge=0, le=1)
     branches: list[list[str]] = Field(default_factory=list)
 
     @property

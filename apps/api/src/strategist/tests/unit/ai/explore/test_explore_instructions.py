@@ -28,10 +28,7 @@ def site_organism_genera() -> set[str]:
     return {
         organism.split()[0]
         for site in _GENE_SITES
-        for organism in (
-            SiteValues.for_site(site).organism,
-            *SiteValues.for_site(site).portal_organisms,
-        )
+        for organism in (SiteValues.for_site(site).organism,)
     }
 
 

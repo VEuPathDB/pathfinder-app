@@ -163,30 +163,9 @@ class OrganismDrop(CamelModel):
     criterion_id: str
     text: str
     organisms: tuple[str, ...]
-    carrier_ids: tuple[str, ...]
     records: int
     links: tuple[str, ...] = ()
     requirements: tuple[Constraint, ...] = ()
-
-    @property
-    def fate(self) -> str:
-        """The drop and the requirement's fate, in one sentence each."""
-        named = ", ".join(self.organisms)
-        head = f"{self.criterion_id} ('{self.text}') is dropped:"
-        runs = "runs" if len(self.carrier_ids) == 1 else "run"
-        carriers = f"{', '.join(self.carrier_ids)} already {runs} on"
-        dropped = (
-            f"{head} it matches all {self.records:,} genes of {named}, which "
-            f"{carriers}, so it narrows nothing."
-        )
-        if not self.requirements:
-            return dropped
-        held = ", ".join(f"'{c.requested_value}'" for c in self.requirements)
-        stays = "stays" if len(self.requirements) == 1 else "stay"
-        return (
-            f"{dropped} {held} {stays} open: bind a search whose values state "
-            f"it, or end with it as a gap."
-        )
 
 
 class _Redundant(CamelModel):
@@ -218,14 +197,6 @@ class _OrganismReading:
     def output_of(self, node: StructureNode) -> frozenset[str]:
         steps = projected_steps(node, self.by_id)
         return frozenset(extract_output_organisms(steps, self.marked) or ())
-
-    def carriers_of(self, node: StructureNode) -> tuple[str, ...]:
-        """The criteria whose organisms the subtree's output carries.
-
-        A combine's output is that of an input with the same organisms, else
-        that of both inputs; a transform's is its own.
-        """
-        return self._carriers(projected_steps(node, self.by_id))
 
     def _carriers(self, step: StrategyStepNode) -> tuple[str, ...]:
         below, beside = step.primary_input, step.secondary_input
@@ -292,7 +263,6 @@ def _organism_folded(node: StructureNode, reading: _OrganismReading) -> Structur
                 criterion_id=candidate.named_criterion,
                 text=reading.by_id[candidate.named_criterion].text,
                 organisms=tuple(sorted(found.organisms)),
-                carrier_ids=reading.carriers_of(carrier),
                 records=found.records,
                 links=tuple(
                     link.requirement

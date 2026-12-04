@@ -83,45 +83,7 @@ _TALLIES = CutTallies(
     retained=8,
     retained_up=8,
     retained_down=11,
-    at_any_effect=41,
-    at_any_significance=230,
 )
-
-
-def test_the_export_names_its_filters_and_measured_variable_as_the_study_does() -> None:
-    plan = eda_step_node(
-        _filtered(),
-        dataset_id=_DATASET,
-        thresholds=_CUT,
-        reading=ExportReading(display_names=_NAMES, tallies=_TALLIES),
-    )
-
-    assert (
-        plan.binding.subset_as_shown(),
-        plan.binding.value_variable_name,
-        plan.binding.tallies,
-    ) == (
-        ["genotype is one of wild type", "fraction is one of total"],
-        "Count",
-        _TALLIES,
-    )
-
-
-def test_the_names_and_the_counts_are_readings_no_document_holds() -> None:
-    plan = eda_step_node(
-        _filtered(),
-        dataset_id=_DATASET,
-        thresholds=_CUT,
-        reading=ExportReading(display_names=_NAMES, tallies=_TALLIES),
-    )
-
-    read_back = exported_analysis(AnalysisKind.COMPUTE, plan.node.parameters)
-
-    assert read_back is not None
-    assert (read_back.meaning(), read_back.subset_as_shown()) == (
-        plan.binding.meaning(),
-        ["VAR_84f17484 is one of wild type", "VAR_ca3ad46f is one of total"],
-    )
 
 
 def test_the_cut_is_counted_at_each_reading_from_the_statistics() -> None:
@@ -143,8 +105,6 @@ def test_the_cut_is_counted_at_each_reading_from_the_statistics() -> None:
         retained=1,
         retained_up=1,
         retained_down=1,
-        at_any_effect=2,
-        at_any_significance=2,
     )
 
 

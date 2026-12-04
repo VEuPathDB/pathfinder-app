@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Discriminator, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 from veupathdb.model import CamelModel
 
-from strategist.domain.log2_scale import Scale, on_scale
+Scale = Literal["log2", "fold"]
 
 
 class ConstraintKind(StrEnum):
@@ -20,7 +20,6 @@ class ConstraintKind(StrEnum):
     ORGANISM = "organism"
     RECORD_TYPE = "record_type"
     PERCENTILE = "percentile"
-    COMBINATION = "combination"
     COUNT = "count"
     ORTHOLOG = "ortholog"
     TEXT = "text"
@@ -40,7 +39,6 @@ class ConstraintSource(StrEnum):
 
 
 class ConstraintStatus(StrEnum):
-    PROVISIONAL = "provisional"
     GROUNDED = "grounded"
     SUBSTITUTED = "substituted"
     UNGROUNDABLE = "ungroundable"
@@ -100,11 +98,6 @@ class FoldChangeValue(CamelModel):
             raise ValueError(msg)
         return self
 
-    def on_the_sites_scale(self, number: float, site: Scale) -> float | None:
-        if self.cut != number or self.scale == site:
-            return None
-        return on_scale(number, self.scale, site)
-
 
 class SignificanceValue(CamelModel):
     model_config = ConfigDict(frozen=True)
@@ -129,12 +122,6 @@ class RecordTypeValue(CamelModel):
     kind: Literal[ConstraintKind.RECORD_TYPE] = ConstraintKind.RECORD_TYPE
     record_class: str = Field(min_length=1)
     role: RecordRole = "answer"
-
-    @property
-    def answering_classes(self) -> frozenset[str]:
-        return frozenset({self.record_class}) | _ANSWERED_BY.get(
-            self.record_class, frozenset()
-        )
 
 
 class OrganismValue(CamelModel):
@@ -198,7 +185,6 @@ class OrthologValue(CamelModel):
 
     kind: Literal[ConstraintKind.ORTHOLOG] = ConstraintKind.ORTHOLOG
     organisms: list[_Phrase] = Field(min_length=1)
-    syntenic: bool | None = None
     result: OrthologResult | None = None
 
 
@@ -208,9 +194,6 @@ class TextValue(CamelModel):
     kind: Literal[ConstraintKind.TEXT] = ConstraintKind.TEXT
     phrase: _Phrase
     exact: bool = False
-
-    def equals(self, text: str) -> bool:
-        return text.strip().strip('"').casefold() == self.phrase.casefold()
 
 
 class PropertyValue(CamelModel):
@@ -303,51 +286,14 @@ class Constraint(CamelModel):
         return self
 
 
-class OpenLifecycle(CamelModel):
-    """A requirement nothing has answered or retired yet."""
-
-    model_config = ConfigDict(frozen=True)
-
-    state: Literal["open"] = "open"
-
-
-class WithdrawnLifecycle(CamelModel):
-    """A requirement a later message of the researcher took back."""
-
-    model_config = ConfigDict(frozen=True)
-
-    state: Literal["withdrawn"] = "withdrawn"
-    turn_id: str
-
-
-class ReplacedLifecycle(CamelModel):
-    """A requirement another requirement took the place of.
-
-    ``by`` is the id of the requirement that replaced it.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    state: Literal["replaced"] = "replaced"
-    by: str
-
-
-Lifecycle = Annotated[
-    OpenLifecycle | WithdrawnLifecycle | ReplacedLifecycle,
-    Discriminator("state"),
-]
-
-
 class GroundedConstraint(CamelModel):
     constraint: Constraint
     status: ConstraintStatus
-    realized_value: str | None = None
     # The parameter the value was read from, empty when the grounding read no
     # single parameter.
     realized_param: str = ""
     note: str = ""
     unverified: Unverified | None = None
-    lifecycle: Lifecycle = Field(default_factory=OpenLifecycle)
 
     @model_validator(mode="after")
     def _a_requirement_not_verified_says_why(self) -> GroundedConstraint:
@@ -357,11 +303,6 @@ class GroundedConstraint(CamelModel):
             msg = "a requirement is not verified exactly when it names why"
             raise ValueError(msg)
         return self
-
-    @property
-    def retired(self) -> bool:
-        """Whether the researcher withdrew the requirement or another replaced it."""
-        return self.lifecycle.state in ("withdrawn", "replaced")
 
     @property
     def blocks(self) -> bool:

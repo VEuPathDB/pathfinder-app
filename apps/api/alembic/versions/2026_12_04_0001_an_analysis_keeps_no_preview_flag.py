@@ -10,16 +10,16 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "conversation_modes",
-        sqlalchemy.Column(
-            "build_agent",
-            sqlalchemy.String(16),
-            nullable=False,
-            server_default="pipeline",
-        ),
-    )
+    op.drop_column("conversation_analyses", "subset_previewed")
 
 
 def downgrade() -> None:
-    op.drop_column("conversation_modes", "build_agent")
+    op.add_column(
+        "conversation_analyses",
+        sqlalchemy.Column(
+            "subset_previewed",
+            sqlalchemy.Boolean(),
+            nullable=False,
+            server_default=sqlalchemy.text("false"),
+        ),
+    )

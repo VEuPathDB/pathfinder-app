@@ -12,8 +12,6 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.separation import TooFewControls
 
 from strategist.ai.agents.state import CreatedGeneSet
-from strategist.ai.graph.stored_verdicts import StoredList
-from strategist.domain.column_fit import ColumnFit
 from strategist.domain.comparison_facts import ComparisonFact
 from strategist.domain.eda_thread import EdaExport
 from strategist.domain.evidence import ControlTestEvidence
@@ -190,15 +188,11 @@ class TurnMarkers(CamelModel):
     eda_export: EdaExport | None = None
     # Every control result this turn read, in the order each one answered.
     control_tests: list[ControlTestRun] = Field(default_factory=list)
-    # Every column a check of this turn read, the latest read of each.
-    column_fits: StoredList[ColumnFit] = Field(default_factory=list)
     # The strategy as the message found it. Every count before an edit of
     # this turn is read from it.
     at_arrival: CountsAtArrival | None = None
     # The tree the message found and the thread's last change before it.
     change_at_arrival: ChangeAtArrival | None = None
-    # The genes whose record each check of this turn read, by check id.
-    records_read: dict[str, list[str]] = Field(default_factory=dict)
     # The gene ids each listing or sample of this turn returned, by WDK step,
     # once each and in the order they came.
     listings: dict[int, list[str]] = Field(default_factory=dict)

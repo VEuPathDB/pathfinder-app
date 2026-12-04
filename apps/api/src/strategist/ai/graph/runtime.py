@@ -21,21 +21,6 @@ from strategist.platform.refusals import RefusalBook
 from strategist.services.strategies.context import StrategyMutationContext
 
 
-@dataclass
-class ServiceOutageMemory:
-    """Run-scoped memory of which searches have hit transient (5xx) errors this
-    turn. Lets ToolResilience abandon a persistently-unavailable search instead
-    of telling the model to retry it forever.
-
-    Counts are keyed by SEARCH NAME, not by (tool, search): a 500 is a property
-    of the search, so a failure seen through ``get_search_overview`` and one
-    through ``update_leaf_params`` are the same outage and must add up.
-    """
-
-    _counts: dict[str, int] = field(default_factory=dict, init=False, repr=False)
-    _tool_counts: dict[str, int] = field(default_factory=dict, init=False, repr=False)
-
-
 def one_toolset(
     sources: Mapping[str, AbstractToolset[Any]],
 ) -> AbstractToolset[Any] | None:
@@ -69,7 +54,6 @@ class AgentDeps(AssistantDeps):
     # What this turn has already written, as the turn's reply is held to it.
     # A tool that writes a durable artifact records it here.
     turn_markers: TurnMarkers
-    service_outage: ServiceOutageMemory = Field(default_factory=ServiceOutageMemory)
     # The request the thread answers, the name of a push with no name yet.
     user_prompt: str = ""
     # The saved control sets attached to the conversation. A control test

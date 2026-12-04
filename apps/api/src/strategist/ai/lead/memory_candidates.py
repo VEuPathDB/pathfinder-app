@@ -26,7 +26,12 @@ _SUMMARY_LIMIT = 120
 def collect_memory_candidates(
     state: PipelineState, *, graph: StrategyGraph | None, counts: BuiltCounts
 ) -> list[MemoryCandidate]:
-    candidates: list[MemoryCandidate] = []
+    candidates: list[MemoryCandidate] = [
+        (_gene_set_value(state, created), f"gene_set_note:{created.id}")
+        for created in state.domain.created_gene_sets
+    ]
+    if not state.turn_markers.strategy_checked:
+        return candidates
     root_id = counts.root_id
     if graph is not None and root_id is not None and root_id in graph.steps:
         candidates.append(
@@ -35,10 +40,6 @@ def collect_memory_candidates(
                 f"strategy:{state.conversation_id.hex}",
             )
         )
-    candidates.extend(
-        (_gene_set_value(state, created), f"gene_set_note:{created.id}")
-        for created in state.domain.created_gene_sets
-    )
     candidates.extend(collect_case_candidates(state, graph=graph, counts=counts))
     return candidates
 

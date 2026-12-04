@@ -16,7 +16,7 @@ from strategist.domain.strategy.reading_plan import OfferedReading
 _LEAST_READINGS = 2
 
 READINGS_CARD_DESCRIPTION: Final = (
-    "End the turn on the readings card: the researcher picks the plan Build frames.\n\n"
+    "End the turn on the readings card: the researcher picks the plan Build builds.\n\n"
     "Ask exactly one question. Its options are two or more plans this turn proposed "
     "with propose_readings, each labelled exactly as returned, with its gene count, or "
     "not counted yet, in the option's description. Leave the question's dimension at "

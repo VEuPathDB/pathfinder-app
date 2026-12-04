@@ -14,13 +14,6 @@ class _Argument(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class WaitingCriterion(_Argument):
-    kind: Literal["criterion"]
-    criterion_id: str = Field(
-        description="A criterion the pinned route names as waiting for this analysis."
-    )
-
-
 class IntoSlot(_Argument):
     kind: Literal["into_slot"]
     attach_to_step_id: str = Field(description="The combine step to wire this into.")
@@ -41,10 +34,6 @@ class BesideRoot(_Argument):
     )
 
 
-ExportPlacement = Annotated[
-    WaitingCriterion | IntoSlot | InPlaceOf | BesideRoot, Field(discriminator="kind")
-]
-
 StrategyPlacement = Annotated[
     IntoSlot | InPlaceOf | BesideRoot, Field(discriminator="kind")
 ]
@@ -52,16 +41,22 @@ StrategyPlacement = Annotated[
 
 class VolcanoCut(_Argument):
     effect_size_threshold: float = Field(
-        description="Minimum absolute effect size to keep."
+        ge=0,
+        description=(
+            "Minimum absolute effect size to keep, on the scale the compute's "
+            "effectSizeLabel names."
+        ),
     )
-    significance_threshold: float = Field(description="Maximum p-value to keep.")
+    significance_threshold: float = Field(
+        gt=0, le=1, description="Maximum p-value to keep."
+    )
     effect_direction: EdaEffectDirection | None = Field(
         default=None,
         description="upOnly keeps group B's side, downOnly group A's.",
     )
 
 
-def replaced_step(placement: ExportPlacement | None) -> str | None:
+def replaced_step(placement: StrategyPlacement | None) -> str | None:
     match placement:
         case InPlaceOf(replace_step_id=step_id):
             return step_id
@@ -71,11 +66,9 @@ def replaced_step(placement: ExportPlacement | None) -> str | None:
 
 __all__ = [
     "BesideRoot",
-    "ExportPlacement",
     "InPlaceOf",
     "IntoSlot",
     "StrategyPlacement",
     "VolcanoCut",
-    "WaitingCriterion",
     "replaced_step",
 ]

@@ -66,8 +66,8 @@ def _constraint(kind: ConstraintKind, value: object) -> Constraint:
         ),
         (
             ConstraintKind.ORTHOLOG,
-            {"kind": "ortholog", "organisms": ["Homo sapiens"], "syntenic": False},
-            OrthologValue(organisms=["Homo sapiens"], syntenic=False),
+            {"kind": "ortholog", "organisms": ["Homo sapiens"]},
+            OrthologValue(organisms=["Homo sapiens"]),
         ),
         (
             ConstraintKind.TEXT,
@@ -127,17 +127,3 @@ def test_a_requirement_stored_without_a_value_is_untyped() -> None:
 def test_a_value_out_of_its_range_is_refused(value: dict[str, object]) -> None:
     with pytest.raises(ValidationError):
         _constraint(ConstraintKind(str(value["kind"])), value)
-
-
-@pytest.mark.parametrize(
-    ("record_class", "answering"),
-    [
-        ("gene", {"gene", "transcript", "sequence"}),
-        ("transcript", {"transcript"}),
-        ("group", {"group"}),
-    ],
-)
-def test_a_record_class_is_answered_by_itself_and_by_the_gene_table(
-    record_class: str, answering: set[str]
-) -> None:
-    assert RecordTypeValue(record_class=record_class).answering_classes == answering

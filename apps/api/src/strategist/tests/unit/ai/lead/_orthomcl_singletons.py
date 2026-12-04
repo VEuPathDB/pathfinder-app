@@ -158,7 +158,6 @@ def _criteria(taxon: NamedTaxon | None) -> list[Criterion]:
 def spec(taxon: NamedTaxon | None) -> OperationalSpec:
     return OperationalSpec(
         goal=QUESTION,
-        constraints=[ORGANISM, SINGLETON],
         criteria=_criteria(taxon),
         structure=SpecStructure.model_validate(
             {

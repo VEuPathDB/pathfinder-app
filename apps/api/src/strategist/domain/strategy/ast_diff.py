@@ -14,8 +14,6 @@ from veupathdb.domain.strategy import (
     walk,
 )
 
-from strategist.domain.strategy.expression_handles import stated_text
-
 __all__ = [
     "StepSummary",
     "nodes_of",
@@ -39,11 +37,6 @@ def nodes_of(ast: StrategyAst | None) -> dict[str, StrategyStepNode]:
     for detached in ast.detached_roots:
         walked.extend(walk(detached))
     return {node.id: node for node in walked}
-
-
-def _stated(node: StrategyStepNode, name: str) -> str | None:
-    value = node.parameters.get(name)
-    return None if value is None else stated_text(name, value)
 
 
 def _summary(node: StrategyStepNode) -> StepSummary:

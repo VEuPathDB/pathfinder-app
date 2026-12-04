@@ -3,17 +3,14 @@ recommends, and the options it offers, each typed by what answering it binds."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import Annotated
 
 from pydantic import Field, model_validator
 from veupathdb.model import CamelModel
 
-from strategist.domain.clipped import clipped_text, list_clipped_to, text_clipped_to
+from strategist.domain.clipped import list_clipped_to, text_clipped_to
 from strategist.domain.strategy.constraints import (
-    Constraint,
     ConstraintKind,
-    ConstraintSource,
 )
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.question_options import (
@@ -43,29 +40,6 @@ class _Question(CamelModel):
                 return {**rest, "dimension": ConstraintKind.UNTYPED}
             case _:
                 return data
-
-    @property
-    def decides_a_dimension(self) -> bool:
-        """Whether the question names the dimension its answer states.
-
-        A question recorded as bare text carries the default dimension, which
-        names nothing.
-        """
-        return (
-            bool(self.recommended_value) or self.dimension is not ConstraintKind.UNTYPED
-        )
-
-    def recommendation(self) -> Constraint | None:
-        """The recommended value as a constraint, or None when none was offered."""
-        if not self.recommended_value:
-            return None
-        return Constraint(
-            kind=self.dimension,
-            requested_value=self.recommended_value,
-            label=clipped_text(self.question, _LABEL_LIMIT),
-            source=ConstraintSource.ASSUMED,
-            hard=False,
-        )
 
 
 class OpenQuestion(_Question):
@@ -105,11 +79,6 @@ class OpenQuestion(_Question):
             )
             return named and self.criterion_id not in left_out
         return any(option.binds_into(left_out) for option in self.options)
-
-    def with_options(self, options: Sequence[TypedOption]) -> OpenQuestion:
-        return OpenQuestion.model_validate(
-            self.model_copy(update={"options": list(options)})
-        )
 
 
 class AskedQuestion(_Question):

@@ -22,22 +22,6 @@ class ConversationAnalysisView(BaseModel):
     dataset_id: str
     analysis_id: str
     revision: int
-    subset_previewed: bool = False
-
-
-class OpenEdaAnalysis(CamelModel):
-    """The analysis the thread holds open, as the turn found it.
-
-    ``subset_previewed`` says whether a preview has counted this analysis on
-    any message of the thread, so an export can follow the count.
-    ``changed_after_the_card`` says the document moved after the card the
-    thread shows, through another surface or on the site.
-    """
-
-    dataset_id: str
-    analysis_id: str
-    subset_previewed: bool = False
-    changed_after_the_card: bool = False
 
 
 class EdaAnalysisFacts(CamelModel):

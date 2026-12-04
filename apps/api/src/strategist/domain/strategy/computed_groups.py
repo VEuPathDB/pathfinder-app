@@ -7,7 +7,6 @@ from typing import Literal
 
 from assistant_core.graph.tool_summary import count_noun
 from pydantic import ConfigDict
-from veupathdb.domain.parameters import InputDatasetValue
 from veupathdb.model import CamelModel
 from veupathdb_mcp.catalog import PhyleticPattern
 from veupathdb_mcp.wdk import ComputedComparisonResult, ComputedSet
@@ -19,7 +18,6 @@ from strategist.domain.statistic_facts import (
     statistic_id,
 )
 from strategist.domain.statistic_rows import model_rows
-from strategist.domain.strategy.operational_spec import OperationalSpec
 
 COMPARISON_PREFIX = "groups:"
 _DIGITS = 12
@@ -189,12 +187,6 @@ class HeldComparison(CamelModel):
     @property
     def fact_id(self) -> str:
         return statistic_id("group_comparison", [self.handle])
-
-    def bound_in(self, spec: OperationalSpec) -> list[str]:
-        if self.dataset_id is None:
-            return []
-        saved = InputDatasetValue(dataset_id=self.dataset_id)
-        return [c.id for c in spec.criteria if saved in c.param_values.values()]
 
     def step_name(self, question: str) -> str:
         return f"{question} ({COMPUTED_ROUTE}, {self.computed_on.isoformat()})"

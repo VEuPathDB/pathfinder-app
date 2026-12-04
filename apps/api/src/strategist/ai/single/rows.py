@@ -3,11 +3,13 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from assistant_core.graph.emit import emit_chunk
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.pydantic_base import CamelModel
 from langgraph.config import get_stream_writer
 from pydantic import Field, JsonValue, ValidationError
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
+from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStep
@@ -165,7 +167,7 @@ async def suggest_next_steps(
     rows: Annotated[list[FollowUpRowIn], Field(min_length=2, max_length=4)],
     *,
     offer_finish: bool,
-) -> str:
+) -> ToolReturn[str]:
     deps = ctx.deps
     session = deps.runtime.strategy_session
     graph = session.get_graph(None)
@@ -186,4 +188,8 @@ async def suggest_next_steps(
     deps.state.domain.follow_ups = store.replaced_by(stored)
     deps.state.turn_markers.rows_offered = True
     emit_chunk(get_stream_writer(), follow_ups_event(deps.state.domain.follow_ups))
-    return "Stored rows: " + "; ".join(f"{row.id}: {row.label}" for row in stored)
+    return with_summary(
+        "Stored rows: " + "; ".join(f"{row.id}: {row.label}" for row in stored),
+        f"Offered {count_noun(len(stored), 'next step')}",
+        ctx=ctx,
+    )

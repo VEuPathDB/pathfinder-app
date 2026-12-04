@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 import pytest
 from pydantic_ai import RunContext
@@ -21,6 +22,7 @@ from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.explore_turns import chunks_of
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests.unit.ai._row_catalog import RowCatalog, install_row_catalog
+from strategist.tests.unit.ai.tools.conftest import summary_chunks
 
 _KEEP = FollowUpRowIn(
     label="Keep those expressed in blood stages",
@@ -231,8 +233,12 @@ async def test_a_label_that_contradicts_its_operator_is_retried(
 
 async def test_the_answer_names_each_stored_row(written: list[object]) -> None:
     del written
-    answer = await suggest_next_steps(_context(), [_KEEP], offer_finish=True)
-    assert answer == (
+    answer = await suggest_next_steps(
+        replace(_context(), tool_call_id="call_1"), [_KEEP], offer_finish=True
+    )
+    [summary] = summary_chunks(list(answer.metadata or []))
+    assert summary.data["summary"] == "Offered 2 next steps"
+    assert answer.return_value == (
         "Stored rows: r1: Keep those expressed in blood stages; "
         "r2: Finish the rest with your best guesses"
     )

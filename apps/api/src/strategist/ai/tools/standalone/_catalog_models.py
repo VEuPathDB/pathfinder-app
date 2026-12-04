@@ -17,7 +17,6 @@ def _search_overview_of(search: WDKSearch, record_type: str) -> SearchOverview:
         record_type=record_type,
         description=search.description or search.summary,
         parameter_names=[p.name for p in bindable],
-        required_params=[p.name for p in bindable if p.required],
     )
 
 

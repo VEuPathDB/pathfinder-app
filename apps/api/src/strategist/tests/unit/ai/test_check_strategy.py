@@ -14,10 +14,7 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import (
     ModelMessage,
-    ModelRequest,
     ModelResponse,
-    ToolCallPart,
-    UserPromptPart,
 )
 from pydantic_ai.models import AbstractModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -40,7 +37,6 @@ from strategist.ai.single.check_strategy import (
     check_strategy,
 )
 from strategist.ai.tools.standalone.catalog import search_for_searches
-from strategist.domain.exchanges import Exchange
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
@@ -49,87 +45,35 @@ from strategist.domain.strategy.strategy_check import (
 )
 from strategist.services.strategies import organism_params
 from strategist.services.strategies.sync_state import WDKSyncState
-from strategist.tests._support.run_context import lead_run_context
-from strategist.tests.unit.ai.tools.conftest import serve_no_other_sites
-
-_CF = "Cytauxzoon felis strain Winnie"
-_ASKED = [
-    AskedValue(search_name="GenesWithSignalPeptide", parameter="organism", value=[_CF])
-]
-_LINE = (
-    "signal: Signal peptide | search=GenesWithSignalPeptide | operator=None "
-    f'| inputs=[] | parameters={{"organism": ["{_CF}"]}} | count=288'
+from strategist.tests.unit.ai._strategy_judge import (
+    ASKED,
+    LINE,
+    Judge,
+    checked,
+    judged_context,
 )
+from strategist.tests.unit.ai.tools.conftest import serve_no_other_sites, summary_chunks
 
 
-class _Judge:
-    def __init__(self, verdict: dict[str, JsonValue]) -> None:
-        self.verdict = verdict
-        self.prompts: list[str] = []
-        self.instructions: list[str | None] = []
-
-    def answer(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        match messages:
-            case [
-                ModelRequest(parts=[UserPromptPart(content=str() as prompt)]) as asked
-            ]:
-                self.instructions.append(asked.instructions)
-                self.prompts.append(prompt)
-            case _:
-                pytest.fail(f"the judge was asked {messages}")
-        return ModelResponse(
-            parts=[ToolCallPart(info.output_tools[0].name, self.verdict)]
-        )
-
-
-def _session() -> StrategySession:
-    session = StrategySession(site_id="piroplasmadb")
-    graph = StrategyGraph(graph_id="g1", name="Signal", site_id="piroplasmadb")
-    graph.record_type = "transcript"
-    graph.steps = flatten_tree(
-        StrategyStepNode(
-            id="signal",
-            search_name="GenesWithSignalPeptide",
-            display_name="Signal peptide",
-            parameters={"organism": MultiPickValue(values=[_CF])},
-        )
-    )
-    graph.recompute_roots()
-    session.graph = graph
-    session.sync_state = WDKSyncState(step_counts={"signal": 288})
-    return session
-
-
-def _context(
-    judge: _Judge, session: StrategySession | None = None
-) -> RunContext[LeadDeps]:
-    ctx = lead_run_context(
-        site_id="piroplasmadb",
-        user_prompt="Only the ones in Winnie, please.",
-        strategy_session=session or _session(),
-    )
-    ctx.deps.state.domain.exchanges = [
-        Exchange(
-            said="Genes with a GPI anchor or a signal peptide.", reply="Built it."
-        ),
-        Exchange(reply="A background task finished.", kind="task_result"),
-        Exchange(said="Keep the signal peptide step.", kind="card_answer"),
-    ]
-    return replace(ctx, model=FunctionModel(judge.answer))
+async def _summary(ctx: RunContext[LeadDeps]) -> str:
+    answer = await check_strategy(replace(ctx, tool_call_id="call_1"), ASKED)
+    [chunk] = summary_chunks(list(answer.metadata or []))
+    return str(chunk.data["summary"])
 
 
 @pytest.mark.asyncio
 async def test_a_judge_that_finds_the_request_met_adds_no_mismatch() -> None:
-    judge = _Judge(
+    judge = Judge(
         {
             "matches_the_request": True,
             "mismatches": [{"kind": "value", "detail": "an invented flag"}],
         }
     )
 
-    found = await check_strategy(_context(judge), _ASKED)
+    found = await checked(judged_context(judge), ASKED)
 
-    assert found == StrategyCheck(mismatches=[], strategy=[_LINE])
+    assert found == StrategyCheck(mismatches=[], strategy=[LINE])
+    assert await _summary(judged_context(judge)) == "Matches the request"
 
 
 @pytest.mark.asyncio
@@ -138,20 +82,21 @@ async def test_a_judge_that_finds_a_contradiction_adds_it() -> None:
         "kind": "other_scope",
         "detail": "The step searches another strain.",
     }
-    judge = _Judge({"matches_the_request": False, "mismatches": [flagged]})
+    judge = Judge({"matches_the_request": False, "mismatches": [flagged]})
 
-    found = await check_strategy(_context(judge), _ASKED)
+    found = await checked(judged_context(judge), ASKED)
 
     assert found.mismatches == [Mismatch.model_validate(flagged)]
+    assert await _summary(judged_context(judge)) == "1 mismatch with the request"
 
 
 @pytest.mark.asyncio
 async def test_the_judge_reads_every_message_oldest_first_and_one_line_per_step() -> (
     None
 ):
-    judge = _Judge({"matches_the_request": True})
+    judge = Judge({"matches_the_request": True})
 
-    await check_strategy(_context(judge), _ASKED)
+    await checked(judged_context(judge), ASKED)
 
     assert judge.instructions == [JUDGE_INSTRUCTIONS.strip()]
     assert judge.prompts == [
@@ -161,27 +106,27 @@ async def test_the_judge_reads_every_message_oldest_first_and_one_line_per_step(
             "- Keep the signal peptide step.\n"
             "- Only the ones in Winnie, please.\n"
             "\n"
-            f"Strategy on the site:\n{_LINE}"
+            f"Strategy on the site:\n{LINE}"
         )
     ]
 
 
 @pytest.mark.asyncio
 async def test_the_judges_usage_is_added_to_the_turns_usage() -> None:
-    judge = _Judge({"matches_the_request": True})
-    ctx = _context(judge)
+    judge = Judge({"matches_the_request": True})
+    ctx = judged_context(judge)
 
-    await check_strategy(ctx, _ASKED)
+    await checked(ctx, ASKED)
 
     assert (ctx.usage.requests, ctx.usage.total_tokens > 0) == (1, True)
 
 
 @pytest.mark.asyncio
 async def test_no_strategy_asks_no_judge() -> None:
-    judge = _Judge({"matches_the_request": True})
+    judge = Judge({"matches_the_request": True})
 
-    found = await check_strategy(
-        _context(judge, StrategySession(site_id="piroplasmadb")), _ASKED
+    found = await checked(
+        judged_context(judge, StrategySession(site_id="piroplasmadb")), ASKED
     )
 
     assert (found.mismatches, judge.prompts) == (
@@ -196,8 +141,8 @@ async def test_a_criterion_a_lookup_found_no_search_for_is_reported_not_judged(
 ) -> None:
     monkeypatch.setattr(catalog, "search_for_searches", AsyncMock(return_value=[]))
     serve_no_other_sites(monkeypatch)
-    judge = _Judge({"matches_the_request": True})
-    ctx = _context(judge)
+    judge = Judge({"matches_the_request": True})
+    ctx = judged_context(judge)
 
     await search_for_searches(
         inner_context(ctx),
@@ -205,7 +150,7 @@ async def test_a_criterion_a_lookup_found_no_search_for_is_reported_not_judged(
         record_type="transcript",
         criterion="GPI anchor",
     )
-    found = await check_strategy(ctx, _ASKED)
+    found = await checked(ctx, ASKED)
 
     assert found.mismatches == [
         Mismatch(
@@ -233,10 +178,12 @@ class _Realtime(AbstractModel):
 
 @pytest.mark.asyncio
 async def test_a_model_that_answers_no_request_cannot_judge() -> None:
-    ctx = replace(_context(_Judge({"matches_the_request": True})), model=_Realtime())
+    ctx = replace(
+        judged_context(Judge({"matches_the_request": True})), model=_Realtime()
+    )
 
     with pytest.raises(TypeError, match="realtime:voice"):
-        await check_strategy(ctx, _ASKED)
+        await checked(ctx, ASKED)
 
 
 _PF = "Plasmodium falciparum 3D7"
@@ -294,9 +241,9 @@ def marked_organisms(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.usefixtures("marked_organisms")
 async def test_an_intersect_of_two_organisms_is_flagged_with_no_marks_held() -> None:
     session = _tree_session(_leaf("tm", "GenesByTransmembraneDomains", _PV))
-    ctx = _context(_Judge({"matches_the_request": True}), session)
+    ctx = judged_context(Judge({"matches_the_request": True}), session)
 
-    found = await check_strategy(ctx, [])
+    found = await checked(ctx, [])
 
     assert session.sync_state is not None
     assert session.sync_state.organism_params == {}
@@ -317,9 +264,9 @@ async def test_organisms_joined_by_an_ortholog_transform_pass_with_no_marks_held
         parameters={"organism": MultiPickValue(values=[_PF])},
         primary_input=_leaf("tm", "GenesByTransmembraneDomains", _PV),
     )
-    ctx = _context(_Judge({"matches_the_request": True}), _tree_session(carried))
+    ctx = judged_context(Judge({"matches_the_request": True}), _tree_session(carried))
 
-    found = await check_strategy(ctx, [])
+    found = await checked(ctx, [])
 
     assert found.mismatches == []
 
@@ -341,8 +288,8 @@ async def test_a_criterion_a_later_lookup_finds_is_not_reported(
         catalog, "search_for_searches", AsyncMock(side_effect=[[faint], [close]])
     )
     serve_no_other_sites(monkeypatch)
-    judge = _Judge({"matches_the_request": True})
-    ctx = _context(judge)
+    judge = Judge({"matches_the_request": True})
+    ctx = judged_context(judge)
 
     for query in ("anchor", "predicted GPI anchor"):
         await search_for_searches(
@@ -351,7 +298,7 @@ async def test_a_criterion_a_later_lookup_finds_is_not_reported(
             record_type="transcript",
             criterion="GPI anchor",
         )
-    found = await check_strategy(ctx, _ASKED)
+    found = await checked(ctx, ASKED)
 
     assert found.mismatches == []
     assert "no search for" not in judge.prompts[0]
@@ -364,13 +311,13 @@ async def test_a_judge_that_fails_leaves_the_code_checks_and_says_so() -> None:
         model, msg = "function", "the provider did not answer"
         raise ModelAPIError(model, msg)
 
-    ctx = replace(_context(_Judge({})), model=FunctionModel(_down))
+    ctx = replace(judged_context(Judge({})), model=FunctionModel(_down))
     asked = [
-        *_ASKED,
+        *ASKED,
         AskedValue(search_name="GenesByText", parameter="text", value="x"),
     ]
 
-    found = await check_strategy(ctx, asked)
+    found = await checked(ctx, asked)
 
     assert found.mismatches == [
         Mismatch(kind="missing_search", detail="No step runs GenesByText."),
@@ -414,7 +361,7 @@ def test_the_judge_may_name_only_a_contradiction(kind: str, allowed: bool) -> No
 
 
 def test_the_said_messages_are_every_researcher_message_oldest_first() -> None:
-    ctx = _context(_Judge({}))
+    ctx = judged_context(Judge({}))
 
     assert ctx.deps.state.said_messages() == [
         "Genes with a GPI anchor or a signal peptide.",
@@ -426,24 +373,26 @@ def test_the_said_messages_are_every_researcher_message_oldest_first() -> None:
 @pytest.mark.asyncio
 async def test_the_judge_runs_on_the_turns_model_settings() -> None:
     seen: list[object] = []
-    judge = _Judge({"matches_the_request": True})
+    judge = Judge({"matches_the_request": True})
 
     def _answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         seen.append((info.model_settings or {}).get("max_tokens"))
         return judge.answer(messages, info)
 
     ctx = replace(
-        _context(judge), model=FunctionModel(_answer), model_settings={"max_tokens": 77}
+        judged_context(judge),
+        model=FunctionModel(_answer),
+        model_settings={"max_tokens": 77},
     )
 
-    await check_strategy(ctx, _ASKED)
+    await checked(ctx, ASKED)
 
     assert seen == [77]
 
 
 @pytest.mark.asyncio
 async def test_a_judge_request_that_fails_once_is_sent_again() -> None:
-    judge = _Judge({"matches_the_request": True})
+    judge = Judge({"matches_the_request": True})
     calls: list[int] = []
 
     def _flaky(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -453,8 +402,8 @@ async def test_a_judge_request_that_fails_once_is_sent_again() -> None:
             raise ModelEmptyResponseError(model, msg)
         return judge.answer(messages, info)
 
-    found = await check_strategy(
-        replace(_context(judge), model=FunctionModel(_flaky)), _ASKED
+    found = await checked(
+        replace(judged_context(judge), model=FunctionModel(_flaky)), ASKED
     )
 
     assert (found.mismatches, len(calls)) == ([], 2)
@@ -467,11 +416,11 @@ async def test_a_judge_the_model_declines_leaves_the_code_checks_and_says_so() -
         msg = "refused"
         raise ContentFilterError(msg)
 
-    ctx = replace(_context(_Judge({})), model=FunctionModel(_declines))
+    ctx = replace(judged_context(Judge({})), model=FunctionModel(_declines))
 
-    found = await check_strategy(
+    found = await checked(
         ctx,
-        [*_ASKED, AskedValue(search_name="GenesByText", parameter="text", value="x")],
+        [*ASKED, AskedValue(search_name="GenesByText", parameter="text", value="x")],
     )
 
     assert found.mismatches == [

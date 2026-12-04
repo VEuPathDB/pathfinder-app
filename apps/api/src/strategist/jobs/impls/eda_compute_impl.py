@@ -196,7 +196,8 @@ def compute_result(
             f"upOnly keeps the {summary.retained_up}, downOnly the "
             f"{summary.retained_down}. A strategy step exports them under those "
             f"thresholds, or under different ones to change the cut; only Build "
-            f"writes that step."
+            f"writes that step. Effect sizes are on the {effect_size_label} scale, "
+            f"and a cut is written on that scale."
         ),
     )
 

@@ -118,7 +118,6 @@ def _criterion(
             reading.sheets.get(candidate.search_name, ()),
             str(task_id),
         ),
-        confidence=1.0,
         rationale=_rationale(measured, task_id),
     )
 
@@ -180,7 +179,6 @@ def _offer(
                 f"Separate {len(result.positives)} positive genes from "
                 f"{len(result.negatives)} negative genes"
             ),
-            organism_scope=", ".join(result.organisms) or None,
             criteria=criteria,
             structure=SpecStructure(root=_structure(tree)),
         ),

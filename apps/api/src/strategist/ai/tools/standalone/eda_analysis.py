@@ -32,7 +32,7 @@ from strategist.ai.tools.standalone.eda_stream_parts import (
     analysis_state_chunks_if_changed,
     eda_subset_preview_chunk,
 )
-from strategist.domain.eda_thread import ConversationAnalysisView, OpenEdaAnalysis
+from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.services.eda import EdaFilter, EdaStudyDetail
 from strategist.services.eda.authoring import (
     SubsetPreview,
@@ -44,7 +44,6 @@ from strategist.services.eda.binding import (
     apply_filters,
     bind_analysis,
     read_analysis,
-    record_subset_preview,
 )
 from strategist.services.eda.catalog import (
     study_description,
@@ -112,11 +111,6 @@ async def open_eda_analysis(
         )
         raise ModelRetry(msg) from exc
     ctx.deps.state.domain.close_eda_sheet_of_another_study(dataset_id)
-    # Nothing is counted on an analysis this call has just created.
-    ctx.deps.state.domain.open_eda_analysis = OpenEdaAnalysis(
-        dataset_id=dataset_id,
-        analysis_id=state.analysis_id,
-    )
     ctx.deps.state.turn_markers.record_eda_dataset_opened(dataset_id)
     opened = EdaAnalysisOpened(
         analysis_id=state.analysis_id,
@@ -225,10 +219,6 @@ async def set_eda_filters(
         )
         raise ModelRetry(msg) from exc
     ctx.deps.state.domain.close_eda_sheet()
-    ctx.deps.state.domain.open_eda_analysis = OpenEdaAnalysis(
-        dataset_id=dataset_id,
-        analysis_id=bound.analysis_id,
-    )
     return with_summary(
         EdaFiltersResult(
             applied=True,
@@ -334,12 +324,6 @@ async def preview_eda_subset(
     except UnknownEntityError as exc:
         msg = f"{exc.message} Call preview_eda_subset again with one of them."
         raise ModelRetry(msg) from exc
-    await record_subset_preview(conversation_id=ctx.deps.state.conversation_id)
-    ctx.deps.state.domain.open_eda_analysis = OpenEdaAnalysis(
-        dataset_id=bound.dataset_id,
-        analysis_id=bound.analysis_id,
-        subset_previewed=True,
-    )
     _entry, study = await _study(site_id, bound.dataset_id)
     variable = variable_at(study, entity_id, distribution_variable_id)
     statistics = (

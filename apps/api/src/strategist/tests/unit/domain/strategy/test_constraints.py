@@ -26,15 +26,6 @@ def _data_type(
     )
 
 
-def _combination(value: str) -> Constraint:
-    return Constraint(
-        kind=ConstraintKind.COMBINATION,
-        requested_value=value,
-        label="how the evidence combines",
-        source=ConstraintSource.USER_EXPLICIT,
-    )
-
-
 def test_constraint_defaults_to_assumed() -> None:
     constraint = Constraint(
         kind=ConstraintKind.DATA_TYPE, requested_value="RNA-Seq", label="data type"
@@ -57,7 +48,6 @@ def test_blocking_only_for_user_explicit_unmet() -> None:
             GroundedConstraint(
                 constraint=explicit,
                 status=ConstraintStatus.SUBSTITUTED,
-                realized_value="microarray",
                 note="x",
             )
         ).blocks,
@@ -65,7 +55,6 @@ def test_blocking_only_for_user_explicit_unmet() -> None:
             GroundedConstraint(
                 constraint=explicit,
                 status=ConstraintStatus.GROUNDED,
-                realized_value="RNA-Seq",
             )
         ).blocks,
         (
@@ -87,7 +76,6 @@ def test_soft_user_explicit_constraint_does_not_block() -> None:
     substituted = GroundedConstraint(
         constraint=soft,
         status=ConstraintStatus.SUBSTITUTED,
-        realized_value="microarray",
     )
 
     assert substituted.blocks is False

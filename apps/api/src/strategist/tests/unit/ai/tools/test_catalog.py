@@ -44,7 +44,6 @@ def _inspected(name: str) -> SearchOverview:
         record_type="transcript",
         description="already inspected",
         parameter_names=["taxon"],
-        required_params=["taxon"],
     )
 
 

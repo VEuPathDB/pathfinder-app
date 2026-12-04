@@ -1,4 +1,5 @@
-"""The memory auto-write and the compaction run only in the turn that ran the check."""
+"""The memory auto-write runs in the turn that ran the check or saved a gene set,
+and the compaction only in the turn that ran the check."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from assistant_core.memory.schemas import MemoryValue
 from langgraph.runtime import Runtime
 from langgraph.store.postgres.aio import AsyncPostgresStore
 
+from strategist.ai.agents.state import CreatedGeneSet
 from strategist.ai.graph import nodes
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -123,3 +125,16 @@ async def test_the_turn_that_checked_writes_its_finding(
     written = await _finalize(monkeypatch, _verified_state(checked_this_turn=True))
 
     assert written == (1, 1)
+
+
+async def test_a_turn_that_saved_a_gene_set_writes_its_note_unchecked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = _verified_state(checked_this_turn=False)
+    state.domain.created_gene_sets = [
+        CreatedGeneSet(id="gs1", name="Kinases", gene_count=105)
+    ]
+
+    written = await _finalize(monkeypatch, state)
+
+    assert written == (1, 0)

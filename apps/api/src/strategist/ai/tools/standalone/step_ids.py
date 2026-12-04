@@ -52,7 +52,7 @@ class StepGeneIds(CamelModel):
 
 
 async def _sampled_ids(deps: StepIdsReader, wdk_step_id: int, limit: int) -> StepIds:
-    """The ids ``get_sample_records`` reads at the same limit, in its order."""
+    """The ids of the step's first sampled page at the limit, in report order."""
     session = deps.strategy_session
     record_type, _own = await read_as(session, wdk_step_id)
     sampled = await sample_page(

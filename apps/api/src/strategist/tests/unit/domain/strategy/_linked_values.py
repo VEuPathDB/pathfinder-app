@@ -43,6 +43,5 @@ def linked(
         resolved_params=bound(
             {name: StringValue(value=raw) for name, raw in values.items()}
         ),
-        param_display_names=dict(shown or {}),
         answers=[RequirementLink(requirement=held.id, param=p) for p in params],
     )

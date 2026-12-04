@@ -15,7 +15,6 @@ from veupathdb_mcp import ToolErrorPayload
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._eda_open import open_analysis
 from strategist.ai.tools.standalone._eda_step_arguments import (
-    ExportPlacement,
     StrategyPlacement,
     VolcanoCut,
     replaced_step,
@@ -57,8 +56,10 @@ gene entity. Pass volcano with effect_size_threshold and significance_threshold 
 export the genes a completed run_eda_compute keeps: a gene passes when the absolute \
 effect size is at or above the first and the p-value at or below the second. \
 effect_direction keeps upOnly the genes higher in group B, downOnly those higher in \
-group A, upAndDown both. Pass the number the researcher wrote; the result's selection \
-and guidance say what was kept, so repeat them.
+group A, upAndDown both. effect_size_threshold is on the scale the compute's \
+effectSizeLabel names: state the researcher's cut on that scale before you pass it, so \
+a 2-fold cut on a log2 scale is 1. The result's selection and guidance say what was \
+kept, so repeat them.
 
 placement names where the step goes; unset adds it as a new root. into_slot fills a \
 free input of a combine. replace puts the export in the place of a step, and the \
@@ -77,7 +78,7 @@ async def export_the_analysis(
 ) -> ToolReturn[EdaStepCreated | ToolErrorPayload]:
     opened = await _open_the_export(ctx, volcano, placement)
     plan = opened.cut.plan
-    write = export_write(ctx, opened.graph, plan.node, placement=placement, join=None)
+    write = export_write(ctx, opened.graph, plan.node, placement=placement)
     result = await _commit_the_export(ctx, plan, write.ops)
     return opened.landed(ctx, opened.cut, result, write.join)
 
@@ -109,7 +110,7 @@ class _OpenedExport:
 async def _open_the_export(
     ctx: RunContext[LeadDeps],
     volcano: VolcanoCut | None,
-    placement: ExportPlacement | None,
+    placement: StrategyPlacement | None,
 ) -> _OpenedExport:
     cut = await _cut(ctx, volcano)
     graph = the_graph(ctx.deps.runtime.strategy_session)

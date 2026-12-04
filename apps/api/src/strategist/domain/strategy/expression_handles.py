@@ -11,7 +11,6 @@ from veupathdb.domain.parameters import (
     PhyleticExpression,
     PhyleticTree,
     shown_stated,
-    shown_stated_text,
     to_wire,
 )
 
@@ -61,11 +60,6 @@ def stated_values(values: Mapping[str, ParamValue]) -> dict[str, JsonValue]:
     return {name: stated_value(name, value) for name, value in values.items()}
 
 
-def stated_text(name: str, value: ParamValue) -> str:
-    handle = _handle(name, value)
-    return shown_stated_text(value) if handle is None else handle
-
-
 def cut_stated(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
@@ -88,7 +82,6 @@ __all__ = [
     "handles_in",
     "is_handle",
     "shown_wire",
-    "stated_text",
     "stated_value",
     "stated_values",
 ]

@@ -162,8 +162,6 @@ def cut_tallies(stats: VolcanoStatsResponse, cut: VolcanoThresholds) -> CutTalli
         retained=kept(effect, significance, cut.effect_direction).retained,
         retained_up=both.retained_up,
         retained_down=both.retained_down,
-        at_any_effect=kept(0.0, significance, cut.effect_direction).retained,
-        at_any_significance=kept(effect, 1.0, cut.effect_direction).retained,
     )
 
 

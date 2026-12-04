@@ -111,21 +111,6 @@ def _root(messages: list[ModelMessage]) -> tuple[_Step | None, dict[str, _Step]]
     return root, steps
 
 
-class _Digest(ToolAnswer):
-    success: bool = False
-    prose: str = ""
-
-
-class _Verified(ToolAnswer):
-    digest: _Digest = Field(default_factory=_Digest)
-
-
-def verified(messages: list[ModelMessage]) -> bool:
-    """Whether the newest verification of the run reported success."""
-    read = last_return(messages, "verify_strategy", _Verified)
-    return read is not None and read.digest.success
-
-
 class _Created(ToolAnswer):
     id: str
 

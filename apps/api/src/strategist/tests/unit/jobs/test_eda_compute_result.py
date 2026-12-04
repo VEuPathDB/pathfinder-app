@@ -50,6 +50,7 @@ def test_the_result_is_the_summary_the_agent_resumes_with() -> None:
             "33 higher in 18h pbm, 36h pbm and 34 higher in 24h pbm. upOnly keeps "
             "the 33, downOnly the 34. A strategy step exports them under those "
             "thresholds, or under different ones to change the cut; only Build "
-            "writes that step."
+            "writes that step. Effect sizes are on the log2(Fold Change) scale, "
+            "and a cut is written on that scale."
         ),
     }

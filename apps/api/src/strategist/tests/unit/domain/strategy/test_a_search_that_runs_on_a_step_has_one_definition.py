@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from veupathdb.wdk import WDKSearch
 
-from strategist.domain.strategy.operational_spec import Criterion, CriterionRole
 from strategist.services.strategies import record_classes
 from strategist.services.strategies.record_classes import (
     input_classes,
@@ -42,21 +41,6 @@ def test_a_search_runs_on_a_step_when_it_names_an_input_class(
         takes,
         frozenset(classes or ()),
     )
-
-
-@pytest.mark.parametrize(
-    ("role", "kind"),
-    [
-        ("transform", "transform"),
-        ("seed", "leaf"),
-        ("filter", "leaf"),
-        ("exclude", "leaf"),
-    ],
-)
-def test_a_criterion_takes_the_node_its_role_names(
-    role: CriterionRole, kind: str
-) -> None:
-    assert Criterion(id="c", text="t", role=role).node_kind == kind
 
 
 def _reads_the_attribute(path: Path) -> bool:

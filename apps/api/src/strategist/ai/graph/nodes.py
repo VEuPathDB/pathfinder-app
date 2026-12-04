@@ -146,7 +146,7 @@ async def finalize_turn_node(
         )
 
     notes_written = False
-    if runtime.context is not None and checked:
+    if runtime.context is not None and (checked or state.domain.created_gene_sets):
         notes_written = await _write_the_notes(
             runtime.context, state, turn_message_id=turn_message_id
         )

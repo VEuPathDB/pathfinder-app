@@ -1,4 +1,4 @@
-"""Declarative strategy tools for the execution agent.
+"""Declarative strategy tools.
 
 A build takes one complete step tree. Every later edit builds a graph
 operation and applies it through the single commit path.
@@ -6,8 +6,10 @@ operation and applies it through the single commit path.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Annotated, cast
 
+from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.logging import get_logger
 from assistant_core.platform.types import JSONArray, JSONObject
@@ -15,6 +17,7 @@ from pydantic import Field
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
+from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.errors import ValidationError
 
@@ -157,17 +160,25 @@ async def build_strategy(
     return await write_tree(ctx, typed, description=description, graph_id=graph_id)
 
 
-async def write_tree(
+@dataclass(frozen=True)
+class WrittenTree:
+    payload: JSONObject
+    chunks: list[BaseChunk]
+    size: str
+    status: ToolSummaryStatus
+
+
+async def written_tree(
     ctx: RunContext[AgentDeps],
     root: StrategyStepNode,
     *,
     description: str | None = None,
     graph_id: str | None = None,
-) -> ToolReturn[JSONObject]:
+) -> WrittenTree | None:
     session = ctx.deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
-        return _no_graph(ctx, graph_id)
+        return None
     with departures_refused():
         outcome = await build_the_tree(
             deps=ctx.deps.to_strategy_context(),
@@ -176,16 +187,37 @@ async def write_tree(
         )
     url = live_result_list_url(session.site_id, session.sync_state)
     counts = built_counts(graph, session.sync_state)
-    payload = _build_outcome_payload(outcome, graph, url, counts)
-    metadata = [graph_snapshot_chunk(session, graph)]
+    chunks: list[BaseChunk] = [graph_snapshot_chunk(session, graph)]
     if url is not None:
-        metadata.append(
+        chunks.append(
             strategy_link_chunk(strategy_id=graph.id, url=url, title=graph.name),
         )
-    summary, status = count_summary(
-        len(graph.steps), counts.root_count, graph.record_type
+    size, status = count_summary(len(graph.steps), counts.root_count, graph.record_type)
+    return WrittenTree(
+        payload=_build_outcome_payload(outcome, graph, url, counts),
+        chunks=chunks,
+        size=size,
+        status=status,
     )
-    return with_summary(payload, summary, ctx=ctx, status=status, extra=metadata)
+
+
+async def write_tree(
+    ctx: RunContext[AgentDeps],
+    root: StrategyStepNode,
+    *,
+    description: str | None = None,
+    graph_id: str | None = None,
+) -> ToolReturn[JSONObject]:
+    written = await written_tree(ctx, root, description=description, graph_id=graph_id)
+    if written is None:
+        return _no_graph(ctx, graph_id)
+    return with_summary(
+        written.payload,
+        written.size,
+        ctx=ctx,
+        status=written.status,
+        extra=written.chunks,
+    )
 
 
 def _current_revision(graph: StrategyGraph) -> str:
@@ -215,8 +247,7 @@ async def apply_operations(
 
     A batch never removes a step. Two tools here do, and each asks the
     researcher first: ``delete_step`` for one step, which chooses how the tree
-    is re-wired and takes the removed steps out of the spec's criteria, and
-    ``replace_subtree`` for one branch. A batch that overwrites an input slot
+    is re-wired, and ``replace_subtree`` for one branch. A batch that overwrites an input slot
     is refused for the same reason, so remove the step that slot holds with
     ``delete_step`` first, or wire it back in under the step that replaces it.
     """
