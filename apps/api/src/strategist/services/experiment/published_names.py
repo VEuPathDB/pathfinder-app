@@ -41,7 +41,5 @@ async def published_names(
     published = "" if resolved.display_name == search_name else resolved.display_name
     return PublishedNames(
         label=published,
-        parameter_labels={
-            info.name: info.display_name or info.name for info in resolved.parameters
-        },
+        parameter_labels={info.name: info.display_name for info in resolved.parameters},
     )

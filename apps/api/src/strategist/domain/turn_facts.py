@@ -17,11 +17,11 @@ from strategist.domain.control_result_facts import ControlResultFact
 from strategist.domain.count_words import counted
 from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import ListedFact, SourceFact
 from strategist.domain.removal_facts import RemovalFact
 from strategist.domain.statistic_facts import StatisticFact
-from strategist.domain.strategy.operational_spec import ValueSource
 from strategist.domain.strategy.operator_reads import OperatorSource
 from strategist.domain.tally_facts import TallyFact
 from strategist.domain.value_caveats import ValueCaveat
@@ -38,46 +38,6 @@ def _with_before(count: int | None, before: int | None, noun: str) -> str:
     if before is None:
         return _counted(count, noun)
     return f"{_counted(count, noun)}, {_counted(before, noun)} before this turn's edit"
-
-
-class ParameterFact(CamelModel):
-    """One bound value of a step and who set it. ``name`` is the wire name the
-    facts part does not show; ``notes`` are a default or chosen value's
-    measurement clauses and a card value's option label."""
-
-    model_config = ConfigDict(frozen=True)
-
-    name: str
-    display_name: str
-    value: str
-    label: str = ""
-    source: ValueSource
-    notes: list[str] = Field(default_factory=list)
-    picks: int = 1
-    expression: str = ""
-
-    @field_validator("label", mode="after")
-    @classmethod
-    def _a_label_adds_to_the_value(cls, label: str, info: ValidationInfo) -> str:
-        """A label that repeats the value names nothing more."""
-        return "" if label == info.data.get("value") else label
-
-    def shown(self) -> str:
-        """The value with its label."""
-        return f"{self.value} ({self.label})" if self.label else self.value
-
-    def lines(self) -> list[str]:
-        return [f"{self.display_name}: {self.shown()}", *self.notes]
-
-    def redacted(self, redact: Callable[[str], str]) -> ParameterFact:
-        return self.model_copy(
-            update={
-                "value": redact(self.value),
-                "label": redact(self.label),
-                "notes": [redact(note) for note in self.notes],
-                "expression": redact(self.expression),
-            }
-        )
 
 
 _OPERATOR_SET_BY: dict[OperatorSource, str] = {

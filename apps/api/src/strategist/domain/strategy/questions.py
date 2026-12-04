@@ -19,11 +19,10 @@ from strategist.domain.strategy.constraints import (
 )
 from strategist.domain.strategy.operational_spec import Criterion, OperationalSpec
 from strategist.domain.strategy.option_labels import (
-    count_at,
+    option_count,
     option_label,
     term_of,
     value_readings,
-    with_count,
 )
 from strategist.domain.strategy.question_options import (
     Keep,
@@ -297,9 +296,9 @@ class SlotQuestion(AskedQuestion):
                         criterion,
                         self.param_name,
                         wire,
-                        noun=noun,
                         readings={**readings, **self.labels},
                     ),
+                    description=option_count(criterion, self.param_name, wire, noun),
                     binding=SetValues(
                         criterion_id=self.criterion_id,
                         params={self.param_name: wire},
@@ -318,10 +317,10 @@ class SlotQuestion(AskedQuestion):
         *,
         stated: bool,
     ) -> TypedOption:
-        count = count_at(criterion, self.param_name, reading.value)
         return TypedOption(
             id=option_id(reading.label),
-            label=with_count(reading.label, count, noun),
+            label=reading.label,
+            description=option_count(criterion, self.param_name, reading.value, noun),
             binding=ReadValues(
                 criterion_id=self.criterion_id,
                 params={self.param_name: reading.value},

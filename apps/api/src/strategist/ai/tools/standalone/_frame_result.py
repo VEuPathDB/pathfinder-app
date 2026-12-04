@@ -14,13 +14,13 @@ from veupathdb_mcp.catalog import EDA_ANALYSIS_SPEC_PARAM
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import what_it_finds
 from strategist.ai.tools.standalone._frame_count import criterion_line
+from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.operational_spec import (
     OpenSlot,
     ParameterAlternatives,
 )
 from strategist.domain.strategy.step_rationale import SearchRationale
 from strategist.services.strategies.saved_library import SavedStrategyListing
-from strategist.services.strategies.search_sheets import search_display_name
 
 
 class GeneSetBinding(CamelModel):

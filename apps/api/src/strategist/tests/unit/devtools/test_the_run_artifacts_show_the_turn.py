@@ -18,7 +18,8 @@ from strategist.devtools.capture import (
     worker_llm_dir,
     worker_run_root,
 )
-from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
+from strategist.domain.parameter_fact import ParameterFact
+from strategist.domain.turn_facts import StepFact, TurnFacts
 
 # A study step checked against a 1.5-fold request, as the check returns it.
 _CHECKED: JSONObject = {

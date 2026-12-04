@@ -97,9 +97,9 @@ def test_a_reading_becomes_an_option_that_binds_its_value_with_its_count() -> No
 
     typed = _question().typed(criterion, noun="group", replaces=[_PRESENT])
 
-    assert [o.label for o in typed.options] == [
-        "Every one of the 61 genomes: 395 groups",
-        "At least 55 of the 61 genomes (90%): 1088 groups",
+    assert [(o.label, o.description) for o in typed.options] == [
+        ("Every one of the 61 genomes", "395 groups"),
+        ("At least 55 of the 61 genomes (90%)", "1,088 groups"),
     ]
     assert typed.options[1].binding == ReadValues(
         criterion_id="c_plas",

@@ -23,7 +23,8 @@ from strategist.devtools.chat import (
 from strategist.devtools.gates import Gate, GateConsultQuestion, GateOption, gate_end
 from strategist.domain.follow_ups import FollowUpRows
 from strategist.domain.modes import BuildAgent, ThreadMode
-from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
+from strategist.domain.parameter_fact import ParameterFact
+from strategist.domain.turn_facts import StepFact, TurnFacts
 from strategist.evals import store
 from strategist.evals.case import (
     CaseProvenance,

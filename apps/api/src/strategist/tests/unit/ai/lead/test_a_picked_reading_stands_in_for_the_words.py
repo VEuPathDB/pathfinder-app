@@ -233,7 +233,7 @@ def _criterion(deps: LeadDeps) -> Criterion:
 
 
 async def test_a_picked_reading_binds_its_value_as_the_cards() -> None:
-    deps = await _picked(f"{_SHARE_LABEL}: 1088 groups")
+    deps = await _picked(_SHARE_LABEL)
 
     criterion = _criterion(deps)
     assert criterion.resolved_params[_EXPRESSION].value == StringValue(value=SHARE)
@@ -244,7 +244,7 @@ async def test_a_picked_reading_binds_its_value_as_the_cards() -> None:
 async def test_a_picked_reading_stands_in_for_the_requirement_its_question_names() -> (
     None
 ):
-    deps = await _picked(f"{_SHARE_LABEL}: 1088 groups")
+    deps = await _picked(_SHARE_LABEL)
 
     domain = deps.state.domain
     assert without_ids(domain.requirements) == without_ids([_STAGE, _STAND_IN])
@@ -254,7 +254,7 @@ async def test_a_picked_reading_stands_in_for_the_requirement_its_question_names
 
 
 async def test_the_caveat_of_a_picked_reading_reaches_the_facts() -> None:
-    deps = await _picked(f"{_SHARE_LABEL}: 1088 groups")
+    deps = await _picked(_SHARE_LABEL)
 
     assert caveats_for(deps.state.domain.operational_spec, []) == [
         ReadingCaveat(criterion_id="c_plas", reading=_SHARE_LABEL, caveat=_SHARE_CAVEAT)
@@ -262,7 +262,7 @@ async def test_the_caveat_of_a_picked_reading_reaches_the_facts() -> None:
 
 
 async def test_a_picked_reading_without_a_caveat_adds_no_caveat() -> None:
-    deps = await _picked(f"{_EVERY_LABEL}: 395 groups")
+    deps = await _picked(_EVERY_LABEL)
 
     criterion = _criterion(deps)
     assert criterion.held_reading == AcceptedReading(
@@ -292,11 +292,11 @@ def _ask(deps: LeadDeps, label: str) -> None:
 async def test_a_card_that_rebinds_the_value_ends_the_reading_and_its_stand_in() -> (
     None
 ):
-    deps = await _picked(f"{_SHARE_LABEL}: 1088 groups")
+    deps = await _picked(_SHARE_LABEL)
     first = _stand_in(deps)
     question = _question()
     deps.state.domain.open_questions = [question]
-    _ask(deps, f"{_EVERY_LABEL}: 395 groups")
+    _ask(deps, _EVERY_LABEL)
 
     await consult_user(
         run_context_for(deps, "call_card_2"),
@@ -347,7 +347,7 @@ async def test_a_reading_frame_bound_from_an_answer_in_words_stands_in(
     assert _criterion(deps).held_reading == _held(_stand_in(deps))
 
 
-async def test_each_offered_reading_is_counted_into_its_label_when_it_arrives(
+async def test_each_offered_reading_is_counted_under_its_label_when_it_arrives(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     deps = _deps(_spec(_plasmodium(measurements=[])))
@@ -373,10 +373,9 @@ async def test_each_offered_reading_is_counted_into_its_label_when_it_arrives(
     )
 
     assert isinstance(framed, FrameResult)
-    assert [o.label for q in framed.card_questions for o in q.options] == [
-        f"{_EVERY_LABEL}: 395 groups",
-        _SHARE_LABEL,
-    ]
+    assert [
+        (o.label, o.description) for q in framed.card_questions for o in q.options
+    ] == [(_EVERY_LABEL, "395 groups"), (_SHARE_LABEL, "")]
     assert _criterion(deps).measurements == [
         Measurement(kind="reading", param=_EXPRESSION, reading=EVERY, count=395)
     ]

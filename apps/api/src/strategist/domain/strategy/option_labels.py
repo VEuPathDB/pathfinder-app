@@ -13,7 +13,9 @@ from veupathdb.domain.parameters import (
     to_wire,
 )
 
+from strategist.domain.count_words import counted
 from strategist.domain.log2_scale import fold_label, on_scale, scale_of
+from strategist.domain.named_value import named_value
 from strategist.domain.strategy.expression_handles import (
     expression_reading,
     is_handle,
@@ -87,14 +89,12 @@ def option_label(
     param: str,
     value: str,
     *,
-    noun: str,
     readings: Mapping[str, str] = _NO_READINGS,
 ) -> str:
-    """The value an option binds, named by its parameter, with its count.
+    """The value an option binds, named by its parameter.
 
-    A parameter the site named for the criterion leads the value, a value on
-    the log2 scale is followed by the fold it stands for, and a count the site
-    returned at that value follows it, in ``noun``.
+    A parameter the site named for the criterion leads the value, and a value on
+    the log2 scale is followed by the fold it stands for.
     """
     if criterion is None:
         return value
@@ -103,14 +103,12 @@ def option_label(
     fold = fold_label(named, value)
     if fold:
         shown = f"{shown} ({fold})"
-    label = f"{named} {shown}" if named else shown
-    return with_count(label, count_at(criterion, param, value), noun)
+    return named_value(named, shown) if named else shown
 
 
-def with_count(label: str, count: int | None, noun: str) -> str:
-    if count is None:
-        return label
-    return f"{label}: {count} {noun}" if count == 1 else f"{label}: {count} {noun}s"
+def option_count(criterion: Criterion | None, param: str, value: str, noun: str) -> str:
+    count = count_at(criterion, param, value)
+    return "" if count is None else counted(count, noun)
 
 
 def count_at(criterion: Criterion | None, param: str, value: str) -> int | None:

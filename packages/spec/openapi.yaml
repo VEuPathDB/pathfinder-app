@@ -17242,9 +17242,9 @@ components:
     ParameterFact:
       description: 'One bound value of a step and who set it. ``name`` is the wire name the
 
-        facts part does not show; ``notes`` are a default or chosen value''s
+        facts part does not show; ``notes`` are a value''s measurement or pick
 
-        measurement clauses and a card value''s option label.'
+        clauses.'
       properties:
         name:
           title: Name
@@ -17281,11 +17281,16 @@ components:
           default: ''
           title: Expression
           type: string
+        nameJoint:
+          readOnly: true
+          title: Namejoint
+          type: string
       required:
       - name
       - displayName
       - value
       - source
+      - nameJoint
       title: ParameterFact
       type: object
     PercentileEnd:

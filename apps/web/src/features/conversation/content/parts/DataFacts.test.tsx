@@ -26,6 +26,7 @@ const FACTS: TurnFacts = {
         {
           name: "GoTerm",
           displayName: "GO term",
+          nameJoint: "GO term: ",
           value: "GO:0008234",
           label: "cysteine-type peptidase activity",
           source: "stated",
@@ -40,6 +41,7 @@ const FACTS: TurnFacts = {
         {
           name: "min_expression_percentile",
           displayName: "Minimum expression percentile",
+          nameJoint: "Minimum expression percentile: ",
           value: "80",
           source: "default",
           notes: [CLAUSE],
@@ -184,6 +186,7 @@ describe("DataFacts", () => {
                 {
                   name: "phyletic_expression",
                   displayName: "Expression",
+                  nameJoint: "Expression: ",
                   value: "names 9 codes in 3 AND clauses, 47 characters",
                   source: "chosen",
                   expression,
@@ -214,11 +217,36 @@ describe("DataFacts", () => {
       "default",
     ]);
     expect(params[0]).toHaveTextContent(
-      "GO:0008234 (cysteine-type peptidase activity)",
+      "GO term: GO:0008234 (cysteine-type peptidase activity)",
     );
     expect(within(params[1]!).getByTestId("facts-param-note")).toHaveTextContent(
       CLAUSE,
     );
+  });
+
+  it("writes a value after the joint its fact names", () => {
+    const exons: TurnFacts = {
+      recordNoun: "gene",
+      steps: [
+        {
+          stepId: "s_exons",
+          displayName: "Exon count",
+          count: 40,
+          parameters: [
+            {
+              name: "num_exons_gte",
+              displayName: "Exon Count >=",
+              nameJoint: "Exon Count >= ",
+              value: "2",
+              source: "stated",
+            },
+          ],
+        },
+      ],
+    };
+    render(<DataFacts data={exons} />);
+
+    expect(screen.getByTestId("facts-param").textContent).toMatch(/^Exon Count >= 2/);
   });
 
   it("shows who chose a combine's operator beside it", () => {

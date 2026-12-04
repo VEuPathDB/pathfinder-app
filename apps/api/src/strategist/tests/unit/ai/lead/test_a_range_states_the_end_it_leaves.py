@@ -109,7 +109,7 @@ def test_a_default_range_is_listed_with_its_ends() -> None:
 
     assert lines[1] == (
         "The request states '30 unique reads' and no upper bound. "
-        "Site defaults this step holds: Percent of MAI 20 to 100"
+        "Site defaults this step holds: Percent of MAI: 20 to 100"
     )
 
 

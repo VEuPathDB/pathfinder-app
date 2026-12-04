@@ -17,9 +17,9 @@ _FIXTURES = Path(__file__).parents[1] / "fixtures" / "wdk"
 UPLOAD_DATASET = "EDAUD_sF88g1cwo00gw"
 
 
-def user_dataset_sheets() -> dict[str, WDKSearch]:
+def user_dataset_sheets(site: str = "plasmodb") -> dict[str, WDKSearch]:
     raw = json.loads(
-        qa_recording(_FIXTURES / "user_dataset_searches_plasmodb.json").read_text()
+        qa_recording(_FIXTURES / f"user_dataset_searches_{site}.json").read_text()
     )
     return {e["urlSegment"]: WDKSearch.model_validate(e) for e in raw}
 

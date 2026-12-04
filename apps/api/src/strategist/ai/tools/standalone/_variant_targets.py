@@ -268,7 +268,7 @@ def required_problems(
                 key=RefusalKey(check=Check.REQUIRED, parameter=name),
                 sentence=(
                     f"{variant.search_name} requires "
-                    f"{info.display_name or info.name}; state a value."
+                    f"{info.display_name}; state a value."
                 ),
             )
             for name, info in infos.items()

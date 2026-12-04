@@ -69,7 +69,7 @@ def _new_picks(
 
 
 def _where(call: CriterionCall, param: WDKParameter) -> str:
-    return f"{param.name} ({param.display_name}) on {call.search_name}"
+    return f"{param.name} ({param.shown_name}) on {call.search_name}"
 
 
 def _lookup_problem(

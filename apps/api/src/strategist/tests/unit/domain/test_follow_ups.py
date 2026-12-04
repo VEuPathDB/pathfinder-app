@@ -171,7 +171,7 @@ def test_the_value_words_are_the_display_names_the_sheet_gives() -> None:
         "min_expression_percentile": StringValue(value="50"),
     }
     assert _words(values, _sheet(_PERCENTILE)) == [
-        ValueWords(parameter="Protein Coding Only:", value="protein coding"),
+        ValueWords(parameter="Protein Coding Only", value="protein coding"),
         ValueWords(parameter="Minimum expression percentile", value="50"),
     ]
 

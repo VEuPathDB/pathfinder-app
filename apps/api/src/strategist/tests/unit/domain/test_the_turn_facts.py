@@ -6,9 +6,9 @@ from pydantic import ValidationError
 from strategist.domain.comparison_facts import ComparedVariant, ComparisonFact
 from strategist.domain.control_result_facts import ControlResultFact
 from strategist.domain.membership_facts import MembershipFact
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.turn_facts import (
-    ParameterFact,
     RetiredFact,
     SavedSetFact,
     StepFact,

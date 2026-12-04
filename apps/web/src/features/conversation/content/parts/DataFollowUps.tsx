@@ -21,7 +21,9 @@ function lastFollowUps(content: readonly StructuralPart[]): FollowUpRows | null 
   const last = content
     .filter((each) => protocolPart(each).type === FOLLOW_UPS_KIND)
     .at(-1);
-  return last === undefined ? null : followUpRowsSchema.parse(last.data);
+  return last === undefined
+    ? null
+    : (followUpRowsSchema.safeParse(last.data).data ?? null);
 }
 
 function RowCount({ count }: { count: number }): ReactElement {

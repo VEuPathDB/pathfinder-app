@@ -9,6 +9,7 @@ from veupathdb_mcp import catalog
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.domain.listed_names import joined
+from strategist.domain.search_names import search_display_name
 from strategist.domain.unread import INDEX_DOWN, Unread
 from strategist.platform.library_refusals import FaultRow, library_rows
 from strategist.services.site_routes import portal_route_sentence
@@ -40,7 +41,7 @@ def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
 
 def _reach(definition: WDKSearch, param_name: str, site_id: str) -> str:
     return (
-        f"{definition.display_name} on {site_id} reaches "
+        f"{search_display_name(definition)} on {site_id} reaches "
         f"{joined(tree_tops(definition, param_name))}"
     )
 

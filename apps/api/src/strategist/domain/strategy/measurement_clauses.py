@@ -5,6 +5,7 @@ from __future__ import annotations
 from veupathdb.domain.parameters import MultiPickValue, ParamValue
 
 from strategist.domain.count_words import counted
+from strategist.domain.named_value import named_value
 from strategist.domain.strategy.measurement_kinds import TAKEN_FROM_A_READ
 from strategist.domain.strategy.operational_spec import (
     Criterion,
@@ -75,7 +76,7 @@ def _worded(criterion: Criterion, m: Measurement, noun: str) -> str | None:
         case "not_measurable":
             return f"{name}: not measurable, {m.reading}"
         case "vocabulary_label":
-            return f"{name} {m.reading} is labelled {m.label!r}"
+            return f"{named_value(name, m.reading)} is labelled {m.label!r}"
         case _:
             return None
 

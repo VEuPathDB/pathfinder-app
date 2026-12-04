@@ -14,6 +14,7 @@ from veupathdb.domain.parameters import (
 from veupathdb.domain.strategy import ColocationParams, CombineOp
 from veupathdb.model import CamelModel
 
+from strategist.domain.shown_name import ShownName
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 from strategist.domain.strategy.constraints import Constraint, Statistic
 from strategist.domain.strategy.genome_group import GenomeGroup
@@ -76,7 +77,7 @@ class BoundValue(CamelModel):
     basis: str = ""
     # The option criterion a fold carried this value from, empty otherwise.
     carried_from: str = ""
-    display_name: str = ""
+    display_name: ShownName = ""
     # The vocabulary's label of a pick, a filter field or a species code.
     label: str = ""
     # The value is the site's prompt in an empty box: it states nothing.
@@ -297,7 +298,7 @@ class Criterion(CamelModel):
     dataset_organisms: list[str] = Field(default_factory=list)
     resolved_params: dict[str, BoundValue] = Field(default_factory=dict)
     # The name the site shows each bound parameter by, read when it binds.
-    param_display_names: dict[str, str] = Field(default_factory=dict)
+    param_display_names: dict[str, ShownName] = Field(default_factory=dict)
     # The counts the site returned for other readings of the bound values.
     measurements: list[Measurement] = Field(default_factory=list)
     open_params: list[OpenSlot] = Field(default_factory=list)
@@ -372,9 +373,8 @@ class Criterion(CamelModel):
     def display_name_of(self, param: str) -> str:
         """The name the site shows the parameter by, else the parameter's own."""
         held = self.resolved_params.get(param)
-        if held is not None and held.display_name:
-            return held.display_name
-        return self.param_display_names.get(param, param)
+        shown = "" if held is None else held.display_name
+        return shown or self.param_display_names.get(param) or param
 
     def kind_of(self, param: str) -> ParamKind:
         held = self.resolved_params.get(param)

@@ -81,6 +81,6 @@ def test_the_turn_shows_the_end_left_open(built: bool) -> None:
         "Max Molecular Weight: 30000",
         (
             "The request states 'under 30 kDa' and no lower bound. "
-            "Site defaults this step holds: Min Molecular Weight 10000"
+            "Site defaults this step holds: Min Molecular Weight: 10000"
         ),
     ]

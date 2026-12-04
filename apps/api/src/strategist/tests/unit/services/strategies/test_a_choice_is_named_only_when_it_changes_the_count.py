@@ -198,7 +198,7 @@ async def test_a_percentile_step_names_only_the_picks_that_change_its_count(
     assert [
         (c.kind, c.param_display_name)
         for c in assumed_value_caveats(OperationalSpec(criteria=[criterion]))
-    ] == [("chosen_among", "Experiment"), ("chosen_among", "Protein Coding Only:")]
+    ] == [("chosen_among", "Experiment"), ("chosen_among", "Protein Coding Only")]
 
 
 def _gene_types() -> list[ParameterInfo]:

@@ -139,3 +139,23 @@ def test_a_pick_the_criterion_already_holds_binds() -> None:
     _refuse(state, ["PF01395"])
 
     assert [c.id for c in state.operational_spec_draft.criteria] == ["c_obp"]
+
+
+def test_a_refusal_names_the_parameter_without_its_trailing_colon() -> None:
+    definition = suite_search("search_genes_by_interpro_domain")
+    params = [
+        p.model_copy(update={"display_name": "Specific Domain(s):"})
+        if p.name == _DOMAINS
+        else p
+        for p in definition.parameters or []
+    ]
+    colon = definition.model_copy(update={"parameters": params})
+
+    with pytest.raises(ModelRetry) as refused:
+        refuse_problems(
+            pick_problems(_state(), colon, _call(["PF03392"]), sheet_of(params))
+        )
+
+    assert refused.value.message.startswith(
+        f"{_DOMAINS} (Specific Domain(s)) on {_INTERPRO} holds ['PF03392']"
+    )

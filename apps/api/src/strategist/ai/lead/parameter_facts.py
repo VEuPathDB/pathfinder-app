@@ -13,6 +13,7 @@ from veupathdb.domain.parameters import (
 
 from strategist.ai.lead.analysis_facts import analysis_parameters
 from strategist.domain.log2_scale import fold_label
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.constraints import Constraint
 from strategist.domain.strategy.expression_handles import is_handle
 from strategist.domain.strategy.genome_group import INCLUDED_SPECIES
@@ -23,9 +24,7 @@ from strategist.domain.strategy.measurement_clauses import (
 )
 from strategist.domain.strategy.one_sided import one_sided_notes
 from strategist.domain.strategy.operational_spec import BoundValue, Criterion
-from strategist.domain.strategy.option_labels import option_label
 from strategist.domain.strategy.value_binding import plain_value
-from strategist.domain.turn_facts import ParameterFact
 
 
 def _label(criterion: Criterion, param: str, bound: BoundValue) -> str:
@@ -36,16 +35,11 @@ def _label(criterion: Criterion, param: str, bound: BoundValue) -> str:
 
 
 def _notes(criterion: Criterion, param: str, bound: BoundValue, noun: str) -> list[str]:
-    """The measurements of a default or chosen value, the option of a card value,
-    and for every value the pick taken from a vocabulary read."""
+    """The measurements of a default or chosen value, and for every other value
+    the pick taken from a vocabulary read."""
     match bound.source:
         case "default" | "chosen":
             return counted_clauses(criterion, param, noun=noun)
-        case "card":
-            return [
-                option_label(criterion, param, to_wire(bound.value), noun=noun),
-                *read_pick_clauses(criterion, param, noun=noun),
-            ]
         case _:
             return read_pick_clauses(criterion, param, noun=noun)
 

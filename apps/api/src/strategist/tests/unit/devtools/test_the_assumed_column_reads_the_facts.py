@@ -12,12 +12,13 @@ from veupathdb.domain.parameters import NumberValue
 
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.devtools.capture import RunCapture, unshown_assumed_values
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     Measurement,
     OperationalSpec,
 )
-from strategist.domain.turn_facts import ParameterFact, StepFact, TurnFacts
+from strategist.domain.turn_facts import StepFact, TurnFacts
 from strategist.tests._support.bound_values import bound
 
 _PERCENTILE = "min_expression_percentile"

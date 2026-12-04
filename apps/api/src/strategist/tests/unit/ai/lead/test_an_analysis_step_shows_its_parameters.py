@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from strategist.ai.lead.sub_agent_tools import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
+from strategist.domain.parameter_fact import ParameterFact
 from strategist.domain.strategy.analysis_binding import (
     AnalysisBinding,
     CutTallies,
@@ -27,7 +28,6 @@ from strategist.domain.strategy.operational_spec import (
     RequirementLink,
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.domain.turn_facts import ParameterFact
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.classed_strategy import classed_steps
 from strategist.tests.unit.ai.lead.conftest import (

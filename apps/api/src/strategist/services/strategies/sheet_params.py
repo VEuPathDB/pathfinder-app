@@ -24,6 +24,7 @@ from veupathdb_mcp.catalog import (
     wdk_fetch_under_parents_at,
 )
 
+from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.operational_spec import Criterion
 from strategist.domain.strategy.spec_hydration import StepRead, sheet_bound
 from strategist.domain.strategy.value_binding import parents_moved
@@ -31,10 +32,7 @@ from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.record_classes import search_record_types
-from strategist.services.strategies.search_sheets import (
-    radio_halves,
-    search_display_name,
-)
+from strategist.services.strategies.search_sheets import radio_halves
 
 logger = get_logger(__name__)
 

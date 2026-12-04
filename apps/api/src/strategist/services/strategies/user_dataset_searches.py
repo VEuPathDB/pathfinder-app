@@ -26,6 +26,8 @@ from veupathdb_mcp.catalog import (
     read_search_definition,
 )
 
+from strategist.domain.search_names import search_display_name
+
 USER_DATASET_TYPE_PROPERTY = "userDatasetType"
 GENE_LIST_TYPE = "genelist"
 
@@ -112,7 +114,7 @@ def offers_for(
         offers.append(
             UserDatasetOffer(
                 search_name=search.url_segment,
-                search_display_name=search.display_name,
+                search_display_name=search_display_name(search),
                 parameter=parameter.name,
                 value=value,
                 upload_name=upload.name,

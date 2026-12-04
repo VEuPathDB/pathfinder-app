@@ -274,4 +274,15 @@ describe("DataFollowUps", () => {
 
     expect(screen.queryAllByTestId("follow-ups")).toHaveLength(0);
   });
+
+  it("draws the reply and no rows when the rows do not match their schema", () => {
+    render(
+      <Thread
+        messages={[reply([REPLY, { type: "data-follow-ups", data: { rows: "none" } }])]}
+      />,
+    );
+
+    expect(screen.getByText("I started with secreted proteins.")).toBeInTheDocument();
+    expect(screen.queryAllByTestId("follow-ups")).toHaveLength(0);
+  });
 });

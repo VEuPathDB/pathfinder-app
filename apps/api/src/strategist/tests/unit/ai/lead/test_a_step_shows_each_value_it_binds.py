@@ -45,3 +45,20 @@ def test_a_handle_the_step_holds_is_no_expression_to_show() -> None:
     [row, _] = step_parameters(_criterion(expression_handle(_EXPRESSION)), "group", [])
 
     assert row.expression == ""
+
+
+def test_a_card_value_row_repeats_no_text_of_its_own() -> None:
+    criterion = Criterion(
+        id="c_text",
+        text="kinase genes",
+        resolved_params={
+            "text_expression": BoundValue(
+                value=StringValue(value="kinase"), source="card"
+            )
+        },
+        param_display_names={"text_expression": "Text term"},
+    )
+
+    [row] = step_parameters(criterion, "gene", [])
+
+    assert (row.lines(), row.notes) == (["Text term: kinase"], [])

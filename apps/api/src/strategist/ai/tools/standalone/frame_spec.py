@@ -80,13 +80,13 @@ from strategist.ai.tools.standalone._frame_unserved import (
 from strategist.ai.tools.standalone._frame_values import proposed_call, sourced_values
 from strategist.ai.tools.standalone._frame_weight import held_weight
 from strategist.domain.refusal import Problems
+from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.expression_handles import stated_value
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     CriterionRole,
 )
 from strategist.platform.refusals import refuse_problems
-from strategist.services.strategies.search_sheets import search_display_name
 from strategist.services.strategies.sheet_params import catalog_search_definition
 
 

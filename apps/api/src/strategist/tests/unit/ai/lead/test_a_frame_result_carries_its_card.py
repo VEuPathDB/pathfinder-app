@@ -66,16 +66,16 @@ async def test_the_result_carries_the_card_that_asks_the_recorded_question(
             dimension=ConstraintKind.DATA_TYPE,
             options=[
                 ConsultOption(
-                    label="RNA-Seq dataset pfal3D7_Gametocyte", recommended=True
+                    label="RNA-Seq dataset: pfal3D7_Gametocyte", recommended=True
                 ),
-                ConsultOption(label="RNA-Seq dataset pfal3D7_Ookinete"),
+                ConsultOption(label="RNA-Seq dataset: pfal3D7_Ookinete"),
             ],
         )
     ]
     [asked] = deps.state.domain.open_questions
     assert [o.label for o in asked.options] == [
-        "RNA-Seq dataset pfal3D7_Gametocyte",
-        "RNA-Seq dataset pfal3D7_Ookinete",
+        "RNA-Seq dataset: pfal3D7_Gametocyte",
+        "RNA-Seq dataset: pfal3D7_Ookinete",
     ]
 
 
