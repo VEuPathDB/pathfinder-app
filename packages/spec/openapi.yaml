@@ -4639,25 +4639,6 @@ components:
         WDK defines the same set. LONLY matches MINUS and RONLY matches RMINUS.
 
         Both names stay, for round-trip fidelity with WDK.'
-    ComparedSearch:
-      properties:
-        name:
-          type: string
-          title: Name
-        displayName:
-          type: string
-          title: Displayname
-        similarity:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Similarity
-      type: object
-      required:
-      - name
-      - displayName
-      title: ComparedSearch
-      description: A search the catalog answered beside the bound one, as that answer scored it.
     ConfirmationEvidence:
       properties:
         kind:
@@ -10892,83 +10873,6 @@ components:
         ``extra="forbid"`` rejects ``title``/``body``/``summary`` edits with 422
 
         so scratchpad content stays agent-authored.'
-    SearchRationale:
-      properties:
-        kind:
-          type: string
-          const: search
-          title: Kind
-          default: search
-        searchName:
-          type: string
-          title: Searchname
-        basis:
-          type: string
-          enum:
-          - parameter
-          - organism
-          - record_type
-          - only_match
-          - nearest
-          title: Basis
-        term:
-          type: string
-          title: Term
-        reason:
-          type: string
-          title: Reason
-        similarity:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Similarity
-        compared:
-          items:
-            $ref: '#/components/schemas/ComparedSearch'
-          type: array
-          maxItems: 3
-          title: Compared
-        query:
-          type: string
-          title: Query
-          default: ''
-        toolCallId:
-          type: string
-          title: Toolcallid
-        sources:
-          items:
-            type: string
-          type: array
-          title: Sources
-        derivedFrom:
-          additionalProperties:
-            $ref: '#/components/schemas/JsonValue'
-          type: object
-          title: Derivedfrom
-        short:
-          type: string
-          title: Short
-          default: ''
-        sentence:
-          type: string
-          title: Sentence
-          description: The reason as every surface shows it, led by the term that decides it.
-          readOnly: true
-      type: object
-      required:
-      - searchName
-      - basis
-      - term
-      - reason
-      - toolCallId
-      - sentence
-      title: SearchRationale
-      description: 'Why a criterion runs its search, against what the catalog answered.
-
-
-        The tool writes every field but ``basis``, ``term`` and ``reason`` from the
-
-        catalog read it recorded, so the comparison is what FRAME saw.'
     SecVerdict:
       type: string
       enum:
@@ -11540,7 +11444,6 @@ components:
         rationale:
           anyOf:
           - oneOf:
-            - $ref: '#/components/schemas/SearchRationale'
             - $ref: '#/components/schemas/AnalysisRationale'
             - $ref: '#/components/schemas/ControlsRationale'
             discriminator:
@@ -11548,7 +11451,6 @@ components:
               mapping:
                 analysis: '#/components/schemas/AnalysisRationale'
                 controls: '#/components/schemas/ControlsRationale'
-                search: '#/components/schemas/SearchRationale'
           - type: 'null'
           title: Rationale
         recordType:
@@ -13477,122 +13379,6 @@ components:
       items:
         $ref: '#/components/schemas/JsonValue'
       type: array
-    AnalysisBinding:
-      description: 'The genes one exported analysis selects, and the document that selects them.
-
-
-        ``step_parameters`` is the step''s own document, carried as an opaque value
-
-        like a saved strategy''s subtree. ``value_entity_id`` and ``value_variable``
-
-        name the variable the compute measured; a variable id is scoped to its entity.
-
-        ``effect_size_label`` is the unit of the effect size, as the compute named it.'
-      properties:
-        datasetId:
-          title: Datasetid
-          type: string
-        comparison:
-          anyOf:
-          - $ref: '#/components/schemas/EdaComparison'
-          - type: 'null'
-        method:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Method
-        valueEntityId:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Valueentityid
-        valueVariable:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Valuevariable
-        effectDirection:
-          anyOf:
-          - enum:
-            - upOnly
-            - downOnly
-            - upAndDown
-            type: string
-          - type: 'null'
-          title: Effectdirection
-        effectSizeThreshold:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Effectsizethreshold
-        effectSizeLabel:
-          default: ''
-          title: Effectsizelabel
-          type: string
-        significanceThreshold:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Significancethreshold
-        subset:
-          items:
-            type: string
-          title: Subset
-          type: array
-        words:
-          title: Words
-          type: string
-        stepParameters:
-          additionalProperties:
-            discriminator:
-              mapping:
-                date: '#/components/schemas/DateValue'
-                date-range: '#/components/schemas/DateRangeValue'
-                filter: '#/components/schemas/FilterValue'
-                held: '#/components/schemas/HeldValue'
-                input-dataset: '#/components/schemas/InputDatasetValue'
-                input-step: '#/components/schemas/InputStepValue'
-                multi-pick-vocabulary: '#/components/schemas/MultiPickValue'
-                number: '#/components/schemas/NumberValue'
-                number-range: '#/components/schemas/NumberRangeValue'
-                single-pick-vocabulary: '#/components/schemas/SinglePickValue'
-                string: '#/components/schemas/StringValue'
-                timestamp: '#/components/schemas/TimestampValue'
-              propertyName: type
-            oneOf:
-            - $ref: '#/components/schemas/StringValue'
-            - $ref: '#/components/schemas/NumberValue'
-            - $ref: '#/components/schemas/NumberRangeValue'
-            - $ref: '#/components/schemas/DateValue'
-            - $ref: '#/components/schemas/DateRangeValue'
-            - $ref: '#/components/schemas/TimestampValue'
-            - $ref: '#/components/schemas/SinglePickValue'
-            - $ref: '#/components/schemas/MultiPickValue'
-            - $ref: '#/components/schemas/FilterValue'
-            - $ref: '#/components/schemas/InputDatasetValue'
-            - $ref: '#/components/schemas/InputStepValue'
-            - $ref: '#/components/schemas/HeldValue'
-          title: Stepparameters
-          type: object
-        shownSubset:
-          items:
-            type: string
-          title: Shownsubset
-          type: array
-        tallies:
-          anyOf:
-          - $ref: '#/components/schemas/CutTallies'
-          - type: 'null'
-        subsetBasis:
-          items:
-            $ref: '#/components/schemas/SubsetBasis'
-          title: Subsetbasis
-          type: array
-      required:
-      - datasetId
-      - words
-      title: AnalysisBinding
-      type: object
     AuditStartCard:
       properties:
         toolCallId:
@@ -13700,16 +13486,12 @@ components:
       - estimatedDurationSeconds
       title: BackgroundTaskStarted
       type: object
-    Bound:
-      exclusiveMinimum: 0
-      maximum: 1
-      type: number
     BoundValue:
       description: 'A bound value, who set it, and what the published sheet says of it.
 
-        ``basis`` is the request''s words, the model''s reason or the card''s option
+        ``basis`` is the model''s reason or the card''s option id; a held value has
 
-        id; a default and a held value have none. No sheet read, no sheet fields.'
+        none. No sheet read, no sheet fields.'
       properties:
         value:
           discriminator:
@@ -13743,9 +13525,7 @@ components:
           title: Value
         source:
           enum:
-          - stated
           - chosen
-          - default
           - card
           - held
           title: Source
@@ -13753,10 +13533,6 @@ components:
         basis:
           default: ''
           title: Basis
-          type: string
-        carriedFrom:
-          default: ''
-          title: Carriedfrom
           type: string
         displayName:
           default: ''
@@ -13787,18 +13563,10 @@ components:
           - type: integer
           - type: 'null'
           title: Decimals
-        taxon:
-          anyOf:
-          - $ref: '#/components/schemas/NamedTaxon'
-          - type: 'null'
         words:
           default: ''
           title: Words
           type: string
-        choice:
-          anyOf:
-          - $ref: '#/components/schemas/NamedChoice'
-          - type: 'null'
       required:
       - value
       - source
@@ -13944,87 +13712,6 @@ components:
           type: boolean
       title: ComparisonFact
       type: object
-    Constraint:
-      properties:
-        kind:
-          $ref: '#/components/schemas/ConstraintKind'
-        requestedValue:
-          minLength: 1
-          title: Requestedvalue
-          type: string
-        label:
-          minLength: 1
-          title: Label
-          type: string
-        source:
-          $ref: '#/components/schemas/ConstraintSource'
-          default: assumed
-        quote:
-          default: ''
-          title: Quote
-          type: string
-        hard:
-          default: true
-          title: Hard
-          type: boolean
-        value:
-          anyOf:
-          - discriminator:
-              mapping:
-                count: '#/components/schemas/CountValue'
-                data_type: '#/components/schemas/DataTypeValue'
-                fold_change: '#/components/schemas/FoldChangeValue'
-                organism: '#/components/schemas/OrganismValue'
-                ortholog: '#/components/schemas/OrthologValue'
-                percentile: '#/components/schemas/PercentileValue'
-                property: '#/components/schemas/PropertyValue'
-                record_type: '#/components/schemas/RecordTypeValue'
-                statistical_threshold: '#/components/schemas/SignificanceValue'
-                text: '#/components/schemas/TextValue'
-                untyped: '#/components/schemas/UntypedValue'
-              propertyName: kind
-            oneOf:
-            - $ref: '#/components/schemas/PercentileValue'
-            - $ref: '#/components/schemas/FoldChangeValue'
-            - $ref: '#/components/schemas/SignificanceValue'
-            - $ref: '#/components/schemas/DataTypeValue'
-            - $ref: '#/components/schemas/RecordTypeValue'
-            - $ref: '#/components/schemas/OrganismValue'
-            - $ref: '#/components/schemas/CountValue'
-            - $ref: '#/components/schemas/OrthologValue'
-            - $ref: '#/components/schemas/TextValue'
-            - $ref: '#/components/schemas/PropertyValue'
-            - $ref: '#/components/schemas/UntypedValue'
-          - type: 'null'
-          title: Value
-      required:
-      - kind
-      - requestedValue
-      - label
-      title: Constraint
-      type: object
-    ConstraintKind:
-      enum:
-      - data_type
-      - statistical_threshold
-      - fold_change
-      - comparator
-      - organism
-      - record_type
-      - percentile
-      - count
-      - ortholog
-      - text
-      - property
-      - untyped
-      title: ConstraintKind
-      type: string
-    ConstraintSource:
-      enum:
-      - user_explicit
-      - assumed
-      title: ConstraintSource
-      type: string
     ConsultOption:
       description: One selectable option on a ``consult_user`` question.
       properties:
@@ -14324,34 +14011,6 @@ components:
       - title
       title: ConversationTitlePayload
       type: object
-    CountOp:
-      enum:
-      - '>='
-      - '>'
-      - <=
-      - <
-      - '='
-      type: string
-    CountValue:
-      properties:
-        kind:
-          const: count
-          default: count
-          title: Kind
-          type: string
-        feature:
-          $ref: '#/components/schemas/_Phrase'
-        op:
-          $ref: '#/components/schemas/CountOp'
-        value:
-          title: Value
-          type: number
-      required:
-      - feature
-      - op
-      - value
-      title: CountValue
-      type: object
     Criterion:
       properties:
         id:
@@ -14360,11 +14019,6 @@ components:
         text:
           title: Text
           type: string
-        answers:
-          items:
-            $ref: '#/components/schemas/RequirementLink'
-          title: Answers
-          type: array
         searchName:
           default: ''
           title: Searchname
@@ -14374,10 +14028,6 @@ components:
           - type: string
           - type: 'null'
           title: Searchdisplayname
-        savedStrategyRef:
-          anyOf:
-          - $ref: '#/components/schemas/SavedStrategyRef'
-          - type: 'null'
         recordClass:
           anyOf:
           - type: string
@@ -14402,146 +14052,24 @@ components:
             type: string
           title: Radiopairs
           type: object
-        datasetOrganisms:
-          items:
-            type: string
-          title: Datasetorganisms
-          type: array
         resolvedParams:
           additionalProperties:
             $ref: '#/components/schemas/BoundValue'
           title: Resolvedparams
           type: object
-        measurements:
-          items:
-            $ref: '#/components/schemas/Measurement'
-          title: Measurements
-          type: array
-        openParams:
-          items:
-            $ref: '#/components/schemas/OpenSlot'
-          title: Openparams
-          type: array
-        resultCount:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Resultcount
-        analysis:
-          anyOf:
-          - $ref: '#/components/schemas/AnalysisBinding'
-          - type: 'null'
-        needsAnalysisOn:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Needsanalysison
         rationale:
           anyOf:
-          - discriminator:
-              mapping:
-                controls: '#/components/schemas/ControlsRationale'
-                search: '#/components/schemas/SearchRationale'
-              propertyName: kind
-            oneOf:
-            - $ref: '#/components/schemas/SearchRationale'
-            - $ref: '#/components/schemas/ControlsRationale'
+          - $ref: '#/components/schemas/ControlsRationale'
           - type: 'null'
-          title: Rationale
-        genomeGroup:
-          anyOf:
-          - $ref: '#/components/schemas/GenomeGroup'
-          - type: 'null'
-        absenceOf:
-          default: ''
-          title: Absenceof
-          type: string
         weight:
           anyOf:
           - type: integer
           - type: 'null'
           title: Weight
-        carried:
-          default: false
-          title: Carried
-          type: boolean
       required:
       - id
       - text
       title: Criterion
-      type: object
-    CutTallies:
-      description: 'How many genes a compute tested, and how many each reading of its cut keeps.
-
-
-        ``retained`` keeps the cut''s direction; ``retained_up`` and ``retained_down``
-
-        count both sides at the same cut. ``at_any_effect`` relaxes the effect size
-
-        cut to 0 and ``at_any_significance`` the p-value cut to 1, the other cut and
-
-        the direction held.'
-      properties:
-        tested:
-          title: Tested
-          type: integer
-        retained:
-          title: Retained
-          type: integer
-        retainedUp:
-          title: Retainedup
-          type: integer
-        retainedDown:
-          title: Retaineddown
-          type: integer
-      required:
-      - tested
-      - retained
-      - retainedUp
-      - retainedDown
-      title: CutTallies
-      type: object
-    DataKind:
-      enum:
-      - rna_seq
-      - microarray
-      type: string
-    DataTypeValue:
-      properties:
-        kind:
-          const: data_type
-          default: data_type
-          title: Kind
-          type: string
-        data:
-          $ref: '#/components/schemas/DataKind'
-      required:
-      - data
-      title: DataTypeValue
-      type: object
-    DroppedCriterion:
-      description: A criterion with no realizable WDK search. It is surfaced, never dropped.
-      properties:
-        text:
-          title: Text
-          type: string
-        reason:
-          title: Reason
-          type: string
-        edaDatasetId:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Edadatasetid
-        requirements:
-          items:
-            $ref: '#/components/schemas/Constraint'
-          title: Requirements
-          type: array
-      required:
-      - text
-      - reason
-      title: DroppedCriterion
       type: object
     EdaBoxplotBox:
       description: The five numbers of one group, its mean when asked, and its outliers.
@@ -15036,36 +14564,6 @@ components:
       - retained
       title: EdaVolcanoPoint
       type: object
-    FoldChangeValue:
-      properties:
-        kind:
-          const: fold_change
-          default: fold_change
-          title: Kind
-          type: string
-        cut:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Cut
-        scale:
-          default: fold
-          enum:
-          - log2
-          - fold
-          title: Scale
-          type: string
-        direction:
-          $ref: '#/components/schemas/FoldDirection'
-          default: either
-      title: FoldChangeValue
-      type: object
-    FoldDirection:
-      enum:
-      - up
-      - down
-      - either
-      type: string
     FollowUpRow:
       properties:
         id:
@@ -15175,29 +14673,6 @@ components:
       - geneCount
       - siteId
       title: GeneSet
-      type: object
-    GenomeGroup:
-      properties:
-        reading:
-          enum:
-          - at_least_one
-          - all
-          title: Reading
-          type: string
-        genomes:
-          items:
-            type: string
-          minItems: 2
-          title: Genomes
-          type: array
-        name:
-          default: ''
-          title: Name
-          type: string
-      required:
-      - reading
-      - genomes
-      title: GenomeGroup
       type: object
     GraphCleared:
       description: Sentinel indicating the strategy graph was cleared.
@@ -15568,58 +15043,6 @@ components:
       - informs
       title: MeasuredCriterion
       type: object
-    Measurement:
-      description: 'A count the site returned for another reading of one bound value, a
-
-        label, the options a pick did not take, or why the value has no reading.
-
-
-        ``reading`` is that other reading as the reply may show it, or for
-
-        ``not_measurable`` the reason. ``count`` is None for a reading the site
-
-        answers as words and for a reading whose count did not arrive.'
-      properties:
-        kind:
-          enum:
-          - loosest_bound
-          - wildcard_phrase
-          - phrase_reading
-          - words_reading
-          - site_search_reach
-          - any_strain
-          - all_strains
-          - site_default
-          - bound_count
-          - reading
-          - vocabulary_label
-          - options_not_taken
-          - not_measurable
-          - picked_from_a_cut_list
-          - picked_from_a_lookup
-          title: Kind
-          type: string
-        param:
-          title: Param
-          type: string
-        count:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Count
-        label:
-          default: ''
-          title: Label
-          type: string
-        reading:
-          default: ''
-          title: Reading
-          type: string
-      required:
-      - kind
-      - param
-      title: Measurement
-      type: object
     MembershipFact:
       description: 'The asked genes in the order they were asked, each with its page, and
 
@@ -15649,24 +15072,6 @@ components:
       - searchLabel
       title: MembershipFact
       type: object
-    NamedChoice:
-      properties:
-        entries:
-          items:
-            type: string
-          title: Entries
-          type: array
-        own:
-          $ref: '#/components/schemas/StatedSource'
-        reason:
-          default: ''
-          title: Reason
-          type: string
-      required:
-      - entries
-      - own
-      title: NamedChoice
-      type: object
     NamedControlSet:
       description: The saved control set a control test ran.
       properties:
@@ -15680,23 +15085,6 @@ components:
       - id
       - name
       title: NamedControlSet
-      type: object
-    NamedTaxon:
-      description: 'A taxon a requirement states, by the name the site gives it, and the count
-
-        of organisms under it.'
-      properties:
-        name:
-          title: Name
-          type: string
-        organisms:
-          minimum: 2
-          title: Organisms
-          type: integer
-      required:
-      - name
-      - organisms
-      title: NamedTaxon
       type: object
     OfferedLeaf:
       description: One criterion of the offered tree, and the controls its own step returned.
@@ -15715,65 +15103,11 @@ components:
       - controls
       title: OfferedLeaf
       type: object
-    OpenSlot:
-      description: 'An unbound parameter, and the criterion of this spec that holds it.
-
-
-        ``criterion_id`` is empty while the slot names a parameter alone, and holds
-
-        the criterion once the slot is attached to one. ``param_kind`` is the kind
-
-        of value the parameter takes, as its sheet gives it.'
-      properties:
-        paramName:
-          title: Paramname
-          type: string
-        question:
-          default: ''
-          title: Question
-          type: string
-        options:
-          items:
-            type: string
-          title: Options
-          type: array
-        criterionId:
-          default: ''
-          title: Criterionid
-          type: string
-        paramKind:
-          default: string
-          enum:
-          - string
-          - number
-          - number-range
-          - date
-          - date-range
-          - timestamp
-          - single-pick-vocabulary
-          - multi-pick-vocabulary
-          - filter
-          - input-dataset
-          - input-step
-          title: Paramkind
-          type: string
-        pasted:
-          default: false
-          title: Pasted
-          type: boolean
-      required:
-      - paramName
-      title: OpenSlot
-      type: object
     OperationalSpec:
       properties:
         goal:
           default: ''
           title: Goal
-          type: string
-        title:
-          default: ''
-          title: Title
           type: string
         criteria:
           items:
@@ -15784,69 +15118,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/SpecStructure'
           - type: 'null'
-        dropped:
-          items:
-            $ref: '#/components/schemas/DroppedCriterion'
-          title: Dropped
-          type: array
-        openSlots:
-          items:
-            $ref: '#/components/schemas/OpenSlot'
-          title: Openslots
-          type: array
-        operatorReads:
-          items:
-            $ref: '#/components/schemas/OperatorReading'
-          title: Operatorreads
-          type: array
       title: OperationalSpec
-      type: object
-    OperatorReading:
-      properties:
-        criteria:
-          items:
-            type: string
-          minItems: 2
-          title: Criteria
-          type: array
-        built:
-          $ref: '#/components/schemas/CombineOp'
-        read:
-          enum:
-          - agrees
-          - disagrees
-          - unsure
-          - not_stated
-          - picked
-          title: Read
-          type: string
-        branches:
-          items:
-            items:
-              type: string
-            type: array
-          title: Branches
-          type: array
-      required:
-      - criteria
-      - built
-      - read
-      title: OperatorReading
-      type: object
-    OrganismValue:
-      properties:
-        kind:
-          const: organism
-          default: organism
-          title: Kind
-          type: string
-        organism:
-          minLength: 1
-          title: Organism
-          type: string
-      required:
-      - organism
-      title: OrganismValue
       type: object
     OrthologFact:
       properties:
@@ -15860,32 +15132,6 @@ components:
       required:
       - geneId
       title: OrthologFact
-      type: object
-    OrthologResult:
-      enum:
-      - orthologs
-      - source_genes
-      type: string
-    OrthologValue:
-      properties:
-        kind:
-          const: ortholog
-          default: ortholog
-          title: Kind
-          type: string
-        organisms:
-          items:
-            $ref: '#/components/schemas/_Phrase'
-          minItems: 1
-          title: Organisms
-          type: array
-        result:
-          anyOf:
-          - $ref: '#/components/schemas/OrthologResult'
-          - type: 'null'
-      required:
-      - organisms
-      title: OrthologValue
       type: object
     PairwiseOverlap:
       properties:
@@ -15914,27 +15160,6 @@ components:
       - jaccard
       title: PairwiseOverlap
       type: object
-    PercentileEnd:
-      enum:
-      - top
-      - bottom
-      type: string
-    PercentileValue:
-      properties:
-        kind:
-          const: percentile
-          default: percentile
-          title: Kind
-          type: string
-        end:
-          $ref: '#/components/schemas/PercentileEnd'
-        share:
-          $ref: '#/components/schemas/Share'
-      required:
-      - end
-      - share
-      title: PercentileValue
-      type: object
     PreviewGene:
       properties:
         recordId:
@@ -15952,19 +15177,6 @@ components:
       required:
       - recordId
       title: PreviewGene
-      type: object
-    PropertyValue:
-      properties:
-        kind:
-          const: property
-          default: property
-          title: Kind
-          type: string
-        phrase:
-          $ref: '#/components/schemas/_Phrase'
-      required:
-      - phrase
-      title: PropertyValue
       type: object
     ReadFact:
       properties:
@@ -16043,29 +15255,6 @@ components:
       - createdAt
       title: RecalledMemory
       type: object
-    RecordRole:
-      enum:
-      - answer
-      - through
-      type: string
-    RecordTypeValue:
-      properties:
-        kind:
-          const: record_type
-          default: record_type
-          title: Kind
-          type: string
-        recordClass:
-          minLength: 1
-          title: Recordclass
-          type: string
-        role:
-          $ref: '#/components/schemas/RecordRole'
-          default: answer
-      required:
-      - recordClass
-      title: RecordTypeValue
-      type: object
     RefusedTarget:
       properties:
         target:
@@ -16127,27 +15316,6 @@ components:
           type: array
       title: ReplyLinks
       type: object
-    RequirementLink:
-      properties:
-        requirement:
-          title: Requirement
-          type: string
-        param:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Param
-        resultSize:
-          default: false
-          title: Resultsize
-          type: boolean
-        statistic:
-          $ref: '#/components/schemas/Statistic'
-          default: unspecified
-      required:
-      - requirement
-      title: RequirementLink
-      type: object
     RowKind:
       enum:
       - add_step
@@ -16183,41 +15351,6 @@ components:
       - kind
       - name
       title: SavedSetFact
-      type: object
-    SavedStrategyRef:
-      description: 'A saved strategy the user reuses as the input of a criterion.
-
-
-        ``subtree`` is the saved strategy''s steps, cloned with fresh ids, so the
-
-        build pushes steps of its own instead of borrowing the saved strategy''s.'
-      properties:
-        conversationId:
-          title: Conversationid
-          type: string
-        name:
-          title: Name
-          type: string
-        wdkStrategyId:
-          title: Wdkstrategyid
-          type: integer
-        rootCount:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Rootcount
-        stepCount:
-          default: 0
-          title: Stepcount
-          type: integer
-        subtree:
-          $ref: '#/components/schemas/StrategyStepNode'
-      required:
-      - conversationId
-      - name
-      - wdkStrategyId
-      - subtree
-      title: SavedStrategyRef
       type: object
     ScoredComparison:
       properties:
@@ -16467,26 +15600,6 @@ components:
       - summary
       title: SeparationReport
       type: object
-    Share:
-      exclusiveMinimum: 0
-      maximum: 100
-      type: number
-    SignificanceValue:
-      properties:
-        kind:
-          const: statistical_threshold
-          default: statistical_threshold
-          title: Kind
-          type: string
-        statistic:
-          $ref: '#/components/schemas/Statistic'
-          default: unspecified
-        atMost:
-          $ref: '#/components/schemas/Bound'
-      required:
-      - atMost
-      title: SignificanceValue
-      type: object
     SkippedCriterion:
       description: A candidate the run did not measure, and why.
       properties:
@@ -16585,27 +15698,6 @@ components:
       - root
       title: SpecStructure
       type: object
-    StatedSource:
-      properties:
-        words:
-          title: Words
-          type: string
-        taxon:
-          anyOf:
-          - $ref: '#/components/schemas/NamedTaxon'
-          - type: 'null'
-      required:
-      - words
-      title: StatedSource
-      type: object
-    Statistic:
-      enum:
-      - p_value
-      - adjusted_p
-      - fdr
-      - q_value
-      - unspecified
-      type: string
     StatisticFact:
       description: One statistic the service computed on the open analysis.
       properties:
@@ -16800,19 +15892,12 @@ components:
       title: StrategyRevisionPayload
       type: object
     StructureNode:
-      description: 'One node of the stated tree.
-
-
-        A copy restates the subtree it holds, which the tree states elsewhere, and
-
-        is stated as criteria of its own before anything builds it.'
+      description: 'One node of the stated tree: a criterion''s leaf, or a combine.'
       properties:
         kind:
           enum:
           - leaf
           - combine
-          - transform
-          - copy
           title: Kind
           type: string
         criterionId:
@@ -16824,10 +15909,6 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CombineOp'
           - type: 'null'
-        colocationParams:
-          anyOf:
-          - $ref: '#/components/schemas/ColocationParams'
-          - type: 'null'
         inputs:
           items:
             $ref: '#/components/schemas/StructureNode'
@@ -16836,27 +15917,6 @@ components:
       required:
       - kind
       title: StructureNode
-      type: object
-    SubsetBasis:
-      properties:
-        filter:
-          title: Filter
-          type: string
-        basis:
-          enum:
-          - study
-          - stated
-          - card
-          title: Basis
-          type: string
-        picked:
-          default: ''
-          title: Picked
-          type: string
-      required:
-      - filter
-      - basis
-      title: SubsetBasis
       type: object
     TallyFact:
       description: One column of one search, counted by each of its values.
@@ -17026,23 +16086,6 @@ components:
       - label
       - value
       title: TestedParameter
-      type: object
-    TextValue:
-      properties:
-        kind:
-          const: text
-          default: text
-          title: Kind
-          type: string
-        phrase:
-          $ref: '#/components/schemas/_Phrase'
-        exact:
-          default: false
-          title: Exact
-          type: boolean
-      required:
-      - phrase
-      title: TextValue
       type: object
     ToolApprovalPayload:
       properties:
@@ -17357,19 +16400,6 @@ components:
       - sentence
       title: UnsavedSetFact
       type: object
-    UntypedValue:
-      properties:
-        kind:
-          const: untyped
-          default: untyped
-          title: Kind
-          type: string
-        text:
-          $ref: '#/components/schemas/_Phrase'
-      required:
-      - text
-      title: UntypedValue
-      type: object
     UserQuestionAnswer:
       description: 'The user''s answer to one ``ConsultQuestion``: chosen option label(s)
 
@@ -17527,9 +16557,6 @@ components:
       - sentence
       title: ZeroCombineCaveat
       type: object
-    _Phrase:
-      minLength: 1
-      type: string
     StreamPartsSchemaIndex:
       description: Index of stream-part payload schemas. Never called - exists for OpenAPI generation.
       properties:
