@@ -14,7 +14,7 @@ from veupathdb.wdk import PatchStepSpec
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
 from strategist.services.strategies import spec_build
-from strategist.services.strategies.step_names import name_the_steps
+from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.step_push_planner import (
     PatchAction,
     TheTurn,
@@ -163,6 +163,6 @@ async def test_the_build_names_the_group_in_the_graph() -> None:
         description=None,
         step_words=StepWords(),
     )
-    await name_the_steps("plasmodb", graph)
+    name_the_steps(graph, await step_titles("plasmodb", graph.steps))
 
     assert graph.steps["root"].expanded_name == _NAME

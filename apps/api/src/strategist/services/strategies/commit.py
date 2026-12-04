@@ -56,7 +56,7 @@ from strategist.services.strategies.persist import (
 )
 from strategist.services.strategies.record_classes import what_the_site_cannot_run
 from strategist.services.strategies.stated_sides import canonical_batch
-from strategist.services.strategies.step_names import name_the_steps
+from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 
@@ -255,11 +255,12 @@ async def apply_operations_and_commit(
             step_result = apply_operation(graph, op)
             descriptions.append(step_result.description)
             dropped_step_ids.extend(step_result.dropped_step_ids)
-    except ApplyError, ValueError:
+        titles = await step_titles(deps.site_id, graph.steps)
+    except Exception:
         restore_graph(graph, old_ast, entry_labels)
         raise
     renamed = bool(graph.name) and graph.name != entry_labels.name
-    await name_the_steps(deps.site_id, graph)
+    name_the_steps(graph, titles)
     graph.note_words(deps.step_words)
 
     departures = refusal_after_the_batch(

@@ -25,7 +25,7 @@ from strategist.persistence.models import PersistedStrategyGraph
 from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
 from strategist.services.strategies.naming import name_wdk_carries
 from strategist.services.strategies.session_factory import build_strategy_session
-from strategist.services.strategies.step_names import name_the_steps
+from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.sync_state import ensure_sync_state
 
 logger = get_logger(__name__)
@@ -130,7 +130,7 @@ async def materialize_strategy_snapshot(
     graph = session.graph
     if graph is None:
         return _plan_only(fresh)
-    await name_the_steps(site_id, graph)
+    name_the_steps(graph, await step_titles(site_id, graph.steps))
     sync_state = ensure_sync_state(session)
     try:
         committed = await commit_tree(

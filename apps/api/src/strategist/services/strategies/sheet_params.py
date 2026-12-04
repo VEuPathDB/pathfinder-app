@@ -27,7 +27,7 @@ from veupathdb_mcp.catalog import (
 from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.operational_spec import BoundValue, Criterion
 from strategist.domain.strategy.spec_hydration import StepRead, sheet_bound
-from strategist.domain.strategy.step_naming import bound_title
+from strategist.domain.strategy.step_naming import StepTitle, bound_title
 from strategist.domain.strategy.value_binding import parents_moved
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
@@ -113,13 +113,13 @@ class SearchSheet(BaseModel):
             (info.name for info in self.parameters if info.organism_param), None
         )
 
-    def step_name(self, bound: Mapping[str, BoundValue]) -> str:
+    def step_title(self, bound: Mapping[str, BoundValue]) -> StepTitle:
         return bound_title(
             self.display_name,
             bound,
             radio_pairs=self.radio_pairs,
             organism_param=self.organism_param,
-        ).name
+        )
 
 
 async def search_sheet(
@@ -128,16 +128,10 @@ async def search_sheet(
     values: Mapping[str, ParamValue],
     record_type: str | None = None,
 ) -> SearchSheet | Unread | None:
-    try:
-        listed_under = record_type or await _listed_under(site_id, search_name)
-        if listed_under is None:
-            return None
-        definition = await catalog_search_definition(site_id, listed_under, search_name)
-    except (VEuPathDBError, OSError) as exc:
-        logger.warning(
-            "search sheet unreadable", search_name=search_name, error=str(exc)
-        )
-        return Unread(reason=site_words(exc))
+    listed_under = record_type or await _listed_under(site_id, search_name)
+    if listed_under is None:
+        return None
+    definition = await catalog_search_definition(site_id, listed_under, search_name)
     published = await _sheet_of(site_id, definition)
     under = await _sheet_under(
         site_id,

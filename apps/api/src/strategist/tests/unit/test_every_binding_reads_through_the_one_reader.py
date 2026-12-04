@@ -76,7 +76,7 @@ ALREADY_BOUND: dict[str, str] = {
     "domain/strategy/spec_replay.py:criterion_rebound": "replayed from the spec",
     "services/experiment/reading_count.py:_criterion": "measured on a spec",
     "services/separation/offer.py:_criterion": "measured on a spec",
-    "services/strategies/step_names.py:name_the_steps": "held by the step",
+    "services/strategies/step_names.py:_title": "held by the step",
 }
 
 

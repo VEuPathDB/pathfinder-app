@@ -127,7 +127,6 @@ class TestASavedStrategyReference:
 
         assert payload["ok"] is True
         assert len(graph.steps) == 5
-        assert graph.steps[interpro].display_name is None
         assert _names_written(stub_api) == [_TEXT_NAME]
 
     async def test_a_replacement_that_drops_the_expansion_is_refused(

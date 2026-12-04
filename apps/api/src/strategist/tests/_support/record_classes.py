@@ -49,24 +49,30 @@ async def _recorded_details(
     return WDKSearchResponse(search_data=search, validation=validation), ctx.record_type
 
 
-def _recorded_fetch_at(
+def _published(search_name: str) -> WDKSearch:
+    return recorded_searches().get(search_name) or WDKSearch(url_segment=search_name)
+
+
+async def _published_details(
+    ctx: SearchContext, **_kw: object
+) -> tuple[WDKSearchResponse, str]:
+    validation = StepValidation(level="NONE", is_valid=False)
+    search = _published(ctx.search_name)
+    return WDKSearchResponse(search_data=search, validation=validation), ctx.record_type
+
+
+def _published_fetch_at(
     _site_id: str, _record_type: str, search_name: str
 ) -> Callable[[dict[str, str]], Awaitable[list[WDKParameter]]]:
     async def fetch_at(_context: dict[str, str]) -> list[WDKParameter]:
-        search = recorded_searches().get(search_name)
-        if search is None:
-            msg = f"no recording of {search_name}"
-            raise WDKError(msg, 404)
-        return list(search.parameters or [])
+        return list(_published(search_name).parameters or [])
 
     return fetch_at
 
 
-def serve_recorded_sheets(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Answer each search sheet read from the recorded definitions, under any
-    values with the published vocabularies."""
-    monkeypatch.setattr(sheet_params, "fetch_search_details", _recorded_details)
-    monkeypatch.setattr(sheet_params, "wdk_fetch_under_parents_at", _recorded_fetch_at)
+def _serve_published_sheets(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sheet_params, "fetch_search_details", _published_details)
+    monkeypatch.setattr(sheet_params, "wdk_fetch_under_parents_at", _published_fetch_at)
 
 
 def serve_record_classes(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -107,6 +113,8 @@ def list_searches_under(
 
 
 def list_every_search_under(monkeypatch: pytest.MonkeyPatch, record_type: str) -> None:
+    _serve_published_sheets(monkeypatch)
+
     async def _resolver(_site_id: str) -> Callable[[str], Awaitable[str | None]]:
         async def _listed_under(search_name: str) -> str | None:
             search = recorded_searches().get(search_name)

@@ -58,7 +58,7 @@ from strategist.services.strategies.stated_sides import (
     canonical_sides,
     canonicalize_stated_leaves,
 )
-from strategist.services.strategies.step_names import name_the_steps
+from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 
 
@@ -251,6 +251,7 @@ async def build_strategy_from_spec(
         classes = await what_the_site_cannot_run(deps.site_id, steps, root.id)
         raise PlanDeparturesError(classes.plus(problems))
 
+    titles = await step_titles(deps.site_id, flatten_tree(root))
     sync_state = ensure_sync_state(session)
     before = graph.to_strategy_ast(sync_state=sync_state)
     old = None if before is None else before.model_copy(deep=True)
@@ -264,7 +265,7 @@ async def build_strategy_from_spec(
         description=description,
         step_words=deps.step_words,
     )
-    await name_the_steps(deps.site_id, graph)
+    name_the_steps(graph, titles)
     nodes = [graph.steps[sid] for sid in subtree_ids(root.id, graph.steps)]
     # A step the build minted under a new id carries no kind yet, so the
     # catalog says which plugin reads its analysis document.
