@@ -43,15 +43,16 @@ target step's name, the new search's display name (`search_display_name`), and e
 `bind_values` reads it on the search's sheet (`value_words`): the parameter's display name and
 the value's vocabulary label, or a filter's clauses under their field names. The sheet's
 dependent vocabularies are read under the values the step will hold, so a dependent term shows
-its label. A stated value the reader gives back nothing for refuses the row. A remove opens "Drop <step>", a replace "Replace
-<step> with <search> (<parameter>: <value>, ...)" and a value change "Set <parameter> to
-<value>, ... in <step>". The row stores these words as `action_words`, and a label that does
-not open with them is refused, so a label cannot name another search or value than the one
-the row writes. Only the opening is checked: the model's own words may follow it, and they
-add to the action without changing it. Every row's values are read by the site's rules when
-it is stored, measured or not, so a stored row holds values the site accepts. The step an add
-or replace row writes is named in code from the same read (`step_naming.py::bound_title`, the
-rule a spec's steps are named by), never by the model.
+its label. A stated value the reader gives back nothing for refuses the row. A remove opens
+"Drop <step>", a replace "Replace <step> with <search> (<parameter>: <value>, ...)" and a
+value change "Set <parameter> to <value>, ... in <step>". The row stores these words as
+`action_words`, and a label that does not open with them is refused, so a label cannot name
+another search or value than the one the row writes. Only the opening is checked: the
+model's own words may follow it, and they add to the action without changing it. Every row's
+values are read by the site's rules when it is stored, measured or not, so a stored row holds
+values the site accepts. The step an add or replace row writes is named in code from the same
+read (`step_naming.py::bound_title`, the rule a spec's steps are named by), never by the
+model.
 
 **The count.** The model states no count. For an add row joined onto a built root, code reads
 the root's gene ids once per call and which of them each row's search holds (`ai/single/row_counts.py`,

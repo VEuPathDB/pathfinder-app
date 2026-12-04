@@ -11,6 +11,7 @@ from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import ResolveContext
 
 from strategist.ai.single import rows
+from strategist.domain.unread import Unread
 from strategist.services.strategies.sheet_params import SearchSheet
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import suite_search
@@ -29,6 +30,8 @@ class RowCatalog:
     reads: list[tuple[str, dict[str, JsonValue]]] = field(default_factory=list)
     refused: set[str] = field(default_factory=set)
     dropped: set[str] = field(default_factory=set)
+    unread: set[str] = field(default_factory=set)
+    unlisted: set[str] = field(default_factory=set)
     sheets: list[tuple[str, dict[str, ParamValue], str | None]] = field(
         default_factory=list
     )
@@ -69,9 +72,13 @@ def install_row_catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
         search_name: str,
         values: Mapping[str, ParamValue],
         record_type: str | None = None,
-    ) -> SearchSheet | None:
+    ) -> SearchSheet | Unread | None:
         del site_id
         catalog.sheets.append((search_name, dict(values), record_type))
+        if search_name in catalog.unread:
+            return Unread(reason=f"the sheet of {search_name} did not arrive")
+        if search_name in catalog.unlisted:
+            return None
         search = _SHEETS.get(search_name)
         return SearchSheet(
             display_name=search_name if search is None else search.display_name,

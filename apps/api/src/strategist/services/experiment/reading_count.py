@@ -14,6 +14,7 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.domain.refusal import Check, Problems, RefusalKey
+from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     CriterionRole,
@@ -35,10 +36,7 @@ from strategist.services.experiment.variant_comparison import (
     VariantSpec,
     run_variant_search,
 )
-from strategist.services.strategies.search_sheets import (
-    radio_halves,
-    search_display_name,
-)
+from strategist.services.strategies.search_sheets import radio_halves
 
 
 class ReadingTooLargeError(ValueError):

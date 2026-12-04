@@ -8,6 +8,10 @@
   parameter is written after the name and a colon (`domain/named_value.py`), in card options,
   measurement clauses, one-sided notes, facts rows and follow-up rows. A name stored with an
   older revision loses its trailing colon when `BoundValue` and `Criterion` read it back.
+* **A search is named through one reader.** `search_display_name` moves to
+  `domain/search_names.py`; the discovery gate, the organism reach sentence, the upload offers
+  and the record classes name a search through it, so none shows the site's markup. A
+  follow-up row binds its values as stated by its label.
 * **A thread keeps the build agent it was created with.** `conversation_modes` gains
   `build_agent` (`pipeline` or `single`). Only a request that creates a Strategist thread
   reads the `BUILD_AGENT` setting; another assistant's thread stores `pipeline`. A fork or a
@@ -24,15 +28,15 @@
   and values in the site's display words (read through `bind_values` on the search's sheet,
   its dependent vocabularies read under the step's values), refuses a stated value the reader
   gives back nothing for, reads every row's values by the site's rules, names the step an add
-  or replace row writes by the spec's naming rule (`bound_title`), and measures an add row's joined count on the built root; an expensive or slow search shows
-  no count. A copy for another account drops the rows. A click rides
-  `ChatRequestBody.rowId`; on a `single` thread the route node sends it to `apply_row`
-  (`ai/graph/apply_row_node.py`), which reads the site, applies the row through the commit
-  path the agent's tools use, closes it and records a `RowOutcome` on the turn's markers. A row
-  whose step changed since it was stored applies nothing and is reported `stale`, one whose
-  site did not answer is reported `site_not_read`, and an applied row writes a
-  `data-graph-snapshot` part; an id no
-  longer open, a finish row and an other row apply nothing and reach the agent as words
+  or replace row writes by the spec's naming rule (`bound_title`), and measures an add row's
+  joined count on the built root; an expensive or slow search shows no count. A copy for
+  another account drops the rows. A click rides `ChatRequestBody.rowId`; on a `single` thread
+  the route node sends it to `apply_row` (`ai/graph/apply_row_node.py`), which reads the
+  site, applies the row through the commit path the agent's tools use, closes it and records a
+  `RowOutcome` on the turn's markers. A row whose step changed since it was stored applies
+  nothing and is reported `stale`, one whose site did not answer is reported `site_not_read`,
+  and an applied row writes a `data-graph-snapshot` part; an id no longer open, a finish row
+  and an other row apply nothing and reach the agent as words
   ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
 * **A strategy is checked against the request.** `check_strategy`
   (`ai/single/check_strategy.py`) runs the deterministic checks of

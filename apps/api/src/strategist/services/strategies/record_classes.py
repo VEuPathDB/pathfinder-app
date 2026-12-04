@@ -22,6 +22,7 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.domain.refusal import Check, Problems, RefusalKey
+from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.build_outcome import StepPushFailure
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.record_class_check import (
@@ -45,7 +46,7 @@ def takes_an_input_step(search: WDKSearch) -> bool:
 def record_classes_of(search: WDKSearch, listed_under: str) -> SearchRecordClasses:
     """What the search returns and what its input step may hold."""
     return SearchRecordClasses(
-        display_name=search.display_name,
+        display_name=search_display_name(search),
         returns=search.output_record_class_name or listed_under,
         takes=tuple(input_classes(search)),
     )

@@ -29,6 +29,7 @@ from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
 from strategist.domain.strategy.step_naming import bound_title
 from strategist.domain.strategy.value_binding import bind_values
+from strategist.domain.strategy.value_source import stated_source
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
@@ -78,13 +79,13 @@ def _target(
 
 async def _bound(
     ctx: RunContext[LeadDeps],
+    row: FollowUpRowIn,
     search_name: str,
-    stated: dict[str, JsonValue],
     held: dict[str, ParamValue],
 ) -> tuple[SearchSheet, dict[str, BoundValue]]:
     about = ctx.deps.resolving()
-    values = await typed_values(about, search_name, stated, bound=held)
-    dropped = [name for name in stated if name not in values]
+    values = await typed_values(about, search_name, row.parameters, bound=held)
+    dropped = [name for name in row.parameters if name not in values]
     if dropped:
         msg = (
             f"The site read no value for {', '.join(dropped)} on {search_name}. "
@@ -98,7 +99,9 @@ async def _bound(
     )
     match sheet:
         case SearchSheet():
-            return sheet, bind_values(values, "held", sheet.parameters)
+            return sheet, bind_values(
+                values, stated_source(row.label), sheet.parameters
+            )
         case Unread(reason=reason):
             raise SiteUnavailableError(about.site_id, reason)
         case None:
@@ -127,12 +130,12 @@ async def _row_words(
     search_name = stated.search_name
     match stated.kind, step:
         case "add_step", _ if search_name is not None:
-            sheet, bound = await _bound(ctx, search_name, stated.parameters, {})
+            sheet, bound = await _bound(ctx, stated, search_name, {})
             return None, _step_name(sheet, bound)
         case "remove_step", StrategyStep():
             return change_words("remove_step", target=step.display_label), None
         case "replace_step", StrategyStep() if search_name is not None:
-            sheet, bound = await _bound(ctx, search_name, stated.parameters, {})
+            sheet, bound = await _bound(ctx, stated, search_name, {})
             words = change_words(
                 "replace_step",
                 target=step.display_label,
@@ -141,9 +144,7 @@ async def _row_words(
             )
             return words, _step_name(sheet, bound)
         case "change_value", StrategyStep(search_name=str(held_search)):
-            _, bound = await _bound(
-                ctx, held_search, stated.parameters, step.parameters
-            )
+            _, bound = await _bound(ctx, stated, held_search, step.parameters)
             words = change_words(
                 "change_value",
                 target=step.display_label,
