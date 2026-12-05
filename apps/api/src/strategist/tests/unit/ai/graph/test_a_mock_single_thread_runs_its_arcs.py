@@ -76,7 +76,7 @@ async def test_a_turn_that_builds_shows_one_result_line(
         "siteName": "PlasmoDB",
         "downloadUrl": (
             f"/strategist/api/v1/exports/conversations/{thread.conversation_id}"
-            "/result?format=csv"
+            f"/result?format=csv&step={sync.wdk_root_step_id}"
         ),
         "url": (
             "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/"

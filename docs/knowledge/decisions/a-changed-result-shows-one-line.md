@@ -28,10 +28,10 @@ same link the facts' strategy link carries. It sends no request.
 
 **The web.** `content/parts/ResultLine.tsx` draws the reply's last line under it once the turn
 stops streaming, before the follow-up rows. "Download CSV" is a link to the part's
-`downloadUrl`, `GET /api/v1/exports/conversations/{id}/result?format=csv`, which runs the export
+`downloadUrl`, `GET /api/v1/exports/conversations/{id}/result?format=csv&step=<root>`, which runs the export
 the agents' tool runs
 ([a result leaves the chat as the site's file](a-result-leaves-the-chat-as-the-sites-file.md))
-on the thread's root step and redirects to the file the site serves. A shared thread shows no
+on the root step the line counts and redirects to the file the site serves. A shared thread shows no
 download. The line shows no gene ids. A turn that ends on a strategy change line draws no
 result line: the newest change line carries its links
 ([a turn shows the strategy change it made](a-turn-shows-the-strategy-change-it-made.md)).

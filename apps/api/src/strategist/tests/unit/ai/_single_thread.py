@@ -13,6 +13,7 @@ from strategist.ai.graph import apply_row_node, builder, nodes, route_node
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single import rows
 from strategist.domain.follow_ups import FollowUpRow
+from strategist.domain.modes import ThreadMode
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.live_counts import SiteRead
 from strategist.tests._support.explore_turns import (
@@ -72,14 +73,17 @@ class SingleThread:
         self.context = turn_runtime(strategy_session=session, user_id=self.user_id)
 
     async def send(
-        self, message_id: UUID | None = None, **fields: Any
+        self,
+        message_id: UUID | None = None,
+        mode: ThreadMode = "build",
+        **fields: Any,
     ) -> dict[str, Any]:
         update: Any = turn_input(
             PipelineState(
                 conversation_id=self.conversation_id,
                 user_id=self.user_id,
                 site_id="plasmodb",
-                mode="build",
+                mode=mode,
                 user_message_id=message_id or uuid4(),
                 **fields,
             )

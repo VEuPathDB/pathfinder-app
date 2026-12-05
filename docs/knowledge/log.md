@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A turn offers its result file once.** An export of the result in the columns the site shows by
+  default is the file the change line's Download CSV gives, so the turn shows only the change
+  line's link; an export in other columns or in TSV keeps its own, under the reply
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md)).
+
 * **A copy is named as a copy.** `duplicateStep` names every step it copies
   `copy_name(source)` ("Predicted Signal Peptide (copy)"), and the last change reads "copied
   <source>" for a search equal to one the strategy held, so a round trip no longer lists its

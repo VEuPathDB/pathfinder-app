@@ -21,6 +21,7 @@ from strategist.domain.membership_facts import MembershipFact
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import OrthologFact, SourceFact
 from strategist.domain.refusal import Closing, Problems, RefusalLedger
+from strategist.domain.result_line import TurnFile
 from strategist.domain.strategy.step_words import AddedSearch
 from strategist.domain.strategy.strategy_check import LackingCriteria
 from strategist.domain.tally_facts import TallyFact
@@ -230,6 +231,7 @@ class TurnMarkers(CamelModel):
     # The control tests asked again under this message, and answered from the first.
     control_tests_asked_again: list[ControlTestTarget] = Field(default_factory=list)
     too_few_controls: TooFewControls | None = None
+    unshown_files: list[TurnFile] = Field(default_factory=list)
 
     @property
     def changed_strategy(self) -> bool:
@@ -255,6 +257,13 @@ class TurnMarkers(CamelModel):
             return False
         self.previewed_changes = self.strategy_writes
         return True
+
+    def record_file(self, file: TurnFile) -> None:
+        self.unshown_files.append(file)
+
+    def take_files(self) -> list[TurnFile]:
+        files, self.unshown_files = self.unshown_files, []
+        return files
 
     def record_eda_dataset_opened(self, dataset_id: str) -> None:
         """Record the dataset this turn opened an analysis on, once."""
