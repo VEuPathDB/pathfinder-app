@@ -131,7 +131,7 @@ async def remember(
     if store_raw is None or user_id is None:
         return with_summary(
             "memory store unavailable",
-            action=f"Keep the note {name}",
+            action="Keep a note",
             result="Memory is unavailable on this conversation",
             ctx=ctx,
             status="warn",
@@ -154,7 +154,7 @@ async def remember(
     done = "Updated" if replaced else "Kept"
     return with_summary(
         f"{done} {name} as {kind} under {stored_key}",
-        action=f"{done} the note {name}",
+        action=f"{done} a note",
         result=f"As {kind}",
         ctx=ctx,
     )

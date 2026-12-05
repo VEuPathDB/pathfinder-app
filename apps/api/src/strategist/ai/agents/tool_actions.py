@@ -303,7 +303,6 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "notes",
             doing="Keeping",
             base="Keep",
-            named_by="name",
         ),
     ),
     "start_gene_model_audit": ToolDeclaration(
