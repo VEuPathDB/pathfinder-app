@@ -12,7 +12,10 @@ from strategist.persistence.repositories.conversation_analysis import (
     ConversationAnalysesRepository,
 )
 from strategist.tests._support.eda_wire import AnalysisStore
-from strategist.tests._support.published_studies import published_on
+from strategist.tests._support.published_studies import (
+    published_nowhere,
+    published_on,
+)
 from strategist.tests._support.qa_recording import needs_client_eda_recordings
 from strategist.tests.integration.http._conversation_eda import (
     DATASET,
@@ -59,9 +62,10 @@ async def test_a_study_no_genomics_site_publishes_is_refused_naming_the_portal(
 ) -> None:
     client, conversation_id = thread
 
-    response = await client.patch(
-        f"/api/v1/conversations/{conversation_id}/eda", json=_BIND
-    )
+    async with published_nowhere(DATASET):
+        response = await client.patch(
+            f"/api/v1/conversations/{conversation_id}/eda", json=_BIND
+        )
 
     assert response.status_code == 422
     assert response.json()["detail"] == (
