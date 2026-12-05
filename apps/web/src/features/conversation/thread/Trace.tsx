@@ -16,7 +16,7 @@ import type { TraceRowView } from "./traceTypes";
 import { turnUsageOf, usageLine, type TraceUsageView } from "./turnUsage";
 import { useThreadDevMode } from "./useThreadDevMode";
 import { WorkLineRow } from "./WorkLineRow";
-import { linesOf, summaryOf, type TurnEnd } from "./workLines";
+import { linesOf, summaryOf, toolsWithTasksRunning, type TurnEnd } from "./workLines";
 
 const LIVE: readonly ChatHelpers["status"][] = ["submitted", "streaming"];
 
@@ -101,6 +101,7 @@ export function TraceUnderReply(): ReactElement | null {
   const end = {
     ended: turnEnded(chat, message),
     answeredLater: answeredInALaterMessage(chat.messages, messageId),
+    tasksRunning: toolsWithTasksRunning(chat.messages, message),
   };
   const usage = dev.showUsage ? turnUsageOf(toTraceParts(message.parts)) : null;
   return (

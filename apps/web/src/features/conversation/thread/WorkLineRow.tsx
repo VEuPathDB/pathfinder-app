@@ -58,7 +58,11 @@ export function WorkLineRow({
   const rows = line.callIds.flatMap((id) => calls.get(id) ?? []);
   const report = rows.map(auditReportLink).find((link) => link !== null) ?? null;
   const related = rows.flatMap((row) => otherSiteExperiments(row.output));
-  const status = shownStatus(line.status, end);
+  const status = shownStatus(
+    line.status,
+    end,
+    rows.map((row) => row.toolName),
+  );
   const glyph = LINE_GLYPHS[status];
   const lookups = line.lookups ?? "";
   return (

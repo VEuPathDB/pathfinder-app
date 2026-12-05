@@ -198,6 +198,39 @@ describe("a turn's work", () => {
     );
   });
 
+  it("keeps a line running while its background task runs after the turn", async () => {
+    const testing: WorkLine = {
+      ...BUILT,
+      facts: "Testing a step on controls",
+      status: "running",
+      callIds: ["call_controls"],
+    };
+    const started: MessagePart = {
+      type: "data-background-task-started",
+      data: {
+        taskId: "t1",
+        toolName: "run_control_tests_on_step",
+        estimatedDurationSeconds: 60,
+      },
+    };
+    show([
+      turn([
+        tool("run_control_tests_on_step", "call_controls", {
+          state: "input-available",
+        }),
+        started,
+        work([testing]),
+      ]),
+    ]);
+
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
+      "data-status",
+      "running",
+    );
+  });
+
   it("shows a line the researcher declined with a glyph of its own", async () => {
     show([
       turn([
