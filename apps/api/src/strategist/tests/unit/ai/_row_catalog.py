@@ -35,6 +35,16 @@ class RowCatalog:
     sheets: list[tuple[str, dict[str, ParamValue], str | None]] = field(
         default_factory=list
     )
+    leaves: dict[str, list[str]] = field(default_factory=dict)
+
+    def read(self, stated: JsonValue) -> ParamValue:
+        match _value(stated):
+            case MultiPickValue(values=terms):
+                return MultiPickValue(
+                    values=[leaf for t in terms for leaf in self.leaves.get(t, [t])]
+                )
+            case other:
+                return other
 
 
 def _value(stated: JsonValue) -> ParamValue:
@@ -62,7 +72,7 @@ def install_row_catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
             msg = f"{search_name}: the site holds no such value"
             raise ModelRetry(msg)
         return {
-            name: _value(value)
+            name: catalog.read(value)
             for name, value in stated.items()
             if name not in catalog.dropped
         }

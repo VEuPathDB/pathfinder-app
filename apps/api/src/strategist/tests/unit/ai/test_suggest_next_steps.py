@@ -152,6 +152,32 @@ async def test_a_replace_label_must_name_the_search_and_values_it_writes(
     assert [row.action_words for row in _stored(ctx).rows] == [opening]
 
 
+_FALCIPARUM_STRAINS = [
+    f"Plasmodium falciparum {strain}"
+    for strain in ("3D7", "7G8", "Dd2", "HB3", "IT", "NF54", "GB4", "KH01")
+]
+
+
+async def test_a_replace_opening_names_the_species_it_states_not_its_strains(
+    written: list[object], catalog: RowCatalog
+) -> None:
+    del written
+    catalog.leaves["Plasmodium falciparum"] = _FALCIPARUM_STRAINS
+    ctx = _context()
+    opening = "Replace Organism with Organism (Organism: Plasmodium falciparum)"
+    species = FollowUpRowIn(
+        label=f"{opening}, every strain",
+        kind="replace_step",
+        search_name="GenesByTaxon",
+        parameters={"organism": ["Plasmodium falciparum"]},
+        target_step_id="step_a",
+    )
+
+    await suggest_next_steps(ctx, [species], offer_finish=False)
+
+    assert [row.action_words for row in _stored(ctx).rows] == [opening]
+
+
 async def test_every_row_s_values_are_read_by_the_site_s_rules(
     written: list[object], catalog: RowCatalog
 ) -> None:

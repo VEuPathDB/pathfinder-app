@@ -41,7 +41,9 @@ For a change row, `suggest_next_steps` reads the row's values by the site's rule
 the opening in code (`domain/follow_ups.py::change_words`), in the words the site shows: the
 target step's name, the new search's display name (`search_display_name`), and each value as
 `bind_values` reads it on the search's sheet (`value_words`): the parameter's display name and
-the value's vocabulary label, or a filter's clauses under their field names. The sheet's
+the value's vocabulary label, or a filter's clauses under their field names. A pick is worded
+by the terms the row states when the sheet labels each of them, so a species names itself and
+not every strain the site expands it to (`ai/single/rows.py::_shown`). The sheet's
 dependent vocabularies are read under the values the step will hold, so a dependent term shows
 its label. A stated value the reader gives back nothing for refuses the row. A remove opens
 "Drop <step>", a replace "Replace <step> with <search> (<parameter>: <value>, ...)" and a

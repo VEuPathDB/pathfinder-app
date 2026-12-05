@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A row opening names the values it states.** A change row's opening words a pick by the
+  terms the row states when the sheet labels each of them, so a species row opens "(Organism:
+  Plasmodium falciparum)" and not with the twenty strains the site expands it to
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
+
 * **The scripted single agent checks the strategy before it answers.** Each scripted Build arc
   (`strategist_scripted/models/single_arcs.py`) offers its rows and then calls `check_strategy`,
   as the instructions ask, so a mock turn's reply streams in its own step.

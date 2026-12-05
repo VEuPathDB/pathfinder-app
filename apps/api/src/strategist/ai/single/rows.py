@@ -1,18 +1,19 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from assistant_core.graph.emit import emit_chunk
 from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.pydantic_base import CamelModel
 from langgraph.config import get_stream_writer
-from pydantic import Field, JsonValue, ValidationError
+from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
-from veupathdb.domain.parameters import ParamValue
+from veupathdb.domain.parameters import MultiPickValue, ParamValue
 from veupathdb.domain.strategy import CombineOp, StrategyStep
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.row_counts import measured_counts
@@ -30,6 +31,7 @@ from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
 from strategist.domain.strategy.value_binding import bind_values
+from strategist.domain.strategy.value_label import term_labels
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
 from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
@@ -107,10 +109,41 @@ async def _bound(
             raise ModelRetry(msg)
 
 
+_TERMS: Final = TypeAdapter(list[str])
+
+
+def _terms(stated: JsonValue) -> list[str]:
+    match stated:
+        case str() as term:
+            return [term]
+        case _:
+            return _TERMS.validate_python(stated)
+
+
+def _shown(
+    sheet: SearchSheet, name: str, bound: BoundValue, stated: JsonValue
+) -> BoundValue:
+    info = next((i for i in sheet.parameters if i.name == name), None)
+    match bound.value, info:
+        case MultiPickValue(), ParameterInfo():
+            pick = MultiPickValue(values=_terms(stated))
+            labelled = term_labels(pick, info, sheet.parameters)
+            if len(labelled) != len(pick.values):
+                return bound
+            return bind_values({name: pick}, bound.source, sheet.parameters)[name]
+        case _:
+            return bound
+
+
 def _stated_words(
-    bound: dict[str, BoundValue], stated: FollowUpRowIn
+    sheet: SearchSheet, bound: dict[str, BoundValue], stated: FollowUpRowIn
 ) -> list[ValueWords]:
-    return value_words({name: bound[name] for name in stated.parameters})
+    return value_words(
+        {
+            name: _shown(sheet, name, bound[name], value)
+            for name, value in stated.parameters.items()
+        }
+    )
 
 
 async def _row_words(
@@ -129,14 +162,14 @@ async def _row_words(
                 "replace_step",
                 target=step.display_label,
                 search=sheet.display_name,
-                values=_stated_words(bound, stated),
+                values=_stated_words(sheet, bound, stated),
             )
         case "change_value", StrategyStep(search_name=str(held_search)):
-            _, bound = await _bound(ctx, stated, held_search, step.parameters)
+            sheet, bound = await _bound(ctx, stated, held_search, step.parameters)
             return change_words(
                 "change_value",
                 target=step.display_label,
-                values=_stated_words(bound, stated),
+                values=_stated_words(sheet, bound, stated),
             )
         case _:
             return None
