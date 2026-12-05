@@ -15,6 +15,7 @@ from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.lead import turn_contract
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone.stated_typing import resolved_stated
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
@@ -40,8 +41,8 @@ there, a search on another organism, stage or condition than the one they named,
 an operator other than the one they stated. A value they did not state is a default the \
 assistant chose and reported; it is never a mismatch, whatever it is. A criterion listed as \
 one this site has no search for is reported to the researcher; it is never a mismatch. A \
-message that only asks a question states no criterion, so a strategy with no step does not \
-contradict it. When nothing contradicts what they said, set matches_the_request to true and \
+message that asks for an answer, a comparison or a file and not for a change to what the \
+strategy finds states no criterion, so the strategy never contradicts it. When nothing contradicts what they said, set matches_the_request to true and \
 leave mismatches empty. When the assistant's reply is shown, set reply_states_it on a mismatch \
 only if the reply tells the researcher plainly that this part of the request is not in the \
 strategy and why. A reply that says or implies the part was done does not state it.
@@ -56,6 +57,13 @@ class JudgeMismatch(BaseModel):
 
     kind: JudgeKind
     detail: str
+    asks_the_strategy_to_hold_it: bool = Field(
+        description=(
+            "True when the researcher's words this rests on ask the strategy to find, "
+            "drop or change a criterion. False when they ask for something else, such "
+            "as an answer, a comparison or a file."
+        )
+    )
     reply_states_it: bool = False
 
     def as_mismatch(self) -> Mismatch:
@@ -67,6 +75,13 @@ class JudgeMismatch(BaseModel):
 class JudgeVerdict(BaseModel):
     matches_the_request: bool
     mismatches: list[JudgeMismatch] = Field(default_factory=list)
+
+    def contradictions(self) -> list[Mismatch]:
+        if self.matches_the_request:
+            return []
+        return [
+            m.as_mismatch() for m in self.mismatches if m.asks_the_strategy_to_hold_it
+        ]
 
 
 JUDGE_VERDICT: Final = "give_the_verdict"
@@ -102,6 +117,25 @@ def _judge_prompt(
     return "\n\n".join(sections)
 
 
+def _read_asked(
+    ctx: RunContext[LeadDeps], asked_values: Sequence[AskedValue]
+) -> list[AskedValue]:
+    about = ctx.deps.resolving()
+    return [
+        asked.model_copy(
+            update={
+                "value": resolved_stated(
+                    about,
+                    asked.search_name,
+                    {asked.parameter: asked.value},
+                    "Nothing was read.",
+                )[asked.parameter]
+            }
+        )
+        for asked in asked_values
+    ]
+
+
 async def strategy_check(
     ctx: RunContext[LeadDeps],
     asked_values: Sequence[AskedValue],
@@ -123,7 +157,7 @@ async def strategy_check(
     found = code_checks(
         graph,
         counts,
-        asked_values,
+        _read_asked(ctx, asked_values),
         asked_operators,
         unavailable,
         organism_refusals=[r for r in refusals if r is not None],
@@ -233,7 +267,4 @@ async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> list[Mismatch]:
         case other:
             msg = f"The strategy judge needs a request-response model, not {other.model_id}."
             raise TypeError(msg)
-    verdict = result.output
-    if verdict.matches_the_request:
-        return []
-    return [m.as_mismatch() for m in verdict.mismatches]
+    return result.output.contradictions()

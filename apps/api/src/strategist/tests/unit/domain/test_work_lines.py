@@ -392,3 +392,40 @@ def test_a_declined_card_stays_declined_whatever_its_question_said() -> None:
     asked = _call("c1", "action", _BUILD).said(_told("Asked to replace it"), "ok")
 
     assert asked.settled_as("waiting").settled_as("declined").status == "declined"
+
+
+_CHECK = ToolWords(
+    verb="Checked",
+    one="the strategy",
+    noun="strategy",
+    many="strategies",
+    by=(),
+    doing="Checking",
+    base="Check",
+)
+
+
+def test_a_check_run_again_says_what_the_last_run_found() -> None:
+    against = "Checked the strategy against the request"
+    calls = [
+        _call(
+            "c1",
+            "lookup",
+            _CHECK,
+            target="[]",
+            summary=_told(against, "2 mismatches with the request"),
+            status="warn",
+        ),
+        _call(
+            "c2",
+            "lookup",
+            _CHECK,
+            target="[]",
+            summary=_told(against, "Matches the request"),
+            status="ok",
+        ),
+    ]
+
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Checked the strategy", "Matches the request", "ok")
+    ]

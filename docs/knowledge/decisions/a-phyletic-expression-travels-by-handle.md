@@ -19,8 +19,8 @@ follow-up row or a parked call names its handle; an expression the strategy hold
 again from its steps, so the store does not grow with the thread. A later turn that names a
 dropped handle is refused and writes the pattern again.
 
-The stated values of every tool are read in one place, `stated_typing.typed_values` and
-`typed_context_read`, under a `StatedContext` (`expression_handles.py`), the resolve context
+The stated values of every tool are read in one place, `stated_typing.resolved_stated`, which
+`typed_values`, `typed_context_read` and the asked values of `check_strategy` call, under a `StatedContext` (`expression_handles.py`), the resolve context
 plus the expressions a handle can name: those the thread wrote and those the strategy's steps
 hold, which is the handle a strategy read shows. A `phyletic_expression` value that is a handle
 is read as its expression before the site reads it; a handle neither source holds is refused

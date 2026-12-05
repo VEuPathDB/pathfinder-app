@@ -49,7 +49,11 @@ _MATCHES: dict[str, JsonValue] = {"matches_the_request": True}
 _MISSING: dict[str, JsonValue] = {
     "matches_the_request": False,
     "mismatches": [
-        {"kind": "missing_criterion", "detail": "No step finds exported proteins."}
+        {
+            "kind": "missing_criterion",
+            "detail": "No step finds exported proteins.",
+            "asks_the_strategy_to_hold_it": True,
+        }
     ],
 }
 
