@@ -19,9 +19,9 @@ holds, else its result step, through `ConversationService.export_the_result`) an
 `GET /api/v1/gene-sets/{id}/file?format&columns` (an owned gene set). Both call
 `export_step_report`. Nothing else exports a step.
 
-**The site's report.** `export_step_report` posts a temporary result
-(`veupathdb-py` `ResultsAPI.create_temporary_result`) with the WDK reporter `attributesTabular`
-and `{attributes, includeHeader: true, attachmentType}`: `csv` for CSV, `text` for TSV
+**The site's report.** `export_step_report` makes the file through `veupathdb-py`
+`TemporaryResultsAPI.get_download_url`, a temporary result with the WDK reporter
+`attributesTabular` and `{attributes, includeHeader: true, attachmentType}`: `csv` for CSV, `text` for TSV
 (tab-delimited, served as `.txt`). The file is the one the site's own download gives, and the
 browser fetches it from the site's `/temporary-results/{id}`, which needs no login and expires
 after an hour (WDK `TemporaryResultService`, `TemporaryResultFactory.EXPIRATION_MILLIS`). A
@@ -58,8 +58,9 @@ under a `.xls` name and cut off at 10 MB, and the site's own download form leave
 **A step file Strategist writes itself.** Paging the standard report into a CSV is a second
 copy of the site's tabular writer that can drift from it.
 
-**The standard report as a download.** The JSON reporter (`get_download_url` and its tool) gave
-JSON under a CSV name; the tool is deleted.
+**The standard report as a download.** The library's download sent the standard report for
+every format, so a CSV held JSON; the agent tool over it is deleted and the library serves the
+format asked from 0.9.0b32.
 
 **A stored site link.** A temporary result expires after an hour, so a message that holds one
 goes dead in an old thread.

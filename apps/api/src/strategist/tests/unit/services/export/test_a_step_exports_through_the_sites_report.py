@@ -13,7 +13,6 @@ from veupathdb.wdk import (
     StrategyAPI,
     TemporaryResultsAPI,
     VEuPathDBClient,
-    get_site,
 )
 from veupathdb_mcp.records import UnknownNameError
 
@@ -122,7 +121,7 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
 
 
 def _url() -> str:
-    return f"{get_site('plasmodb').service_url}/temporary-results/abc"
+    return "https://plasmodb.invalid/service/temporary-results/abc"
 
 
 async def test_a_step_with_no_columns_asked_exports_the_searchs_default_columns(

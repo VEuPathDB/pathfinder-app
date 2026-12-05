@@ -7,11 +7,11 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import (
+    DownloadFormat,
     WDKRecordType,
     WDKSearch,
     WDKStep,
     get_results_api,
-    get_site,
     get_strategy_api,
 )
 from veupathdb_mcp.records import NameKind, UnknownNameError
@@ -21,12 +21,11 @@ from strategist.services.gene_sets.types import GeneSet
 
 ReportFormat = Literal["csv", "tsv"]
 
-TABULAR_REPORTER: Final = "attributesTabular"
 MEDIA_TYPES: Final[dict[ReportFormat, str]] = {
     "csv": "text/csv",
     "tsv": "text/tab-separated-values",
 }
-_ATTACHMENT_TYPES: Final[dict[ReportFormat, str]] = {"csv": "csv", "tsv": "text"}
+_DOWNLOADS: Final[dict[ReportFormat, DownloadFormat]] = {"csv": "csv", "tsv": "tab"}
 
 
 class ReportPlan(CamelModel):
@@ -94,17 +93,13 @@ async def export_step_report(
     columns: Sequence[str] = (),
 ) -> StepReport:
     plan = await plan_step_report(site_id, wdk_step_id, columns)
-    created = await get_results_api(site_id).create_temporary_result(
-        step_id=wdk_step_id,
-        reporter=TABULAR_REPORTER,
-        format_config={
-            "attributes": list(plan.columns),
-            "includeHeader": True,
-            "attachmentType": _ATTACHMENT_TYPES[output_format],
-        },
+    url = await get_results_api(site_id).get_download_url(
+        wdk_step_id,
+        output_format=_DOWNLOADS[output_format],
+        attributes=list(plan.columns),
     )
     return StepReport(
-        url=f"{get_site(site_id).service_url}/temporary-results/{created.id}",
+        url=url,
         output_format=output_format,
         columns=plan.columns,
         record_count=plan.record_count,
@@ -134,7 +129,6 @@ async def export_gene_set_report(
 
 __all__ = [
     "MEDIA_TYPES",
-    "TABULAR_REPORTER",
     "ReportFormat",
     "ReportPlan",
     "StepReport",

@@ -12,6 +12,10 @@
   ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md),
   [a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
 
+* **The library's download serves the format asked.** `veupathdb-py` 0.9.0b32 makes csv and tab
+  through `attributesTabular` and json through the standard report, and `export_step_report`
+  makes its file through it; `veupathdb-mcp` 0.9.0b40 takes that client.
+
 * **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
   `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
   summary's first bold line as its name, or "Thought" when there is none, and a click
