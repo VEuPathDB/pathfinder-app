@@ -28,8 +28,8 @@ from strategist.ai.graph.turn_route import (
 )
 from strategist.ai.scripted import scripted
 from strategist.domain.modes import (
-    EXPLORE_PHASE,
-    READINGS_PHASE,
+    PARKED_PHASES,
+    SINGLE_PHASE,
     TurnRoute,
     route_of_parked_phase,
 )
@@ -40,7 +40,7 @@ _AGENT_OF: Final[dict[TurnRoute, Literal["explore", "single"]]] = {
     "build": "single",
     "explore": "explore",
 }
-_NEW_TURN: Final = frozenset({EXPLORE_PHASE, READINGS_PHASE})
+_NEW_TURN: Final = PARKED_PHASES - {SINGLE_PHASE}
 
 
 def parked_route(state: PipelineState) -> TurnRoute | None:

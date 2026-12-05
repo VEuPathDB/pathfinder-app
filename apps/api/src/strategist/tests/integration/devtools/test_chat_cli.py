@@ -48,14 +48,14 @@ def test_parse_run_args_maps_phase_models_and_run_dir(tmp_path: Path) -> None:
             "--site",
             "plasmodb",
             "--model",
-            f"frame={DEFAULT_MODEL}",
+            f"explore={DEFAULT_MODEL}",
             "--run-dir",
             str(tmp_path / "r"),
         ]
     )
     assert args.prompt == "hello"
     assert args.site == "plasmodb"
-    assert args.phase_models == {"frame": DEFAULT_MODEL}
+    assert args.phase_models == {"explore": DEFAULT_MODEL}
     assert args.approve == "prompt"
     assert args.run_dir == tmp_path / "r"
 

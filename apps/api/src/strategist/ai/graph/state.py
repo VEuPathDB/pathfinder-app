@@ -5,7 +5,9 @@ from typing import Annotated, Final
 from uuid import UUID
 
 from assistant_core.graph.turn_state import (
+    ParkedCall,
     PendingApproval,
+    PendingDurableCall,
     TurnState,
     UserQuestionAnswer,
 )
@@ -233,11 +235,11 @@ def _a_thread_mode(mode: str) -> str:
     return _THREAD_MODE.validate_python(mode)
 
 
-def _parked_here(card: PendingApproval | None) -> PendingApproval | None:
-    if card is not None and card.phase not in PARKED_PHASES:
-        msg = f"no agent of this build parks a card in phase {card.phase!r}"
+def _parked_here[C: ParkedCall](call: C | None) -> C | None:
+    if call is not None and call.phase not in PARKED_PHASES:
+        msg = f"no agent of this build parks a call in phase {call.phase!r}"
         raise ValueError(msg)
-    return card
+    return call
 
 
 class PipelineState(TurnState):
@@ -248,6 +250,11 @@ class PipelineState(TurnState):
     ]
     pending_approval: Annotated[
         PendingApproval | None,
+        AfterValidator(_parked_here),
+        WrapValidator(read_by_this_build),
+    ] = None
+    pending_durable_call: Annotated[
+        PendingDurableCall | None,
         AfterValidator(_parked_here),
         WrapValidator(read_by_this_build),
     ] = None

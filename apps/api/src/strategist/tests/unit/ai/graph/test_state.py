@@ -3,7 +3,11 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
-from assistant_core.graph.turn_state import PendingApproval
+from assistant_core.graph.turn_state import (
+    DurableCall,
+    PendingApproval,
+    PendingDurableCall,
+)
 from pydantic import ValidationError
 
 from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
@@ -53,6 +57,29 @@ def test_a_card_no_agent_parks_is_refused_as_from_an_earlier_build() -> None:
             mode="build",
             pending_approval=PendingApproval(
                 phase="lead", tool_call_id="call-1", tool_name="consult_user"
+            ),
+        )
+
+
+def test_a_durable_call_no_agent_parks_is_refused_as_from_an_earlier_build() -> None:
+    with pytest.raises(ConversationFromEarlierBuildError, match="phase 'execution'"):
+        PipelineState(
+            conversation_id=uuid4(),
+            user_id=uuid4(),
+            site_id="plasmodb",
+            mode="build",
+            pending_durable_call=PendingDurableCall(
+                phase="execution",
+                tool_call_id="call-1",
+                tool_name="run_control_tests_on_step",
+                durable_calls=[
+                    DurableCall(
+                        tool_call_id="call-1",
+                        tool_name="run_control_tests_on_step",
+                        task_id=uuid4(),
+                        durable_tool_name="run_control_tests_on_step",
+                    )
+                ],
             ),
         )
 

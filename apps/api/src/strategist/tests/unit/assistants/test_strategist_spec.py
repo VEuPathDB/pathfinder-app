@@ -94,7 +94,7 @@ async def test_its_turn_context_is_the_product_context(
         user_id=uuid4(),
         memory_store=None,
         cancel_event=asyncio.Event(),
-        phase_models={"lead": DEFAULT_MODEL},
+        phase_models={"explore": DEFAULT_MODEL},
         phase_reasoning={},
         tool_sources=sources,
     )
@@ -104,7 +104,7 @@ async def test_its_turn_context_is_the_product_context(
     assert isinstance(context, Context)
     assert context.site_id == "plasmodb"
     assert context.strategy_session is not None
-    assert context.phase_models == {"lead": DEFAULT_MODEL}
+    assert context.phase_models == {"explore": DEFAULT_MODEL}
     assert context.tool_sources == sources
 
 
