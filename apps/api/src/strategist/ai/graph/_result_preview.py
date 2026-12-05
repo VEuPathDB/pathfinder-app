@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 from assistant_core.graph.emit import emit_chunk
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
@@ -11,10 +12,11 @@ from strategist.ai.tools.standalone.graph_helpers import counted_records
 from strategist.domain.result_line import RESULT_LINE_PART, ResultLine
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.session import StrategySession
+from strategist.services.export.links import ResultAsk, result_link
 from strategist.services.strategies.result_list import live_result_list_url
 
 
-def result_line(session: StrategySession) -> ResultLine | None:
+def result_line(session: StrategySession, conversation_id: UUID) -> ResultLine | None:
     graph = session.get_graph(None)
     sync = session.sync_state
     url = live_result_list_url(session.site_id, sync)
@@ -25,16 +27,17 @@ def result_line(session: StrategySession) -> ResultLine | None:
     return ResultLine(
         size=None if count is None else counted_records(count, graph.record_type),
         site_name=get_site(session.site_id).name,
+        download_url=result_link(conversation_id, ResultAsk()),
         url=url,
     )
 
 
 def show_a_changed_result(
-    writer: Any, session: StrategySession, markers: TurnMarkers
+    writer: Any, session: StrategySession, markers: TurnMarkers, conversation_id: UUID
 ) -> None:
     if not markers.take_unpreviewed_change():
         return
-    line = result_line(session)
+    line = result_line(session, conversation_id)
     if line is not None:
         emit_chunk(
             writer,

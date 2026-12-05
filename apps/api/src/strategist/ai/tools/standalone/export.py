@@ -11,31 +11,41 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._step_read import held_wdk_step
 from strategist.ai.tools.standalone.export_models import ExportedFile
 from strategist.services.evidence.gene_sets import get_gene_set
-from strategist.services.export import get_export_service
+from strategist.services.export.links import (
+    FileAsk,
+    ResultAsk,
+    gene_set_link,
+    result_link,
+)
 from strategist.services.export.step_report import (
     MEDIA_TYPES,
-    TEMPORARY_RESULT_SECONDS,
     ReportFormat,
-    export_step_report,
+    ReportPlan,
+    gene_set_step,
+    plan_step_report,
 )
 
 
+async def _planned(site_id: str, wdk_step_id: int, ask: FileAsk) -> ReportPlan:
+    try:
+        return await plan_step_report(site_id, wdk_step_id, ask.columns)
+    except UnknownNameError as refused:
+        raise ModelRetry(str(refused)) from refused
+
+
 async def _gene_set_file(
-    ctx: RunContext[LeadDeps], gene_set_id: str, output_format: ReportFormat
-) -> tuple[str, ExportedFile, str]:
+    ctx: RunContext[LeadDeps], gene_set_id: str, ask: FileAsk
+) -> tuple[str, str, ReportPlan]:
     gene_set = await get_gene_set(gene_set_id, user_id=ctx.deps.user_id)
     if gene_set is None:
         msg = f"The researcher holds no gene set {gene_set_id}; list_gene_sets names theirs."
         raise ModelRetry(msg)
-    stored = await get_export_service().export_gene_set(gene_set, output_format)
-    exported = ExportedFile(
-        download_url=stored.url,
-        format=output_format,
-        columns=["gene_id"],
-        record_count=len(gene_set.gene_ids),
-        expires_in_seconds=stored.expires_in_seconds,
-    )
-    return gene_set.name, exported, count_noun(len(gene_set.gene_ids), "gene")
+    if not gene_set.gene_ids:
+        msg = f"The gene set {gene_set.name} holds no genes to export."
+        raise ModelRetry(msg)
+    step = await gene_set_step(gene_set)
+    plan = await _planned(gene_set.site_id, step, ask)
+    return gene_set.name, gene_set_link(gene_set_id, ask), plan
 
 
 def _result_step(ctx: RunContext[LeadDeps], wdk_step_id: int | None) -> int:
@@ -50,31 +60,13 @@ def _result_step(ctx: RunContext[LeadDeps], wdk_step_id: int | None) -> int:
 
 
 async def _step_file(
-    ctx: RunContext[LeadDeps],
-    wdk_step_id: int | None,
-    output_format: ReportFormat,
-    columns: list[str],
-) -> tuple[str, ExportedFile, str | None]:
+    ctx: RunContext[LeadDeps], wdk_step_id: int | None, ask: FileAsk
+) -> tuple[str, str, ReportPlan]:
     step = _result_step(ctx, wdk_step_id)
-    try:
-        report = await export_step_report(
-            ctx.deps.site_id, step, output_format=output_format, columns=columns
-        )
-    except UnknownNameError as refused:
-        raise ModelRetry(str(refused)) from refused
-    exported = ExportedFile(
-        download_url=report.url,
-        format=output_format,
-        columns=list(report.columns),
-        record_count=report.record_count,
-        expires_in_seconds=TEMPORARY_RESULT_SECONDS,
-    )
-    count = report.record_count
-    return (
-        f"step {step}",
-        exported,
-        None if count is None else count_noun(count, "record"),
-    )
+    plan = await _planned(ctx.deps.site_id, step, ask)
+    asked = ResultAsk(format=ask.format, columns=ask.columns, step=wdk_step_id)
+    link = result_link(ctx.deps.state.conversation_id, asked)
+    return f"step {step}", link, plan
 
 
 async def export_result(
@@ -84,40 +76,44 @@ async def export_result(
     output_format: ReportFormat = "csv",
     columns: list[str] | None = None,
 ) -> ToolReturn[ExportedFile]:
-    """Make a file of a strategy step's records or of a saved gene set's ids.
+    """Make a file of a strategy step's records or of a saved gene set's genes.
 
-    A step is exported through the site's own tabular report, so the file is
-    the one the site's download gives. The file shows in the conversation as a
-    download where this call ran; the reply need not repeat its link.
+    The file is the site's own tabular report, the one the site's download
+    gives. It shows in the conversation as a download where this call ran,
+    and its link makes a fresh file each time it is followed; the reply need
+    not repeat it.
 
     Args:
         wdk_step_id: A built step of this conversation's strategy. Leave it and
             gene_set_id out for the strategy's result step.
-        gene_set_id: A saved gene set, as list_gene_sets names it. Its file
-            holds the gene ids alone.
+        gene_set_id: A saved gene set, as list_gene_sets names it.
         output_format: csv or tsv.
-        columns: The step's columns the researcher asks for, by the site's
-            names as list_record_columns lists them; never guess one. The record
-            id comes first on its own. Leave it out for the columns the site
-            shows for the step.
+        columns: The columns the researcher asks for, by the site's names as
+            list_record_columns lists them; never guess one. The record id
+            comes first on its own. Leave it out for the columns the site
+            shows by default.
     """
-    asked = columns or []
-    if gene_set_id is not None and (wdk_step_id is not None or asked):
-        msg = "A gene set's file holds its gene ids alone; name a step for columns."
+    if gene_set_id is not None and wdk_step_id is not None:
+        msg = "Name a step or a gene set, not both."
         raise ModelRetry(msg)
-    named, exported, counted = (
-        await _step_file(ctx, wdk_step_id, output_format, asked)
+    ask = FileAsk(format=output_format, columns=columns or [])
+    named, link, plan = (
+        await _step_file(ctx, wdk_step_id, ask)
         if gene_set_id is None
-        else await _gene_set_file(ctx, gene_set_id, output_format)
+        else await _gene_set_file(ctx, gene_set_id, ask)
     )
+    count = plan.record_count
     return with_summary(
-        exported,
+        ExportedFile(
+            download_url=link,
+            format=output_format,
+            columns=list(plan.columns),
+            record_count=count,
+        ),
         action=f"Exported {named} as {output_format.upper()}",
-        result=counted,
+        result=None if count is None else count_noun(count, "record"),
         ctx=ctx,
-        extra=[
-            FileChunk(url=exported.download_url, media_type=MEDIA_TYPES[output_format])
-        ],
+        extra=[FileChunk(url=link, media_type=MEDIA_TYPES[output_format])],
     )
 
 

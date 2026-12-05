@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A result leaves the chat as the site's file
-description: Both agents hold one tool, export_result, that makes a CSV or TSV of a strategy step through the site's own attributesTabular report as a temporary result the site serves, or of a saved gene set's ids; columns are the record type's report attributes, refused by name when unknown; the file shows where the tool ran as a download. Excel, a step file Strategist writes itself, a standard-report download and columns on a gene set were rejected.
+description: Both agents hold one tool, export_result, that makes a CSV or TSV of a strategy step or of a saved gene set through the site's own attributesTabular report; columns are the record type's report attributes, refused by name when unknown; the file shows where the tool ran as a link to a Strategist route that makes a fresh temporary result each time it is followed. Excel, a step file Strategist writes itself, a standard-report download, a stored site link and an ids-only gene set file were rejected.
 tags: [export, wdk, single-agent, explore, web]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -10,18 +10,22 @@ status: stable
 # What was decided
 
 **One tool, one service function.** `ai/tools/standalone/export.py::export_result` is in the
-single agent's and the Explore agent's toolsets. With a step (or neither argument, for the
-strategy's result step) it calls `services/export/step_report.py::export_step_report`; with a
-gene set it calls `ExportService.export_gene_set`. The thread's result route
-(`POST /api/v1/exports/conversations/{id}/result`) calls `export_step_report` on the root step
-through `ConversationService.export_the_result`. Nothing else exports a step.
+single agent's and the Explore agent's toolsets. It checks the ask with
+`services/export/step_report.py::plan_step_report` (the columns and the count, no file) and
+returns a link, never a site URL (`services/export/links.py`). Two routes make the file each time
+the link is followed and answer with a redirect to it:
+`GET /api/v1/exports/conversations/{id}/result?format&step&columns` (a step the thread's strategy
+holds, else its result step, through `ConversationService.export_the_result`) and
+`GET /api/v1/gene-sets/{id}/file?format&columns` (an owned gene set). Both call
+`export_step_report`. Nothing else exports a step.
 
 **The site's report.** `export_step_report` posts a temporary result
 (`veupathdb-py` `ResultsAPI.create_temporary_result`) with the WDK reporter `attributesTabular`
 and `{attributes, includeHeader: true, attachmentType}`: `csv` for CSV, `text` for TSV
 (tab-delimited, served as `.txt`). The file is the one the site's own download gives, and the
 browser fetches it from the site's `/temporary-results/{id}`, which needs no login and expires
-after an hour (WDK `TemporaryResultService`, `TemporaryResultFactory.EXPIRATION_MILLIS`).
+after an hour (WDK `TemporaryResultService`, `TemporaryResultFactory.EXPIRATION_MILLIS`). A
+message stores the Strategist link, so a download in an old thread still works.
 
 **Columns.** The record id attribute comes first. Asked columns must be attributes of the
 record type, or dynamic attributes of the step's search, that the report offers
@@ -31,9 +35,11 @@ temporary result is made and refuses it only when the file is read. With no colu
 file has the step's chosen columns, else the search's default attributes; with none, WDK
 writes an empty file.
 
-**A gene set.** Its file holds the gene ids alone, written by Strategist and stored briefly in
-Postgres. Columns on a gene set are refused, because the library has no report on a search
-configuration that is not a step.
+**A gene set.** `step_report.py::gene_set_step` takes the step that holds exactly the set's genes
+(`veupathdb_mcp.wdk.frozen_step_id`: an id-list dataset, a gene-id search and an internal
+strategy, kept per account and membership), and the same report runs on it, with columns.
+Explore names a gene set only with the researcher's leave
+(`explore-reads-the-account-with-leave.md`).
 
 **The timeline.** The tool returns a `FileChunk`, and the web draws a file part of an assistant
 message as a download link where the tool ran (`content/parts/FileDownload.tsx`).
@@ -55,5 +61,8 @@ copy of the site's tabular writer that can drift from it.
 **The standard report as a download.** The JSON reporter (`get_download_url` and its tool) gave
 JSON under a CSV name; the tool is deleted.
 
-**Columns on a gene set.** They need a report on a search configuration with no step, which the
-library does not offer.
+**A stored site link.** A temporary result expires after an hour, so a message that holds one
+goes dead in an old thread.
+
+**An ids-only gene set file.** It had no columns and was a second file writer beside the site's
+report; the gene set's own step gives the site's file.

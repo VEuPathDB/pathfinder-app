@@ -1,17 +1,21 @@
-"""Gene-set list, delete, export and import."""
+"""Gene-set list, delete, file and import."""
 
 import re
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
 from veupathdb.errors import ValidationError
 
 from strategist.platform.security import limiter
-from strategist.services.export import get_export_service
-from strategist.services.export.step_report import ReportFormat
-from strategist.transport.http.deps import CurrentUser, SiteIdQuery
+from strategist.services.export.links import FileAsk
+from strategist.services.export.step_report import export_gene_set_report
+from strategist.transport.http.deps import (
+    CurrentUser,
+    SiteIdQuery,
+    require_registered_wdk_identity,
+)
 from strategist.transport.http.schemas.gene_sets import (
-    GeneSetExportResponse,
     GeneSetImportRequest,
     GeneSetResponse,
 )
@@ -60,28 +64,28 @@ async def delete_gene_set(
     return {"ok": True}
 
 
-@router.post("/{gene_set_id}/export")
+@router.get(
+    "/{gene_set_id}/file",
+    dependencies=[Depends(require_registered_wdk_identity)],
+    response_class=RedirectResponse,
+    status_code=307,
+)
 @limiter.limit("30/minute")
-async def export_gene_set_endpoint(
+async def export_gene_set_file(
     request: Request,
     gene_set_id: str,
     user_id: CurrentUser,
-    fmt: Annotated[ReportFormat, Query(alias="format")] = "csv",
-) -> GeneSetExportResponse:
-    """Export a gene set as CSV or TSV. Returns a short-lived download URL."""
+    ask: Annotated[FileAsk, Query()],
+) -> RedirectResponse:
     del request
     try:
         gs = await gene_set_service().get_for_user(user_id, gene_set_id)
     except KeyError as exc:
         raise not_found(exc) from exc
-    svc = get_export_service()
-    result = await svc.export_gene_set(gs, fmt)
-    return GeneSetExportResponse(
-        export_id=result.export_id,
-        filename=result.filename,
-        content_type=result.content_type,
-        url=result.url,
+    report = await export_gene_set_report(
+        gs, output_format=ask.format, columns=ask.columns
     )
+    return RedirectResponse(report.url, status_code=307)
 
 
 @router.post("/import", status_code=201)

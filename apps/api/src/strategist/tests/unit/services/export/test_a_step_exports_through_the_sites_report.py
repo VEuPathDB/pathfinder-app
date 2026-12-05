@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
 import pytest
 from veupathdb.auth_context import veupathdb_auth_token_ctx
+from veupathdb.errors import ValidationError
 from veupathdb.wdk import (
     StrategyAPI,
     TemporaryResultsAPI,
@@ -16,9 +18,23 @@ from veupathdb.wdk import (
 from veupathdb_mcp.records import UnknownNameError
 
 from strategist.services.export import step_report
-from strategist.services.export.step_report import StepReport, export_step_report
+from strategist.services.export.step_report import (
+    ReportPlan,
+    StepReport,
+    export_step_report,
+    gene_set_step,
+    plan_step_report,
+)
+from strategist.services.gene_sets.types import GeneSet
 
 _STEP = 4401
+_KINASES = GeneSet(
+    id="gs1",
+    name="kinases",
+    site_id="plasmodb",
+    gene_ids=["PF3D7_0102200", "PF3D7_1133400"],
+    source="paste",
+)
 _SEARCH = "GenesByText"
 
 
@@ -85,14 +101,14 @@ class _Site:
 
 
 @pytest.fixture
-def site(monkeypatch: pytest.MonkeyPatch) -> _Site:
+def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
+    reset = veupathdb_auth_token_ctx.set("a-registered-token")
     held = _Site()
     client = VEuPathDBClient(
         base_url="https://plasmodb.invalid/service",
         site_id="plasmodb",
         transport=httpx.MockTransport(held.answer),
     )
-    veupathdb_auth_token_ctx.set("a-registered-token")
     monkeypatch.setattr(
         step_report, "get_strategy_api", lambda _: StrategyAPI(client, user_id="1")
     )
@@ -101,7 +117,8 @@ def site(monkeypatch: pytest.MonkeyPatch) -> _Site:
         "get_results_api",
         lambda _: TemporaryResultsAPI(client, user_id="1"),
     )
-    return held
+    yield held
+    veupathdb_auth_token_ctx.reset(reset)
 
 
 def _url() -> str:
@@ -177,3 +194,47 @@ async def test_a_column_the_search_adds_is_offered(site: _Site) -> None:
     )
 
     assert report.columns == ("primary_key", "wdk_weight")
+
+
+async def test_a_plan_names_the_columns_and_the_count_and_makes_no_file(
+    site: _Site,
+) -> None:
+    plan = await plan_step_report("plasmodb", _STEP, columns=["exon_count"])
+
+    assert (plan, site.created) == (
+        ReportPlan(
+            wdk_step_id=_STEP, columns=("primary_key", "exon_count"), record_count=37
+        ),
+        [],
+    )
+
+
+async def test_a_gene_set_is_reported_from_the_step_that_holds_exactly_its_genes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[tuple[str, list[str]]] = []
+
+    async def _frozen(site_id: str, gene_ids: list[str]) -> int:
+        asked.append((site_id, gene_ids))
+        return _STEP
+
+    monkeypatch.setattr(step_report, "frozen_step_id", _frozen)
+
+    step = await gene_set_step(_KINASES)
+
+    assert (step, asked) == (
+        _STEP,
+        [("plasmodb", ["PF3D7_0102200", "PF3D7_1133400"])],
+    )
+
+
+async def test_a_gene_set_with_no_genes_has_no_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _frozen(site_id: str, gene_ids: list[str]) -> None:
+        del site_id, gene_ids
+
+    monkeypatch.setattr(step_report, "frozen_step_id", _frozen)
+
+    with pytest.raises(ValidationError, match="holds no genes"):
+        await gene_set_step(replace(_KINASES, gene_ids=[]))

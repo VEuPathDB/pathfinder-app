@@ -79,6 +79,7 @@ const RESULT_LINE = {
   data: {
     size: "479 genes",
     siteName: "PlasmoDB",
+    downloadUrl: "/strategist/api/v1/exports/conversations/c1/result?format=csv",
     url: "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/42/9001",
   },
 };

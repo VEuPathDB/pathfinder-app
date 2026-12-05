@@ -2,12 +2,12 @@
 
 import { Download, FileText, Upload } from "lucide-react";
 
-import { exportGeneSetEndpoint } from "@strategist/shared/generated/hooks/useExportGeneSetEndpoint";
 import { getStrategyAst } from "@strategist/shared/generated/hooks/useGetStrategyAst";
 import { importGeneSet } from "@strategist/shared/generated/hooks/useImportGeneSet";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { updateStrategy } from "@strategist/shared/generated/hooks/useUpdateStrategy";
 import { listGeneSets } from "@/lib/api/geneSets";
+import { buildUrl } from "@/lib/api/http";
 import { recordProductEvent } from "@/lib/api/productEvents";
 import { toStrategy, writeStrategy } from "@/lib/api/strategy";
 import { queryKeyPrefixes } from "@/lib/query/keys";
@@ -84,11 +84,12 @@ async function exportLatestGeneSet(
   const sets = await listGeneSets(ctx.siteId);
   const latest = sets.find((set) => set.siteId === ctx.siteId);
   if (latest === undefined) return failure("No gene sets to export.");
-  const exported = await exportGeneSetEndpoint(latest.id, { format });
   return {
     kind: "download",
-    url: exported.url,
-    filename: exported.filename,
+    url: buildUrl(`/api/v1/gene-sets/${encodeURIComponent(latest.id)}/file`, {
+      format,
+    }),
+    filename: `${latest.name}.${format}`,
     ...(latest.outOfDate == null
       ? {}
       : {

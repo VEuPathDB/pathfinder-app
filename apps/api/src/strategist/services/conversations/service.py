@@ -53,7 +53,8 @@ from strategist.services.conversations.update_input import (
     ConversationUpdateInput,
     strategy_write_of,
 )
-from strategist.services.export.step_report import ReportFormat, StepReport
+from strategist.services.export.links import ResultAsk
+from strategist.services.export.step_report import StepReport
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.naming import rename_strategy_everywhere
 from strategist.services.strategies.plan_validation import validate_plan_or_raise
@@ -311,11 +312,12 @@ class ConversationService:
         )
 
     async def export_the_result(
-        self, conversation_id: UUID, user_id: UUID, output_format: ReportFormat
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+        ask: ResultAsk,
     ) -> StepReport:
-        return await export_the_result(
-            self._repo, conversation_id, user_id, output_format
-        )
+        return await export_the_result(self._repo, conversation_id, user_id, ask)
 
     async def save_substrategy(
         self,

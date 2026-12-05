@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A changed result shows one line
-description: On a single-agent turn whose strategy changed, the node writes one data-result-line part with the root's count in the site's words, the site's name and the link to the site's result table, with no WDK read; once the turn ends the web draws it under the reply as "<count> genes · Download CSV · Open on <Site>", and Download CSV asks the export route for the site's own tabular report. A table of the first genes, a read on every turn and a count read apart from the build were rejected.
+description: On a single-agent turn whose strategy changed, the node writes one data-result-line part with the root's count in the site's words, the site's name and the link to the site's result table, with no WDK read; once the turn ends the web draws it under the reply as "<count> genes · Download CSV · Open on <Site>", and Download CSV is a link to the export route, which makes the site's own tabular report each time it is followed. A table of the first genes, a read on every turn and a count read apart from the build were rejected.
 tags: [single-agent, web, chat, wdk, export]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -27,10 +27,11 @@ the result table of the root (`services/strategies/result_list.py::live_result_l
 same link the strategy-link part carries. It sends no request.
 
 **The web.** `content/parts/ResultLine.tsx` draws the reply's last line under it once the turn
-stops streaming, before the follow-up rows. "Download CSV" calls
-`POST /api/v1/exports/conversations/{id}/result`, which runs the export the agents' tool runs
+stops streaming, before the follow-up rows. "Download CSV" is a link to the part's
+`downloadUrl`, `GET /api/v1/exports/conversations/{id}/result?format=csv`, which runs the export
+the agents' tool runs
 ([a result leaves the chat as the site's file](a-result-leaves-the-chat-as-the-sites-file.md))
-on the thread's root step and opens the file the site serves. A shared thread shows no
+on the thread's root step and redirects to the file the site serves. A shared thread shows no
 download. The line shows no gene ids.
 
 # Why

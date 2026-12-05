@@ -13,4 +13,5 @@ class ResultLine(CamelModel):
 
     size: str | None
     site_name: str = Field(min_length=1)
+    download_url: str = Field(min_length=1)
     url: str = Field(pattern=r"^https?://")

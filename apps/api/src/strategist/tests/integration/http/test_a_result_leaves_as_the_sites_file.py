@@ -24,6 +24,8 @@ from strategist.persistence.models import (
 )
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.export.step_report import export_step_report
+from strategist.services.gene_sets.operations import GeneSetService
+from strategist.services.gene_sets.store import get_gene_set_store
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
 from strategist.services.strategies.tree_build import build_the_tree
@@ -108,7 +110,28 @@ async def _fetched(url: str) -> httpx.Response:
         return await site.get(url)
 
 
-async def test_the_result_downloads_as_the_sites_csv(
+async def test_the_result_link_makes_a_fresh_site_csv_each_time(
+    app: FastAPI,
+    signed_in_to_veupathdb: None,
+    require_wdk_creds: str,
+    built: _Built,
+) -> None:
+    del signed_in_to_veupathdb
+    path = f"/api/v1/exports/conversations/{built.conversation_id}/result"
+    async with client_for(app, built.user_id, wdk_token=require_wdk_creds) as client:
+        first = await client.get(path, params={"format": "csv"})
+        again = await client.get(path, params={"format": "csv"})
+
+    assert (first.status_code, again.status_code) == (307, 307), first.text
+    assert first.headers["location"] != again.headers["location"]
+    file = await _fetched(first.headers["location"])
+    rows = _rows(file.text, ",")
+    assert (file.status_code, file.headers["content-type"]) == (200, "text/csv")
+    assert rows[0][0] == "Gene ID"
+    assert len(rows) - 1 == built.gene_count
+
+
+async def test_a_step_link_names_its_step_and_columns(
     app: FastAPI,
     signed_in_to_veupathdb: None,
     require_wdk_creds: str,
@@ -116,17 +139,44 @@ async def test_the_result_downloads_as_the_sites_csv(
 ) -> None:
     del signed_in_to_veupathdb
     async with client_for(app, built.user_id, wdk_token=require_wdk_creds) as client:
-        answered = await client.post(
+        answered = await client.get(
             f"/api/v1/exports/conversations/{built.conversation_id}/result",
-            params={"format": "csv"},
+            params={
+                "format": "tsv",
+                "step": built.wdk_step_id,
+                "columns": "gene_product",
+            },
         )
 
-    assert answered.status_code == 200, answered.text
-    file = await _fetched(answered.json()["url"])
-    rows = _rows(file.text, ",")
-    assert (file.status_code, file.headers["content-type"]) == (200, "text/csv")
-    assert rows[0][0] == "Gene ID"
-    assert len(rows) - 1 == built.gene_count
+    assert answered.status_code == 307, answered.text
+    rows = _rows((await _fetched(answered.headers["location"])).text, "\t")
+    assert rows[0] == ["Gene ID", "Product Description"]
+
+
+async def test_a_gene_set_link_reports_its_genes_with_columns(
+    app: FastAPI,
+    signed_in_to_veupathdb: None,
+    require_wdk_creds: str,
+    built: _Built,
+) -> None:
+    del signed_in_to_veupathdb
+    gene_set = await GeneSetService(get_gene_set_store()).create(
+        user_id=built.user_id,
+        name="two antigens",
+        site_id=_SITE,
+        gene_ids=["PF3D7_0102200", "PF3D7_1133400"],
+        source="paste",
+    )
+    async with client_for(app, built.user_id, wdk_token=require_wdk_creds) as client:
+        answered = await client.get(
+            f"/api/v1/gene-sets/{gene_set.id}/file",
+            params={"format": "csv", "columns": "gene_product"},
+        )
+
+    assert answered.status_code == 307, answered.text
+    rows = _rows((await _fetched(answered.headers["location"])).text, ",")
+    assert rows[0] == ["Gene ID", "Product Description"]
+    assert sorted(row[0] for row in rows[1:]) == ["PF3D7_0102200", "PF3D7_1133400"]
 
 
 async def test_a_step_exports_the_columns_asked_as_a_tsv(built: _Built) -> None:

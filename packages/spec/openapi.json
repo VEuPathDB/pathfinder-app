@@ -3311,14 +3311,13 @@
         }
       }
     },
-    "/api/v1/gene-sets/{gene_set_id}/export": {
-      "post": {
+    "/api/v1/gene-sets/{gene_set_id}/file": {
+      "get": {
         "tags": [
           "gene-sets"
         ],
-        "summary": "Export Gene Set Endpoint",
-        "description": "Export a gene set as CSV or TSV. Returns a short-lived download URL.",
-        "operationId": "export_gene_set_endpoint_api_v1_gene_sets__gene_set_id__export_post",
+        "summary": "Export Gene Set File",
+        "operationId": "export_gene_set_file_api_v1_gene_sets__gene_set_id__file_get",
         "security": [
           {
             "APIKeyCookie": []
@@ -3341,30 +3340,35 @@
             }
           },
           {
-            "name": "format",
+            "name": "ask",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FileAsk"
+            }
+          },
+          {
+            "name": "siteId",
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                "csv",
-                "tsv"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
               ],
-              "type": "string",
-              "default": "csv",
-              "title": "Format"
+              "title": "Siteid"
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GeneSetExportResponse"
-                }
-              }
-            }
+          "307": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -4396,12 +4400,12 @@
       }
     },
     "/api/v1/exports/conversations/{conversation_id}/result": {
-      "post": {
+      "get": {
         "tags": [
           "exports"
         ],
         "summary": "Export The Result",
-        "operationId": "export_the_result_api_v1_exports_conversations__conversation_id__result_post",
+        "operationId": "export_the_result_api_v1_exports_conversations__conversation_id__result_get",
         "security": [
           {
             "APIKeyCookie": []
@@ -4425,17 +4429,11 @@
             }
           },
           {
-            "name": "format",
+            "name": "ask",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
-              "enum": [
-                "csv",
-                "tsv"
-              ],
-              "type": "string",
-              "default": "csv",
-              "title": "Format"
+              "$ref": "#/components/schemas/ResultAsk"
             }
           },
           {
@@ -4458,15 +4456,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StepReport-Output"
-                }
-              }
-            }
+          "307": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -9977,6 +9968,29 @@
         "title": "FetchGeneIdsRequest",
         "description": "Fetch gene IDs from an existing Strategist strategy."
       },
+      "FileAsk": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "tsv"
+            ],
+            "title": "Format",
+            "default": "csv"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FileAsk"
+      },
       "FileUIPart": {
         "properties": {
           "type": {
@@ -11902,34 +11916,6 @@
           "genes"
         ],
         "title": "GenePairTarget"
-      },
-      "GeneSetExportResponse": {
-        "properties": {
-          "exportId": {
-            "type": "string",
-            "title": "Exportid"
-          },
-          "filename": {
-            "type": "string",
-            "title": "Filename"
-          },
-          "contentType": {
-            "type": "string",
-            "title": "Contenttype"
-          },
-          "url": {
-            "type": "string",
-            "title": "Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "exportId",
-          "filename",
-          "contentType",
-          "url"
-        ],
-        "title": "GeneSetExportResponse"
       },
       "GeneSetImportRequest": {
         "properties": {
@@ -16021,6 +16007,40 @@
         ],
         "title": "ResultAboveTheCap"
       },
+      "ResultAsk": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "tsv"
+            ],
+            "title": "Format",
+            "default": "csv"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ResultAsk"
+      },
       "ResultNotGenes": {
         "properties": {
           "kind": {
@@ -17282,7 +17302,7 @@
         "title": "StepFilter",
         "description": "One element of a WDK filter value array on a step."
       },
-      "StepReport-Input": {
+      "StepReport": {
         "properties": {
           "reportName": {
             "type": "string",
@@ -17296,48 +17316,6 @@
         "type": "object",
         "title": "StepReport",
         "description": "Report request attached to a step."
-      },
-      "StepReport-Output": {
-        "properties": {
-          "url": {
-            "type": "string",
-            "title": "Url"
-          },
-          "outputFormat": {
-            "type": "string",
-            "enum": [
-              "csv",
-              "tsv"
-            ],
-            "title": "Outputformat"
-          },
-          "columns": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Columns"
-          },
-          "recordCount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recordcount"
-          }
-        },
-        "type": "object",
-        "required": [
-          "url",
-          "outputFormat",
-          "columns",
-          "recordCount"
-        ],
-        "title": "StepReport"
       },
       "StepResponse": {
         "properties": {
@@ -18320,7 +18298,7 @@
           },
           "reports": {
             "items": {
-              "$ref": "#/components/schemas/StepReport-Input"
+              "$ref": "#/components/schemas/StepReport"
             },
             "type": "array",
             "title": "Reports"
@@ -23263,6 +23241,11 @@
             "title": "Sitename",
             "type": "string"
           },
+          "downloadUrl": {
+            "minLength": 1,
+            "title": "Downloadurl",
+            "type": "string"
+          },
           "url": {
             "pattern": "^https?://",
             "title": "Url",
@@ -23272,6 +23255,7 @@
         "required": [
           "size",
           "siteName",
+          "downloadUrl",
           "url"
         ],
         "title": "ResultLine",

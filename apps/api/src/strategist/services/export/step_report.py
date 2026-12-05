@@ -5,6 +5,7 @@ from typing import Final, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
+from veupathdb.errors import ValidationError
 from veupathdb.wdk import (
     WDKRecordType,
     WDKSearch,
@@ -14,16 +15,26 @@ from veupathdb.wdk import (
     get_strategy_api,
 )
 from veupathdb_mcp.records import NameKind, UnknownNameError
+from veupathdb_mcp.wdk import frozen_step_id
+
+from strategist.services.gene_sets.types import GeneSet
 
 ReportFormat = Literal["csv", "tsv"]
 
 TABULAR_REPORTER: Final = "attributesTabular"
-TEMPORARY_RESULT_SECONDS: Final = 3600
 MEDIA_TYPES: Final[dict[ReportFormat, str]] = {
     "csv": "text/csv",
     "tsv": "text/tab-separated-values",
 }
 _ATTACHMENT_TYPES: Final[dict[ReportFormat, str]] = {"csv": "csv", "tsv": "text"}
+
+
+class ReportPlan(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    wdk_step_id: int
+    columns: tuple[str, ...]
+    record_count: int | None
 
 
 class StepReport(CamelModel):
@@ -51,13 +62,9 @@ def _asked(step: WDKStep, asked: Sequence[str], offered: list[str]) -> list[str]
     return list(asked)
 
 
-async def export_step_report(
-    site_id: str,
-    wdk_step_id: int,
-    *,
-    output_format: ReportFormat,
-    columns: Sequence[str] = (),
-) -> StepReport:
+async def plan_step_report(
+    site_id: str, wdk_step_id: int, columns: Sequence[str] = ()
+) -> ReportPlan:
     api = get_strategy_api(site_id)
     step = await api.find_step(wdk_step_id)
     record_class = step.record_class_name or ""
@@ -72,12 +79,26 @@ async def export_step_report(
         or search.search_data.default_attributes
     )
     record_id = record_type.record_id_attribute_name
-    attributes = (record_id, *(name for name in shown if name != record_id))
+    return ReportPlan(
+        wdk_step_id=wdk_step_id,
+        columns=(record_id, *(name for name in shown if name != record_id)),
+        record_count=step.estimated_size,
+    )
+
+
+async def export_step_report(
+    site_id: str,
+    wdk_step_id: int,
+    *,
+    output_format: ReportFormat,
+    columns: Sequence[str] = (),
+) -> StepReport:
+    plan = await plan_step_report(site_id, wdk_step_id, columns)
     created = await get_results_api(site_id).create_temporary_result(
         step_id=wdk_step_id,
         reporter=TABULAR_REPORTER,
         format_config={
-            "attributes": list(attributes),
+            "attributes": list(plan.columns),
             "includeHeader": True,
             "attachmentType": _ATTACHMENT_TYPES[output_format],
         },
@@ -85,16 +106,40 @@ async def export_step_report(
     return StepReport(
         url=f"{get_site(site_id).service_url}/temporary-results/{created.id}",
         output_format=output_format,
-        columns=attributes,
-        record_count=step.estimated_size,
+        columns=plan.columns,
+        record_count=plan.record_count,
+    )
+
+
+async def gene_set_step(gene_set: GeneSet) -> int:
+    step = await frozen_step_id(gene_set.site_id, gene_set.gene_ids)
+    if step is None:
+        raise ValidationError(
+            title="gene set holds no genes",
+            detail=f"the gene set {gene_set.name} holds no genes to report",
+        )
+    return step
+
+
+async def export_gene_set_report(
+    gene_set: GeneSet, *, output_format: ReportFormat, columns: Sequence[str] = ()
+) -> StepReport:
+    return await export_step_report(
+        gene_set.site_id,
+        await gene_set_step(gene_set),
+        output_format=output_format,
+        columns=columns,
     )
 
 
 __all__ = [
     "MEDIA_TYPES",
     "TABULAR_REPORTER",
-    "TEMPORARY_RESULT_SECONDS",
     "ReportFormat",
+    "ReportPlan",
     "StepReport",
+    "export_gene_set_report",
     "export_step_report",
+    "gene_set_step",
+    "plan_step_report",
 ]

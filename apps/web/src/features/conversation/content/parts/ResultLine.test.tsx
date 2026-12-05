@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import {
   AssistantRuntimeProvider,
   ThreadPrimitive,
@@ -10,10 +10,6 @@ import {
 } from "@assistant-ui/react";
 import type { ThreadMessageLike } from "@assistant-ui/react";
 import type { ResultLine } from "@strategist/shared";
-
-const exported = vi.hoisted(() => ({
-  calls: [] as Array<[string, { format: string }]>,
-}));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
@@ -25,23 +21,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/conversation/0f8fad5b-d9cb-469f-a165-70867728950e",
 }));
 
-vi.mock("@strategist/shared/generated/hooks/useExportTheResult", () => ({
-  exportTheResult: async (conversationId: string, params: { format: string }) => {
-    exported.calls.push([conversationId, params]);
-    return {
-      url: "https://qa.plasmodb.org/plasmo.qa/service/temporary-results/abc",
-      outputFormat: "csv",
-      columns: ["primary_key"],
-      recordCount: 479,
-    };
-  },
-}));
-
-const download = vi.hoisted(() => ({ urls: [] as string[] }));
-vi.mock("../../download", () => ({
-  triggerDownload: (url: string) => download.urls.push(url),
-}));
-
 import { ChatHelpersProvider } from "../../runtime/chatHelpersContext";
 import { ReadOnlyThreadProvider } from "../../readOnlyThread";
 import { AssistantMessage, UserMessage } from "../MessageRenderer";
@@ -51,6 +30,8 @@ type Content = Exclude<ThreadMessageLike["content"], string>;
 
 const URL =
   "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/42/9001/summary:_default";
+const FILE =
+  "/strategist/api/v1/exports/conversations/0f8fad5b-d9cb-469f-a165-70867728950e/result?format=csv";
 const REPLY = { type: "text" as const, text: "I kept the secreted proteins." };
 
 function line(data: ResultLine) {
@@ -81,7 +62,12 @@ function Thread({
   );
 }
 
-const SHOWN = line({ size: "479 genes", siteName: "PlasmoDB", url: URL });
+const SHOWN = line({
+  size: "479 genes",
+  siteName: "PlasmoDB",
+  downloadUrl: FILE,
+  url: URL,
+});
 
 describe("ResultLine", () => {
   it("draws the count, the download and the site link as one line after the reply", () => {
@@ -104,25 +90,20 @@ describe("ResultLine", () => {
     ]);
   });
 
-  it("downloads the thread's result as the site's CSV with no agent call", async () => {
+  it("downloads from a link that makes a fresh file each time it is followed", () => {
     render(<Thread content={[REPLY, SHOWN]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
-
-    await waitFor(() => {
-      expect(download.urls).toEqual([
-        "https://qa.plasmodb.org/plasmo.qa/service/temporary-results/abc",
-      ]);
-    });
-    expect(exported.calls).toEqual([
-      ["0f8fad5b-d9cb-469f-a165-70867728950e", { format: "csv" }],
-    ]);
+    const link = screen.getByRole("link", { name: "Download CSV" });
+    expect(link.getAttribute("href")).toBe(FILE);
   });
 
   it("leaves the count out when the site did not count the result", () => {
     render(
       <Thread
-        content={[REPLY, line({ size: null, siteName: "PlasmoDB", url: URL })]}
+        content={[
+          REPLY,
+          line({ size: null, siteName: "PlasmoDB", downloadUrl: FILE, url: URL }),
+        ]}
       />,
     );
 
@@ -135,7 +116,7 @@ describe("ResultLine", () => {
     render(<Thread content={[REPLY, SHOWN]} readOnly />);
 
     expect([
-      screen.queryAllByRole("button", { name: "Download CSV" }),
+      screen.queryAllByRole("link", { name: "Download CSV" }),
       screen.getByTestId("result-line").textContent,
     ]).toEqual([[], "479 genes · Open on PlasmoDB"]);
   });
@@ -145,8 +126,8 @@ describe("ResultLine", () => {
       <Thread
         content={[
           REPLY,
-          line({ size: "3 genes", siteName: "PlasmoDB", url: URL }),
-          line({ size: "1 gene", siteName: "PlasmoDB", url: URL }),
+          line({ size: "3 genes", siteName: "PlasmoDB", downloadUrl: FILE, url: URL }),
+          line({ size: "1 gene", siteName: "PlasmoDB", downloadUrl: FILE, url: URL }),
         ]}
       />,
     );

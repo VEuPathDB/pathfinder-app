@@ -2025,13 +2025,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
-  /api/v1/gene-sets/{gene_set_id}/export:
-    post:
+  /api/v1/gene-sets/{gene_set_id}/file:
+    get:
       tags:
       - gene-sets
-      summary: Export Gene Set Endpoint
-      description: Export a gene set as CSV or TSV. Returns a short-lived download URL.
-      operationId: export_gene_set_endpoint_api_v1_gene_sets__gene_set_id__export_post
+      summary: Export Gene Set File
+      operationId: export_gene_set_file_api_v1_gene_sets__gene_set_id__file_get
       security:
       - APIKeyCookie: []
       - HTTPBearer: []
@@ -2043,23 +2042,24 @@ paths:
         schema:
           type: string
           title: Gene Set Id
-      - name: format
+      - name: ask
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/FileAsk'
+      - name: siteId
         in: query
         required: false
         schema:
-          enum:
-          - csv
-          - tsv
-          type: string
-          default: csv
-          title: Format
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 50
+          - type: 'null'
+          title: Siteid
       responses:
-        '200':
+        '307':
           description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GeneSetExportResponse'
         '422':
           description: Validation Error
           content:
@@ -2670,11 +2670,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
   /api/v1/exports/conversations/{conversation_id}/result:
-    post:
+    get:
       tags:
       - exports
       summary: Export The Result
-      operationId: export_the_result_api_v1_exports_conversations__conversation_id__result_post
+      operationId: export_the_result_api_v1_exports_conversations__conversation_id__result_get
       security:
       - APIKeyCookie: []
       - HTTPBearer: []
@@ -2687,16 +2687,11 @@ paths:
           type: string
           format: uuid
           title: Conversation Id
-      - name: format
+      - name: ask
         in: query
-        required: false
+        required: true
         schema:
-          enum:
-          - csv
-          - tsv
-          type: string
-          default: csv
-          title: Format
+          $ref: '#/components/schemas/ResultAsk'
       - name: siteId
         in: query
         required: false
@@ -2708,12 +2703,8 @@ paths:
           - type: 'null'
           title: Siteid
       responses:
-        '200':
+        '307':
           description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StepReport-Output'
         '422':
           description: Validation Error
           content:
@@ -6439,6 +6430,23 @@ components:
       - siteId
       title: FetchGeneIdsRequest
       description: Fetch gene IDs from an existing Strategist strategy.
+    FileAsk:
+      properties:
+        format:
+          type: string
+          enum:
+          - csv
+          - tsv
+          title: Format
+          default: csv
+        columns:
+          items:
+            type: string
+          type: array
+          title: Columns
+      additionalProperties: false
+      type: object
+      title: FileAsk
     FileUIPart:
       properties:
         type:
@@ -7706,27 +7714,6 @@ components:
       - check
       - genes
       title: GenePairTarget
-    GeneSetExportResponse:
-      properties:
-        exportId:
-          type: string
-          title: Exportid
-        filename:
-          type: string
-          title: Filename
-        contentType:
-          type: string
-          title: Contenttype
-        url:
-          type: string
-          title: Url
-      type: object
-      required:
-      - exportId
-      - filename
-      - contentType
-      - url
-      title: GeneSetExportResponse
     GeneSetImportRequest:
       properties:
         name:
@@ -10540,6 +10527,28 @@ components:
       - count
       - cap
       title: ResultAboveTheCap
+    ResultAsk:
+      properties:
+        format:
+          type: string
+          enum:
+          - csv
+          - tsv
+          title: Format
+          default: csv
+        columns:
+          items:
+            type: string
+          type: array
+          title: Columns
+        step:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Step
+      additionalProperties: false
+      type: object
+      title: ResultAsk
     ResultNotGenes:
       properties:
         kind:
@@ -11408,7 +11417,7 @@ components:
       - name
       title: StepFilter
       description: One element of a WDK filter value array on a step.
-    StepReport-Input:
+    StepReport:
       properties:
         reportName:
           type: string
@@ -11419,34 +11428,6 @@ components:
       type: object
       title: StepReport
       description: Report request attached to a step.
-    StepReport-Output:
-      properties:
-        url:
-          type: string
-          title: Url
-        outputFormat:
-          type: string
-          enum:
-          - csv
-          - tsv
-          title: Outputformat
-        columns:
-          items:
-            type: string
-          type: array
-          title: Columns
-        recordCount:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Recordcount
-      type: object
-      required:
-      - url
-      - outputFormat
-      - columns
-      - recordCount
-      title: StepReport
     StepResponse:
       properties:
         searchName:
@@ -12007,7 +11988,7 @@ components:
           title: Analyses
         reports:
           items:
-            $ref: '#/components/schemas/StepReport-Input'
+            $ref: '#/components/schemas/StepReport'
           type: array
           title: Reports
         wdkWeight:
@@ -15372,6 +15353,10 @@ components:
           minLength: 1
           title: Sitename
           type: string
+        downloadUrl:
+          minLength: 1
+          title: Downloadurl
+          type: string
         url:
           pattern: ^https?://
           title: Url
@@ -15379,6 +15364,7 @@ components:
       required:
       - size
       - siteName
+      - downloadUrl
       - url
       title: ResultLine
       type: object

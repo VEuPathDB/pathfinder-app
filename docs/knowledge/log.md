@@ -3,10 +3,11 @@
 ## 2026-12-05
 
 * **A result leaves the chat as the site's file.** `export_result`, in both agents' toolsets,
-  makes a CSV or TSV of a step through the site's own `attributesTabular` report, or of a
-  gene set's ids, and the file draws where the tool ran as a download. `export_gene_set`,
-  `get_download_url` and the standard-report download are deleted, and the gene-set route
-  writes TSV in place of TXT. The gene table under a reply is replaced by one line of count,
+  makes a CSV or TSV of a step or of a gene set (through the step that holds its genes) by the
+  site's own `attributesTabular` report, and the file draws where the tool ran as a link to a
+  Strategist route that makes a fresh site file each time. `export_gene_set`,
+  the `get_download_url` tool, the standard-report download and the ids-only gene set file are deleted;
+  Explore names a gene set only with leave. The gene table under a reply is replaced by one line of count,
   Download CSV and the site's link, and both agents' instructions put a long list in a file
   ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md),
   [a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).

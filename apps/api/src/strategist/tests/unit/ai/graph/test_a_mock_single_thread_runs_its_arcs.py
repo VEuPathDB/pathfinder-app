@@ -64,10 +64,9 @@ async def test_a_turn_that_builds_shows_one_result_line(
 ) -> None:
     stub_api.wdk.answer_size = 479
     session = empty_strategy()
+    thread = SingleThread(session)
 
-    await SingleThread(session).send(
-        user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]"
-    )
+    await thread.send(user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]")
 
     sync = session.sync_state
     assert sync is not None
@@ -75,6 +74,10 @@ async def test_a_turn_that_builds_shows_one_result_line(
     assert line["data"] == {
         "size": "479 genes",
         "siteName": "PlasmoDB",
+        "downloadUrl": (
+            f"/strategist/api/v1/exports/conversations/{thread.conversation_id}"
+            "/result?format=csv"
+        ),
         "url": (
             "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/"
             f"{sync.wdk_strategy_id}/{sync.wdk_root_step_id}/summary:_default"

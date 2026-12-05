@@ -10,4 +10,3 @@ class ExportedFile(CamelModel):
     format: ReportFormat
     columns: list[str]
     record_count: int | None
-    expires_in_seconds: int

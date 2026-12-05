@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
+import { buildUrl } from "@/lib/api/http";
 import { chatRoot } from "@/lib/routes";
 
 const recordProductEvent = vi.hoisted(() => vi.fn());
@@ -118,31 +119,20 @@ describe("the slash registry", () => {
       membershipDigest: "0000000000000d5c",
       createdAt: "2026-10-15T00:00:00Z",
     });
-    const exported: string[] = [];
     server.use(
       http.get(api, () =>
         HttpResponse.json([set("gs-ortho", "orthomcl"), set("gs-plasmo", "plasmodb")]),
       ),
-      http.post(`${api}/:id/export`, ({ params }) => {
-        exported.push(String(params["id"]));
-        return HttpResponse.json({
-          exportId: "ex-1",
-          filename: "gs.csv",
-          contentType: "text/csv",
-          url: "/exports/gs.csv",
-        });
-      }),
     );
     const exportCommand = command("export");
     if (exportCommand.kind !== "deterministic") throw new Error("not deterministic");
 
     const result = await exportCommand.run({ what: "gene-set-csv" }, ctx());
 
-    expect(exported).toEqual(["gs-plasmo"]);
     expect(result).toEqual({
       kind: "download",
-      url: "/exports/gs.csv",
-      filename: "gs.csv",
+      url: buildUrl("/api/v1/gene-sets/gs-plasmo/file", { format: "csv" }),
+      filename: "gs-plasmo.csv",
     });
   });
 
@@ -165,14 +155,6 @@ describe("the slash registry", () => {
           },
         ]),
       ),
-      http.post(`${api}/:id/export`, ({ request }) =>
-        HttpResponse.json({
-          exportId: "ex-2",
-          filename: "singletons.tsv",
-          contentType: "text/tab-separated-values",
-          url: `/exports/singletons.${new URL(request.url).searchParams.get("format")}`,
-        }),
-      ),
     );
     const exportCommand = command("export");
     if (exportCommand.kind !== "deterministic") throw new Error("not deterministic");
@@ -181,8 +163,8 @@ describe("the slash registry", () => {
 
     expect(result).toEqual({
       kind: "download",
-      url: "/exports/singletons.tsv",
-      filename: "singletons.tsv",
+      url: buildUrl("/api/v1/gene-sets/gs-outgrown/file", { format: "tsv" }),
+      filename: "Singletons.tsv",
       notice:
         "Singletons is out of date: it holds the genes of an earlier version of its strategy.",
     });
