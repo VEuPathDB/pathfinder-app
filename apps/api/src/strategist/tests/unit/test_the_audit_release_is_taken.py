@@ -121,4 +121,4 @@ def test_the_pinned_releases_are_installed() -> None:
         veupathdb_mcp.__version__,
         version("veupathdb-py"),
         version("assistant-core"),
-    ) == ("0.9.0b38", "0.9.0b38", "0.9.0b31", "0.9.0b11")
+    ) == ("0.9.0b39", "0.9.0b39", "0.9.0b31", "0.9.0b11")

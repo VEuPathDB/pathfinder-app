@@ -51,8 +51,11 @@ Write OrthoMCL's phyletic_expression from a pattern, check it against the
 site's taxonomy, and count the groups it returns."""
 _PATTERN_GRAMMAR = """\
 Describe the groups you want; the tool writes the expression. Codes are clade
-or genome codes from lookup_phyletic_codes. A genome with no protein in a group
-counts 0, so at_most and fewer_than include groups absent from the set.
+or genome codes from lookup_phyletic_codes, or names the site's taxonomy holds:
+a clade, a genus, a species or a genome as the taxonomy labels it. A genus or
+species stands for every genome under it, so "Plasmodium falciparum" is every
+falciparum strain the site holds. A genome with no protein in a group counts 0,
+so at_most and fewer_than include groups absent from the set.
 
 A pattern is one of these, nested freely:
 - count: {"kind": "count", "of": SET, "measure": M, "condition": C,
@@ -80,6 +83,9 @@ A SET is one of:
   species of clade X, each on its own.
 - {"kind": "each_genome_of", "codes": ["X"]}: the count holds in every genome
   of clade X, each on its own.
+codes, each_species_of and each_genome_of take "excluding": codes or names whose
+genomes the set leaves out, so {"kind": "codes", "codes": ["Plasmodium
+falciparum"], "excluding": ["pfal"]} is every falciparum strain but 3D7.
 compare takes codes and all_except only. State a share of a set's genomes
 with measure share: the tool reads each set's genome count from the site's
 taxonomy, and refuses a genome count larger than the set holds. A pattern
@@ -224,10 +230,10 @@ async def _answered(
     ctx: RunContext[AgentDeps], pattern: PhyleticPattern, *, tool: str
 ) -> tuple[PhyleticExpressionResult | ComputedComparisonResult, PhyleticTree | None]:
     tree = await ortho_taxonomy(ctx.deps.site_id)
-    beyond = [] if tree is None else counts_beyond_their_sets(pattern, tree)
-    if beyond:
-        raise ModelRetry(" ".join(count.sentence for count in beyond))
     try:
+        beyond = [] if tree is None else counts_beyond_their_sets(pattern, tree)
+        if beyond:
+            raise ModelRetry(" ".join(count.sentence for count in beyond))
         built = await read_in_time(
             tool,
             "the phyletic expression's group counts",

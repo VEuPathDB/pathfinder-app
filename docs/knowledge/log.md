@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A phyletic pattern names a taxon.** veupathdb-mcp 0.9.0b39: a set entry of
+  `write_phyletic_expression` is a code or the name of a clade, genus, species or genome, read
+  from OrthoMCL's taxonomy to every genome under it, and a set leaves out the genomes its
+  `excluding` entries name. `pattern_sets` reads each set's genomes and parts from the
+  library's own sets, so a reported set size counts the same genomes the expression names
+  (veupathdb-mcp: `decisions/a-pattern-set-names-a-taxon.md`).
+
 * **A phyletic expression travels by handle.** `write_phyletic_expression` returns an `expr:`
   handle, the thread's checkpointed domain keeps the expression, and every tool that reads
   stated values reads the expression the handle names; each call's agent state holds the
