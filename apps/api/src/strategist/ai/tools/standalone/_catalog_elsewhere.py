@@ -70,7 +70,7 @@ def with_other_sites(
                 site=card.site_id,
                 dataset_id=card.dataset_id,
                 similarity=round(match.similarity, 2),
-                line=card.line(),
+                line=card.model_copy(update={"site_id": ""}).line(),
             )
         )
     if not unseen:

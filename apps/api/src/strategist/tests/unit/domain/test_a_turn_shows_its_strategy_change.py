@@ -211,9 +211,9 @@ def test_a_changed_row_shows_only_the_parameters_an_added_row_shows() -> None:
 def test_a_changed_operator_names_both_operations() -> None:
     change = _change(_joined(), _joined(operator=CombineOp.UNION, root_count=1500))
 
-    assert [row.line() for row in change.rows] == ["Combine: Intersect -> Union"]
+    assert [row.line() for row in change.rows] == ["Combine: In both -> In either"]
     join = next(s for s in change.steps if s.id == "step_join")
-    assert (join.mark, join.display_name) == (StepMark.CHANGED, "Union")
+    assert (join.mark, join.display_name) == (StepMark.CHANGED, "In either")
 
 
 def test_a_removed_search_is_named_and_the_tree_drops_it() -> None:

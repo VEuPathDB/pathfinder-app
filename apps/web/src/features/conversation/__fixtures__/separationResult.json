@@ -333,23 +333,28 @@
                   "kind": "leaf",
                   "criterionId": "c4",
                   "operator": null,
-                  "inputs": []
+                  "inputs": [],
+                  "words": null
                 },
                 {
                   "kind": "leaf",
                   "criterionId": "c1",
                   "operator": null,
-                  "inputs": []
+                  "inputs": [],
+                  "words": null
                 }
-              ]
+              ],
+              "words": "In either"
             },
             {
               "kind": "leaf",
               "criterionId": "c15",
               "operator": null,
-              "inputs": []
+              "inputs": [],
+              "words": null
             }
-          ]
+          ],
+          "words": "In either"
         }
       },
       "dropped": [],
@@ -1293,7 +1298,7 @@
     {
       "candidateId": "c16",
       "searchName": "GenesByRNASeqpberANKA_Mancio_Silva_dietary_transcriptome_ebi_rnaSeq_RSRCSenseAntisense",
-      "displayName": "P. berghei ANKA Dietary restriction of P berghei WT and Δkin parasites changes in sense and antisense transcripts",
+      "displayName": "P. berghei ANKA Dietary restriction of P berghei WT and \u0394kin parasites changes in sense and antisense transcripts",
       "source": "catalog",
       "basis": "the site's catalog",
       "reference": null,

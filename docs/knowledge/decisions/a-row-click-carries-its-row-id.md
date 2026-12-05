@@ -52,7 +52,7 @@ not every strain the site expands it to (`ai/single/rows.py::_shown`). The sheet
 dependent vocabularies are read under the values the step will hold, so a dependent term shows
 its label. A stated value the reader gives back nothing for refuses the row. A remove opens
 "Drop <step>", a replace "Replace <step> with <search> (<parameter>: <value>, ...)" and a
-value change "Set <parameter> to <value>, ... in <step>". The row stores these words as
+value change "Set <parameter> to <value>, ... on <step>". The row stores these words as
 `action_words`, and the web draws them under the row's label (`DataFollowUps.tsx`), once
 when the label already is those words, so the
 researcher reads the exact search and values a click writes beside the model's words for

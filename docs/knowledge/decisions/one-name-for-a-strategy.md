@@ -99,11 +99,22 @@ before the rule takes a name patch on the next edit. A name of the form
 "<OPERATOR> combine", which an earlier release gave the combines it created, is a
 generated name and is replaced the same way.
 `packages/spec/operations_parity.json` `combine_labels` holds them and
-both suites assert them. A label an earlier release gave ("Minus (reversed)",
+the api suite asserts them. A label an earlier release gave ("Minus (reversed)",
 "Colocated") is not a researcher's name either: `retired_combine_labels` holds
 them, and a stored combine that carries one is named by its operator again. The
-web reads the labels from one map, `COMBINE_OP_LABELS` in `@strategist/shared`. The site read keeps no name that equals the step's
+web names a step by the name the server sends (`stepName`, the step list and the compact tree)
+and keeps no copy of the labels; a separation offer's tree and a run's sketch draw the
+`words` each combine node carries (`StructureNode.words`, `separation_sketch.SketchNode.words`,
+both `combine_words`). The site read keeps no name that equals the step's
 search name.
+
+That label is the name the site holds. A researcher reads an unnamed combine by what it
+keeps: `step_label` gives `combine_words(operator)` ("In both", "In either", "In the first,
+not the second"), and every line Strategist draws names a step through `step_label`, so a
+change row, a summary row, the step list and the change tree never show an operator's label
+or code. A step `duplicateStep` copies is named `combine_naming.copy_name(source)`, "<name>
+(copy)", on Strategist and on the site alike, and the last change names such a step as copied
+from its source, not as an added search.
 
 # What was rejected
 

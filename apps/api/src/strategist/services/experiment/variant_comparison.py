@@ -53,7 +53,9 @@ from veupathdb_mcp.wdk import (
 from strategist.domain.comparison_facts import (
     ComparedVariant,
     ComparisonFact,
+    differs_lines,
 )
+from strategist.domain.count_words import counted
 from strategist.services.gene_records.attributes import product_attribute
 
 _CONCURRENCY = 4
@@ -79,6 +81,10 @@ class VariantSpec(CamelModel):
     search_name: str
     parameters: dict[str, ParamValue]
     record_type: str
+    display_names: dict[str, str] = Field(default_factory=dict)
+
+    def shown_name(self, name: str) -> str:
+        return self.display_names.get(name, name)
 
 
 class PairwiseOverlap(CamelModel):
@@ -96,6 +102,12 @@ class PairwiseOverlap(CamelModel):
             )
             raise ValueError(msg)
         return self
+
+    @computed
+    def text(self) -> str:
+        if self.jaccard is None:
+            return f"at least {self.shared:,} shared"
+        return f"{self.shared:,} shared, Jaccard {self.jaccard:.2f}"
 
 
 class UniqueGene(CamelModel):
@@ -116,8 +128,13 @@ class VariantResult(CamelModel):
     # The strategy's result with this variant in place of the one step that
     # runs its search; None when no single step runs it.
     result_count: int | None = None
-    # The wire value of each parameter whose value differs between the variants.
+    # The wire value of each parameter whose value differs between the
+    # variants, by the parameter's display name.
     differs_by: dict[str, str] = Field(default_factory=dict)
+
+    @computed
+    def differs_lines(self) -> list[str]:
+        return differs_lines(self.differs_by)
 
     @computed
     def unique_at_least(self) -> bool:
@@ -133,6 +150,14 @@ class VariantComparison(CamelModel):
     @computed
     def read_cap(self) -> int | None:
         return READ_CAP if any(v.read_to_cap for v in self.variants) else None
+
+    @computed
+    def caption(self) -> str:
+        largest = max((v.gene_count for v in self.variants), default=0)
+        return (
+            f"{counted(len(self.variants), 'variant')}, "
+            f"{counted(largest, 'gene')} in the largest"
+        )
 
     @model_validator(mode="after")
     def _no_unique_genes_beside_a_partial_read(self) -> Self:
@@ -330,7 +355,10 @@ def _differs_by(specs: list[VariantSpec]) -> list[dict[str, str]]:
             spec.parameters.get(name) != specs[0].parameters.get(name) for spec in specs
         )
     ]
-    return [{name: wire[name] for name in differing if name in wire} for wire in wires]
+    return [
+        {spec.shown_name(name): wire[name] for name in differing if name in wire}
+        for spec, wire in zip(specs, wires, strict=True)
+    ]
 
 
 def _unique(

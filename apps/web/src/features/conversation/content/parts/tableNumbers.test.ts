@@ -21,7 +21,12 @@ const CONTROLS: ControlTestResults = {
   negative: { controlsCount: 1, intersectionCount: 0, falsePositiveRate: 0 },
 };
 
-const VARIANTS: VariantComparison = { variants: [], overlaps: [], readCap: null };
+const VARIANTS: VariantComparison = {
+  variants: [],
+  overlaps: [],
+  readCap: null,
+  caption: "0 variants, 0 genes in the largest",
+};
 
 const SCORED: ScoredComparison = {
   objective: "mcc",

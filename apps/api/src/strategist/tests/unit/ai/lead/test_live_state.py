@@ -118,7 +118,7 @@ async def test_the_root_count_is_the_sites_count_not_the_stored_one(
 
     assert live.root_count == 7
     assert live.wdk_strategy_id == _WDK_STRATEGY_ID
-    assert live.step_count == 3
+    assert live.step_count == 2
 
 
 async def test_the_state_names_the_record_type_it_counts(

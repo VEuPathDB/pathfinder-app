@@ -25,6 +25,8 @@ SINGLE_BUILD_ARC: Final = "single-build"
 SINGLE_ROW_ARC: Final = "single-row"
 SINGLE_REPLACE_ARC: Final = "single-replace"
 REMEMBER_ARC: Final = "remember"
+SINGLE_EXPORT_ARC: Final = "single-export"
+EXPLORE_EXPORT_ARC: Final = "explore-export"
 READ_LOOP_ARC: Final = "read-loop"
 LOOPED_READ: Final = "get_record_types"
 
@@ -36,6 +38,7 @@ BUILT_REPLY: Final = (
 REPLACED_REPLY: Final = (
     "[mock] The new strategy replaced the one the conversation held, as you approved."
 )
+EXPORTED_REPLY: Final = "[mock] The file of the result is under this reply."
 REMEMBERED_REPLY: Final = "[mock] The preference is kept for your later conversations."
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
 KEEP_ROW: Final = "Keep those of the same organism"
@@ -75,6 +78,10 @@ def _build() -> ToolCallPart:
         "parameters": {"organism": _organism()},
     }
     return scripted_call("build_strategy", {"root": root})
+
+
+def _export() -> ToolCallPart:
+    return scripted_call("export_result", {})
 
 
 def _remember() -> ToolCallPart:
@@ -121,6 +128,14 @@ def single_row(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
 
 def single_replace(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return _played([_build(), _rows(), _checked()], REPLACED_REPLY, messages)
+
+
+def single_export(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return _played([_build(), _export(), _rows(), _checked()], BUILT_REPLY, messages)
+
+
+def explore_export(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return _played([_export()], EXPORTED_REPLY, messages)
 
 
 def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:

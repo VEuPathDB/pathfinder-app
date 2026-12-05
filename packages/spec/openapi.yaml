@@ -15276,11 +15276,16 @@ components:
           - type: number
           - type: 'null'
           title: Jaccard
+        text:
+          readOnly: true
+          title: Text
+          type: string
       required:
       - a
       - b
       - shared
       - jaccard
+      - text
       title: PairwiseOverlap
       type: object
     ReadFact:
@@ -15483,9 +15488,14 @@ components:
           default: gene
           title: Recordnoun
           type: string
+        text:
+          readOnly: true
+          title: Text
+          type: string
       required:
       - kind
       - name
+      - text
       title: SavedSetFact
       type: object
     ScoredComparison:
@@ -15934,11 +15944,6 @@ components:
         displayName:
           title: Displayname
           type: string
-        operator:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Operator
         count:
           anyOf:
           - type: integer
@@ -15962,9 +15967,21 @@ components:
           default: gene
           title: Recordnoun
           type: string
+        countText:
+          readOnly: true
+          title: Counttext
+          type: string
+        removalLines:
+          items:
+            type: string
+          readOnly: true
+          title: Removallines
+          type: array
       required:
       - stepId
       - displayName
+      - countText
+      - removalLines
       title: StepFact
       type: object
     StepMark:
@@ -16025,10 +16042,36 @@ components:
           anyOf:
           - $ref: '#/components/schemas/GeneMoves'
           - type: 'null'
+        stepsText:
+          readOnly: true
+          title: Stepstext
+          type: string
+        countText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Counttext
+        addedText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Addedtext
+        droppedText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Droppedtext
       required:
       - revisionId
       - rows
       - headline
+      - stepsText
+      - countText
+      - addedText
+      - droppedText
       title: StrategyChange
       type: object
     StrategyLinkFact:
@@ -16069,8 +16112,15 @@ components:
             $ref: '#/components/schemas/StructureNode'
           title: Inputs
           type: array
+        words:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Words
       required:
       - kind
+      - words
       title: StructureNode
       type: object
     TallyFact:
@@ -16408,6 +16458,35 @@ components:
           default: ''
           title: Unchecked
           type: string
+        sizeText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Sizetext
+        caveatsText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Caveatstext
+        resultText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Resulttext
+        countRows:
+          items:
+            type: string
+          readOnly: true
+          title: Countrows
+          type: array
+      required:
+      - sizeText
+      - caveatsText
+      - resultText
+      - countRows
       title: TurnFacts
       type: object
     TurnFailedPayload:
@@ -16614,10 +16693,15 @@ components:
           - type: 'null'
           readOnly: true
           title: Readcap
+        caption:
+          readOnly: true
+          title: Caption
+          type: string
       required:
       - variants
       - overlaps
       - readCap
+      - caption
       title: VariantComparison
       type: object
     VariantResult:
@@ -16660,6 +16744,12 @@ components:
             type: string
           title: Differsby
           type: object
+        differsLines:
+          items:
+            type: string
+          readOnly: true
+          title: Differslines
+          type: array
         uniqueAtLeast:
           readOnly: true
           title: Uniqueatleast
@@ -16670,6 +16760,7 @@ components:
       - geneCount
       - uniqueCount
       - sampleUniqueGenes
+      - differsLines
       - uniqueAtLeast
       title: VariantResult
       type: object

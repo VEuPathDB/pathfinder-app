@@ -51,6 +51,10 @@ const STARTED: StrategyChange = {
   headline: [{ kind: "added", verb: "Started with", rest: "Signal peptide" }],
   stepCount: 1,
   countAfter: 479,
+  stepsText: "1 step",
+  countText: "479",
+  addedText: null,
+  droppedText: null,
 };
 
 const JOINED_STEPS = (mark: "added" | "changed", count: number) => [
@@ -94,6 +98,10 @@ const ADDED: StrategyChange = {
   stepCount: 2,
   countBefore: 479,
   countAfter: 61,
+  stepsText: "2 steps",
+  countText: "479 -> 61",
+  addedText: null,
+  droppedText: null,
 };
 
 const CHANGED: StrategyChange = {
@@ -122,6 +130,10 @@ const CHANGED: StrategyChange = {
   stepCount: 2,
   countBefore: 61,
   countAfter: 23,
+  stepsText: "2 steps",
+  countText: "61 -> 23",
+  addedText: null,
+  droppedText: null,
 };
 
 function reply(text: string) {
@@ -344,6 +356,8 @@ describe("StrategyChangeLine", () => {
         ids: ["PF3D7_0100100", "PF3D7_0100200"],
         tooLarge: false,
       },
+      addedText: "+1 gene",
+      droppedText: "-2 genes",
     };
     const LINKS = { type: "data-reply-links" as const, data: { links: [RECORD] } };
 
@@ -468,6 +482,8 @@ describe("StrategyChangeLine", () => {
         ...CHANGED,
         added: { count: 1, tooLarge: false },
         dropped: { count: 2, tooLarge: false },
+        addedText: "+1 gene",
+        droppedText: "-2 genes",
       });
 
       expect(

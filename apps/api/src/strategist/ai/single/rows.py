@@ -28,6 +28,7 @@ from strategist.domain.follow_ups import (
     change_words,
     value_words,
 )
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.session import not_a_step
@@ -159,12 +160,12 @@ async def _row_words(
             await _bound(ctx, stated, search_name, {})
             return None
         case "remove_step", StrategyStep():
-            return change_words("remove_step", target=step.display_label)
+            return change_words("remove_step", target=step_label(step))
         case "replace_step", StrategyStep() if search_name is not None:
             sheet, bound = await _bound(ctx, stated, search_name, {})
             return change_words(
                 "replace_step",
-                target=step.display_label,
+                target=step_label(step),
                 search=sheet.display_name,
                 values=_stated_words(sheet, bound, stated),
             )
@@ -172,7 +173,7 @@ async def _row_words(
             sheet, bound = await _bound(ctx, stated, held_search, step.parameters)
             return change_words(
                 "change_value",
-                target=step.display_label,
+                target=step_label(step),
                 values=_stated_words(sheet, bound, stated),
             )
         case _:

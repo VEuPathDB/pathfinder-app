@@ -23,6 +23,7 @@ from strategist.domain.gene_homes import gene_record_class
 from strategist.domain.read_facts import read_fact
 from strategist.domain.removal_facts import CountedInput, removals
 from strategist.domain.strategy.build_outcome import built_counts
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.combine_sides import Side
 from strategist.domain.strategy.record_class_check import step_class_of
 from strategist.domain.strategy.session import StrategyGraph
@@ -55,8 +56,7 @@ def _step_fact(
 ) -> StepFact:
     return StepFact(
         step_id=step.id,
-        display_name=step.display_name or step.display_label,
-        operator=None if step.operator is None else step.operator.value,
+        display_name=step_label(step),
         count=counts.get(step.id),
         error=errors.get(step.id, ""),
         record_noun=noun,

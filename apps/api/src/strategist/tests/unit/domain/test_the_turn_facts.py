@@ -29,7 +29,7 @@ def test_a_saved_set_and_a_control_result_read_with_their_counts() -> None:
         negatives_returned=1,
         negatives_total=5,
     )
-    assert (saved.line(), result.sentence) == (
+    assert (saved.text, result.sentence) == (
         "Saved gene set vaccine candidates draft, 39 genes",
         (
             "Signal peptide: 8 of 10 positive controls returned; "
@@ -84,7 +84,7 @@ def test_a_saved_set_counts_in_its_own_records() -> None:
         kind="gene_set", name="singletons", count=4593, record_noun="protein"
     )
 
-    assert saved.line() == "Saved gene set singletons, 4,593 proteins"
+    assert saved.text == "Saved gene set singletons, 4,593 proteins"
 
 
 _SIX_FIELDS = (

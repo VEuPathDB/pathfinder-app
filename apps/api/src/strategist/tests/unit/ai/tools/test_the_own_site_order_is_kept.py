@@ -98,7 +98,7 @@ async def test_the_own_site_list_is_the_prefix_and_other_sites_follow(
                         "datasetId": "DS_63b0de882c",
                         "similarity": 0.52,
                         "line": (
-                            "cryptodb | Cryptosporidium parvum Iowa II | RNASeq | "
+                            "Cryptosporidium parvum Iowa II | RNASeq | "
                             "Transcriptome of 48 hours in vitro infection "
                             "(Isaza et al.)"
                         ),
@@ -108,7 +108,7 @@ async def test_the_own_site_list_is_the_prefix_and_other_sites_follow(
                         "datasetId": "DS_0d220fc0c6",
                         "similarity": 0.41,
                         "line": (
-                            "toxodb | Toxoplasma gondii ME49 | RNASeq | Mouse brain "
+                            "Toxoplasma gondii ME49 | RNASeq | Mouse brain "
                             "bradyzoite transcriptomes at 28, 90, 120 days post "
                             "infection (Garfoot et al.)"
                         ),

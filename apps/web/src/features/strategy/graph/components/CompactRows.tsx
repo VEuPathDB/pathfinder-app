@@ -5,7 +5,6 @@ import type { StepMark } from "@strategist/shared";
 import { CompactRowKebab } from "@/features/strategy/graph/components/CompactRowKebab";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
-import { operatorLabel } from "@/features/strategy/operators";
 import { cn } from "@/lib/utils/cn";
 
 const KIND_DOT: Record<string, string> = {
@@ -57,9 +56,7 @@ export function CompactStepRow({
 function StepRowLabel({ step }: { step: CompactStep }) {
   const liveCount = step.source.estimatedSize;
   const operator = step.kind === "combine" ? (step.operator ?? "") : "";
-  // The inputs are listed directly beneath, so the row names the operation and
-  // keeps the full expression for the tooltip.
-  const label = operator === "" ? step.displayName : operatorLabel(operator);
+  const label = step.displayName;
   const title =
     operator === ""
       ? step.displayName

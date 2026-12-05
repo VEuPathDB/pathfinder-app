@@ -27,6 +27,7 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
     rank_other_sites,
     with_other_sites,
 )
+from strategist.domain.count_words import counted
 from strategist.domain.unread import Unread
 from strategist.services.strategies.record_classes import (
     ListedTransform,
@@ -176,7 +177,7 @@ async def search_for_searches(
     state = ctx.deps.agent_state
     elsewhere = await rank_other_sites(ctx, query)
     results = with_other_sites(results, elsewhere, state.elsewhere, ctx.deps.site_id)
-    summary = f"{found:,} {'search' if found == 1 else 'searches'}"
+    summary = counted(found, "search", "searches")
     match elsewhere:
         case Unread(reason=reason):
             summary += f"; other sites not read: {reason}"
@@ -279,8 +280,8 @@ async def list_transforms(
     record_transforms(ctx, transforms)
     return with_summary(
         [transform.model_dump(by_alias=True) for transform in transforms],
-        action="Read the transforms of the site",
-        result=count_noun(len(transforms), "transform"),
+        action=f"Read the transform searches on {get_site(ctx.deps.site_id).name}",
+        result=counted(len(transforms), "transform search", "transform searches"),
         ctx=ctx,
     )
 

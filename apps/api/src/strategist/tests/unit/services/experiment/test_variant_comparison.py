@@ -404,3 +404,38 @@ async def test_each_variant_states_the_values_it_differs_by(
     ]
     assert [v.differs_by for v in result.variants] == differs
     assert [v.differs_by for v in result.fact().variants] == differs
+
+
+@pytest.mark.asyncio
+async def test_a_variant_names_a_value_by_its_parameters_display_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _run_search_report(
+        record_type: str,
+        search_name: str,
+        search_config: Any,
+        report_config: Any,
+        view_filters: Any,
+    ) -> Any:
+        return _answer(["g1", "g2"])
+
+    client = MagicMock()
+    client.run_search_report = AsyncMock(side_effect=_run_search_report)
+    monkeypatch.setattr(variant_comparison, "get_wdk_client", lambda _site: client)
+    specs = [
+        VariantSpec(
+            label=version,
+            search_name="GenesWithSignalPeptide",
+            record_type="transcript",
+            parameters={"signalp_version": StringValue(value=version)},
+            display_names={"signalp_version": "Version"},
+        )
+        for version in ("SignalP-5.0", "SignalP-6.0")
+    ]
+
+    result = await run_variant_comparison("plasmodb", specs)
+
+    assert [v.model_dump(by_alias=True)["differsLines"] for v in result.variants] == [
+        ["Version: SignalP-5.0"],
+        ["Version: SignalP-6.0"],
+    ]

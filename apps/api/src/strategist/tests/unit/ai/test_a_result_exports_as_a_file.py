@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import pytest
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
-from pydantic_ai.ui.vercel_ai.response_types import DataChunk, FileChunk
+from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.wdk import WDKStepTree
 from veupathdb_mcp.records import NameKind, UnknownNameError
 
@@ -14,6 +14,7 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import export
 from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.export_models import ExportedFile
+from strategist.domain.result_line import TurnFile
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.export.step_report import ReportPlan
 from strategist.services.gene_sets.types import GeneSet
@@ -47,7 +48,7 @@ class _Exports:
         return ReportPlan(
             wdk_step_id=wdk_step_id,
             record_class="transcript",
-            columns=("primary_key", *columns),
+            columns=("primary_key", *(c for c in columns if c != "primary_key")),
             record_count=410,
         )
 
@@ -80,9 +81,8 @@ def _thread(ctx: RunContext[LeadDeps]) -> str:
     return f"/strategist/api/v1/exports/conversations/{ctx.deps.state.conversation_id}"
 
 
-def _files(metadata: object) -> list[FileChunk]:
-    assert isinstance(metadata, list)
-    return [chunk for chunk in metadata if isinstance(chunk, FileChunk)]
+def _files(ctx: RunContext[LeadDeps]) -> list[TurnFile]:
+    return ctx.deps.turn_markers.take_files()
 
 
 def _said(metadata: object) -> list[tuple[object, object]]:
@@ -104,16 +104,17 @@ async def test_a_step_file_links_to_a_route_that_makes_a_fresh_file(
     )
 
     link = f"{_thread(ctx)}/result?format=tsv&step=100&columns=gene_product"
-    assert exports.plans == [("plasmodb", 100, ("gene_product",))]
+    assert exports.plans == [
+        ("plasmodb", 100, ("gene_product",)),
+        ("plasmodb", 100, ()),
+    ]
     assert answered.return_value == ExportedFile(
         download_url=link,
         format="tsv",
         columns=["primary_key", "gene_product"],
         record_count=410,
     )
-    assert _files(answered.metadata) == [
-        FileChunk(url=link, media_type="text/tab-separated-values")
-    ]
+    assert _files(ctx) == [TurnFile(url=link, media_type="text/tab-separated-values")]
     assert _said(answered.metadata) == [("Exported GenesByTaxon as TSV", "410 genes")]
 
 
@@ -125,9 +126,9 @@ async def test_with_no_step_named_the_link_names_the_result_step_it_exported(
     answered = await export_result(ctx)
 
     link = f"{_thread(ctx)}/result?format=csv&step=300"
-    assert (exports.plans, _files(answered.metadata)) == (
+    assert (exports.plans, _files(ctx)) == (
         [("plasmodb", 300, ())],
-        [FileChunk(url=link, media_type="text/csv")],
+        [TurnFile(url=link, media_type="text/csv")],
     )
     assert _said(answered.metadata) == [("Exported the result as CSV", "410 genes")]
 
@@ -152,8 +153,9 @@ async def test_a_column_the_report_lacks_is_sent_back_with_the_sites_names(
 async def test_a_gene_set_exports_the_asked_columns_from_its_own_step(
     exports: _Exports,
 ) -> None:
+    ctx = single_context(_rooted())
     answered = await export_result(
-        single_context(_rooted()),
+        ctx,
         gene_set_id="gs1",
         output_format="tsv",
         columns=["gene_product"],
@@ -170,9 +172,7 @@ async def test_a_gene_set_exports_the_asked_columns_from_its_own_step(
         columns=["primary_key", "gene_product"],
         record_count=410,
     )
-    assert _files(answered.metadata) == [
-        FileChunk(url=link, media_type="text/tab-separated-values")
-    ]
+    assert _files(ctx) == [TurnFile(url=link, media_type="text/tab-separated-values")]
     assert _said(answered.metadata) == [
         ("Exported the gene set kinases as TSV", "410 genes")
     ]
@@ -191,3 +191,24 @@ async def test_a_gene_set_export_names_one_set_the_researcher_holds(
             gene_set_id=gene_set_id,
         )
     assert (exports.plans, exports.frozen) == ([], [])
+
+
+async def test_columns_the_site_shows_by_default_link_as_the_default_file(
+    exports: _Exports,
+) -> None:
+    ctx = single_context(_rooted())
+
+    await export_result(ctx, columns=[])
+    await export_result(ctx, columns=["primary_key"])
+
+    link = f"{_thread(ctx)}/result?format=csv&step=300"
+    assert _files(ctx) == [TurnFile(url=link, media_type="text/csv")] * 2
+
+
+async def test_an_export_names_its_file_only_through_the_turn(
+    exports: _Exports,
+) -> None:
+    answered = await export_result(single_context(_rooted()))
+
+    assert isinstance(answered.metadata, list)
+    assert [chunk.type for chunk in answered.metadata] == ["data-tool-summary"]

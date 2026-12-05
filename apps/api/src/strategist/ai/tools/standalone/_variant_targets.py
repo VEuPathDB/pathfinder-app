@@ -308,6 +308,7 @@ async def _variant_spec(
         search_name=variant.search_name,
         record_type=search[0],
         parameters={**_published_defaults(variant, infos), **entries, **site_set},
+        display_names={name: info.display_name for name, info in infos.items()},
     )
     required = required_problems(variant, infos, every)
     if not is_phyletic_sheet(list(infos.values())):

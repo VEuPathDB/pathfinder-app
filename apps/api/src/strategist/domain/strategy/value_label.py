@@ -107,4 +107,9 @@ def value_label(
     return _JOIN.join(label for _, label in term_labels(value, info, sheet))
 
 
-__all__ = ["label_term", "species_codes", "term_labels", "value_label"]
+__all__ = [
+    "label_term",
+    "species_codes",
+    "term_labels",
+    "value_label",
+]

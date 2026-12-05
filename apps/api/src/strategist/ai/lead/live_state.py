@@ -75,7 +75,7 @@ async def read_live_state(
 
     return LiveStrategyState(
         wdk_strategy_id=sync_state.wdk_strategy_id if sync_state else None,
-        step_count=len(graph.steps),
+        step_count=graph.site_step_count(),
         record_type=graph.record_type,
         root_count=root_count,
         root_step_id=root_id,

@@ -1,9 +1,10 @@
 """A count as the words a facts row or a caveat shows it with."""
 
 
-def counted(count: int, noun: str) -> str:
-    """The count with thousands separators and its noun."""
-    return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
+def counted(count: int, noun: str, many: str | None = None) -> str:
+    """The count with thousands separators and its noun; ``many`` is a plural
+    that is not the noun with an s."""
+    return f"{count:,} {noun}" if count == 1 else f"{count:,} {many or f'{noun}s'}"
 
 
 _COUNTED_AS = {"sequence": "protein", "transcript": "gene"}

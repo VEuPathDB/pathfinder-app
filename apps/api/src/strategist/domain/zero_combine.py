@@ -11,6 +11,7 @@ from pydantic import ConfigDict
 from veupathdb.domain.strategy.graph_model import StrategyStep
 from veupathdb.domain.strategy.ops import CombineOp
 
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.combine_sides import Side, one_side_holding_the_result
 
 
@@ -73,7 +74,7 @@ def _zero_combine(
         return None
     if counts.get(step.id) != 0 or not counts.get(left) or not counts.get(right):
         return None
-    named = {sid: (steps[sid].display_label, counts[sid] or 0) for sid in (left, right)}
+    named = {sid: (step_label(steps[sid]), counts[sid] or 0) for sid in (left, right)}
     kept = one_side_holding_the_result(operator)
     if kept is Side.LEFT:
         inside, outside, all_among = left, right, True

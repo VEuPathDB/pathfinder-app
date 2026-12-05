@@ -28,9 +28,7 @@ class ComparedVariant(CamelModel):
     def row(self, noun: str) -> str:
         """The variant's count, after the values it differs by from the others,
         and its count inside the strategy when it was counted in place."""
-        differs = "; ".join(
-            f"{name}: {_shown_value(wire)}" for name, wire in self.differs_by.items()
-        )
+        differs = "; ".join(differs_lines(self.differs_by))
         searched = f"{self.label} ({differs})" if differs else self.label
         alone = counted(self.gene_count, noun)
         if self.result_count is None:
@@ -45,6 +43,11 @@ def _shown_value(wire: str) -> str:
         return ", ".join(_PICKED_ENTRIES.validate_json(wire))
     except ValidationError:
         return wire
+
+
+def differs_lines(differs_by: dict[str, str]) -> list[str]:
+    """Each parameter a variant differs by, with the value it holds."""
+    return [f"{name}: {_shown_value(wire)}" for name, wire in differs_by.items()]
 
 
 class ComparisonFact(CamelModel):
@@ -67,4 +70,4 @@ class ComparisonFact(CamelModel):
         )
 
 
-__all__ = ["ComparedVariant", "ComparisonFact"]
+__all__ = ["ComparedVariant", "ComparisonFact", "differs_lines"]

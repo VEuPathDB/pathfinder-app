@@ -15,7 +15,7 @@ from veupathdb.domain.strategy import (
 )
 
 from strategist.domain.refusal import Problems
-from strategist.domain.strategy.combine_naming import combine_name
+from strategist.domain.strategy.combine_naming import combine_name, copy_name
 from strategist.domain.strategy.operations._delete import _apply_delete_step
 from strategist.domain.strategy.operations._graph_edit import (
     ApplyError,
@@ -257,6 +257,7 @@ def _copy_subtree(graph: StrategyGraph, source_id: str, copy_id: str) -> None:
                 "id": new_ids[step_id],
                 "primary_input_id": None if primary is None else new_ids[primary],
                 "secondary_input_id": None if secondary is None else new_ids[secondary],
+                "display_name": copy_name(source),
             },
         )
     graph.note_analysis_kinds(

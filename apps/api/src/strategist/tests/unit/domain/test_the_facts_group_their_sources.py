@@ -13,12 +13,7 @@ def _leaf_and_root() -> TurnFacts:
     return TurnFacts(
         steps=[
             StepFact(step_id="step_d2536be6", display_name="SignalP", count=627),
-            StepFact(
-                step_id="step_root",
-                display_name="Orthology",
-                operator="MINUS",
-                count=9,
-            ),
+            StepFact(step_id="step_root", display_name="Orthology", count=9),
         ],
         root_count=9,
         sources=[
@@ -38,7 +33,7 @@ def test_a_leaf_s_record_is_shown_under_the_leaf_not_the_result() -> None:
     assert _leaf_and_root().lines() == [
         "SignalP: 627 genes",
         f"Read from SignalP: TGME49_200010, hypothetical protein: {_TOXO}/TGME49_200010",
-        "MINUS Orthology: 9 genes",
+        "Orthology: 9 genes",
         "Result: 9 genes",
         "Read: https://doi.org/10.1016/j.cell.2008.01.001",
     ]

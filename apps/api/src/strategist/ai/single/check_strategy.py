@@ -201,14 +201,11 @@ async def check_strategy(
         return with_summary(
             checked,
             action=_CHECKED,
-            result=(
-                f"{len(found)} {'mismatch' if len(found) == 1 else 'mismatches'} "
-                "with the request"
-            ),
+            result=checked.result(),
             ctx=ctx,
             status="warn",
         )
-    return with_summary(checked, action=_CHECKED, result="Matches the request", ctx=ctx)
+    return with_summary(checked, action=_CHECKED, result=checked.result(), ctx=ctx)
 
 
 def _unmet(check: StrategyCheck) -> list[turn_contract.Mismatch]:

@@ -54,9 +54,7 @@ const COMBINE_STRATEGY: Strategy = {
     {
       id: "step_c",
       kind: "combine",
-      // combines arrive with the internal "__combine__" sentinel (backend
-      // falls back displayName -> searchName) - must never reach the UI.
-      displayName: "__combine__",
+      displayName: "In both",
       searchName: "__combine__",
       recordType: "gene",
       parameters: {},
@@ -88,10 +86,11 @@ describe("CompactStrategyView (vertical layout)", () => {
     expect(screen.getByText("Genes by taxon")).toBeTruthy();
   });
 
-  it("names the operation on the combine row", () => {
+  it("names the combine row by the name the server gives it", () => {
     render(<CompactStrategyView strategy={COMBINE_STRATEGY} />);
     const row = screen.getByTestId("compact-step-row-step_c");
-    expect(row).toHaveTextContent("Intersect");
+    expect(row).toHaveTextContent("In both");
+    expect(row).not.toHaveTextContent("Intersect");
     expect(row).toHaveTextContent("42");
   });
 
