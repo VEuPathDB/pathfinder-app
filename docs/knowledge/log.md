@@ -64,6 +64,25 @@
   labelled with VEuPathDB's site id
   ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
 
+* **A change line lists the genes it moved.** Each revision row keeps its root's gene ids
+  (`strategy_revisions.root_genes`, at most 5,000 genes, never a partial list). The commit path
+  reads the root the turn opened on before the turn's first write to the site, the epilogue
+  reads the turn's last root, and a turn that wrote nothing to the site, such as a clear,
+  reads both there; the change part carries `added` and `dropped`. The
+  opened line shows "+N genes" and "-M genes", each with its ids, Copy and Download, by click,
+  tap or keyboard; a share of a change that reads a private input shows the counts only
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
+* **A turn shows the strategy change it made.** A turn whose writes changed the strategy ends on
+  one `data-strategy-change` part: the changelog rows, the headline, the version's steps with
+  their counts and marks, and the root count before and after, built in
+  `domain/strategy_change.py` from the revisions the turn wrote and the site's parameter names.
+  The web draws it under the reply as one line with a folded shape of the version, "now" on the
+  newest line and Download CSV and the site link there only, in place of the result line; it
+  opens to the changelog and the marked tree. The
+  superseded badge and `data-strategy-revision` are deleted
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
 * **A result leaves the chat as the site's file.** `export_result`, in both agents' toolsets,
   makes a CSV or TSV of a step or of a gene set (through the step that holds its genes) by the
   site's own `attributesTabular` report, and the file draws where the tool ran as a link to a

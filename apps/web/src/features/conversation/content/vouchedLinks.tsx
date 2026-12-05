@@ -24,6 +24,16 @@ export function vouchedLinksOf(
   );
 }
 
+export function recordPageOf(
+  id: string,
+  vouched: ReadonlySet<string>,
+): string | undefined {
+  const tail = `/${encodeURIComponent(id)}`;
+  return [...vouched].find(
+    (href) => href.includes("/app/record/") && href.endsWith(tail),
+  );
+}
+
 type VouchedLinkProps = ComponentProps<"a"> & { node?: unknown };
 
 export function VouchedLink({ href, children }: VouchedLinkProps): ReactElement {

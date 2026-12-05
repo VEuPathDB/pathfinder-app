@@ -18,6 +18,7 @@ from strategist.domain.strategy.generated_name import (
     title_text,
 )
 from strategist.domain.strategy.revision import parse_strategy_ast
+from strategist.domain.turn_writes import TurnWrites
 from strategist.domain.unread import Unread
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import (
@@ -25,7 +26,7 @@ from strategist.persistence.repositories import (
     ConversationUpdate,
 )
 from strategist.persistence.repositories.strategy_revision import (
-    THE_TURNS_MESSAGE,
+    THE_TURNS_WRITES,
     StrategyRevisionRepository,
 )
 from strategist.services.strategies.naming import (
@@ -180,10 +181,10 @@ async def turn_start_revision_id(conversation_id: UUID) -> int | None:
 
 
 @contextmanager
-def writes_named_by(message_id: UUID) -> Iterator[None]:
+def writes_named_by(turn: TurnWrites) -> Iterator[None]:
     """Name every strategy snapshot written inside the block by the turn's message."""
-    held = THE_TURNS_MESSAGE.set(message_id)
+    held = THE_TURNS_WRITES.set(turn)
     try:
         yield
     finally:
-        THE_TURNS_MESSAGE.reset(held)
+        THE_TURNS_WRITES.reset(held)

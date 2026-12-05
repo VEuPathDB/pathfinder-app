@@ -9,6 +9,7 @@ from assistant_core.conversation.stream_parts.registry import StreamPartRegistry
 from assistant_core.platform.db import async_session_factory
 from assistant_core.spec import AssistantSpec, TurnContextRequest, TurnStart
 from pydantic_ai.models import Model
+from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.agents.state import SearchOverview
@@ -18,23 +19,23 @@ from strategist.ai.eda_stream_parts import register_eda_stream_parts
 from strategist.ai.graph.builder import build_strategist_graph
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.ai.graph.stream_events import strategy_revision_event
 from strategist.ai.scripted import scripted
 from strategist.ai.strategy_stream_parts import register_strategy_stream_parts
 from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.memory import MEMORY_KINDS
 from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy_change import STRATEGY_CHANGE_PART
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
-from strategist.services.conversations.responses import conversation_strategy_revision
 from strategist.services.conversations.turns import turn_start_revision_id
 from strategist.services.memory_setting import the_researchers_store
 from strategist.services.strategies.session_factory import (
     build_strategy_session,
     thread_strategy_session,
 )
+from strategist.services.strategies.turn_change import turn_strategy_change
 from strategist.services.wdk_identity import require_registered_wdk_login
 
 STRATEGIST_CHECKPOINT_TYPES: tuple[type, ...] = (
@@ -76,27 +77,20 @@ async def build_turn_context(request: TurnContextRequest) -> Context:
     )
 
 
-async def strategy_revision_chunks(
+async def strategy_change_chunks(
     conversation_id: UUID, *, message_id: UUID
 ) -> tuple[dict[str, Any], ...]:
-    """Stamp the finished turn with the strategy state it described.
-
-    Read after the graph has run so it reflects any build this turn did.
-    A conversation with no strategy emits nothing: a message that quoted no
-    strategy counts can never be superseded by an edit to one.
-    """
-    del message_id
     async with async_session_factory() as session:
-        strategy = await ConversationRepository(session).get_strategy(conversation_id)
-    revision = conversation_strategy_revision(strategy)
-    if not revision:
+        change = await turn_strategy_change(
+            session, conversation_id=conversation_id, message_id=message_id
+        )
+    if change is None:
         return ()
     return (
-        strategy_revision_event(revision=revision).model_dump(
-            by_alias=True,
-            mode="json",
-            exclude_none=True,
-        ),
+        DataChunk(
+            type=STRATEGY_CHANGE_PART,
+            data=change.model_dump(by_alias=True, mode="json"),
+        ).model_dump(by_alias=True, mode="json", exclude_none=True),
     )
 
 
@@ -131,7 +125,7 @@ def build_strategist_spec() -> AssistantSpec:
         register_stream_parts=_register_product_stream_parts,
         memory_kinds=frozenset(MEMORY_KINDS),
         identity_gate=require_registered_wdk_login,
-        turn_epilogue=strategy_revision_chunks,
+        turn_epilogue=strategy_change_chunks,
         turn_prologue=turn_start_revision_id,
         turn_cancel=_discard_turn_strategy_writes,
         tool_sources=(RESEARCH_TOOL_SOURCE,),
@@ -143,5 +137,5 @@ __all__ = [
     "build_initial_state",
     "build_strategist_spec",
     "build_turn_context",
-    "strategy_revision_chunks",
+    "strategy_change_chunks",
 ]

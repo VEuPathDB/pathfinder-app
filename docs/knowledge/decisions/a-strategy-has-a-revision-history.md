@@ -88,10 +88,9 @@ holding the plan, as a fork's does. When no snapshot precedes the target and
 the thread does have a history, the strategy is cleared: it did not exist yet.
 A stopped turn reads the newest snapshot id as the turn opens and, on cancel,
 deletes what the turn appended and restores that snapshot, or clears the
-strategy when the turn opened with none. The turn's epilogue then emits
-`data-strategy-revision` for the restored state directly after
-`data-turn-stopped`, so the client's superseded logic and the panel agree with
-the transcript.
+strategy when the turn opened with none. A stopped turn therefore ends with no
+`data-strategy-change` part: the snapshots it named are gone, so it changed
+nothing ([a turn shows the strategy change it made](a-turn-shows-the-strategy-change-it-made.md)).
 
 **A restored snapshot loses the readings it cannot vouch for.** Step counts,
 step validations and push errors were measured against a tree that has moved
@@ -149,8 +148,8 @@ one answer everywhere.
 
 **A `strategyRestored` field on `data-turn-stopped`.** The chunk belongs to
 `assistant_core`, which may not name a strategy, and no client reads such a
-field; the restored state is already reported by the `data-strategy-revision`
-chunk the epilogue emits directly after it.
+field; a stopped turn shows no change line, which already says the strategy
+stands as it was.
 
 # What would falsify this
 

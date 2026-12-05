@@ -88,8 +88,9 @@ describe("dataPartRenderers", () => {
     expect(Object.hasOwn(dataPartRenderers, shortName)).toBe(true);
   });
 
-  it("keeps strategy-revision registered for SupersededBadge", () => {
-    expect(Object.hasOwn(dataPartRenderers, "strategy-revision")).toBe(true);
+  it("registers the strategy change the line under a reply reads", () => {
+    expect(Object.hasOwn(dataPartRenderers, "strategy-change")).toBe(true);
+    expect(Object.hasOwn(dataPartRenderers, "strategy-revision")).toBe(false);
   });
 
   it("has no entry for kinds nothing emits", () => {

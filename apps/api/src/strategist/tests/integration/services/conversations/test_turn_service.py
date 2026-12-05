@@ -11,6 +11,7 @@ from assistant_core.platform.db import async_session_factory
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 
+from strategist.domain.turn_writes import TurnWrites
 from strategist.persistence.models import (
     ConversationStrategy,
     ConversationStrategyView,
@@ -128,7 +129,9 @@ async def test_a_snapshot_written_in_a_turn_carries_the_turn_s_message(
     conversation = await _thread(db_session)
     message_id = uuid4()
 
-    with writes_named_by(message_id):
+    with writes_named_by(
+        TurnWrites(conversation_id=conversation.id, message_id=message_id)
+    ):
         revision = await StrategyRevisionRepository(db_session).record(
             conversation.id,
             ConversationStrategyView(record_type="transcript", step_count=1),

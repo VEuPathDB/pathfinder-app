@@ -38,7 +38,7 @@ Check on the S1, S2 and S5 builds of [standard flows](flows-strategy-standard.md
 | 6 | `Sources the check read` | Click one | The site's gene record page opens |
 | 7 | `Open in <Site>` | Click | The site shows the same tree and root count |
 | 8 | Right rail `Review` | Read | `The strategy answers your question` with the card's count and `counts match the site`; the spot check counts and the caveats are the card's |
-| 9 | Composer | Change a parameter (S9), then read the older card and the right rail `Review` | `Superseded: the strategy changed after this check.` on the card; the older answer carries `Superseded - strategy changed since this answer`; Review reads `The strategy changed after the last check` |
+| 9 | Composer | Change a parameter (S9), then read the older card and the right rail `Review` | `Superseded: the strategy changed after this check.` on the card; the newer turn ends on a change line `Changed <step>: <old> -> <new>` marked `now` and the older line loses its `now`; Review reads `The strategy changed after the last check` |
 
 When every sampled gene is `Unclear` (FND-6), the card's line reads `8 of 8 sampled genes unclear`, and the appendix's Strategy section lists no caveat for it.
 

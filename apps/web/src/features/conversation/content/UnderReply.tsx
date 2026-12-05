@@ -6,13 +6,18 @@ import type { ReactElement } from "react";
 import { TurnUsageLine } from "../thread/Trace";
 import { FollowUpsUnderReply } from "./parts/DataFollowUps";
 import { ResultLineUnderReply } from "./parts/ResultLine";
+import {
+  hasStrategyChange,
+  StrategyChangeUnderReply,
+} from "./parts/StrategyChangeLine";
 
 export function UnderReply(): ReactElement | null {
   const streaming = useAuiState((s) => s.message.status?.type === "running");
+  const changed = useAuiState((s) => hasStrategyChange(s.message.content));
   if (streaming) return null;
   return (
     <>
-      <ResultLineUnderReply />
+      {changed ? <StrategyChangeUnderReply /> : <ResultLineUnderReply />}
       <FollowUpsUnderReply />
       <TurnUsageLine />
     </>

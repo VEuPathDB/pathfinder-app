@@ -20,10 +20,10 @@ from strategist.ai.tools.standalone.results import (
     named_or_root,
     step_sample_seed,
 )
+from strategist.domain.root_genes import STEP_IDS_CAP
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.gene_sets.step_genes import StepIds, first_step_gene_ids
 
-STEP_IDS_CAP = 5000
 # A whole listing reads up to five pages of a thousand ids each.
 LISTING_DEADLINE_SECONDS = 60.0
 

@@ -13655,6 +13655,41 @@ components:
       - failed
       - declined
       type: string
+    ChangeKind:
+      enum:
+      - added
+      - changed
+      - removed
+      title: ChangeKind
+      type: string
+    ChangeRow:
+      properties:
+        kind:
+          $ref: '#/components/schemas/ChangeKind'
+        step:
+          title: Step
+          type: string
+        settings:
+          default: []
+          items:
+            $ref: '#/components/schemas/SettingMove'
+          title: Settings
+          type: array
+        verb:
+          readOnly: true
+          title: Verb
+          type: string
+        text:
+          readOnly: true
+          title: Text
+          type: string
+      required:
+      - kind
+      - step
+      - verb
+      - text
+      title: ChangeRow
+      type: object
     ColumnTally:
       properties:
         id:
@@ -14696,6 +14731,28 @@ components:
           type: integer
       title: FollowUpRows
       type: object
+    GeneMoves:
+      properties:
+        count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Count
+        ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Ids
+        tooLarge:
+          readOnly: true
+          title: Toolarge
+          type: boolean
+      required:
+      - tooLarge
+      title: GeneMoves
+      type: object
     GeneSet:
       properties:
         geneSetId:
@@ -14806,6 +14863,22 @@ components:
       - nodes
       - edges
       title: GraphSnapshot
+      type: object
+    HeadlineClause:
+      properties:
+        kind:
+          $ref: '#/components/schemas/ChangeKind'
+        verb:
+          title: Verb
+          type: string
+        rest:
+          title: Rest
+          type: string
+      required:
+      - kind
+      - verb
+      - rest
+      title: HeadlineClause
       type: object
     LastChange:
       description: The strategy's most recent change, and the result's count on each side.
@@ -15658,6 +15731,24 @@ components:
       - summary
       title: SeparationReport
       type: object
+    SettingMove:
+      properties:
+        name:
+          default: ''
+          title: Name
+          type: string
+        before:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Before
+        after:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: After
+      title: SettingMove
+      type: object
     SkippedCriterion:
       description: A candidate the run did not measure, and why.
       properties:
@@ -15871,6 +15962,74 @@ components:
       - displayName
       title: StepFact
       type: object
+    StepMark:
+      enum:
+      - added
+      - changed
+      - rewired
+      - kept
+      title: StepMark
+      type: string
+    StrategyChange:
+      properties:
+        revisionId:
+          title: Revisionid
+          type: integer
+        rootStepId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rootstepid
+        steps:
+          default: []
+          items:
+            $ref: '#/components/schemas/VersionStep'
+          title: Steps
+          type: array
+        stepCount:
+          default: 0
+          title: Stepcount
+          type: integer
+        rows:
+          items:
+            $ref: '#/components/schemas/ChangeRow'
+          minItems: 1
+          title: Rows
+          type: array
+        headline:
+          items:
+            $ref: '#/components/schemas/HeadlineClause'
+          minItems: 1
+          title: Headline
+          type: array
+        countBefore:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Countbefore
+        countAfter:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Countafter
+        added:
+          anyOf:
+          - $ref: '#/components/schemas/GeneMoves'
+          - type: 'null'
+        dropped:
+          anyOf:
+          - $ref: '#/components/schemas/GeneMoves'
+          - type: 'null'
+        privateInput:
+          default: false
+          title: Privateinput
+          type: boolean
+      required:
+      - revisionId
+      - rows
+      - headline
+      title: StrategyChange
+      type: object
     StrategyLink:
       description: A link to the strategy in the public WDK UI.
       properties:
@@ -15936,18 +16095,6 @@ components:
       - estimatedSize
       - recordClassName
       title: StrategyMeta
-      type: object
-    StrategyRevisionPayload:
-      description: 'Payload for the strategy-revision chunk. The revision is a fingerprint
-
-        of the strategy that the turn describes.'
-      properties:
-        revision:
-          title: Revision
-          type: string
-      required:
-      - revision
-      title: StrategyRevisionPayload
       type: object
     StructureNode:
       description: 'One node of the stated tree: a criterion''s leaf, or a combine.'
@@ -16572,6 +16719,49 @@ components:
       - uniqueAtLeast
       title: VariantResult
       type: object
+    VersionStep:
+      properties:
+        id:
+          title: Id
+          type: string
+        displayName:
+          title: Displayname
+          type: string
+        searchName:
+          title: Searchname
+          type: string
+        kind:
+          title: Kind
+          type: string
+        operator:
+          anyOf:
+          - $ref: '#/components/schemas/CombineOp'
+          - type: 'null'
+        primaryInputStepId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primaryinputstepid
+        secondaryInputStepId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Secondaryinputstepid
+        estimatedSize:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Estimatedsize
+        mark:
+          $ref: '#/components/schemas/StepMark'
+      required:
+      - id
+      - displayName
+      - searchName
+      - kind
+      - mark
+      title: VersionStep
+      type: object
     WorkLine:
       properties:
         action:
@@ -16763,6 +16953,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/SeparationReport'
           - type: 'null'
+        strategyChange:
+          anyOf:
+          - $ref: '#/components/schemas/StrategyChange'
+          - type: 'null'
         strategyLink:
           anyOf:
           - $ref: '#/components/schemas/StrategyLink'
@@ -16770,10 +16964,6 @@ components:
         strategyMeta:
           anyOf:
           - $ref: '#/components/schemas/StrategyMeta'
-          - type: 'null'
-        strategyRevision:
-          anyOf:
-          - $ref: '#/components/schemas/StrategyRevisionPayload'
           - type: 'null'
         taskCompleted:
           anyOf:

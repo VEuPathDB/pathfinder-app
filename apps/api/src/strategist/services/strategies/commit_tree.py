@@ -73,6 +73,7 @@ from strategist.services.strategies.step_push_planner import (
 from strategist.services.strategies.step_search import names_a_wdk_question
 from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.services.strategies.turn_genes import keep_the_genes_before_the_turn
 from strategist.services.strategies.wdk_counts import invalidate_counts_for
 
 logger = get_logger(__name__)
@@ -207,12 +208,7 @@ class _Commit:
 
     def _refused(self, step: StrategyStep, exc: ValidationError, said: str) -> None:
         self._fail(
-            StepPushFailure(
-                step_id=step.id,
-                search_name=wdk_search_name(step),
-                error=said,
-                wdk_status=exc.status,
-            )
+            StepPushFailure(step.id, wdk_search_name(step), said, wdk_status=exc.status)
         )
 
     def _fail(self, failure: StepPushFailure) -> None:
@@ -368,6 +364,11 @@ class _Commit:
             self._fail(failure)
 
 
+async def _site_api(site_id: str) -> StrategyAPI:
+    await keep_the_genes_before_the_turn(site_id)
+    return get_strategy_api(site_id)
+
+
 async def commit_tree(
     *,
     site_id: str,
@@ -385,7 +386,7 @@ async def commit_tree(
     refused = await what_the_site_cannot_run(site_id, steps, root_id)
     if not refused.empty:
         raise PlanDeparturesError(refused)
-    api = get_strategy_api(site_id)
+    api = await _site_api(site_id)
     turn = the_turn(sync_state, target.stated)
     started = started_settings(old, turn)
     match await what_wdk_holds(api, site_id, steps, root_id, started, sync_state):
@@ -427,6 +428,6 @@ async def commit_tree(
 async def drop_the_tree(
     *, site_id: str, steps: dict[str, StrategyStep], sync_state: WDKSyncState
 ) -> None:
-    api = get_strategy_api(site_id)
+    api = await _site_api(site_id)
     await reconcile_sync_state_with_wdk(sync_state, api)
     await delete_what_the_tree_dropped(api, steps, sync_state)

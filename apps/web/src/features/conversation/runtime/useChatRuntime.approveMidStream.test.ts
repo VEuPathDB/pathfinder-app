@@ -30,7 +30,21 @@ const ASKS = [
 ];
 
 const ENDS = [
-  frame(5, { type: "data-strategy-revision", data: { revision: "a1" } }),
+  frame(5, {
+    type: "data-strategy-change",
+    data: {
+      revisionId: 1,
+      rows: [
+        {
+          kind: "removed",
+          step: "Signal peptide",
+          verb: "Removed",
+          text: "Signal peptide",
+        },
+      ],
+      headline: [{ kind: "removed", verb: "Removed", rest: "Signal peptide" }],
+    },
+  }),
   frame(6, { type: "finish", finishReason: "other" }),
   `id: 7\ndata: [DONE]\n\n`,
 ];

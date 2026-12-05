@@ -32,7 +32,9 @@ stops streaming, before the follow-up rows. "Download CSV" is a link to the part
 the agents' tool runs
 ([a result leaves the chat as the site's file](a-result-leaves-the-chat-as-the-sites-file.md))
 on the thread's root step and redirects to the file the site serves. A shared thread shows no
-download. The line shows no gene ids.
+download. The line shows no gene ids. A turn that ends on a strategy change line draws no
+result line: the newest change line carries its links
+([a turn shows the strategy change it made](a-turn-shows-the-strategy-change-it-made.md)).
 
 # Why
 

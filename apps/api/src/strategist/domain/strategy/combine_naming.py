@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from veupathdb.domain.strategy import CombineOp, StepKind, StrategyStep
+from veupathdb.domain.strategy import (
+    CombineOp,
+    StepKind,
+    StrategyStep,
+    StrategyStepNode,
+)
 
 from strategist.domain.strategy.step_naming import cut_on_a_word
 
@@ -55,6 +60,13 @@ def combine_name(
     if operator is None or given_by_a_researcher(name, search_name):
         return name
     return combine_display_name(operator)
+
+
+def step_label(step: StrategyStep | StrategyStepNode) -> str:
+    return (
+        combine_name(step.display_name, step.search_name, step.operator)
+        or step.display_label
+    )
 
 
 def name_the_combines(steps: Mapping[str, StrategyStep]) -> None:

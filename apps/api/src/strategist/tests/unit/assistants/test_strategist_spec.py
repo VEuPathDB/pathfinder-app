@@ -41,6 +41,12 @@ def test_its_graph_factory_builds_the_single_agent_graph() -> None:
     assert set(compiled.get_graph().nodes) >= {"single", "finalize_turn"}
 
 
+def test_a_turn_ends_on_its_strategy_change() -> None:
+    assert (
+        build_strategist_spec().turn_epilogue is strategist_spec.strategy_change_chunks
+    )
+
+
 def test_its_initial_state_is_a_pipeline_state() -> None:
     start = TurnStart(
         conversation_id=uuid4(),
@@ -130,7 +136,7 @@ def test_it_registers_the_strategy_and_the_eda_stream_parts() -> None:
 
     kinds = registry.kinds()
     assert "data-graph-snapshot" in kinds
-    assert "data-strategy-revision" in kinds
+    assert "data-strategy-change" in kinds
     assert {
         "data-eda.analysis-state",
         "data-eda.subset-preview",

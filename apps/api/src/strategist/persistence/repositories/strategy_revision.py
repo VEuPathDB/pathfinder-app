@@ -6,15 +6,17 @@ from contextvars import ContextVar
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, desc, select
+from sqlalchemy import delete, desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyAst
 
+from strategist.domain.root_genes import RootGenes
 from strategist.domain.strategy.revision import (
     parse_strategy_ast,
     strategy_revision_of_raw,
     without_wdk_ids,
 )
+from strategist.domain.turn_writes import TurnWrites
 from strategist.persistence.models import (
     ConversationStrategyView,
     StrategyRevision,
@@ -22,12 +24,17 @@ from strategist.persistence.models import (
 )
 from strategist.persistence.rows import rows_changed
 
-__all__ = ["StrategyRevisionRepository"]
+__all__ = ["THE_TURNS_WRITES", "StrategyRevisionRepository"]
 
 
-THE_TURNS_MESSAGE: ContextVar[UUID | None] = ContextVar(
-    "the_turns_message", default=None
+THE_TURNS_WRITES: ContextVar[TurnWrites | None] = ContextVar(
+    "the_turns_writes", default=None
 )
+
+
+def _the_turns_message() -> UUID | None:
+    turn = THE_TURNS_WRITES.get()
+    return None if turn is None else turn.message_id
 
 
 class StrategyRevisionRepository:
@@ -71,7 +78,7 @@ class StrategyRevisionRepository:
             wdk_strategy_created_here=strategy.wdk_strategy_created_here,
             is_saved=strategy.is_saved,
             name=name,
-            message_id=message_id or THE_TURNS_MESSAGE.get(),
+            message_id=message_id or _the_turns_message(),
         )
         self.session.add(row)
         await self.session.flush()
@@ -93,6 +100,38 @@ class StrategyRevisionRepository:
             .limit(1),
         )
         return None if row is None else StrategyRevisionView.model_validate(row)
+
+    async def before_the_turn(
+        self,
+        conversation_id: UUID,
+        *,
+        message_id: UUID,
+    ) -> StrategyRevisionView | None:
+        first = await self.session.scalar(
+            select(func.min(StrategyRevision.id)).where(
+                StrategyRevision.conversation_id == conversation_id,
+                StrategyRevision.message_id == message_id,
+            ),
+        )
+        if first is None:
+            return await self.latest(conversation_id)
+        row = await self.session.scalar(
+            select(StrategyRevision)
+            .where(
+                StrategyRevision.conversation_id == conversation_id,
+                StrategyRevision.id < first,
+            )
+            .order_by(desc(StrategyRevision.id))
+            .limit(1),
+        )
+        return None if row is None else StrategyRevisionView.model_validate(row)
+
+    async def keep_root_genes(self, revision_row_id: int, genes: RootGenes) -> None:
+        await self.session.execute(
+            update(StrategyRevision)
+            .where(StrategyRevision.id == revision_row_id)
+            .values(root_genes=genes.model_dump(mode="json"))
+        )
 
     async def latest(self, conversation_id: UUID) -> StrategyRevisionView | None:
         row = await self.session.scalar(
