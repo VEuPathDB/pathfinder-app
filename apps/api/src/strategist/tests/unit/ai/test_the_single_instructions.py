@@ -17,6 +17,18 @@ def test_the_ortholog_transform_is_stated_as_what_it_returns() -> None:
     ) in text
 
 
+def test_orthologs_that_keep_the_source_organism_are_stated_as_a_fact() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+    facts = [
+        'Genes "with (syntenic) orthologs in Y" are input-organism genes',
+        "the Y result transformed back, same settings, holds those that have one",
+        "only an INTERSECT with the input keeps them to the input genes.",
+        '"Their orthologs in Y" are Y genes.',
+    ]
+
+    assert [fact for fact in facts if fact not in text] == []
+
+
 def test_the_count_compare_rule_lists_no_examples() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
 

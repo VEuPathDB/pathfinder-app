@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **The ortholog fact keeps the round trip.** The single instructions state that genes "with
+  (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
+  with the same settings holds those that have one, and that only an INTERSECT with the input
+  keeps them to the input genes; "their orthologs in Y" are Y genes. Step 6 says in one line that
+  a tool that replaces or empties the whole strategy asks first, so the text stays inside its
+  6,000-character budget.
+
 * **A reply that names what it could not build stands.** The automatic check gives its judge
   the held reply, and the judge marks each mismatch the reply states plainly
   (`JudgeMismatch.reply_states_it`); only a mismatch the reply does not state sends it back
