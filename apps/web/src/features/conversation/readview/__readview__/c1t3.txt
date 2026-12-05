@@ -1,0 +1,62 @@
+Compare SignalP-5.0 with SignalP-6.0
+[Copy] | [Edit]
+Compared the search variants Compare both versions within the no-fungal-ortholog result | [Details]
+2 variants: SignalP-5.0 649 genes
+read the strategy, read a search
+Checked the strategy against the request Verify the current strategy still matches the requested filters
+1 mismatch with the request
+[Comparing search variants]
+Comparing search variants
+I need to compare the two variants, v5 and v6, using the same search parameters. It seems like I'll be looking at anonymous searches for both, as each variant is aligned with the overall intersection counts and gene differences. The function compare_search_variants takes the different search configurations, and I need to ensure that the parameters and values are exactly right. Alright, I’ll work on getting that overview!
+[Assessing comparison strategies]
+Assessing comparison strategies
+I'm comparing two variants with the same organism and version, ensuring the search strategy is appropriate since result counts and criteria matter. I need to verify if the criteria from our earlier conversation still apply, particularly regarding their request to compare v5 and v6. Current conditions include 3D7, predicted signal peptides, and no fungal orthologs. Actually, I should check the strategy with all those values and then proceed with the comparison first.
+Variants | [Copy link to Table 1]
+Variant | Genes | Unique to it
+SignalP-5.0
+signalp_version: SignalP-5.0 | 649 | 209
+SignalP-6.0
+signalp_version: SignalP-6.0 | 479 | 39
+Only in SignalP-5.0:
+PF3D7_0100800 rifin
+PF3D7_0101300 Pfmc-2TM Maurer's cleft two transmembrane protein
+PF3D7_0102700 merozoite-associated tryptophan-rich antigen
+PF3D7_0103900 parasite-infected erythrocyte surface protein
+PF3D7_0104200 StAR-related lipid transfer protein
+PF3D7_0109100 LCCL domain-containing protein
+PF3D7_0110000 conserved Plasmodium protein, unknown function
+PF3D7_0113000 glutamic acid-rich protein GARP
+Only in SignalP-6.0:
+PF3D7_0101600 rifin
+PF3D7_0106600 conserved Plasmodium protein, unknown function
+PF3D7_0107700 dolichyl-diphosphooligosaccharide--protein glycosyltransferase subunit OST3/OST6, putative
+PF3D7_0113700 heat shock protein 40, type II
+PF3D7_0115200 rifin
+PF3D7_0200700 rifin
+PF3D7_0202400 translation-enhancing factor
+PF3D7_0209300 2C-methyl-D-erythritol 2,4-cyclodiphosphate synthase
+SignalP-5.0 vs SignalP-6.0:
+440 shared, Jaccard 0.6395
+Table 1. 2 variants, 649 genes in the largest
+[Evaluating search strategy]
+Evaluating search strategy
+I'm looking into how to combine the GenesByOrthologPattern results, which might only work with certain strategy modifications. I could use compare_search_variants with variants, but maybe the tool will only return results if the searchName matches exactly. I think resultCount might be null because the service only supports certain record types. It returns geneCount and overlap, but it seems like raw signal peptide predictions are not final. However, we could still gather strategy-relevant comparisons through counts. The existing strategy for v5 has a root count of 498, while the prior v6 had 375.
+[Clarifying count strategy]
+Clarifying count strategy
+Currently, we have a count of 498. The tool comparison returned geneCount and unique values, but there's a slight contrast where the root count of 6.0 isn't computed. I shouldn't claim this as the final count since the no-fungal-filter intersection isn't included, and the result count is unavailable due to tool limitations. I need to clarify the strategy mismatch since the asks compare versions, but the stored strategy still shows 5.0.
+SignalP-5.0 returned 649 predicted-signal-peptide genes, compared with 479 for SignalP-6.0. The versions shared 440 genes; 209 were unique to 5.0 and 39 unique to 6.0.
+This comparison is of the prediction searches themselves, before applying the fungal-ortholog exclusion. Your current strategy still uses SignalP-5.0, and its fungal-excluded result contains 498 genes. The comparison did not return the corresponding fungal-excluded result for SignalP-6.0, so I can’t directly compare those final sets yet.
+[Set Version to SignalP-6.0 in Predicted signal peptide in P. falciparum 3D7]
+[Compare the final no-fungal-ortholog sets for both versions]
+[Export the current SignalP-5.0 result]
+[Summary · 1 section · 498 genes]
+A. Strategy
+Predicted signal peptide in P. falciparum 3D7 | 649 records
+No ortholog in Fungi | 2,632 records
+INTERSECTSignal peptides without fungal orthologs | 498 records
+Removed 151 of the 649 records in Predicted signal peptide in P. falciparum 3D7
+Removed 2,134 of the 2,632 records in No ortholog in Fungi
+Result: 498 genes
+Last change: edited Predicted signal peptide in P. falciparum 3D7; 375 genes before, 498 genes after
+Open results on PlasmoDB <https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/214718000/227479970/summary:_default>
+[Copy response] | [Regenerate] | [Branch to a new conversation from here] | [Good response] | [Bad response]

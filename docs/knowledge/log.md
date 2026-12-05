@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A recorded turn is snapshot as the text a researcher reads.** Vitest replays the stored
+  chunks of three recorded turns (`apps/web/src/features/conversation/readview/fixtures/`)
+  through `reduceSnapshot` and the thread components the app draws, opens every section, and
+  compares the page's text with `__readview__/<turn>.txt`, so a wording change shows as a line
+  diff in review. `yarn test` checks them; `yarn vitest run src/features/conversation/readview -u`
+  rewrites them.
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input
