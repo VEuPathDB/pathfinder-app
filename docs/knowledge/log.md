@@ -9,6 +9,11 @@
   every declaration names
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 
+* **A failed turn always ends its stream.** `run_turn` runs under one `turn_closed_on_failure`
+  guard, which writes `error`, `data-turn-failed`, `finish` and `done` for any exception unless
+  the turn already wrote its `done`. assistant-core 0.9.0b14 (protocol 3.0.1) ends a tail
+  whose thread is deleted, for the turn that can then write nothing at all.
+
 * **A test run holds a database of its own.** The integration fixtures name the database
   after the run (`STRATEGIST_TEST_RUN`, which the xdist workers inherit) and the worker, create
   it at the start of the session and drop it at the end. Two runs on one Postgres server no longer

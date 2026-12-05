@@ -37,6 +37,7 @@ from sqlalchemy import select
 
 from strategist.ai.conversation import turn_runner
 from strategist.ai.conversation.request_body import ChatRequestBody
+from strategist.ai.conversation.turn_failure import turn_closed_on_failure
 from strategist.persistence.models import User
 from strategist.tests._support.second_assistant import (
     HELPER,
@@ -205,17 +206,20 @@ async def run_turn(
         ),
     )
     turn_id = uuid4()
-    await turn_runner._run_turn_with_context(
-        request=turn_runner.TurnRequest(
-            body=chat_body(conversation_id, user_message_id, text),
-            user_id=user_id,
-        ),
-        spec=spec,
-        compiled_graph=spec.build_graph(saver),
-        runtime_context=context,
-        writer=ChatEventWriter(conversation_id=conversation_id, turn_id=turn_id),
-        named=False,
-    )
+    async with turn_closed_on_failure(
+        ChatEventWriter(conversation_id=conversation_id, turn_id=turn_id)
+    ) as writer:
+        await turn_runner._run_turn_with_context(
+            request=turn_runner.TurnRequest(
+                body=chat_body(conversation_id, user_message_id, text),
+                user_id=user_id,
+            ),
+            spec=spec,
+            compiled_graph=spec.build_graph(saver),
+            runtime_context=context,
+            writer=writer,
+            named=False,
+        )
     return Turn(user_message_id=user_message_id, assistant_message_id=turn_id)
 
 
