@@ -58,7 +58,12 @@ the unmet part and why it was not built (`reply_states_it`). Only a mismatch aga
 value, an operator or a missing search) that the reply does not state
 (`StrategyCheck.unstated_in_reply`) sends the reply back, once per turn through `correct_once`,
 so a turn that only answered a question, or that said what it could not build, ends as it was
-written. A stated mismatch still leaves the strategy unchecked.
+written. A stated mismatch still leaves the strategy unchecked, and the work line of a
+`check_strategy` call that found it keeps its warning: the line says what the strategy lacks and
+the reply says why. The judge marks, for each mismatch, whether the researcher's words it rests
+on ask the strategy to find, drop or change a criterion (`asks_the_strategy_to_hold_it`); a
+message that asks for an answer, a comparison or a file holds the strategy to nothing, so a
+mismatch that rests on one is dropped (`JudgeVerdict.contradictions`).
 An off-topic turn and a parked card are not checked. Both checks record the verdict the memory
 and the stop record read (`TurnMarkers.strategy_checked`) in one place,
 `check_strategy.py::strategy_check`: a strategy with a step and no mismatch is checked.

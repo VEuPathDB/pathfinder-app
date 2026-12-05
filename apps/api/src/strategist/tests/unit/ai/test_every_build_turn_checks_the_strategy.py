@@ -27,7 +27,13 @@ COUNTED = (
 UNBUILT = "No step finds genes expressed in oocysts or with a signal peptide."
 MISSING: dict[str, JsonValue] = {
     "matches_the_request": False,
-    "mismatches": [{"kind": "missing_criterion", "detail": UNBUILT}],
+    "mismatches": [
+        {
+            "kind": "missing_criterion",
+            "detail": UNBUILT,
+            "asks_the_strategy_to_hold_it": True,
+        }
+    ],
 }
 
 
@@ -136,7 +142,12 @@ NAMED = (
 STATED: dict[str, JsonValue] = {
     "matches_the_request": False,
     "mismatches": [
-        {"kind": "missing_criterion", "detail": UNBUILT, "reply_states_it": True}
+        {
+            "kind": "missing_criterion",
+            "detail": UNBUILT,
+            "asks_the_strategy_to_hold_it": True,
+            "reply_states_it": True,
+        }
     ],
 }
 

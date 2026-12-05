@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A request for a comparison holds the strategy to nothing.** The strategy judge marks, for
+  each mismatch, whether the researcher's words it rests on ask the strategy to find, drop or
+  change a criterion (`JudgeMismatch.asks_the_strategy_to_hold_it`), and a mismatch that rests
+  on a request for an answer, a comparison or a file is dropped (`JudgeVerdict.contradictions`)
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

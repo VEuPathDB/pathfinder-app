@@ -67,7 +67,13 @@ async def test_a_judge_that_finds_the_request_met_adds_no_mismatch() -> None:
     judge = Judge(
         {
             "matches_the_request": True,
-            "mismatches": [{"kind": "value", "detail": "an invented flag"}],
+            "mismatches": [
+                {
+                    "kind": "value",
+                    "detail": "an invented flag",
+                    "asks_the_strategy_to_hold_it": True,
+                }
+            ],
         }
     )
 
@@ -82,6 +88,7 @@ async def test_a_judge_that_finds_a_contradiction_adds_it() -> None:
     flagged: dict[str, JsonValue] = {
         "kind": "other_scope",
         "detail": "The step searches another strain.",
+        "asks_the_strategy_to_hold_it": True,
     }
     judge = Judge({"matches_the_request": False, "mismatches": [flagged]})
 
@@ -128,7 +135,13 @@ async def test_no_strategy_is_judged_against_the_request() -> None:
     judge = Judge(
         {
             "matches_the_request": False,
-            "mismatches": [{"kind": "missing_criterion", "detail": unbuilt}],
+            "mismatches": [
+                {
+                    "kind": "missing_criterion",
+                    "detail": unbuilt,
+                    "asks_the_strategy_to_hold_it": True,
+                }
+            ],
         }
     )
 
@@ -357,7 +370,9 @@ async def test_a_judge_that_fails_leaves_the_code_checks_and_says_so() -> None:
 def test_the_judge_may_name_only_a_contradiction(kind: str, allowed: bool) -> None:
     verdict = {
         "matches_the_request": False,
-        "mismatches": [{"kind": kind, "detail": "d"}],
+        "mismatches": [
+            {"kind": kind, "detail": "d", "asks_the_strategy_to_hold_it": True}
+        ],
     }
 
     try:

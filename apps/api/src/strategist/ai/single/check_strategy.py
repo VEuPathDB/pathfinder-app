@@ -40,8 +40,8 @@ there, a search on another organism, stage or condition than the one they named,
 an operator other than the one they stated. A value they did not state is a default the \
 assistant chose and reported; it is never a mismatch, whatever it is. A criterion listed as \
 one this site has no search for is reported to the researcher; it is never a mismatch. A \
-message that only asks a question states no criterion, so a strategy with no step does not \
-contradict it. When nothing contradicts what they said, set matches_the_request to true and \
+message that asks for an answer, a comparison or a file and not for a change to what the \
+strategy finds states no criterion, so the strategy never contradicts it. When nothing contradicts what they said, set matches_the_request to true and \
 leave mismatches empty. When the assistant's reply is shown, set reply_states_it on a mismatch \
 only if the reply tells the researcher plainly that this part of the request is not in the \
 strategy and why. A reply that says or implies the part was done does not state it.
@@ -56,6 +56,13 @@ class JudgeMismatch(BaseModel):
 
     kind: JudgeKind
     detail: str
+    asks_the_strategy_to_hold_it: bool = Field(
+        description=(
+            "True when the researcher's words this rests on ask the strategy to find, "
+            "drop or change a criterion. False when they ask for something else, such "
+            "as an answer, a comparison or a file."
+        )
+    )
     reply_states_it: bool = False
 
     def as_mismatch(self) -> Mismatch:
@@ -67,6 +74,13 @@ class JudgeMismatch(BaseModel):
 class JudgeVerdict(BaseModel):
     matches_the_request: bool
     mismatches: list[JudgeMismatch] = Field(default_factory=list)
+
+    def contradictions(self) -> list[Mismatch]:
+        if self.matches_the_request:
+            return []
+        return [
+            m.as_mismatch() for m in self.mismatches if m.asks_the_strategy_to_hold_it
+        ]
 
 
 JUDGE_VERDICT: Final = "give_the_verdict"
@@ -233,7 +247,4 @@ async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> list[Mismatch]:
         case other:
             msg = f"The strategy judge needs a request-response model, not {other.model_id}."
             raise TypeError(msg)
-    verdict = result.output
-    if verdict.matches_the_request:
-        return []
-    return [m.as_mismatch() for m in verdict.mismatches]
+    return result.output.contradictions()
