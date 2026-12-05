@@ -30,9 +30,14 @@ def test_a_clicked_row_sends_its_label_and_its_id(tmp_path: Path) -> None:
 
 
 def test_a_typed_message_sends_no_row(tmp_path: Path) -> None:
-    body = chat.run_body(_run(tmp_path), message_id=uuid4())
+    sent = chat.run_body(_run(tmp_path), message_id=uuid4()).model_dump(
+        mode="json", by_alias=True
+    )
 
-    assert body.row_id is None
+    assert (sent["rowId"], [part["text"] for part in sent["messages"][0]["parts"]]) == (
+        None,
+        ["Change the cutoff"],
+    )
 
 
 def test_a_row_needs_the_thread_that_offered_it(tmp_path: Path) -> None:
