@@ -251,7 +251,10 @@ def code_checks(
     ]
     if graph is None or not graph.steps:
         return [
-            Mismatch(kind="no_strategy", detail="The site holds no strategy."),
+            Mismatch(
+                kind="no_strategy",
+                detail="Nothing is built yet in this conversation.",
+            ),
             *reported,
         ]
     detached = (

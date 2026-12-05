@@ -139,7 +139,9 @@ async def test_no_strategy_is_judged_against_the_request() -> None:
     [prompt] = judge.prompts
     assert prompt.endswith("Strategy on the site:\n(no step)")
     assert found.mismatches == [
-        Mismatch(kind="no_strategy", detail="The site holds no strategy."),
+        Mismatch(
+            kind="no_strategy", detail="Nothing is built yet in this conversation."
+        ),
         Mismatch(kind="missing_criterion", detail=unbuilt),
     ]
     assert [m.against_the_request for m in found.mismatches] == [False, True]
