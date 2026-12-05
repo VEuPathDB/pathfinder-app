@@ -97,11 +97,11 @@ function Headline({ change }: { change: StrategyChange }) {
 
 function Row({ row }: { row: ChangeRow }) {
   return (
-    <li data-testid="strategy-change-row" className="flex gap-1.5 text-xs">
-      <span aria-hidden className={cn("w-3 font-mono", KIND_COLOR[row.kind])}>
+    <li data-testid="strategy-change-row" className="flex gap-1 text-xs">
+      <span aria-hidden className={cn("shrink-0 font-mono", KIND_COLOR[row.kind])}>
         {KIND_SIGN[row.kind]}
       </span>
-      <span>
+      <span className="min-w-0">
         <span className={KIND_COLOR[row.kind]}>{row.verb}</span>
         {` ${row.text}`}
       </span>
