@@ -477,20 +477,6 @@ describe("StrategyChangeLine", () => {
       ).toEqual([]);
     });
 
-    it("leaves out a side that moved no gene", () => {
-      const opened = openMoved({
-        ...MOVED,
-        dropped: { count: 0, ids: [], tooLarge: false },
-        droppedText: null,
-      });
-
-      expect(
-        within(opened)
-          .getAllByTestId("gene-moves")
-          .map((each) => each.textContent.startsWith("+1 gene")),
-      ).toEqual([true]);
-    });
-
     it("shows only the counts of ids a share withholds", () => {
       const opened = openMoved({
         ...CHANGED,

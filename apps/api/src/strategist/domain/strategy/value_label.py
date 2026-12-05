@@ -38,11 +38,6 @@ def species_codes(value: ParamValue) -> list[str]:
     ]
 
 
-def names_no_species(value: ParamValue, name: str) -> bool:
-    """Whether a species parameter holds the site's empty list."""
-    return name in PHYLETIC_PARAM_NAMES and not species_codes(value)
-
-
 def _tree_labels(
     value: ParamValue, sheet: Sequence[ParameterInfo]
 ) -> list[tuple[str, str]]:
@@ -114,7 +109,6 @@ def value_label(
 
 __all__ = [
     "label_term",
-    "names_no_species",
     "species_codes",
     "term_labels",
     "value_label",

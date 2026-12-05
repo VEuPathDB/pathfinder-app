@@ -58,7 +58,7 @@ def test_the_line_states_its_steps_and_counts() -> None:
     ] == [("2 steps", "375"), ("2 steps", "479 -> 375"), ("2 steps", None)]
 
 
-def test_a_side_that_moved_no_gene_is_not_stated() -> None:
+def test_each_side_states_the_genes_it_moved() -> None:
     moves = _built().model_copy(
         update={
             "added": GeneMoves(count=1, ids=("PF3D7_0100300",)),
@@ -67,4 +67,4 @@ def test_a_side_that_moved_no_gene_is_not_stated() -> None:
     )
 
     shown = moves.model_dump(by_alias=True)
-    assert (shown["addedText"], shown["droppedText"]) == ("+1 gene", None)
+    assert (shown["addedText"], shown["droppedText"]) == ("+1 gene", "-0 genes")

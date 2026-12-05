@@ -15,7 +15,7 @@
   searches and transforms (`StrategyGraph.site_step_count`), so a two-search strategy reads
   "2 steps" on its work line and its change line alike; a first build of several steps is
   headed "Built the strategy"; the change line's counts and moved genes are written by the
-  server, and a side that moved no gene is not drawn
+  server
   ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
 
 * **A count line says what it counts.** The lookups under a work line say what each read
@@ -28,7 +28,7 @@
 
 * **A WDK label or value appears only as a value.** An unnamed combine reads as what it keeps
   ("In both") through `step_label`, which every researcher-facing step name now goes through;
-  a species list the site holds as empty is left out of a change row; a variant states the
+  a variant states the
   values it differs by under each parameter's display name, in lines the server writes; an
   experiment on another site is listed without the site's id, which its site name beside it
   states; and the transform listing reads "Read the transform searches on <site>"

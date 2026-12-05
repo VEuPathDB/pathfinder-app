@@ -32,7 +32,7 @@ from strategist.domain.strategy.combine_naming import (
     step_label,
 )
 from strategist.domain.strategy.value_binding import plain_value
-from strategist.domain.strategy.value_label import names_no_species, value_label
+from strategist.domain.strategy.value_label import value_label
 
 STRATEGY_CHANGE_PART: Final = "data-strategy-change"
 _INPUT_KINDS: Final = frozenset({"input-step", "input-dataset", "held"})
@@ -157,9 +157,9 @@ class StrategyChange(CamelModel):
 
 
 def _moved(sign: str, moves: GeneMoves | None) -> str | None:
-    if moves is None or not moves.count:
+    if moves is None:
         return None
-    return f"{sign}{counted(moves.count, 'gene')}"
+    return f"{sign}{counted(moves.count or 0, 'gene')}"
 
 
 def _count(ast: StrategyAst, step_id: str) -> int | None:
@@ -203,7 +203,7 @@ class _Labels:
 
     def value(self, name: str) -> str | None:
         value: ParamValue | None = self.shown.get(name)
-        if value is None or names_no_species(value, name):
+        if value is None:
             return None
         if name == PHYLETIC_EXPRESSION_PARAM and self.tree is not None:
             parsed = PhyleticExpression.parse(to_wire(value))

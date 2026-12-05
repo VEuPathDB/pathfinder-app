@@ -209,6 +209,7 @@ TGME49_500046
 TGME49_500163
 TGME49_500171
 TGME49_500302
+-0 genes
 In both | 170
 Orthology Phylogenetic Profile | 3,897
 Predicted Signal Peptide | 720
