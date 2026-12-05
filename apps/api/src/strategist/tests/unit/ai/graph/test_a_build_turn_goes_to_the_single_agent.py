@@ -73,7 +73,14 @@ async def test_a_completion_turn_of_the_single_agent_returns_to_it() -> None:
     assert (await route_turn_node(finished, runtime())).goto == "single"
 
 
-_ROW = FollowUpRow(id="r1", label="Keep those expressed in blood stages", kind="other")
+_ROW = FollowUpRow(
+    id="r1",
+    label="Drop the first search",
+    kind="remove_step",
+    target_step_id="a",
+    action_words="Drop a",
+    target_revision="rev-a",
+)
 
 
 def _clicked(message_id: UUID, *, clicked_on: UUID) -> PipelineState:

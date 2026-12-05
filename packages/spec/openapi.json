@@ -23398,7 +23398,6 @@
           "remove_step",
           "change_value",
           "finish",
-          "other",
           "build",
           "ask"
         ],

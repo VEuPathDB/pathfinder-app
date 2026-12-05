@@ -30,8 +30,12 @@ site did not answer the read, nothing is applied and the outcome is `site_not_re
 counts as the researcher's agreement, so a remove runs without an approval card. A change row
 (`replace_step`, `remove_step`, `change_value`) holds the revision of its target step when it
 was stored (`domain/strategy/revision.py::step_revision`); when the step moved since, nothing
-is applied and the outcome is `stale`. A `finish` or `other` row applies nothing and its words
-reach the agent as the message. An id no longer open applies nothing and the turn runs as the
+is applied and the outcome is `stale`. The `finish` row applies nothing and its words reach the
+agent as the message. Every other row the single agent offers is a change this thread applies
+(`add_step`, `replace_step`, `remove_step`, `change_value`): a row is never a question, a file
+or another site. A question is typed, the result's file and site page are on the line under a
+changed result, and a route to another site is the reply's vouched link. A stored row of a
+retired kind is dropped when the rows are read (`OnErrorOmit`). An id no longer open applies nothing and the turn runs as the
 typed message. A pipeline thread reads a click as a typed message. A click while a card is
 parked answers that card as typed words and applies no row; the row stays open.
 
@@ -88,6 +92,12 @@ a tab that still shows an older reply can send an old id, so an id that restarte
 every turn would apply a newer row the researcher never saw.
 
 # What was rejected
+
+**An `other` row, words the researcher would send as a message.** With it, the model offered
+almost only messages: on the signal-peptide request plus one click it gave 4 `other` rows of
+5, no add row and no count, and stating the facts of each kind in the tool description did
+not change that (2 `other` of 2). The kind also let a row tell the researcher to go to
+another site, which a click cannot do. Without it the model offers the changes code counts.
 
 **A change label that must open with the action words.** The rule refused a clear label
 ("Require high expression in both male and female gametocytes") and forced a 140-character

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from pydantic import ValidationError
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import (
@@ -130,6 +131,13 @@ async def test_a_change_row_holds_the_revision_of_its_step(
         "Set Organism to Plasmodium vivax P01 in Organism",
     )
     assert row.target_revision != ""
+
+
+def test_a_stated_row_cannot_send_the_researcher_elsewhere() -> None:
+    with pytest.raises(ValidationError, match="kind"):
+        FollowUpRowIn.model_validate(
+            {"label": "Open a new conversation on VEuPathDB", "kind": "other"}
+        )
 
 
 async def test_a_change_row_keeps_the_name_its_step_takes(

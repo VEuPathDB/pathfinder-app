@@ -59,9 +59,11 @@ at once.
 
 **The rows.** `suggest_next_steps` takes two to four rows (`Field(min_length=2,
 max_length=4)` on its `rows`), so another count returns to the model as a validation retry.
-A reply ends the turn only once the turn has offered rows (`TurnMarkers.rows_offered`): the
-output validator `ai/single/agent.py::end_on_rows` sends a reply with none back to the model,
-and a parked card needs none.
+A turn with a strategy ends its reply only once it has offered rows (`LeadDeps.owes_rows`,
+from `TurnMarkers.rows_offered` and the strategy's step count): the output validator
+`ai/single/agent.py::end_on_rows` sends a reply with none back to the model. A parked card
+needs none, and neither does a turn that ends with no strategy, since every row is a change to
+a strategy and code counts it against the result the strategy holds.
 
 **The undo.** `undo_last_change` rebuilds the whole stored tree through `write_tree` and asks
 nothing. The researcher asked for the undo, so a question would ask them twice. This agent

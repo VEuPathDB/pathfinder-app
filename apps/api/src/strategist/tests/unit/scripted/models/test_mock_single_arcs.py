@@ -28,18 +28,8 @@ from strategist_scripted.models.single_arcs import (
 _ROWS = TypeAdapter(list[FollowUpRowIn])
 
 
-def test_the_echo_offers_rows_that_name_no_search() -> None:
-    call = single_echo([ModelRequest(parts=[UserPromptPart("hi")])])
-
-    assert isinstance(call, ToolCallPart)
-    rows = _ROWS.validate_python(call.args_as_dict()["rows"])
-    assert [(row.kind, row.search_name) for row in rows] == [
-        ("other", None),
-        ("other", None),
-    ]
-
-
-def test_the_remember_arc_asks_to_keep_a_preference_then_offers_rows() -> None:
+def test_the_remember_arc_asks_to_keep_a_preference_then_checks() -> None:
+    bind_scripted_scope("plasmodb", "keep 3D7 [[arc:remember]]")
     asked: list[ModelMessage] = [
         ModelRequest(parts=[UserPromptPart("keep 3D7 [[arc:remember]]")])
     ]
@@ -63,7 +53,7 @@ def test_the_remember_arc_asks_to_keep_a_preference_then_offers_rows() -> None:
 
     assert (first.tool_name, first.args_as_dict()["kind"]) == ("remember", "preference")
     assert isinstance(second, ToolCallPart)
-    assert second.tool_name == "suggest_next_steps"
+    assert second.tool_name == "check_strategy"
 
 
 def test_the_read_loop_sends_the_same_read_after_its_answer() -> None:
@@ -115,10 +105,15 @@ def _played_calls(
     pytest.fail("the arc never wrote its reply")
 
 
-@pytest.mark.parametrize(
-    "arc", [single_echo, single_build, single_row, single_remember]
-)
+@pytest.mark.parametrize("arc", [single_build, single_row])
 def test_an_arc_offers_rows_and_checks_the_strategy_before_its_reply(
     arc: Callable[[list[ModelMessage]], ToolCallPart | TextPart],
 ) -> None:
     assert _played_calls(arc)[-2:] == ["suggest_next_steps", "check_strategy"]
+
+
+@pytest.mark.parametrize("arc", [single_echo, single_remember])
+def test_an_arc_that_builds_nothing_offers_no_rows(
+    arc: Callable[[list[ModelMessage]], ToolCallPart | TextPart],
+) -> None:
+    assert "suggest_next_steps" not in _played_calls(arc)

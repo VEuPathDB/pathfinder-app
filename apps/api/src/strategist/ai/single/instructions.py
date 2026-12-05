@@ -66,7 +66,7 @@ and leave the strategy as it was; never make a different change in its place.
 for it.
 - A gene belongs to one organism. INTERSECT and MINUS compare gene ids, so genes of two \
 organisms meet only through an ortholog transform (list_transforms). Joining two organisms' \
-lists directly is refused: explain it and offer the ortholog route as a row.
+lists directly is refused: explain it and name the ortholog route.
 - The ortholog transform returns the genes of the organisms it is set to that are orthologs, \
 or paralogs, of its input genes; set to syntenic, only syntenic ones. Genes "with (syntenic) \
 orthologs in Y" are input-organism genes: the Y result transformed back, \

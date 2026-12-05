@@ -56,6 +56,7 @@ from strategist.tests._support.recorded_searches import suite_search
 from strategist.tests._support.refused_organism import refusal_naming
 from strategist.tests._support.run_context import turn_runtime
 from strategist.tests._support.strategy_judge_reply import judge_reply
+from strategist.tests.unit.ai._row_catalog import install_row_catalog
 from strategist.tests.unit.ai._single_thread import (
     SingleThread,
     mock_turn,
@@ -114,6 +115,7 @@ async def test_a_clicked_row_refused_for_another_sites_organism_links_it(
     mock_turn: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _toxo_on_toxodb(monkeypatch, _ORTHOLOGS)
+    install_row_catalog(monkeypatch)
     session = session_with(leaf("a"), {"a": 100})
     held = session.get_graph(None)
     assert held is not None

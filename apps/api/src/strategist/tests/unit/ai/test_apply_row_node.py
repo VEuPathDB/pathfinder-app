@@ -19,7 +19,6 @@ from strategist.domain.follow_ups import (
     ClickedRow,
     FollowUpRow,
     FollowUpRows,
-    RowKind,
     RowOutcome,
 )
 from strategist.domain.strategy.revision import step_revision
@@ -334,12 +333,11 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
     assert stub_api.created_searches() == ["GenesByTaxon"]
 
 
-@pytest.mark.parametrize("kind", ["finish", "other"])
-async def test_a_message_row_hands_its_words_to_the_agent(
-    kind: RowKind, stub_api: StubAPI, site_reads: list[UUID]
+async def test_the_finish_row_hands_its_words_to_the_agent(
+    stub_api: StubAPI, site_reads: list[UUID]
 ) -> None:
-    label = FINISH_LABEL if kind == "finish" else "Explain the ortholog step"
-    row = FollowUpRow(id="r4", label=label, kind=kind)
+    label = FINISH_LABEL
+    row = FollowUpRow(id="r4", label=label, kind="finish")
     state = _state(row).model_copy(update={"user_prompt": "typed words"})
 
     command = await apply_row(

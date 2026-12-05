@@ -273,13 +273,27 @@ def test_a_finish_row_says_the_finish_words_and_needs_nothing_else() -> None:
         _row(kind="finish", label="Finish it", search_name=None, operator=None)
 
 
-def test_an_other_row_needs_no_search_and_no_target() -> None:
-    row = _row(kind="other", label="Explain the score", search_name=None, operator=None)
-    assert (row.kind, row.search_name, row.target_step_id) == (
-        "other",
-        None,
-        None,
+def test_a_row_is_a_change_this_thread_applies_never_a_message() -> None:
+    with pytest.raises(ValidationError, match="kind"):
+        _row(
+            kind="other",
+            label="Check whether VEuPathDB can run the cross-species query",
+            search_name=None,
+            operator=None,
+        )
+
+
+def test_a_stored_row_of_a_retired_kind_is_no_row() -> None:
+    stored = FollowUpRows.model_validate(
+        {
+            "rows": [
+                {"id": "r1", "label": "Explain the score", "kind": "other"},
+                {"id": "r2", "label": FINISH_LABEL, "kind": "finish"},
+            ],
+            "issued": 2,
+        }
     )
+    assert ([row.id for row in stored.rows], stored.issued) == (["r2"], 2)
 
 
 def test_only_a_change_value_row_renames_its_step() -> None:

@@ -15458,7 +15458,6 @@ components:
       - remove_step
       - change_value
       - finish
-      - other
       - build
       - ask
       type: string

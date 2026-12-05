@@ -67,7 +67,7 @@ async def apply_row_node(
     domain.follow_ups = domain.follow_ups.without(row.id)
     markers = domain.markers_for(state.user_message_id)
     match row.kind:
-        case "finish" | "other":
+        case "finish":
             update["user_prompt"] = row.label
             update["user_parts"] = [TextUIPart(text=row.label)]
         case "build":

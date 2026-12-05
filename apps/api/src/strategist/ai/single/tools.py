@@ -138,16 +138,20 @@ _REPLACE_DESCRIPTION: Final = (
 )
 
 _NEXT_STEPS_DESCRIPTION: Final = """\
-Store the rows the researcher sees under your reply, replacing the rows shown before. \
-A click on a row applies it exactly as stored, before your next turn.
+Store the rows the researcher sees under your reply, replacing the rows shown before.
 
-Give two to four rows. An add_step row names its search, its parameters as \
+Give two to four rows. A click applies an add_step, replace_step, remove_step or \
+change_value row exactly as stored, before your next turn, and code counts each add_step \
+row joined to the current result, so the researcher sees what a next search does to the \
+count before choosing it. An add_step row names its search, its parameters as \
 get_search_overview names them, and the operator that joins it to the current result. \
 A replace_step, remove_step or change_value row names the step it changes; replace_step \
-names its search and parameters, change_value only the parameters it sets. An other row \
-is words the researcher sends as a message. Code words each change row's exact action \
-beside its label and counts each row joined to the current result; a label states no \
-count. Set offer_finish to add the last row, "Finish the rest with your best guesses"."""
+names its search and parameters, change_value only the parameters it sets. Code words \
+each change row's exact action beside its label; a label states no count.
+
+Every row is a change to this strategy: a question, a file or another site is not a \
+row, and the line under a changed result already offers it as a file and on the site. \
+Set offer_finish to add the last row, "Finish the rest with your best guesses"."""
 
 
 async def build_strategy(

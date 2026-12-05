@@ -47,7 +47,7 @@ class FollowUpRowIn(CamelModel):
             "or change_value row, code shows the exact change beside the label."
         )
     )
-    kind: Literal["add_step", "replace_step", "remove_step", "change_value", "other"]
+    kind: Literal["add_step", "replace_step", "remove_step", "change_value"]
     search_name: str | None = None
     parameters: dict[str, JsonValue] = Field(default_factory=dict)
     operator: CombineOp | None = Field(

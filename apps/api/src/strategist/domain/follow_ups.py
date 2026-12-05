@@ -5,7 +5,7 @@ from typing import Final, Literal, Self
 from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict, Field, JsonValue, model_validator
+from pydantic import ConfigDict, Field, JsonValue, OnErrorOmit, model_validator
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.domain.modes import TurnRoute
@@ -21,7 +21,6 @@ type RowKind = Literal[
     "remove_step",
     "change_value",
     "finish",
-    "other",
     "build",
     "ask",
 ]
@@ -184,7 +183,7 @@ class FollowUpRow(CamelModel):
 class FollowUpRows(CamelModel):
     model_config = ConfigDict(frozen=True)
 
-    rows: tuple[FollowUpRow, ...] = ()
+    rows: tuple[OnErrorOmit[FollowUpRow], ...] = ()
     issued: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")

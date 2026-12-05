@@ -224,7 +224,14 @@ async def test_a_click_on_a_row_no_longer_offered_routes_as_a_typed_message(
 async def test_a_gone_row_routes_by_the_threads_mode(
     mode: str, label: str, routed: str
 ) -> None:
-    gone = FollowUpRow(id="r9", label=label, kind="other")
+    gone = FollowUpRow(
+        id="r9",
+        label=label,
+        kind="remove_step",
+        target_step_id="a",
+        action_words="Drop a",
+        target_revision="rev-a",
+    )
     clicked = _clicked(mode, gone).model_copy(update={"domain": StrategyDomainState()})
 
     command = await route_turn_node(clicked, runtime())

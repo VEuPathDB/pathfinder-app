@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A row under a Build reply is always a change the thread applies.** The `other` row kind is
+  gone: the single agent offers add, replace, remove and change rows, and the finish row. A
+  question, a file or another site is no row. A stored `other` row is dropped when read, and a
+  turn that ends with no strategy owes no rows (`LeadDeps.owes_rows`)
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md),
+  [a build turn runs one agent](decisions/a-build-turn-runs-one-agent-on-single-threads.md)).
+
 * **A change row shows its exact action under the model's label.** A replace, remove or
   change_value label no longer has to open with the code-built action words; the row stores
   them as before and the web draws them in muted type under the label, so "Require high
