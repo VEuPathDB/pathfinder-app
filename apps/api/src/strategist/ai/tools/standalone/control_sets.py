@@ -154,7 +154,7 @@ async def use_control_set(
     summary = control_set_summary(saved, ctx.deps.conversation_id)
     return with_summary(
         summary,
-        action=f"Used the control set {saved.name}",
+        action="Used a control set",
         result=f"{summary.positive_count} positive, {summary.negative_count} negative",
         ctx=ctx,
     )
@@ -189,7 +189,7 @@ async def read_control_set(
             positive_ids=held.positive_ids,
             negative_ids=held.negative_ids,
         ),
-        action=f"Read the control set {held.name}",
+        action="Read a control set",
         result=f"{len(held.positive_ids)} positive, {len(held.negative_ids)} negative",
         ctx=ctx,
     )

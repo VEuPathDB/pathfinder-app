@@ -152,7 +152,7 @@ async def read_my_thread(
     the latest 20. Needs their leave."""
     await _has_leave(ctx)
     read = await read_thread(ctx.deps.state.user_id, conversation_id)
-    return with_summary(read, action=f"Read the conversation {read.name}", ctx=ctx)
+    return with_summary(read, action="Read another conversation", ctx=ctx)
 
 
 async def read_gene_set(
@@ -173,7 +173,7 @@ async def read_gene_set(
     )
     return with_summary(
         read,
-        action=f"Read the gene set {read.name}",
+        action="Read a gene set",
         result=count_noun(read.gene_count, "gene"),
         ctx=ctx,
     )

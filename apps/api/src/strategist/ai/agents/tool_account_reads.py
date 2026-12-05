@@ -139,7 +139,6 @@ ACCOUNT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             by=("query", "kind"),
             doing="Running",
             base="Run",
-            named_by="query",
         ),
     ),
     "get_live_strategy_state": ToolDeclaration(

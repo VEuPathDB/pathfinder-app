@@ -65,13 +65,13 @@ async def recall(
 
 
 def recalled_return(
-    ctx: RunContext[Any], query: str, recalled: list[StoredMemory]
+    ctx: RunContext[Any], recalled: list[StoredMemory]
 ) -> ToolReturn[list[dict[str, object]]]:
     """The recalled memories as the model reads them."""
     found = [stored.value.model_dump(mode="json") for stored in recalled]
     return with_summary(
         found,
-        action=f"Searched your notes for {query}",
+        action="Searched your notes",
         result=count_noun(len(found), "note"),
         ctx=ctx,
         status="ok" if found else "empty",
@@ -94,7 +94,7 @@ async def search_memory(
     relevant hits across namespaces come first. ``kind="case"`` returns the
     goals past runs verified, with the searches, params and counts that landed.
     """
-    return recalled_return(ctx, query, await recall(ctx, query, kind, top_k))
+    return recalled_return(ctx, await recall(ctx, query, kind, top_k))
 
 
 async def remember(

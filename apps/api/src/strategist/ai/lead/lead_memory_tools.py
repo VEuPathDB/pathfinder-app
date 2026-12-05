@@ -36,7 +36,7 @@ async def search_memory(
     fresh = ctx.deps.state.domain.memories_to_show(recalled)
     if fresh:
         emit_chunk(get_stream_writer(), recalled_memories_event(memories=fresh))
-    return memory_tools.recalled_return(ctx, query, recalled)
+    return memory_tools.recalled_return(ctx, recalled)
 
 
 async def remember(

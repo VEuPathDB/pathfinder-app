@@ -11,6 +11,7 @@ from strategist.domain.account_datasets import (
     names_any,
     scrubbed,
 )
+from strategist.domain.work_lines import WORK_LINES_PART, WorkLines
 
 OWNER_READ_TOOLS: Final = frozenset(
     {
@@ -34,6 +35,7 @@ OWNER_READ_TOOLS: Final = frozenset(
 )
 
 _RECALLED_MEMORIES: Final = "data-memory-retrieved"
+_TOOL_SUMMARY: Final = "data-tool-summary"
 _DATA_PART: Final = "data-"
 UPLOAD_BLOCK: Final = f"This part names {UPLOAD_WORDS} and is not shared."
 
@@ -70,6 +72,25 @@ class _ToolChunk(BaseModel):
         if self.delta is None or self.id is None or self.tool_call_id is not None:
             return None
         return self.type.removesuffix("-delta"), self.id
+
+
+class _Said(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    tool_call_id: str = Field(default="", alias="toolCallId")
+    result: str | None = None
+
+
+class _SaidPart(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    data: _Said
+
+
+class _LinesPart(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    data: WorkLines
 
 
 class _Carrier(BaseModel):
@@ -144,7 +165,8 @@ def shown_with_positions(
     tainted = _tainted_blocks(read, marks)
     started: set[tuple[str, str]] = set()
     shown: list[tuple[int, dict[str, Any]]] = []
-    for position, (raw, shape) in enumerate(zip(chunks, read, strict=True)):
+    for position, (told, shape) in enumerate(zip(chunks, read, strict=True)):
+        raw = _unworded(told, shape.type, calls)
         block = shape.block()
         if shape.type == _RECALLED_MEMORIES:
             shown.append((position, {**raw, "data": {"memories": []}}))
@@ -165,6 +187,30 @@ def shown_with_positions(
 
 def without_owner_reads(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [chunk for _, chunk in shown_with_positions(chunks)]
+
+
+def _unworded(
+    chunk: dict[str, Any], kind: str, calls: set[str | None]
+) -> dict[str, Any]:
+    """The chunk without the result and the reason of a call the share hides."""
+    if kind == _TOOL_SUMMARY:
+        said = _SaidPart.model_validate(chunk).data
+        if said.tool_call_id not in calls:
+            return chunk
+        kept = said.model_copy(update={"result": None})
+        return {**chunk, "data": kept.model_dump(by_alias=True, exclude_none=True)}
+    if kind != WORK_LINES_PART:
+        return chunk
+    lines = _LinesPart.model_validate(chunk).data.lines
+    hidden = WorkLines(
+        lines=[
+            line.model_copy(update={"result": None, "reason": None})
+            if line.call_ids[-1] in calls
+            else line
+            for line in lines
+        ]
+    )
+    return {**chunk, "data": hidden.model_dump(by_alias=True, mode="json")}
 
 
 def _hidden(chunk: dict[str, Any], kind: str) -> dict[str, Any]:
