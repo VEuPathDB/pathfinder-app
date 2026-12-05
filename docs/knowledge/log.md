@@ -4,7 +4,7 @@
 
 * **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
   `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
-  summary's first bold line as its name, or "Thought for Ns" when there is none, and a click
+  summary's first bold line as its name, or "Thought" when there is none, and a click
   opens the whole summary as markdown. The boxed reasoning disclosure is deleted
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 

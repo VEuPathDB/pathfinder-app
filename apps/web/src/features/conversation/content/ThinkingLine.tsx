@@ -34,22 +34,12 @@ function Thinking({ since }: { since: number }): ReactElement {
   );
 }
 
-function foldedLabel(text: string, seconds: number | null): string {
-  const title = thinkingTitle(text);
-  if (title !== null) return title;
-  return seconds === null ? "Thought" : `Thought for ${formatElapsed(seconds)}`;
-}
-
 export const ThinkingLine: ReasoningMessagePartComponent = ({ text, status }) => {
   const running = status.type === "running";
   const [since] = useState(currentSeconds);
-  const [seenRunning] = useState(running);
-  const [endedAt, setEndedAt] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
-  if (!running && seenRunning && endedAt === null) setEndedAt(currentSeconds());
   if (running) return <Thinking since={since} />;
   if (text.trim() === "") return null;
-  const seconds = endedAt === null ? null : endedAt - since;
   return (
     <div>
       <button
@@ -59,7 +49,7 @@ export const ThinkingLine: ReasoningMessagePartComponent = ({ text, status }) =>
         className={cn(LINE, "w-full text-left hover:text-foreground")}
       >
         <Mark moving={false} />
-        <span>{foldedLabel(text, seconds)}</span>
+        <span>{thinkingTitle(text) ?? "Thought"}</span>
       </button>
       {open && (
         <div data-testid="thinking-body" className="pl-5 text-xs text-muted-foreground">

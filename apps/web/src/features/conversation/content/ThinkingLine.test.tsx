@@ -54,26 +54,26 @@ describe("ThinkingLine", () => {
     ).toBe("Calculating expected overlap");
   });
 
-  it("names how long it thought when the summary has no title", () => {
+  it("reads the same after it streamed live as after a reload", () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
-    const view = render(
+    const live = render(
       <ThinkingLine {...part("Weighing the filter.", { type: "running" })} />,
     );
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-
-    view.rerender(
+    live.rerender(
       <ThinkingLine {...part("Weighing the filter.", { type: "complete" })} />,
     );
+    const streamed = screen.getByRole("button").textContent;
+    live.unmount();
 
-    expect(screen.getByRole("button")).toHaveTextContent("✻Thought for 5s");
-  });
-
-  it("says it thought, with no time, for a summary read back without a title", () => {
     render(<ThinkingLine {...part("Weighing the filter.", { type: "complete" })} />);
 
-    expect(screen.getByRole("button")).toHaveTextContent(/^✻Thought$/);
+    expect([streamed, screen.getByRole("button").textContent]).toEqual([
+      "✻Thought",
+      "✻Thought",
+    ]);
   });
 
   it("draws nothing for a finished part with no text", () => {
