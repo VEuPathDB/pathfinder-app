@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A turn shows its work as lines the server builds
-description: Every turn writes a data-work-lines part, built in the turn runner from each tool call's effect, words, reason and summary; the web draws it under the reply at three levels and no longer builds a trace of its own.
+description: Every turn writes a data-work-lines part per group of calls, built in the turn runner from each tool call's effect, words, reason and summary; the web draws each group where it sits in the stream, between the turn's talk, and no longer builds a trace of its own.
 tags: [thread, trace, tools, protocol]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
