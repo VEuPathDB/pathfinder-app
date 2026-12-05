@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+* **A thought's title shows once.** A summary that opens on a bold line is named by it, and
+  the opened thought shows the rest; thinking with no such line keeps "Thought" and its whole
+  text (`content/thoughtHeading.ts`).
+
 * **A thought draws before the work that followed it.** A reasoning part with text starts a
   new work-lines group, as text does, so a thought written before a build no longer draws
   after the build's line. Lookups still fold into the next action across a thought and draw

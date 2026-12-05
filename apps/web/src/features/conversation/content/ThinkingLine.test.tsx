@@ -48,10 +48,9 @@ describe("ThinkingLine", () => {
     await userEvent.click(toggle);
 
     await screen.findByText("The two lists share 41 genes.");
-    expect(
-      screen.getByTestId("thinking-body").querySelector("[data-streamdown='strong']")
-        ?.textContent,
-    ).toBe("Calculating expected overlap");
+    expect(screen.getByTestId("thinking-body")).toHaveTextContent(
+      /^The two lists share 41 genes\.$/,
+    );
   });
 
   it("reads the same after it streamed live as after a reload", () => {

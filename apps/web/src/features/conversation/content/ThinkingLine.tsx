@@ -8,7 +8,7 @@ import { textOnlyRemarkPlugins } from "@/lib/markdown/htmlAsText";
 import { cn } from "@/lib/utils/cn";
 
 import { currentSeconds, formatElapsed, useNowSeconds } from "./statusClock";
-import { thinkingTitle } from "./thinkingTitle";
+import { thoughtHeading } from "./thoughtHeading";
 
 const LINE = "flex min-h-6 items-baseline gap-2 text-sm text-muted-foreground";
 
@@ -41,6 +41,7 @@ export const ThinkingLine: ReasoningMessagePartComponent = ({ text, status }) =>
   const [open, setOpen] = useState(false);
   if (running) return <Thinking since={since} />;
   if (text.trim() === "") return null;
+  const { title, body } = thoughtHeading([text]);
   return (
     <div>
       <button
@@ -50,12 +51,12 @@ export const ThinkingLine: ReasoningMessagePartComponent = ({ text, status }) =>
         className={cn(LINE, "w-full text-left hover:text-foreground")}
       >
         <Mark moving={false} />
-        <span>{thinkingTitle(text) ?? "Thought"}</span>
+        <span>{title ?? "Thought"}</span>
       </button>
       {open && (
         <div data-testid="thinking-body" className="pl-5 text-xs text-muted-foreground">
           <MessageResponse remarkPlugins={textOnlyRemarkPlugins}>
-            {text}
+            {body}
           </MessageResponse>
         </div>
       )}
