@@ -17,6 +17,7 @@ from veupathdb_mcp.separation import (
 
 from strategist.ai.graph.runtime import Context
 from strategist.domain.separation import SEPARATION_BUDGET, SeparationMode
+from strategist.domain.separation_sketch import sketch_row
 from strategist.services.evidence.separation import (
     searches_the_thread_runs,
     separate_controls,
@@ -61,7 +62,7 @@ class RunProgress:
 
 
 @dataclass
-class _Rows:
+class RunRows:
     """Where each row of a run is written: the task's own, or its candidate's lane."""
 
     progress: TaskProgressEmitter
@@ -84,7 +85,7 @@ class _Rows:
         await emitter.update(
             percent=self.run.percent(update),
             message=update.message,
-            data=dict(update.data),
+            data=sketch_row(dict(update.data)),
         )
 
     async def close(self) -> None:
@@ -125,7 +126,7 @@ async def separate_controls_impl(
             "budget": budget,
         }
     )
-    rows = _Rows(progress)
+    rows = RunRows(progress)
     try:
         report = await separate_controls(
             context.site_id, request, task_id=task_id, progress=rows.write

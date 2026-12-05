@@ -24,7 +24,11 @@ change it. The web draws those four only when the flag is set, so no section app
 turn streams and then vanishes when its change line arrives. The part keeps all the facts, so
 the reply links, the eval extract and the transcript still read the steps. A section with
 nothing left to draw is dropped, and a summary with no section is not drawn. A reply that
-changed nothing shows the strategy in its facts once the turn settles.
+changed nothing shows the steps, the result and the link in its facts once the turn settles;
+the last change is never drawn there, because the change line of the turn that made it shows
+it, and a turn that changed nothing would show an earlier turn's change as its own. The
+summary draws the text the server wrote
+([the server writes every line a researcher reads](the-server-writes-every-line-a-researcher-reads.md)).
 
 | Draws where it arrived | Goes to the summary |
 |---|---|

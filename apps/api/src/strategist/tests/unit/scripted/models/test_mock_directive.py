@@ -69,6 +69,8 @@ def test_the_registry_holds_every_named_arc() -> None:
             "single-replace",
             "remember",
             "read-loop",
+            "single-export",
+            "explore-export",
         ]
     )
 

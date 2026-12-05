@@ -12,42 +12,7 @@ import {
   RecordsTable,
 } from "@/features/conversation/content/parts/FactsRecords";
 
-import {
-  CountFacts,
-  MembershipFacts,
-  ReadFacts,
-  countsOffTheirCard,
-} from "./FactsReads";
-
-function counted(count: number | null | undefined, noun: string): string {
-  if (count === null || count === undefined) return "count not available";
-  return `${count.toLocaleString()} ${count === 1 ? noun : `${noun}s`}`;
-}
-
-function withBefore(
-  count: number | null | undefined,
-  before: number | null | undefined,
-  noun: string,
-): string {
-  if (before === null || before === undefined) return counted(count, noun);
-  return `${counted(count, noun)}, ${counted(before, noun)} before this turn's edit`;
-}
-
-type LastChange = NonNullable<TurnFacts["lastChange"]>;
-
-function changeSide(
-  count: number | null | undefined,
-  side: string,
-  noun: string,
-): string {
-  if (count === null || count === undefined) return `count ${side} not recorded`;
-  return `${counted(count, noun)} ${side}`;
-}
-
-function lastChangeLine(change: LastChange, noun: string): string {
-  const before = changeSide(change.before, "before", noun);
-  return `Last change: ${change.what}; ${before}, ${changeSide(change.after, "after", noun)}`;
-}
+import { CountFacts, MembershipFacts, ReadFacts } from "./FactsReads";
 
 function Step({ step }: { step: StepFact }): ReactElement {
   const error = step.error ?? "";
@@ -55,25 +20,19 @@ function Step({ step }: { step: StepFact }): ReactElement {
     <li data-testid="facts-step" data-step-name={step.displayName} className="py-1">
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span data-testid="facts-step-name" className="font-medium">
-          {step.operator == null ? null : (
-            <span className="mr-1 text-xs text-muted-foreground">{step.operator}</span>
-          )}
           {step.displayName}
         </span>
         <span data-testid="facts-step-count" data-count={step.count ?? ""}>
-          {withBefore(step.count, step.countBefore, step.recordNoun ?? "gene")}
+          {step.countText}
         </span>
       </div>
-      {(step.removals ?? []).map((removal) => (
+      {step.removalLines.map((line) => (
         <div
-          key={removal.inputName}
+          key={line}
           data-testid="facts-step-removal"
           className="text-xs text-muted-foreground"
         >
-          {`Removed ${removal.removed.toLocaleString()} of the ${counted(
-            removal.inputCount,
-            step.recordNoun ?? "gene",
-          )} in ${removal.inputName}`}
+          {line}
         </div>
       ))}
       {error === "" ? null : (
@@ -111,13 +70,13 @@ export function factsShowAnything(data: TurnFacts): boolean {
     data.caveats,
     data.saved,
     data.controlResults,
-    countsOffTheirCard(data.comparisons ?? []),
+    data.countRows,
     data.sources,
     data.listed,
     data.memberships,
     data.reads,
   ];
-  const strategy = shown ? [data.rootCount, data.lastChange, data.strategyLink] : [];
+  const strategy = shown ? [data.resultText, data.strategyLink] : [];
   const single = [...strategy, data.unsaved];
   return (
     lists.some((items) => (items ?? []).length > 0) ||
@@ -129,12 +88,10 @@ export function factsShowAnything(data: TurnFacts): boolean {
  * counts, what the turn read and measured, and what it saved. The reply
  * restates none of it. */
 export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
-  const noun = data.recordNoun ?? "gene";
   const shown = data.showsStrategy === true;
   const steps = shown ? (data.steps ?? []) : [];
   const link = shown ? (data.strategyLink ?? null) : null;
-  const rootCount = shown ? data.rootCount : null;
-  const lastChange = shown ? data.lastChange : null;
+  const result = shown ? data.resultText : null;
   const sources = data.sources ?? [];
   return (
     <Figure testId="data-facts" title="Strategy" caption={null}>
@@ -145,18 +102,13 @@ export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
           ))}
         </ul>
       )}
-      {rootCount == null ? null : (
+      {result == null ? null : (
         <div
           data-testid="facts-root-count"
-          data-count={rootCount}
+          data-count={data.rootCount ?? ""}
           className="mt-1 text-sm font-medium"
         >
-          Result: {withBefore(rootCount, data.rootCountBefore, noun)}
-        </div>
-      )}
-      {lastChange == null ? null : (
-        <div data-testid="facts-last-change" className="mt-1 text-sm">
-          {lastChangeLine(lastChange, noun)}
+          {result}
         </div>
       )}
       {link === null ? null : (
@@ -183,10 +135,7 @@ export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
         items={(data.saved ?? []).map((saved) => ({
           key: `${saved.kind}:${saved.name}`,
           kind: saved.kind,
-          text:
-            saved.count == null
-              ? `Saved ${saved.kind === "gene_set" ? "gene set" : "control set"} ${saved.name}`
-              : `Saved ${saved.kind === "gene_set" ? "gene set" : "control set"} ${saved.name}, ${counted(saved.count, saved.recordNoun ?? "gene")}`,
+          text: saved.text,
         }))}
       />
       <Sentences
@@ -204,7 +153,7 @@ export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
           text: result.sentence,
         }))}
       />
-      <CountFacts comparisons={data.comparisons ?? []} noun={noun} />
+      <CountFacts rows={data.countRows} />
       <RecordsTable title="Records read" sources={sources} testId="facts-source" />
       <ListedTables listed={data.listed ?? []} />
       <OrthologTables sources={sources} />

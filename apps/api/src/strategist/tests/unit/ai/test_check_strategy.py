@@ -95,7 +95,10 @@ async def test_a_judge_that_finds_a_contradiction_adds_it() -> None:
     found = await checked(judged_context(judge), ASKED)
 
     assert found.mismatches == [Mismatch.model_validate(flagged)]
-    assert await _summary(judged_context(judge)) == "1 mismatch with the request"
+    assert (
+        await _summary(judged_context(judge))
+        == "Differs from the request: the scope differs"
+    )
 
 
 @pytest.mark.asyncio

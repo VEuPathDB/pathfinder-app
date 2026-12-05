@@ -10,6 +10,62 @@
   rows section reads "The rows offered most recently", which is true at the turn's start and
   after a mid-turn offer ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
 
+* **A separation tree reads in words.** An offer's tree and a run's sketch draw the words each
+  combine node carries ("In both"), written by `combine_words`; `COMBINE_OP_LABELS` is gone from
+  `@strategist/shared`
+  ([one name for a strategy](decisions/one-name-for-a-strategy.md)).
+
+* **A turn offers its result file once.** An export of the result in the columns the site shows by
+  default is the file the change line's Download CSV gives, so the turn shows only the change
+  line's link; an export in other columns or in TSV keeps its own, under the reply
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md)).
+
+* **A copy is named as a copy.** `duplicateStep` names every step it copies
+  `copy_name(source)` ("Predicted Signal Peptide (copy)"), and the last change reads "copied
+  <source>" for a search equal to one the strategy held, so a round trip no longer lists its
+  seed twice under one name or as new searches. A change row's action words join the step with
+  "on" ("Set Version to SignalP-5.0 on <step>")
+  ([one name for a strategy](decisions/one-name-for-a-strategy.md)).
+
+* **The tree names a step as the server does.** The compact tree and the step list draw the
+  step name the server sends (`step_label`), so an unnamed combine reads "In both" there too;
+  the web's operator-label copy (`features/strategy/operators.ts`, `stepTitle`) is gone
+  ([one name for a strategy](decisions/one-name-for-a-strategy.md)).
+
+* **A comparison's caption counts in words.** `VariantComparison.caption` writes "1 variant, 1 gene
+  in the largest" on the server, in place of the web's "1 variants"
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
+* **A strategy has one step count.** Every size line counts the steps the site counts, its
+  searches and transforms (`StrategyGraph.site_step_count`), so a two-search strategy reads
+  "2 steps" on its work line and its change line alike; a first build of several steps is
+  headed "Built the strategy"; the change line's counts and moved genes are written by the
+  server
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
+* **A count line says what it counts.** The lookups under a work line say what each read
+  ("ran 3 search lookups, read the details of 3 searches, looked up species codes for a
+  taxon"); `check_strategy` reports "Differs from the request: the scope differs" in place of
+  "1 mismatch with the request"; an overlap states its Jaccard index to two decimals in a
+  line the server writes; and the summary's label drops its count of sections and takes its
+  caveat count from `TurnFacts.caveats_text`
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
+* **A WDK label or value appears only as a value.** An unnamed combine reads as what it keeps
+  ("In both") through `step_label`, which every researcher-facing step name now goes through;
+  a variant states the
+  values it differs by under each parameter's display name, in lines the server writes; an
+  experiment on another site is listed without the site's id, which its site name beside it
+  states; and the transform listing reads "Read the transform searches on <site>"
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
+* **The server writes the summary's lines.** A facts step row carries its count text and its
+  removal lines, the facts carry the result and size text, the off-card counts and each saved
+  set's line, from the methods that write `TurnFacts.lines()`; `DataFacts` draws them and keeps
+  no copy of the counting. A combine row names its step by `step_label` and no operator code,
+  and the summary no longer draws the last change, which the change line owns
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
 * **A comparison its own card shows opens no summary section.** `factsShowAnything` counts the
   variant counts `CountFacts` draws (`countsOffTheirCard`), not every comparison, so facts whose
   only content is a comparison drawn on its card no longer open an empty Strategy section

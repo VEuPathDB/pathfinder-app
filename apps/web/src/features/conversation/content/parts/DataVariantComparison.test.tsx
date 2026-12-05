@@ -16,6 +16,7 @@ const COMPARISON: VariantComparison = {
     {
       label: "kinases",
       searchName: "GenesByText",
+      differsLines: [],
       geneCount: 1105,
       uniqueCount: 84,
       uniqueAtLeast: false,
@@ -26,14 +27,24 @@ const COMPARISON: VariantComparison = {
     {
       label: "phosphatases",
       searchName: "GenesByText",
+      differsLines: [],
       geneCount: 342,
       uniqueCount: 12,
       uniqueAtLeast: false,
       sampleUniqueGenes: [],
     },
   ],
-  overlaps: [{ a: "kinases", b: "phosphatases", shared: 30, jaccard: 0.02 }],
+  overlaps: [
+    {
+      a: "kinases",
+      b: "phosphatases",
+      shared: 30,
+      jaccard: 0.02,
+      text: "30 shared, Jaccard 0.02",
+    },
+  ],
   readCap: null,
+  caption: "2 variants, 1,105 genes in the largest",
 };
 
 function inThread(ui: ReactElement<{ data: object }>) {
@@ -50,6 +61,7 @@ describe("DataVariantComparison", () => {
         {
           label: "Minimum 2",
           searchName: "GenesByTransmembraneDomains",
+          differsLines: [],
           geneCount: 1490,
           uniqueCount: 461,
           uniqueAtLeast: false,
@@ -59,6 +71,7 @@ describe("DataVariantComparison", () => {
         {
           label: "Minimum 3",
           searchName: "GenesByTransmembraneDomains",
+          differsLines: [],
           geneCount: 1029,
           uniqueCount: 0,
           uniqueAtLeast: false,
@@ -66,8 +79,17 @@ describe("DataVariantComparison", () => {
           resultCount: 82,
         },
       ],
-      overlaps: [{ a: "Minimum 2", b: "Minimum 3", shared: 1029, jaccard: 0.6906 }],
+      overlaps: [
+        {
+          a: "Minimum 2",
+          b: "Minimum 3",
+          shared: 1029,
+          jaccard: 0.6906,
+          text: "1,029 shared, Jaccard 0.69",
+        },
+      ],
       readCap: null,
+      caption: "2 variants, 1,490 genes in the largest",
       resultStepId: "step_intersect",
     };
     inThread(<DataVariantComparison data={counted} />);
@@ -117,6 +139,7 @@ describe("DataVariantComparison", () => {
             {
               label: "kinases",
               searchName: "GenesByText",
+              differsLines: [],
               geneCount: 0,
               uniqueCount: 0,
               uniqueAtLeast: false,
@@ -126,11 +149,12 @@ describe("DataVariantComparison", () => {
           ],
           overlaps: [],
           readCap: null,
+          caption: "1 variant, 0 genes in the largest",
         }}
       />,
     );
     expect(screen.getByTestId("figure-caption").textContent).toBe(
-      "Table 1. 1 variants, 0 genes in the largest",
+      "Table 1. 1 variant, 0 genes in the largest",
     );
     expect(screen.getByTestId("data-variant-comparison")).toHaveTextContent(
       "failed: search timed out",
@@ -145,6 +169,7 @@ describe("DataVariantComparison", () => {
             {
               label: "wide",
               searchName: "GenesByText",
+              differsLines: [],
               geneCount: 60_000,
               readToCap: true,
               uniqueCount: 3,
@@ -154,6 +179,7 @@ describe("DataVariantComparison", () => {
             {
               label: "narrow",
               searchName: "GenesByText",
+              differsLines: [],
               geneCount: 3,
               uniqueCount: null,
               uniqueAtLeast: false,
@@ -161,9 +187,17 @@ describe("DataVariantComparison", () => {
             },
           ],
           overlaps: [
-            { a: "wide", b: "narrow", shared: 1, sharedAtLeast: true, jaccard: null },
+            {
+              a: "wide",
+              b: "narrow",
+              shared: 1,
+              sharedAtLeast: true,
+              jaccard: null,
+              text: "at least 1 shared",
+            },
           ],
           readCap: 50_000,
+          caption: "2 variants, 60,000 genes in the largest",
         }}
       />,
     );
@@ -204,6 +238,7 @@ describe("DataVariantComparison", () => {
             {
               label: "word",
               searchName: "GenesByText",
+              differsLines: [],
               geneCount: 12,
               uniqueCount: 11,
               uniqueAtLeast: false,
@@ -219,6 +254,7 @@ describe("DataVariantComparison", () => {
             {
               label: "phrase",
               searchName: "GenesByText",
+              differsLines: [],
               geneCount: 1,
               uniqueCount: 0,
               uniqueAtLeast: false,
@@ -227,6 +263,7 @@ describe("DataVariantComparison", () => {
           ],
           overlaps: [],
           readCap: null,
+          caption: "2 variants, 12 genes in the largest",
         }}
       />,
     );
@@ -247,6 +284,7 @@ describe("DataVariantComparison", () => {
             {
               label: "Product only",
               searchName: "GenesByText",
+              differsLines: [],
               geneCount: 1,
               uniqueCount: 0,
               uniqueAtLeast: false,
@@ -255,35 +293,36 @@ describe("DataVariantComparison", () => {
             {
               label: "Every text field",
               searchName: "GenesByText",
+              differsLines: ["Fields: product, name, so_id", "Minimum Tm: 2"],
               geneCount: 2,
               uniqueCount: 1,
               uniqueAtLeast: false,
               sampleUniqueGenes: [],
-              differsBy: { text_fields: '["product", "name", "so_id"]', min_tm: "2" },
             },
           ],
           overlaps: [],
           readCap: null,
+          caption: "2 variants, 2 genes in the largest",
         }}
       />,
     );
     const lines = screen
       .getAllByTestId("variant-differs-by")
       .map((line) => line.textContent);
-    expect(lines).toEqual(["text_fields: product, name, so_id", "min_tm: 2"]);
+    expect(lines).toEqual(["Fields: product, name, so_id", "Minimum Tm: 2"]);
     const rows = screen.getAllByRole("row");
-    expect(rows[1]).not.toHaveTextContent("text_fields");
-    expect(rows[2]).toHaveTextContent("text_fields: product, name, so_id");
+    expect(rows[1]).not.toHaveTextContent("Fields");
+    expect(rows[2]).toHaveTextContent("Fields: product, name, so_id");
   });
 
-  it("shows no parameter line where differsBy is empty", () => {
+  it("shows no parameter line where the variants differ by nothing", () => {
     inThread(
       <DataVariantComparison
         data={{
           ...COMPARISON,
           variants: COMPARISON.variants.map((variant) => ({
             ...variant,
-            differsBy: {},
+            differsLines: [],
           })),
         }}
       />,

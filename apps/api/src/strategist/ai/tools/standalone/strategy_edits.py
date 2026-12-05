@@ -43,6 +43,7 @@ from strategist.ai.tools.standalone.strategy_refusals import (
     wdk_refused_the_edit,
 )
 from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.operations import (
     DeleteStepOp,
     GraphOperation,
@@ -117,7 +118,7 @@ async def update_leaf_params(
         return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        action=f"Changed the values of {step.display_label}",
+        action=f"Changed the values of {step_label(step)}",
         result=f"{count_noun(len(parameters), 'parameter')} changed",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
@@ -166,7 +167,7 @@ async def update_combine_operator(
         return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        action=f"Changed how {step.display_label} combines",
+        action=f"Changed how {step_label(step)} combines",
         result=f"Now {operator.value}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
@@ -239,7 +240,7 @@ async def add_step_filter(
         return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        action=f"Filtered {step.display_label}",
+        action=f"Filtered {step_label(step)}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )
@@ -264,7 +265,7 @@ async def delete_the_step(
     graph = get_graph(session, graph_id)
     if graph is None:
         return no_graph(ctx, graph_id)
-    named = held_step(graph, step_id).display_label
+    named = step_label(held_step(graph, step_id))
     refuse_a_delete_the_graph_cannot_place(graph, session.sync_state, step_id)
     resolution = delete_resolution(graph, session.sync_state, step_id)
 
@@ -306,7 +307,7 @@ async def replace_subtree(
     graph = get_graph(session, graph_id)
     if graph is None:
         return no_graph(ctx, graph_id)
-    named = held_step(graph, step_id).display_label
+    named = step_label(held_step(graph, step_id))
 
     subtree = await typed_tree(deps.resolving(), new_subtree)
     op = ReplaceSubtreeOp(step_id=step_id, subtree=subtree)
@@ -349,7 +350,7 @@ async def insert_saved_strategy(
     graph = get_graph(session, graph_id)
     if graph is None:
         return no_graph(ctx, graph_id)
-    target = held_step(graph, target_step_id).display_label
+    target = step_label(held_step(graph, target_step_id))
 
     if deps.conversation_id is None or deps.db_session_factory is None:
         return with_summary(

@@ -83,7 +83,7 @@ def change_words(
             )
         case "change_value":
             changes = ", ".join(f"{v.parameter} to {v.value}" for v in values)
-            return f"Set {changes} in {target}"
+            return f"Set {changes} on {target}"
 
 
 def joined_count(operator: CombineOp, *, root: int, search: int, held: int) -> int:

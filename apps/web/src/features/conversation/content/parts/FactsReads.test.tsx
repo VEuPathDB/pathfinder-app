@@ -6,15 +6,17 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { TurnFacts } from "@strategist/shared";
 
 import { DataFacts } from "./DataFacts";
+import { facts } from "./factsFixture";
 
 const PLASMO_RECORD = "https://qa.plasmodb.org/plasmo.qa/app/record/gene";
 
 afterEach(cleanup);
 
 describe("the facts a read without a strategy step shows", () => {
-  it("draws a count that no card shows, with its noun", () => {
-    const data: TurnFacts = {
+  it("draws a count that no card shows, as the server wrote it", () => {
+    const data: TurnFacts = facts({
       recordNoun: "gene",
+      countRows: ["Signal peptide: 479 genes"],
       comparisons: [
         {
           onItsCard: false,
@@ -25,7 +27,7 @@ describe("the facts a read without a strategy step shows", () => {
           variants: [{ label: "On its card", geneCount: 12 }],
         },
       ],
-    };
+    });
     render(<DataFacts data={data} />);
 
     expect(screen.getAllByTestId("facts-count").map((row) => row.textContent)).toEqual([
@@ -38,7 +40,7 @@ describe("the facts a read without a strategy step shows", () => {
       recordId: id,
       url: `${PLASMO_RECORD}/${id}`,
     }));
-    const data: TurnFacts = {
+    const data: TurnFacts = facts({
       memberships: [
         {
           searchLabel: "Signal peptide",
@@ -47,7 +49,7 @@ describe("the facts a read without a strategy step shows", () => {
           unread: ["PF3D7_1444500"],
         },
       ],
-    };
+    });
     render(<DataFacts data={data} />);
 
     const membership = screen.getByTestId("facts-membership");
@@ -67,7 +69,7 @@ describe("the facts a read without a strategy step shows", () => {
   });
 
   it("draws an audit finding with its certainty and its evidence", () => {
-    const data: TurnFacts = {
+    const data: TurnFacts = facts({
       reads: [
         {
           title: "Finding 1 of audit run 16bffc57-95c8-4ed1-9e61-4813cdcd0e09",
@@ -79,7 +81,7 @@ describe("the facts a read without a strategy step shows", () => {
           ],
         },
       ],
-    };
+    });
     render(<DataFacts data={data} />);
 
     const audit = screen.getByTestId("facts-read");
@@ -100,7 +102,7 @@ describe("the facts a read without a strategy step shows", () => {
 
   it("draws a table row that names a record once, titled by its link", () => {
     const groups = "https://qa.orthomcl.org/orthomcl.qa/app/record/group";
-    const data: TurnFacts = {
+    const data: TurnFacts = facts({
       reads: Array.from({ length: 20 }, (_, index) => {
         const id = `OG9r1_00304${String(index).padStart(2, "0")}`;
         return {
@@ -109,7 +111,7 @@ describe("the facts a read without a strategy step shows", () => {
           record: { recordId: id, url: `${groups}/${id}` },
         };
       }),
-    };
+    });
     render(<DataFacts data={data} />);
 
     const reads = screen.getAllByTestId("facts-read");

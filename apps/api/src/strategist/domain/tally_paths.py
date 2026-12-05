@@ -8,6 +8,8 @@ from pydantic import ConfigDict
 from veupathdb.domain.strategy import StepKind, StrategyStep
 from veupathdb.model import CamelModel
 
+from strategist.domain.strategy.combine_naming import step_label
+
 
 class StepAbove(CamelModel):
     model_config = ConfigDict(frozen=True)
@@ -66,7 +68,7 @@ def tally_paths(
                 above=[
                     StepAbove(
                         wdk_step_id=wdk_ids[sid],
-                        display_name=steps[sid].display_label,
+                        display_name=step_label(steps[sid]),
                     )
                     for sid in found
                     if sid in wdk_ids

@@ -11,6 +11,7 @@ from veupathdb.domain.strategy import (
     StrategyStepNode,
 )
 
+from strategist.domain.strategy.combine_words import EVERY_COMBINE_WORDS, combine_words
 from strategist.domain.strategy.step_naming import cut_on_a_word
 
 _LABELS: dict[CombineOp, str] = {
@@ -48,6 +49,7 @@ def given_by_a_researcher(name: str | None, search_name: str | None) -> bool:
     return (
         name != search_name
         and name not in _LABELS.values()
+        and name not in EVERY_COMBINE_WORDS
         and name not in _RETIRED
         and name.casefold() not in _GENERATED
     )
@@ -62,11 +64,18 @@ def combine_name(
     return combine_display_name(operator)
 
 
+def copy_name(step: StrategyStep | StrategyStepNode) -> str:
+    """The name of a copy of ``step``."""
+    return f"{step_label(step)} (copy)"
+
+
 def step_label(step: StrategyStep | StrategyStepNode) -> str:
-    return (
-        combine_name(step.display_name, step.search_name, step.operator)
-        or step.display_label
-    )
+    """The name a researcher reads for a step."""
+    if step.operator is not None and not given_by_a_researcher(
+        step.display_name, step.search_name
+    ):
+        return combine_words(step.operator)
+    return step.display_name or step.display_label
 
 
 def name_the_combines(steps: Mapping[str, StrategyStep]) -> None:

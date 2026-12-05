@@ -224,7 +224,7 @@ def test_each_change_kind_says_its_action_in_display_words() -> None:
     ] == [
         "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
         "Drop Organism",
-        "Set Organism to Plasmodium berghei ANKA in Organism",
+        "Set Organism to Plasmodium berghei ANKA on Organism",
     ]
 
 

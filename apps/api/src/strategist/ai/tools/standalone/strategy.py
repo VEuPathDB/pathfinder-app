@@ -190,7 +190,9 @@ async def written_tree(
     url = live_result_list_url(session.site_id, session.sync_state)
     counts = built_counts(graph, session.sync_state)
     chunks: list[BaseChunk] = [graph_snapshot_chunk(session, graph)]
-    size, status = count_summary(len(graph.steps), counts.root_count, graph.record_type)
+    size, status = count_summary(
+        graph.site_step_count(), counts.root_count, graph.record_type
+    )
     return WrittenTree(
         payload=_build_outcome_payload(outcome, graph, url, counts),
         chunks=chunks,

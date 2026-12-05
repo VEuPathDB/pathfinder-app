@@ -165,7 +165,7 @@ async def test_a_change_row_names_a_built_step_as_the_panel_does(
     session = _session()
     graph = await _built(session, _stated())
     shown = graph.steps["step_p"].display_label
-    words = f"Set Minimum expression percentile to 90 in {shown}"
+    words = f"Set Minimum expression percentile to 90 on {shown}"
     change = FollowUpRowIn(
         label=words,
         kind="change_value",

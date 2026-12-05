@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A result leaves the chat as the site's file
-description: Both agents hold one tool, export_result, that makes a CSV or TSV of a strategy step or of a saved gene set through the site's own attributesTabular report; columns are the record type's report attributes, refused by name when unknown; the file shows where the tool ran as a link to a Strategist route that makes a fresh temporary result each time it is followed. Excel, a step file Strategist writes itself, a standard-report download, a stored site link and an ids-only gene set file were rejected.
+description: Both agents hold one tool, export_result, that makes a CSV or TSV of a strategy step or of a saved gene set through the site's own attributesTabular report; columns are the record type's report attributes, refused by name when unknown; the file shows under the reply as a link to a Strategist route that makes a fresh temporary result each time it is followed. Excel, a step file Strategist writes itself, a standard-report download, a stored site link and an ids-only gene set file were rejected.
 tags: [export, wdk, single-agent, explore, web]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -49,8 +49,13 @@ strategy, kept per account and membership), and the same report runs on it, with
 Explore names a gene set only with the researcher's leave
 (`explore-reads-the-account-with-leave.md`).
 
-**The timeline.** The tool returns a `FileChunk`, and the web draws a file part of an assistant
-message as a download link where the tool ran (`content/parts/FileDownload.tsx`).
+**The timeline.** The tool records its file on the turn's markers (`TurnMarkers.record_file`),
+and the turn shows it under the reply as a `FileChunk`, which the web draws as a download link
+(`content/parts/FileDownload.tsx`). A file the turn's result line already offers is not shown
+twice: the result line's link names its root step, an export asked in the columns the site shows
+by default links without them, and `domain/result_line.py::files_beside` drops a file whose link
+equals the result line's (`ai/graph/_result_preview.py::show_a_changed_result`). An export in
+other columns or in TSV keeps its own link.
 
 # Why
 

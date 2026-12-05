@@ -144,17 +144,6 @@ export type { AuthStatusResponse };
 export { combineOpEnum } from "./generated/types/index";
 export type { CombineOp };
 
-/** The one name each combine operator carries on every surface. */
-export const COMBINE_OP_LABELS: Record<CombineOp, string> = {
-  INTERSECT: "Intersect",
-  UNION: "Union",
-  MINUS: "Minus",
-  RMINUS: "Right minus",
-  LONLY: "Left only",
-  RONLY: "Right only",
-  COLOCATE: "Colocate",
-};
-
 export type { StrategyAst, StrategyStepNode, SiteResponse };
 
 interface SiteName {

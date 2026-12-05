@@ -15,7 +15,7 @@ _WDK_DEFAULT = "boolean_question_TranscriptRecordClasses_TranscriptRecordClass"
     ("search_name", "display_name"),
     [(COMBINE_SEARCH_NAME, None), (_WDK_DEFAULT, _WDK_DEFAULT)],
 )
-def test_an_unnamed_combine_shows_its_operators_name_and_no_search(
+def test_an_unnamed_combine_shows_what_it_keeps_and_no_search(
     search_name: str, display_name: str | None
 ) -> None:
     combine = StrategyStepNode.model_validate(
@@ -31,7 +31,10 @@ def test_an_unnamed_combine_shows_its_operators_name_and_no_search(
 
     resp = derive_steps_from_strategy_ast(ast)[0]
 
-    assert (resp.search_name, resp.display_name) == (None, "Minus")
+    assert (resp.search_name, resp.display_name) == (
+        None,
+        "In the first, not the second",
+    )
 
 
 def test_search_step_keeps_search_name_as_display_name() -> None:

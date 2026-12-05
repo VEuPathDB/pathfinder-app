@@ -73,18 +73,30 @@ def test_a_gene_set_its_genes_and_the_list_read_apart() -> None:
     ]
 
 
-def test_search_lookups_before_a_build_read_as_searches() -> None:
-    lookups = _calls(
-        "search_for_searches",
-        {"query": "a"},
-        {"query": "b"},
-        {"query": "c"},
-        {"query": "d"},
-    )
+def test_the_lookups_before_a_build_say_what_each_read() -> None:
+    lookups = [
+        *_calls("get_record_types", {}),
+        *_calls("search_for_searches", {"query": "a"}, {"query": "b"}, {"query": "c"}),
+        *_calls("list_transforms", {}),
+        *_calls(
+            "get_search_overview",
+            {"search_name": "GenesWithSignalPeptide"},
+            {"search_name": "GenesByTaxon"},
+            {"search_name": "GenesByOrthologPattern"},
+        ),
+        *_calls("lookup_phyletic_codes", {"query": "Fungi"}),
+    ]
+    numbered = [
+        call.model_copy(update={"call_id": f"l{index}"})
+        for index, call in enumerate(lookups)
+    ]
     build = _calls("build_strategy", {})[0].model_copy(update={"call_id": "b"})
 
-    assert [line.lookups for line in WorkLines.of([*lookups, build]).lines] == [
-        "looked up 4 searches"
+    assert [line.lookups for line in WorkLines.of([*numbered, build]).lines] == [
+        (
+            "read the record types, ran 3 search lookups, read the transform searches, "
+            "read the details of 3 searches, looked up species codes for a taxon"
+        )
     ]
 
 

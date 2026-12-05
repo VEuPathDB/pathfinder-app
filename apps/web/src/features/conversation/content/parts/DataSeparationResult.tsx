@@ -1,11 +1,10 @@
 "use client";
 
 import type { ReactElement } from "react";
-import {
-  COMBINE_OP_LABELS,
-  type ControlSetEvidence,
-  type SeparationOffer,
-  type SeparationReport,
+import type {
+  ControlSetEvidence,
+  SeparationOffer,
+  SeparationReport,
 } from "@strategist/shared";
 import type { StructureNode } from "@strategist/shared/generated/types/StructureNode";
 import type { SkippedCriterionReasonEnumKey } from "@strategist/shared/generated/types/SkippedCriterion";
@@ -76,12 +75,12 @@ function TreeNode({
   node: StructureNode;
   titles: Map<string, string>;
 }): ReactElement {
-  if (node.kind !== "combine" || node.operator == null) {
+  if (node.words === null) {
     return <li>{titles.get(node.criterionId ?? "") ?? node.criterionId}</li>;
   }
   return (
     <li>
-      <span className="font-medium">{COMBINE_OP_LABELS[node.operator]}</span>
+      <span className="font-medium">{node.words}</span>
       <ul className="ml-3 list-disc pl-3">
         {(node.inputs ?? []).map((child, index) => (
           <TreeNode key={index} node={child} titles={titles} />

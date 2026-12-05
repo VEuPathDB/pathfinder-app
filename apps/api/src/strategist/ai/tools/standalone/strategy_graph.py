@@ -143,6 +143,6 @@ async def get_strategy(
             summary, action=_READ, result=_NONE_YET, ctx=ctx, status="empty"
         )
     line, status = count_summary(
-        len(graph.steps), _root_count(graph, sync_state), graph.record_type
+        graph.site_step_count(), _root_count(graph, sync_state), graph.record_type
     )
     return with_summary(summary, action=_READ, result=line, ctx=ctx, status=status)

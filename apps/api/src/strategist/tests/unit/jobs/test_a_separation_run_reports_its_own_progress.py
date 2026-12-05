@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from assistant_core.tasks.progress import TaskProgressEmitter
 from veupathdb_mcp.separation import SeparationUpdate
 
-from strategist.jobs.impls.separate_controls_impl import RunProgress
+from strategist.jobs.impls.separate_controls_impl import RunProgress, RunRows
+from strategist.tests._support.database import no_database
 
 _COLLECTED = SeparationUpdate(
     phase="collected",
@@ -58,3 +64,45 @@ def test_a_measured_row_past_the_collected_count_stays_below_assembly() -> None:
 
     assert round(max(written), 3) == 0.9
     assert written == sorted(written)
+
+
+async def test_the_run_row_names_each_combine_of_its_tree_in_words(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    emitter = TaskProgressEmitter(
+        task_id=uuid4(), conversation_id=uuid4(), session_factory=no_database
+    )
+    written: list[dict[str, Any] | None] = []
+
+    async def _update(
+        *, percent: float, message: str, data: dict[str, Any] | None = None
+    ) -> None:
+        del percent, message
+        written.append(data)
+
+    monkeypatch.setattr(emitter, "update", _update)
+    tree = {
+        "kind": "combine",
+        "operator": "INTERSECT",
+        "inputs": [
+            {"kind": "leaf", "candidateId": "a"},
+            {"kind": "leaf", "candidateId": "b"},
+        ],
+    }
+
+    await RunRows(emitter).write(
+        SeparationUpdate(phase="assembled", message="a", data={"tree": tree})
+    )
+
+    assert written == [
+        {
+            "tree": {
+                "kind": "combine",
+                "words": "In both",
+                "inputs": [
+                    {"kind": "leaf", "candidateId": "a", "words": None},
+                    {"kind": "leaf", "candidateId": "b", "words": None},
+                ],
+            }
+        }
+    ]

@@ -132,12 +132,12 @@ def test_a_step_wdk_refused_reports_no_estimated_size() -> None:
     assert response.wdk_push_error == "422 profileset_generic: Invalid value"
 
 
-def test_an_unnamed_combine_is_answered_under_its_operators_name() -> None:
+def test_an_unnamed_combine_is_answered_under_what_it_keeps() -> None:
     graph = _with_a_pair_and_a_stray()
 
     response = serialize_step(graph, graph.steps["c"])
 
-    assert response.display_name == "Intersect"
+    assert response.display_name == "In both"
 
 
 class TestTheStrategyLineNamesWhatItCounted:

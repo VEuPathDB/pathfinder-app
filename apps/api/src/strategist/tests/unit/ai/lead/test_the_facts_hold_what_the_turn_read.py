@@ -35,7 +35,7 @@ def test_the_ids_a_listing_returned_are_rows_under_their_step() -> None:
     listed = [line for line in lines if line.startswith("Listed from")]
     assert listed == [
         f"Listed from GenesByText: {', '.join([*_DROPPED, 'HHA_204530'])}",
-        "Listed from Combine: HHA_204530",
+        "Listed from In both: HHA_204530",
     ]
     assert (lines.index(listed[0]), lines.index(listed[1])) == (1, 7)
 
