@@ -82,6 +82,13 @@ what the researcher can do next goes into the reply with its links. The single a
 names any tool, read or write, that meets the organism, and Explore links any url a tool of the
 turn returned. No line names a site, an organism or a case.
 
+**A route is never a row.** A row is a click that runs in this conversation, on this site, so
+`suggest_next_steps` refuses a row whose label names another site of the sites config
+(`domain/follow_ups.py::site_named` against `services/site_routes.py::other_site_names`). The
+refusal (`row_route_refusal`) carries `site_route_sentence` for that site, which vouches for its
+link, and asks for the route in the reply. A new row kind that opens a link was rejected: the reply
+already carries vouched links, and a second place for the same route would drift from it.
+
 # Why
 
 The single agent reads before it writes. A turn that read the organism vocabulary, found no

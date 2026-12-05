@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+* **A route to another site is a link, never a row.** `suggest_next_steps` refuses a row whose
+  label names another site of the sites config; the refusal carries the vouched new-conversation
+  link for the reply ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **An organism another site holds is still a criterion here.** `organism_home` states that this
   site's orthology profile search names the organism, with its code, before the route to the sites
   that hold its genes; the single instructions say `GenesByOrthologPattern` finds genes here with or
