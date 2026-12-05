@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **Both agents hold their instructions for the run.** The single agent and Explore register
+  every pinned section through the runtime's `StableInstructions`, so the text before the
+  history stays byte-identical across a run's requests and the provider's prompt cache holds.
+  The rows `suggest_next_steps` stores mid-turn and an EDA sheet a tool opens now follow that
+  call's result as a briefing update, a system note, and the next turn's instructions list
+  them in place ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
+
 * **A comparison its own card shows opens no summary section.** `factsShowAnything` counts the
   variant counts `CountFacts` draws (`countsOffTheirCard`), not every comparison, so facts whose
   only content is a comparison drawn on its card no longer open an empty Strategy section

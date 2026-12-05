@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from assistant_core.capabilities.stable_instructions import StableInstructions
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
@@ -126,6 +127,7 @@ def build_single_agent() -> ExploreAgent:
         build_sweep_toolset().filtered(explore_may_call),
         turn_tool_sources,
     ]
+    stable = StableInstructions[LeadDeps]()
     agent: ExploreAgent = Agent(
         EXPLORE_MODEL,
         output_type=[str, DeferredToolRequests],
@@ -138,6 +140,7 @@ def build_single_agent() -> ExploreAgent:
                 ReadOnce[LeadDeps].of(),
                 SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
                 *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
+                stable,
             ],
             toolsets=toolsets,
         ),
@@ -161,7 +164,7 @@ def build_single_agent() -> ExploreAgent:
         pinned_row_outcome,
         pinned_picked_reading,
     ):
-        agent.instructions(fn)
+        agent.instructions(stable.section(fn))
     agent.output_validator(hold_the_redirect_short)
     agent.output_validator(check_before_the_reply)
     agent.output_validator(end_on_rows)
