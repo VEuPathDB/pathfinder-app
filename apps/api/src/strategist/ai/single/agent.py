@@ -41,7 +41,8 @@ from strategist.platform.refusals import agent_capabilities
 
 def _row_line(row: FollowUpRow) -> str:
     counted = "" if row.count is None else f" ({count_noun(row.count, 'gene')})"
-    return f"- {row.label}{counted}"
+    named = "" if row.search_name is None else f" [searchName: {row.search_name}]"
+    return f"- {row.label}{counted}{named}"
 
 
 def pinned_open_rows(ctx: RunContext[LeadDeps]) -> str | None:

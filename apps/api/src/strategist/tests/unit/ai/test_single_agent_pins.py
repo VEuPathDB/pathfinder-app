@@ -44,7 +44,8 @@ def test_the_open_rows_are_named_with_their_measured_counts() -> None:
     assert (pinned_open_rows(ctx), pinned_open_rows(lead_run_context())) == (
         (
             "The rows under your last reply, which the researcher may click:\n"
-            "- Keep those expressed in blood stages (410 genes)\n"
+            "- Keep those expressed in blood stages (410 genes) "
+            "[searchName: GenesByRNASeqEvidence]\n"
             f"- {FINISH_LABEL}"
         ),
         None,
