@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from dataclasses import replace
 
 import pytest
@@ -143,23 +142,25 @@ async def test_a_change_row_keeps_the_name_its_step_takes(
     assert [row.step_name for row in _stored(ctx).rows] == ["P. vivax genes"]
 
 
-async def test_a_replace_label_must_name_the_search_and_values_it_writes(
+async def test_a_replace_row_keeps_its_label_and_words_its_exact_action(
     written: list[object],
 ) -> None:
+    del written
     ctx = _context()
     berghei = FollowUpRowIn(
-        label="Replace Organism with P. vivax genes",
+        label="Use the rodent model instead",
         kind="replace_step",
         search_name="GenesByTaxon",
         parameters={"organism": ["Plasmodium berghei ANKA"]},
         target_step_id="step_a",
     )
-    opening = "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)"
-    with pytest.raises(ModelRetry, match=re.escape(f"starts with {opening!r}")):
-        await suggest_next_steps(ctx, [berghei], offer_finish=False)
-    said = berghei.model_copy(update={"label": f"{opening}, the rodent model"})
-    await suggest_next_steps(ctx, [said], offer_finish=False)
-    assert [row.action_words for row in _stored(ctx).rows] == [opening]
+    await suggest_next_steps(ctx, [berghei], offer_finish=False)
+    assert [(row.label, row.action_words) for row in _stored(ctx).rows] == [
+        (
+            "Use the rodent model instead",
+            "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
+        )
+    ]
 
 
 _FALCIPARUM_STRAINS = [
@@ -208,38 +209,6 @@ async def test_an_unmeasured_row_with_a_value_the_site_refuses_is_retried(
     ctx = _context()
     with pytest.raises(ModelRetry, match="GenesByOrthologPattern: the site holds no"):
         await suggest_next_steps(ctx, [_KEEP, _REMOVE], offer_finish=False)
-    assert (_stored(ctx), written) == (FollowUpRows(), [])
-
-
-@pytest.mark.parametrize(
-    "stated",
-    [
-        FollowUpRowIn(
-            label="Set Organism to Plasmodium vivax P01 in Organism",
-            kind="remove_step",
-            target_step_id="step_a",
-        ),
-        FollowUpRowIn(
-            label="Drop Organism",
-            kind="change_value",
-            target_step_id="step_a",
-            parameters={"organism": ["Plasmodium vivax P01"]},
-        ),
-        FollowUpRowIn(
-            label="Replace Organism with Organism (Organism: Plasmodium vivax P01)",
-            kind="replace_step",
-            search_name="GenesByTaxon",
-            parameters={"organism": ["Plasmodium berghei ANKA"]},
-            target_step_id="step_a",
-        ),
-    ],
-)
-async def test_a_change_label_that_says_another_action_is_retried(
-    written: list[object], stated: FollowUpRowIn
-) -> None:
-    ctx = _context()
-    with pytest.raises(ModelRetry, match=f"this {stated.kind} row starts with"):
-        await suggest_next_steps(ctx, [stated], offer_finish=False)
     assert (_stored(ctx), written) == (FollowUpRows(), [])
 
 

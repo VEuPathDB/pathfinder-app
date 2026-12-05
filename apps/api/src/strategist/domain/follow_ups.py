@@ -164,8 +164,6 @@ class FollowUpRow(CamelModel):
         match self.kind:
             case "add_step" if operator is not None and operator in _OPENING_OF:
                 return _OPENING_OF[operator]
-            case "replace_step" | "remove_step" | "change_value":
-                return self.action_words or ""
             case "finish":
                 return FINISH_LABEL
             case "build":

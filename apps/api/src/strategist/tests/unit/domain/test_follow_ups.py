@@ -228,27 +228,13 @@ def test_each_change_kind_says_its_action_in_display_words() -> None:
     ]
 
 
-def test_a_replace_label_that_names_another_organism_than_its_values_is_refused() -> (
-    None
-):
-    words = change_words(
-        "replace_step",
-        target="Organism",
-        search=_TAXON.display_name,
-        values=_words(_BERGHEI, _sheet(_TAXON)),
-    )
-    with pytest.raises(ValidationError, match="this replace_step row starts with"):
-        _change(
-            "replace_step",
-            label="Replace Organism with P. vivax genes",
-            action_words=words,
-        )
-
-
 @pytest.mark.parametrize("kind", sorted(_CHANGE_ROWS))
-def test_a_change_row_label_opens_with_its_action_words(kind: str) -> None:
-    row = _change(kind, label=_CHANGE_ROWS[kind]["label"] + " for the blood stages")
-    assert row.opening() == _CHANGE_ROWS[kind]["action_words"]
+def test_a_change_row_label_is_the_models_words_and_its_action_is_codes(
+    kind: str,
+) -> None:
+    label = "Require high expression in both male and female gametocytes"
+    row = _change(kind, label=label)
+    assert (row.label, row.action_words) == (label, _CHANGE_ROWS[kind]["action_words"])
 
 
 @pytest.mark.parametrize(

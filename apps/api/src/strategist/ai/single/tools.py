@@ -145,9 +145,9 @@ Give two to four rows. An add_step row names its search, its parameters as \
 get_search_overview names them, and the operator that joins it to the current result. \
 A replace_step, remove_step or change_value row names the step it changes; replace_step \
 names its search and parameters, change_value only the parameters it sets. An other row \
-is words the researcher sends as a message. Code builds the opening words of each label \
-and counts each row joined to the current result; a label states no count. Set \
-offer_finish to add the last row, "Finish the rest with your best guesses"."""
+is words the researcher sends as a message. Code words each change row's exact action \
+beside its label and counts each row joined to the current result; a label states no \
+count. Set offer_finish to add the last row, "Finish the rest with your best guesses"."""
 
 
 async def build_strategy(

@@ -141,16 +141,10 @@ def test_the_instructions_stay_short() -> None:
     assert len(SINGLE_INSTRUCTIONS) - len(USER_FACING_VOCABULARY) <= 6_000
 
 
-def test_the_instructions_show_how_each_row_label_opens() -> None:
-    openings = [
-        '"Keep those',
-        '"Add',
-        '"Remove those',
-        '"Drop <step>"',
-        '"Replace <step> with <search> (<parameter>: <value>, ...)"',
-        '"Set <parameter> to <value>, ... in <step>"',
-    ]
+def test_the_instructions_show_how_an_add_row_label_opens() -> None:
+    openings = ['"Keep those"', '"Add"', '"Remove those"']
     assert [o for o in openings if o not in SINGLE_INSTRUCTIONS] == []
+    assert "Set <parameter> to <value>" not in SINGLE_INSTRUCTIONS
 
 
 async def test_the_phyletic_expression_comes_back_as_the_text_the_site_reads(

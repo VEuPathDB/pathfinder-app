@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A change row shows its exact action under the model's label.** A replace, remove or
+  change_value label no longer has to open with the code-built action words; the row stores
+  them as before and the web draws them in muted type under the label, so "Require high
+  expression in both male and female gametocytes" is offered with "Set Samples to male
+  gametocyte, female gametocyte, ... in <step>" beneath it. An add row's label still opens with
+  its operator's words ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
+
 * **A step left without a required value runs at the site's default.** veupathdb-py
   `fill_published_defaults` (was `fill_site_set_defaults`) fills every required parameter the
   caller left out from its non-empty published default, visible ones included, and veupathdb-mcp

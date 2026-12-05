@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A row click carries its row id
-description: A click on a follow-up row sends the row's words as a message and its id as rowId, this host's one request extension; a graph node applies the stored row by id before the agent runs, ids run on across the thread, a row whose step moved or whose site did not answer applies nothing, every label opens with words code builds from the row's action and values in the site's display words, and code measures a row's count. Text alone, the id in a message part, the id in PROTOCOL.md, ids that restart each turn and a count the model states were rejected.
+description: A click on a follow-up row sends the row's words as a message and its id as rowId, this host's one request extension; a graph node applies the stored row by id before the agent runs, ids run on across the thread, a row whose step moved or whose site did not answer applies nothing, a change row shows words code builds from its action and values in the site's display words under the model's label, and code measures a row's count. Text alone, the id in a message part, the id in PROTOCOL.md, ids that restart each turn and a count the model states were rejected.
 tags: [protocol, chat, rows, single-agent, graph]
 generated: { by: claude-code/opus-5.5, at: 2026-12-04T00:00:00Z }
 status: stable
@@ -48,9 +48,10 @@ dependent vocabularies are read under the values the step will hold, so a depend
 its label. A stated value the reader gives back nothing for refuses the row. A remove opens
 "Drop <step>", a replace "Replace <step> with <search> (<parameter>: <value>, ...)" and a
 value change "Set <parameter> to <value>, ... in <step>". The row stores these words as
-`action_words`, and a label that does not open with them is refused, so a label cannot name
-another search or value than the one the row writes. Only the opening is checked: the
-model's own words may follow it, and they add to the action without changing it. Every row's
+`action_words`, and the web draws them under the row's label (`DataFollowUps.tsx`), so the
+researcher reads the exact search and values a click writes beside the model's words for
+what it means; the label of a change row is the model's own. An add row's label still opens
+with its operator's words. Every row's
 values are read by the site's rules when it is stored, measured or not, so a stored row holds
 values the site accepts. The step an add or replace row writes is named by the commit, as
 every new step is (see below), never by the model. A change_value row may state `step_name`,
@@ -87,6 +88,12 @@ a tab that still shows an older reply can send an old id, so an id that restarte
 every turn would apply a newer row the researcher never saw.
 
 # What was rejected
+
+**A change label that must open with the action words.** The rule refused a clear label
+("Require high expression in both male and female gametocytes") and forced a 140-character
+one with a raw parameter prompt in it ("Set Samples to male gametocyte, female gametocyte,
+Matches Any or All Selected Samples? to all in ..."). The action words drawn under the label
+keep the exact change in sight without making the model write it.
 
 **Send text only.** The model reads the words again and can build a different step from them.
 

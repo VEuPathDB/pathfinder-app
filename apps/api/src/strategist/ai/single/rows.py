@@ -41,13 +41,10 @@ from strategist.services.strategies.sheet_params import SearchSheet, search_shee
 class FollowUpRowIn(CamelModel):
     label: str = Field(
         description=(
-            'The words under the reply. An add_step row joined by INTERSECT starts "Keep '
-            'those", by UNION "Add", by MINUS "Remove those". A remove_step row starts '
-            '"Drop <step>", a replace_step row "Replace <step> with <search> '
-            '(<parameter>: <value>, ...)", and a change_value row "Set <parameter> to '
-            "<value>, ... in <step>\". <step> is the target step's name, <search> the "
-            "site's name for the search, and each <parameter> and <value> the names the "
-            "site shows for them."
+            "The words under the reply, in the researcher's terms: what the row does "
+            'to the result. An add_step row joined by INTERSECT starts "Keep those", '
+            'by UNION "Add", by MINUS "Remove those". For a replace_step, remove_step '
+            "or change_value row, code shows the exact change beside the label."
         )
     )
     kind: Literal["add_step", "replace_step", "remove_step", "change_value", "other"]
