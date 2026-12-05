@@ -136,6 +136,18 @@ describe("a group of a turn's work", () => {
     expect(screen.getByTestId("work-group")).not.toHaveTextContent(/more step/);
   });
 
+  it("keeps a number in a reason muted beside the action and apart from the result", () => {
+    show([{ ...SEARCHED, reason: "Resolve ME49 and 3D7 genome codes" }]);
+
+    const reason = screen.getByTestId("work-line-reason");
+    expect([
+      reason.textContent,
+      reason.className.includes("text-muted-foreground"),
+      screen.getByTestId("work-line-text").contains(reason),
+      screen.getByTestId("work-line-result").textContent,
+    ]).toEqual(["Resolve ME49 and 3D7 genome codes", true, false, "⎿ 479 genes"]);
+  });
+
   it("reads a line's action and reason as one sentence joined by one space", () => {
     show([SEARCHED]);
 
