@@ -4,11 +4,11 @@ import type { WorkLine } from "@strategist/shared";
 import { linesOf, shownStatus, summaryOf, toolsWithTasksRunning } from "./workLines";
 
 function line(
-  facts: string,
+  action: string,
   callIds: string[],
   status: WorkLine["status"] = "ok",
 ): WorkLine {
-  return { facts, reason: "", status, lookups: "", callIds };
+  return { action, reason: "", status, lookups: "", callIds };
 }
 
 function part(id: string, lines: WorkLine[]) {
@@ -23,7 +23,7 @@ describe("linesOf", () => {
       part("w2", [line("Built the strategy", ["c2"])]),
     ];
 
-    expect(linesOf(parts).map((each) => each.facts)).toEqual([
+    expect(linesOf(parts).map((each) => each.action)).toEqual([
       "Counted a search",
       "Built the strategy",
     ]);
@@ -38,7 +38,7 @@ describe("linesOf", () => {
       part("w2", [line("Removed step 2", ["c2"])]),
     ];
 
-    expect(linesOf(parts).map((each) => [each.facts, each.status])).toEqual([
+    expect(linesOf(parts).map((each) => [each.action, each.status])).toEqual([
       ["Counted a search", "ok"],
       ["Removed step 2", "ok"],
     ]);
@@ -46,14 +46,14 @@ describe("linesOf", () => {
 
   it("keeps the lookups and calls a parked write folded in once it settles", () => {
     const parked: WorkLine = {
-      facts: "Removed a step",
+      action: "Removed a step",
       reason: "to drop it",
       status: "waiting",
       lookups: "looked up 4 searches",
       callIds: ["c1", "c2", "c3", "c4", "c5"],
     };
     const settled: WorkLine = {
-      facts: "Removed step 2",
+      action: "Removed step 2",
       reason: "to drop it",
       status: "ok",
       lookups: "",
@@ -78,7 +78,8 @@ describe("summaryOf", () => {
   it("names the first action and how many steps follow", () => {
     const lines = [
       {
-        ...line("Searched PlasmoDB: signal peptides, 479 genes", ["c1"]),
+        ...line("Searched PlasmoDB: signal peptides", ["c1"]),
+        result: "479 genes",
         reason: "to find secreted candidates",
       },
       line("Built the strategy", ["c2"]),
@@ -86,7 +87,7 @@ describe("summaryOf", () => {
     ];
 
     expect(summaryOf(lines)).toBe(
-      "Searched PlasmoDB: signal peptides, 479 genes, to find secreted candidates and 2 more steps",
+      "Searched PlasmoDB: signal peptides, to find secreted candidates and 2 more steps",
     );
   });
 

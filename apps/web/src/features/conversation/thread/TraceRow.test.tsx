@@ -14,7 +14,8 @@ function row(patch: Partial<TraceRowView>): TraceRowView {
     key: "call_1",
     toolCallId: "call_1",
     toolName: "preview_eda_subset",
-    summary: "6 of 12 Sample",
+    action: "Previewed samples",
+    result: "6 of 12 Sample",
     status: "ok",
     input: { entityId: "ENT_8151325d" },
     output: { count: 6 },
@@ -71,7 +72,7 @@ describe("TraceRow", () => {
   it("reads the word its turn left the call with, when the call wrote none", () => {
     render(
       <TraceRow
-        row={row({ status: "stopped", summary: null })}
+        row={row({ status: "stopped", action: null, result: null })}
 
         nameFor={label}
       />,
@@ -79,22 +80,29 @@ describe("TraceRow", () => {
     expect(screen.getByTestId("trace-row-summary")).toHaveTextContent("Not finished");
   });
 
-  it("reads the verb and the tool's own summary", () => {
+  it("reads the verb, then the call's action and its result", () => {
     render(<TraceRow row={row({})} nameFor={label} />);
     const line = screen.getByTestId("trace-row");
     expect(line).toHaveTextContent("Preview samples");
-    expect(within(line).getByTestId("trace-row-summary")).toHaveTextContent(
-      "6 of 12 Sample",
+    expect(within(line).getByTestId("trace-row-summary").textContent).toBe(
+      "Previewed samples, 6 of 12 Sample",
+    );
+  });
+
+  it("reads the action alone when the call returned no result", () => {
+    render(<TraceRow row={row({ result: null })} nameFor={label} />);
+    expect(screen.getByTestId("trace-row-summary").textContent).toBe(
+      "Previewed samples",
     );
   });
 
   it("draws no summary element for a call that wrote no line", () => {
-    render(<TraceRow row={row({ summary: null })} nameFor={label} />);
+    render(<TraceRow row={row({ action: null, result: null })} nameFor={label} />);
     expect(screen.queryAllByTestId("trace-row-summary")).toHaveLength(0);
   });
 
   it("draws no summary element for a line that came through empty", () => {
-    render(<TraceRow row={row({ summary: "" })} nameFor={label} />);
+    render(<TraceRow row={row({ action: "", result: "" })} nameFor={label} />);
     expect(screen.queryAllByTestId("trace-row-summary")).toHaveLength(0);
     expect(screen.getByTestId("trace-row")).toHaveTextContent("Preview samples");
   });
@@ -104,7 +112,8 @@ describe("TraceRow", () => {
       <TraceRow
         row={row({
           status: "error",
-          summary: null,
+          action: null,
+          result: null,
           errorText: "WDK rejected the search",
         })}
 
@@ -121,7 +130,8 @@ describe("TraceRow", () => {
       <TraceRow
         row={row({
           status: "corrected",
-          summary: null,
+          action: null,
+          result: null,
           errorText: "dataset records cannot be counted by genome_assembly",
         })}
 
@@ -139,7 +149,8 @@ describe("TraceRow", () => {
       <TraceRow
         row={row({
           status: "corrected",
-          summary: null,
+          action: null,
+          result: null,
           errorText:
             '[{"type":"string_too_short","loc":["reply"],"msg":"String should have at least 20 characters","input":"[mock] Two"}]',
         })}
@@ -156,7 +167,7 @@ describe("TraceRow", () => {
     const long = "alpha ".repeat(40).trim();
     render(
       <TraceRow
-        row={row({ status: "error", summary: null, errorText: long })}
+        row={row({ status: "error", action: null, result: null, errorText: long })}
 
         nameFor={label}
       />,

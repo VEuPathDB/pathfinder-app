@@ -191,7 +191,12 @@ describe("message dispatch", () => {
         content={[
           {
             type: "data-tool-summary",
-            data: { toolCallId: "call_1", summary: "6 of 12 Sample", status: "ok" },
+            data: {
+              toolCallId: "call_1",
+              action: "Previewed samples",
+              result: "6 of 12 Sample",
+              status: "ok",
+            },
           },
         ]}
       />,

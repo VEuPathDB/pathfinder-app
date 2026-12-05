@@ -28,7 +28,8 @@ vi.mock("sonner", () => ({
 }));
 
 const SEARCHED: WorkLine = {
-  facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+  action: "Searched PlasmoDB: Genes with a signal peptide",
+  result: "479 genes",
   reason: "to find secreted candidates",
   status: "ok",
   lookups: "looked up 4 searches",
@@ -36,7 +37,7 @@ const SEARCHED: WorkLine = {
 };
 
 const BUILT: WorkLine = {
-  facts: "Built the strategy",
+  action: "Built the strategy",
   reason: "",
   status: "ok",
   lookups: "",
@@ -127,7 +128,7 @@ describe("a turn's work", () => {
     show([turn(PARTS)]);
 
     expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
-      "Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates and 1 more step",
+      "Searched PlasmoDB: Genes with a signal peptide, to find secreted candidates and 1 more step",
     );
     expect(screen.queryAllByTestId("work-line")).toHaveLength(0);
   });
@@ -139,10 +140,13 @@ describe("a turn's work", () => {
 
     expect(
       screen.getAllByTestId("work-line-text").map((node) => node.textContent),
-    ).toEqual([
-      "Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates",
-      "Built the strategy",
-    ]);
+    ).toEqual(["Searched PlasmoDB: Genes with a signal peptide", "Built the strategy"]);
+    expect(
+      screen.getAllByTestId("work-line-reason").map((node) => node.textContent),
+    ).toEqual(["to find secreted candidates"]);
+    expect(
+      screen.getAllByTestId("work-line-result").map((node) => node.textContent),
+    ).toEqual(["479 genes"]);
     expect(screen.getByTestId("work-line-lookups")).toHaveTextContent(
       "looked up 4 searches",
     );
@@ -178,8 +182,8 @@ describe("a turn's work", () => {
   });
 
   it("keeps the later line of a call a resumed run settled", async () => {
-    const waiting: WorkLine = { ...BUILT, facts: "Removed a step", status: "waiting" };
-    const settled: WorkLine = { ...BUILT, facts: "Removed step 2", status: "ok" };
+    const waiting: WorkLine = { ...BUILT, action: "Removed a step", status: "waiting" };
+    const settled: WorkLine = { ...BUILT, action: "Removed step 2", status: "ok" };
     show([turn([work([waiting]), work([settled], "w2")])]);
 
     expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
@@ -201,7 +205,7 @@ describe("a turn's work", () => {
   it("keeps a line running while its background task runs after the turn", async () => {
     const testing: WorkLine = {
       ...BUILT,
-      facts: "Testing a step on controls",
+      action: "Testing a step on controls",
       status: "running",
       callIds: ["call_controls"],
     };
@@ -234,7 +238,9 @@ describe("a turn's work", () => {
   it("shows a line the researcher declined with a glyph of its own", async () => {
     show([
       turn([
-        work([{ ...BUILT, facts: "Declined: removed a step", status: "declined" }]),
+        work([
+          { ...BUILT, action: "Remove a step", result: "Declined", status: "declined" },
+        ]),
       ]),
     ]);
 
@@ -245,6 +251,12 @@ describe("a turn's work", () => {
       "declined",
       "lucide lucide-ban size-3 shrink-0 text-muted-foreground",
     ]);
+    expect(
+      [
+        screen.getByTestId("work-line-text"),
+        screen.getByTestId("work-line-result"),
+      ].map((node) => node.textContent),
+    ).toEqual(["Remove a step", "Declined"]);
   });
 
   it("shows a line of the live turn as running", async () => {
@@ -286,7 +298,7 @@ describe("a turn's work", () => {
     show([
       turn([
         audit,
-        work([{ ...BUILT, facts: "Read the audit run", callIds: ["call_audit"] }]),
+        work([{ ...BUILT, action: "Read the audit run", callIds: ["call_audit"] }]),
       ]),
     ]);
 

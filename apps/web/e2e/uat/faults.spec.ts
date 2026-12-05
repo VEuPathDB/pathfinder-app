@@ -265,7 +265,7 @@ test.describe("Fault arcs", { tag: "@turn" }, () => {
     await expect(
       page
         .getByTestId("trace-row-summary")
-        .filter({ hasText: /^Already tested on this step:/ }),
+        .filter({ hasText: /^Tested a step on the controls, Already tested: / }),
     ).toHaveCount(1);
     const rows = await bodyCells(card.getByTestId("evidence-controls"));
     const positive = rows.find((cells) => cells[0] === "Positive") ?? [];

@@ -2,8 +2,10 @@ import type { UIMessage } from "ai";
 import { toolApprovalPayloadSchema } from "@strategist/shared/generated/zod/toolApprovalPayloadSchema";
 import { toolSummaryPayloadSchema } from "@strategist/shared/generated/zod/toolSummaryPayloadSchema";
 
+import { callLine } from "../../thread/callLine";
+
 type CallRecord =
-  | { kind: "line"; summary: string }
+  | { kind: "line"; line: string }
   | { kind: "answer"; approvalId: string; approved: boolean };
 
 function callRecords(messages: readonly UIMessage[], toolCallId: string): CallRecord[] {
@@ -11,9 +13,9 @@ function callRecords(messages: readonly UIMessage[], toolCallId: string): CallRe
     message.parts.flatMap((part): CallRecord[] => {
       if (part.type === "data-tool-summary") {
         const line = toolSummaryPayloadSchema.safeParse(part.data);
-        return line.success && line.data.toolCallId === toolCallId
-          ? [{ kind: "line", summary: line.data.summary }]
-          : [];
+        if (!line.success || line.data.toolCallId !== toolCallId) return [];
+        const said = callLine(line.data.action, line.data.result);
+        return said === null ? [] : [{ kind: "line", line: said }];
       }
       if (part.type === "data-tool-approval") {
         const answer = toolApprovalPayloadSchema.safeParse(part.data);
@@ -33,7 +35,7 @@ function callRecords(messages: readonly UIMessage[], toolCallId: string): CallRe
 }
 
 function lines(records: readonly CallRecord[]): string[] {
-  return records.flatMap((record) => (record.kind === "line" ? [record.summary] : []));
+  return records.flatMap((record) => (record.kind === "line" ? [record.line] : []));
 }
 
 export function askedLine(

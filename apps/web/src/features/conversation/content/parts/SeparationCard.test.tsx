@@ -156,7 +156,7 @@ describe.skipIf(recorded === null)("the separation card", () => {
       [
         threadPart("data-tool-summary", {
           toolCallId: CALL_ID,
-          summary: REPLACE_QUESTION,
+          action: REPLACE_QUESTION,
         }),
       ],
     );
@@ -174,9 +174,9 @@ describe.skipIf(recorded === null)("the separation card", () => {
       [
         threadPart("data-tool-summary", {
           toolCallId: CALL_ID,
-          summary: REPLACE_QUESTION,
+          action: REPLACE_QUESTION,
         }),
-        threadPart("data-tool-summary", { toolCallId: CALL_ID, summary: moved }),
+        threadPart("data-tool-summary", { toolCallId: CALL_ID, action: moved }),
       ],
     );
 
@@ -195,11 +195,12 @@ describe.skipIf(recorded === null)("the separation card", () => {
       [
         threadPart("data-tool-summary", {
           toolCallId: CALL_ID,
-          summary: REPLACE_QUESTION,
+          action: REPLACE_QUESTION,
         }),
         threadPart("data-tool-summary", {
           toolCallId: CALL_ID,
-          summary: "1 step, 800 genes",
+          action: "Built the strategy",
+          result: "1 step, 800 genes",
         }),
       ],
     );
@@ -213,7 +214,7 @@ describe.skipIf(recorded === null)("the separation card", () => {
   it("keeps the question the last yes was given to after the strategy moved", () => {
     const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
     const summary = (text: string): ThreadPart =>
-      threadPart("data-tool-summary", { toolCallId: CALL_ID, summary: text });
+      threadPart("data-tool-summary", { toolCallId: CALL_ID, action: text });
     const answer = (approvalId: string): ThreadPart =>
       threadPart("data-tool-approval", {
         toolCallId: CALL_ID,
@@ -250,7 +251,8 @@ describe.skipIf(recorded === null)("the separation card", () => {
       [
         threadPart("data-tool-summary", {
           toolCallId: CALL_ID,
-          summary: "1 step, 800 genes",
+          action: "Built the strategy",
+          result: "1 step, 800 genes",
         }),
       ],
     );

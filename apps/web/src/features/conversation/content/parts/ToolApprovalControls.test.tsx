@@ -201,7 +201,7 @@ describe("findToolApproval", () => {
     const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
     const summary = (text: string): UIMessage["parts"][number] => ({
       type: "data-tool-summary",
-      data: { toolCallId: "call-1", summary: text },
+      data: { toolCallId: "call-1", action: text },
     });
     const view = findToolApproval(
       [
@@ -221,7 +221,7 @@ describe("findToolApproval", () => {
     const moved = "Replace the current strategy (3 steps, 95 genes) with a new one?";
     const summary = (text: string): UIMessage["parts"][number] => ({
       type: "data-tool-summary",
-      data: { toolCallId: "call-1", summary: text },
+      data: { toolCallId: "call-1", action: text },
     });
     const answer = (approvalId: string): UIMessage["parts"][number] => ({
       type: "data-tool-approval",
@@ -248,6 +248,26 @@ describe("findToolApproval", () => {
       "call-1",
     );
     expect(view?.asked).toBe(moved);
+  });
+
+  it("reads a question with its result as one line", () => {
+    const view = findToolApproval(
+      [
+        assistantMessage([
+          pendingPart("tool-start_gene_model_audit"),
+          {
+            type: "data-tool-summary",
+            data: {
+              toolCallId: "call-1",
+              action: "Planned a gene-model audit",
+              result: "1 genome, about 2 hours",
+            },
+          },
+        ]),
+      ],
+      "call-1",
+    );
+    expect(view?.asked).toBe("Planned a gene-model audit, 1 genome, about 2 hours");
   });
 
   it("ignores tool parts that carry no approval and unmatched call ids", () => {
@@ -289,7 +309,7 @@ const AUDIT_START: AuditStartCard = {
 function summaryPart(summary: string): UIMessage["parts"][number] {
   return {
     type: "data-tool-summary",
-    data: { toolCallId: "call-1", summary, status: "ok" },
+    data: { toolCallId: "call-1", action: summary, status: "ok" },
   };
 }
 

@@ -26,7 +26,12 @@ function exhibit(taskId: string, toolCallId: string): UIMessage["parts"][number]
 function toolSummary(toolCallId: string, summary: string): UIMessage["parts"][number] {
   return {
     type: "data-tool-summary",
-    data: { toolCallId, summary, status: "ok" },
+    data: {
+      toolCallId,
+      action: "Tested a step on controls",
+      result: summary,
+      status: "ok",
+    },
   };
 }
 
@@ -59,6 +64,19 @@ describe("what a finished task's row reads off the thread", () => {
     expect(taskResult(messages, TASK).summary).toBe(
       "2 of 3 positive controls recovered",
     );
+  });
+
+  it("reads the action when the call returned no result", () => {
+    const messages = [
+      assistant("m1", [
+        exhibit(TASK, CALL),
+        {
+          type: "data-tool-summary",
+          data: { toolCallId: CALL, action: "Tested a step on controls", status: "ok" },
+        },
+      ]),
+    ];
+    expect(taskResult(messages, TASK).summary).toBe("Tested a step on controls");
   });
 
   it("ignores a line another call wrote", () => {

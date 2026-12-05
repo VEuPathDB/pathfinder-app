@@ -64,7 +64,7 @@ const TURN = [
     data: {
       lines: [
         {
-          facts: "Set a criterion",
+          action: "Set a criterion",
           reason: "to answer the request",
           status: "ok",
           lookups: "",

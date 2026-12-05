@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CornerDownRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactElement } from "react";
 import type { WorkLine } from "@strategist/shared";
@@ -14,7 +14,7 @@ import { RelatedExperiments } from "./RelatedExperiments";
 import { LINE_GLYPHS } from "./traceGlyphs";
 import { TraceRow } from "./TraceRow";
 import type { TraceRowView } from "./traceTypes";
-import { lineText, shownStatus, type TurnEnd } from "./workLines";
+import { shownStatus, type TurnEnd } from "./workLines";
 
 export interface WorkLineRowProps {
   line: WorkLine;
@@ -65,6 +65,8 @@ export function WorkLineRow({
   );
   const glyph = LINE_GLYPHS[status];
   const lookups = line.lookups ?? "";
+  const reason = line.reason ?? "";
+  const result = line.result ?? "";
   return (
     <div data-testid="work-line" className="py-0.5 text-xs">
       <div className="flex min-h-6 items-center gap-2">
@@ -75,8 +77,16 @@ export function WorkLineRow({
           aria-hidden
         />
         <span data-testid="work-line-text" className="text-foreground/80">
-          {lineText(line)}
+          {line.action}
         </span>
+        {reason !== "" && (
+          <span
+            data-testid="work-line-reason"
+            className="truncate text-muted-foreground"
+          >
+            {reason}
+          </span>
+        )}
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {report !== null && (
             <Link
@@ -102,6 +112,12 @@ export function WorkLineRow({
           )}
         </span>
       </div>
+      {result !== "" && (
+        <p className="flex items-center gap-1 pl-5 text-muted-foreground">
+          <CornerDownRight className="size-3 shrink-0" aria-hidden />
+          <span data-testid="work-line-result">{result}</span>
+        </p>
+      )}
       {lookups !== "" && (
         <p data-testid="work-line-lookups" className="pl-5 text-muted-foreground">
           {lookups}

@@ -47,7 +47,7 @@ export function linesOf(content: readonly StructuralPart[]): WorkLine[] {
 
 export function lineText(line: WorkLine): string {
   const reason = line.reason ?? "";
-  return reason === "" ? line.facts : `${line.facts}, ${reason}`;
+  return reason === "" ? line.action : `${line.action}, ${reason}`;
 }
 
 export function summaryOf(lines: readonly WorkLine[]): string {
