@@ -12,6 +12,11 @@ from starlette.types import ASGIApp
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.persistence.models import User
+from strategist.persistence.repositories.conversation_analysis import (
+    read_analysis_row,
+)
+from strategist.services.eda import thread_surgery
+from strategist.services.eda.catalog import UnknownEdaDatasetError
 from strategist.tests.integration.http._share_support import (
     SERDE,
     anonymous,
@@ -113,8 +118,15 @@ async def test_a_copy_keeps_the_owners_reads_and_drops_their_controls(
     authed_user_id: UUID,
     session_maker: async_sessionmaker[AsyncSession],
     signed_in_to_veupathdb: None,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     del signed_in_to_veupathdb
+
+    async def _not_the_viewers(site_id: str, dataset_id: str) -> None:
+        del site_id
+        raise UnknownEdaDatasetError(dataset_id, [])
+
+    monkeypatch.setattr(thread_surgery, "resolve_dataset", _not_the_viewers)
     thread = await seed_thread(session_maker, authed_user_id)
     await seed_owners_state(session_maker, thread)
     await _seed_upload_read(session_maker, thread)
@@ -140,6 +152,7 @@ async def test_a_copy_keeps_the_owners_reads_and_drops_their_controls(
                 )
             )
         ).all()
+        study = await read_analysis_row(session, conversation_id=copy_id)
         row = (
             await session.execute(
                 text(
@@ -159,4 +172,4 @@ async def test_a_copy_keeps_the_owners_reads_and_drops_their_controls(
         True,
         True,
     ]
-    assert domain.control_sets == []
+    assert (domain.control_sets, study) == ([], None)
