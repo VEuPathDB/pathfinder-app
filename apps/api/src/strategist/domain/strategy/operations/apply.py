@@ -10,6 +10,7 @@ from veupathdb.domain.strategy import (
     StepKind,
     StrategyStep,
     flatten_tree,
+    generate_step_id,
     subtree_ids,
 )
 
@@ -20,6 +21,7 @@ from strategist.domain.strategy.operations._graph_edit import (
     ApplyError,
     ApplyResult,
     _drop,
+    _refuse_a_second_consumer,
     _reject_existing,
     _require,
     _set_input_slot,
@@ -116,6 +118,8 @@ def _apply_add_combine(graph: StrategyGraph, op: AddCombineOp) -> ApplyResult:
     _require(graph, op.left_id)
     _require(graph, op.right_id)
     _reject_existing(graph, op.step.id, "step id")
+    _refuse_a_second_consumer(graph, op.left_id)
+    _refuse_a_second_consumer(graph, op.right_id)
     combine = StrategyStep(
         id=op.step.id,
         kind=StepKind.COMBINE,
@@ -133,6 +137,8 @@ def _apply_add_combine(graph: StrategyGraph, op: AddCombineOp) -> ApplyResult:
 def _apply_add_transform(graph: StrategyGraph, op: AddTransformOp) -> ApplyResult:
     _require(graph, op.input_id)
     _reject_existing(graph, op.step.id, "step id")
+    if op.mode == "new-root":
+        _refuse_a_second_consumer(graph, op.input_id)
     transform = _step_from_node(op.step, StepKind.TRANSFORM)
     transform.primary_input_id = op.input_id
     consumer_info = (
@@ -238,46 +244,49 @@ def _apply_update_strategy_meta(
     return ApplyResult(description="Updated strategy metadata")
 
 
+def _copy_subtree(graph: StrategyGraph, source_id: str, copy_id: str) -> None:
+    sources = subtree_ids(source_id, graph.steps)
+    new_ids = {step_id: generate_step_id() for step_id in sources}
+    new_ids[source_id] = copy_id
+    for step_id in sources:
+        source = graph.steps[step_id]
+        primary, secondary = source.primary_input_id, source.secondary_input_id
+        graph.steps[new_ids[step_id]] = source.model_copy(
+            deep=True,
+            update={
+                "id": new_ids[step_id],
+                "primary_input_id": None if primary is None else new_ids[primary],
+                "secondary_input_id": None if secondary is None else new_ids[secondary],
+            },
+        )
+    graph.note_analysis_kinds(
+        {
+            new_ids[step_id]: stamped
+            for step_id, stamped in graph.words.analysis_kinds.items()
+            if step_id in new_ids
+        }
+    )
+
+
 def _apply_duplicate_step(
     graph: StrategyGraph,
     op: DuplicateStepOp,
 ) -> ApplyResult:
     source = _require(graph, op.source_step_id)
-    if source.kind is not StepKind.SEARCH:
-        msg = (
-            "only a search step can be duplicated; "
-            f"step {source.id!r} is a {source.kind.value}"
-        )
-        raise ApplyError(msg)
     _reject_existing(graph, op.duplicate_step_id, "duplicate id")
     _reject_existing(graph, op.combine_step_id, "combine id")
 
-    duplicate = source.model_copy(
-        update={
-            "id": op.duplicate_step_id,
-            "kind": StepKind.SEARCH,
-            "primary_input_id": None,
-            "secondary_input_id": None,
-            "operator": None,
-            "colocation_params": None,
-        }
-    )
+    parent_info = graph.parent_of(op.source_step_id)
+    _copy_subtree(graph, source.id, op.duplicate_step_id)
     combine = StrategyStep(
         id=op.combine_step_id,
         kind=StepKind.COMBINE,
         primary_input_id=source.id,
-        secondary_input_id=duplicate.id,
+        secondary_input_id=op.duplicate_step_id,
         operator=CombineOp.INTERSECT,
         display_name=combine_name(op.combine_display_name, None, CombineOp.INTERSECT),
     )
-
-    parent_info = graph.parent_of(op.source_step_id)
-    graph.steps[duplicate.id] = duplicate
     graph.steps[combine.id] = combine
-    # The copy runs the source's search on the source's document.
-    stamped = graph.words.analysis_kinds.get(source.id)
-    if stamped is not None:
-        graph.note_analysis_kinds({duplicate.id: stamped})
     if parent_info is not None:
         parent, slot = parent_info
         _set_input_slot(parent, slot, combine.id)
@@ -306,6 +315,7 @@ def _apply_wire_input(graph: StrategyGraph, op: WireInputOp) -> ApplyResult:
     target = _require(graph, op.target_step_id)
     _require(graph, op.source_step_id)
     _refuse_a_wire_that_loops(graph, op)
+    _refuse_a_second_consumer(graph, op.source_step_id, op.target_step_id)
     _set_input_slot(target, op.slot, op.source_step_id)
     if target.primary_input_id and target.secondary_input_id:
         target.kind = StepKind.COMBINE

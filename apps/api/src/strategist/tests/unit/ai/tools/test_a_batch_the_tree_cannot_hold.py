@@ -40,11 +40,17 @@ from ._strategy_edit_stubs import (
 
 _WDK_STEP_IDS = {"step_k1": 101, "step_k2": 102, "step_k3": 103}
 
+_A_NEW_LEAF = {
+    "kind": "addLeaf",
+    "step": {"id": "step_k4", "searchName": "GenesByTaxon"},
+    "attach": {"mode": "new-root"},
+}
+
 _A_COLOCATION_WITH_NO_PARAMS = {
     "kind": "addCombine",
     "step": {"id": "step_cn", "operator": "COLOCATE"},
-    "leftId": "step_k1",
-    "rightId": "step_k3",
+    "leftId": "step_c2",
+    "rightId": "step_k4",
 }
 
 _A_TRANSFORM_OVER_A_BRANCH = {
@@ -113,27 +119,18 @@ async def _sent(deps: AgentDeps, *payloads: dict[str, Any]) -> None:
     await apply_operations(ctx(deps), **args)
 
 
-@pytest.mark.parametrize(
-    ("payload", "reason"),
-    [
-        (_A_COLOCATION_WITH_NO_PARAMS, "colocationParams is required"),
-        (_A_TRANSFORM_OVER_A_BRANCH, "duplicate step ids: ['step_k2']"),
-    ],
-)
-async def test_the_graph_is_what_it_was_before_the_batch(
-    stub_api: StubAPI, payload: dict[str, Any], reason: str
-) -> None:
+async def test_the_graph_is_what_it_was_before_the_batch(stub_api: StubAPI) -> None:
     deps = _deps()
     graph = _graph(deps)
     before = sorted(graph.steps)
 
     with pytest.raises(ProblemsRefusal) as caught:
-        await _sent(deps, payload)
+        await _sent(deps, _A_NEW_LEAF, _A_COLOCATION_WITH_NO_PARAMS)
 
     (problem,) = caught.value.problems.found
     assert problem.key == RefusalKey(check=Check.THE_TREE_TO_ITS_READ_BACK)
     assert "cannot be read back" in problem.sentence
-    assert reason in problem.sentence
+    assert "colocationParams is required" in problem.sentence
     assert caught.value.closing == "Nothing was written."
     assert sorted(graph.steps) == before
     assert before == ["step_c1", "step_c2", "step_k1", "step_k2", "step_k3"]
@@ -141,17 +138,18 @@ async def test_the_graph_is_what_it_was_before_the_batch(
 
 
 @pytest.mark.parametrize(
-    "payload", [_A_COLOCATION_WITH_NO_PARAMS, _A_TRANSFORM_OVER_A_BRANCH]
+    "payloads",
+    [(_A_NEW_LEAF, _A_COLOCATION_WITH_NO_PARAMS), (_A_TRANSFORM_OVER_A_BRANCH,)],
 )
 async def test_the_thread_answers_the_next_operation(
-    stub_api: StubAPI, payload: dict[str, Any]
+    stub_api: StubAPI, payloads: tuple[dict[str, Any], ...]
 ) -> None:
     """The strategy still reads, so the next turn is not stuck on the bad batch."""
     deps = _deps()
     graph = _graph(deps)
 
     with pytest.raises(ModelRetry):
-        await _sent(deps, payload)
+        await _sent(deps, *payloads)
 
     after = graph.to_strategy_ast()
     assert after is not None
@@ -186,6 +184,10 @@ async def test_the_thread_answers_the_next_operation(
                 "step_c2 already reads step_k1, so wiring it into step_k1 would "
                 "make a loop"
             ),
+        ),
+        (
+            _A_TRANSFORM_OVER_A_BRANCH,
+            "step 'step_k2' already feeds step 'step_c1', and a step feeds one step",
         ),
     ],
 )
@@ -294,6 +296,7 @@ async def test_a_rolled_back_batch_keeps_the_name_it_had(stub_api: StubAPI) -> N
         await _sent(
             deps,
             {"kind": "updateStrategyMeta", "name": "Renamed", "description": "New d"},
+            _A_NEW_LEAF,
             _A_COLOCATION_WITH_NO_PARAMS,
         )
 
@@ -339,7 +342,7 @@ async def test_a_rolled_back_batch_keeps_the_write_cursor_it_had(
     graph.last_step_id = "step_k3"
 
     with pytest.raises(ModelRetry):
-        await _sent(deps, _A_COLOCATION_WITH_NO_PARAMS)
+        await _sent(deps, _A_NEW_LEAF, _A_COLOCATION_WITH_NO_PARAMS)
 
     assert graph.last_step_id == "step_k3"
     assert stub_api.calls == []

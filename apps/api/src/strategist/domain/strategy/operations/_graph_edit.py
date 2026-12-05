@@ -35,6 +35,19 @@ def _reject_existing(graph: StrategyGraph, step_id: str, label: str) -> None:
         raise ApplyError(msg)
 
 
+def _refuse_a_second_consumer(
+    graph: StrategyGraph, step_id: str, consumer_id: str | None = None
+) -> None:
+    held = graph.parent_of(step_id)
+    if held is None or held[0].id == consumer_id:
+        return
+    msg = (
+        f"step {step_id!r} already feeds step {held[0].id!r}, and a step feeds one "
+        "step. Copy it with duplicateStep, which copies every step under it."
+    )
+    raise ApplyError(msg)
+
+
 def _set_input_slot(parent: StrategyStep, slot: str, value: str | None) -> None:
     if slot == "primary":
         parent.primary_input_id = value
