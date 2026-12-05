@@ -23435,11 +23435,17 @@
             "default": "gene",
             "title": "Recordnoun",
             "type": "string"
+          },
+          "text": {
+            "readOnly": true,
+            "title": "Text",
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "name"
+          "name",
+          "text"
         ],
         "title": "SavedSetFact",
         "type": "object"
@@ -24081,17 +24087,6 @@
             "title": "Displayname",
             "type": "string"
           },
-          "operator": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Operator"
-          },
           "count": {
             "anyOf": [
               {
@@ -24130,11 +24125,26 @@
             "default": "gene",
             "title": "Recordnoun",
             "type": "string"
+          },
+          "countText": {
+            "readOnly": true,
+            "title": "Counttext",
+            "type": "string"
+          },
+          "removalLines": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "Removallines",
+            "type": "array"
           }
         },
         "required": [
           "stepId",
-          "displayName"
+          "displayName",
+          "countText",
+          "removalLines"
         ],
         "title": "StepFact",
         "type": "object"
@@ -24808,8 +24818,45 @@
             "default": "",
             "title": "Unchecked",
             "type": "string"
+          },
+          "sizeText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Sizetext"
+          },
+          "resultText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Resulttext"
+          },
+          "countRows": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "Countrows",
+            "type": "array"
           }
         },
+        "required": [
+          "sizeText",
+          "resultText",
+          "countRows"
+        ],
         "title": "TurnFacts",
         "type": "object"
       },

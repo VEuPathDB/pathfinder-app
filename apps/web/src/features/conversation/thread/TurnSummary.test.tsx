@@ -32,6 +32,9 @@ const FACTS = {
     recordNoun: "gene",
     steps: [],
     rootCount: 288,
+    sizeText: "288 genes",
+    resultText: "Result: 288 genes",
+    countRows: [],
     showsStrategy: true,
     caveats: [
       {
@@ -79,8 +82,19 @@ const STRATEGY = {
   data: {
     recordNoun: "gene",
     showsStrategy: true,
-    steps: [{ stepId: "sp", displayName: "Predicted Signal Peptide", count: 479 }],
+    steps: [
+      {
+        stepId: "sp",
+        displayName: "Predicted Signal Peptide",
+        count: 479,
+        countText: "479 genes",
+        removalLines: [],
+      },
+    ],
     rootCount: 375,
+    sizeText: "375 genes",
+    resultText: "Result: 375 genes",
+    countRows: [],
     lastChange: { what: "built the strategy", after: 375 },
     strategyLink: {
       siteId: "plasmodb",
@@ -123,7 +137,17 @@ const SAVED = {
   type: "data-facts" as const,
   data: {
     recordNoun: "gene",
-    saved: [{ kind: "gene_set", name: "exported", count: 12 }],
+    sizeText: null,
+    resultText: null,
+    countRows: [],
+    saved: [
+      {
+        kind: "gene_set",
+        name: "exported",
+        count: 12,
+        text: "Saved gene set exported, 12 genes",
+      },
+    ],
   },
 };
 
@@ -188,7 +212,15 @@ describe("TurnSummary", () => {
   it("names the last result when the message holds several", () => {
     const later = {
       type: "data-facts" as const,
-      data: { recordNoun: "gene", steps: [], rootCount: 2, showsStrategy: true },
+      data: {
+        recordNoun: "gene",
+        steps: [],
+        rootCount: 2,
+        sizeText: "2 genes",
+        resultText: "Result: 2 genes",
+        countRows: [],
+        showsStrategy: true,
+      },
     };
     render(<Thread content={[FACTS, REPLY, later]} />);
 

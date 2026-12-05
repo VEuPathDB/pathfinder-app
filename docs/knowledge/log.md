@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **The server writes the summary's lines.** A facts step row carries its count text and its
+  removal lines, the facts carry the result and size text, the off-card counts and each saved
+  set's line, from the methods that write `TurnFacts.lines()`; `DataFacts` draws them and keeps
+  no copy of the counting. A combine row names its step by `step_label` and no operator code,
+  and the summary no longer draws the last change, which the change line owns
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
 * **A comparison its own card shows opens no summary section.** `factsShowAnything` counts the
   variant counts `CountFacts` draws (`countsOffTheirCard`), not every comparison, so facts whose
   only content is a comparison drawn on its card no longer open an empty Strategy section

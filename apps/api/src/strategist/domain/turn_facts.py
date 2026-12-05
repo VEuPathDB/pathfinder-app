@@ -42,7 +42,6 @@ class StepFact(CamelModel):
 
     step_id: str
     display_name: str
-    operator: str | None = None
     count: int | None = None
     # What the site answered when it refused the step, whole.
     error: str = ""
@@ -51,15 +50,18 @@ class StepFact(CamelModel):
     removals: list[RemovalFact] = Field(default_factory=list)
     record_noun: str = "gene"
 
+    @computed
+    def count_text(self) -> str:
+        return _with_before(self.count, self.count_before, self.record_noun)
+
+    @computed
+    def removal_lines(self) -> list[str]:
+        return [removal.line(self.record_noun) for removal in self.removals]
+
     def lines(self) -> list[str]:
-        title = (
-            f"{self.operator} {self.display_name}"
-            if self.operator
-            else self.display_name
-        )
         return [
-            f"{title}: {_with_before(self.count, self.count_before, self.record_noun)}",
-            *(removal.line(self.record_noun) for removal in self.removals),
+            f"{self.display_name}: {self.count_text}",
+            *self.removal_lines,
             *([self.error] if self.error else []),
         ]
 
@@ -86,7 +88,8 @@ class SavedSetFact(CamelModel):
     count: int | None = None
     record_noun: str = "gene"
 
-    def line(self) -> str:
+    @computed
+    def text(self) -> str:
         what = "gene set" if self.kind == "gene_set" else "control set"
         held = (
             "" if self.count is None else f", {_counted(self.count, self.record_noun)}"
@@ -183,6 +186,30 @@ class TurnFacts(CamelModel):
             )
         )
 
+    @computed
+    def size_text(self) -> str | None:
+        return (
+            None
+            if self.root_count is None
+            else counted(self.root_count, self.record_noun)
+        )
+
+    @computed
+    def result_text(self) -> str | None:
+        if self.root_count is None:
+            return None
+        counts = _with_before(self.root_count, self.root_count_before, self.record_noun)
+        return f"Result: {counts}"
+
+    @computed
+    def count_rows(self) -> list[str]:
+        return [
+            variant.row(self.record_noun)
+            for comparison in self.comparisons
+            if not comparison.on_its_card
+            for variant in comparison.variants
+        ]
+
     def strategy_url(self) -> str | None:
         return None if self.strategy_link is None else self.strategy_link.url
 
@@ -226,20 +253,13 @@ class TurnFacts(CamelModel):
         """Every line the facts part shows, in the order it shows them, a row
         for each compared variant and each statistic, which their cards draw."""
         noun = self.record_noun
-        root = (
-            []
-            if self.root_count is None
-            else [
-                f"Result: {_with_before(self.root_count, self.root_count_before, noun)}"
-            ]
-        )
         return [
             *(line for step in self.steps for line in self._step_rows(step)),
-            *root,
+            *([] if self.result_text is None else [self.result_text]),
             *([] if self.last_change is None else [self.last_change.line(noun)]),
             *([] if (url := self.strategy_url()) is None else [url]),
             *(caveat.sentence for caveat in self.caveats),
-            *(saved.line() for saved in self.saved),
+            *(saved.text for saved in self.saved),
             *([] if self.unsaved is None else [self.unsaved.sentence]),
             *(result.sentence for result in self.control_results),
             *(v.row(noun) for c in self.comparisons for v in c.variants),

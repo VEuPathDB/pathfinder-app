@@ -1,18 +1,9 @@
 "use client";
 
 import type { ReactElement } from "react";
-import type {
-  ReadFact,
-  ComparisonFact,
-  ListedRecord,
-  MembershipFact,
-} from "@strategist/shared";
+import type { ReadFact, ListedRecord, MembershipFact } from "@strategist/shared";
 
 import { RecordLink, Titled } from "./FactsRecords";
-
-function counted(count: number, noun: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? noun : `${noun}s`}`;
-}
 
 function LinkedIds({
   title,
@@ -100,28 +91,13 @@ export function ReadFacts({ reads }: { reads: readonly ReadFact[] }): ReactEleme
   ));
 }
 
-export function countsOffTheirCard(
-  comparisons: readonly ComparisonFact[],
-): NonNullable<ComparisonFact["variants"]> {
-  return comparisons
-    .filter((comparison) => comparison.onItsCard === false)
-    .flatMap((comparison) => comparison.variants ?? []);
-}
-
-export function CountFacts({
-  comparisons,
-  noun,
-}: {
-  comparisons: readonly ComparisonFact[];
-  noun: string;
-}): ReactElement | null {
-  const counts = countsOffTheirCard(comparisons);
-  if (counts.length === 0) return null;
+export function CountFacts({ rows }: { rows: readonly string[] }): ReactElement | null {
+  if (rows.length === 0) return null;
   return (
     <ul className="mt-2 text-xs">
-      {counts.map((variant, index) => (
-        <li key={`${variant.label}-${String(index)}`} data-testid="facts-count">
-          {`${variant.label}: ${counted(variant.geneCount, noun)}`}
+      {rows.map((row, index) => (
+        <li key={`${row}-${String(index)}`} data-testid="facts-count">
+          {row}
         </li>
       ))}
     </ul>

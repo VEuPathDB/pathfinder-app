@@ -7,20 +7,23 @@ import type { TurnFacts } from "@strategist/shared";
 
 import { DataFacts } from "./DataFacts";
 import { DataFactsNotices } from "./DataFactsNotices";
+import { facts, saved, step } from "./factsFixture";
 
 const URL =
   "https://qa.amoebadb.org/amoeba.qa/app/workspace/strategies/440299573/440299574/summary:_default";
 const TOXO_RECORD = "https://qa.toxodb.org/toxo.qa/app/record/gene";
 
-const FACTS: TurnFacts = {
+const FACTS: TurnFacts = facts({
   recordNoun: "gene",
   showsStrategy: true,
   steps: [
-    { stepId: "s_go", displayName: "GO Term", count: 220 },
-    { stepId: "s_rna", displayName: "Trophozoite RNA-Seq percentile", count: 1665 },
-    { stepId: "s_and", displayName: "Combine", operator: "INTERSECT", count: 74 },
+    step("s_go", "GO Term", "220 genes"),
+    step("s_rna", "Trophozoite RNA-Seq percentile", "1,665 genes"),
+    step("s_and", "Combine", "74 genes"),
   ],
   rootCount: 74,
+  sizeText: "74 genes",
+  resultText: "Result: 74 genes",
   strategyLink: { siteId: "amoebadb", url: URL },
   caveats: [
     {
@@ -29,9 +32,9 @@ const FACTS: TurnFacts = {
       sentence: "Trophozoite RNA-Seq percentile cannot be revised on the site",
     },
   ],
-  saved: [{ kind: "gene_set", name: "peptidases draft", count: 74 }],
+  saved: [saved("peptidases draft", "Saved gene set peptidases draft, 74 genes")],
   refusal: "status_code: 400, the provider refused the request whole",
-};
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -44,7 +47,7 @@ describe("DataFacts", () => {
     const steps = screen.getAllByTestId("facts-step");
     expect(
       steps.map((row) => within(row).getByTestId("facts-step-name").textContent),
-    ).toEqual(["GO Term", "Trophozoite RNA-Seq percentile", "INTERSECTCombine"]);
+    ).toEqual(["GO Term", "Trophozoite RNA-Seq percentile", "Combine"]);
     expect(
       steps.map((row) => within(row).getByTestId("facts-step-count").textContent),
     ).toEqual(["220 genes", "1,665 genes", "74 genes"]);
@@ -53,36 +56,27 @@ describe("DataFacts", () => {
     );
   });
 
-  it("counts each step in its own records under a result of another kind", () => {
+  it("draws each count in the words the server wrote", () => {
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           recordNoun: "sequence",
           steps: [
-            {
-              stepId: "step_pattern",
-              displayName: "Phyletic Pattern",
-              count: 297,
-              recordNoun: "group",
-            },
-            {
-              stepId: "step_proteins",
-              displayName: "Transform Groups to Proteins",
-              count: 103766,
-              recordNoun: "sequence",
-            },
+            step("step_pattern", "Phyletic Pattern", "297 groups"),
+            step("step_proteins", "Transform Groups to Proteins", "103,766 proteins"),
           ],
           rootCount: 300,
-        }}
+          resultText: "Result: 300 proteins",
+        })}
       />,
     );
 
     expect(
       screen.getAllByTestId("facts-step-count").map((count) => count.textContent),
-    ).toEqual(["297 groups", "103,766 sequences"]);
+    ).toEqual(["297 groups", "103,766 proteins"]);
     expect(screen.getByTestId("facts-root-count")).toHaveTextContent(
-      "Result: 300 sequences",
+      "Result: 300 proteins",
     );
   });
 
@@ -112,7 +106,7 @@ describe("DataFacts", () => {
       "https://qa.orthomcl.org/orthomcl.qa/app/workspace/strategies/330871000/441174000/summary:_default";
     render(
       <DataFacts
-        data={{ showsStrategy: true, strategyLink: { siteId: "orthomcl", url } }}
+        data={facts({ showsStrategy: true, strategyLink: { siteId: "orthomcl", url } })}
       />,
     );
 
@@ -126,7 +120,7 @@ describe("DataFacts", () => {
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/330528343/440299573/summary:_default";
     render(
       <DataFacts
-        data={{ showsStrategy: true, strategyLink: { siteId: "plasmodb", url } }}
+        data={facts({ showsStrategy: true, strategyLink: { siteId: "plasmodb", url } })}
       />,
     );
 
@@ -140,7 +134,10 @@ describe("DataFacts", () => {
       "https://qa.veupathdb.org/veupathdb.qa/app/workspace/strategies/330871000/441174000/summary:_default";
     render(
       <DataFacts
-        data={{ showsStrategy: true, strategyLink: { siteId: "veupathdb", url } }}
+        data={facts({
+          showsStrategy: true,
+          strategyLink: { siteId: "veupathdb", url },
+        })}
       />,
     );
 
@@ -154,6 +151,8 @@ describe("DataFacts", () => {
       showsStrategy: true,
       strategyUrl: URL,
       rootCount: 74,
+      resultText: "Result: 74 genes",
+      countRows: [],
     } as unknown as TurnFacts;
     render(<DataFacts data={stored} />);
 
@@ -168,40 +167,17 @@ describe("DataFacts", () => {
       "The result was not saved as a gene set: it holds 523,795 proteins, more than the 10,000 a gene set holds";
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           ...FACTS,
           saved: [],
           unsaved: { count: 523795, cap: 10000, recordNoun: "protein", sentence },
-        }}
+        })}
       />,
     );
 
     expect(screen.getByTestId("facts-unsaved-set")).toHaveTextContent(sentence);
     expect(screen.queryAllByTestId("facts-saved-set")).toHaveLength(0);
-  });
-
-  it("counts a saved set in its own records", () => {
-    render(
-      <DataFacts
-        data={{
-          showsStrategy: true,
-          ...FACTS,
-          saved: [
-            {
-              kind: "gene_set",
-              name: "singletons",
-              count: 4593,
-              recordNoun: "protein",
-            },
-          ],
-        }}
-      />,
-    );
-
-    expect(screen.getByTestId("facts-saved-set")).toHaveTextContent(
-      "Saved gene set singletons, 4,593 proteins",
-    );
   });
 
   it("opens the strategy and the records in a new tab inside the website page", () => {
@@ -228,13 +204,13 @@ describe("DataFacts", () => {
   it("shows a reply the product did not check as a notice of its own", () => {
     render(
       <DataFactsNotices
-        data={{
+        data={facts({
           showsStrategy: true,
           ...FACTS,
           refusal: "",
           unchecked:
             "Some statements in this reply were not checked against the result.",
-        }}
+        })}
       />,
     );
 
@@ -244,7 +220,9 @@ describe("DataFacts", () => {
   });
 
   it("draws no notice for facts that hold neither", () => {
-    const { container } = render(<DataFactsNotices data={{ ...FACTS, refusal: "" }} />);
+    const { container } = render(
+      <DataFactsNotices data={facts({ ...FACTS, refusal: "" })} />,
+    );
 
     expect(container).toBeEmptyDOMElement();
   });
@@ -259,11 +237,11 @@ describe("DataFacts", () => {
     const record = "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_200010";
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           steps: [
-            { stepId: "step_d2536be6", displayName: "SignalP", count: 627 },
-            { stepId: "step_root", displayName: "Minus", operator: "MINUS", count: 9 },
+            step("step_d2536be6", "SignalP", "627 genes"),
+            step("step_root", "Minus", "9 genes"),
           ],
           rootCount: 9,
           sources: [
@@ -276,7 +254,7 @@ describe("DataFacts", () => {
             },
             { url: "https://doi.org/10.1016/j.cell.2008.01.001" },
           ],
-        }}
+        })}
       />,
     );
 
@@ -297,7 +275,7 @@ describe("DataFacts", () => {
       url: `${TOXO_RECORD}/TGME49_${String(index).padStart(6, "0")}`,
       recordId: `TGME49_${String(index).padStart(6, "0")}`,
     }));
-    render(<DataFacts data={{ sources }} />);
+    render(<DataFacts data={facts({ sources })} />);
 
     expect(screen.getAllByTestId("facts-source")).toHaveLength(10);
     expect(screen.getByTestId("exhibit-pager")).toHaveTextContent("1-10 of 25");
@@ -311,7 +289,7 @@ describe("DataFacts", () => {
     ];
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           sources: [
             {
@@ -320,7 +298,7 @@ describe("DataFacts", () => {
               values,
             },
           ],
-        }}
+        })}
       />,
     );
 
@@ -339,7 +317,7 @@ describe("DataFacts", () => {
     }));
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           sources: [
             {
@@ -349,7 +327,7 @@ describe("DataFacts", () => {
               orthologs,
             },
           ],
-        }}
+        })}
       />,
     );
 
@@ -365,115 +343,53 @@ describe("DataFacts", () => {
     ).toEqual(["AGAP009210", "AGAP009211"]);
   });
 
-  it("shows the count an edit moved beside the count before it", () => {
+  it("shows what a combine removed from each input as the server wrote it", () => {
+    const removed = [
+      "Removed 627 of the 680 genes in Predicted Signal Peptide",
+      "Removed 1,187 of the 1,240 genes in Orthology Phylogenetic Profile",
+    ];
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
-          steps: [
-            {
-              stepId: "c_text",
-              displayName: "Text search",
-              count: 19,
-              countBefore: 2160,
-            },
-          ],
-          rootCount: 19,
-          rootCountBefore: 2160,
-        }}
-      />,
-    );
-
-    expect(screen.getByTestId("facts-step-count")).toHaveTextContent(
-      "19 genes, 2,160 genes before this turn's edit",
-    );
-    expect(screen.getByTestId("facts-root-count")).toHaveTextContent(
-      "Result: 19 genes, 2,160 genes before this turn's edit",
-    );
-  });
-
-  it("shows what a combine removed from each input", () => {
-    render(
-      <DataFacts
-        data={{
-          showsStrategy: true,
-          steps: [
-            {
-              stepId: "step_join",
-              displayName: "Combine",
-              operator: "INTERSECT",
-              count: 53,
-              removals: [
-                {
-                  inputName: "Predicted Signal Peptide",
-                  inputCount: 680,
-                  removed: 627,
-                },
-                {
-                  inputName: "Orthology Phylogenetic Profile",
-                  inputCount: 1240,
-                  removed: 1187,
-                },
-              ],
-            },
-          ],
+          steps: [step("step_join", "In both", "53 genes", { removalLines: removed })],
           rootCount: 53,
-        }}
+        })}
       />,
     );
 
     expect(
       screen.getAllByTestId("facts-step-removal").map((row) => row.textContent),
-    ).toEqual([
-      "Removed 627 of the 680 genes in Predicted Signal Peptide",
-      "Removed 1,187 of the 1,240 genes in Orthology Phylogenetic Profile",
-    ]);
+    ).toEqual(removed);
   });
 
-  it("shows the last change with the result's count before and after it", () => {
+  it("leaves the last change to the change line that made it", () => {
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           rootCount: 68,
+          resultText: "Result: 68 genes",
           lastChange: {
             what: "deleted Predicted Signal Peptide",
             before: 17,
             after: 68,
           },
-        }}
+        })}
       />,
     );
 
-    expect(screen.getByTestId("facts-last-change")).toHaveTextContent(
-      "Last change: deleted Predicted Signal Peptide; 17 genes before, 68 genes after",
-    );
-  });
-
-  it("says a count the last change did not record is not recorded", () => {
-    render(
-      <DataFacts
-        data={{
-          showsStrategy: true,
-          rootCount: 68,
-          lastChange: { what: "built the strategy", after: 68 },
-        }}
-      />,
-    );
-
-    expect(screen.getByTestId("facts-last-change")).toHaveTextContent(
-      "Last change: built the strategy; count before not recorded, 68 genes after",
-    );
+    expect(screen.getByTestId("data-facts")).not.toHaveTextContent("Last change");
   });
 
   it("lists the ids a listing returned in a table named for the step it listed", () => {
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           steps: [
-            { stepId: "step_hha", displayName: "Text search", count: 23 },
-            { stepId: "step_join", displayName: "Intersect", count: 19 },
+            step("step_hha", "Text search", "23 genes"),
+            step("step_join", "Intersect", "19 genes"),
           ],
           listed: [
             {
@@ -485,7 +401,7 @@ describe("DataFacts", () => {
               ],
             },
           ],
-        }}
+        })}
       />,
     );
 
@@ -504,7 +420,7 @@ describe("DataFacts", () => {
   it("shows a record's other words beside its product", () => {
     render(
       <DataFacts
-        data={{
+        data={facts({
           showsStrategy: true,
           sources: [
             {
@@ -514,7 +430,7 @@ describe("DataFacts", () => {
               values: ["chromosome 6"],
             },
           ],
-        }}
+        })}
       />,
     );
 
@@ -526,7 +442,7 @@ describe("DataFacts", () => {
   });
 
   it("draws nothing for a kind the turn does not hold", () => {
-    render(<DataFacts data={{ steps: [], rootCount: null }} />);
+    render(<DataFacts data={facts({ steps: [], rootCount: null })} />);
 
     expect(screen.getByTestId("data-facts")).toBeInTheDocument();
     expect(screen.queryByTestId("facts-step")).toBeNull();

@@ -4,6 +4,7 @@ import { useAuiState } from "@assistant-ui/react";
 import { ChevronRight } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import type { ResearchSourcesPayload, TurnFacts } from "@strategist/shared";
+import { turnFactsSchema } from "@strategist/shared/generated/zod/turnFactsSchema";
 
 import { cn } from "@/lib/utils/cn";
 
@@ -28,14 +29,16 @@ interface Section {
   data: unknown;
 }
 
-function draws(kind: SummaryKind, data: unknown): boolean {
+function drawn(kind: SummaryKind, data: unknown): unknown {
   switch (kind) {
-    case "data-facts":
-      return factsShowAnything(data as TurnFacts);
+    case "data-facts": {
+      const facts = turnFactsSchema.safeParse(data).data;
+      return facts !== undefined && factsShowAnything(facts) ? facts : null;
+    }
     case "data-research.sources":
-      return ((data as ResearchSourcesPayload).sources ?? []).length > 0;
+      return ((data as ResearchSourcesPayload).sources ?? []).length > 0 ? data : null;
     case "data-eda.analysis-state":
-      return true;
+      return data;
   }
 }
 
@@ -43,8 +46,10 @@ function sectionsOf(content: readonly StructuralPart[]): Section[] {
   const found = new Map<SummaryKind, unknown[]>();
   for (const part of content) {
     const { type, data } = protocolPart(part);
-    if (!isSummaryKind(type) || !draws(type, data)) continue;
-    found.set(type, [...(found.get(type) ?? []), data]);
+    if (!isSummaryKind(type)) continue;
+    const shown = drawn(type, data);
+    if (shown === null) continue;
+    found.set(type, [...(found.get(type) ?? []), shown]);
   }
   return SUMMARY_KINDS.flatMap((kind) => {
     const all = found.get(kind) ?? [];
@@ -63,8 +68,8 @@ function labelOf(sections: readonly Section[]): string {
   const facts = [...sections].reverse().find((section) => section.kind === "data-facts")
     ?.data as TurnFacts | undefined;
   const parts = ["Summary", plural(sections.length, "section")];
-  if (facts?.showsStrategy === true && facts.rootCount != null) {
-    parts.push(plural(facts.rootCount, facts.recordNoun ?? "gene"));
+  if (facts?.showsStrategy === true && facts.sizeText != null) {
+    parts.push(facts.sizeText);
   }
   const caveats = (facts?.caveats ?? []).length;
   if (caveats > 0) parts.push(plural(caveats, "caveat"));
