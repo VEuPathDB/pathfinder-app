@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **An organism another site holds is still a criterion here.** `organism_home` states that this
+  site's orthology profile search names the organism, with its code, before the route to the sites
+  that hold its genes; the single instructions say `GenesByOrthologPattern` finds genes here with or
+  without orthologs in any OrthoMCL genome, held here or not, and that the ortholog transform
+  reaches only organisms held here. The instructions stay inside their 6,000-character budget
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **A file is made only when the researcher asks for one.** `export_result`'s description says
   so, and both agents' instructions keep a long list out of the reply and give its count, never a
   file; the line under a changed strategy offers the download

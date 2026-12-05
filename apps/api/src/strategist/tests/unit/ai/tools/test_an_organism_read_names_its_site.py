@@ -311,3 +311,43 @@ async def test_every_phrasing_is_read_in_one_call(
     )
     assert read.note is not None
     assert read.note.startswith(f"{_GONDII} is on ToxoDB. {_TOXO} is on ToxoDB. ")
+
+
+_PROFILE = WDKSearchResponse.model_validate(
+    client_recording("search_genes_by_ortholog_pattern").json_body()
+).search_data
+
+
+async def test_an_organism_the_profile_search_names_is_found_here(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _definition(_site_id: str, _record_type: str, name: str) -> WDKSearch:
+        return _PROFILE if name == _PROFILE.url_segment else _ORTHOLOGS
+
+    elsewhere, _links = await _read(
+        monkeypatch,
+        "plasmodb",
+        _organism_read(_TOXO, []),
+        held_as(OrganismHolders(sites=["toxodb"])),
+        _ORTHOLOGS,
+    )
+    monkeypatch.setattr(catalog, "read_search_definition", _definition)
+    links: list[str] = []
+    with route_links_into(links):
+        returned = await catalog_discovery.get_parameter_options(
+            agent_run_context(site_id="plasmodb"),
+            search_name=_ORTHOLOGS.url_segment,
+            parameter_id="organism",
+            record_type="transcript",
+            query=[_TOXO],
+        )
+
+    assert isinstance(returned.return_value, ParameterInfo)
+    assert (returned.return_value.note, links) == (
+        (
+            f"Orthology Phylogenetic Profile on PlasmoDB names {_TOXO} (tgon), so "
+            "PlasmoDB genes with or without orthologs in it are found on PlasmoDB. "
+            f"{elsewhere.note}"
+        ),
+        [_TOXODB, _VEUPATHDB],
+    )
