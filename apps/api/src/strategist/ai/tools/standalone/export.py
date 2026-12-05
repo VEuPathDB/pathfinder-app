@@ -8,8 +8,8 @@ from pydantic_ai.ui.vercel_ai.response_types import FileChunk
 from veupathdb_mcp.records import UnknownNameError
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone._step_read import held_wdk_step
 from strategist.ai.tools.standalone.export_models import ExportedFile
+from strategist.domain.strategy.session import NoResultStep
 from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.export.links import (
     FileAsk,
@@ -48,23 +48,15 @@ async def _gene_set_file(
     return gene_set.name, gene_set_link(gene_set_id, ask), plan
 
 
-def _result_step(ctx: RunContext[LeadDeps], wdk_step_id: int | None) -> int:
-    session = ctx.deps.strategy_session
-    sync = session.sync_state
-    step = wdk_step_id or (None if sync is None else sync.wdk_root_step_id)
-    if step is None:
-        msg = "This conversation has no strategy on the site yet, so it has no result to export."
-        raise ModelRetry(msg)
-    held_wdk_step(session, step)
-    return step
-
-
 async def _step_file(
     ctx: RunContext[LeadDeps], wdk_step_id: int | None, ask: FileAsk
 ) -> tuple[str, str, ReportPlan]:
-    step = _result_step(ctx, wdk_step_id)
+    step = ctx.deps.strategy_session.result_step(wdk_step_id)
+    match step:
+        case NoResultStep(detail=detail):
+            raise ModelRetry(detail)
     plan = await _planned(ctx.deps.site_id, step, ask)
-    asked = ResultAsk(format=ask.format, columns=ask.columns, step=wdk_step_id)
+    asked = ResultAsk(format=ask.format, columns=ask.columns, step=step)
     link = result_link(ctx.deps.state.conversation_id, asked)
     return f"step {step}", link, plan
 

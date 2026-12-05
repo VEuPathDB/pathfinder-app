@@ -17,7 +17,6 @@ from pydantic import (
 )
 from veupathdb.model import CamelModel
 
-from strategist.domain.private_inputs import ViewerInputs
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 
 __all__ = [
@@ -76,10 +75,6 @@ class AnalysisRationale(CamelModel):
         """Every text a model or a researcher wrote into this reason."""
         return [self.reason, self.term]
 
-    def for_viewer(self, inputs: ViewerInputs) -> AnalysisRationale | None:
-        texts = [self.dataset_id, *self.texts()]
-        return None if any(map(inputs.names_account_data, texts)) else self
-
 
 # Where a separation run found the candidate a criterion runs.
 ControlsSource = Literal["thread", "literature", "enrichment", "annotation", "catalog"]
@@ -137,9 +132,6 @@ class ControlsRationale(CamelModel):
     def texts(self) -> list[str]:
         """Every text a model or a researcher wrote into this reason."""
         return [self.basis, *self.sources]
-
-    def for_viewer(self, inputs: ViewerInputs) -> ControlsRationale | None:
-        return None if any(map(inputs.names_account_data, self.texts())) else self
 
     def redacted(self, redact: Callable[[str], str]) -> ControlsRationale:
         """This reason with every written text redacted. The counts stay."""

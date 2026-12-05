@@ -26,6 +26,10 @@ const KINASES = {
   geneCount: 2,
   geneCountHere: 2,
   membershipDigest: "0000000000000010",
+  downloadUrls: {
+    csv: `/strategist/api/v1/gene-sets/${GENE_SET_ID}/file?format=csv`,
+    tsv: `/strategist/api/v1/gene-sets/${GENE_SET_ID}/file?format=tsv`,
+  },
   wdkStrategyId: 322476870,
   wdkStepId: 440299573,
   createdAt: "2026-09-05T00:00:00Z",

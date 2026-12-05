@@ -82,7 +82,6 @@ describe("sharedRailSource", () => {
       siteId: "plasmodb",
       owner: null,
       activeTasks: [],
-      privateInputs: { "s-list": ["ds_gene_ids"] },
     });
     expect(source.strategy?.steps.map((step) => step.estimatedSize)).toEqual([
       41, 1204, 12,

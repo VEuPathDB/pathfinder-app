@@ -42,9 +42,9 @@ changed nothing shows none.
   names and vocabulary labels come from the search's sheet on the site
   (`services/strategies/turn_change.py` reads the sheets of the added and changed searches);
   a search whose sheet is not read shows its parameter names. Neither row lists a hidden or
-  site-set parameter (`_Labels.shown_in_order`). A private input
-  (`domain/private_inputs.py`) never shows a value, so the part is the same for the owner and a
-  share viewer, except the gene ids of a change that reads a private input.
+  site-set parameter (`_Labels.shown_in_order`), or a step input, list or value whose kind was
+  never read (`domain/strategy_change.py::_INPUT_KINDS`), and the part is the same for the owner
+  and a share viewer.
 - **When it is written.** Strategist's turn epilogue (`assistants/strategist_spec.py`,
   `strategy_change_chunks`) writes it after the graph, so a live stream, a reload and a share
   link read the same part. The turn runner names the epilogue's reads by the turn's message.
@@ -55,7 +55,8 @@ changed nothing shows none.
   the step count and the count before and after. A shape over six steps keeps the marked steps,
   their leaf neighbours and the combines that hold them, folds every other branch to "+N", and
   draws a nested combine in parentheses. Only the newest line in the thread carries "now", and
-  only it carries the result line's links, Download CSV (absent on a shared thread) and the
+  only it carries the result line's links, Download CSV (absent on a shared thread, whose viewer
+  cannot open it) and the
   site's result table (`ResultLine.tsx::ResultLinks`); a turn with a change line draws no
   separate result line. Opened, the line lists the changelog and the compact tree of that
   version with the changed steps marked. The line offers no way back to an old version.
@@ -63,9 +64,8 @@ changed nothing shows none.
   its ids, with Copy (one id per line) and Download (a `.txt` made in the browser), which also
   show on hover and focus. An id links to its record page only when the reply's
   `data-reply-links` vouched for that page. A result past the cap reads "Too many genes to list".
-- **What a share shows.** A change whose before or after tree reads a private input
-  (`StrategyChange.private_input`) keeps its gene counts and loses its ids in a share that
-  does not include account reads (`domain/owner_reads.py`, `StrategyChange.for_a_viewer`).
+- **What a share shows.** The change as its owner saw it, gene ids included
+  ([a share shows the thread as its owner saw it](a-share-shows-the-thread-as-its-owner-saw-it.md)).
 
 # Rejected
 

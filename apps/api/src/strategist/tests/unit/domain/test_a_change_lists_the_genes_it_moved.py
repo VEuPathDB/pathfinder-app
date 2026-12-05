@@ -74,16 +74,6 @@ def test_a_move_holds_as_many_ids_as_its_count() -> None:
         GeneMoves(count=2, ids=("PF3D7_01",))
 
 
-def test_a_move_withheld_keeps_its_count_and_no_ids() -> None:
-    withheld = GeneMoves(count=2, ids=("PF3D7_01", "PF3D7_02")).withheld()
-
-    assert withheld.model_dump(by_alias=True) == {
-        "count": 2,
-        "ids": None,
-        "tooLarge": False,
-    }
-
-
 def _search(step_id: str) -> StrategyAst:
     return StrategyAst(
         record_type="transcript",
@@ -127,23 +117,11 @@ def test_the_change_carries_the_genes_it_moved() -> None:
     assert dumped["dropped"] == {"count": 1, "ids": ["PF3D7_01"], "tooLarge": False}
 
 
-def test_a_viewer_sees_the_counts_of_a_change_from_a_private_input() -> None:
+def test_a_change_from_an_upload_lists_the_genes_it_moved() -> None:
     change = _change(_upload(), _search("step_sp"))
 
-    shown = change.for_a_viewer()
-
-    assert change.private_input
-    assert (shown.added, shown.dropped) == (
-        GeneMoves(count=1),
-        GeneMoves(count=1),
-    )
-
-
-def test_a_viewer_sees_the_ids_of_a_change_from_public_searches() -> None:
-    change = _change(_search("step_a"), _search("step_sp"))
-
-    assert not change.private_input
-    assert change.for_a_viewer() == change
+    assert change.model_dump(by_alias=True)["added"]["ids"] is not None
+    assert "privateInput" not in change.model_dump(by_alias=True)
 
 
 def test_a_change_with_genes_unread_carries_no_moves() -> None:

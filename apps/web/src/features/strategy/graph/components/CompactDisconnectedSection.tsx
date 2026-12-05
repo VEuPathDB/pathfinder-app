@@ -4,7 +4,6 @@ import type { Step } from "@strategist/shared";
 import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { PrivateListMark } from "@/features/strategy/graph/components/CompactRows";
 import { inferStepKind } from "@/features/strategy/graph/kind";
 import { orphanRoots } from "@/features/strategy/graph/orphans";
 import { stepName } from "@/features/strategy/graph/utils/stepTitle";
@@ -18,13 +17,11 @@ const KIND_DOT: Record<string, string> = {
 
 interface DisconnectedSectionProps {
   orphans: Step[];
-  privateStepIds?: ReadonlySet<string>;
   onRemoveOrphans?: (stepIds: string[]) => void;
 }
 
 export function CompactDisconnectedSection({
   orphans,
-  privateStepIds,
   onRemoveOrphans,
 }: DisconnectedSectionProps) {
   return (
@@ -54,23 +51,14 @@ export function CompactDisconnectedSection({
       )}
       <ol className="flex flex-col gap-0.5">
         {orphans.map((step) => (
-          <OrphanRow
-            key={step.id}
-            step={step}
-            isPrivate={privateStepIds?.has(step.id) ?? false}
-          />
+          <OrphanRow key={step.id} step={step} />
         ))}
       </ol>
     </section>
   );
 }
 
-interface OrphanRowProps {
-  step: Step;
-  isPrivate: boolean;
-}
-
-function OrphanRow({ step, isPrivate }: OrphanRowProps) {
+function OrphanRow({ step }: { step: Step }) {
   const kind = inferStepKind(step);
   const dot = KIND_DOT[kind] ?? "bg-muted";
   return (
@@ -84,7 +72,6 @@ function OrphanRow({ step, isPrivate }: OrphanRowProps) {
           className={cn("inline-block size-2 shrink-0 rounded-full", dot)}
         />
         <span className="flex-1 truncate">{stepName(step)}</span>
-        {isPrivate && <PrivateListMark stepId={step.id} />}
       </div>
     </li>
   );

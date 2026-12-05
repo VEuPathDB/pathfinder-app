@@ -48,6 +48,12 @@
   search that takes no input step is for the organism alone
   ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
 
+* **A share shows the thread as its owner saw it.** The owner-read filter, the private-input
+  and upload masking, the gene-diff share rule and the "Include what it read from your account"
+  box are deleted; the dialog says that anyone with the link sees everything. Only the owner's
+  handles and the downloads a viewer cannot open stay out
+  ([a share shows the thread as its owner saw it](decisions/a-share-shows-the-thread-as-its-owner-saw-it.md)).
+
 * **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
   sync a catalog load starts and logs its failure; the api lifespan and the worker await
   `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits

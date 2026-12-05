@@ -33,9 +33,7 @@ def held_step(graph: StrategyGraph, step_id: str) -> StrategyStep:
 
 
 def held_wdk_step(session: StrategySession, wdk_step_id: int) -> StrategyStep:
-    graph = session.get_graph(None)
-    step_id = graph_step_id(session, wdk_step_id)
-    step = None if graph is None or step_id is None else graph.steps.get(step_id)
+    step = session.held_wdk_step(wdk_step_id)
     if step is None:
         raise ModelRetry(not_a_step(wdk_step_id, session.wdk_step_ids()))
     return step

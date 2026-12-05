@@ -3,12 +3,13 @@
 from fastapi import Depends
 
 from strategist.platform.errors import NotFoundError
+from strategist.services.export.links import FileAsk, gene_set_link
 from strategist.services.gene_sets.homes import site_kind
 from strategist.services.gene_sets.operations import GeneSetService
 from strategist.services.gene_sets.store import get_gene_set_store
 from strategist.services.gene_sets.types import GeneSet, GeneSetMembership
 from strategist.transport.http.deps import require_registered_wdk_identity
-from strategist.transport.http.schemas.gene_sets import GeneSetResponse
+from strategist.transport.http.schemas.gene_sets import GeneSetFiles, GeneSetResponse
 
 # The routes that read or write the user's WDK account carry this; the ones
 # that only touch the stored gene ids do not.
@@ -39,6 +40,10 @@ def to_response(gs: GeneSet, *, site_id: str | None = None) -> GeneSetResponse:
         step_count=gs.step_count,
         vdi_id=gs.vdi_id,
         out_of_date=gs.out_of_date,
+        download_urls=GeneSetFiles(
+            csv=gene_set_link(gs.id, FileAsk(format="csv")),
+            tsv=gene_set_link(gs.id, FileAsk(format="tsv")),
+        ),
     )
 
 

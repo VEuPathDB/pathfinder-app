@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/conversation/conv-1",
 }));
 
+import { ReadOnlyThreadProvider } from "../../readOnlyThread";
 import { ChatHelpersProvider } from "../../runtime/chatHelpersContext";
 import { AssistantMessage, UserMessage } from "../MessageRenderer";
 import { chatHelpersFor } from "./threadFixture";
@@ -28,7 +29,13 @@ type Content = Exclude<ThreadMessageLike["content"], string>;
 
 const FILE_URL = "https://qa.plasmodb.org/plasmo.qa/service/temporary-results/abc";
 
-function Thread({ content }: { content: Content }) {
+function Thread({
+  content,
+  readOnly = false,
+}: {
+  content: Content;
+  readOnly?: boolean;
+}) {
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages: [{ role: "assistant", content }],
     isRunning: false,
@@ -38,7 +45,9 @@ function Thread({ content }: { content: Content }) {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ChatHelpersProvider value={chatHelpersFor([])}>
-        <ThreadPrimitive.Messages components={{ AssistantMessage, UserMessage }} />
+        <ReadOnlyThreadProvider value={readOnly}>
+          <ThreadPrimitive.Messages components={{ AssistantMessage, UserMessage }} />
+        </ReadOnlyThreadProvider>
       </ChatHelpersProvider>
     </AssistantRuntimeProvider>
   );
@@ -82,5 +91,20 @@ describe("FileDownload", () => {
       "href",
       FILE_URL,
     );
+  });
+
+  it("shows a viewer of a share no download the viewer cannot open", () => {
+    render(
+      <Thread
+        content={[
+          { type: "text", text: "Here is the table." },
+          { type: "file", data: FILE_URL, mimeType: "text/csv" },
+        ]}
+        readOnly
+      />,
+    );
+
+    expect(screen.getByText("Here is the table.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Download the CSV file" })).toBeNull();
   });
 });

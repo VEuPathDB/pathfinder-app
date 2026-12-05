@@ -7886,10 +7886,6 @@
             "type": "boolean",
             "title": "Allowcopy"
           },
-          "includeAccountReads": {
-            "type": "boolean",
-            "title": "Includeaccountreads"
-          },
           "includeContext": {
             "type": "boolean",
             "title": "Includecontext"
@@ -7900,7 +7896,6 @@
           "token",
           "public",
           "allowCopy",
-          "includeAccountReads",
           "includeContext"
         ],
         "title": "ConversationShareView"
@@ -11917,6 +11912,24 @@
         ],
         "title": "GenePairTarget"
       },
+      "GeneSetFiles": {
+        "properties": {
+          "csv": {
+            "type": "string",
+            "title": "Csv"
+          },
+          "tsv": {
+            "type": "string",
+            "title": "Tsv"
+          }
+        },
+        "type": "object",
+        "required": [
+          "csv",
+          "tsv"
+        ],
+        "title": "GeneSetFiles"
+      },
       "GeneSetImportRequest": {
         "properties": {
           "name": {
@@ -12149,6 +12162,9 @@
               }
             ],
             "title": "Outofdate"
+          },
+          "downloadUrls": {
+            "$ref": "#/components/schemas/GeneSetFiles"
           }
         },
         "type": "object",
@@ -12161,7 +12177,8 @@
           "geneCount",
           "geneCountHere",
           "membershipDigest",
-          "createdAt"
+          "createdAt",
+          "downloadUrls"
         ],
         "title": "GeneSetResponse",
         "description": "A gene set, as returned to the client."
@@ -16798,11 +16815,6 @@
             "type": "boolean",
             "title": "Allowcopy"
           },
-          "includeAccountReads": {
-            "type": "boolean",
-            "title": "Includeaccountreads",
-            "default": false
-          },
           "includeContext": {
             "type": "boolean",
             "title": "Includecontext",
@@ -16849,23 +16861,12 @@
                 "type": "null"
               }
             ]
-          },
-          "privateInputs": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "type": "object",
-            "title": "Privateinputs"
           }
         },
         "type": "object",
         "required": [
           "strategy",
-          "study",
-          "privateInputs"
+          "study"
         ],
         "title": "SharedContext"
       },
@@ -24224,11 +24225,6 @@
                 "type": "null"
               }
             ]
-          },
-          "privateInput": {
-            "default": false,
-            "title": "Privateinput",
-            "type": "boolean"
           }
         },
         "required": [

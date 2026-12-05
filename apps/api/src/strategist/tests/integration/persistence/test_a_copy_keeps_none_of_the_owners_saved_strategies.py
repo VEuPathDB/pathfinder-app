@@ -72,7 +72,7 @@ async def test_a_copy_drops_the_owners_imports_and_a_branch_keeps_them(
             session,
             source=source,
             user_id=viewer,
-            terms=CopyTerms(rewrite=rewrite, keep_owner_reads=False),
+            terms=CopyTerms(rewrite=rewrite),
         )
         branch = await fork_conversation(
             session,

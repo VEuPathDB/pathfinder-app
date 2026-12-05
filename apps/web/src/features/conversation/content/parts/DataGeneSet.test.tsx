@@ -36,6 +36,10 @@ function listed(overrides: Record<string, unknown> = {}) {
     createdAt: "2026-09-05T00:00:00Z",
     stepCount: 2,
     vdiId: null,
+    downloadUrls: {
+      csv: `/strategist/api/v1/gene-sets/${GENE_SET_ID}/file?format=csv`,
+      tsv: `/strategist/api/v1/gene-sets/${GENE_SET_ID}/file?format=tsv`,
+    },
     ...overrides,
   };
 }

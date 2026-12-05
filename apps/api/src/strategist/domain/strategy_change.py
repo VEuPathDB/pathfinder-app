@@ -7,10 +7,9 @@ from typing import Final
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, computed_field
 from veupathdb.domain.parameters import ParamValue
-from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode, walk
+from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode
 from veupathdb_mcp.catalog import ParameterInfo
 
-from strategist.domain.private_inputs import inputs_for_viewer
 from strategist.domain.root_genes import GeneMoves
 from strategist.domain.strategy.ast_diff import (
     StepDiff,
@@ -28,6 +27,7 @@ from strategist.domain.strategy.value_binding import plain_value
 from strategist.domain.strategy.value_label import value_label
 
 STRATEGY_CHANGE_PART: Final = "data-strategy-change"
+_INPUT_KINDS: Final = frozenset({"input-step", "input-dataset", "held"})
 _COMBINE: Final = "Combine"
 _ARROW: Final = "->"
 
@@ -126,17 +126,6 @@ class StrategyChange(CamelModel):
     count_after: int | None = None
     added: GeneMoves | None = None
     dropped: GeneMoves | None = None
-    private_input: bool = False
-
-    def for_a_viewer(self) -> StrategyChange:
-        if not self.private_input:
-            return self
-        return self.model_copy(
-            update={
-                "added": None if self.added is None else self.added.withheld(),
-                "dropped": None if self.dropped is None else self.dropped.withheld(),
-            }
-        )
 
 
 def _count(ast: StrategyAst, step_id: str) -> int | None:
@@ -153,9 +142,11 @@ class _Labels:
     def __init__(self, node: StrategyStepNode, sheets: Sheets) -> None:
         self.sheet = list(sheets.get(node.search_name, ()))
         self.infos = {info.name: info for info in self.sheet}
-        self.shown = inputs_for_viewer(
-            node.parameters, include_account_reads=False
-        ).shown
+        self.shown = {
+            name: value
+            for name, value in node.parameters.items()
+            if value.type not in _INPUT_KINDS
+        }
 
     def shown_in_order(self, names: set[str]) -> list[str]:
         listed = [info.name for info in self.sheet if info.name in names]
@@ -310,15 +301,6 @@ def _version_step(ast: StrategyAst, diff: StepDiff) -> VersionStep:
     )
 
 
-def _reads_a_private_input(*asts: StrategyAst | None) -> bool:
-    return any(
-        inputs_for_viewer(node.parameters, include_account_reads=False).withheld
-        for ast in asts
-        if ast is not None
-        for node in walk(ast.root)
-    )
-
-
 def strategy_change(
     *,
     revision_id: int,
@@ -343,7 +325,6 @@ def strategy_change(
         count_after=None if after is None else _count(after, after.root.id),
         added=None if moved is None else moved[0],
         dropped=None if moved is None else moved[1],
-        private_input=_reads_a_private_input(before, after),
     )
 
 

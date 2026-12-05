@@ -4,6 +4,7 @@ from uuid import UUID
 
 from veupathdb.errors import ValidationError
 
+from strategist.domain.strategy.session import NoResultStep
 from strategist.persistence.repositories import ConversationRepository
 from strategist.services.conversations.authz import get_owned_thread
 from strategist.services.export.links import ResultAsk
@@ -25,18 +26,10 @@ async def export_the_result(
         site_id=conversation.site_id,
         strategy_graph=persisted_graph(conversation, strategy),
     )
-    sync = session.sync_state
-    step = ask.step or (None if sync is None else sync.wdk_root_step_id)
-    if step is None:
-        raise ValidationError(
-            title="conversation has no built result",
-            detail="the strategy of this conversation has no step on the site yet",
-        )
-    if step not in session.wdk_step_ids():
-        raise ValidationError(
-            title="step is not in this conversation",
-            detail=f"the strategy of this conversation holds no step {step}",
-        )
+    step = session.result_step(ask.step)
+    match step:
+        case NoResultStep(title=title, detail=detail):
+            raise ValidationError(title=title, detail=detail)
     return await export_step_report(
         conversation.site_id,
         step,

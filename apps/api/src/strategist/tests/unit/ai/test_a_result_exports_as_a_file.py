@@ -116,17 +116,19 @@ async def test_a_step_file_links_to_a_route_that_makes_a_fresh_file(
     assert _said(answered.metadata) == [("Exported step 100 as TSV", "410 records")]
 
 
-async def test_with_no_step_named_the_result_step_is_exported(
+async def test_with_no_step_named_the_link_names_the_result_step_it_exported(
     exports: _Exports,
 ) -> None:
     ctx = single_context(_rooted())
 
     answered = await export_result(ctx)
 
+    link = f"{_thread(ctx)}/result?format=csv&step=300"
     assert (exports.plans, _files(answered.metadata)) == (
         [("plasmodb", 300, ())],
-        [FileChunk(url=f"{_thread(ctx)}/result?format=csv", media_type="text/csv")],
+        [FileChunk(url=link, media_type="text/csv")],
     )
+    assert _said(answered.metadata) == [("Exported step 300 as CSV", "410 records")]
 
 
 async def test_a_step_the_strategy_does_not_hold_is_sent_back(

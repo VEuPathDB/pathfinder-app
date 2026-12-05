@@ -8,7 +8,7 @@ import type {
 import { resultLineSchema } from "@strategist/shared/generated/zod/resultLineSchema";
 import type { ReactElement } from "react";
 import { protocolPart, type StructuralPart } from "../../parts";
-import { useReadOnlyThread } from "../../readOnlyThread";
+import { useOwnerFilesShown } from "../../readOnlyThread";
 
 const RESULT_LINE_KIND: KnownDataPartKind = "data-result-line";
 
@@ -24,8 +24,7 @@ export function lastResultLine(
 }
 
 export function ResultLinks({ data }: { data: ResultLineData }): ReactElement {
-  const readOnly = useReadOnlyThread();
-  const download = readOnly ? null : (
+  const download = !useOwnerFilesShown() ? null : (
     <a
       href={data.downloadUrl}
       download

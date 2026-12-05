@@ -469,9 +469,6 @@ class ConversationShare(Base):
     public: Mapped[bool] = mapped_column(Boolean, nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     allow_copy: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    include_account_reads: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
     include_context: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
     )

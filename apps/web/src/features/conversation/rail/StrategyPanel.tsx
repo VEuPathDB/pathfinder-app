@@ -56,7 +56,6 @@ export function StrategyPanel({ source }: { source: RailSource }) {
           <div className="min-h-0 flex-1 overflow-auto">
             <CompactStrategyView
               strategy={strategy}
-              privateStepIds={new Set(Object.keys(source.privateInputs))}
               {...(actions !== null && {
                 onSaveStep: actions.saveStep,
                 onInsertSavedAt: actions.insertSavedAt,

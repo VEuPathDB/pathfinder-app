@@ -4986,9 +4986,6 @@ components:
         allowCopy:
           type: boolean
           title: Allowcopy
-        includeAccountReads:
-          type: boolean
-          title: Includeaccountreads
         includeContext:
           type: boolean
           title: Includecontext
@@ -4997,7 +4994,6 @@ components:
       - token
       - public
       - allowCopy
-      - includeAccountReads
       - includeContext
       title: ConversationShareView
     CreateConversationRequest:
@@ -7714,6 +7710,19 @@ components:
       - check
       - genes
       title: GenePairTarget
+    GeneSetFiles:
+      properties:
+        csv:
+          type: string
+          title: Csv
+        tsv:
+          type: string
+          title: Tsv
+      type: object
+      required:
+      - csv
+      - tsv
+      title: GeneSetFiles
     GeneSetImportRequest:
       properties:
         name:
@@ -7850,6 +7859,8 @@ components:
                 not_genes: '#/components/schemas/ResultNotGenes'
           - type: 'null'
           title: Outofdate
+        downloadUrls:
+          $ref: '#/components/schemas/GeneSetFiles'
       type: object
       required:
       - id
@@ -7861,6 +7872,7 @@ components:
       - geneCountHere
       - membershipDigest
       - createdAt
+      - downloadUrls
       title: GeneSetResponse
       description: A gene set, as returned to the client.
     GeneSpan:
@@ -11066,10 +11078,6 @@ components:
         allowCopy:
           type: boolean
           title: Allowcopy
-        includeAccountReads:
-          type: boolean
-          title: Includeaccountreads
-          default: false
         includeContext:
           type: boolean
           title: Includecontext
@@ -11097,18 +11105,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/EdaAnalysisState'
           - type: 'null'
-        privateInputs:
-          additionalProperties:
-            items:
-              type: string
-            type: array
-          type: object
-          title: Privateinputs
       type: object
       required:
       - strategy
       - study
-      - privateInputs
       title: SharedContext
     SharedConversation:
       properties:
@@ -16020,10 +16020,6 @@ components:
           anyOf:
           - $ref: '#/components/schemas/GeneMoves'
           - type: 'null'
-        privateInput:
-          default: false
-          title: Privateinput
-          type: boolean
       required:
       - revisionId
       - rows

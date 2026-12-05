@@ -18,7 +18,6 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from strategist.domain.owner_reads import without_owner_reads
 from strategist.persistence.models import ConversationShare
 from strategist.persistence.repositories import ConversationRepository
 from strategist.persistence.repositories.checkpoint_rows import ChannelRewrite
@@ -53,7 +52,6 @@ from strategist.services.eda.binding import bound_conversation_analysis
 class ShareSettings(CamelModel):
     public: bool
     allow_copy: bool
-    include_account_reads: bool = False
     include_context: bool = True
 
 
@@ -61,7 +59,6 @@ class ConversationShareView(CamelModel):
     token: str
     public: bool
     allow_copy: bool
-    include_account_reads: bool
     include_context: bool
 
 
@@ -94,7 +91,6 @@ def _view(row: ConversationShare) -> ConversationShareView:
         token=row.token,
         public=row.public,
         allow_copy=row.allow_copy,
-        include_account_reads=row.include_account_reads,
         include_context=row.include_context,
     )
 
@@ -147,7 +143,6 @@ async def set_share(
         password = secrets.token_urlsafe(12)
     row.public = settings.public
     row.allow_copy = settings.allow_copy
-    row.include_account_reads = settings.include_account_reads
     row.include_context = settings.include_context
     if settings.public:
         row.password_hash = None
@@ -246,11 +241,8 @@ async def read_shared(
 async def shared_snapshot(
     session: AsyncSession, *, token: str, password: str
 ) -> EventsSnapshot:
-    share, conversation = await _opened(session, token, password)
-    snapshot = await fetch_snapshot_chunks(conversation.id)
-    if share.include_account_reads:
-        return snapshot
-    return snapshot.model_copy(update={"chunks": without_owner_reads(snapshot.chunks)})
+    _, conversation = await _opened(session, token, password)
+    return await fetch_snapshot_chunks(conversation.id)
 
 
 async def shared_context(
@@ -267,9 +259,7 @@ async def shared_context(
         await ConversationRepository(session).get_strategy(conversation.id),
         kept=await thread_mode_of(session, conversation.id),
     )
-    strategy, private_inputs = viewer_strategy(
-        detail, token=token, include_account_reads=share.include_account_reads
-    )
+    strategy = viewer_strategy(detail, token=token)
     bound = await bound_conversation_analysis(conversation_id=conversation.id)
     shown = (
         None
@@ -280,10 +270,7 @@ async def shared_context(
     )
     return SharedContext(
         strategy=strategy,
-        study=None
-        if shown is None
-        else viewer_study(shown, include_account_reads=share.include_account_reads),
-        private_inputs=private_inputs,
+        study=None if shown is None else viewer_study(shown),
     )
 
 
@@ -307,9 +294,7 @@ async def copy_shared(
             session,
             source=conversation,
             user_id=user_id,
-            terms=CopyTerms(
-                rewrite=rewrite, keep_owner_reads=share.include_account_reads
-            ),
+            terms=CopyTerms(rewrite=rewrite),
         )
     except ForkError as exc:
         raise NotFoundError(code=ErrorCode.SHARE_NOT_FOUND, title=str(exc)) from exc

@@ -47,7 +47,7 @@ interface ToastResult {
 interface DownloadResult {
   kind: "download";
   url: string;
-  filename: string;
+  name: string;
   notice?: string;
 }
 

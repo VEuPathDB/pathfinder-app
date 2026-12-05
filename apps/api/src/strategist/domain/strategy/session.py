@@ -3,6 +3,7 @@ chat session."""
 
 from collections.abc import Iterable, Mapping
 
+from pydantic import ConfigDict
 from veupathdb import get_logger
 from veupathdb.domain.strategy import (
     StepValidation,
@@ -26,6 +27,13 @@ logger = get_logger(__name__)
 def not_a_step(named: object, held: Iterable[object]) -> str:
     listed = ", ".join(str(step) for step in held) or "no step yet"
     return f"Step {named} is not a step of this strategy. It holds {listed}."
+
+
+class NoResultStep(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    title: str
+    detail: str
 
 
 class StrategyHistoryEntry(CamelModel):
@@ -244,6 +252,38 @@ class StrategySession:
         if self.sync_state is None:
             return []
         return sorted(set(self.sync_state.wdk_step_ids.values()))
+
+    def held_wdk_step(self, wdk_step_id: int) -> StrategyStep | None:
+        if self.graph is None or self.sync_state is None:
+            return None
+        steps = self.graph.steps
+        return next(
+            (
+                steps[step_id]
+                for step_id, pushed in self.sync_state.wdk_step_ids.items()
+                if pushed == wdk_step_id and step_id in steps
+            ),
+            None,
+        )
+
+    def result_step(self, wdk_step_id: int | None) -> int | NoResultStep:
+        named = wdk_step_id
+        if named is None and self.sync_state is not None:
+            named = self.sync_state.wdk_root_step_id
+        if named is None:
+            return NoResultStep(
+                title="conversation has no built result",
+                detail=(
+                    "The strategy of this conversation has no step on the site "
+                    "yet, so it has no result to export."
+                ),
+            )
+        if self.held_wdk_step(named) is None:
+            return NoResultStep(
+                title="step is not in this conversation",
+                detail=not_a_step(named, self.wdk_step_ids()),
+            )
+        return named
 
     def step_ids(self) -> frozenset[str]:
         return frozenset() if self.graph is None else frozenset(self.graph.steps)

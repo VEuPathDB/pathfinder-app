@@ -103,7 +103,6 @@ async def fork_conversation(
 @dataclass(frozen=True)
 class CopyTerms:
     rewrite: ChannelRewrite
-    keep_owner_reads: bool
 
 
 async def copy_conversation(
@@ -238,10 +237,6 @@ async def _thread_from(
         rewrite=EventRewrite(
             note_id_map=note_id_map,
             messages=messages,
-            hide_owner_reads=(
-                for_another_account is not None
-                and not for_another_account.keep_owner_reads
-            ),
         ),
     )
     await StrategyRevisionRepository(session).copy_prefix(
