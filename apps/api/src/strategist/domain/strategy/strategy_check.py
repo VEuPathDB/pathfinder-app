@@ -70,16 +70,35 @@ class AskedValue(CamelModel):
     )
 
 
+_AGAINST_THE_REQUEST: frozenset[MismatchKind] = frozenset(
+    {
+        "missing_criterion",
+        "criterion_not_removed",
+        "other_scope",
+        "value",
+        "operator",
+        "missing_search",
+    }
+)
+
+
 class Mismatch(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     kind: MismatchKind
     detail: str
 
+    @property
+    def against_the_request(self) -> bool:
+        return self.kind in _AGAINST_THE_REQUEST
+
 
 class StrategyCheck(CamelModel):
     mismatches: list[Mismatch]
     strategy: list[str]
+
+    def against_the_request(self) -> list[Mismatch]:
+        return [m for m in self.mismatches if m.against_the_request]
 
 
 def plain_words(text: str) -> str:

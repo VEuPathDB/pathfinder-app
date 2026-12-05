@@ -204,6 +204,7 @@ class TurnMarkers(CamelModel):
     questions_offered: list[str] = Field(default_factory=list)
     # A check of this turn found the strategy as it stands matches the request.
     strategy_checked: bool = False
+    strategy_check_ran: bool = False
     # The counts each completed comparison of this turn returned, in order.
     comparisons: list[ComparisonFact] = Field(default_factory=list)
     # Which of the asked genes each membership check of this turn found held.
@@ -239,6 +240,7 @@ class TurnMarkers(CamelModel):
         self.strategy_writes += 1
         self.edited = True
         self.strategy_checked = False
+        self.strategy_check_ran = False
 
     def take_unpreviewed_change(self) -> bool:
         if self.strategy_writes <= self.previewed_changes:

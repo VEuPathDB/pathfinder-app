@@ -17,7 +17,7 @@ OFF_TOPIC_REPLY_MAX_CHARS: Final = 400
 
 CONTRACT_HEADING: Final = "This reply does not match what the turn did:"
 
-MismatchKind = Literal["off_topic_essay"]
+MismatchKind = Literal["off_topic_essay", "unmet_request"]
 
 
 class Mismatch(CamelModel):

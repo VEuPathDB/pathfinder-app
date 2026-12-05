@@ -13,6 +13,7 @@ from assistant_core.models.scripted import (
     RoleMarkers,
     ScriptedModel,
     current_user_text,
+    scripted_call,
     terminal_call,
     user_texts,
 )
@@ -20,6 +21,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.profiles import ModelProfile
 
+from strategist.ai.single.check_strategy import JUDGE_VERDICT
 from strategist_scripted.models.compaction import compaction, compacts_the_notes
 from strategist_scripted.models.directive import ArcDirective
 from strategist_scripted.models.reads import instructions_of
@@ -64,6 +66,8 @@ STRATEGIST_SCRIPT = ScriptedModel(
 
 
 def _scripted(messages: list[ModelMessage], info: AgentInfo) -> ToolCallPart | TextPart:
+    if any(tool.name == JUDGE_VERDICT for tool in info.output_tools):
+        return scripted_call(JUDGE_VERDICT, {"matches_the_request": True})
     return with_reason(STRATEGIST_SCRIPT.response_part(messages, info), info)
 
 

@@ -32,6 +32,7 @@ from strategist.ai.graph.state import PipelineState
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import install_explore_doubles
 from strategist.tests._support.run_context import turn_runtime
+from strategist.tests._support.strategy_judge_reply import judge_reply
 from strategist.tests.unit.ai._single_turns import (
     REPLACE_QUESTION,
     Asked,
@@ -61,7 +62,9 @@ def _built(messages: list[ModelMessage]) -> bool:
 
 
 def _answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-    del info
+    judged = judge_reply(info)
+    if judged is not None:
+        return judged
     if _built(messages):
         return ModelResponse(parts=[TextPart(_BUILT)])
     return ModelResponse(

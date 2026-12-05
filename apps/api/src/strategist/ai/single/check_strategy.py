@@ -6,13 +6,14 @@ from typing import Final, cast
 from assistant_core.errors import ModelDeclinedError
 from assistant_core.graph.tool_summary import with_summary
 from pydantic import BaseModel, ConfigDict, Field
-from pydantic_ai import Agent, RunContext
+from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext, ToolOutput
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from veupathdb.domain.strategy import CombineOp
 
+from strategist.ai.lead import turn_contract
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.strategy_check import (
@@ -38,9 +39,10 @@ a criterion they asked for that is missing, a criterion they asked to remove tha
 there, a search on another organism, stage or condition than the one they named, a value or \
 an operator other than the one they stated. A value they did not state is a default the \
 assistant chose and reported; it is never a mismatch, whatever it is. A criterion listed as \
-one this site has no search for is reported to the researcher; it is never a mismatch. When \
-nothing contradicts what they said, set matches_the_request to true and leave mismatches \
-empty.
+one this site has no search for is reported to the researcher; it is never a mismatch. A \
+message that only asks a question states no criterion, so a strategy with no step does not \
+contradict it. When nothing contradicts what they said, set matches_the_request to true and \
+leave mismatches empty.
 """
 
 
@@ -62,8 +64,10 @@ class JudgeVerdict(BaseModel):
     mismatches: list[JudgeMismatch] = Field(default_factory=list)
 
 
+JUDGE_VERDICT: Final = "give_the_verdict"
+
 _judge: Agent[None, JudgeVerdict] = Agent(
-    output_type=JudgeVerdict,
+    output_type=ToolOutput(JudgeVerdict, name=JUDGE_VERDICT),
     instructions=JUDGE_INSTRUCTIONS,
     name="strategy_judge",
     capabilities=agent_capabilities([], toolsets=[]),
@@ -86,9 +90,40 @@ def _judge_prompt(
             if lacking
             else []
         ),
-        "Strategy on the site:\n" + "\n".join(lines),
+        "Strategy on the site:\n" + ("\n".join(lines) or "(no step)"),
     ]
     return "\n\n".join(sections)
+
+
+async def strategy_check(
+    ctx: RunContext[LeadDeps],
+    asked_values: Sequence[AskedValue],
+    asked_operators: Sequence[CombineOp],
+) -> StrategyCheck:
+    graph = ctx.deps.strategy_session.get_graph(None)
+    counts = built_counts(graph, ctx.deps.strategy_session.sync_state).by_step
+    unavailable = ctx.deps.turn_markers.unavailable_criteria.listed()
+    refusals = (
+        []
+        if graph is None
+        else [
+            await tree_cross_organism_refusal(ctx.deps.site_id, root)
+            for root in root_trees(graph)
+        ]
+    )
+    lines = strategy_lines(graph, counts)
+    found = code_checks(
+        graph,
+        counts,
+        asked_values,
+        asked_operators,
+        unavailable,
+        organism_refusals=[r for r in refusals if r is not None],
+    )
+    prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
+    found.extend(await _judged(ctx, prompt))
+    ctx.deps.state.turn_markers.strategy_check_ran = True
+    return StrategyCheck(mismatches=found, strategy=lines)
 
 
 async def check_strategy(
@@ -108,32 +143,10 @@ async def check_strategy(
             search and parameter that state it.
         asked_operators: Each set operation the researcher asked for.
     """
-    graph = ctx.deps.strategy_session.get_graph(None)
-    counts = built_counts(graph, ctx.deps.strategy_session.sync_state).by_step
-    unavailable = ctx.deps.turn_markers.unavailable_criteria.listed()
-    refusals = (
-        []
-        if graph is None
-        else [
-            await tree_cross_organism_refusal(ctx.deps.site_id, root)
-            for root in root_trees(graph)
-        ]
-    )
-    lines = strategy_lines(graph, counts)
-    found = code_checks(
-        graph,
-        counts,
-        asked_values,
-        asked_operators or [],
-        unavailable,
-        organism_refusals=[r for r in refusals if r is not None],
-    )
-    if lines:
-        prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
-        found.extend(await _judged(ctx, prompt))
-    ctx.deps.state.turn_markers.strategy_checked = bool(lines) and not found
-    checked = StrategyCheck(mismatches=found, strategy=lines)
-    if not lines:
+    checked = await strategy_check(ctx, asked_values, asked_operators or [])
+    found = checked.mismatches
+    ctx.deps.state.turn_markers.strategy_checked = bool(checked.strategy) and not found
+    if not checked.strategy:
         return with_summary(
             checked,
             action=_CHECKED,
@@ -153,6 +166,41 @@ async def check_strategy(
             status="warn",
         )
     return with_summary(checked, action=_CHECKED, result="Matches the request", ctx=ctx)
+
+
+def _unmet(check: StrategyCheck) -> list[turn_contract.Mismatch]:
+    unmet = check.against_the_request()
+    if not unmet:
+        return []
+    details = "\n".join(f"- {m.detail}" for m in unmet)
+    return [
+        turn_contract.Mismatch(
+            kind="unmet_request",
+            sentence=(
+                "The strategy does not hold what the researcher asked for:\n"
+                f"{details}\nBuild what the site can search, or say plainly why it "
+                "cannot. Then call check_strategy."
+            ),
+        )
+    ]
+
+
+async def check_before_the_reply(
+    ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
+) -> str | DeferredToolRequests:
+    markers = ctx.deps.state.turn_markers
+    if (
+        isinstance(output, DeferredToolRequests)
+        or markers.off_topic
+        or markers.strategy_check_ran
+    ):
+        return output
+    mismatches = turn_contract.correct_once(
+        ctx, _unmet(await strategy_check(ctx, [], []))
+    )
+    if mismatches:
+        raise ModelRetry(turn_contract.correction_for(mismatches))
+    return output
 
 
 def _not_reviewed(reason: str) -> Mismatch:

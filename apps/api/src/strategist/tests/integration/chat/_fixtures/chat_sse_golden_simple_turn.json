@@ -188,7 +188,7 @@
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 147
+      "totalTokens": 213
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -200,7 +200,7 @@
       "costUsd": "0",
       "modelId": "mock:explore",
       "reasoningEffort": null,
-      "tokens": 147
+      "tokens": 213
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"

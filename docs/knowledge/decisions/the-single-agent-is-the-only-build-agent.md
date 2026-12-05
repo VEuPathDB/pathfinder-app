@@ -48,6 +48,16 @@ agent as the message it builds from. An adopted controls offer records the words
 step it writes, a row's count marks a search that read slowly, and a Build turn on a stored
 strategy that does not parse stops at the single node before the agent runs, as the Lead did.
 
+Every Build turn checks the strategy, including one that wrote nothing. A reply on a turn that
+did not call `check_strategy` since its last write is held until the same check runs in code
+(`ai/single/check_strategy.py::check_before_the_reply`); the strategy judge reads the
+researcher's messages against the strategy, or against no step when the site holds none. Only a
+mismatch against the request (`Mismatch.against_the_request`: a missing criterion, a criterion
+not removed, another scope, a value, an operator or a missing search) sends the reply back, once
+per turn through `correct_once`, so a turn that only answered a question ends as it was written.
+An off-topic turn and a parked card are not checked. Only the agent's own `check_strategy` call
+records the verdict the memory and the note compaction read (`TurnMarkers.strategy_checked`).
+
 # What researchers lose
 
 The facts part no longer lists each step's parameters with who set each value, the searches

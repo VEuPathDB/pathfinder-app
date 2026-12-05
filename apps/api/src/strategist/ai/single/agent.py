@@ -30,6 +30,7 @@ from strategist.ai.lead.lead_pins import (
     pinned_user_prompt,
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
+from strategist.ai.single.check_strategy import check_before_the_reply
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
@@ -152,5 +153,6 @@ def build_single_agent() -> ExploreAgent:
     ):
         agent.instructions(fn)
     agent.output_validator(hold_the_redirect_short)
+    agent.output_validator(check_before_the_reply)
     agent.output_validator(end_on_rows)
     return agent

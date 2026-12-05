@@ -53,6 +53,7 @@ class Check(StrEnum):
     UNBUILT_EDA_CRITERION = "unbuilt_eda_criterion"
     UNFOLLOWED_REACH = "unfollowed_reach"
     UNLISTED_SEARCH = "unlisted_search"
+    UNMET_REQUEST = "unmet_request"
     UNSAVED_CONTROLS = "unsaved_controls"
     VARIANT_PARAMETERS = "variant_parameters"
 

@@ -36,6 +36,7 @@ from strategist.tests._support.explore_turns import (
     update_of,
 )
 from strategist.tests._support.run_context import lead_run_context, turn_runtime
+from strategist.tests._support.strategy_judge_reply import judge_reply
 from strategist.tests.unit.ai._single_turns import held_strategy
 
 _LABELS = ("Explain how the count was reached", "Show the genes that dropped out")
@@ -96,7 +97,9 @@ def _answer(messages: list[ModelMessage]) -> TextPart | ToolCallPart:
 
 
 def _reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-    del info
+    judged = judge_reply(info)
+    if judged is not None:
+        return judged
     return ModelResponse(parts=[_answer(messages)])
 
 

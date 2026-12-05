@@ -49,8 +49,7 @@ A delete or a replace of one step runs at once. A new goal that replaces the who
 waits for the researcher's yes: build_strategy over a strategy that exists and \
 replace_subtree at the root ask them first, and so do clear_strategy and a delete that \
 leaves no step.
-7. Before you answer on any turn that built or changed the strategy, call check_strategy \
-with every value and operator the researcher asked for that still holds (this message and \
+7. Before you answer, call check_strategy with every value and operator the researcher asked for that still holds (this message and \
 earlier ones). Fix each mismatch you can and check again; tell the researcher plainly about \
 any you cannot fix. Answer every part of the message.
 

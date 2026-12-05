@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **Every Build turn checks the strategy.** A single-agent reply that no check followed is held
+  until `check_before_the_reply` runs the check in code; the judge now also reads a strategy with
+  no step, and a criterion the researcher stated that no step holds goes back to the agent once
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+
 * **An off-topic turn needs no rows.** The single agent's rows check and the off-topic redirect
   read one flag, `TurnMarkers.off_topic`, so an off-topic turn ends on its redirect instead of the
   failure text. The reader asks `remember` beside `off_topic`, and a request to remember is never

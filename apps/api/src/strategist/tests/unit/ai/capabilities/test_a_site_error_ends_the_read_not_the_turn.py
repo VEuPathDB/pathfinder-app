@@ -35,6 +35,7 @@ from strategist.services.experiment import variant_comparison
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.classed_strategy import classed_strategy
 from strategist.tests._support.qa_recording import needs_suite_recordings
+from strategist.tests._support.strategy_judge_reply import judge_reply
 from strategist.tests._support.streamed_model import streamed
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
@@ -46,7 +47,9 @@ _ANSWERED = "The site did not answer the listing."
 
 def _calls_once(tool_name: str, args: dict[str, Any]) -> FunctionModel:
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        del info
+        judged = judge_reply(info)
+        if judged is not None:
+            return judged
         if _returns(messages, tool_name):
             return ModelResponse(parts=[TextPart(content=_ANSWERED)])
         return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=args)])

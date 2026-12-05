@@ -123,17 +123,26 @@ async def test_the_judges_usage_is_added_to_the_turns_usage() -> None:
 
 
 @pytest.mark.asyncio
-async def test_no_strategy_asks_no_judge() -> None:
-    judge = Judge({"matches_the_request": True})
+async def test_no_strategy_is_judged_against_the_request() -> None:
+    unbuilt = "No step finds genes with a signal peptide."
+    judge = Judge(
+        {
+            "matches_the_request": False,
+            "mismatches": [{"kind": "missing_criterion", "detail": unbuilt}],
+        }
+    )
 
     found = await checked(
         judged_context(judge, StrategySession(site_id="piroplasmadb")), ASKED
     )
 
-    assert (found.mismatches, judge.prompts) == (
-        [Mismatch(kind="no_strategy", detail="The site holds no strategy.")],
-        [],
-    )
+    [prompt] = judge.prompts
+    assert prompt.endswith("Strategy on the site:\n(no step)")
+    assert found.mismatches == [
+        Mismatch(kind="no_strategy", detail="The site holds no strategy."),
+        Mismatch(kind="missing_criterion", detail=unbuilt),
+    ]
+    assert [m.against_the_request for m in found.mismatches] == [False, True]
 
 
 @pytest.mark.asyncio
