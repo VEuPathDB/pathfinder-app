@@ -106,18 +106,7 @@ async def compare_search_variants(
     return with_summary(
         comparison,
         action="Compared the search variants",
-        result=_variant_line(comparison),
+        result=comparison.line(),
         ctx=ctx,
         extra=[chunk],
-    )
-
-
-def _variant_line(comparison: VariantComparison) -> str:
-    """The variant that returned the most genes, and how many ran."""
-    scored = [v for v in comparison.variants if v.error is None]
-    if not scored:
-        return f"{len(comparison.variants)} variants, none ran"
-    best = max(scored, key=lambda v: v.gene_count)
-    return (
-        f"{len(comparison.variants)} variants: {best.label} {best.gene_count:,} genes"
     )

@@ -114,7 +114,7 @@ async def test_a_step_file_links_to_a_route_that_makes_a_fresh_file(
     assert _files(answered.metadata) == [
         FileChunk(url=link, media_type="text/tab-separated-values")
     ]
-    assert _said(answered.metadata) == [("Exported step 100 as TSV", "410 records")]
+    assert _said(answered.metadata) == [("Exported GenesByTaxon as TSV", "410 genes")]
 
 
 async def test_with_no_step_named_the_link_names_the_result_step_it_exported(
@@ -129,7 +129,7 @@ async def test_with_no_step_named_the_link_names_the_result_step_it_exported(
         [("plasmodb", 300, ())],
         [FileChunk(url=link, media_type="text/csv")],
     )
-    assert _said(answered.metadata) == [("Exported step 300 as CSV", "410 records")]
+    assert _said(answered.metadata) == [("Exported the result as CSV", "410 genes")]
 
 
 async def test_a_step_the_strategy_does_not_hold_is_sent_back(
@@ -173,7 +173,9 @@ async def test_a_gene_set_exports_the_asked_columns_from_its_own_step(
     assert _files(answered.metadata) == [
         FileChunk(url=link, media_type="text/tab-separated-values")
     ]
-    assert _said(answered.metadata) == [("Exported kinases as TSV", "410 records")]
+    assert _said(answered.metadata) == [
+        ("Exported the gene set kinases as TSV", "410 genes")
+    ]
 
 
 @pytest.mark.parametrize(

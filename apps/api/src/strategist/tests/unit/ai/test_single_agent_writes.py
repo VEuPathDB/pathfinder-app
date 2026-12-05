@@ -110,7 +110,7 @@ async def test_a_first_build_runs_without_asking(
 ) -> None:
     session = empty_strategy()
 
-    await tools.build_strategy(single_context(session), stated_leaf("n"))
+    built = await tools.build_strategy(single_context(session), stated_leaf("n"))
 
     graph = session.graph
     assert graph is not None
@@ -119,6 +119,7 @@ async def test_a_first_build_runs_without_asking(
         [],
         ["GenesByTaxon"],
     )
+    assert _summary(built)[0] == "Built the strategy"
 
 
 async def test_the_phyletic_text_is_written_as_the_step_s_value(
@@ -242,7 +243,7 @@ async def test_an_approved_saved_strategy_becomes_the_strategy(
         [REPLACE_QUESTION],
     )
     assert _summary(inserted) == (
-        "Used a saved strategy: Test",
+        "Used a saved strategy",
         "3 steps, 100 genes",
     )
 
@@ -311,7 +312,7 @@ async def test_an_undo_after_a_delete_restores_the_strategy_before_it(
     assert restored is not None
     assert strategy_revision(restored.to_strategy_ast()) == strategy_revision(before)
     assert _summary(undone) == (
-        "Undid the last change: Test",
+        "Undid the last change",
         "3 steps, 100 genes",
     )
 

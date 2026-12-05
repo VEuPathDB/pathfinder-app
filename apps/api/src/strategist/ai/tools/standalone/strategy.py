@@ -162,7 +162,6 @@ async def build_strategy(
 class WrittenTree:
     payload: JSONObject
     chunks: list[BaseChunk]
-    name: str
     size: str
     status: ToolSummaryStatus
 
@@ -193,7 +192,6 @@ async def written_tree(
     return WrittenTree(
         payload=_build_outcome_payload(outcome, graph, url, counts),
         chunks=chunks,
-        name=graph.name,
         size=size,
         status=status,
     )
@@ -211,7 +209,7 @@ async def write_tree(
         return no_graph(ctx, graph_id)
     return with_summary(
         written.payload,
-        action=f"Built {written.name}",
+        action="Built the strategy",
         result=written.size,
         ctx=ctx,
         status=written.status,
@@ -290,7 +288,7 @@ async def apply_operations(
         return _refused(
             ctx,
             refusal,
-            action=f"Change {graph.name}",
+            action="Change the strategy",
             result="VEuPathDB refused this batch",
         )
     payload: JSONObject = {
@@ -301,7 +299,7 @@ async def apply_operations(
     }
     return with_summary(
         payload,
-        action=f"Changed {graph.name}",
+        action="Changed the strategy",
         result=(
             f"{count_noun(len(operations), 'change')}, "
             f"{count_noun(len(graph.steps), 'step')}"

@@ -58,7 +58,7 @@ def _reported(
         return no_graph(inner_context(ctx), None)
     return with_summary(
         written.payload,
-        action=f"{done}: {written.name}",
+        action=done,
         result=written.size,
         ctx=ctx,
         status=written.status,

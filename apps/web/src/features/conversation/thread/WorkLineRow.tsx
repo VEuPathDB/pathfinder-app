@@ -118,14 +118,6 @@ export function WorkLineRow({
           <span data-testid="work-line-text" className={tone.text}>
             {line.action}
           </span>
-          {reason !== "" && (
-            <>
-              {" "}
-              <span data-testid="work-line-reason" className="text-muted-foreground">
-                {reason}
-              </span>
-            </>
-          )}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {report !== null && (
@@ -150,6 +142,14 @@ export function WorkLineRow({
           )}
         </span>
       </div>
+      {reason !== "" && (
+        <p
+          data-testid="work-line-reason"
+          className="pl-5 text-xs text-muted-foreground"
+        >
+          {reason}
+        </p>
+      )}
       {status === "running" ? (
         <Elapsed since={since} />
       ) : (
