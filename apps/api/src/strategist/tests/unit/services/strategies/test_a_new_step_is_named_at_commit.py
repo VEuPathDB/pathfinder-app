@@ -174,12 +174,12 @@ async def test_a_change_row_names_a_built_step_as_the_panel_does(
     )
 
     ctx = lead_run_context(strategy_session=session)
-    await suggest_next_steps(ctx, [change], offer_finish=False)
+    await suggest_next_steps(ctx, [change], ["Why these genes?"], offer_finish=False)
 
     assert (
         shown,
         [row.action_words for row in ctx.deps.state.domain.follow_ups.rows],
     ) == (
         _PERCENTILE_NAME,
-        [words],
+        [words, None],
     )

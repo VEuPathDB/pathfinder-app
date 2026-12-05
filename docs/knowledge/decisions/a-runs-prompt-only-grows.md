@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A run's prompt only grows
-description: Within one agent run each request extends the one before it, so the provider's prompt cache reuses it; the instructions name ceilings, not spend, old results are digested in blocks, and every tool stays listed. A live spend meter, a digest per request, re-rendered state sections and a tool list cut by state were rejected.
+description: Within one agent run each request extends the one before it, so the provider's prompt cache reuses it; the instructions name ceilings, not spend, a section a tool call changes follows the call as a system note, old results are digested in blocks, and every tool stays listed. A live spend meter, a digest per request, re-rendered state sections and a tool list cut by state were rejected.
 tags: [models, caching, cost, instructions]
 generated: { by: claude-code/opus-5, at: 2026-10-04T00:00:00Z }
 status: stable
@@ -15,8 +15,12 @@ request of the run. The runtime digests old tool results in whole blocks
 (`assistant_core/conversation/history/elision.py`, `ELIDE_BLOCK`), so the requests
 between two blocks extend each other exactly.
 
-The single agent and Explore pin no section that a tool call of the run changes, and every
-tool stays on every request: a tool that cannot run now refuses the call. The sweep's step
+The single agent and Explore register every pinned section with pydantic-ai's
+`agent.instructions(name=..., on_change="append")` (`ai/single/agent.py`,
+`ai/explore/explore_agent.py`): a run sends the prefix its first request read, and a section a
+tool call changes, such as the rows `suggest_next_steps` stores or the EDA sheet a study opens,
+follows as a system note in the history. Every tool stays on every
+request: a tool that cannot run now refuses the call. The sweep's step
 id is checked in `sweep_can_run` rather than narrowed in its schema.
 
 # Why

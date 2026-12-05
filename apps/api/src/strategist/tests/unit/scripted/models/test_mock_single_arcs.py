@@ -112,8 +112,13 @@ def test_an_arc_offers_rows_and_checks_the_strategy_before_its_reply(
     assert _played_calls(arc)[-2:] == ["suggest_next_steps", "check_strategy"]
 
 
-@pytest.mark.parametrize("arc", [single_echo, single_remember])
-def test_an_arc_that_builds_nothing_offers_no_rows(
-    arc: Callable[[list[ModelMessage]], ToolCallPart | TextPart],
-) -> None:
-    assert "suggest_next_steps" not in _played_calls(arc)
+def test_the_echo_offers_no_rows_until_it_is_sent_back() -> None:
+    assert "suggest_next_steps" not in _played_calls(single_echo)
+
+
+def test_the_remember_arc_ends_on_its_question() -> None:
+    assert _played_calls(single_remember) == [
+        "remember",
+        "check_strategy",
+        "suggest_next_steps",
+    ]

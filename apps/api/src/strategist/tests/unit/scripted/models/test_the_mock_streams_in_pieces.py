@@ -13,7 +13,7 @@ from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist_scripted.models import get_mock_model
-from strategist_scripted.models.explore_arc import NO_READING
+from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
 
 _CALLS = TypeAdapter(dict[int, DeltaToolCall])
 
@@ -41,10 +41,10 @@ async def _streamed(text: str) -> list[object]:
 
 
 async def test_a_text_reply_arrives_in_several_pieces() -> None:
-    pieces = await _streamed("What is known? [[arc:explore-no-reading]]")
+    pieces = await _streamed("Write me a poem. [[arc:off-topic]]")
 
     texts = [piece for piece in pieces if isinstance(piece, str)]
-    assert (len(texts) > 1, "".join(texts)) == (True, NO_READING)
+    assert (len(texts) > 1, "".join(texts)) == (True, OFF_TOPIC_PROSE)
 
 
 async def test_a_call_names_itself_first_and_streams_its_arguments() -> None:

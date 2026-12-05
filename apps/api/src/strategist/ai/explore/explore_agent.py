@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Final
 
 from assistant_core.conversation.history import HISTORY_PROCESSORS
+from pydantic import ValidationError
 from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool
 from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.exceptions import ModelRetry
@@ -146,8 +147,31 @@ async def pinned_gene_record_rule(ctx: RunContext[LeadDeps]) -> str | None:
     return EXPLORE_GENE_RECORD_RULE if await genes_are_held(ctx.deps.site_id) else None
 
 
-def the_redirect_may_be_sent_back(deps: LeadDeps) -> bool:
-    return deps.turn_markers.off_topic
+QUESTIONS_OWED: Final = (
+    "This turn offered no questions. Call suggest_questions with one to three "
+    "questions before the reply."
+)
+
+
+def explore_may_send_back(deps: LeadDeps) -> bool:
+    return deps.turn_markers.off_topic or deps.owes_rows
+
+
+def end_on_questions(
+    ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
+) -> str | DeferredToolRequests:
+    if isinstance(output, DeferredToolRequests):
+        return output
+    if ctx.deps.owes_rows:
+        raise ModelRetry(QUESTIONS_OWED)
+    domain = ctx.deps.state.domain
+    try:
+        domain.follow_ups.explore_offer(
+            domain.proposed_readings(), domain.turn_markers.questions_offered
+        )
+    except ValidationError as exc:
+        raise ModelRetry(str(exc)) from exc
+    return output
 
 
 def hold_the_redirect_short(
@@ -206,6 +230,7 @@ def build_explore_agent() -> ExploreAgent:
         pinned_unreadable_strategy,
         pinned_off_topic_redirect,
     ):
-        agent.instructions(fn)
+        agent.instructions(name=fn.__name__, on_change="append")(fn)
     agent.output_validator(hold_the_redirect_short)
+    agent.output_validator(end_on_questions)
     return agent

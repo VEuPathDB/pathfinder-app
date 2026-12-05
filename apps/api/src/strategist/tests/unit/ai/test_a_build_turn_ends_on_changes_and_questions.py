@@ -50,23 +50,36 @@ _ROW: dict[str, Any] = {
 }
 
 
-def _validated(count: int) -> dict[str, Any]:
+_QUESTION = "Why do so many of these lack a fungal ortholog?"
+
+
+def _validated(changes: int, questions: int) -> dict[str, Any]:
     tool = held_tools(build_single_agent())["suggest_next_steps"]
     validated: dict[str, Any] = tool.function_schema.validator.validate_python(
-        {"rows": [_ROW] * count, "offer_finish": False}
+        {
+            "changes": [_ROW] * changes,
+            "questions": [_QUESTION] * questions,
+            "offer_finish": False,
+        }
     )
     return validated
 
 
-@pytest.mark.parametrize("count", [0, 1, 5])
-def test_a_row_count_outside_two_to_four_is_refused(count: int) -> None:
+@pytest.mark.parametrize(("changes", "questions"), [(3, 1), (1, 0), (1, 3)])
+def test_a_kind_outside_its_bounds_is_refused(changes: int, questions: int) -> None:
     with pytest.raises(ValidationError):
-        _validated(count)
+        _validated(changes, questions)
 
 
-@pytest.mark.parametrize("count", [2, 4])
-def test_two_to_four_rows_are_taken(count: int) -> None:
-    assert len(_validated(count)["rows"]) == count
+@pytest.mark.parametrize(("changes", "questions"), [(0, 1), (1, 1), (2, 2)])
+def test_up_to_two_changes_and_one_or_two_questions_are_taken(
+    changes: int, questions: int
+) -> None:
+    validated = _validated(changes, questions)
+    assert (len(validated["changes"]), len(validated["questions"])) == (
+        changes,
+        questions,
+    )
 
 
 def test_a_reply_with_no_rows_this_turn_is_sent_back() -> None:
@@ -76,14 +89,13 @@ def test_a_reply_with_no_rows_this_turn_is_sent_back() -> None:
         end_on_rows(ctx, "Built it.")
 
 
-def test_a_reply_that_leaves_no_strategy_owes_no_rows() -> None:
+def test_a_reply_that_leaves_no_strategy_still_owes_its_questions() -> None:
     ctx = lead_run_context()
     ctx.deps.state.turn_markers.strategy_check_ran = True
 
-    assert end_on_rows(ctx, "Which organism do you mean?") == (
-        "Which organism do you mean?"
-    )
-    assert a_check_may_send_back(ctx.deps) is False
+    with pytest.raises(ModelRetry, match="questions"):
+        end_on_rows(ctx, "Which organism do you mean?")
+    assert a_check_may_send_back(ctx.deps) is True
 
 
 def test_a_reply_after_rows_this_turn_stands() -> None:
@@ -100,10 +112,11 @@ def test_a_parked_card_needs_no_rows() -> None:
 
 
 _REMOVE_ROWS: dict[str, Any] = {
-    "rows": [
+    "changes": [
         {"label": f"Drop step {step}", "kind": "remove_step", "target_step_id": step}
         for step in ("a", "b")
     ],
+    "questions": [_QUESTION],
     "offer_finish": False,
 }
 
@@ -168,4 +181,8 @@ async def test_a_single_turn_that_replies_without_rows_is_sent_to_offer_them(
     update = update_of(await node(state, runtime=runtime))
 
     stored = update["domain"].follow_ups.rows
-    assert tuple(row.label for row in stored) == ("Drop step a", "Drop step b")
+    assert tuple((row.kind, row.label) for row in stored) == (
+        ("remove_step", "Drop step a"),
+        ("remove_step", "Drop step b"),
+        ("ask", _QUESTION),
+    )

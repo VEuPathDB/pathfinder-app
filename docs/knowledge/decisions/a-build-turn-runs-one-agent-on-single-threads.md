@@ -57,13 +57,18 @@ built at once. `consult_user` registers with the Lead's `consult_can_ask` (`cons
 only. A first build, and a delete or a replace of one step that leaves a step standing, run
 at once.
 
-**The rows.** `suggest_next_steps` takes two to four rows (`Field(min_length=2,
-max_length=4)` on its `rows`), so another count returns to the model as a validation retry.
-A turn with a strategy ends its reply only once it has offered rows (`LeadDeps.owes_rows`,
-from `TurnMarkers.rows_offered` and the strategy's step count): the output validator
+**The rows.** `suggest_next_steps` takes up to two changes and one or two questions
+(`Field(max_length=2)` on its `changes`, `Field(min_length=1, max_length=2)` on its
+`questions`), so another count returns to the model as a validation retry. The changes, the
+finish row and the questions together make at most four rows (`ROWS_AT_MOST`, the validator on
+`domain/follow_ups.py::RowOffer`), and a breach is a retry naming the bound. A question is
+stored as an `ask` row with no count, after the changes, and a click on it opens an Explore
+answer. With no strategy a change row is refused, since a change needs a step to change, and
+the turn offers questions only. Every turn that is not off topic ends its reply only once it
+has offered rows (`TurnMarkers.owes_rows`, from `rows_offered`): the output validator
 `ai/single/agent.py::end_on_rows` sends a reply with none back to the model. A parked card
-needs none, and neither does a turn that ends with no strategy, since every row is a change to
-a strategy and code counts it against the result the strategy holds.
+needs none. A turn with no strategy owes its questions too: a researcher who got no strategy
+still gets a next question to ask.
 
 **The undo.** `undo_last_change` rebuilds the whole stored tree through `write_tree` and asks
 nothing. The researcher asked for the undo, so a question would ask them twice. This agent

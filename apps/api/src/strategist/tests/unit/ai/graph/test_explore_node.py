@@ -28,11 +28,11 @@ from strategist.tests._support.explore_turns import (
 )
 from strategist.tests._support.recorded_counts import recorded_count
 from strategist_scripted.models.explore_arc import (
-    FOLLOW_UP_QUESTION,
     NO_READING,
     ONE_READING,
     READINGS_REPLY,
 )
+from strategist_scripted.models.played import FOLLOW_UP_QUESTION
 
 
 @pytest.fixture
@@ -89,13 +89,13 @@ async def test_an_explore_turn_records_its_exchange(doubles: ExploreDoubles) -> 
     assert EXPLORE_PROMPT in domain.request_messages
 
 
-async def test_a_turn_with_no_buildable_reading_parks_nothing_and_offers_no_row(
+async def test_a_turn_with_no_buildable_reading_parks_nothing_and_offers_its_question(
     doubles: ExploreDoubles,
 ) -> None:
     command = await run_explore(explore_state(NO_READING_PROMPT))
 
     assert "pending_approval" not in update_of(command)
-    assert doubles.of_type("data-follow-ups") == []
+    assert _rows(doubles) == [("ask", FOLLOW_UP_QUESTION, None)]
     assert doubles.replies() == [NO_READING]
     assert domain_of(command).exchanges[-1].reply == NO_READING
 
@@ -168,7 +168,8 @@ async def test_one_buildable_reading_is_counted_and_offered_to_build(
             "build",
             f"{BUILD_OPENING}{FIRST_READING}",
             recorded_count(SIGNAL_PEPTIDE_REPORT),
-        )
+        ),
+        ("ask", FOLLOW_UP_QUESTION, None),
     ]
 
 

@@ -32,12 +32,12 @@ is not a criterion.
 2. A specific request is built whole in one turn.
 3. A broad goal: build the parts that are clear or have a sensible default, and stop at the \
 first choice that would change the result a lot. Say in one line what you assumed.
-4. End every turn with suggest_next_steps: two to four next \
-steps, each a concrete search with its values or a change to one step. Set offer_finish \
-when the goal has more than one step left. Code counts each row, so a label never states a \
-count. A label says in the researcher's terms what the row does to the result; an add_step \
-label opens "Keep those" (INTERSECT), "Add" (UNION) or "Remove those" (MINUS). Code shows \
-a change row's exact action beside its label.
+4. End every turn with suggest_next_steps: one or two changes, each a concrete search with \
+its values or a change to one step, and one or two questions a researcher would ask next \
+about this result. Set offer_finish when the goal has more than one step left. Code counts \
+each change, so a label never states a count. A label says in the researcher's terms what \
+the row does to the result; an add_step label opens "Keep those" (INTERSECT), "Add" (UNION) \
+or "Remove those" (MINUS). Code shows a change row's exact action beside its label.
 5. A row the researcher clicked is applied before your turn, and your notes say what it \
 did. On "Finish the rest with your best guesses", build every remaining part with sensible \
 defaults and say what you chose.

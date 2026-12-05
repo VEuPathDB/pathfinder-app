@@ -18,12 +18,12 @@ from strategist.ai.explore.explore_agent import (
     EXPLORE_MODEL,
     ExploreAgent,
     explore_may_call,
+    explore_may_send_back,
     hold_the_redirect_short,
     pinned_gene_record_rule,
     pinned_off_topic_redirect,
     pinned_research_reads,
     pinned_unreadable_strategy,
-    the_redirect_may_be_sent_back,
 )
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.deps import LeadDeps
@@ -54,7 +54,7 @@ def pinned_open_rows(ctx: RunContext[LeadDeps]) -> str | None:
     if not rows:
         return None
     lines = "\n".join(_row_line(row) for row in rows)
-    return f"The rows under your last reply, which the researcher may click:\n{lines}"
+    return f"The rows offered most recently, which the researcher may click:\n{lines}"
 
 
 def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
@@ -98,8 +98,8 @@ def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 ROWS_OWED: Final = (
-    "This turn offered no rows. Call suggest_next_steps with two to four rows "
-    "before the reply."
+    "This turn offered no rows. Call suggest_next_steps before the reply: one or "
+    "two changes when the conversation holds a strategy, and one or two questions."
 )
 
 
@@ -112,11 +112,7 @@ def end_on_rows(
 
 
 def a_check_may_send_back(deps: LeadDeps) -> bool:
-    return (
-        the_redirect_may_be_sent_back(deps)
-        or deps.owes_rows
-        or deps.turn_markers.owes_a_check
-    )
+    return explore_may_send_back(deps) or deps.turn_markers.owes_a_check
 
 
 def build_single_agent() -> ExploreAgent:
@@ -161,7 +157,7 @@ def build_single_agent() -> ExploreAgent:
         pinned_row_outcome,
         pinned_picked_reading,
     ):
-        agent.instructions(fn)
+        agent.instructions(name=fn.__name__, on_change="append")(fn)
     agent.output_validator(hold_the_redirect_short)
     agent.output_validator(check_before_the_reply)
     agent.output_validator(end_on_rows)

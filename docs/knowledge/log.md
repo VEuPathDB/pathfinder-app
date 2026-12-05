@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-06
+
+* **Every reply ends on questions.** A Build reply ends on up to two counted changes and one or
+  two research questions, stored as `ask` rows that open an Explore answer; with no strategy it
+  offers questions only. An Explore reply owes its one to three questions the same way, from the
+  one fact `TurnMarkers.owes_rows`. Proposals, changes and questions make at most four rows
+  (`RowOffer`). In a Build thread a question row says "(switches to Auto)", and a click switches
+  the thread to Auto
+  ([a Build turn runs one agent](decisions/a-build-turn-runs-one-agent-on-single-threads.md),
+  [a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
+
 ## 2026-12-05
 
 * **The conformance run has the test account to itself.** Under parallel workers a served-tool test
@@ -7,6 +18,14 @@
   read-only call. Every `live_wdk` test now holds the account shared and the conformance run holds
   it alone (`tests/_support/account_lease.py`)
   ([verification gates](conventions/verification-gates.md)).
+
+* **Both agents hold their instructions for the run.** The single agent and Explore register
+  every pinned section with pydantic-ai's `on_change="append"`, so the text before the history
+  stays byte-identical across a run's requests and the provider's prompt cache holds on OpenAI
+  and Anthropic. The rows `suggest_next_steps` stores mid-turn and an EDA sheet a tool opens
+  follow that call as a system note, and the next turn's instructions list them in place. The
+  rows section reads "The rows offered most recently", which is true at the turn's start and
+  after a mid-turn offer ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
 
 * **A separation tree reads in words.** An offer's tree and a run's sketch draw the words each
   combine node carries ("In both"), written by `combine_words`; `COMBINE_OP_LABELS` is gone from
