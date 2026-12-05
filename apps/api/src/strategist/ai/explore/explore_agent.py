@@ -145,6 +145,10 @@ async def pinned_gene_record_rule(ctx: RunContext[LeadDeps]) -> str | None:
     return EXPLORE_GENE_RECORD_RULE if await genes_are_held(ctx.deps.site_id) else None
 
 
+def the_redirect_may_be_sent_back(deps: LeadDeps) -> bool:
+    return deps.turn_markers.off_topic
+
+
 def hold_the_redirect_short(
     ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
 ) -> str | DeferredToolRequests:

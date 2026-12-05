@@ -37,7 +37,11 @@ from strategist.ai.capabilities.metering import (
     charge_spend,
     spend_charged_on_exit,
 )
-from strategist.ai.explore.explore_agent import ExploreAgent, build_explore_agent
+from strategist.ai.explore.explore_agent import (
+    ExploreAgent,
+    build_explore_agent,
+    the_redirect_may_be_sent_back,
+)
 from strategist.ai.explore.explore_model import (
     LeadModelContext,
     resolve_explore_model_context,
@@ -80,6 +84,7 @@ from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
+from strategist.ai.single.agent import a_check_may_send_back
 from strategist.ai.single.rows import follow_ups_event
 from strategist.domain.modes import (
     EXPLORE_PHASE,
@@ -156,6 +161,7 @@ class _Stream:
     model: LeadModelContext
     meter: SpendMeter
     phase: str
+    held: Callable[[LeadDeps], bool]
 
 
 async def _stream(
@@ -168,7 +174,9 @@ async def _stream(
         show_facts=partial(preview_the_facts, writer, deps, run.capture),
         name="explore-reply",
     )
-    gate = ExploreReplyGate(reply=reply, accepted=run.answered)
+    gate = ExploreReplyGate(
+        reply=reply, accepted=run.answered, held=partial(stream.held, deps)
+    )
     emitter = PhaseStreamEmitter(
         message_id=str(uuid4()),
         deferred_hints=list(turn.hints),
@@ -273,6 +281,7 @@ def _offer_explore_rows(
 class _Seat:
     build_agent: Callable[[], ExploreAgent]
     phase: str
+    held: Callable[[LeadDeps], bool]
 
 
 async def _run_explore_turn(
@@ -334,6 +343,7 @@ async def _run_explore_turn(
                 model=model,
                 meter=meter,
                 phase=seat.phase,
+                held=seat.held,
             ),
             run,
             writer,
@@ -372,7 +382,13 @@ def make_explore_node(
     build_agent: Callable[[], ExploreAgent] = build_explore_agent,
     phase: str = EXPLORE_PHASE,
 ) -> ExploreNode:
-    seat = _Seat(build_agent=build_agent, phase=phase)
+    seat = _Seat(
+        build_agent=build_agent,
+        phase=phase,
+        held=a_check_may_send_back
+        if phase == SINGLE_PHASE
+        else the_redirect_may_be_sent_back,
+    )
 
     @turn_node
     async def explore_node(

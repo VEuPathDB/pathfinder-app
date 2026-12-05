@@ -138,7 +138,7 @@ async def test_text_before_a_call_in_the_same_response_is_withdrawn(
     assert (_withdrawn(doubles), doubles.replies()) == ([_LOOKUP], [_RENDERED])
 
 
-async def test_an_off_topic_essay_the_check_retries_is_withdrawn(
+async def test_an_off_topic_essay_the_check_retries_is_never_streamed(
     monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles
 ) -> None:
     _scripted(monkeypatch, [[TextPart(content=AN_ESSAY)], [TextPart(content=REDIRECT)]])
@@ -147,4 +147,9 @@ async def test_an_off_topic_essay_the_check_retries_is_withdrawn(
     state.turn_markers.off_topic = True
     await run_explore(state)
 
-    assert (_withdrawn(doubles), doubles.replies()) == ([AN_ESSAY], [REDIRECT])
+    streamed = "".join(d["delta"] for d in doubles.of_type("text-delta"))
+    assert (streamed, _withdrawn(doubles), doubles.replies()) == (
+        REDIRECT,
+        [],
+        [REDIRECT],
+    )

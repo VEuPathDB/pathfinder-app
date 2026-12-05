@@ -95,6 +95,7 @@ async def _shown(agent: Agent[None, str]) -> list[BaseChunk]:
     gate = ExploreReplyGate(
         reply=ReplyStream(show_facts=TurnFacts, name="explore-reply"),
         accepted=_accepted,
+        held=lambda: False,
     )
     emitter = PhaseStreamEmitter(message_id="m1")
     async with agent.run_stream_events("Which kinases?") as events:

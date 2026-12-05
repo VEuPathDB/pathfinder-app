@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A reply a check may send back is not shown.** The reply gate holds the model's text while an
+  output check could still send it back: the single agent's while the turn owes rows or a
+  strategy check (`TurnMarkers.owes_rows`, `owes_a_check`), and both agents' while the turn is
+  off topic. The accepted reply is written whole after the run, so a researcher never reads a
+  draft that a check then withdraws
+  ([a reply streams, and a draft the run discards is withdrawn](decisions/a-reply-streams-and-a-discarded-draft-is-withdrawn.md)).
+
 * **The tier serves its own veupathdb-wdk-mcp.** A session that holds the WDK test credential
   starts `python -m veupathdb_mcp` on a free port with a service token of its own and the
   installed release's catalog snapshots (`tests/integration/mcp/_server_process.py`), so the

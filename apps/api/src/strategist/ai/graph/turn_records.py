@@ -236,6 +236,14 @@ class TurnMarkers(CamelModel):
         """Whether this turn wrote to the strategy."""
         return self.edited
 
+    @property
+    def owes_rows(self) -> bool:
+        return not (self.off_topic or self.rows_offered)
+
+    @property
+    def owes_a_check(self) -> bool:
+        return not (self.off_topic or self.strategy_check_ran)
+
     def record_strategy_write(self) -> None:
         self.strategy_writes += 1
         self.edited = True

@@ -20,6 +20,7 @@ from strategist.ai.explore.explore_agent import (
     pinned_off_topic_redirect,
     pinned_research_reads,
     pinned_unreadable_strategy,
+    the_redirect_may_be_sent_back,
 )
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.deps import LeadDeps
@@ -95,11 +96,8 @@ def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
 def end_on_rows(
     ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
 ) -> str | DeferredToolRequests:
-    markers = ctx.deps.state.turn_markers
-    if (
-        isinstance(output, DeferredToolRequests)
-        or markers.rows_offered
-        or markers.off_topic
+    if isinstance(output, DeferredToolRequests) or not (
+        ctx.deps.state.turn_markers.owes_rows
     ):
         return output
     msg = (
@@ -107,6 +105,13 @@ def end_on_rows(
         "before the reply."
     )
     raise ModelRetry(msg)
+
+
+def a_check_may_send_back(deps: LeadDeps) -> bool:
+    markers = deps.turn_markers
+    return (
+        the_redirect_may_be_sent_back(deps) or markers.owes_rows or markers.owes_a_check
+    )
 
 
 def build_single_agent() -> ExploreAgent:

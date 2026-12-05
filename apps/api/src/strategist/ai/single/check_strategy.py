@@ -189,11 +189,8 @@ def _unmet(check: StrategyCheck) -> list[turn_contract.Mismatch]:
 async def check_before_the_reply(
     ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
 ) -> str | DeferredToolRequests:
-    markers = ctx.deps.state.turn_markers
-    if (
-        isinstance(output, DeferredToolRequests)
-        or markers.off_topic
-        or markers.strategy_check_ran
+    if isinstance(output, DeferredToolRequests) or not (
+        ctx.deps.state.turn_markers.owes_a_check
     ):
         return output
     mismatches = turn_contract.correct_once(

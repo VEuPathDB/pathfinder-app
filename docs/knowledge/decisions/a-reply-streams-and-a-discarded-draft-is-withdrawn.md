@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A reply streams, and a draft the run discards is withdrawn
-description: Explore and the single agent stream the model's text through a text part the runtime owns, rendered from the facts written before it; a draft the run discards is closed with a withdrawn mark that every reader skips; holding the reply until the run ends and deleting a shown draft were rejected.
+description: Explore and the single agent stream the model's text through a text part the runtime owns, rendered from the facts written before it; a draft the run discards is closed with a withdrawn mark that every reader skips, and a reply an output check may still send back is not shown until the run accepts it; holding every reply until the run ends and deleting a shown draft were rejected.
 tags: [chat, streaming, lead, explore, facts]
 generated: { by: claude-code/opus-5, at: 2026-12-01T00:00:00Z }
 status: stable
@@ -15,6 +15,14 @@ A reply is shown while the model writes it (`ai/graph/_reply_stream.py::ReplyStr
   node's runner runs both). A draft closes as the reply when the run's
   result accepts it; it is withdrawn when a call starts in the same response, when the model
   starts a new text (a retry), when a step starts or ends, or on an error.
+- **A reply a check may send back is held.** While an output check could still send the
+  reply back, the gate shows none of it, and the accepted reply is written whole after the run.
+  Each agent states when that is: Explore while the turn is off topic
+  (`explore_agent.py::the_redirect_may_be_sent_back`), the single agent also while the turn owes
+  rows or a strategy check (`single/agent.py::a_check_may_send_back`, over
+  `TurnMarkers.owes_rows` and `owes_a_check`, which the two checks read too). A reply after the
+  rows and the check streams. So a sent-back reply is never shown, not even for the seconds
+  before its withdrawn mark arrives.
 - **Withdrawn mark.** A discarded draft keeps its rows, and its `text-end` carries
   `providerMetadata.strategist.withdrawn = true` (`domain/withdrawn_text.py`). The reducer and
   the AI SDK copy it onto the text part. The web renders nothing of it and leaves it out of
@@ -43,6 +51,6 @@ is the one change every reader sees.
 
 # Rejected
 
-- **Hold the reply until the run ends.** It was the previous behaviour, and the waiting it
+- **Hold every reply until the run ends.** It was the previous behaviour, and the waiting it
   causes is the reason for this change.
 - **Delete a discarded draft's rows.** A live tail and a reconnect already delivered them.
