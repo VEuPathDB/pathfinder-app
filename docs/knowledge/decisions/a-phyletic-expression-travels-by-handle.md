@@ -13,7 +13,11 @@ status: stable
 `handle`, the `expr:` digest of the expression (`domain/strategy/expression_handles.py::expression_handle`),
 in place of the expression. The expression is kept under its handle in
 `StrategyDomainState.written_expressions`, which the checkpoint holds, so a turn that parked
-on a card and resumed, and every later turn of the thread, reads it.
+on a card or a task and resumed reads it. At the turn end (`ai/graph/expression_store.py::held_by_handle`)
+an expression is kept only while an open question, an offered reading, a separation offer, a
+follow-up row or a parked call names its handle; an expression the strategy holds is read
+again from its steps, so the store does not grow with the thread. A later turn that names a
+dropped handle is refused and writes the pattern again.
 
 The stated values of every tool are read in one place, `stated_typing.typed_values` and
 `typed_context_read`, under a `StatedContext` (`expression_handles.py`), the resolve context

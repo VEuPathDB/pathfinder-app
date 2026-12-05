@@ -20,9 +20,9 @@ decision *a compare past one expression is computed from group clouds*) returns
 `residualGroups`, each set's genomes, species, groups and proteins, the probe and compute
 requests and a `groups:` handle. The group ids stay in
 `computed_comparisons` (`domain/strategy/computed_groups.py::HeldComparison`). At the
-turn end they are kept only while an open question, a declined proposal, a separation
-offer or a pending approval names the handle, the check that keeps an `expr:` handle
-(`ai/graph/expression_store.py`); the statistic outlives them. Nothing is uploaded when
+turn end they are kept only while an open question, an offered reading, a separation
+offer, a follow-up row or a parked call names the handle, the check that keeps an `expr:`
+handle (`ai/graph/expression_store.py::held_by_handle`); the statistic outlives them. Nothing is uploaded when
 the comparison is computed: the save is the researcher's to ask for. A framing pass that
 holds an unsaved comparison ends with a card, "Save these 7,364 groups as a step?", whose
 two options carry a `SaveComputedGroups` binding with the handle, so the researcher reads

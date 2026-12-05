@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **The thread keeps only the expressions it still names.** At the turn end `held_by_handle`
+  keeps a written `expr:` handle, and a `groups:` handle, only while an open question, an
+  offered reading, a separation offer, a follow-up row or a parked call names it; the strategy's
+  own expressions are read again from its steps
+  ([a phyletic expression travels by handle](decisions/a-phyletic-expression-travels-by-handle.md)).
+
 * **A changed row hides what an added row hides.** `_Labels.shown_in_order` drops a hidden or
   site-set parameter for both rows of the strategy change, so a changed row no longer lists a
   dataset URL or an organism the site set
