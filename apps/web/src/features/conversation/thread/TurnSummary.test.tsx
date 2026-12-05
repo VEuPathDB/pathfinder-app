@@ -32,6 +32,7 @@ const FACTS = {
     recordNoun: "gene",
     steps: [],
     rootCount: 288,
+    showsStrategy: true,
     caveats: [
       {
         kind: "unrevisable_subset",
@@ -77,6 +78,7 @@ const STRATEGY = {
   type: "data-facts" as const,
   data: {
     recordNoun: "gene",
+    showsStrategy: true,
     steps: [{ stepId: "sp", displayName: "Predicted Signal Peptide", count: 479 }],
     rootCount: 375,
     lastChange: { what: "built the strategy", after: 375 },
@@ -186,7 +188,7 @@ describe("TurnSummary", () => {
   it("names the last result when the message holds several", () => {
     const later = {
       type: "data-facts" as const,
-      data: { recordNoun: "gene", steps: [], rootCount: 2 },
+      data: { recordNoun: "gene", steps: [], rootCount: 2, showsStrategy: true },
     };
     render(<Thread content={[FACTS, REPLY, later]} />);
 
@@ -218,19 +220,27 @@ describe("TurnSummary", () => {
     expect(screen.queryAllByTestId("data-graph-snapshot")).toHaveLength(0);
   });
 
-  it("leaves the strategy to the change line under a reply that changed it", () => {
-    render(<Thread content={[STRATEGY, CHANGE, REPLY]} />);
+  it("draws no strategy from facts the server does not show it in", () => {
+    const preview = {
+      type: "data-facts" as const,
+      data: { ...STRATEGY.data, showsStrategy: false },
+    };
+    render(<Thread content={[preview, REPLY]} />);
 
     expect(screen.queryAllByTestId("turn-summary")).toHaveLength(0);
   });
 
-  it("keeps the evidence beside a change and drops the strategy it shows", () => {
+  it("keeps the evidence of facts that do not show the strategy", () => {
     render(
       <Thread
         content={[
           {
             type: "data-facts",
-            data: { ...STRATEGY.data, caveats: FACTS.data.caveats },
+            data: {
+              ...STRATEGY.data,
+              showsStrategy: false,
+              caveats: FACTS.data.caveats,
+            },
           },
           CHANGE,
           REPLY,
@@ -246,6 +256,9 @@ describe("TurnSummary", () => {
       within(summary).queryAllByTestId("facts-last-change").length,
       within(summary).queryAllByRole("link").length,
     ]).toEqual([2, 0, 0, 0, 0]);
+    expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
+      "Summary · 1 section · 2 caveats",
+    );
   });
 
   it("shows the strategy under a reply that changed nothing", () => {

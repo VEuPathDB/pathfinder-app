@@ -16,8 +16,7 @@ import {
   summaryComponents,
   type SummaryKind,
 } from "../content/summaryParts";
-import { factsBesideAChange, factsShowAnything } from "../content/parts/DataFacts";
-import { hasStrategyChange } from "../content/parts/StrategyChangeLine";
+import { factsShowAnything } from "../content/parts/DataFacts";
 import { protocolPart, type StructuralPart } from "../parts";
 import { FigureSectionContext } from "./figureSection";
 
@@ -42,11 +41,8 @@ function draws(kind: SummaryKind, data: unknown): boolean {
 
 function sectionsOf(content: readonly StructuralPart[]): Section[] {
   const found = new Map<SummaryKind, unknown[]>();
-  const changed = hasStrategyChange(content);
   for (const part of content) {
-    const { type, data: sent } = protocolPart(part);
-    const data =
-      changed && type === "data-facts" ? factsBesideAChange(sent as TurnFacts) : sent;
+    const { type, data } = protocolPart(part);
     if (!isSummaryKind(type) || !draws(type, data)) continue;
     found.set(type, [...(found.get(type) ?? []), data]);
   }
@@ -67,7 +63,7 @@ function labelOf(sections: readonly Section[]): string {
   const facts = [...sections].reverse().find((section) => section.kind === "data-facts")
     ?.data as TurnFacts | undefined;
   const parts = ["Summary", plural(sections.length, "section")];
-  if (facts?.rootCount != null) {
+  if (facts?.showsStrategy === true && facts.rootCount != null) {
     parts.push(plural(facts.rootCount, facts.recordNoun ?? "gene"));
   }
   const caveats = (facts?.caveats ?? []).length;

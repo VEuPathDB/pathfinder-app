@@ -24678,6 +24678,11 @@
               }
             ]
           },
+          "showsStrategy": {
+            "default": false,
+            "title": "Showsstrategy",
+            "type": "boolean"
+          },
           "caveats": {
             "items": {
               "discriminator": {

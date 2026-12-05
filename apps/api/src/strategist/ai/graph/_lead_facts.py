@@ -13,9 +13,9 @@ from strategist.domain.reply_links import reply_links
 from strategist.domain.turn_facts import TurnFacts
 
 
-def _facts_now(deps: LeadDeps, capture: LeadRunCapture) -> TurnFacts:
+def _facts_now(deps: LeadDeps, capture: LeadRunCapture, *, settled: bool) -> TurnFacts:
     refusal = shown_refusal(capture.run_error)
-    return turn_facts(deps, refusal=refusal)
+    return turn_facts(deps, refusal=refusal, settled=settled)
 
 
 def _write(
@@ -32,7 +32,7 @@ def show_the_facts(writer: Any, deps: LeadDeps, capture: LeadRunCapture) -> Turn
     if capture.facts_shown:
         return capture.facts
     capture.facts_shown = True
-    capture.facts = _facts_now(deps, capture)
+    capture.facts = _facts_now(deps, capture, settled=True)
     deps.state.domain.record_shown(capture.facts.shown_records())
     _write(writer, deps, capture, capture.facts)
     return capture.facts
@@ -44,6 +44,6 @@ def preview_the_facts(
     """The facts a reply streamed now is rendered from, written before it."""
     if capture.facts_shown:
         return capture.facts
-    facts = _facts_now(deps, capture)
+    facts = _facts_now(deps, capture, settled=False)
     _write(writer, deps, capture, facts)
     return facts
