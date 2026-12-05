@@ -13,10 +13,10 @@ status: draft
 
 | Site id | Display name | Service base | Why it is in UAT |
 |---|---|---|---|
-| `veupathdb` | `VEuPathDB Portal (All organisms)` | `https://veupathdb.org/veupathdb/service` | The entry site; the only site where one strategy holds two genera (cross-genus orthology). |
+| `veupathdb` | `VEuPathDB (All organisms)` | `https://veupathdb.org/veupathdb/service` | The entry site; the only site where one strategy holds two genera (cross-genus orthology). |
 | `plasmodb` | `PlasmoDB (Plasmodium)` | `https://plasmodb.org/plasmo/service` | The site the corpus, the seeds and the e2e suite measure first; most flows are specified here. |
 | `vectorbase` | `VectorBase (Vectors)` | `https://vectorbase.org/vectorbase/service` | Insect hosts, not parasites: different searches, 98 organisms, the largest result sizes of the five (2,928 signal-peptide genes). |
-| `toxodb` | `ToxoDB (Toxoplasma)` | `https://toxodb.org/toxo/service` | A second apicomplexan genus with its own clades on the orthology sheet (Eimeriidae, Sarcocystidae), so a Plasmodium organism named here must be refused toward the portal. |
+| `toxodb` | `ToxoDB (Toxoplasma)` | `https://toxodb.org/toxo/service` | A second apicomplexan genus with its own clades on the orthology sheet (Eimeriidae, Sarcocystidae), so a Plasmodium organism named here must be refused toward VEuPathDB. |
 | `fungidb` | `FungiDB (Fungi)` | `https://fungidb.org/fungidb/service` | Fungi: the largest organism sheet of the five (317 organisms on `GenesWithSignalPeptide`), a different kingdom, and the longest catalog load. |
 
 `tritrypdb` is the alternate for `fungidb`: it carries the corpus case `question-turns-do-not-build`, but its data is closer to the apicomplexan sites than fungi are.

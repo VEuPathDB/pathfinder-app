@@ -99,7 +99,7 @@ const AVAILABLE_TOXODB = siteRow({
 const PORTAL_DOWN = siteRow({
   id: "veupathdb",
   name: "VEuPathDB",
-  displayName: "VEuPathDB Portal (All organisms)",
+  displayName: "VEuPathDB (All organisms)",
   isPortal: true,
   available: false,
   unavailableReason: "TimeoutError",
