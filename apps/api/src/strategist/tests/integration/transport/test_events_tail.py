@@ -249,7 +249,8 @@ async def test_a_tail_ends_when_its_thread_is_deleted_under_a_running_turn(
     async def _delete_the_thread() -> None:
         await asyncio.wait_for(decided.wait(), timeout=_TAIL_CEILING_SECONDS)
         async with db.async_session_factory() as session:
-            await ConversationRepository(session).delete(conversation.id)
+            repo = ConversationRepository(session)
+            await repo.delete(await repo.removed_by_delete(conversation.id))
             await session.commit()
 
     async with procrastinate_app.open_async():

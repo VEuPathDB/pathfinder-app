@@ -8,6 +8,10 @@
   served-endpoint and conformance tests run instead of skipping; a missing `OPENAI_API_KEY`
   fails the session. The control-test sample states its values in their decoded form.
 
+* **A delete removes the threads it stopped.** `ConversationService.delete` reads the threads
+  once (`removed_by_delete`, a `ThreadRemoval`), stops their turns and deletes exactly those
+  rows and checkpoints, so a branch forked while the turns stop keeps its row and its turn.
+
 * **The thread keeps only the expressions it still names.** At the turn end `held_by_handle`
   keeps a written `expr:` handle, and a `groups:` handle, only while an open question, an
   offered reading, a separation offer, a follow-up row or a parked call names it; the strategy's

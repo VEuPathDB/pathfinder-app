@@ -194,7 +194,8 @@ async def test_deleting_the_thread_removes_its_strategy(authed_user_id: UUID) ->
     assert await _side_row_count() == 1
 
     async with async_session_factory() as session:
-        await ConversationRepository(session).delete(conversation_id)
+        repo = ConversationRepository(session)
+        await repo.delete(await repo.removed_by_delete(conversation_id))
         await session.commit()
 
     assert await _side_row_count() == 0

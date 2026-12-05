@@ -348,7 +348,7 @@ async def test_delete_non_cascade_promotes_children(
 
     async with db.async_session_factory() as session:
         repo = ConversationRepository(session)
-        await repo.delete(b_id)
+        await repo.delete(await repo.removed_by_delete(b_id))
         await session.commit()
 
     async with db.async_session_factory() as session:
@@ -392,7 +392,7 @@ async def test_delete_cascade_wipes_subtree(
 
     async with db.async_session_factory() as session:
         repo = ConversationRepository(session)
-        await repo.delete(b_id, cascade=True)
+        await repo.delete(await repo.removed_by_delete(b_id, cascade=True))
         await session.commit()
 
     async with db.async_session_factory() as session:
@@ -445,7 +445,7 @@ async def test_delete_root_non_cascade_promotes_children_to_roots(
 
     async with db.async_session_factory() as session:
         repo = ConversationRepository(session)
-        await repo.delete(root_id)
+        await repo.delete(await repo.removed_by_delete(root_id))
         await session.commit()
 
     async with db.async_session_factory() as session:
@@ -964,7 +964,8 @@ async def test_fork_cascade_delete_removes_descendants(
         fork_id = fork.id
 
     async with db.async_session_factory() as session:
-        await ConversationRepository(session).delete(source_id, cascade=True)
+        repo = ConversationRepository(session)
+        await repo.delete(await repo.removed_by_delete(source_id, cascade=True))
         await session.commit()
 
     async with db.async_session_factory() as session:
@@ -996,7 +997,8 @@ async def test_fork_survives_noncascade_delete_of_source(
         fork_count_before = await _count_checkpoints(session, str(fork_id))
 
     async with db.async_session_factory() as session:
-        await ConversationRepository(session).delete(source_id)
+        repo = ConversationRepository(session)
+        await repo.delete(await repo.removed_by_delete(source_id))
         await session.commit()
 
     async with db.async_session_factory() as session:

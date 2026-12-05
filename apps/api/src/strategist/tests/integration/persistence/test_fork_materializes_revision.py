@@ -308,7 +308,8 @@ async def test_a_fork_log_survives_a_parent_revert_and_delete(
     assert await event_count(fork_id) == before
 
     async with db.async_session_factory() as session:
-        await ConversationRepository(session).delete(thread.conversation_id)
+        repo = ConversationRepository(session)
+        await repo.delete(await repo.removed_by_delete(thread.conversation_id))
         await session.commit()
     assert await event_count(fork_id) == before
 

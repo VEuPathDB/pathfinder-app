@@ -268,10 +268,9 @@ class ConversationService:
                     "the strategy on the site was not deleted, so the "
                     f"conversation is kept: {site_words(e)}",
                 ) from e
-        await stop_turns_before_delete(
-            await self._repo.removed_by_delete(conversation_id, cascade=cascade)
-        )
-        await self._repo.delete(conversation_id, cascade=cascade)
+        removal = await self._repo.removed_by_delete(conversation_id, cascade=cascade)
+        await stop_turns_before_delete(removal.thread_ids)
+        await self._repo.delete(removal)
         await self._session.commit()
 
     async def get_ast(self, conversation_id: UUID, user_id: UUID) -> JSONObject:

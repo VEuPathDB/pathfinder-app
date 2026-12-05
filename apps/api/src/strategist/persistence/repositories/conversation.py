@@ -9,6 +9,7 @@ from uuid import UUID
 
 from assistant_core.persistence.models import Conversation
 from assistant_core.persistence.repositories import conversation
+from assistant_core.persistence.repositories.conversation import ThreadRemoval
 from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -112,23 +113,13 @@ class ConversationRepository:
 
     async def removed_by_delete(
         self, conversation_id: UUID, *, cascade: bool = False
-    ) -> list[UUID]:
+    ) -> ThreadRemoval:
         return await self._threads.removed_by_delete(conversation_id, cascade=cascade)
 
-    async def delete(
-        self,
-        conversation_id: UUID,
-        *,
-        cascade: bool = False,
-    ) -> None:
-        """Delete a conversation and the graph state its thread checkpointed.
-
-        Without ``cascade`` the direct children move up to the deleted node's
-        parent. With ``cascade`` the whole subtree goes.
-        """
-        threads = await self.removed_by_delete(conversation_id, cascade=cascade)
-        await self._threads.delete(conversation_id, cascade=cascade)
-        await self.delete_checkpoints([str(thread) for thread in threads])
+    async def delete(self, removal: ThreadRemoval) -> None:
+        """Delete the threads a removal names and the graph state they checkpointed."""
+        await self._threads.delete(removal)
+        await self.delete_checkpoints([str(thread) for thread in removal.thread_ids])
 
     async def delete_checkpoints(self, thread_ids: Sequence[str]) -> None:
         """Drop every checkpoint, blob and pending write of these threads."""
