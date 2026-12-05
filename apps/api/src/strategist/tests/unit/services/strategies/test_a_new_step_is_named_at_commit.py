@@ -6,11 +6,11 @@ from veupathdb.domain.parameters import SinglePickValue
 from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKSearchResponse
-from veupathdb_mcp.catalog import ResolveContext
 
 from strategist.ai.single import rows
 from strategist.ai.single.rows import FollowUpRowIn, suggest_next_steps
 from strategist.ai.tools.standalone.stated_typing import StatedStepNode, typed_tree
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.operations import (
     ReplaceStrategyOp,
     UpdateStepParamsOp,
@@ -67,7 +67,7 @@ def _percentile(display_name: str | None = None) -> StrategyStepNode:
 
 
 async def _built(session: StrategySession, stated: StatedStepNode) -> StrategyGraph:
-    root = await typed_tree(ResolveContext(site_id="plasmodb"), stated)
+    root = await typed_tree(StatedContext(site_id="plasmodb"), stated)
     await build_the_tree(deps=_deps(session), root=root)
     return _graph(session)
 

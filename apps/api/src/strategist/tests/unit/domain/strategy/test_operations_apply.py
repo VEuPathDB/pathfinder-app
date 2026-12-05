@@ -22,6 +22,7 @@ from strategist.domain.strategy.operations import (
     AddTransformOp,
     AttachIntoSlot,
     AttachNewRoot,
+    CombineStep,
     DeleteResolution,
     DeleteStepOp,
     DuplicateStepOp,
@@ -74,9 +75,7 @@ class TestApplyAddCombine:
         apply_operation(
             graph,
             AddCombineOp(
-                step=StrategyStepNode(
-                    id="c", search_name="__combine__", operator=CombineOp.INTERSECT
-                ),
+                step=CombineStep(id="c", operator=CombineOp.INTERSECT),
                 left_id="a",
                 right_id="b",
             ),
@@ -93,9 +92,7 @@ class TestApplyAddCombine:
             apply_operation(
                 graph,
                 AddCombineOp(
-                    step=StrategyStepNode(
-                        id="c", search_name="__combine__", operator=CombineOp.INTERSECT
-                    ),
+                    step=CombineStep(id="c", operator=CombineOp.INTERSECT),
                     left_id="a",
                     right_id="a",
                 ),

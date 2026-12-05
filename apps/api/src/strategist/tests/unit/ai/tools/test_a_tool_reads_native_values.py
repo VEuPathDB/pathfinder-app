@@ -287,34 +287,14 @@ def test_the_batch_schema_shows_no_typed_wrapper() -> None:
     ] == []
 
 
-@pytest.mark.parametrize(
-    "operation",
-    [
-        {
-            "kind": "addCombine",
-            "step": {
-                "id": "step_c",
-                "operator": "UNION",
-                "searchName": "GenesByTaxon",
-                "parameters": {
-                    "organism": {"type": "multi-pick-vocabulary", "values": [_PF]}
-                },
-            },
-            "leftId": "step_t",
-            "rightId": "step_t",
-        },
-        {
-            "kind": "updateStepParams",
-            "stepId": "step_t",
-            "parameters": {
-                "organism": {"type": "multi-pick-vocabulary", "values": [_PF]}
-            },
-        },
-    ],
-)
 async def test_a_batch_operation_carrying_the_wrapper_is_refused(
-    monkeypatch: pytest.MonkeyPatch, stated_reads: None, operation: JsonValue
+    monkeypatch: pytest.MonkeyPatch, stated_reads: None
 ) -> None:
+    operation: JsonValue = {
+        "kind": "updateStepParams",
+        "stepId": "step_t",
+        "parameters": {"organism": {"type": "multi-pick-vocabulary", "values": [_PF]}},
+    }
     graph = _taxon_graph()
     committed: list[list[GraphOperation]] = []
     ctx, commit = context_and_commit(graph, committed)

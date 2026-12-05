@@ -7,9 +7,10 @@ from __future__ import annotations
 import pytest
 from veupathdb.domain.parameters import HeldValue, ParamValue, StringValue, shown_stated
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
-from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.tools.standalone._variant_targets import resolved_variants
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.experiment import variant_comparison
 from strategist.services.experiment.variant_comparison import VariantInput
@@ -68,7 +69,7 @@ async def test_a_hidden_parameter_the_variant_leaves_out_runs_at_the_sites_value
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),
         [_text_search()],
-        ResolveContext(site_id="plasmodb"),
+        StatedContext(site_id="plasmodb"),
     )
 
     assert spec.parameters["document_type"] == StringValue(value="gene")
@@ -78,7 +79,7 @@ async def test_a_value_named_for_a_hidden_parameter_is_replaced_by_the_sites() -
     named = _text_search(document_type="transcript")
 
     (spec,) = await resolved_variants(
-        StrategySession(site_id="plasmodb"), [named], ResolveContext(site_id="plasmodb")
+        StrategySession(site_id="plasmodb"), [named], StatedContext(site_id="plasmodb")
     )
 
     assert spec.parameters["document_type"] == StringValue(value="gene")
@@ -101,7 +102,7 @@ async def test_a_parameter_the_variant_leaves_out_runs_at_the_sheets_value() -> 
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),
         [_location()],
-        ResolveContext(site_id="plasmodb"),
+        StatedContext(site_id="plasmodb"),
     )
 
     assert {
@@ -118,7 +119,7 @@ async def test_a_value_the_variant_names_is_sent_as_named() -> None:
     named = _location(start_point="100000")
 
     (spec,) = await resolved_variants(
-        StrategySession(site_id="plasmodb"), [named], ResolveContext(site_id="plasmodb")
+        StrategySession(site_id="plasmodb"), [named], StatedContext(site_id="plasmodb")
     )
 
     assert spec.parameters["start_point"] == StringValue(value="100000")
@@ -147,7 +148,7 @@ async def test_a_kept_value_stated_back_as_shown_is_sent_as_held() -> None:
     variant = _text_search(text_fields=shown_stated(held))
 
     (spec,) = await resolved_variants(
-        _held_text_step(held), [variant], ResolveContext(site_id="plasmodb")
+        _held_text_step(held), [variant], StatedContext(site_id="plasmodb")
     )
 
     assert spec.parameters["text_fields"] == held

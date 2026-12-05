@@ -7,11 +7,9 @@ from typing import NamedTuple
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.strategy import (
-    COMBINE_SEARCH_NAME,
     CombineOp,
     StrategyStep,
     StrategyStepNode,
-    generate_step_id,
 )
 from veupathdb.model import CamelModel
 
@@ -26,6 +24,7 @@ from strategist.ai.tools.standalone._step_read import held_step
 from strategist.domain.strategy.operations import (
     AddCombineOp,
     AddLeafOp,
+    CombineStep,
     GraphOperation,
 )
 from strategist.domain.strategy.operations.types import (
@@ -92,11 +91,7 @@ def _root_write(
 ) -> ExportWrite:
     root = _the_root(graph)
     combine = AddCombineOp(
-        step=StrategyStepNode(
-            id=generate_step_id(),
-            search_name=COMBINE_SEARCH_NAME,
-            operator=operator,
-        ),
+        step=CombineStep(operator=operator),
         left_id=root,
         right_id=node.id,
     )
