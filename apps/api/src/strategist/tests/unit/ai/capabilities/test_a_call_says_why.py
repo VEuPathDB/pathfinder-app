@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from assistant_core.graph.tool_summary import truncate_summary
 from pydantic_ai import Agent, RunContext, Tool
 from pydantic_ai.capabilities.abstract import AbstractCapability
 from pydantic_ai.messages import (
@@ -14,7 +15,11 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from strategist.ai.capabilities.tool_reasons import REASON_FIELD, ToolReasons
+from strategist.ai.capabilities.tool_reasons import (
+    REASON_FIELD,
+    ToolReasons,
+    reason_of,
+)
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.tests._support.tool_names import tool_parameters
@@ -203,3 +208,19 @@ def test_no_tool_takes_a_parameter_the_reason_would_cover() -> None:
     held = tool_parameters()
 
     assert [name for name, own in held.items() if REASON_FIELD in own] == []
+
+
+def test_the_work_line_reads_a_reason_as_one_line_of_text() -> None:
+    assert [
+        reason_of({"search": "A", REASON_FIELD: "Resolve ME49 genome code"}),
+        reason_of({REASON_FIELD: "x" * 81}),
+        reason_of({REASON_FIELD: 479}),
+        reason_of({REASON_FIELD: None}),
+        reason_of({"search": "A"}),
+    ] == [
+        "Resolve ME49 genome code",
+        truncate_summary("x" * 81, limit=80),
+        "",
+        "",
+        "",
+    ]

@@ -8,6 +8,23 @@
   served-endpoint and conformance tests run instead of skipping; a missing `OPENAI_API_KEY`
   fails the session. The control-test sample states its values in their decoded form.
 
+* **The thread keeps only the expressions it still names.** At the turn end `held_by_handle`
+  keeps a written `expr:` handle, and a `groups:` handle, only while an open question, an
+  offered reading, a separation offer, a follow-up row or a parked call names it; the strategy's
+  own expressions are read again from its steps
+  ([a phyletic expression travels by handle](decisions/a-phyletic-expression-travels-by-handle.md)).
+
+* **A changed row hides what an added row hides.** `_Labels.shown_in_order` drops a hidden or
+  site-set parameter for both rows of the strategy change, so a changed row no longer lists a
+  dataset URL or an organism the site set
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
+* **The check in code marks a turn checked.** `strategy_check` sets
+  `TurnMarkers.strategy_checked` for the agent's `check_strategy` call and for
+  `check_before_the_reply` alike, so a turn the automatic check verified writes its case memory
+  and its stop record says "checked"
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+
 * **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
   sync a catalog load starts and logs its failure; the api lifespan and the worker await
   `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits

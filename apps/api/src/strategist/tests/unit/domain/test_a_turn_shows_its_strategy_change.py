@@ -176,6 +176,38 @@ def test_a_changed_step_lists_every_parameter_it_moved() -> None:
     assert fold.mark is StepMark.CHANGED
 
 
+def test_a_changed_row_shows_only_the_parameters_an_added_row_shows() -> None:
+    sheets: Sheets = {
+        _FOLD_SEARCH: [
+            *_SHEETS[_FOLD_SEARCH],
+            _info("organism", "Organism").model_copy(update={"site_set": True}),
+        ]
+    }
+
+    def fold(cutoff: float, dataset: str, organism: str) -> StrategyStepNode:
+        return _fold(cutoff).model_copy(
+            update={
+                "parameters": {
+                    "fold_change": NumberValue(value=cutoff),
+                    "dataset_url": StringValue(value=dataset),
+                    "organism": StringValue(value=organism),
+                }
+            }
+        )
+
+    before = _joined(fold(4, "https://example.org/a", "Plasmodium falciparum 3D7"))
+    after = _joined(fold(8, "https://example.org/b", "Plasmodium vivax P01"))
+    changed = strategy_change(revision_id=7, before=before, after=after, sheets=sheets)
+    added = strategy_change(revision_id=7, before=_alone(), after=after, sheets=sheets)
+
+    assert changed is not None
+    assert added is not None
+    assert [row.line() for row in (*added.rows, *changed.rows)] == [
+        f"{_FOLD} (Fold change >= 8)",
+        f"{_FOLD}: Fold change >= 4 -> 8",
+    ]
+
+
 def test_a_changed_operator_names_both_operations() -> None:
     change = _change(_joined(), _joined(operator=CombineOp.UNION, root_count=1500))
 

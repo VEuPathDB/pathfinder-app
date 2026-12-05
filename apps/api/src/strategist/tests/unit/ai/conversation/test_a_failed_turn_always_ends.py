@@ -109,3 +109,24 @@ async def test_a_turn_that_fails_after_its_graph_still_ends_on_done(
     assert kinds[-4:] == ["error", "data-turn-failed", "finish", "done"]
     assert writer.chunks[-4]["errorText"] == turn_failure.STOPPED_WHILE_RUNNING
     assert writer.chunks[-2]["finishReason"] == "error"
+
+
+async def _ends_then_raises(writer: _Writer) -> None:
+    async with turn_failure.turn_closed_on_failure(writer) as ending:
+        await ending.write({"type": "text-delta", "delta": "hi"})
+        await ending.write({"data": "no type"})
+        await ending.write({"type": "done"})
+        raise RuntimeError(_RAISED)
+
+
+async def test_a_turn_that_wrote_done_is_not_closed_again() -> None:
+    writer = _Writer()
+
+    with pytest.raises(RuntimeError, match=_RAISED):
+        await _ends_then_raises(writer)
+
+    assert writer.chunks == [
+        {"type": "text-delta", "delta": "hi"},
+        {"data": "no type"},
+        {"type": "done"},
+    ]

@@ -75,12 +75,23 @@ async def test_a_count_question_on_a_strategy_that_matches_ends_normally() -> No
     assert await check_before_the_reply(ctx, answer) == answer
 
 
-async def test_a_check_in_code_records_no_verdict_for_the_memory() -> None:
+async def test_a_check_in_code_that_matches_marks_the_turn_checked() -> None:
     judge = Judge({"matches_the_request": True})
     ctx = judged_context(judge)
     answer = "The signal peptide step returns 288 genes."
 
     assert await check_before_the_reply(ctx, answer) == answer
+    markers = ctx.deps.state.turn_markers
+    assert (markers.strategy_check_ran, markers.strategy_checked) == (True, True)
+
+
+async def test_a_mismatch_found_in_code_leaves_the_turn_unchecked() -> None:
+    judge = Judge(MISSING)
+    ctx = judged_context(judge)
+    ctx.deps.state.turn_markers.strategy_checked = True
+
+    with pytest.raises(ModelRetry):
+        await check_before_the_reply(ctx, COUNTED)
     markers = ctx.deps.state.turn_markers
     assert (markers.strategy_check_ran, markers.strategy_checked) == (True, False)
 

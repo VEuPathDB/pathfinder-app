@@ -122,7 +122,9 @@ async def strategy_check(
     )
     prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
     found.extend(await _judged(ctx, prompt))
-    ctx.deps.state.turn_markers.strategy_check_ran = True
+    markers = ctx.deps.state.turn_markers
+    markers.strategy_check_ran = True
+    markers.strategy_checked = bool(lines) and not found
     return StrategyCheck(mismatches=found, strategy=lines)
 
 
@@ -145,7 +147,6 @@ async def check_strategy(
     """
     checked = await strategy_check(ctx, asked_values, asked_operators or [])
     found = checked.mismatches
-    ctx.deps.state.turn_markers.strategy_checked = bool(checked.strategy) and not found
     if not checked.strategy:
         return with_summary(
             checked,

@@ -18,7 +18,7 @@ from langgraph.types import Command
 from strategist.ai.agents.compactor import build_compactor_agent
 from strategist.ai.capabilities.metering import SpendMeter, charge_spend
 from strategist.ai.graph._lead_capture import turn_with_spend
-from strategist.ai.graph.expression_store import kept_comparisons
+from strategist.ai.graph.expression_store import held_by_handle
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import ZeroResultStep
@@ -118,9 +118,11 @@ def _domain_update(
         # A note in the store is not offered again, so the per-turn write does
         # not grow with the thread.
         domain_update["created_gene_sets"] = []
-    comparisons = kept_comparisons(state)
-    if comparisons != state.domain.computed_comparisons:
-        domain_update["computed_comparisons"] = comparisons
+    held = held_by_handle(state)
+    if held.comparisons != state.domain.computed_comparisons:
+        domain_update["computed_comparisons"] = held.comparisons
+    if held.expressions != state.domain.written_expressions:
+        domain_update["written_expressions"] = held.expressions
     return domain_update
 
 

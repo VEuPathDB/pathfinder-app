@@ -41,7 +41,8 @@ changed nothing shows none.
   version's steps with their counts and marks, and the root count before and after. Parameter
   names and vocabulary labels come from the search's sheet on the site
   (`services/strategies/turn_change.py` reads the sheets of the added and changed searches);
-  a search whose sheet is not read shows its parameter names. A private input
+  a search whose sheet is not read shows its parameter names. Neither row lists a hidden or
+  site-set parameter (`_Labels.shown_in_order`). A private input
   (`domain/private_inputs.py`) never shows a value, so the part is the same for the owner and a
   share viewer, except the gene ids of a change that reads a private input.
 - **When it is written.** Strategist's turn epilogue (`assistants/strategist_spec.py`,

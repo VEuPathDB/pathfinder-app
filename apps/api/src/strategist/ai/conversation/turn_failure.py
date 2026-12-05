@@ -15,6 +15,7 @@ from uuid import UUID
 from assistant_core.conversation.event_writer import ChatWriter
 from assistant_core.graph.stream_events import turn_failed_event
 from assistant_core.platform.logging import get_logger
+from pydantic import BaseModel, ConfigDict
 from pydantic_ai.ui.vercel_ai.response_types import (
     DoneChunk,
     ErrorChunk,
@@ -65,10 +66,14 @@ def _unanswered(site_name: str, *, ran: bool) -> str:
     )
 
 
+class _Written(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: str = ""
+
+
 @dataclass
 class TurnEnding:
-    """Writes through, and knows whether the turn has ended and its graph has run."""
-
     inner: ChatWriter
     conversation_id: UUID
     turn_id: UUID
@@ -77,7 +82,7 @@ class TurnEnding:
 
     async def write(self, chunk: dict[str, Any]) -> int:
         written = await self.inner.write(chunk)
-        if chunk.get("type") == "done":
+        if _Written.model_validate(chunk).type == DoneChunk().type:
             self.ended = True
         return written
 
@@ -108,7 +113,6 @@ async def write_turn_failure(
 
 @contextlib.asynccontextmanager
 async def turn_closed_on_failure(writer: ChatWriter) -> AsyncIterator[TurnEnding]:
-    """A step that raises inside still ends the turn on the wire, once."""
     ending = TurnEnding(
         inner=writer, conversation_id=writer.conversation_id, turn_id=writer.turn_id
     )
