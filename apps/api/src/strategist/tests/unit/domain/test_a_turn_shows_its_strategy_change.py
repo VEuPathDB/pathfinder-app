@@ -263,11 +263,10 @@ def test_a_cleared_strategy_removes_every_search() -> None:
 def test_a_turn_that_changed_nothing_shows_no_change() -> None:
     recounted = _joined(root_count=60)
 
-    assert (
-        strategy_change(revision_id=7, before=_joined(), after=recounted, sheets={})
-        is None
-    )
-    assert strategy_change(revision_id=7, before=None, after=None, sheets={}) is None
+    assert [
+        strategy_change(revision_id=7, before=_joined(), after=recounted, sheets={}),
+        strategy_change(revision_id=7, before=None, after=None, sheets={}),
+    ] == [None, None]
 
 
 def test_only_added_and_changed_searches_need_their_sheets() -> None:

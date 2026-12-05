@@ -154,7 +154,7 @@ async def test_a_turn_that_wrote_nothing_shows_no_change(
             session, conversation_id=conversation_id, message_id=quiet
         )
 
-    assert change is None
+    assert [change] == [None]
 
 
 @pytest.mark.live_wdk
