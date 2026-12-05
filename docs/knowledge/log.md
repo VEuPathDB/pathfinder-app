@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **An id that cannot be linked stays text.** `render_note` writes a `[record:<id>]` the facts
+  cannot cite as its bare id, with no link, where it dropped the reference and the id with it.
+  Each row of `read_search_table` whose record name is a record id is a record the turn read,
+  with the page of its record type, so an OrthoMCL group or protein a table read found links
+  ([the product renders the facts](decisions/the-product-renders-the-facts-the-reply-narrates.md),
+  [a genome fact is read from the site](decisions/a-genome-fact-and-a-site-link-are-read-from-the-site.md)).
+
 * **A missing reason never blocks a tool.** `reason` is optional on every tool and comes
   first in its schema; a call with no reason, a long one or one with a digit runs, and the
   line cuts the reason to one line. The digit ban is gone: a count on a line comes only from

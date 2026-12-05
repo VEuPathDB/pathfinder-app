@@ -51,8 +51,10 @@ def test_a_read_record_shown_before_renders_linked_to_its_page() -> None:
     )
 
 
-def test_a_record_never_shown_is_dropped() -> None:
-    assert render_note("It is [record:ENSMUSG00000073409].", _SHOWN) == "It is."
+def test_a_record_never_shown_stays_its_id_with_no_link() -> None:
+    assert render_note("It is [record:ENSMUSG00000073409].", _SHOWN) == (
+        "It is ENSMUSG00000073409."
+    )
 
 
 def test_the_records_shown_before_are_no_row_and_no_record_of_this_turn() -> None:

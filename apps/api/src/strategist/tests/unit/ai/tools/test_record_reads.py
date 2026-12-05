@@ -18,6 +18,8 @@ from strategist.ai.tools.standalone.record_reads import (
     read_search_table,
 )
 from strategist.domain.read_facts import ReadFact, ReadRow
+from strategist.domain.reply_note import linked_records, render_note
+from strategist.domain.turn_facts import TurnFacts
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
@@ -234,3 +236,53 @@ def test_the_facts_beside_the_reply_show_the_rows_a_table_read_returned() -> Non
     deps.turn_markers.record_table_read([row])
 
     assert turn_facts(deps).reads == [row]
+
+
+def _groups() -> SearchTable:
+    return SearchTable(
+        site_id="orthomcl",
+        record_type="group",
+        search_name="GroupsBySequenceIds",
+        search_display_name="Groups by protein ids",
+        table=None,
+        columns=[ColumnInfo(name="number_of_members", display_name="Members")],
+        total_records=1,
+        matched_rows=1,
+        rows=[TableRow(record="OG9r1_0030398", values={"number_of_members": "146"})],
+        note="The search returned 1 record. Showing all 1 rows.",
+    )
+
+
+async def test_a_row_a_table_read_returned_is_a_record_the_reply_links(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def read(site_id: str, request: TableRequest) -> SearchTable:
+        del site_id, request
+        return _groups()
+
+    monkeypatch.setattr(records, "read_search_table", read)
+    ctx = agent_run_context(site_id="orthomcl")
+    await read_search_table(ctx, GENOMES)
+    facts = TurnFacts(
+        sources=[r.source_fact() for r in ctx.deps.turn_markers.records_retrieved]
+    )
+
+    rendered = render_note("It is in group [record:OG9r1_0030398].", facts)
+
+    assert linked_records(rendered) == ["OG9r1_0030398"]
+    assert rendered.endswith("/app/record/group/OG9r1_0030398).")
+
+
+async def test_a_row_whose_record_name_is_no_id_is_no_record(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def read(site_id: str, request: TableRequest) -> SearchTable:
+        del site_id, request
+        return _genomes()
+
+    monkeypatch.setattr(records, "read_search_table", read)
+    ctx = agent_run_context(site_id="veupathdb")
+
+    await read_search_table(ctx, GENOMES)
+
+    assert ctx.deps.turn_markers.records_retrieved == []

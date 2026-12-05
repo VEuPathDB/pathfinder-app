@@ -23,8 +23,8 @@ REPLY_NOTE = (
     "name is written as it stands, letters and digits together: a strain such "
     "as 3D7, a gene symbol, a tool and its version. A record is named as "
     f"[record:<record_id>], which links {CITABLE_RECORDS}; any other record "
-    "reference is dropped. A turn that read nothing from a site shows no "
-    "facts, and its note writes freely."
+    "reference shows as its id with no link. A turn that read nothing from a "
+    "site shows no facts, and its note writes freely."
 )
 
 CardReply = Annotated[

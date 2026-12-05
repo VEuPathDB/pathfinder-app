@@ -17,10 +17,21 @@ def test_a_held_record_renders_as_its_link() -> None:
     )
 
 
-def test_a_record_the_turn_does_not_hold_is_dropped() -> None:
+def test_a_record_the_turn_does_not_hold_stays_its_id_as_text() -> None:
     note = "Compare it with [record:PF3D7_9999999]."
 
-    assert render_note(note, _READ) == "Compare it with."
+    assert render_note(note, _READ) == "Compare it with PF3D7_9999999."
+
+
+def test_an_orthomcl_protein_and_group_no_read_holds_stay_their_ids() -> None:
+    note = (
+        "AMA1 ([record:pfal|PF3D7_1133400]) belongs to ortholog group "
+        "[record:OG9r1_0030398]."
+    )
+
+    assert render_note(note, TurnFacts()) == (
+        "AMA1 (pfal|PF3D7_1133400) belongs to ortholog group OG9r1_0030398."
+    )
 
 
 def test_the_rendered_note_names_the_records_it_links() -> None:

@@ -34,7 +34,10 @@ def test_the_note_writes_no_link_of_its_own_beside_the_record_links(
 def test_a_record_the_turn_does_not_hold_renders_no_link() -> None:
     rendered = render_note("Compare it with [record:PF3D7_9999999].", _HELD)
 
-    assert (linked_records(rendered), rendered) == ([], "Compare it with.")
+    assert (linked_records(rendered), rendered) == (
+        [],
+        "Compare it with PF3D7_9999999.",
+    )
 
 
 def test_every_link_shape_a_text_writes_is_found() -> None:

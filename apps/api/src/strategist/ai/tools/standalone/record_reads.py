@@ -19,9 +19,11 @@ from veupathdb_mcp.records import (
     UnreadableRecordError,
 )
 
-from strategist.ai.graph.turn_records import TurnMarkers
+from strategist.ai.graph.turn_records import ReadRecord, TurnMarkers
 from strategist.domain.read_facts import ReadFact, ReadRow
+from strategist.domain.reply_note import is_record_id
 from strategist.domain.unread import INDEX_DOWN
+from strategist.services.record_pages import record_page_url
 
 PORTAL = "veupathdb"
 _GENES = "transcript"
@@ -94,6 +96,17 @@ def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
     )
 
 
+def _table_records(table: SearchTable) -> list[ReadRecord]:
+    named = dict.fromkeys(row.record for row in table.rows if is_record_id(row.record))
+    return [
+        ReadRecord(
+            record_id=record_id,
+            url=record_page_url(table.site_id, table.record_type, record_id),
+        )
+        for record_id in named
+    ]
+
+
 def _table_facts(table: SearchTable) -> list[ReadFact]:
     heading = ReadFact(
         title=table.search_display_name,
@@ -126,6 +139,8 @@ async def read_search_table(
     except UnreadableRecordError as exc:
         raise CallRefused(str(exc)) from exc
     ctx.deps.turn_markers.record_table_read(_table_facts(table))
+    for record in _table_records(table):
+        ctx.deps.turn_markers.record_read(record)
     return with_summary(
         table,
         action=f"Read {table.search_display_name} on {site}",

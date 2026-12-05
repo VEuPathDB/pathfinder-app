@@ -5,19 +5,25 @@ from dataclasses import dataclass
 
 from strategist.domain.turn_facts import TurnFacts
 
-A_RECORD = re.compile(r"(?P<gap>[ \t]*)\[record:(?P<record_id>[^\[\]\s]+)\]")
+_AN_ID = r"[^\[\]\s]+"
+A_RECORD = re.compile(rf"(?P<gap>[ \t]*)\[record:(?P<record_id>{_AN_ID})\]")
 _AN_OPEN_RECORD = re.compile(r"[ \t]*(\[(r(e(c(o(r(d(:[^\[\]\s]*)?)?)?)?)?)?)?)?\Z")
-_A_RECORD_LINK = re.compile(r"(?<!!)\[(?P<record_id>[^\[\]\s]+)\]\([^()\s]+\)")
+_A_RECORD_LINK = re.compile(rf"(?<!!)\[(?P<record_id>{_AN_ID})\]\([^()\s]+\)")
+_A_RECORD_ID = re.compile(_AN_ID)
+
+
+def is_record_id(text: str) -> bool:
+    return _A_RECORD_ID.fullmatch(text) is not None
 
 
 def render_note(note: str, facts: TurnFacts) -> str:
     links = {s.record_id: s.url for s in reversed(facts.citable_records())}
 
     def linked(match: re.Match[str]) -> str:
-        url = links.get(match.group("record_id"))
-        if url is None:
-            return ""
-        return f"{match.group('gap')}[{match.group('record_id')}]({url})"
+        record_id = match.group("record_id")
+        url = links.get(record_id)
+        shown = record_id if url is None else f"[{record_id}]({url})"
+        return f"{match.group('gap')}{shown}"
 
     return A_RECORD.sub(linked, note)
 
@@ -54,6 +60,7 @@ def linked_records(rendered: str) -> list[str]:
 __all__ = [
     "A_RECORD",
     "NoteStream",
+    "is_record_id",
     "linked_records",
     "render_note",
 ]

@@ -31,7 +31,7 @@ from strategist_scripted.models.explore_arc import ONE_READING
 _PIECE = 6
 _LOOKUP = "Let me look that up first."
 _ANSWER = "Signal peptides [record:PF3D7_9999999] mark secreted proteins."
-_RENDERED = "Signal peptides mark secreted proteins."
+_RENDERED = "Signal peptides PF3D7_9999999 mark secreted proteins."
 
 
 @pytest.fixture

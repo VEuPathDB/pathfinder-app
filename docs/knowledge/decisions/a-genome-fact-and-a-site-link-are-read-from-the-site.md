@@ -20,7 +20,12 @@ finds a column, so Strategist read them from nowhere.
   site, so OrthoMCL reads the portal's organism record for a BUSCO score. A gene record type
   is refused: a gene result is a strategy step. Each row a read returns is a `ReadFact` of the
   turn, under a heading that names the search and how many rows show, so the facts part
-  states the numbers and the reply does not.
+  states the numbers and the reply does not. A row whose record name is a record id (no
+  space, no bracket) is also a record the turn read (`TurnMarkers.record_read`, the path a
+  gene record read takes), with the page of the search's record type, so the reply can cite
+  an OrthoMCL group or protein as `[record:<id>]`. The tool server's row carries the record's
+  display name, which is its id for groups, proteins and genes and its full name for an
+  organism, so an organism row is no record.
 - The message reader reads a question whose answer lists genomes or proteomes with the
   figures the site keeps about each as effect `none`, wants `look_up`
   (`ai/prompts/message_reading.md`). A count or a set of genes, proteins or groups a search
