@@ -47,7 +47,9 @@ def _failed(error: str) -> LeadRunCapture:
 
 def _own_fault(*, model: str = _CHOSEN_MODEL) -> LeadRunCapture:
     capture = LeadRunCapture()
-    capture.run_error = "Expecting value: line 1 column 1 (char 0)"
+    capture.run_error = (
+        "This turn stopped on an error before it could finish. Reference: msg-1."
+    )
     capture.lead_model = model
     return capture
 
