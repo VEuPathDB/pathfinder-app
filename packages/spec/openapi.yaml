@@ -14659,6 +14659,28 @@ components:
           type: integer
       title: FollowUpRows
       type: object
+    GeneMoves:
+      properties:
+        count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Count
+        ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Ids
+        tooLarge:
+          readOnly: true
+          title: Toolarge
+          type: boolean
+      required:
+      - tooLarge
+      title: GeneMoves
+      type: object
     GenePreview:
       properties:
         url:
@@ -15927,6 +15949,18 @@ components:
           - type: integer
           - type: 'null'
           title: Countafter
+        added:
+          anyOf:
+          - $ref: '#/components/schemas/GeneMoves'
+          - type: 'null'
+        dropped:
+          anyOf:
+          - $ref: '#/components/schemas/GeneMoves'
+          - type: 'null'
+        privateInput:
+          default: false
+          title: Privateinput
+          type: boolean
       required:
       - revisionId
       - rows

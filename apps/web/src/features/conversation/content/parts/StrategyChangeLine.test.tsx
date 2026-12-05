@@ -3,6 +3,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   AssistantRuntimeProvider,
   ThreadPrimitive,
@@ -239,5 +240,152 @@ describe("StrategyChangeLine", () => {
     expect(screen.queryAllByTestId("strategy-change-line")).toEqual([]);
     expect(screen.getAllByTestId("gene-preview")).toHaveLength(1);
     expect(screen.queryAllByTestId("superseded-badge")).toEqual([]);
+  });
+
+  describe("the genes a change moved", () => {
+    const RECORD = "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_0100300";
+    const MOVED: StrategyChange = {
+      ...CHANGED,
+      added: { count: 1, ids: ["PF3D7_0100300"], tooLarge: false },
+      dropped: {
+        count: 2,
+        ids: ["PF3D7_0100100", "PF3D7_0100200"],
+        tooLarge: false,
+      },
+    };
+    const LINKS = { type: "data-reply-links" as const, data: { links: [RECORD] } };
+
+    function openMoved(change: StrategyChange, extra: Content = []) {
+      render(<Thread turns={[[reply("Narrowed."), changed(change), ...extra]]} />);
+      fireEvent.click(screen.getByRole("button", { name: /Changed 1 step/ }));
+      return screen.getByTestId("strategy-change-opened");
+    }
+
+    beforeEach(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+        configurable: true,
+      });
+    });
+
+    it("keeps the folded line free of the genes", () => {
+      render(<Thread turns={[[reply("Narrowed."), changed(MOVED)]]} />);
+
+      expect(screen.queryAllByTestId("gene-moves")).toEqual([]);
+      expect(screen.getByTestId("strategy-change-line")).not.toHaveTextContent(
+        "PF3D7_0100100",
+      );
+    });
+
+    it("counts the genes the change added and dropped once opened", () => {
+      const opened = openMoved(MOVED);
+
+      expect(
+        within(opened)
+          .getAllByTestId("gene-moves")
+          .map((each) => each.querySelector("button")?.textContent),
+      ).toEqual(["+1 gene", "-2 genes"]);
+    });
+
+    it("copies the dropped ids one per line", async () => {
+      const opened = openMoved(MOVED);
+      const [, dropped] = within(opened).getAllByTestId("gene-moves");
+
+      await userEvent.click(
+        within(dropped as HTMLElement).getByRole("button", { name: /Copy/ }),
+      );
+
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        "PF3D7_0100100\nPF3D7_0100200",
+      );
+    });
+
+    it("downloads the added ids as a text file in the browser", async () => {
+      const made: Blob[] = [];
+      const createObjectURL = vi.fn((blob: Blob) => {
+        made.push(blob);
+        return "blob:genes";
+      });
+      Object.assign(globalThis.URL, { createObjectURL, revokeObjectURL: vi.fn() });
+      const opened = openMoved(MOVED);
+      const [added] = within(opened).getAllByTestId("gene-moves");
+
+      await userEvent.click(
+        within(added as HTMLElement).getByRole("button", { name: /Download/ }),
+      );
+
+      expect(made).toHaveLength(1);
+      expect(await made[0]?.text()).toBe("PF3D7_0100300");
+      expect(made[0]?.type).toBe("text/plain");
+    });
+
+    it("lists and copies the ids by keyboard alone", async () => {
+      const user = userEvent.setup();
+      const writeText = vi.spyOn(navigator.clipboard, "writeText");
+      const opened = openMoved(MOVED);
+      const [, dropped] = within(opened).getAllByTestId("gene-moves");
+      const toggle = within(dropped as HTMLElement).getByRole("button", {
+        name: "-2 genes",
+      });
+
+      toggle.focus();
+      await user.keyboard("{Enter}");
+      await user.tab();
+      await user.keyboard("{Enter}");
+
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(
+        within(dropped as HTMLElement).getByTestId("gene-moves-ids"),
+      ).toHaveTextContent("PF3D7_0100100PF3D7_0100200");
+      expect(writeText).toHaveBeenCalledWith("PF3D7_0100100\nPF3D7_0100200");
+    });
+
+    it("links an id only to a record page the reply vouched for", async () => {
+      const opened = openMoved(MOVED, [LINKS]);
+      const [added, dropped] = within(opened).getAllByTestId("gene-moves");
+      await userEvent.click(
+        within(added as HTMLElement).getByRole("button", { name: "+1 gene" }),
+      );
+      await userEvent.click(
+        within(dropped as HTMLElement).getByRole("button", { name: "-2 genes" }),
+      );
+
+      expect(
+        within(added as HTMLElement).getByRole("link", { name: "PF3D7_0100300" }),
+      ).toHaveAttribute("href", RECORD);
+      expect(within(dropped as HTMLElement).queryAllByRole("link")).toEqual([]);
+    });
+
+    it("says a result too large to list moved genes it cannot list", () => {
+      const opened = openMoved({
+        ...CHANGED,
+        added: { tooLarge: true },
+        dropped: { tooLarge: true },
+      });
+
+      expect(within(opened).getByTestId("gene-moves-too-large")).toHaveTextContent(
+        "Too many genes to list",
+      );
+      expect(
+        within(opened).queryAllByRole("button", { name: /Copy|Download/ }),
+      ).toEqual([]);
+    });
+
+    it("shows only the counts of ids a share withholds", () => {
+      const opened = openMoved({
+        ...CHANGED,
+        added: { count: 1, tooLarge: false },
+        dropped: { count: 2, tooLarge: false },
+      });
+
+      expect(
+        within(opened)
+          .getAllByTestId("gene-moves")
+          .map((each) => each.textContent),
+      ).toEqual(["+1 gene", "-2 genes"]);
+      expect(
+        within(opened).queryAllByRole("button", { name: /Copy|Download/ }),
+      ).toEqual([]);
+    });
   });
 });

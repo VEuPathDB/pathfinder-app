@@ -11,6 +11,7 @@ from strategist.domain.account_datasets import (
     names_any,
     scrubbed,
 )
+from strategist.domain.strategy_change import STRATEGY_CHANGE_PART, StrategyChange
 from strategist.domain.work_lines import WORK_LINES_PART, WorkLines
 
 OWNER_READ_TOOLS: Final = frozenset(
@@ -85,6 +86,12 @@ class _SaidPart(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     data: _Said
+
+
+class _ChangePart(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    data: StrategyChange
 
 
 class _LinesPart(BaseModel):
@@ -199,6 +206,9 @@ def _unworded(
             return chunk
         kept = said.model_copy(update={"result": None})
         return {**chunk, "data": kept.model_dump(by_alias=True, exclude_none=True)}
+    if kind == STRATEGY_CHANGE_PART:
+        shown = _ChangePart.model_validate(chunk).data.for_a_viewer()
+        return {**chunk, "data": shown.model_dump(by_alias=True, mode="json")}
     if kind != WORK_LINES_PART:
         return chunk
     lines = _LinesPart.model_validate(chunk).data.lines

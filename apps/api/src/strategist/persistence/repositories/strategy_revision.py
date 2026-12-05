@@ -6,10 +6,11 @@ from contextvars import ContextVar
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, desc, func, select
+from sqlalchemy import delete, desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyAst
 
+from strategist.domain.root_genes import RootGenes
 from strategist.domain.strategy.revision import (
     parse_strategy_ast,
     strategy_revision_of_raw,
@@ -107,7 +108,7 @@ class StrategyRevisionRepository:
             ),
         )
         if first is None:
-            return None
+            return await self.latest(conversation_id)
         row = await self.session.scalar(
             select(StrategyRevision)
             .where(
@@ -118,6 +119,13 @@ class StrategyRevisionRepository:
             .limit(1),
         )
         return None if row is None else StrategyRevisionView.model_validate(row)
+
+    async def keep_root_genes(self, revision_row_id: int, genes: RootGenes) -> None:
+        await self.session.execute(
+            update(StrategyRevision)
+            .where(StrategyRevision.id == revision_row_id)
+            .values(root_genes=genes.model_dump(mode="json"))
+        )
 
     async def latest(self, conversation_id: UUID) -> StrategyRevisionView | None:
         row = await self.session.scalar(

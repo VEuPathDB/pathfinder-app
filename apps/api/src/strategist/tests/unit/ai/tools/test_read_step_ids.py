@@ -18,8 +18,9 @@ from veupathdb.wdk import (
     WDKStepTree,
 )
 
-from strategist.ai.tools.standalone import _sample_page, gene_sets, results, step_ids
+from strategist.ai.tools.standalone import _sample_page, gene_sets, results
 from strategist.ai.tools.standalone.step_ids import StepGeneIds, read_step_ids
+from strategist.domain.root_genes import STEP_IDS_CAP
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.gene_sets import step_genes
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -192,7 +193,7 @@ def test_the_read_saves_nothing_and_the_save_is_never_a_read() -> None:
     assert "A save is never a read: ``read_step_ids``" in " ".join(
         described["save"].split()
     )
-    assert step_ids.STEP_IDS_CAP == 5000
+    assert STEP_IDS_CAP == 5000
 
 
 async def test_the_lead_reads_the_same_ids_on_its_own_context(

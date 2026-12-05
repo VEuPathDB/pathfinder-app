@@ -78,6 +78,7 @@ import type {
   StrategyLink,
   StrategyMeta,
   StrategyChange,
+  GeneMoves,
   ChangeKind,
   ChangeRow,
   HeadlineClause,
@@ -271,6 +272,7 @@ export type { TaskListItem, TaskListResponse };
 
 export type {
   StrategyChange,
+  GeneMoves,
   ChangeKind,
   ChangeRow,
   HeadlineClause,

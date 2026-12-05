@@ -58,6 +58,7 @@ from strategist.services.strategies.record_classes import what_the_site_cannot_r
 from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
+from strategist.services.strategies.turn_genes import keep_the_genes_before_the_turn
 
 logger = get_logger(__name__)
 
@@ -323,6 +324,9 @@ async def _commit_the_tree(
     renamed: bool,
 ) -> CommittedTree | None:
     sync_state = ensure_sync_state(deps.strategy_session)
+    await keep_the_genes_before_the_turn(
+        deps.site_id, deps.conversation_id, deps.db_session_factory
+    )
     committed = None
     if wdk_ast is None or not graph.steps:
         await drop_the_tree(

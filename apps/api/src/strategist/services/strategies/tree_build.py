@@ -40,6 +40,7 @@ from strategist.services.strategies.persist import (
 )
 from strategist.services.strategies.step_names import name_the_steps, step_titles
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
+from strategist.services.strategies.turn_genes import keep_the_genes_before_the_turn
 
 
 def outcome_of(
@@ -153,6 +154,9 @@ async def build_the_tree(
         sync_result=None,
     )
 
+    await keep_the_genes_before_the_turn(
+        deps.site_id, deps.conversation_id, deps.db_session_factory
+    )
     try:
         committed = await commit_tree(
             site_id=deps.site_id,

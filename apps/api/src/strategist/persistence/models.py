@@ -68,6 +68,7 @@ from strategist.domain.audit.verdicts import (
 )
 from strategist.domain.message_rating import Rating, WithheldCase
 from strategist.domain.modes import ThreadMode
+from strategist.domain.root_genes import RootGenes
 from strategist.domain.strategy.generated_name import NameSeed
 
 
@@ -362,6 +363,7 @@ class StrategyRevision(Base):
         PGUUID(as_uuid=True),
         nullable=True,
     )
+    root_genes: Mapped[JSONObject | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -385,6 +387,7 @@ class StrategyRevisionView(BaseModel):
     is_saved: bool = False
     name: str | None = None
     message_id: UUID | None = None
+    root_genes: RootGenes | None = None
     created_at: datetime
 
 

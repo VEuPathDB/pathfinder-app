@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils/cn";
 import { useSessionStore } from "@/state/useSessionStore";
 
 import { protocolPart, type StructuralPart } from "../../parts";
+import { VouchedLinks, vouchedLinksOf } from "../vouchedLinks";
+import { GeneMovesRow } from "./GeneMoves";
 import { lastPreview } from "./GenePreview";
 
 const STRATEGY_CHANGE_KIND: KnownDataPartKind = "data-strategy-change";
@@ -123,6 +125,7 @@ function Opened({ change }: { change: StrategyChange }) {
           <Row key={`${row.kind}-${row.step}-${index}`} row={row} />
         ))}
       </ul>
+      <GeneMovesRow change={change} />
       {tree.length > 0 && (
         <ol className="flex max-h-80 flex-col gap-1 overflow-y-auto">
           {tree.map((node) => (
@@ -219,10 +222,12 @@ export function StrategyChangeUnderReply(): ReactElement | null {
   const now = latest === change.revisionId;
   const preview = now ? lastPreview(content) : null;
   return (
-    <StrategyChangeLine
-      change={change}
-      now={now}
-      site={preview === null ? null : { href: preview.url, siteId }}
-    />
+    <VouchedLinks value={vouchedLinksOf(content)}>
+      <StrategyChangeLine
+        change={change}
+        now={now}
+        site={preview === null ? null : { href: preview.url, siteId }}
+      />
+    </VouchedLinks>
   );
 }

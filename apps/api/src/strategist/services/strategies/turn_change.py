@@ -21,6 +21,7 @@ from strategist.services.strategies.sheet_params import (
     parameters_of_searches,
     read_sheets,
 )
+from strategist.services.strategies.turn_genes import moved_genes
 
 
 def _tree(revision: StrategyRevisionView | None) -> StrategyAst | Unread | None:
@@ -44,9 +45,17 @@ async def turn_strategy_change(
                 site_id=conversation.site_id,
                 search_names=searches_to_label(was, now),
             )
-            return strategy_change(
-                revision_id=last.id, before=was, after=now, sheets=read_sheets(sheets)
+            change = strategy_change(
+                revision_id=last.id,
+                before=was,
+                after=now,
+                sheets=read_sheets(sheets),
+                moved=await moved_genes(
+                    revisions, conversation.site_id, before=before, last=last
+                ),
             )
+            await session.commit()
+            return change
 
 
 __all__ = ["turn_strategy_change"]

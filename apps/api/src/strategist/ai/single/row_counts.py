@@ -6,8 +6,8 @@ from pydantic_ai import RunContext
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.search_reads import resolved_search
-from strategist.ai.tools.standalone.step_ids import STEP_IDS_CAP
 from strategist.domain.follow_ups import FollowUpRow, joined_count
+from strategist.domain.root_genes import STEP_IDS_CAP
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.evidence.comparisons import run_search_membership
 from strategist.services.evidence.step_answers import ids_the_step_lists
