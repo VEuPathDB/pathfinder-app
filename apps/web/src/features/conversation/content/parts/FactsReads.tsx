@@ -100,6 +100,14 @@ export function ReadFacts({ reads }: { reads: readonly ReadFact[] }): ReactEleme
   ));
 }
 
+export function countsOffTheirCard(
+  comparisons: readonly ComparisonFact[],
+): NonNullable<ComparisonFact["variants"]> {
+  return comparisons
+    .filter((comparison) => comparison.onItsCard === false)
+    .flatMap((comparison) => comparison.variants ?? []);
+}
+
 export function CountFacts({
   comparisons,
   noun,
@@ -107,9 +115,7 @@ export function CountFacts({
   comparisons: readonly ComparisonFact[];
   noun: string;
 }): ReactElement | null {
-  const counts = comparisons
-    .filter((comparison) => comparison.onItsCard === false)
-    .flatMap((comparison) => comparison.variants ?? []);
+  const counts = countsOffTheirCard(comparisons);
   if (counts.length === 0) return null;
   return (
     <ul className="mt-2 text-xs">

@@ -230,6 +230,27 @@ describe("TurnSummary", () => {
     expect(screen.queryAllByTestId("turn-summary")).toHaveLength(0);
   });
 
+  it("draws no section for a comparison its own card already shows", () => {
+    const compared = {
+      type: "data-facts" as const,
+      data: {
+        ...STRATEGY.data,
+        showsStrategy: false,
+        comparisons: [
+          {
+            variants: [
+              { label: "SignalP-5.0", geneCount: 649, differsBy: {} },
+              { label: "SignalP-6.0", geneCount: 479, differsBy: {} },
+            ],
+          },
+        ],
+      },
+    };
+    render(<Thread content={[compared, CHANGE, REPLY]} />);
+
+    expect(screen.queryAllByTestId("turn-summary")).toHaveLength(0);
+  });
+
   it("keeps the evidence of facts that do not show the strategy", () => {
     render(
       <Thread

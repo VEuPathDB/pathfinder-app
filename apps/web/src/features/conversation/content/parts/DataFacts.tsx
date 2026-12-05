@@ -12,7 +12,12 @@ import {
   RecordsTable,
 } from "@/features/conversation/content/parts/FactsRecords";
 
-import { CountFacts, MembershipFacts, ReadFacts } from "./FactsReads";
+import {
+  CountFacts,
+  MembershipFacts,
+  ReadFacts,
+  countsOffTheirCard,
+} from "./FactsReads";
 
 function counted(count: number | null | undefined, noun: string): string {
   if (count === null || count === undefined) return "count not available";
@@ -106,7 +111,7 @@ export function factsShowAnything(data: TurnFacts): boolean {
     data.caveats,
     data.saved,
     data.controlResults,
-    data.comparisons,
+    countsOffTheirCard(data.comparisons ?? []),
     data.sources,
     data.listed,
     data.memberships,
