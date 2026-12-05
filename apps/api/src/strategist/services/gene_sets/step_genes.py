@@ -4,7 +4,12 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
 from veupathdb.domain.search import SearchContext
 from veupathdb.errors import DataParsingError, ValidationError
-from veupathdb.wdk import StrategyAPI, WDKRecordInstance, get_strategy_api
+from veupathdb.wdk import (
+    StrategyAPI,
+    WDKAnswerMeta,
+    WDKRecordInstance,
+    get_strategy_api,
+)
 from veupathdb_mcp.catalog import get_search_parameters
 from veupathdb_mcp.wdk import step_view_filters
 
@@ -68,6 +73,13 @@ class StepIds(CamelModel):
     total: int
 
 
+def _rows(meta: WDKAnswerMeta, genes: int) -> int:
+    for count in (meta.view_total_count, meta.total_count):
+        if count is not None:
+            return count
+    return genes
+
+
 async def first_step_gene_ids(
     site_id: str, step_id: int, *, limit: int, page_size: int = 1000
 ) -> StepIds:
@@ -76,19 +88,20 @@ async def first_step_gene_ids(
     view_filters = await step_view_filters(api, step_id)
     ids: list[str] = []
     offset = total = 0
-    while offset < limit:
+    while len(ids) < limit:
         answer = await api.get_step_records(
             step_id,
             attributes=["primary_key"],
-            pagination={"offset": offset, "numRecords": min(page_size, limit - offset)},
+            pagination={"offset": offset, "numRecords": page_size},
             view_filters=view_filters,
         )
         total = answer.meta.records_returned()
-        ids.extend(gene_id for r in answer.records if (gene_id := extract_gene_id(r)))
+        read = (extract_gene_id(r) for r in answer.records)
+        ids = dedup_ordered([*ids, *(gene_id for gene_id in read if gene_id)])[:limit]
         offset += len(answer.records)
-        if not answer.records or offset >= total:
+        if not answer.records or offset >= _rows(answer.meta, total):
             break
-    return StepIds(gene_ids=dedup_ordered(ids), total=total)
+    return StepIds(gene_ids=ids, total=total)
 
 
 async def fetch_all_gene_ids(
