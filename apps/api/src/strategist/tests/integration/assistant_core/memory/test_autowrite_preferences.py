@@ -30,7 +30,7 @@ async def test_a_turn_never_writes_a_preference_the_researcher_did_not_approve(
         conversation_id=uuid4(),
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="another",
     )
 
