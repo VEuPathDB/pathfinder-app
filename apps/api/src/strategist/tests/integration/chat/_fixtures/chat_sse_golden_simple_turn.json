@@ -119,6 +119,7 @@
           "label": "Name the organism to search",
           "operator": null,
           "parameters": {},
+          "reading": null,
           "searchName": null,
           "targetRevision": null,
           "targetStepId": null
@@ -131,6 +132,7 @@
           "label": "Explain how the count was reached",
           "operator": null,
           "parameters": {},
+          "reading": null,
           "searchName": null,
           "targetRevision": null,
           "targetStepId": null

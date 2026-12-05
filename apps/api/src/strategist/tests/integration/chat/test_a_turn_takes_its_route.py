@@ -38,7 +38,7 @@ def recorded_readings(monkeypatch: pytest.MonkeyPatch) -> None:
     serve_recorded_readings(monkeypatch)
 
 
-async def test_an_explore_turn_in_auto_is_marked_and_offers_its_card(
+async def test_an_explore_turn_in_auto_is_marked_and_ends_on_rows(
     app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
     cid = uuid4()
@@ -49,8 +49,8 @@ async def test_an_explore_turn_in_auto_is_marked_and_offers_its_card(
         prompt=EXPLORE_PROMPT,
         conversation_id=cid,
     )
-    assert routes(chunks) == ["explore"]
-    assert approval_tool_names(chunks) == ["consult_user"]
+    assert (routes(chunks), approval_tool_names(chunks)) == (["explore"], [])
+    assert "data-follow-ups" in types(chunks)
     assert await turn_modes(cid) == [("user", "auto"), ("assistant", "explore")]
     assert "data-graph-snapshot" not in types(chunks)
 
@@ -117,10 +117,8 @@ async def test_an_answered_explore_card_resumes_explore(
         connector=in_memory_jobs,
         body=approve_card(cid, asked, mode="build"),
     )
-    assert (routes(chunks), approval_tool_names(chunks)) == (
-        ["explore"],
-        ["consult_user"],
-    )
+    assert (routes(chunks), approval_tool_names(chunks)) == (["explore"], [])
+    assert "data-follow-ups" in types(chunks)
     assert (await turn_modes(cid))[-1] == ("assistant", "explore")
 
 
