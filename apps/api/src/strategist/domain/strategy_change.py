@@ -157,11 +157,15 @@ class _Labels:
             node.parameters, include_account_reads=False
         ).shown
 
-    def order(self, names: set[str]) -> list[str]:
+    def shown_in_order(self, names: set[str]) -> list[str]:
         listed = [info.name for info in self.sheet if info.name in names]
-        return [*listed, *sorted(names - set(listed))]
+        return [
+            name
+            for name in [*listed, *sorted(names - set(listed))]
+            if self._visible(name)
+        ]
 
-    def visible(self, name: str) -> bool:
+    def _visible(self, name: str) -> bool:
         info = self.infos.get(name)
         return info is None or (info.is_visible and not info.site_set)
 
@@ -182,8 +186,8 @@ def _added_settings(node: StrategyStepNode, sheets: Sheets) -> tuple[SettingMove
     labels = _Labels(node, sheets)
     return tuple(
         SettingMove(name=labels.name(name), after=after)
-        for name in labels.order(set(node.parameters))
-        if labels.visible(name) and (after := labels.value(name))
+        for name in labels.shown_in_order(set(node.parameters))
+        if (after := labels.value(name))
     )
 
 
@@ -202,7 +206,7 @@ def _changed_settings(diff: StepDiff, sheets: Sheets) -> tuple[SettingMove, ...]
         )
     old, new = _Labels(was, sheets), _Labels(node, sheets)
     moves: list[SettingMove] = []
-    for name in new.order(set(diff.moved_parameters())):
+    for name in new.shown_in_order(set(diff.moved_parameters())):
         before, after = old.value(name), new.value(name)
         moves.append(
             SettingMove(name=new.name(name))

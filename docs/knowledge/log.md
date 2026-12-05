@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A changed row hides what an added row hides.** `_Labels.shown_in_order` drops a hidden or
+  site-set parameter for both rows of the strategy change, so a changed row no longer lists a
+  dataset URL or an organism the site set
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
 * **The check in code marks a turn checked.** `strategy_check` sets
   `TurnMarkers.strategy_checked` for the agent's `check_strategy` call and for
   `check_before_the_reply` alike, so a turn the automatic check verified writes its case memory
