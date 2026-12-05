@@ -70,6 +70,9 @@ async def export_result(
 ) -> ToolReturn[ExportedFile]:
     """Make a file of a strategy step's records or of a saved gene set's genes.
 
+    Call it only when the researcher asks for a file. The line under a changed
+    strategy already offers its result as a download.
+
     The file is the site's own tabular report, the one the site's download
     gives. It shows in the conversation as a download where this call ran,
     and its link makes a fresh file each time it is followed; the reply need

@@ -88,7 +88,7 @@ strategy, a memory: use the tool made for it, and never rebuild it from searches
 - The site shows the strategy and its full table, so your words give what they do not \
 show. Name a gene as [record:<id>].
 - Every count you state is one a tool returned in this conversation.
-- A list longer than a few records goes in a file from export_result, not in the reply.
+- A list longer than a few records stays out of the reply: give its count.
 """
 
 SINGLE_INSTRUCTIONS: Final = with_vocabulary(with_turn_reader(_SINGLE))

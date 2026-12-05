@@ -19,6 +19,11 @@ holds, else its result step, through `ConversationService.export_the_result`) an
 `GET /api/v1/gene-sets/{id}/file?format&columns` (an owned gene set). Both call
 `export_step_report`. Nothing else exports a step.
 
+**Only when asked.** The tool's description says it runs only when the researcher asks for a
+file, and neither agent's instructions send a long list to a file: a long list stays out of the
+reply, and the line under a changed strategy already offers Download CSV. A file nobody asked
+for goes stale at the next change and can be downloaded by mistake.
+
 **The site's report.** `export_step_report` makes the file through `veupathdb-py`
 `TemporaryResultsAPI.get_download_url`, a temporary result with the WDK reporter
 `attributesTabular` and `{attributes, includeHeader: true, attachmentType}`: `csv` for CSV, `text` for TSV

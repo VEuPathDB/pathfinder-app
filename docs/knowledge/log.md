@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A file is made only when the researcher asks for one.** `export_result`'s description says
+  so, and both agents' instructions keep a long list out of the reply and give its count, never a
+  file; the line under a changed strategy offers the download
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input
