@@ -43,6 +43,7 @@ import { ExploreMark } from "./ExploreMark";
 import { ThinkingLine } from "./ThinkingLine";
 import { ConsultRecord } from "./parts/ConsultRecap";
 import { UnderReply } from "./UnderReply";
+import { FileDownload } from "./parts/FileDownload";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
 import { StoppedNotice } from "./StoppedNotice";
@@ -133,6 +134,11 @@ const contentComponents = {
 } as const;
 
 const userContentComponents = { ...contentComponents, Text: UserText } as const;
+
+const assistantContentComponents = {
+  ...contentComponents,
+  File: FileDownload,
+} as const;
 
 const MESSAGE_ENTRANCE = {
   initial: { opacity: 0, y: 6 },
@@ -288,7 +294,7 @@ export function AssistantMessage() {
       <Message from="assistant" id={messageAnchorId(messageId)}>
         <MessageContent>
           <ExploreMark />
-          <MessagePrimitive.Content components={contentComponents} />
+          <MessagePrimitive.Content components={assistantContentComponents} />
           <AssistantThinkingPlaceholder />
           <UnderReply />
           <TurnSummary />

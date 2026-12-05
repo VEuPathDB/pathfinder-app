@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { toUserMessage } from "@/lib/api/errors";
 import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
 
+import { triggerDownload } from "../download";
 import { filterCommands, parseSlashInput, unknownCommandToken } from "./parser";
 import { commands } from "./registry";
 import { disabledReasonFor } from "./SlashPopover";
@@ -20,15 +21,6 @@ interface UseSlashCommandsArgs {
   siteId: string;
   stepCount: number;
   conversationExists: boolean;
-}
-
-function triggerDownload(url: string, filename: string): void {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
 }
 
 /** The composer's slash menu: what it lists, which row is active, and what a

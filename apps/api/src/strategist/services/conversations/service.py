@@ -11,7 +11,7 @@ from assistant_core.conversation.authz import (
     get_owned_conversation,
     get_visible_conversation,
 )
-from assistant_core.conversation.cancellation import stop_turn_before_delete
+from assistant_core.conversation.cancellation import stop_turns_before_delete
 from assistant_core.persistence.repositories.message import MessagesRepository
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
@@ -45,6 +45,7 @@ from strategist.services.conversations.responses import (
     build_conversation_response,
     build_conversation_summaries,
 )
+from strategist.services.conversations.result_export import export_the_result
 from strategist.services.conversations.thread_mode import (
     thread_mode_of,
 )
@@ -52,6 +53,8 @@ from strategist.services.conversations.update_input import (
     ConversationUpdateInput,
     strategy_write_of,
 )
+from strategist.services.export.links import ResultAsk
+from strategist.services.export.step_report import StepReport
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.naming import rename_strategy_everywhere
 from strategist.services.strategies.plan_validation import validate_plan_or_raise
@@ -265,7 +268,9 @@ class ConversationService:
                     "the strategy on the site was not deleted, so the "
                     f"conversation is kept: {site_words(e)}",
                 ) from e
-        await stop_turn_before_delete(conversation_id)
+        await stop_turns_before_delete(
+            await self._repo.removed_by_delete(conversation_id, cascade=cascade)
+        )
         await self._repo.delete(conversation_id, cascade=cascade)
         await self._session.commit()
 
@@ -305,6 +310,14 @@ class ConversationService:
         return await strategy_ops.refresh_counts(
             self._repo, conversation_id, user_id, site_id=site_id
         )
+
+    async def export_the_result(
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+        ask: ResultAsk,
+    ) -> StepReport:
+        return await export_the_result(self._repo, conversation_id, user_id, ask)
 
     async def save_substrategy(
         self,

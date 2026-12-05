@@ -7,9 +7,24 @@
   their counts and marks, and the root count before and after, built in
   `domain/strategy_change.py` from the revisions the turn wrote and the site's parameter names.
   The web draws it under the reply as one line with a folded shape of the version, "now" on the
-  newest line and the site link there only; it opens to the changelog and the marked tree. The
+  newest line and Download CSV and the site link there only, in place of the result line; it
+  opens to the changelog and the marked tree. The
   superseded badge and `data-strategy-revision` are deleted
   ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
+* **A result leaves the chat as the site's file.** `export_result`, in both agents' toolsets,
+  makes a CSV or TSV of a step or of a gene set (through the step that holds its genes) by the
+  site's own `attributesTabular` report, and the file draws where the tool ran as a link to a
+  Strategist route that makes a fresh site file each time. `export_gene_set`,
+  the `get_download_url` tool, the standard-report download and the ids-only gene set file are deleted;
+  Explore names a gene set only with leave. The gene table under a reply is replaced by one line of count,
+  Download CSV and the site's link, and both agents' instructions put a long list in a file
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md),
+  [a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
+
+* **The library's download serves the format asked.** `veupathdb-py` 0.9.0b32 makes csv and tab
+  through `attributesTabular` and json through the standard report, and `export_step_report`
+  makes its file through it; `veupathdb-mcp` 0.9.0b40 takes that client.
 
 * **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
   `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
@@ -34,6 +49,21 @@
   call's target, and a declined, failed or unfinished call reads the tool's base form, which
   every declaration names
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
+* **A failed turn always ends its stream.** `run_turn` runs under one `turn_closed_on_failure`
+  guard, which writes `error`, `data-turn-failed`, `finish` and `done` for any exception unless
+  the turn already wrote its `done`. assistant-core 0.9.0b14 (protocol 3.0.1) ends a tail
+  whose thread is deleted, for the turn that can then write nothing at all.
+
+* **A cascade delete stops every turn it removes.** `ConversationService.delete` stops the turn
+  of each thread `removed_by_delete` names (the thread, or the thread and every branch under a
+  cascade) through assistant-core 0.9.0b15's `stop_turns_before_delete`, before any row goes.
+  The repository's own subtree query is gone; the runtime's one names the threads.
+
+* **A test run holds a database of its own.** The integration fixtures name the database
+  after the run (`STRATEGIST_TEST_RUN`, which the xdist workers inherit) and the worker, create
+  it at the start of the session and drop it at the end. Two runs on one Postgres server no longer
+  truncate each other's rows while a turn is writing.
 
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
@@ -129,12 +159,12 @@
   and every EDA export, records a strategy write on the turn markers when the written strategy
   moved, and a clicked row that applied counts as a change. The stop reply, the budget report,
   the "not saved" fact and the gene preview all read the markers
-  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  ([a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
 * **A changed result shows its first genes.** A single-agent turn whose strategy changed
   writes a `data-gene-preview` part: the root's first ten genes with product and organism,
   read once through the turn's reads, and the link to the site's result table, drawn under
   the follow-up rows. A read the site did not answer names its reason and shows no genes
-  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  ([a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
   An answered approval card shows the question its last answer was given to, a typed message
   over a parked replace card forgets the revision it asked about, and an eval case that
   opened no thread raises its own error.

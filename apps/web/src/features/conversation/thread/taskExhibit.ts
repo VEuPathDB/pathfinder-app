@@ -24,7 +24,8 @@ function lineFor(part: Part, toolCallId: string): string | null {
   if (part.type !== "data-tool-summary") return null;
   const parsed = toolSummaryPayloadSchema.safeParse(part.data);
   if (!parsed.success || parsed.data.toolCallId !== toolCallId) return null;
-  return parsed.data.summary;
+  const result = parsed.data.result ?? "";
+  return result === "" ? parsed.data.action : result;
 }
 
 function summaryFor(messages: readonly UIMessage[], toolCallId: string): string | null {

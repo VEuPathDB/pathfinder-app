@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatWriter
 from assistant_core.graph.stream_events import turn_failed_event
@@ -62,16 +65,36 @@ def _unanswered(site_name: str, *, ran: bool) -> str:
     )
 
 
-async def write_turn_failure(writer: ChatWriter, exc: Exception) -> None:
-    """Close a turn that failed before its graph ran, the way a graph failure closes."""
+@dataclass
+class TurnEnding:
+    """Writes through, and knows whether the turn has ended and its graph has run."""
+
+    inner: ChatWriter
+    conversation_id: UUID
+    turn_id: UUID
+    ended: bool = False
+    graph_ran: bool = False
+
+    async def write(self, chunk: dict[str, Any]) -> int:
+        written = await self.inner.write(chunk)
+        if chunk.get("type") == "done":
+            self.ended = True
+        return written
+
+
+async def write_turn_failure(
+    writer: ChatWriter, exc: Exception, *, graph_ran: bool = False
+) -> None:
+    """Close a turn that failed outside its graph, the way a graph failure closes."""
     logger.error(
-        "Turn failed before the graph ran",
+        "Turn failed outside its graph",
         exc_info=exc,
         conversation_id=str(writer.conversation_id),
         error_type=type(exc).__name__,
         error_detail=str(exc),
+        graph_ran=graph_ran,
     )
-    error_text = turn_failure_text(exc, graph_ran=False)
+    error_text = turn_failure_text(exc, graph_ran=graph_ran)
     for chunk in (
         ErrorChunk(error_text=error_text),
         turn_failed_event(error_text=error_text),
@@ -84,10 +107,14 @@ async def write_turn_failure(writer: ChatWriter, exc: Exception) -> None:
 
 
 @contextlib.asynccontextmanager
-async def turn_closed_on_failure(writer: ChatWriter) -> AsyncIterator[None]:
-    """A setup step that raises inside still ends the turn on the wire."""
+async def turn_closed_on_failure(writer: ChatWriter) -> AsyncIterator[TurnEnding]:
+    """A step that raises inside still ends the turn on the wire, once."""
+    ending = TurnEnding(
+        inner=writer, conversation_id=writer.conversation_id, turn_id=writer.turn_id
+    )
     try:
-        yield
+        yield ending
     except Exception as exc:
-        await write_turn_failure(writer, exc)
+        if not ending.ended:
+            await write_turn_failure(ending, exc, graph_ran=ending.graph_ran)
         raise

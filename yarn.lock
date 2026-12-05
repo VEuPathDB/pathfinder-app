@@ -5047,15 +5047,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@veupathdb/assistant-client@git+https://github.com/VEuPathDB/ai-assistant-platform.git#workspace=@veupathdb/assistant-client&tag=v0.9.0b10":
-  version: 0.9.0-beta.3
-  resolution: "@veupathdb/assistant-client@https://github.com/VEuPathDB/ai-assistant-platform.git#workspace=%40veupathdb%2Fassistant-client&commit=5636c63e5ce4d83053b522e9bf3db54d18d77b96"
+"@veupathdb/assistant-client@git+https://github.com/VEuPathDB/ai-assistant-platform.git#workspace=@veupathdb/assistant-client&tag=v0.9.0b15":
+  version: 0.9.0-beta.5
+  resolution: "@veupathdb/assistant-client@https://github.com/VEuPathDB/ai-assistant-platform.git#workspace=%40veupathdb%2Fassistant-client&commit=67bd66561a235f8bf749f4d20ab8579abfb08108"
   peerDependencies:
     ai: ">=7.0.0 <8"
   peerDependenciesMeta:
     ai:
       optional: true
-  checksum: 10/7b94b0508e618eea38b2eb63b08be3e641253b02b8d34b93cde146775fccfc95370e9ca7a5ec57ddca83509bea35aedcfc4d8e012efe294b9c56b056d9c1c3ff
+  checksum: 10/0bdb0fbe632294aff31072f7ca57660c69049d9f41238eba5ec24fea69f25696b5b716f80be2ac0b714ba597f4f1027f5c74b7a1ccfa519689ea28d68a76d82a
   languageName: node
   linkType: hard
 
@@ -12307,7 +12307,7 @@ __metadata:
     "@types/node": "npm:^26.4.0"
     "@types/react": "npm:^19.2.18"
     "@types/react-dom": "npm:^19.2.5"
-    "@veupathdb/assistant-client": "git+https://github.com/VEuPathDB/ai-assistant-platform.git#workspace=@veupathdb/assistant-client&tag=v0.9.0b10"
+    "@veupathdb/assistant-client": "git+https://github.com/VEuPathDB/ai-assistant-platform.git#workspace=@veupathdb/assistant-client&tag=v0.9.0b15"
     "@vitest/coverage-v8": "npm:^5.0.5"
     ai: "npm:7.0.87"
     babel-plugin-react-compiler: "npm:^1.0.0"

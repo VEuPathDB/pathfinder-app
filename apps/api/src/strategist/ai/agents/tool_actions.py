@@ -221,13 +221,13 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             named_by="name",
         ),
     ),
-    "export_gene_set": ToolDeclaration(
+    "export_result": ToolDeclaration(
         effect=ToolEffect.WRITES,
         words=words(
             "Exported",
-            "a gene set",
-            "gene set",
-            "gene sets",
+            "a file",
+            "file",
+            "files",
             doing="Exporting",
             base="Export",
         ),

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils/cn";
 
 import { retryErrorLine } from "./retryErrors";
 import { TRACE_GLYPHS } from "./traceGlyphs";
+import { callLine } from "./callLine";
 import type { TraceRowView } from "./traceTypes";
 
 const STOPPED = "Not finished";
@@ -36,7 +37,7 @@ function lineOf(row: TraceRowView): string | undefined {
   ) {
     return retryErrorLine(row.errorText);
   }
-  return row.summary ?? undefined;
+  return callLine(row.action, row.result) ?? undefined;
 }
 
 export interface TraceRowProps {

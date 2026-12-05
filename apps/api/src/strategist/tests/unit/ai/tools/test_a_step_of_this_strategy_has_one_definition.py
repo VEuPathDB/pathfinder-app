@@ -60,7 +60,7 @@ _WDK_ID_ARGUMENTS: dict[str, dict[str, Any]] = {
     "read_step_ids": {"wdk_step_id": 99},
     "step_columns": {"wdk_step_id": 99},
     "count_step_by_column": {"wdk_step_id": 99, "column": "organism"},
-    "get_download_url": {"wdk_step_id": 99},
+    "export_result": {"wdk_step_id": 99},
 }
 
 

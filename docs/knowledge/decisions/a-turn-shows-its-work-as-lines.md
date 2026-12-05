@@ -13,7 +13,9 @@ A turn's tool calls read as work lines: one line per action a researcher would r
 line carries its parts apart, so no client splits a sentence: `action` (what the call did,
 in the site's terms, or what it is doing while it runs), `result` (what it returned, or
 "Declined" or "Did not finish"), `lookups` (the reads folded into it) and `reason` (the short
-reason the agent gave).
+reason the agent gave). The web draws the action with the reason beside it and the result
+under it. Where one line has room for a call (a raw call row, a card's question), it reads the
+action and the result joined by a comma (`thread/callLine.ts`); a task row reads the result.
 
 ```
 Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
@@ -85,7 +87,7 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   A reasoning part draws in its place too (`content/ThinkingLine.tsx`): a pulsing `✻`
   "Thinking..." with its seconds while it streams, then one folded `✻` line named by the
   summary's first bold line (`thinkingTitle`), or "Thought" when it has none, which
-  opens to the whole summary as markdown. There is no turn-level fold. The gene preview, the follow-up rows and the usage line
+  opens to the whole summary as markdown. There is no turn-level fold. The result line, the follow-up rows and the usage line
   (`UnderReply`) wait until the message stops streaming, then draw after its last part.
   Exhibits a tool produced (control tests, an EDA subset, recalled memories) draw where they
   arrived, right after the group that ran the tool; the parts that state the turn as a whole

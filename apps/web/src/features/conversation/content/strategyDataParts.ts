@@ -30,7 +30,7 @@ export type StrategyDataPartKind =
   | "data-strategy-change"
   | "data-follow-ups"
   | "data-work-lines"
-  | "data-gene-preview";
+  | "data-result-line";
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
   "data-facts": DataFactsNotices,
@@ -48,5 +48,5 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-strategy-change": noRender,
   "data-follow-ups": noRender,
   "data-work-lines": WorkGroup,
-  "data-gene-preview": noRender,
+  "data-result-line": noRender,
 };

@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 
 import { TurnUsageLine } from "../thread/Trace";
 import { FollowUpsUnderReply } from "./parts/DataFollowUps";
-import { GenePreviewUnderReply } from "./parts/GenePreview";
+import { ResultLineUnderReply } from "./parts/ResultLine";
 import {
   hasStrategyChange,
   StrategyChangeUnderReply,
@@ -17,7 +17,7 @@ export function UnderReply(): ReactElement | null {
   if (streaming) return null;
   return (
     <>
-      {changed ? <StrategyChangeUnderReply /> : <GenePreviewUnderReply />}
+      {changed ? <StrategyChangeUnderReply /> : <ResultLineUnderReply />}
       <FollowUpsUnderReply />
       <TurnUsageLine />
     </>

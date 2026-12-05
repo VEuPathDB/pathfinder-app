@@ -341,14 +341,14 @@ def test_the_transcript_names_the_calls_the_turn_made(tmp_path: Path) -> None:
 
 def test_a_lead_call_that_failed_reads_as_failed(tmp_path: Path) -> None:
     cap = _new(tmp_path)
-    _write(cap, _lead_input("export_gene_set", "c1", {"gene_set_id": "gs_1"}))
+    _write(cap, _lead_input("export_result", "c1", {"gene_set_id": "gs_1"}))
     _write(cap, _lead_error("c1", "NOT_FOUND: no such gene set"))
 
     cap.flush()
 
     calls = cap.tool_calls()
     assert [(c.tool, c.status, c.result) for c in calls] == [
-        ("export_gene_set", "failed", "NOT_FOUND: no such gene set")
+        ("export_result", "failed", "NOT_FOUND: no such gene set")
     ]
     summary = json.loads((tmp_path / "summary.json").read_text())
     assert summary["failures"] == 1
@@ -396,7 +396,7 @@ def test_a_lead_stuck_on_one_tool_reads_as_a_loop_in_both_artifacts(
     cap = _new(tmp_path)
     for index in range(LOOP_THRESHOLD):
         tcid = f"c{index}"
-        _write(cap, _lead_input("export_gene_set", tcid, {"gene_set_id": "gs_1"}))
+        _write(cap, _lead_input("export_result", tcid, {"gene_set_id": "gs_1"}))
         _write(cap, _lead_error(tcid, _WDK_ERROR))
 
     cap.flush()
@@ -435,11 +435,11 @@ def test_a_tool_that_recovers_is_no_longer_looping(tmp_path: Path) -> None:
     cap = _new(tmp_path)
     for index in range(LOOP_THRESHOLD - 1):
         tcid = f"c{index}"
-        _write(cap, _lead_input("export_gene_set", tcid, {}))
+        _write(cap, _lead_input("export_result", tcid, {}))
         _write(cap, _lead_error(tcid, _WDK_ERROR))
-    _write(cap, _lead_input("export_gene_set", "ok", {}))
+    _write(cap, _lead_input("export_result", "ok", {}))
     _write(cap, _lead_output("ok", "the file is ready"))
-    _write(cap, _lead_input("export_gene_set", "again", {}))
+    _write(cap, _lead_input("export_result", "again", {}))
     _write(cap, _lead_error("again", _WDK_ERROR))
 
     assert cap.summary().loop_detected is False

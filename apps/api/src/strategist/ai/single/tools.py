@@ -30,7 +30,6 @@ from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_reads import get_live_strategy_state
 from strategist.ai.lead.lead_tools import (
     clear_the_strategy,
-    export_gene_set,
     list_gene_sets,
     save_gene_set,
 )
@@ -75,6 +74,7 @@ from strategist.ai.tools.standalone.control_sets import (
     use_control_set,
 )
 from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
+from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene_record import (
     offered_where_genes_are_held,
     read_gene_record,
@@ -93,7 +93,6 @@ from strategist.ai.tools.standalone.record_reads import (
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
 from strategist.ai.tools.standalone.separation import separation_tool
-from strategist.ai.tools.standalone.step_download import get_download_url
 from strategist.ai.tools.standalone.step_ids import read_step_ids
 from strategist.ai.tools.standalone.step_tally import (
     count_step_by_column,
@@ -333,9 +332,8 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(replace_subtree, description=_REPLACE_DESCRIPTION),
             Tool(get_strategy, description=getdoc(strategy_graph.get_strategy)),
             Tool(save_gene_set),
-            Tool(export_gene_set),
+            Tool(export_result),
             Tool(read_step_ids),
-            Tool(get_download_url),
             Tool(build_control_set),
             Tool(list_control_sets),
             Tool(read_control_set),

@@ -46,22 +46,12 @@ def _property(tool: Tool[Any], name: str) -> dict[str, Any]:
     return properties[name]
 
 
-def test_a_download_names_a_format_the_site_writes_and_a_built_step() -> None:
-    download = _single("get_download_url")
+def test_an_export_is_a_csv_or_a_tsv_file() -> None:
+    exported = _single("export_result")
 
-    assert _property(download, "output_format")["enum"] == ["csv", "tab", "json"]
-    assert _property(download, "wdk_step_id")["exclusiveMinimum"] == 0
-    assert _refused(download, {"wdk_step_id": 0, "output_format": "xlsx"}) == [
-        ("wdk_step_id", "Input should be greater than 0"),
-        ("output_format", "Input should be 'csv', 'tab' or 'json'"),
-    ]
-
-
-@pytest.mark.parametrize("tool", [_single("export_gene_set")])
-def test_a_gene_set_export_is_a_csv_or_a_txt_file(tool: Tool[Any]) -> None:
-    assert _property(tool, "output_format")["enum"] == ["csv", "txt"]
-    assert _refused(tool, {"gene_set_id": "gs1", "output_format": "pdf"}) == [
-        ("output_format", "Input should be 'csv' or 'txt'")
+    assert _property(exported, "output_format")["enum"] == ["csv", "tsv"]
+    assert _refused(exported, {"output_format": "xlsx"}) == [
+        ("output_format", "Input should be 'csv' or 'tsv'")
     ]
 
 
