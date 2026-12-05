@@ -16,9 +16,13 @@ two parts, the facts the tool's own summary states and the short reason the agen
 
 - **One home.** `ai/conversation/work_log.py` (`WorkLog`) watches every chunk the turn runner's
   writer sends (`turn_runner.py`, `_TrackingWriter`), so every assistant's turn, the audit's
-  included, gets lines. After each tool chunk and each `data-tool-summary` that changes a
-  line, it writes the whole `data-work-lines` part again under one id, so the reducer
-  replaces it in place. The grouping is `domain/work_lines.py` (`WorkLines.of`), pure.
+  included, gets lines. The calls between two text parts are one group, and each group is
+  one `data-work-lines` part with the id `work-lines-<first call id>`. After each tool chunk
+  and each `data-tool-summary` that changes a group's lines, it writes that group's part again,
+  so the reducer replaces it in place. A turn that parks a card or a background task moves
+  the calls still open into one group of their own; the resumed turn announces them again
+  first, so it writes the same id and settles them in place. The lines of one group are
+  `domain/work_lines.py` (`WorkLines.of`), pure, and no fold crosses two groups.
 - **Grouping from typed facts.** One declaration per tool (`ToolDeclaration`, in
   `ai/agents/tool_reads.py`, `tool_audit_reads.py`, `tool_searches.py` or `tool_actions.py`)
   gives its effect and its words;

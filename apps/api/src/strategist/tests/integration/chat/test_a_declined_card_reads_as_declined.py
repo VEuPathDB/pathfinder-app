@@ -10,6 +10,7 @@ from strategist.tests.integration.chat._helpers import (
     decline_card,
     post_chat_turn,
     run_one_chat_turn,
+    work_line_parts,
     work_lines,
 )
 
@@ -65,6 +66,10 @@ async def test_a_declined_card_reads_as_declined_in_the_resumed_turn(
         body=decline_card(cid, asked, mode="build"),
     )
 
-    assert work_lines(resumed) == [
-        ("Declined: kept a note", "declined", [_call_id(asked)])
+    group = f"work-lines-{_call_id(asked)}"
+    assert work_line_parts([*asked, *resumed]) == [
+        (group, [("Keeping a note", "running")]),
+        (group, [("Waiting for your answer before keeping a note", "waiting")]),
+        (group, [("Keeping a note", "running")]),
+        (group, [("Declined: kept a note", "declined")]),
     ]

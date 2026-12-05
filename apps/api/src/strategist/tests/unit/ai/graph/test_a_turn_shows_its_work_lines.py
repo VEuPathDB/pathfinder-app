@@ -26,7 +26,9 @@ def _logged(doubles: ExploreDoubles) -> WorkLines:
     log = WorkLog()
     for chunk in doubles.chunks():
         log.saw(chunk)
-    return log.shown
+    return WorkLines(
+        lines=[line for shown in log.shown.values() for line in shown.lines]
+    )
 
 
 async def test_a_counted_proposal_is_one_line_in_the_sites_words_and_the_agents(

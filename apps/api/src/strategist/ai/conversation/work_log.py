@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Final, Literal
-from uuid import uuid4
 
 from assistant_core.graph.stream_events import ToolSummaryPayload
 from assistant_core.platform.pydantic_base import CamelModel
@@ -73,15 +72,28 @@ _KINDS: Final = frozenset(
 )
 
 
+def _shown(name: str) -> bool:
+    return name in TOOL_EFFECTS and TOOL_EFFECTS[name].role != "ask"
+
+
 @dataclass
 class WorkLog:
-    part_id: str = field(default_factory=lambda: f"work-lines-{uuid4()}")
     calls: dict[str, WorkCall] = field(default_factory=dict)
-    shown: WorkLines = field(default_factory=WorkLines)
+    groups: list[list[str]] = field(default_factory=list)
+    talked: bool = True
+    parked: bool = False
+    shown: dict[str, WorkLines] = field(default_factory=dict)
 
     def saw(self, chunk: Mapping[str, Any]) -> list[dict[str, Any]]:
         match chunk:
+            case {"type": "text-start"}:
+                self.talked = True
+                return []
+            case {"type": "data-background-task-started"}:
+                self.parked = True
+                return self._lines()
             case {"type": str(kind)} if kind in _KINDS:
+                self.parked = self.parked or kind == "tool-approval-request"
                 self._seen(_SEEN.validate_python(chunk))
                 return self._lines()
             case _:
@@ -89,21 +101,25 @@ class WorkLog:
 
     def _seen(self, seen: _Seen) -> None:
         match seen:
-            case _Called(tool_call_id=call_id, tool_name=name) if name in TOOL_EFFECTS:
+            case _Called(tool_call_id=call_id, tool_name=name) if _shown(name):
                 words = TOOL_WORDS[name]
-                self.calls[call_id] = WorkCall(
-                    call_id=call_id,
-                    role=TOOL_EFFECTS[name].role,
-                    words=words,
-                    target=words.target_of(seen.input),
-                    reason=reason_of(seen.input),
+                self._record(
+                    WorkCall(
+                        call_id=call_id,
+                        role=TOOL_EFFECTS[name].role,
+                        words=words,
+                        target=words.target_of(seen.input),
+                        reason=reason_of(seen.input),
+                    )
                 )
-            case _Refused(tool_call_id=call_id, tool_name=name) if name in TOOL_EFFECTS:
-                self.calls[call_id] = WorkCall(
-                    call_id=call_id,
-                    role=TOOL_EFFECTS[name].role,
-                    words=TOOL_WORDS[name],
-                    status="corrected",
+            case _Refused(tool_call_id=call_id, tool_name=name) if _shown(name):
+                self._record(
+                    WorkCall(
+                        call_id=call_id,
+                        role=TOOL_EFFECTS[name].role,
+                        words=TOOL_WORDS[name],
+                        status="corrected",
+                    )
                 )
             case _Settled(type=kind, tool_call_id=call_id):
                 self._settle(call_id, _STATUS_OF[kind])
@@ -113,21 +129,51 @@ class WorkLog:
             case _:
                 return
 
+    def _record(self, call: WorkCall) -> None:
+        if call.call_id not in self.calls:
+            if self.talked:
+                self.groups.append([])
+                self.talked = False
+            self.groups[-1].append(call.call_id)
+        self.calls[call.call_id] = call
+
     def _settle(self, call_id: str, status: CallStatus) -> None:
         if call_id in self.calls:
             self.calls[call_id] = self.calls[call_id].settled_as(status)
 
+    def _grouped(self) -> list[list[WorkCall]]:
+        groups = [[self.calls[call_id] for call_id in group] for group in self.groups]
+        if not self.parked:
+            return groups
+        waiting = [call for group in groups for call in group if not call.settled]
+        return [
+            *([call for call in group if call.settled] for group in groups),
+            waiting,
+        ]
+
     def _lines(self) -> list[dict[str, Any]]:
-        lines = WorkLines.of(list(self.calls.values()))
-        if lines == self.shown:
-            return []
-        self.shown = lines
-        part = DataChunk(
-            type=WORK_LINES_PART,
-            id=self.part_id,
-            data=lines.model_dump(by_alias=True, mode="json"),
-        )
-        return [part.model_dump(by_alias=True, mode="json", exclude_none=True)]
+        current = {
+            f"work-lines-{group[0].call_id}": WorkLines.of(group)
+            for group in self._grouped()
+            if group
+        }
+        gone = {
+            part_id: WorkLines() for part_id in self.shown if part_id not in current
+        }
+        changed = {
+            part_id: lines
+            for part_id, lines in (current | gone).items()
+            if self.shown.get(part_id, WorkLines()) != lines
+        }
+        self.shown |= changed
+        return [
+            DataChunk(
+                type=WORK_LINES_PART,
+                id=part_id,
+                data=lines.model_dump(by_alias=True, mode="json"),
+            ).model_dump(by_alias=True, mode="json", exclude_none=True)
+            for part_id, lines in changed.items()
+        ]
 
 
 __all__ = ["WorkLog"]

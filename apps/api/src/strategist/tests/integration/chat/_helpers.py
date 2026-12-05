@@ -240,6 +240,16 @@ def work_lines(chunks: list[dict[str, Any]]) -> list[tuple[str, str, list[str]]]
     return [(line["facts"], line["status"], line["callIds"]) for line in parts[-1]]
 
 
+def work_line_parts(
+    chunks: list[dict[str, Any]],
+) -> list[tuple[str, list[tuple[str, str]]]]:
+    return [
+        (c["id"], [(line["facts"], line["status"]) for line in c["data"]["lines"]])
+        for c in chunks
+        if c["type"] == "data-work-lines"
+    ]
+
+
 def answer_card(
     conversation_id: UUID,
     asked: list[dict[str, Any]],

@@ -32,9 +32,6 @@ _BUILD = ToolWords(
 _COUNT = ToolWords(
     verb="Counted", one="a search", noun="search", many="searches", doing="Counting"
 )
-_ROWS = ToolWords(
-    verb="Offered", one="next steps", noun="next steps", many="next steps"
-)
 
 
 def _call(call_id: str, role: Any, words: ToolWords, **said: Any) -> WorkCall:
@@ -128,15 +125,6 @@ def test_a_refused_attempt_folds_into_the_action_that_follows() -> None:
     assert WorkLines.of(calls).lines == [
         WorkLine(facts="Built 2 steps", status="ok", call_ids=["c1", "c2"])
     ]
-
-
-def test_a_question_to_the_researcher_makes_no_line() -> None:
-    calls = [
-        _call("c1", "action", _COUNT, summary="Counted 12 genes", status="ok"),
-        _call("c2", "ask", _ROWS, status="ok"),
-    ]
-
-    assert [line.call_ids for line in WorkLines.of(calls).lines] == [["c1"]]
 
 
 def test_a_group_still_running_reads_as_running() -> None:

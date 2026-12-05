@@ -79,6 +79,10 @@ class WorkCall(CamelModel):
         return self.status not in _MISSED
 
     @property
+    def settled(self) -> bool:
+        return self.status not in _OPEN
+
+    @property
     def read_target(self) -> str:
         return self.call_id if self.target is None else self.target
 
@@ -192,8 +196,6 @@ class WorkLines(CamelModel):
         pending: list[WorkCall] = []
         for call in calls:
             match call.role:
-                case "ask":
-                    continue
                 case "action" if call.status != "corrected":
                     lines.append(_action_line(call, pending))
                     pending = []
