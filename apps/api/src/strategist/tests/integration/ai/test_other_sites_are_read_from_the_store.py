@@ -7,10 +7,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
-from veupathdb.domain.parameters import VocabLookup
 from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
-from veupathdb_mcp.catalog import ExperimentCard, ParameterInfo
+from veupathdb_mcp.catalog import ExperimentCard
 from veupathdb_mcp.embeddings import (
     ExperimentCardRow,
     IndexEntry,
@@ -20,7 +19,6 @@ from veupathdb_mcp.embeddings import (
 )
 
 from strategist.ai.agents.state import AgentToolState
-from strategist.ai.tools.standalone import catalog_discovery
 from strategist.ai.tools.standalone._catalog_elsewhere import (
     ExperimentRead,
     rank_other_sites,
@@ -113,41 +111,6 @@ async def test_a_ranked_card_is_read_and_its_references_recorded(
             f"Plasmodiidae. {portal_route_sentence('plasmodb')}"
         ),
         [portal_conversation_url()],
-    )
-
-
-async def test_an_organism_read_plasmodb_does_not_hold_names_toxodb(
-    two_sites: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    del two_sites
-    missing = ParameterInfo(
-        name="organism",
-        display_name="Organism",
-        type="multi-pick-vocabulary",
-        required=True,
-        is_visible=True,
-        organism_param=True,
-        site_set=False,
-        help="",
-        vocab_lookup=VocabLookup(terms=["Toxoplasma gondii ME49"]),
-    )
-    monkeypatch.setattr(
-        catalog_discovery, "read_parameter_options", AsyncMock(return_value=missing)
-    )
-    ctx = agent_run_context(agent_state=AgentToolState())
-
-    read = returned(
-        await catalog_discovery.get_parameter_options(
-            ctx,
-            search_name="GenesByOrthologs",
-            parameter_id="organism",
-            query="Toxoplasma gondii ME49",
-        ),
-        ParameterInfo,
-    )
-
-    assert read.note == (
-        f"Toxoplasma gondii ME49 is on ToxoDB. {portal_route_sentence('plasmodb')}"
     )
 
 

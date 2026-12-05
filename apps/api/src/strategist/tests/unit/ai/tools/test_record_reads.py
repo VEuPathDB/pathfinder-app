@@ -116,6 +116,7 @@ def _proteomes() -> SearchTable:
         rows=[
             TableRow(
                 record="helper",
+                key=["helper"],
                 values={
                     "name": "Plasmodium falciparum 3D7",
                     "sequences": "5318",
@@ -124,6 +125,7 @@ def _proteomes() -> SearchTable:
             ),
             TableRow(
                 record="helper",
+                key=["helper"],
                 values={
                     "name": "Plasmodium falciparum Dd2",
                     "sequences": "5257",
@@ -152,6 +154,7 @@ def _genomes() -> SearchTable:
         rows=[
             TableRow(
                 record="Plasmodium falciparum 3D7",
+                key=["NCBITAXON_36329"],
                 values={
                     "organism_full": "Plasmodium falciparum 3D7",
                     "genecount": "5720",

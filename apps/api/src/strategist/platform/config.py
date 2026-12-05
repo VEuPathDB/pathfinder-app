@@ -152,8 +152,9 @@ class Settings(RuntimeSettings, VEuPathDBSettings, McpSettings, EmbeddingSetting
         default=30,
         ge=1,
         description=(
-            "Budget for one site's catalog load, at startup and on every retry. "
-            "A site that does not answer inside it is degraded."
+            "Budget for one site's catalog load, at startup and on every retry, "
+            "and for one site's genome list when a read asks where an organism "
+            "lives. A site that does not answer inside it is degraded."
         ),
     )
     site_retry_interval_seconds: int = Field(

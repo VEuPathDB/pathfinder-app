@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock
 import pytest
 from veupathdb.domain.parameters import PhrasingMatch, VocabLookup
 from veupathdb_mcp import catalog
-from veupathdb_mcp.catalog import ParameterInfo
-from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
+from veupathdb_mcp.catalog import OrganismHolders, ParameterInfo
 
 from strategist.ai.tools.standalone import catalog_discovery
+from strategist.platform.config import get_settings
 from strategist.services.site_routes import route_links_into
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
@@ -63,13 +63,15 @@ async def _read(
 async def test_an_organism_vectorbase_does_not_hold_names_plasmodb(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = AsyncMock(return_value=["plasmodb"])
+    holders = AsyncMock(return_value=OrganismHolders(sites=["plasmodb"]))
 
     read, links = await _read(
         monkeypatch, "vectorbase", _organism_read(_FALCIPARUM, []), holders
     )
 
-    holders.assert_awaited_once_with(_FALCIPARUM)
+    holders.assert_awaited_once_with(
+        _FALCIPARUM, budget_seconds=get_settings().site_preload_timeout_seconds
+    )
     assert (read.note, links) == (
         (
             f"{_FALCIPARUM} is on PlasmoDB. VEuPathDB holds the genes of every "
@@ -89,7 +91,7 @@ async def test_an_organism_plasmodb_does_not_hold_names_toxodb(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(return_value=["toxodb"]),
+        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
     )
 
     assert read.note is not None
@@ -105,7 +107,7 @@ async def test_an_organism_the_site_holds_reads_no_other_site(
         reach="phrase",
         values=[_FALCIPARUM],
     )
-    holders = AsyncMock(return_value=["plasmodb"])
+    holders = AsyncMock(return_value=OrganismHolders(sites=["plasmodb"]))
 
     read, links = await _read(
         monkeypatch, "plasmodb", _organism_read(_FALCIPARUM, [held]), holders
@@ -117,7 +119,7 @@ async def test_an_organism_the_site_holds_reads_no_other_site(
 async def test_a_parameter_that_is_not_an_organism_reads_no_other_site(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = AsyncMock(return_value=["toxodb"])
+    holders = AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
 
     read, links = await _read(
         monkeypatch,
@@ -136,31 +138,52 @@ async def test_an_organism_no_site_holds_has_no_route(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(return_value=["plasmodb"]),
+        AsyncMock(return_value=OrganismHolders(sites=["plasmodb"])),
     )
 
     assert (read.note, links) == (None, [])
 
 
-async def test_an_index_that_does_not_answer_says_the_site_was_not_read(
+async def test_a_site_that_does_not_answer_says_the_site_was_not_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     read, links = await _read(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(side_effect=SemanticIndexUnavailableError("down")),
+        AsyncMock(return_value=OrganismHolders(unanswered=["toxodb"])),
     )
 
-    assert links == []
+    assert (read.note, links) == (
+        f"Which site holds {_TOXO} was not read: ToxoDB did not answer.",
+        [],
+    )
+
+
+async def test_a_site_that_does_not_answer_leaves_the_others_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read, links = await _read(
+        monkeypatch,
+        "plasmodb",
+        _organism_read(_TOXO, []),
+        AsyncMock(
+            return_value=OrganismHolders(sites=["toxodb"], unanswered=["cryptodb"])
+        ),
+    )
+
+    assert links == [_NEW_CONVERSATION]
     assert read.note is not None
-    assert read.note.startswith(f"Which site holds {_TOXO} was not read:")
+    assert read.note.startswith(
+        f"{_TOXO} is on ToxoDB; CryptoDB did not answer, so it was not checked. "
+        "VEuPathDB holds"
+    )
 
 
 async def test_veupathdb_reads_no_other_site(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = AsyncMock(return_value=["toxodb"])
+    holders = AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
 
     read, links = await _read(
         monkeypatch, "veupathdb", _organism_read(_TOXO, []), holders

@@ -10,11 +10,13 @@ status: stable
 # What was decided
 
 **One function names where an organism lives.** `services/strategies/organism_elsewhere.py::organism_home`
-asks `veupathdb_mcp.catalog.sites_holding_organism` for the component sites that hold the
-organism, drops the site the conversation is on and answers the sentence "<organism> is on <sites>." followed
+asks `veupathdb_mcp.catalog.sites_holding_organism` for the component sites whose genome
+list names the organism or one of its strains, drops the site the conversation is on and answers the sentence "<organism> is on <sites>." followed
 by `services/site_routes.py::portal_route_sentence`. On VEuPathDB itself it answers nothing,
-because that site holds every genomics organism. An index that does not answer is an
-`Unread`.
+because that site holds every genomics organism. A site that fails, or does not answer inside
+`SITE_PRELOAD_TIMEOUT_SECONDS` (the budget of one site's catalog load), is named and leaves the
+others' answer whole: beside the holders when another site holds the organism, and
+as an `Unread` when no site that answered does.
 
 **The read that finds the organism missing carries it.** `get_parameter_options` on an
 organism parameter (`ParameterInfo.organism_param`) whose query matched no entry appends the

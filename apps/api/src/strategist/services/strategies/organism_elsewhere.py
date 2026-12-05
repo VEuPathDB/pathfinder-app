@@ -5,28 +5,43 @@ from veupathdb.domain.parameters import WDKTreeBoxVocabNode
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import WDKSearch, get_site
 from veupathdb_mcp import catalog
-from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.domain.listed_names import joined
 from strategist.domain.search_names import search_display_name
-from strategist.domain.unread import INDEX_DOWN, Unread
+from strategist.domain.unread import Unread
+from strategist.platform.config import get_settings
 from strategist.platform.library_refusals import FaultRow, library_rows
 from strategist.services.site_routes import portal_route_sentence
 from strategist.services.strategies.record_classes import takes_an_input_step
 
 
+def _names(site_ids: list[str]) -> str:
+    return joined([get_site(site).name for site in site_ids])
+
+
 async def organism_home(site_id: str, organism: str) -> str | Unread | None:
     if get_site(site_id).is_portal:
         return None
-    try:
-        holders = await catalog.sites_holding_organism(organism)
-    except SemanticIndexUnavailableError:
-        return INDEX_DOWN
-    others = [held for held in holders if held != site_id]
+    held = await catalog.sites_holding_organism(
+        organism, budget_seconds=get_settings().site_preload_timeout_seconds
+    )
+    others = [site for site in held.sites if site != site_id]
+    unanswered = [site for site in held.unanswered if site != site_id]
     if not others:
-        return None
-    names = joined([get_site(held).name for held in others])
-    return f"{organism} is on {names}. {portal_route_sentence(site_id)}"
+        return (
+            Unread(reason=f"{_names(unanswered)} did not answer")
+            if unanswered
+            else None
+        )
+    unchecked = (
+        f"; {_names(unanswered)} did not answer, so it was not checked"
+        if unanswered
+        else ""
+    )
+    return (
+        f"{organism} is on {_names(others)}{unchecked}. "
+        f"{portal_route_sentence(site_id)}"
+    )
 
 
 def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
+from veupathdb_mcp.catalog import OrganismHolders
 
 from strategist.services.site_routes import portal_conversation_url
 from strategist.services.strategies import commit_tree
@@ -42,7 +43,9 @@ async def test_a_write_refused_for_an_organism_toxodb_holds_links_veupathdb(
         catalog, "read_search_definition", AsyncMock(return_value=_ORTHOLOGS)
     )
     monkeypatch.setattr(
-        catalog, "sites_holding_organism", AsyncMock(return_value=["toxodb"])
+        catalog,
+        "sites_holding_organism",
+        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
     )
 
     await SingleThread(empty_strategy()).send(
