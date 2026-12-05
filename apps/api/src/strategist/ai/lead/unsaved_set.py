@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
+from strategist.domain.count_words import counted_noun
 from strategist.domain.gene_homes import holds_genes
 from strategist.domain.strategy.session import StrategyGraph, strategy_root_id
 from strategist.domain.strategy.types import SyncStateProtocol

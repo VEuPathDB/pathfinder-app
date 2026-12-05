@@ -31,7 +31,7 @@ ASKED = [
 ]
 LINE = (
     "signal: Signal peptide | search=GenesWithSignalPeptide | operator=None "
-    f'| inputs=[] | parameters={{"organism": ["{CF}"]}} | count=288'
+    f'| inputs=[] | parameters={{"organism": ["{CF}"]}} | count=288 genes'
 )
 
 

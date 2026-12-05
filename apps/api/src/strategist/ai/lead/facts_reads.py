@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
+from strategist.domain.count_words import counted_noun
 from strategist.domain.record_facts import ListedFact, SourceFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.strategy.types import SyncStateProtocol

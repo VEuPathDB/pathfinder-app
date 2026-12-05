@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A count a tool returns names its noun.** The record-type noun (`counted_noun`,
+  `counted_records`, `counted_in`) lives in `domain/count_words.py`; the strategy lines
+  `check_strategy` reads say "count=170 genes", and the build payload and every step and
+  strategy payload carry `countedIn` from their record type, so no tool result gives a gene
+  count beside only the record type `transcript`.
+
 * **A work line names the strategy, not its name or id.** Building, changing, reading, undoing
   or adopting a strategy says "the strategy", and an export says "the result", a step's name or
   the gene set, never the strategy's name or a WDK step id; an export counts its file in the

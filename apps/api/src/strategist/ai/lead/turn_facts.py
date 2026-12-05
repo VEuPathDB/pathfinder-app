@@ -17,8 +17,8 @@ from strategist.ai.lead.facts_reads import (
 from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.tally_steps import tallies_with_paths
 from strategist.ai.lead.unsaved_set import result_not_saved
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.control_result_facts import control_result_fact
+from strategist.domain.count_words import counted_noun
 from strategist.domain.gene_homes import gene_record_class
 from strategist.domain.read_facts import read_fact
 from strategist.domain.removal_facts import CountedInput, removals

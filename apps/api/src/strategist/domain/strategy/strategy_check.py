@@ -14,6 +14,7 @@ from veupathdb.domain.strategy import (
     rebuild_tree,
 )
 
+from strategist.domain.count_words import counted_records
 from strategist.domain.strategy.session import StrategyGraph
 
 type JudgeKind = Literal[
@@ -145,9 +146,13 @@ def strategy_lines(
         f"{s.id}: {s.display_label} | search={s.search_name} | operator={s.operator} "
         f"| inputs={s.input_ids()} | parameters="
         f"{json.dumps({k: v.to_decoded() for k, v in s.parameters.items()})} "
-        f"| count={counts.get(s.id)}"
+        f"| count={_counted(counts.get(s.id), graph.record_type)}"
         for s in _ordered(graph)
     ]
+
+
+def _counted(count: int | None, record_type: str | None) -> str:
+    return "None" if count is None else counted_records(count, record_type)
 
 
 def _unavailable(

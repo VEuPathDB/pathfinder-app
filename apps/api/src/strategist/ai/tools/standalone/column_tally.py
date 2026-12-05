@@ -10,8 +10,8 @@ from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.ai.tools.standalone.search_reads import resolved_search
+from strategist.domain.count_words import counted_noun
 from strategist.services.experiment.column_tally import (
     ColumnTally,
     ColumnTallyRefusedError,

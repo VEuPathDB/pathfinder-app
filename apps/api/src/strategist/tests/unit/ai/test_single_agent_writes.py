@@ -11,6 +11,7 @@ from pydantic_ai.messages import ToolReturn
 from veupathdb.domain.strategy import CombineOp, StrategyAst, flatten_tree
 
 from strategist.ai.single import restores, tools
+from strategist.ai.tools.standalone._validation_helpers import StepOkResponse
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.persistence.models import StrategyRevisionView
 from strategist.services.strategies import insert_saved, revision_ops
@@ -19,6 +20,7 @@ from strategist.tests._support.database import detached_session
 from strategist.tests._support.phyletic_search import PHYLETIC_SEARCH
 from strategist.tests._support.record_classes import recorded_searches
 from strategist.tests._support.recorded_searches import serve_stated_reads
+from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai._single_turns import (
     REPLACE_QUESTION,
     Asked,
@@ -119,7 +121,10 @@ async def test_a_first_build_runs_without_asking(
         [],
         ["GenesByTaxon"],
     )
-    assert _summary(built)[0] == "Built the strategy"
+    assert (_summary(built)[0], returned(built, dict[str, object])["countedIn"]) == (
+        "Built the strategy",
+        "genes",
+    )
 
 
 async def test_the_phyletic_text_is_written_as_the_step_s_value(
@@ -179,11 +184,15 @@ async def test_a_delete_of_one_step_runs_at_once(
 async def test_a_value_change_is_written(stub_api: StubAPI) -> None:
     deps = measured_deps()
 
-    await tools.update_leaf_params(
+    updated = await tools.update_leaf_params(
         single_context(deps.strategy_session), MIC2, {PERCENTILE: 80}
     )
 
-    assert stub_api.search_configs() == [(104, {PERCENTILE: "80"})]
+    shown = returned(updated, StepOkResponse).model_dump(by_alias=True)
+    assert (stub_api.search_configs(), shown["countedIn"]) == (
+        [(104, {PERCENTILE: "80"})],
+        "genes",
+    )
 
 
 _SAVED_ID = 4410

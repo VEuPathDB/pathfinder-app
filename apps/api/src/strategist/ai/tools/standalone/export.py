@@ -9,7 +9,7 @@ from veupathdb_mcp.records import UnknownNameError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.export_models import ExportedFile
-from strategist.ai.tools.standalone.graph_helpers import counted_records
+from strategist.domain.count_words import counted_records
 from strategist.domain.strategy.session import NoResultStep, StrategySession
 from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.export.links import (

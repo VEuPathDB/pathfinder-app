@@ -15,10 +15,8 @@ from veupathdb_mcp.catalog import (
 
 from strategist.ai.capabilities.decisions_spend import decisions_on_the_deployment
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.tools.standalone.graph_helpers import (
-    counted_records,
-    serialize_step,
-)
+from strategist.ai.tools.standalone.graph_helpers import serialize_step
+from strategist.domain.count_words import counted_records
 from strategist.domain.exchanges import exchanges_text
 from strategist.domain.modes import TurnRoute, route_of_build_probability
 from strategist.domain.strategy.build_outcome import built_counts
