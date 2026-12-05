@@ -257,6 +257,51 @@ describe("StrategyChangeLine", () => {
     expect(screen.queryAllByText(/Go back/)).toEqual([]);
   });
 
+  it("lays out every changelog row alike, a fitting row and a wrapping one", () => {
+    const TWO_ADDED: StrategyChange = {
+      ...ADDED,
+      rows: [
+        {
+          kind: "added",
+          step: "Predicted Signal Peptide",
+          verb: "Added",
+          text: "Predicted Signal Peptide (Organism Plasmodium falciparum 3D7, Version SignalP-6.0)",
+        },
+        {
+          kind: "added",
+          step: "Orthology Phylogenetic Profile: Plasmodium falciparum 3D7, Fungi",
+          verb: "Added",
+          text: "Orthology Phylogenetic Profile: Plasmodium falciparum 3D7, Fungi (Included Species n/a, Excluded Species Fungi, Organism Plasmodium falciparum 3D7)",
+        },
+      ],
+    };
+    render(<Thread turns={[[reply("Two steps."), changed(TWO_ADDED)]]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Added/ }));
+
+    const rows = within(screen.getByTestId("strategy-change-opened")).getAllByTestId(
+      "strategy-change-row",
+    );
+    const shapes = rows.map((row) => {
+      const [marker, words] = Array.from(row.children);
+      return {
+        nodes: Array.from(row.childNodes).map((node) => node.nodeName),
+        row: row.className,
+        marker: marker?.className,
+        words: words?.className,
+        lead: words?.textContent.match(/^\s*/)?.[0],
+      };
+    });
+    expect(shapes[0]).toEqual(shapes[1]);
+    expect(shapes[0]).toEqual({
+      nodes: ["SPAN", "SPAN"],
+      row: "flex gap-1 text-xs",
+      marker: "shrink-0 font-mono text-success",
+      words: "min-w-0",
+      lead: "",
+    });
+    expect(rows.map((row) => row.textContent.includes("  "))).toEqual([false, false]);
+  });
+
   it("sits on the muted surface inside a border, apart from the reply", () => {
     render(<Thread turns={THREE_TURNS} />);
 
