@@ -99,6 +99,23 @@
   carries the model's new name the way `update_step_metadata` does on the edit path
   ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
 
+* **The round-trip fact holds for a whole-genome input.** The single instructions state that the
+  way back holds the input genes with an ortholog in Y and their paralogs outside the input,
+  which an INTERSECT with the input drops, and that a whole-genome input has none, so an INTERSECT
+  over every gene of the organism is no longer read as needed.
+
+* **A clade in a species list is each genome under it.** On `GenesByOrthologPattern` a clade in
+  `included_species` keeps a gene whose ortholog group holds a protein of every genome under the
+  clade, and in `excluded_species` one whose group holds a protein of none; measured on QA
+  PlasmoDB with 3D7, `FUNG` (369 genomes) included is 282 genes and excluded is 2632. The
+  catalog's one string for the two parameters says so, and `lookup_phyletic_codes` points at it
+  ([the two lists are the proposal](decisions/phyletic-lists-are-the-proposal.md)).
+
+* **The check compares an asked value as the held value is compared.** `strategy_check._holds`
+  reads an asked string through `same_param_value` after its token fold, so an expression the
+  site's parse reads alike is held and a regrouping is a mismatch
+  ([a held expression is compared by its parsed form](decisions/a-held-expression-is-compared-by-its-parsed-form.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

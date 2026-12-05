@@ -88,3 +88,10 @@ def test_the_phyletic_lookup_names_its_use_on_either_kind_of_site() -> None:
     assert "genomes" in doc
     assert "species" in doc
     assert "under the record type the site lists that search under" in doc
+
+
+def test_the_phyletic_lookup_leaves_what_a_clade_states_to_its_hint() -> None:
+    doc = " ".join((inspect.getdoc(lookup_phyletic_codes) or "").split())
+
+    assert "selects every genome" not in doc
+    assert "its hint states what a clade in each parameter keeps" in doc

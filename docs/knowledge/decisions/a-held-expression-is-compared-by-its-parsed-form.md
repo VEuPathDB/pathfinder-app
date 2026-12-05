@@ -9,18 +9,20 @@ status: stable
 
 # The rule
 
-`expression_handles.same_wire_value` compares two wire values of one parameter. Equal strings are
-the same value. Two strings of `phyletic_expression` are the same value when
+`veupathdb.domain.parameters.same_param_value` (veupathdb-py, `value_equality.py`) compares two
+values of one parameter. Two values of `phyletic_expression` are the same value when
 `PhyleticExpression.parse` gives equal forms for both. A value that does not parse equals only
-itself. Every other parameter compares as written.
+itself. Every other parameter compares in its declared kind.
 
-`site_changes._differing` uses it, so the `bound_values` check and the read of the site's edits
-share the rule.
+Every comparison of a held value with another reads it: the read of the site's edits
+(`site_changes.held_alike`, through `_differing`), the turn's moved values
+(`step_push_planner`), the settings of a step (`StepSettings.changed`) and the asked values of
+the strategy check (`strategy_check._holds`, after the case and space fold of its tokens).
 
 # Why the two strings differ
 
-`validate_parameters` holds an expression in `PhyleticExpression.render`, which writes each nested
-term in parentheses. A build sends that form, and the step keeps the form it was bound with. The
+`veupathdb-mcp: catalog/param_validation.py::_checked_phyletic_expression` holds a stated
+expression in `PhyleticExpression.render`, which writes each nested term in parentheses. A build sends that form, and the step keeps the form it was bound with. The
 site stores what it receives, in either spelling.
 
 # Rejected

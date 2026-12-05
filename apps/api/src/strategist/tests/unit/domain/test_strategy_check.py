@@ -152,6 +152,42 @@ def test_a_number_is_held_whatever_its_spelling() -> None:
     assert _check(graph, counts={"signal": 5}, asked=asked) == []
 
 
+def _expression_graph(held: str) -> StrategyGraph:
+    return _graph(
+        StrategyStepNode(
+            id="groups",
+            search_name="GroupsByPhyleticPattern",
+            parameters={"phyletic_expression": StringValue(value=held)},
+        )
+    )
+
+
+def _asked_expression(value: str) -> list[AskedValue]:
+    return [
+        AskedValue(
+            search_name="GroupsByPhyleticPattern",
+            parameter="phyletic_expression",
+            value=value,
+        )
+    ]
+
+
+def test_an_expression_is_held_whatever_parentheses_its_parse_ignores() -> None:
+    graph = _expression_graph("(pfal>=1T AND hsap=0T) OR (pviv>=1T AND hsap=0T)")
+    asked = _asked_expression("pfal>=1T AND hsap=0T OR pviv>=1T AND hsap=0T")
+
+    assert _check(graph, counts={"groups": 7}, asked=asked) == []
+
+
+def test_a_regrouped_expression_is_a_value_mismatch() -> None:
+    graph = _expression_graph("(pfal>=1T AND hsap=0T) OR pviv>=1T")
+    asked = _asked_expression("pfal>=1T AND (hsap=0T OR pviv>=1T)")
+
+    found = _check(graph, counts={"groups": 7}, asked=asked)
+
+    assert [m.kind for m in found] == ["value"]
+
+
 def test_an_asked_operator_no_combine_uses() -> None:
     found = _check(_signal_and_tm(CombineOp.UNION), operators=[CombineOp.INTERSECT])
     assert [m.kind for m in found] == ["operator"]

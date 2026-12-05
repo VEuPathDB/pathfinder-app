@@ -7,6 +7,12 @@ from typing import Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, JsonValue
+from veupathdb.domain.parameters import (
+    ParamValue,
+    StringValue,
+    same_param_value,
+    value_kind,
+)
 from veupathdb.domain.strategy import (
     CombineOp,
     StrategyStep,
@@ -125,6 +131,18 @@ def _tokens(value: JsonValue) -> frozenset[str]:
             return frozenset({_token(value)})
 
 
+def _holds(parameter: str, asked: JsonValue, held: ParamValue) -> bool:
+    if _tokens(asked) == _tokens(held.to_decoded()):
+        return True
+    match asked:
+        case str():
+            return same_param_value(
+                parameter, value_kind(held), StringValue(value=asked), held
+            )
+        case _:
+            return False
+
+
 def _roots(graph: StrategyGraph) -> list[str]:
     return [step_id for step_id in graph.steps if step_id in graph.roots]
 
@@ -201,17 +219,17 @@ def _value_checks(
                 )
             continue
         held = [
-            s.parameters[value.parameter].to_decoded()
+            s.parameters[value.parameter]
             for s in steps
             if value.parameter in s.parameters
         ]
-        if _tokens(value.value) not in [_tokens(h) for h in held]:
+        if not any(_holds(value.parameter, value.value, h) for h in held):
             found.append(
                 Mismatch(
                     kind="value",
                     detail=(
                         f"{value.search_name}.{value.parameter}: asked {value.value}, "
-                        f"site holds {held}"
+                        f"site holds {[h.to_decoded() for h in held]}"
                     ),
                 )
             )
