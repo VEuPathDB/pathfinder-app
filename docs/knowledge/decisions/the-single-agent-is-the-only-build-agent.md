@@ -55,8 +55,9 @@ researcher's messages against the strategy, or against no step when the site hol
 mismatch against the request (`Mismatch.against_the_request`: a missing criterion, a criterion
 not removed, another scope, a value, an operator or a missing search) sends the reply back, once
 per turn through `correct_once`, so a turn that only answered a question ends as it was written.
-An off-topic turn and a parked card are not checked. Only the agent's own `check_strategy` call
-records the verdict the memory and the note compaction read (`TurnMarkers.strategy_checked`).
+An off-topic turn and a parked card are not checked. Both checks record the verdict the memory
+and the stop record read (`TurnMarkers.strategy_checked`) in one place,
+`check_strategy.py::strategy_check`: a strategy with a step and no mismatch is checked.
 
 # What researchers lose
 

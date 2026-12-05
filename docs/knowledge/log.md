@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **The check in code marks a turn checked.** `strategy_check` sets
+  `TurnMarkers.strategy_checked` for the agent's `check_strategy` call and for
+  `check_before_the_reply` alike, so a turn the automatic check verified writes its case memory
+  and its stop record says "checked"
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+
 * **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
   sync a catalog load starts and logs its failure; the api lifespan and the worker await
   `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits
