@@ -1,14 +1,14 @@
 "use client";
 
 import { useAuiState } from "@assistant-ui/react";
-import {
-  siteShortName,
-  type ChangeKind,
-  type ChangeRow,
-  type KnownDataPartKind,
-  type Step,
-  type StepMark,
-  type StrategyChange,
+import type {
+  ChangeKind,
+  ChangeRow,
+  KnownDataPartKind,
+  ResultLine as ResultLineData,
+  Step,
+  StepMark,
+  StrategyChange,
 } from "@strategist/shared";
 import { strategyChangeSchema } from "@strategist/shared/generated/zod/strategyChangeSchema";
 import { ChevronDown } from "lucide-react";
@@ -18,12 +18,10 @@ import { ChangeShape } from "@/features/strategy/graph/components/ChangeShape";
 import { CompactTreeRow } from "@/features/strategy/graph/components/CompactTree";
 import { buildStrategyTree } from "@/features/strategy/graph/utils/compactLayout";
 import { cn } from "@/lib/utils/cn";
-import { useSessionStore } from "@/state/useSessionStore";
-
 import { protocolPart, type StructuralPart } from "../../parts";
 import { VouchedLinks, vouchedLinksOf } from "../vouchedLinks";
 import { GeneMovesRow } from "./GeneMoves";
-import { lastPreview } from "./GenePreview";
+import { lastResultLine, ResultLinks } from "./ResultLine";
 
 const STRATEGY_CHANGE_KIND: KnownDataPartKind = "data-strategy-change";
 const NO_PRIVATE_STEPS: ReadonlySet<string> = new Set();
@@ -143,19 +141,14 @@ function Opened({ change }: { change: StrategyChange }) {
   );
 }
 
-interface SiteLink {
-  href: string;
-  siteId: string;
-}
-
 export function StrategyChangeLine({
   change,
   now,
-  site,
+  result,
 }: {
   change: StrategyChange;
   now: boolean;
-  site: SiteLink | null;
+  result: ResultLineData | null;
 }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
@@ -193,15 +186,10 @@ export function StrategyChangeLine({
             )}
           />
         </button>
-        {site !== null && (
-          <a
-            href={site.href}
-            target="_blank"
-            rel="noreferrer"
-            className="shrink-0 text-xs font-medium text-primary underline-offset-2 hover:underline"
-          >
-            {`Open on ${siteShortName(site.siteId)}`}
-          </a>
+        {result !== null && (
+          <span className="shrink-0 text-xs">
+            <ResultLinks data={result} />
+          </span>
         )}
       </div>
       {open && <Opened change={change} />}
@@ -216,17 +204,15 @@ export function hasStrategyChange(content: readonly StructuralPart[]): boolean {
 export function StrategyChangeUnderReply(): ReactElement | null {
   const content = useAuiState((s) => s.message.content);
   const latest = useAuiState((s) => latestRevisionId(s.thread.messages));
-  const siteId = useSessionStore((s) => s.selectedSite);
   const change = lastChange(content);
   if (change === null) return null;
   const now = latest === change.revisionId;
-  const preview = now ? lastPreview(content) : null;
   return (
     <VouchedLinks value={vouchedLinksOf(content)}>
       <StrategyChangeLine
         change={change}
         now={now}
-        site={preview === null ? null : { href: preview.url, siteId }}
+        result={now ? lastResultLine(content) : null}
       />
     </VouchedLinks>
   );

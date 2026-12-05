@@ -50,8 +50,9 @@ changed nothing shows none.
   the step count and the count before and after. A shape over six steps keeps the marked steps,
   their leaf neighbours and the combines that hold them, folds every other branch to "+N", and
   draws a nested combine in parentheses. Only the newest line in the thread carries "now", and
-  only it carries the result line's link to the site; a turn with a change line draws no
-  separate gene preview. Opened, the line lists the changelog and the compact tree of that
+  only it carries the result line's links, Download CSV (absent on a shared thread) and the
+  site's result table (`ResultLine.tsx::ResultLinks`); a turn with a change line draws no
+  separate result line. Opened, the line lists the changelog and the compact tree of that
   version with the changed steps marked. The line offers no way back to an old version.
   The opened line also shows "+N genes" and "-M genes"; each opens by click, tap or keyboard to
   its ids, with Copy (one id per line) and Download (a `.txt` made in the browser), which also

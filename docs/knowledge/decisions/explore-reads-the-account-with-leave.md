@@ -22,7 +22,10 @@ checkboxes: "Always allow in this conversation" (`conversation_account_reads`, `
 Privacy). The card saves a ticked allowance before it sends the approval. An allowed ask lets the
 reads of that turn run (`TurnMarkers.account_reads_allowed`); a standing allowance lets every read
 run with no ask; any other read is refused back to the model with "call ask_to_read_the_account
-first". Don't allow stores nothing, so Explore may ask again later. Build has none of these tools.
+first". Don't allow stores nothing, so Explore may ask again later. An `export_result` call that
+names a gene set is account data too: Explore's toolset (`AccountLeaveToolset`, beside the reads)
+refuses it with the same words until the researcher allows, and Build exports a gene set with no ask.
+Build holds the same reads under the same leave.
 
 # Why
 

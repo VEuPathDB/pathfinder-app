@@ -101,8 +101,7 @@ import type {
   WorkLine,
   WorkLines,
   CallStatus,
-  GenePreview,
-  PreviewGene,
+  ResultLine,
   ConversationTitlePayload,
   ConversationResponse,
   TaskCompleted,
@@ -283,8 +282,7 @@ export type {
   WorkLine,
   WorkLines,
   CallStatus,
-  GenePreview,
-  PreviewGene,
+  ResultLine,
   GraphSnapshot,
   GraphCleared,
   StrategyMeta,
@@ -393,7 +391,7 @@ export type KnownDataPartKind =
   | "data-reply-links"
   | "data-follow-ups"
   | "data-work-lines"
-  | "data-gene-preview"
+  | "data-result-line"
   | "data-lead-usage"
   | "data-tool-summary"
   | "data-tool-approval"
@@ -441,7 +439,7 @@ export interface DataPartPayloadMap {
   "data-reply-links": ReplyLinks;
   "data-follow-ups": FollowUpRows;
   "data-work-lines": WorkLines;
-  "data-gene-preview": GenePreview;
+  "data-result-line": ResultLine;
   "data-lead-usage": DataLeadUsagePayload;
   "data-tool-summary": ToolSummaryPayload;
   "data-tool-approval": ToolApprovalPayload;

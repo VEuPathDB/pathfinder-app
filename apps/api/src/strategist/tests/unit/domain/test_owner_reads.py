@@ -56,7 +56,6 @@ THREAD_TOOLS = frozenset(
         "create_eda_step",
         "delete_step",
         "describe_eda_study",
-        "export_gene_set",
         "genes_in_search",
         "get_ai_expression_summary",
         "get_live_strategy_state",

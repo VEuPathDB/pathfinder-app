@@ -23,8 +23,8 @@ from strategist.ai.stream_part_payloads import (
     StrategyMeta,
 )
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
-from strategist.domain.gene_preview import GENE_PREVIEW_PART, GenePreview
 from strategist.domain.reply_links import ReplyLinks
+from strategist.domain.result_line import RESULT_LINE_PART, ResultLine
 from strategist.domain.separation import SeparationReport
 from strategist.domain.strategy_change import STRATEGY_CHANGE_PART, StrategyChange
 from strategist.domain.turn_facts import TurnFacts
@@ -53,5 +53,5 @@ def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-reply-links", ReplyLinks)
     registry.register(FOLLOW_UPS_PART, FollowUpRows)
     registry.register(WORK_LINES_PART, WorkLines)
-    registry.register(GENE_PREVIEW_PART, GenePreview)
+    registry.register(RESULT_LINE_PART, ResultLine)
     registry.register("data-lead-usage", LeadUsagePayload)

@@ -22,8 +22,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/conversation/conv-1",
 }));
 
-import { useSessionStore } from "@/state/useSessionStore";
-
+import { ReadOnlyThreadProvider } from "../../readOnlyThread";
 import { ChatHelpersProvider } from "../../runtime/chatHelpersContext";
 import { AssistantMessage, UserMessage } from "../MessageRenderer";
 import { chatHelpersFor } from "./threadFixture";
@@ -133,17 +132,14 @@ function changed(data: StrategyChange) {
   return { type: "data-strategy-change" as const, data };
 }
 
+const FILE = "/strategist/api/v1/exports/conversations/conv-1/result?format=csv";
+
 const PREVIEW = {
-  type: "data-gene-preview" as const,
-  data: {
-    url: URL,
-    genes: [
-      { recordId: "PF3D7_0102800", product: "RESA", organism: "P. falciparum 3D7" },
-    ],
-  },
+  type: "data-result-line" as const,
+  data: { size: "23 genes", siteName: "PlasmoDB", downloadUrl: FILE, url: URL },
 };
 
-function Thread({ turns }: { turns: Content[] }) {
+function Thread({ turns, readOnly = false }: { turns: Content[]; readOnly?: boolean }) {
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages: turns.map((content) => ({ role: "assistant", content })),
     isRunning: false,
@@ -153,7 +149,9 @@ function Thread({ turns }: { turns: Content[] }) {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ChatHelpersProvider value={chatHelpersFor([])}>
-        <ThreadPrimitive.Messages components={{ AssistantMessage, UserMessage }} />
+        <ReadOnlyThreadProvider value={readOnly}>
+          <ThreadPrimitive.Messages components={{ AssistantMessage, UserMessage }} />
+        </ReadOnlyThreadProvider>
       </ChatHelpersProvider>
     </AssistantRuntimeProvider>
   );
@@ -166,10 +164,6 @@ const THREE_TURNS: Content[] = [
 ];
 
 describe("StrategyChangeLine", () => {
-  beforeEach(() => {
-    useSessionStore.setState({ selectedSite: "plasmodb" });
-  });
-
   it("names each change with its verb colored by kind", () => {
     render(<Thread turns={THREE_TURNS} />);
 
@@ -202,15 +196,33 @@ describe("StrategyChangeLine", () => {
     ]);
   });
 
-  it("carries the site link on the latest line only, and draws no separate preview", () => {
+  it("offers the file and the site on the latest line only, and draws no result line", () => {
     render(<Thread turns={THREE_TURNS} />);
 
-    const links = screen.getAllByRole("link", { name: "Open on PlasmoDB" });
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAttribute("href", URL);
     const lines = screen.getAllByTestId("strategy-change-line");
-    expect(within(lines[2] as HTMLElement).getByRole("link")).toBe(links[0]);
-    expect(screen.queryAllByTestId("gene-preview")).toEqual([]);
+    expect(
+      lines.map((line) =>
+        within(line)
+          .queryAllByRole("link")
+          .map((link) => [link.textContent, link.getAttribute("href")]),
+      ),
+    ).toEqual([
+      [],
+      [],
+      [
+        ["Download CSV", FILE],
+        ["Open on PlasmoDB", URL],
+      ],
+    ]);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryAllByTestId("result-line")).toEqual([]);
+  });
+
+  it("offers no file on a shared thread", () => {
+    render(<Thread turns={THREE_TURNS} readOnly />);
+
+    expect(screen.queryAllByRole("link", { name: "Download CSV" })).toEqual([]);
+    expect(screen.getAllByRole("link", { name: "Open on PlasmoDB" })).toHaveLength(1);
   });
 
   it("opens to the changelog and the marked shape, with no way back", () => {
@@ -234,11 +246,11 @@ describe("StrategyChangeLine", () => {
     expect(screen.queryAllByText(/Go back/)).toEqual([]);
   });
 
-  it("shows no line under a turn that changed nothing, and keeps its preview", () => {
+  it("shows no line under a turn that changed nothing, and keeps its result line", () => {
     render(<Thread turns={[[reply("Nothing to change."), PREVIEW]]} />);
 
     expect(screen.queryAllByTestId("strategy-change-line")).toEqual([]);
-    expect(screen.getAllByTestId("gene-preview")).toHaveLength(1);
+    expect(screen.getAllByTestId("result-line")).toHaveLength(1);
     expect(screen.queryAllByTestId("superseded-badge")).toEqual([]);
   });
 
