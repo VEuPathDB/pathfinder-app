@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A reply that names what it could not build stands.** The automatic check gives its judge
+  the held reply, and the judge marks each mismatch the reply states plainly
+  (`JudgeMismatch.reply_states_it`); only a mismatch the reply does not state sends it back
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+
 * **A row opening names the values it states.** A change row's opening words a pick by the
   terms the row states when the sheet labels each of them, so a species row opens "(Organism:
   Plasmodium falciparum)" and not with the twenty strains the site expands it to

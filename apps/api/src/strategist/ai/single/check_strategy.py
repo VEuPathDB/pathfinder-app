@@ -42,7 +42,9 @@ assistant chose and reported; it is never a mismatch, whatever it is. A criterio
 one this site has no search for is reported to the researcher; it is never a mismatch. A \
 message that only asks a question states no criterion, so a strategy with no step does not \
 contradict it. When nothing contradicts what they said, set matches_the_request to true and \
-leave mismatches empty.
+leave mismatches empty. When the assistant's reply is shown, set reply_states_it on a mismatch \
+only if the reply tells the researcher plainly that this part of the request is not in the \
+strategy and why. A reply that says or implies the part was done does not state it.
 """
 
 
@@ -54,9 +56,12 @@ class JudgeMismatch(BaseModel):
 
     kind: JudgeKind
     detail: str
+    reply_states_it: bool = False
 
     def as_mismatch(self) -> Mismatch:
-        return Mismatch(kind=self.kind, detail=self.detail)
+        return Mismatch(
+            kind=self.kind, detail=self.detail, stated_in_reply=self.reply_states_it
+        )
 
 
 class JudgeVerdict(BaseModel):
@@ -78,6 +83,7 @@ def _judge_prompt(
     said: Sequence[str],
     unavailable: Sequence[UnavailableCriterion],
     lines: Sequence[str],
+    reply: str | None,
 ) -> str:
     lacking = list(dict.fromkeys(c.criterion for c in unavailable))
     sections = [
@@ -91,6 +97,7 @@ def _judge_prompt(
             else []
         ),
         "Strategy on the site:\n" + ("\n".join(lines) or "(no step)"),
+        *([] if reply is None else ["The assistant's reply:\n" + reply]),
     ]
     return "\n\n".join(sections)
 
@@ -99,6 +106,7 @@ async def strategy_check(
     ctx: RunContext[LeadDeps],
     asked_values: Sequence[AskedValue],
     asked_operators: Sequence[CombineOp],
+    reply: str | None,
 ) -> StrategyCheck:
     graph = ctx.deps.strategy_session.get_graph(None)
     counts = built_counts(graph, ctx.deps.strategy_session.sync_state).by_step
@@ -120,7 +128,7 @@ async def strategy_check(
         unavailable,
         organism_refusals=[r for r in refusals if r is not None],
     )
-    prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines)
+    prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines, reply)
     found.extend(await _judged(ctx, prompt))
     markers = ctx.deps.state.turn_markers
     markers.strategy_check_ran = True
@@ -145,7 +153,7 @@ async def check_strategy(
             search and parameter that state it.
         asked_operators: Each set operation the researcher asked for.
     """
-    checked = await strategy_check(ctx, asked_values, asked_operators or [])
+    checked = await strategy_check(ctx, asked_values, asked_operators or [], None)
     found = checked.mismatches
     if not checked.strategy:
         return with_summary(
@@ -170,7 +178,7 @@ async def check_strategy(
 
 
 def _unmet(check: StrategyCheck) -> list[turn_contract.Mismatch]:
-    unmet = check.against_the_request()
+    unmet = check.unstated_in_reply()
     if not unmet:
         return []
     details = "\n".join(f"- {m.detail}" for m in unmet)
@@ -194,7 +202,7 @@ async def check_before_the_reply(
     ):
         return output
     mismatches = turn_contract.correct_once(
-        ctx, _unmet(await strategy_check(ctx, [], []))
+        ctx, _unmet(await strategy_check(ctx, [], [], output))
     )
     if mismatches:
         raise ModelRetry(turn_contract.correction_for(mismatches))

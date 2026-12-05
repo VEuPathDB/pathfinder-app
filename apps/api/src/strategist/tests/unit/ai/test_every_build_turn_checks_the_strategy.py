@@ -51,7 +51,9 @@ async def test_a_turn_that_wrote_nothing_hears_the_criterion_it_did_not_build() 
     assert UNBUILT in str(refused.value)
     [prompt] = judge.prompts
     assert ASKED_TO_BUILD in prompt
-    assert prompt.endswith("Strategy on the site:\n(no step)")
+    assert prompt.endswith(
+        f"Strategy on the site:\n(no step)\n\nThe assistant's reply:\n{COUNTED}"
+    )
     assert ctx.deps.state.turn_markers.strategy_check_ran is True
 
 
@@ -125,3 +127,39 @@ async def test_an_off_topic_turn_and_a_parked_card_are_not_checked() -> None:
     ctx.deps.state.turn_markers.off_topic = True
     assert await check_before_the_reply(ctx, COUNTED) == COUNTED
     assert judge.prompts == []
+
+
+NAMED = (
+    "I could not build this: the site has no search for genes expressed in "
+    "oocysts, so the strategy holds no step for it."
+)
+STATED: dict[str, JsonValue] = {
+    "matches_the_request": False,
+    "mismatches": [
+        {"kind": "missing_criterion", "detail": UNBUILT, "reply_states_it": True}
+    ],
+}
+
+
+async def test_a_reply_that_names_what_it_could_not_build_stands() -> None:
+    judge = Judge(STATED)
+    ctx = _empty_context(judge, ASKED_TO_BUILD)
+
+    assert await check_before_the_reply(ctx, NAMED) == NAMED
+    [prompt] = judge.prompts
+    assert NAMED in prompt
+    markers = ctx.deps.state.turn_markers
+    assert (markers.strategy_check_ran, markers.strategy_checked) == (True, False)
+
+
+async def test_a_reply_that_claims_the_unbuilt_request_is_sent_back() -> None:
+    judge = Judge(MISSING)
+    ctx = _empty_context(judge, ASKED_TO_BUILD)
+    claimed = "Your strategy finds the oocyst genes with a signal peptide."
+
+    with pytest.raises(ModelRetry) as refused:
+        await check_before_the_reply(ctx, claimed)
+
+    assert UNBUILT in str(refused.value)
+    [prompt] = judge.prompts
+    assert claimed in prompt

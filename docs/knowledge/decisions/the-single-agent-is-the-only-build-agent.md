@@ -51,10 +51,14 @@ strategy that does not parse stops at the single node before the agent runs, as 
 Every Build turn checks the strategy, including one that wrote nothing. A reply on a turn that
 did not call `check_strategy` since its last write is held until the same check runs in code
 (`ai/single/check_strategy.py::check_before_the_reply`); the strategy judge reads the
-researcher's messages against the strategy, or against no step when the site holds none. Only a
-mismatch against the request (`Mismatch.against_the_request`: a missing criterion, a criterion
-not removed, another scope, a value, an operator or a missing search) sends the reply back, once
-per turn through `correct_once`, so a turn that only answered a question ends as it was written.
+researcher's messages against the strategy, or against no step when the site holds none, and
+in the same call reads the held reply and marks each mismatch the reply states plainly, naming
+the unmet part and why it was not built (`reply_states_it`). Only a mismatch against the request
+(`Mismatch.against_the_request`: a missing criterion, a criterion not removed, another scope, a
+value, an operator or a missing search) that the reply does not state
+(`StrategyCheck.unstated_in_reply`) sends the reply back, once per turn through `correct_once`,
+so a turn that only answered a question, or that said what it could not build, ends as it was
+written. A stated mismatch still leaves the strategy unchecked.
 An off-topic turn and a parked card are not checked. Both checks record the verdict the memory
 and the stop record read (`TurnMarkers.strategy_checked`) in one place,
 `check_strategy.py::strategy_check`: a strategy with a step and no mismatch is checked.
