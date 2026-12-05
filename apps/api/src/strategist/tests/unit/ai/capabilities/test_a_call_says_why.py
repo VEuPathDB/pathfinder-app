@@ -13,12 +13,11 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.toolsets import FunctionToolset, WrapperToolset
 
-from strategist.ai.audit.auditor import build_auditor_agent
 from strategist.ai.capabilities.tool_reasons import REASON_FIELD, ToolReasons
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
+from strategist.tests._support.tool_names import tool_parameters
 
 
 def _agent(calls: list[dict[str, Any]], ran: list[dict[str, Any]]) -> Agent[None, str]:
@@ -161,27 +160,7 @@ def test_the_schema_states_the_limits_the_check_holds() -> None:
     assert (reason["maxLength"], reason["pattern"]) == (80, "^\\D*$")
 
 
-def _own_parameters(agent: Agent[Any, Any]) -> dict[str, list[str]]:
-    held: dict[str, list[str]] = {}
-    for held_toolset in agent.toolsets:
-        toolset = held_toolset
-        while isinstance(toolset, WrapperToolset):
-            toolset = toolset.wrapped
-        if isinstance(toolset, FunctionToolset):
-            for name, tool in toolset.tools.items():
-                schema = tool.tool_def.parameters_json_schema
-                held[name] = sorted(schema.get("properties", {}))
-    return held
-
-
 def test_no_tool_takes_a_parameter_the_reason_would_cover() -> None:
-    agents: list[Agent[Any, Any]] = [
-        build_explore_agent(),
-        build_single_agent(),
-        build_auditor_agent(),
-    ]
-    held = {
-        name: own for agent in agents for name, own in _own_parameters(agent).items()
-    }
+    held = tool_parameters()
 
     assert [name for name, own in held.items() if REASON_FIELD in own] == []

@@ -1,9 +1,17 @@
 from __future__ import annotations
 
+import pytest
 from pydantic import JsonValue
 
-from strategist.ai.agents.tool_declarations import TOOL_DECLARATIONS, TOOL_WORDS
+from strategist.ai.agents.tool_actions import ACTION_TOOLS
+from strategist.ai.agents.tool_declarations import (
+    TOOL_DECLARATIONS,
+    TOOL_WORDS,
+    joined,
+)
+from strategist.ai.agents.tool_reads import READ_TOOLS
 from strategist.domain.work_lines import WorkCall, WorkLines
+from strategist.tests._support.tool_names import tool_parameters
 
 
 def _calls(tool: str, *args: dict[str, JsonValue]) -> list[WorkCall]:
@@ -13,7 +21,7 @@ def _calls(tool: str, *args: dict[str, JsonValue]) -> list[WorkCall]:
             call_id=f"c{index}",
             role=TOOL_DECLARATIONS[tool].effect.role,
             words=words,
-            target=words.target_of(f"c{index}", dict(given)),
+            target=words.target_of(given),
             status="ok",
         )
         for index, given in enumerate(args)
@@ -102,3 +110,34 @@ def test_web_and_literature_searches_say_how_many_ran() -> None:
 
 def test_two_checks_of_the_strategy_check_it_once() -> None:
     assert _facts(_calls("check_strategy", {}, {})) == ["Checked the strategy"]
+
+
+def test_a_repeated_check_of_one_gene_counts_one_gene_model() -> None:
+    checks = _calls(
+        "audit_gene_length", {"gene": "PF3D7_0100100"}, {"gene": "PF3D7_0100100"}
+    )
+
+    assert _facts(checks) == ["Checked 1 gene model"]
+
+
+def test_every_lookup_names_the_arguments_that_pick_its_target() -> None:
+    held = tool_parameters()
+
+    assert [
+        (name, declared.words.by)
+        for name, declared in TOOL_DECLARATIONS.items()
+        if declared.effect.role == "lookup"
+        and (
+            declared.words.by is None
+            or (name in held and not set(declared.words.by) <= held[name])
+        )
+    ] == []
+
+
+def test_a_tool_is_declared_once() -> None:
+    assert set(READ_TOOLS) & set(ACTION_TOOLS) == set()
+
+
+def test_the_join_refuses_a_tool_declared_twice() -> None:
+    with pytest.raises(ValueError, match="Declared twice: get_strategy"):
+        joined(READ_TOOLS, {"get_strategy": READ_TOOLS["get_strategy"]})

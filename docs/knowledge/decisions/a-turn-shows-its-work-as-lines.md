@@ -24,15 +24,19 @@ two parts, the facts the tool's own summary states and the short reason the agen
   `ai/agents/tool_declarations.py` joins them, and `TOOL_EFFECTS` and `TOOL_WORDS` are read
   from it. Each effect has a role: `READS` and `WATCHES` are lookups,
   `ASKS` (cards and rows) draw no line, everything else is an action. A lookup folds into the
-  next action that returns ("looked up 4 searches"); lookups no action follows group with calls
+  next action ("looked up 4 searches"); lookups no action follows group with calls
   of the same words ("Read 3 gene records").
+- **A declined or failed action keeps its own line.** Declining a write is the researcher's
+  decision and a failed write is a thing they must know, so neither folds into the action
+  after it: each reads "Declined: ..." or "Did not finish: ..." with its own status, at every
+  level. Only a call the model corrected and sent again folds into the next action.
 - **A count states only what returned.** One predicate, `WorkCall.counts`, leaves out a call
   that failed, was refused or was declined, and both the folded lookups and a read line count
-  through it. A group that lost calls says its number ("Read 1 gene record"). A tool that reads
-  a target by id names the arguments that identify it (`ToolWords.by`), so two reads of one
-  gene or of the strategy count once. A failed action nothing else covers says so ("Did not
-  finish: built the strategy"), and a declined card reads "Declined: ..." with a status of its
-  own.
+  through it. Every lookup names the arguments that identify its target (`ToolWords.by`), so
+  two reads of one gene or of the strategy count one target. A group with more calls than
+  targets says its number ("Read 1 gene record", "Checked 1 gene model"), except a tool whose
+  target is fixed ("Read the strategy"). Reads that all missed say how many ("Did not finish:
+  read 3 gene records").
 - **The reason.** `ToolReasons` (`ai/capabilities/tool_reasons.py`) adds a `reason` field to
   every tool schema, required on a tool that searches or writes and optional on a read. It
   holds no digit and at most 80 characters, both on the `Reason` type the schema is built

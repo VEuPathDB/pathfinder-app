@@ -5,7 +5,8 @@
 * **A turn shows its work as lines.** The turn runner writes a `data-work-lines` part: one line
   per action, the tool's own summary and the reason the agent gave in the call, with the
   lookups before it folded in and reads that led nowhere grouped by kind; a count states only
-  the calls that returned, one per target, and a declined card reads as declined. A search or
+  the calls that returned, one per target, and a declined or failed action keeps a line of its
+  own. A search or
   write tool takes a required `reason` of at most 80 characters with no digit in it. The web draws the lines under the
   reply, closed to the first and a count, and the per-call trace and its anchor are deleted
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).

@@ -40,8 +40,11 @@ def words(
     return ToolWords(verb=verb, one=one, noun=noun, many=many, by=by)
 
 
-AUDITED: Final = words("Checked", "a gene model", "gene model", "gene models")
+def audited(*by: str) -> ToolWords:
+    return words("Checked", "a gene model", "gene model", "gene models", by=by)
+
+
 AUDIT_READ: Final = words("Read", "an audit", "audit", "audits", by=("run_id",))
 
 
-__all__ = ["AUDITED", "AUDIT_READ", "ToolDeclaration", "ToolEffect", "words"]
+__all__ = ["AUDIT_READ", "ToolDeclaration", "ToolEffect", "audited", "words"]

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from strategist.domain.work_lines import ToolWords, WorkCall, WorkLine, WorkLines
 
 _SEARCH_LOOKUP = ToolWords(
@@ -162,13 +164,68 @@ def test_a_declined_action_says_it_was_declined() -> None:
     ]
 
 
-def test_a_declined_action_is_left_out_of_the_lookups_it_folds_into() -> None:
+@pytest.mark.parametrize(
+    ("status", "said"),
+    [
+        ("declined", "Declined: built the strategy"),
+        ("failed", "Did not finish: built the strategy"),
+    ],
+)
+def test_a_missed_action_keeps_its_line_when_another_follows(
+    status: Any, said: str
+) -> None:
     calls = [
-        _call("c1", "action", _BUILD, status="declined"),
-        _call("c2", "lookup", _RECORD, status="ok"),
-        _call("c3", "action", _COUNT, summary="Counted GenesByTaxon", status="ok"),
+        _call("c1", "lookup", _SEARCH_LOOKUP, status="ok"),
+        _call("c2", "action", _BUILD, status=status),
+        _call("c3", "lookup", _RECORD, status="ok"),
+        _call("c4", "action", _COUNT, summary="Counted GenesByTaxon", status="ok"),
     ]
 
     assert [
-        (line.facts, line.lookups, line.call_ids) for line in WorkLines.of(calls).lines
-    ] == [("Counted GenesByTaxon", "read a gene record", ["c1", "c2", "c3"])]
+        (line.facts, line.status, line.lookups, line.call_ids)
+        for line in WorkLines.of(calls).lines
+    ] == [
+        (said, status, "looked up a search", ["c1", "c2"]),
+        ("Counted GenesByTaxon", "ok", "read a gene record", ["c3", "c4"]),
+    ]
+
+
+def test_reads_that_all_missed_say_how_many() -> None:
+    calls = [
+        _call("c1", "lookup", _RECORD, target="a", summary="No a", status="failed"),
+        _call("c2", "lookup", _RECORD, target="b", status="failed"),
+        _call("c3", "lookup", _RECORD, target="c", status="failed"),
+    ]
+
+    assert [line.facts for line in WorkLines.of(calls).lines] == [
+        "Did not finish: read 3 gene records"
+    ]
+
+
+def test_a_repeated_check_of_one_target_says_the_count() -> None:
+    calls = [
+        _call("c1", "lookup", _RECORD, target="a", status="ok"),
+        _call("c2", "lookup", _RECORD, target="a", status="ok"),
+    ]
+
+    assert [line.facts for line in WorkLines.of(calls).lines] == ["Read 1 gene record"]
+
+
+def test_a_target_is_read_from_the_arguments_it_names() -> None:
+    words = _RECORD.model_copy(update={"by": ("gene_id",)})
+
+    assert [
+        words.target_of({"gene_id": "a", "reason": "to see"}),
+        words.target_of({"reason": "to see", "gene_id": "a"}),
+        words.target_of({"gene_id": "b"}),
+        _RECORD.target_of({"gene_id": "a"}),
+    ] == ['[["gene_id", "a"]]', '[["gene_id", "a"]]', '[["gene_id", "b"]]', None]
+
+
+def test_a_call_with_no_target_counts_as_its_own() -> None:
+    calls = [
+        _call("c1", "lookup", _RECORD, status="ok"),
+        _call("c2", "lookup", _RECORD, status="ok"),
+    ]
+
+    assert [line.facts for line in WorkLines.of(calls).lines] == ["Read 2 gene records"]

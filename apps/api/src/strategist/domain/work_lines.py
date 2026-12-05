@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Final, Literal, Self
 
 from assistant_core.platform.pydantic_base import CamelModel
@@ -40,18 +40,18 @@ class ToolWords(CamelModel):
     def tallied(self, count: int) -> str:
         return f"{self.verb} {count} {self.noun if count == 1 else self.many}"
 
-    def missed(self, status: CallStatus) -> str:
-        opening = "Declined" if status == "declined" else "Did not finish"
-        return f"{opening}: {_lowered(self.counted(1))}"
+    def told(self, targets: int, calls: int) -> str:
+        repeated = targets < calls and self.by != ()
+        return self.tallied(targets) if repeated else self.counted(targets)
 
-    def target_of(self, call_id: str, args: JsonValue) -> str:
+    def missed(self, status: CallStatus, count: int = 1) -> str:
+        opening = "Declined" if status == "declined" else "Did not finish"
+        return f"{opening}: {_lowered(self.counted(count))}"
+
+    def target_of(self, args: Mapping[str, JsonValue]) -> str | None:
         if self.by is None:
-            return call_id
-        match args:
-            case dict():
-                return json.dumps([args.get(name) for name in self.by])
-            case _:
-                return call_id
+            return None
+        return json.dumps([[name, args[name]] for name in self.by if name in args])
 
 
 class WorkCall(CamelModel):
@@ -60,7 +60,7 @@ class WorkCall(CamelModel):
     call_id: str
     role: CallRole
     words: ToolWords
-    target: str = ""
+    target: str | None = None
     reason: str = ""
     summary: str = ""
     status: CallStatus = "running"
@@ -71,7 +71,15 @@ class WorkCall(CamelModel):
 
     @property
     def read_target(self) -> str:
-        return self.target or self.call_id
+        return self.call_id if self.target is None else self.target
+
+    @property
+    def stated(self) -> str:
+        if self.summary:
+            return self.summary
+        if self.counts:
+            return self.words.counted(1)
+        return self.words.missed(self.status)
 
     def settled_as(self, status: CallStatus) -> Self:
         if self.status not in _OPEN:
@@ -108,27 +116,27 @@ def _by_kind(calls: Sequence[WorkCall]) -> list[list[WorkCall]]:
     return list(groups.values())
 
 
-def _count_words(counted: Sequence[WorkCall], *, tally: bool = False) -> str:
-    targets = len({call.read_target for call in counted})
-    words = counted[0].words
-    return words.tallied(targets) if tally else words.counted(targets)
+def _targets(calls: Sequence[WorkCall]) -> int:
+    return len({call.read_target for call in calls})
 
 
 def _read_facts(counted: Sequence[WorkCall], group: Sequence[WorkCall]) -> str:
-    [first, *rest] = counted
-    if not rest and len(group) == 1 and first.summary:
-        return first.summary
-    return _count_words(counted, tally=len(counted) < len(group))
+    if len(group) == 1:
+        return group[0].stated
+    return counted[0].words.told(_targets(counted), len(group))
 
 
 def _lookups_text(calls: Sequence[WorkCall]) -> str:
-    said = [_count_words(group) for group in _by_kind(_counted(calls))]
+    said = [
+        group[0].words.told(_targets(group), len(group))
+        for group in _by_kind(_counted(calls))
+    ]
     return ", ".join(_lowered(text) for text in said)
 
 
 def _action_line(action: WorkCall, before: Sequence[WorkCall]) -> WorkLine:
     return WorkLine(
-        facts=action.summary or action.words.counted(1),
+        facts=action.stated,
         reason=action.reason,
         status=action.status,
         lookups=_lookups_text(before),
@@ -137,8 +145,10 @@ def _action_line(action: WorkCall, before: Sequence[WorkCall]) -> WorkLine:
 
 
 def _missed_facts(missed: Sequence[WorkCall]) -> str:
+    if len(missed) == 1:
+        return missed[0].stated
     last = missed[-1]
-    return last.summary or last.words.missed(last.status)
+    return last.words.missed(last.status, _targets(missed))
 
 
 def _read_line(group: Sequence[WorkCall]) -> WorkLine:
@@ -163,7 +173,7 @@ class WorkLines(CamelModel):
             match call.role:
                 case "ask":
                     continue
-                case "action" if call.counts:
+                case "action" if call.status != "corrected":
                     lines.append(_action_line(call, pending))
                     pending = []
                 case _:

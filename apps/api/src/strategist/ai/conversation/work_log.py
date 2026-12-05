@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from assistant_core.graph.stream_events import ToolSummaryPayload
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict, Discriminator, JsonValue, TypeAdapter
+from pydantic import ConfigDict, Discriminator, Field, JsonValue, TypeAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
 from strategist.ai.agents.tool_declarations import TOOL_EFFECTS, TOOL_WORDS
@@ -40,7 +40,7 @@ class _Called(CamelModel):
     type: Literal["tool-input-available"]
     tool_call_id: str
     tool_name: str
-    input: JsonValue = None
+    input: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 class _Settled(CamelModel):
@@ -85,7 +85,7 @@ class WorkLog:
                     call_id=call_id,
                     role=TOOL_EFFECTS[name].role,
                     words=words,
-                    target=words.target_of(call_id, seen.input),
+                    target=words.target_of(seen.input),
                     reason=reason_of(seen.input),
                 )
             case _Settled(type=kind, tool_call_id=call_id):

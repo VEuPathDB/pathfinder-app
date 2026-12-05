@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Annotated, Any, Final
 
@@ -51,7 +52,7 @@ def _parsed(args: RawToolArgs) -> dict[str, Any]:
             return dict(args)
 
 
-def reason_of(args: JsonValue) -> str:
+def reason_of(args: Mapping[str, JsonValue]) -> str:
     return _Stated.model_validate(args).reason
 
 

@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 from pydantic_ai import Agent
-from pydantic_ai.toolsets import DynamicToolset
+from pydantic_ai.toolsets import DynamicToolset, FunctionToolset, WrapperToolset
 
 from strategist.ai.audit import auditor
 from strategist.ai.explore import shared_toolsets
@@ -46,15 +46,34 @@ def held_tool_names(agent: Agent[Any, Any]) -> frozenset[str]:
     return frozenset(agent_tool_names(agent) | served)
 
 
+def _agents() -> list[Agent[Any, Any]]:
+    return [build_explore_agent(), build_single_agent(), auditor.build_auditor_agent()]
+
+
 @functools.cache
 def all_tool_names() -> frozenset[str]:
-    agents: list[Agent[Any, Any]] = [
-        build_explore_agent(),
-        build_single_agent(),
-        auditor.build_auditor_agent(),
-    ]
-    held = {name for agent in agents for name in held_tool_names(agent)}
+    held = {name for agent in _agents() for name in held_tool_names(agent)}
     return frozenset(held | served_tool_names())
+
+
+def _own_parameters(agent: Agent[Any, Any]) -> dict[str, frozenset[str]]:
+    held: dict[str, frozenset[str]] = {}
+    for held_toolset in agent.toolsets:
+        toolset = held_toolset
+        while isinstance(toolset, WrapperToolset):
+            toolset = toolset.wrapped
+        if isinstance(toolset, FunctionToolset):
+            for name, tool in toolset.tools.items():
+                schema = tool.tool_def.parameters_json_schema
+                held[name] = frozenset(schema.get("properties", {}))
+    return held
+
+
+@functools.cache
+def tool_parameters() -> dict[str, frozenset[str]]:
+    return {
+        name: own for agent in _agents() for name, own in _own_parameters(agent).items()
+    }
 
 
 def _mention(name: str) -> re.Pattern[str]:

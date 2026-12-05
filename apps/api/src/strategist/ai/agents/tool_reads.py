@@ -4,9 +4,9 @@ from typing import Final
 
 from strategist.ai.agents.tool_effect import (
     AUDIT_READ,
-    AUDITED,
     ToolDeclaration,
     ToolEffect,
+    audited,
     words,
 )
 
@@ -19,7 +19,13 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "search_for_searches": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Looked up", "searches", "search", "searches"),
+        words=words(
+            "Looked up",
+            "searches",
+            "search",
+            "searches",
+            by=("record_type", "query", "keywords", "category"),
+        ),
     ),
     "list_transforms": ToolDeclaration(
         effect=ToolEffect.READS,
@@ -107,7 +113,13 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "read_search_table": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Read", "a search table", "search table", "search tables"),
+        words=words(
+            "Read",
+            "a search table",
+            "search table",
+            "search tables",
+            by=("site_id", "request"),
+        ),
     ),
     "search_eda_studies": ToolDeclaration(
         effect=ToolEffect.READS,
@@ -123,11 +135,31 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "preview_eda_subset": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Previewed", "a sample set", "sample set", "sample sets"),
+        words=words(
+            "Previewed",
+            "a sample set",
+            "sample set",
+            "sample sets",
+            by=("entity_id", "distribution_variable_id"),
+        ),
     ),
     "read_eda_statistics": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Read", "a study statistic", "study statistic", "study statistics"),
+        words=words(
+            "Read",
+            "a study statistic",
+            "study statistic",
+            "study statistics",
+            by=(
+                "kind",
+                "output_entity_id",
+                "x_variable",
+                "y_variable",
+                "x_reference_value",
+                "y_reference_value",
+                "color_by_variable",
+            ),
+        ),
     ),
     "get_strategy": ToolDeclaration(
         effect=ToolEffect.READS,
@@ -135,7 +167,13 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "get_download_url": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Read", "a download link", "download link", "download links"),
+        words=words(
+            "Read",
+            "a download link",
+            "download link",
+            "download links",
+            by=("wdk_step_id", "attributes", "output_format"),
+        ),
     ),
     "read_step_ids": ToolDeclaration(
         effect=ToolEffect.READS,
@@ -201,17 +239,23 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "research_web_search": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Ran", "a web search", "web search", "web searches"),
+        words=words("Ran", "a web search", "web search", "web searches", by=("query",)),
     ),
     "research_literature_search": ToolDeclaration(
         effect=ToolEffect.READS,
         words=words(
-            "Ran", "a literature search", "literature search", "literature searches"
+            "Ran",
+            "a literature search",
+            "literature search",
+            "literature searches",
+            by=("query",),
         ),
     ),
     "search_memory": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Ran", "a note search", "note search", "note searches"),
+        words=words(
+            "Ran", "a note search", "note search", "note searches", by=("query", "kind")
+        ),
     ),
     "get_live_strategy_state": ToolDeclaration(
         effect=ToolEffect.READS,
@@ -276,21 +320,43 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "Tested", "a step on controls", "step on controls", "steps on controls"
         ),
     ),
-    "audit_gene_evidence": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
-    "audit_gene_length": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
-    "audit_gene_split": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
+    "audit_gene_evidence": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("gene")
+    ),
+    "audit_gene_length": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("gene")
+    ),
+    "audit_gene_split": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("gene_a", "gene_b")
+    ),
     "audit_genome_provenance": ToolDeclaration(
         effect=ToolEffect.READS,
         words=words("Checked", "a genome", "genome", "genomes", by=("organism",)),
     ),
-    "audit_intron_support": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
-    "audit_pseudogene_anatomy": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
-    "audit_pseudogene_call": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
-    "audit_selenoprotein_end": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
-    "audit_strain_model": ToolDeclaration(effect=ToolEffect.READS, words=AUDITED),
+    "audit_intron_support": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("gene")
+    ),
+    "audit_pseudogene_anatomy": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("reference_gene", "strain_gene")
+    ),
+    "audit_pseudogene_call": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("reference_gene", "strain_gene")
+    ),
+    "audit_selenoprotein_end": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("gene", "reference_gene")
+    ),
+    "audit_strain_model": ToolDeclaration(
+        effect=ToolEffect.READS, words=audited("reference_gene", "strain_gene")
+    ),
     "rate_with_interval": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words("Rated", "a finding", "finding", "findings"),
+        words=words(
+            "Rated",
+            "a finding",
+            "finding",
+            "findings",
+            by=("checked", "confirmed", "unresolved"),
+        ),
     ),
     "list_audit_runs": ToolDeclaration(
         effect=ToolEffect.WATCHES,
@@ -310,7 +376,14 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
         ),
     ),
     "plan_gene_model_audit": ToolDeclaration(
-        effect=ToolEffect.READS, words=words("Planned", "an audit", "audit", "audits")
+        effect=ToolEffect.READS,
+        words=words(
+            "Planned",
+            "an audit",
+            "audit",
+            "audits",
+            by=("genomes", "targets", "checks", "confirmLimit"),
+        ),
     ),
 }
 
