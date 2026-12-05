@@ -34,8 +34,9 @@ line once, on the server:
 - A WDK label or value appears only as a value in a slot; model text only in its own slot (the
   reason, the label, the reply).
 
-A stored facts part that does not parse as today's `TurnFacts` draws no summary section, as a
-stored part of a retired kind draws nothing.
+A stored facts, change or comparison part that does not parse as today's model draws nothing,
+as a stored part of a retired kind draws nothing; no migration rewrites one and no parser reads
+an earlier shape.
 
 # Rejected
 
