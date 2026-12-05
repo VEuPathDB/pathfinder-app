@@ -13,6 +13,7 @@ type SiteKind = Literal["genomics", "portal", "orthomcl"]
 TRANSCRIPT_RECORD_CLASS = "transcript"
 GENE_RECORD_CLASSES = frozenset({TRANSCRIPT_RECORD_CLASS, "gene"})
 PROTEIN_RECORD_CLASS = "sequence"
+GROUP_RECORD_CLASS = "group"
 
 
 def gene_record_class(kind: SiteKind) -> str:

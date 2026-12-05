@@ -13,7 +13,7 @@ import { SiteAvailabilityGate } from "./SiteAvailabilityGate";
 const PORTAL_DOWN: SiteResponse = {
   id: "veupathdb",
   name: "VEuPathDB",
-  displayName: "VEuPathDB Portal (All organisms)",
+  displayName: "VEuPathDB (All organisms)",
   baseUrl: "https://qa.veupathdb.org/veupathdb.qa",
   projectId: "UniDB",
   isPortal: true,

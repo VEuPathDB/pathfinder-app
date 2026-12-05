@@ -30,7 +30,7 @@ function site(over: Partial<SiteResponse>): SiteResponse {
 const PORTAL_DOWN = site({
   id: "veupathdb",
   name: "VEuPathDB",
-  displayName: "VEuPathDB Portal (All organisms)",
+  displayName: "VEuPathDB (All organisms)",
   isPortal: true,
   available: false,
   unavailableReason: "the site did not answer in time",

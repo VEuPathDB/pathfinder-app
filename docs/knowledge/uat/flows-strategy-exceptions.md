@@ -90,7 +90,7 @@ The organism read (`get_parameter_options` on the transform's organism parameter
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | toxodb, new conversation | Send the S2 prompt for Toxoplasma gondii ME49 | The trace row `Find searches` reads `<n> searches, experiments on plasmodb` (another site's experiments, labelled with their site); the strategy uses toxodb searches only |
-| 2 | plasmodb, new conversation | Send `Use the VectorBase blood-fed versus sugar-fed microarray experiment to find the matching Plasmodium falciparum genes.` | Nothing from VectorBase is bound. The reply says that experiment runs on VectorBase, not PlasmoDB, and names the routes: take its condition into a PlasmoDB search, cite it, or carry genes by orthology on the portal |
+| 2 | plasmodb, new conversation | Send `Use the VectorBase blood-fed versus sugar-fed microarray experiment to find the matching Plasmodium falciparum genes.` | Nothing from VectorBase is bound. The reply says that experiment runs on VectorBase, not PlasmoDB, and names the routes: take its condition into a PlasmoDB search, cite it, or carry genes by orthology on VEuPathDB |
 
 Measured: step 1 as expected on toxodb and vectorbase (`experiments on plasmodb`). Step 2 is not measured; the nearest run (FND-11) opened a VectorBase study through EDA instead.
 

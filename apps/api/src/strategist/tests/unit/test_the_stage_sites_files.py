@@ -1,6 +1,7 @@
 """The repository holds only the QA sites file, the api image holds none, and every
 compose service reads the file from a mount of ``deploy/sites``."""
 
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -56,6 +57,21 @@ def test_the_qa_file_serves_every_site_with_the_portal_by_default() -> None:
     assert set(config.sites) == _SITE_IDS
     assert config.default_site == "veupathdb"
     assert [i for i, site in config.sites.items() if site.is_portal] == ["veupathdb"]
+
+
+@pytest.mark.parametrize(
+    "sites_file",
+    [_SITES_DIR / "qa.yml", REPO_ROOT / "e2e-sites.yaml"],
+    ids=["qa", "e2e"],
+)
+def test_no_site_name_says_portal(sites_file: Path) -> None:
+    sites = load_sites_config(str(sites_file)).sites.values()
+
+    assert [
+        site.display_name
+        for site in sites
+        if "portal" in f"{site.name} {site.display_name}".lower()
+    ] == []
 
 
 def test_every_qa_site_is_on_a_qa_host() -> None:

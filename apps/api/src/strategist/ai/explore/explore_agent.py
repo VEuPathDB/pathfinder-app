@@ -11,6 +11,7 @@ from pydantic_ai.toolsets import AbstractToolset, AgentToolset, FunctionToolset
 
 from strategist.ai.agents._instructions import pinned_run_budget, pinned_user_memories
 from strategist.ai.agents.research_reads import research_reads, research_served
+from strategist.ai.agents.site_map import with_site_map
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.read_once import ReadOnce
 from strategist.ai.capabilities.site_reads import SiteReadFailures
@@ -177,7 +178,7 @@ def build_explore_agent() -> ExploreAgent:
         EXPLORE_MODEL,
         output_type=[str, DeferredToolRequests],
         deps_type=LeadDeps,
-        instructions=EXPLORE_INSTRUCTIONS,
+        instructions=with_site_map(EXPLORE_INSTRUCTIONS),
         toolsets=toolsets,
         capabilities=agent_capabilities(
             [
