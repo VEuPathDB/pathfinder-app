@@ -124,7 +124,10 @@ function Opened({ change }: { change: StrategyChange }) {
       </ul>
       <GeneMovesRow change={change} />
       {tree.length > 0 && (
-        <ol className="flex max-h-80 flex-col gap-1 overflow-y-auto">
+        <ol
+          data-testid="strategy-change-tree"
+          className="flex max-h-80 flex-col gap-1 overflow-y-auto rounded-md border border-border bg-card p-1.5"
+        >
           {tree.map((node) => (
             <CompactTreeRow
               key={node.step.id}
@@ -154,7 +157,7 @@ export function StrategyChangeLine({
       data-testid="strategy-change-line"
       data-count={change.countAfter ?? ""}
       className={cn(
-        "mt-3 flex flex-col overflow-hidden rounded-lg border bg-card text-[13px] text-muted-foreground",
+        "mt-3 flex flex-col overflow-hidden rounded-lg border bg-muted text-[13px] text-muted-foreground",
         now ? "border-border" : "border-border/60",
       )}
     >

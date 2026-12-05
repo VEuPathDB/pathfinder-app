@@ -257,6 +257,30 @@ describe("StrategyChangeLine", () => {
     expect(screen.queryAllByText(/Go back/)).toEqual([]);
   });
 
+  it("sits on the muted surface inside a border, apart from the reply", () => {
+    render(<Thread turns={THREE_TURNS} />);
+
+    const lines = screen.getAllByTestId("strategy-change-line");
+    for (const line of lines) {
+      expect(line).toHaveClass("rounded-lg", "border", "bg-muted");
+      expect(line).not.toHaveClass("bg-card");
+    }
+    expect(lines.at(-1)).toHaveClass("border-border");
+  });
+
+  it("draws the opened tree on the thread's card surface", () => {
+    render(<Thread turns={THREE_TURNS} />);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Changed 1 step/ })[0] as HTMLElement,
+    );
+
+    const tree = within(screen.getByTestId("strategy-change-opened")).getByTestId(
+      "strategy-change-tree",
+    );
+    expect(tree).toHaveClass("rounded-md", "border", "border-border", "bg-card");
+    expect(within(tree).getByTestId("compact-step-row-fold")).toBeInTheDocument();
+  });
+
   it("shows no line under a turn that changed nothing, and keeps its result line", () => {
     render(<Thread turns={[[reply("Nothing to change."), PREVIEW]]} />);
 
