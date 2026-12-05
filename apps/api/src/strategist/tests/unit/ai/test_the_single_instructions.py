@@ -25,3 +25,15 @@ def test_the_count_compare_rule_lists_no_examples() -> None:
         "step."
     ) in text
     assert "two strains" not in text
+
+
+def test_the_organism_and_phyletic_facts_stay() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+    facts = [
+        "A gene belongs to one organism.",
+        "genes of two organisms meet only through an ortholog transform",
+        "Never stand a text search in for it.",
+        "writes it from codes found with lookup_phyletic_codes; never write one by hand",
+    ]
+
+    assert [fact for fact in facts if fact not in text] == []
