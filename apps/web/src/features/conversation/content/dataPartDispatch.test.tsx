@@ -382,6 +382,52 @@ describe("message dispatch", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it("replays a stored turn that holds a retired strategy part without a notice", () => {
+    const messages = reduceSnapshot([
+      { type: "user-message", message: { id: "u1", role: "user", parts: [] } },
+      { type: "start", messageId: "a1" },
+      {
+        type: "data-strategy-meta",
+        data: {
+          strategyId: "s1",
+          name: "Kinases",
+          isSaved: false,
+          estimatedSize: 87,
+          recordClassName: "TranscriptRecordClasses.TranscriptRecordClass",
+        },
+      },
+      {
+        type: "data-strategy-link",
+        data: { strategyId: "s1", url: "https://qa.plasmodb.org/plasmo.qa/app" },
+      },
+      { type: "text-start", id: "t" },
+      { type: "text-delta", id: "t", delta: "The strategy returns 87 genes." },
+      { type: "text-end", id: "t" },
+      { type: "finish", finishReason: "stop" },
+      { type: "done" },
+    ]);
+
+    const rebuilt = (messages[1]?.parts ?? [])
+      .filter(
+        (part): part is TextPart | DataPart =>
+          part.type === "text" || part.type.startsWith("data-"),
+      )
+      .map((part) =>
+        part.type === "text" ? { type: "text" as const, text: part.text } : part,
+      );
+
+    const view = render(<Thread content={rebuilt} />);
+
+    expect(rebuilt.map((part) => part.type)).toEqual([
+      "data-strategy-meta",
+      "data-strategy-link",
+      "text",
+    ]);
+    expect(screen.getByText("The strategy returns 87 genes.")).toBeInTheDocument();
+    expect(view.container.textContent).not.toContain("qa.plasmodb.org");
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("puts no model, token or cost pill above the message", () => {
     const usage = [
       {

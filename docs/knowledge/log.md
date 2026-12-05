@@ -41,6 +41,8 @@
   change and result link, and a summary with nothing left is not drawn
   ([a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
   The change line carries its count as `data-count`, which the e2e result checks read.
+  A stored thread that still holds either kind replays without a notice: the renderer's
+  fallback (`MessageRenderer.tsx`, `RETIRED_DATA_KINDS`) draws a retired kind as nothing.
 
 * **A row on an unlisted search is refused, not failed.** `search_sheet` reads the catalog's
   listing even when the caller names a record type, so a name the catalog does not list has no

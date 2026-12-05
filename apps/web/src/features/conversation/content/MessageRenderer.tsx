@@ -79,7 +79,13 @@ const UserText: TextMessagePartComponent = ({ text }) => (
 
 const reportedUnknownDataKinds = new Set<string>();
 
+const RETIRED_DATA_KINDS: ReadonlySet<string> = new Set([
+  "data-strategy-link",
+  "data-strategy-meta",
+]);
+
 const UnknownDataPartError: DataMessagePartComponent<unknown> = ({ name }) => {
+  if (RETIRED_DATA_KINDS.has(`data-${name}`)) return null;
   if (!reportedUnknownDataKinds.has(name)) {
     reportedUnknownDataKinds.add(name);
     toast.error(`Unknown data part: data-${name}`, {
