@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A stored strategy opens with its record classes.** `thread_strategy_session` gives each
+  step the record class its search lists under (`fill_record_classes`, the reader a write
+  uses), so a turn that writes nothing still counts its steps in their own noun: "649 genes",
+  not "649 records".
+
 * **A count a tool returns names its noun.** The record-type noun (`counted_noun`,
   `counted_records`, `counted_in`) lives in `domain/count_words.py`; the strategy lines
   `check_strategy` reads say "count=170 genes", and the build payload and every step and
