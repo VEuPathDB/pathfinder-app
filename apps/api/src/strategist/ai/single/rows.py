@@ -26,7 +26,6 @@ from strategist.domain.follow_ups import (
     FollowUpRows,
     ValueWords,
     change_words,
-    site_named,
     value_words,
 )
 from strategist.domain.strategy.operational_spec import BoundValue
@@ -36,7 +35,6 @@ from strategist.domain.strategy.value_binding import bind_values
 from strategist.domain.strategy.value_label import term_labels
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
-from strategist.services.site_routes import other_site_names, row_route_refusal
 from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
 
 
@@ -187,9 +185,6 @@ async def _row(
     row_id: str,
     steps: dict[str, StrategyStep],
 ) -> FollowUpRow:
-    named = site_named(stated.label, other_site_names(ctx.deps.site_id))
-    if named is not None:
-        raise ModelRetry(row_route_refusal(ctx.deps.site_id, named))
     step = _target(stated, steps)
     target = stated.target_step_id
     words = await _row_words(ctx, stated, step)

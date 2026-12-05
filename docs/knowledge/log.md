@@ -21,9 +21,10 @@
   on a request for an answer, a comparison or a file is dropped (`JudgeVerdict.contradictions`)
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
 
-* **A route to another site is a link, never a row.** `suggest_next_steps` refuses a row whose
-  label names another site of the sites config; the refusal carries the vouched new-conversation
-  link for the reply ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+* **A route to another site is a link, never a row.** Every row kind is a change to this
+  strategy, so no row can name a route; the route goes into the reply with its vouched
+  new-conversation link. No check reads a row's label for a site name
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
 
 * **An organism another site holds is still a criterion here.** `organism_home` states that this
   site's orthology profile search names the organism, with its code, before the route to the sites

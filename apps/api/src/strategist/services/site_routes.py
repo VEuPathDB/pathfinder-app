@@ -69,20 +69,3 @@ def site_route_sentence(site_id: str, holders: Sequence[str], organisms: int) ->
         f"Save the result there as a gene set, and a conversation on {here} can "
         f"start from its {here} genes."
     )
-
-
-def other_site_names(site_id: str) -> dict[str, str]:
-    return {
-        site.id: site.name
-        for site in get_site_router().list_sites()
-        if site.id != site_id
-    }
-
-
-def row_route_refusal(site_id: str, named: str) -> str:
-    here = get_site(site_id).name
-    return (
-        f"A row runs in this conversation on {here}, so a click cannot open "
-        f"{get_site(named).name}. Name the route in the reply instead: "
-        f"{site_route_sentence(site_id, [named], 1)}"
-    )
