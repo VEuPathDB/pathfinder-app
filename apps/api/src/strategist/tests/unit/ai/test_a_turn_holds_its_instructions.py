@@ -46,21 +46,33 @@ from strategist.tests._support.run_context import lead_run_context, turn_runtime
 from strategist.tests._support.strategy_judge_reply import judge_reply
 from strategist.tests.unit.ai._single_turns import held_strategy
 
+_QUESTIONS = ["Why do these genes cluster together?"]
 _ROWS: dict[str, Any] = {
-    "rows": [
+    "changes": [
         {"label": f"Drop step {step}", "kind": "remove_step", "target_step_id": step}
         for step in ("a", "b")
     ],
+    "questions": _QUESTIONS,
     "offer_finish": False,
 }
+_CLOSING: dict[str, tuple[str, dict[str, Any]]] = {
+    "build_explore_agent": ("suggest_questions", {"questions": _QUESTIONS}),
+    "build_single_agent": (
+        "suggest_next_steps",
+        {"changes": [], "questions": _QUESTIONS, "offer_finish": False},
+    ),
+}
+_Call = tuple[str, dict[str, Any]]
 _ROWS_HEADING = "The rows offered most recently, which the researcher may click:"
 _CHANGE = "<pyai:context"
 _SHEET_HEADING = "# Open EDA filter sheet"
 
 
-def _answer(messages: list[ModelMessage], tool: str, args: dict[str, Any]) -> Any:
-    if not any(isinstance(m, ModelResponse) for m in messages):
-        return ToolCallPart(tool, args, tool_call_id="call-1")
+def _answer(messages: list[ModelMessage], calls: list[_Call]) -> Any:
+    made = sum(isinstance(m, ModelResponse) for m in messages)
+    if made < len(calls):
+        tool, args = calls[made]
+        return ToolCallPart(tool, args, tool_call_id=f"call-{made}")
     return TextPart("Done.")
 
 
@@ -78,8 +90,7 @@ def _updates(messages: list[ModelMessage]) -> list[str]:
 
 @dataclass
 class _Seen:
-    tool: str
-    args: dict[str, Any]
+    calls: list[_Call]
     instructions: list[str] = field(default_factory=list)
     updates: list[list[str]] = field(default_factory=list)
 
@@ -96,7 +107,7 @@ class _Seen:
     def _saw(self, messages: list[ModelMessage], info: AgentInfo) -> Any:
         self.instructions.append(info.instructions or "")
         self.updates.append(_updates(messages))
-        return _answer(messages, self.tool, self.args)
+        return _answer(messages, self.calls)
 
     def _reply(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         judged = judge_reply(info)
@@ -123,7 +134,7 @@ class _Seen:
 async def _build_turn(
     monkeypatch: pytest.MonkeyPatch, domain: StrategyDomainState
 ) -> tuple[_Seen, StrategyDomainState]:
-    seen = _Seen("suggest_next_steps", _ROWS)
+    seen = _Seen([("suggest_next_steps", _ROWS)])
     monkeypatch.setattr(explore_node, "resolve_explore_model_context", seen.lead_model)
     state: PipelineState = explore_state("Narrow it down").model_copy(
         update={"mode": "build", "domain": domain, "user_message_id": uuid4()}
@@ -175,11 +186,14 @@ def _sheet_tools() -> FunctionToolset[LeadDeps]:
     return toolset
 
 
-@pytest.mark.parametrize("build", [build_explore_agent, build_single_agent])
+@pytest.mark.parametrize(
+    "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
+)
 async def test_a_sheet_opened_mid_turn_follows_the_call(
-    build: Callable[[], ExploreAgent],
+    build: Callable[[], ExploreAgent], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen = _Seen("open_a_sheet", {})
+    monkeypatch.setattr(rows, "get_stream_writer", lambda: lambda _chunk: None)
+    seen = _Seen([("open_a_sheet", {}), _CLOSING[build.__name__]])
     agent = build()
     deps = lead_run_context().deps
 
@@ -187,8 +201,8 @@ async def test_a_sheet_opened_mid_turn_follows_the_call(
     with agent.override(model=seen.model(), toolsets=toolsets):
         await agent.run("Open the sheet", deps=deps)
 
-    assert len(seen.instructions) == 2
-    assert seen.instructions[1] == seen.instructions[0]
+    assert len(seen.instructions) == 3
+    assert seen.instructions[1:] == [seen.instructions[0]] * 2
     assert _SHEET_HEADING not in seen.instructions[0]
     [update] = seen.updates[1]
     assert f"{_SHEET_HEADING}\n" in update
