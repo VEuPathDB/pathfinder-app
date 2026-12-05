@@ -93,7 +93,7 @@ async def test_a_read_sent_again_is_refused_and_reads_as_corrected() -> None:
             "action": "read_gene_record",
             "result": (
                 'read_gene_record answered these arguments in call call_0 ({"gene_id": '
-                '"g1"}), and nothing has changed since, so it did'
+                '"g1"}), and nothing has changed since, so it...'
             ),
             "status": "corrected",
         }

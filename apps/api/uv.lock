@@ -140,8 +140,8 @@ wheels = [
 
 [[package]]
 name = "assistant-core"
-version = "0.9.0b17"
-source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b17#a113d95bf3bcb1257d3cf5d9f669397e245f510c" }
+version = "0.9.0b18"
+source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b18#a16b82a2660d8053794154555d17c63ca31f9256" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -3969,7 +3969,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.18.0" },
-    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b17" },
+    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b18" },
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "cachetools", specifier = ">=7.0.5" },
     { name = "cryptography", specifier = ">=50.0.0" },
@@ -3998,8 +3998,8 @@ requires-dist = [
     { name = "structlog", specifier = ">=25.0.0" },
     { name = "tenacity", specifier = ">=9.1.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.44.0" },
-    { name = "veupathdb-mcp", git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b47" },
-    { name = "veupathdb-py", extras = ["otel", "devtools"], git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b33" },
+    { name = "veupathdb-mcp", git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b48" },
+    { name = "veupathdb-py", extras = ["otel", "devtools"], git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b34" },
 ]
 
 [package.metadata.requires-dev]
@@ -4020,7 +4020,7 @@ dev = [
     { name = "ruff", specifier = ">=0.16.6" },
     { name = "schemathesis", specifier = ">=4.16.1" },
     { name = "testcontainers", specifier = ">=4.14.0" },
-    { name = "veupathdb-mcp-conformance", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b17" },
+    { name = "veupathdb-mcp-conformance", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b18" },
     { name = "vulture", specifier = ">=2.16" },
 ]
 docs = [
@@ -4281,8 +4281,8 @@ wheels = [
 
 [[package]]
 name = "veupathdb-mcp"
-version = "0.9.0b47"
-source = { git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b47#12dea7825f74fc4b1169955abaa8866971fe3ea9" }
+version = "0.9.0b48"
+source = { git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b48#983f36634bfac01065293ba091d181ae3eb90f12" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -4308,7 +4308,7 @@ dependencies = [
 [[package]]
 name = "veupathdb-mcp-conformance"
 version = "0.9.0b2"
-source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b17#a113d95bf3bcb1257d3cf5d9f669397e245f510c" }
+source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b18#a16b82a2660d8053794154555d17c63ca31f9256" }
 dependencies = [
     { name = "httpx" },
     { name = "mcp" },
@@ -4319,8 +4319,8 @@ dependencies = [
 
 [[package]]
 name = "veupathdb-py"
-version = "0.9.0b33"
-source = { git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b33#3d48dfbf7aa5a3315b6717ca77e75803f1f1654b" }
+version = "0.9.0b34"
+source = { git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b34#d070a12b0202c1784c7d85219483ad6887210ed1" }
 dependencies = [
     { name = "httpx" },
     { name = "json5" },
