@@ -1076,7 +1076,7 @@ async def test_fork_resume_returns_anchor_state(
             checkpoint_id="01000000-0000-7000-8000-000000000001",
             parent_checkpoint_id=None,
             ts=base + timedelta(seconds=5),
-            channel_values={"turn_total_tokens": 100, "current_phase": "scoping"},
+            channel_values={"turn_total_tokens": 100},
         )
         await _put_real_checkpoint(
             saver,
@@ -1084,7 +1084,7 @@ async def test_fork_resume_returns_anchor_state(
             checkpoint_id="01000000-0000-7000-8000-000000000002",
             parent_checkpoint_id="01000000-0000-7000-8000-000000000001",
             ts=base + timedelta(seconds=20),
-            channel_values={"turn_total_tokens": 250, "current_phase": "verification"},
+            channel_values={"turn_total_tokens": 250},
         )
         await _put_real_checkpoint(
             saver,
@@ -1092,7 +1092,7 @@ async def test_fork_resume_returns_anchor_state(
             checkpoint_id="01000000-0000-7000-8000-000000000003",
             parent_checkpoint_id="01000000-0000-7000-8000-000000000002",
             ts=base + timedelta(seconds=50),
-            channel_values={"turn_total_tokens": 1500, "current_phase": "execution"},
+            channel_values={"turn_total_tokens": 1500},
         )
 
     anchor_ts = base + timedelta(seconds=19)
@@ -1134,9 +1134,7 @@ async def test_fork_resume_returns_anchor_state(
     assert fork_tuple is not None
     assert source_tuple is not None
     assert source_tuple.checkpoint["channel_values"]["turn_total_tokens"] == 1500
-    assert source_tuple.checkpoint["channel_values"]["current_phase"] == "execution"
     assert fork_tuple.checkpoint["channel_values"]["turn_total_tokens"] == 250
-    assert fork_tuple.checkpoint["channel_values"]["current_phase"] == "verification"
 
     async with db.async_session_factory() as session:
         assert await _chain_is_valid(session, str(fork_id))
@@ -1171,7 +1169,7 @@ async def test_fork_resume_latest_matches_source_exactly(
             checkpoint_id="02000000-0000-7000-8000-000000000001",
             parent_checkpoint_id=None,
             ts=base + timedelta(seconds=5),
-            channel_values={"turn_total_tokens": 800, "current_phase": "planning"},
+            channel_values={"turn_total_tokens": 800},
         )
 
     async with db.async_session_factory() as session:
@@ -1359,7 +1357,6 @@ async def test_fork_preserves_blob_bytes_exactly(
             ts=base + timedelta(seconds=5),
             channel_values={
                 "turn_total_tokens": 777,
-                "current_phase": "discovery",
                 "discovered_searches": ["GenesByTaxon", "GenesByRNASeq"],
                 "retrieved_memories": [{"kind": "strategy", "name": "baseline"}],
             },

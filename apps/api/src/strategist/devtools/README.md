@@ -218,7 +218,6 @@ that raw shell can't do trivially. Run it anywhere the files are reachable
                       #   llm/*-request.json; null when neither carried it), decoded
                       #   validation errors, duration
   tree.{json,txt}     # turn -> phase -> tool-call span tree
-  state/<phase>.json  # ledger + problem-frame snapshot at each phase boundary
   errors/NN-*.txt     # Python tracebacks for any logged exception
   wdk/NN-*.json       # raw WDK request/response (only with --capture-wdk)
   transcript.md       # human-readable trace: calls; the facts part under
@@ -269,8 +268,6 @@ The engine (`diagnosis.py`) flags Strategist's recurring failure modes:
   `separate_controls`, the EDA computes) need a worker. An in-process run declines
   each call in writing (`durable_call_refusal`) and the turn finishes. Use
   `--via-worker` to run them.
-- **State snapshots are chunk-derived** (reconstructed from ledger/problem-frame
-  chunks), not read from live `agent_state`.
 - **Editing the devtool?** Rebuild with the env file or settings validation
   crashes the container:
   `docker compose --env-file .env.dev up -d --build --force-recreate api worker`
