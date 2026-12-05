@@ -92,6 +92,9 @@ import type {
   ReplyLinks,
   FollowUpRow,
   FollowUpRows,
+  WorkLine,
+  WorkLines,
+  CallStatus,
   GenePreview,
   PreviewGene,
   ConversationTitlePayload,
@@ -264,6 +267,9 @@ export type { TaskListItem, TaskListResponse };
 export type {
   FollowUpRow,
   FollowUpRows,
+  WorkLine,
+  WorkLines,
+  CallStatus,
   GenePreview,
   PreviewGene,
   GraphSnapshot,
@@ -373,6 +379,7 @@ export type KnownDataPartKind =
   | "data-turn-route"
   | "data-reply-links"
   | "data-follow-ups"
+  | "data-work-lines"
   | "data-gene-preview"
   | "data-lead-usage"
   | "data-tool-summary"
@@ -420,6 +427,7 @@ export interface DataPartPayloadMap {
   "data-turn-route": TurnRoutePayload;
   "data-reply-links": ReplyLinks;
   "data-follow-ups": FollowUpRows;
+  "data-work-lines": WorkLines;
   "data-gene-preview": GenePreview;
   "data-lead-usage": DataLeadUsagePayload;
   "data-tool-summary": ToolSummaryPayload;

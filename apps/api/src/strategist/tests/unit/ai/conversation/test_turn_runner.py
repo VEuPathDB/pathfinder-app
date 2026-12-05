@@ -100,14 +100,17 @@ async def test_a_raising_graph_ends_the_tool_calls_it_left_open() -> None:
     assert [chunk["type"] for chunk in writer.chunks] == [
         "tool-input-start",
         "tool-input-available",
+        "data-work-lines",
         "tool-input-start",
         "tool-output-available",
         "tool-output-error",
+        "data-work-lines",
         "error",
         "data-turn-failed",
     ]
-    assert writer.chunks[4]["toolCallId"] == "call-1"
-    assert writer.chunks[4]["errorText"] == writer.chunks[5]["errorText"]
+    assert writer.chunks[5]["toolCallId"] == "call-1"
+    assert writer.chunks[5]["errorText"] == writer.chunks[7]["errorText"]
+    assert [line["status"] for line in writer.chunks[6]["data"]["lines"]] == ["failed"]
 
 
 def test_the_log_of_a_failed_turn_reduces_to_a_visible_failure() -> None:

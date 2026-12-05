@@ -56,7 +56,7 @@ import { VouchedLink, VouchedLinks, vouchedLinksOf } from "./vouchedLinks";
 import { dataPartRenderers } from "./dataPartRegistry";
 import { useReadOnlyThread } from "../readOnlyThread";
 import { messageAnchorId } from "../thread/messageAnchor";
-import { TraceAnchor, type TraceAnchorProps } from "../thread/TraceAnchor";
+import { ToolApprovalControls } from "./parts/ToolApprovalControls";
 
 const markdownRemarkPlugins = [remarkGfm];
 
@@ -107,23 +107,31 @@ const UnknownDataPartError: DataMessagePartComponent<unknown> = ({ name }) => {
   return null;
 };
 
+interface ToolPartProps {
+  toolCallId: string;
+}
+
+function ToolApprovalPart({ toolCallId }: ToolPartProps) {
+  return <ToolApprovalControls toolCallId={toolCallId} />;
+}
+
 // An answered card renders its record where its tool part sits; an open card
-// docks on the composer. TraceAnchor draws the run's trace at its first anchor.
-function ConsultUserToolPart(props: TraceAnchorProps) {
+// docks on the composer.
+function ConsultUserToolPart({ toolCallId }: ToolPartProps) {
   return (
     <>
-      <TraceAnchor {...props} />
-      <ConsultRecord toolCallId={props.toolCallId} />
+      <ToolApprovalControls toolCallId={toolCallId} />
+      <ConsultRecord toolCallId={toolCallId} />
     </>
   );
 }
 
 // The separation card renders where its adoption call sits, the same way.
-function AdoptSeparationToolPart(props: TraceAnchorProps) {
+function AdoptSeparationToolPart({ toolCallId }: ToolPartProps) {
   return (
     <>
-      <TraceAnchor {...props} />
-      <SeparationCard toolCallId={props.toolCallId} />
+      <ToolApprovalControls toolCallId={toolCallId} />
+      <SeparationCard toolCallId={toolCallId} />
     </>
   );
 }
@@ -136,7 +144,7 @@ const contentComponents = {
       consult_user: ConsultUserToolPart,
       adopt_separating_strategy: AdoptSeparationToolPart,
     },
-    Fallback: TraceAnchor,
+    Fallback: ToolApprovalPart,
   },
   data: { by_name: dataPartRenderers, Fallback: UnknownDataPartError },
 } as const;

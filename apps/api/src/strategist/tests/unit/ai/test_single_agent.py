@@ -193,7 +193,10 @@ async def test_the_phyletic_expression_comes_back_as_the_text_the_site_reads(
     assert (written.expression, written.groups) == ("FERN>=2T", 17)
 
 
-_REPLACE_ARGS: dict[str, Any] = {"root": {"searchName": "GenesByTaxon"}}
+_REPLACE_ARGS: dict[str, Any] = {
+    "root": {"searchName": "GenesByTaxon"},
+    "reason": "to start over",
+}
 
 
 def _replace_call(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:

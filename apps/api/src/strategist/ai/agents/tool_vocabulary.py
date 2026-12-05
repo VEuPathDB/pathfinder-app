@@ -11,6 +11,8 @@ from enum import StrEnum
 
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
 
+from strategist.domain.work_lines import CallRole
+
 __all__ = [
     "DISCOVERY_CALL_CAPS",
     "READ_ONLY_TOOLS",
@@ -24,8 +26,20 @@ __all__ = [
 class ToolEffect(StrEnum):
     READS = "reads"
     WATCHES = "watches"
+    SEARCHES = "searches"
     WRITES = "writes"
     BUILDS = "builds"
+    ASKS = "asks"
+
+    @property
+    def role(self) -> CallRole:
+        match self:
+            case ToolEffect.READS | ToolEffect.WATCHES:
+                return "lookup"
+            case ToolEffect.ASKS:
+                return "ask"
+            case _:
+                return "action"
 
 
 TOOL_EFFECTS: dict[str, ToolEffect] = {
@@ -63,14 +77,14 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
     "get_live_strategy_state": ToolEffect.READS,
     "list_control_sets": ToolEffect.READS,
     "read_control_set": ToolEffect.READS,
-    "compare_search_variants": ToolEffect.READS,
-    "count_search": ToolEffect.READS,
-    "propose_readings": ToolEffect.READS,
-    "count_by_column": ToolEffect.READS,
-    "count_step_by_column": ToolEffect.READS,
+    "compare_search_variants": ToolEffect.SEARCHES,
+    "count_search": ToolEffect.SEARCHES,
+    "propose_readings": ToolEffect.SEARCHES,
+    "count_by_column": ToolEffect.SEARCHES,
+    "count_step_by_column": ToolEffect.SEARCHES,
     "step_columns": ToolEffect.READS,
-    "genes_in_search": ToolEffect.READS,
-    "run_control_tests_on_step": ToolEffect.READS,
+    "genes_in_search": ToolEffect.SEARCHES,
+    "run_control_tests_on_step": ToolEffect.SEARCHES,
     "audit_gene_evidence": ToolEffect.READS,
     "audit_gene_length": ToolEffect.READS,
     "audit_gene_split": ToolEffect.READS,
@@ -103,11 +117,11 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
     "delete_step": ToolEffect.WRITES,
     "clear_strategy": ToolEffect.WRITES,
     "rename_strategy": ToolEffect.WRITES,
-    "suggest_next_steps": ToolEffect.WRITES,
-    "suggest_questions": ToolEffect.WRITES,
-    "consult_user": ToolEffect.WRITES,
-    "ask_eda_cut": ToolEffect.WRITES,
-    "ask_to_read_the_account": ToolEffect.WRITES,
+    "suggest_next_steps": ToolEffect.ASKS,
+    "suggest_questions": ToolEffect.ASKS,
+    "consult_user": ToolEffect.ASKS,
+    "ask_eda_cut": ToolEffect.ASKS,
+    "ask_to_read_the_account": ToolEffect.ASKS,
     "save_gene_set": ToolEffect.WRITES,
     "export_gene_set": ToolEffect.WRITES,
     "build_control_set": ToolEffect.WRITES,
@@ -123,7 +137,9 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
 }
 
 READ_ONLY_TOOLS: frozenset[str] = frozenset(
-    name for name, effect in TOOL_EFFECTS.items() if effect is ToolEffect.READS
+    name
+    for name, effect in TOOL_EFFECTS.items()
+    if effect in {ToolEffect.READS, ToolEffect.SEARCHES}
 )
 
 

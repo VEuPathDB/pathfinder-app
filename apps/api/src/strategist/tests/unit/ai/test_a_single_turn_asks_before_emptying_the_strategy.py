@@ -110,9 +110,14 @@ async def test_a_clear_asks_and_keeps_every_step(asked: Asked) -> None:
     )
 
 
+_CLEAR_ARGS: dict[str, str] = {"reason": "to start over"}
+
+
 def _clear_call(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     del messages, info
-    return ModelResponse(parts=[ToolCallPart("clear_strategy", {}, tool_call_id="c-1")])
+    return ModelResponse(
+        parts=[ToolCallPart("clear_strategy", _CLEAR_ARGS, tool_call_id="c-1")]
+    )
 
 
 async def _clear_stream(
@@ -121,7 +126,7 @@ async def _clear_stream(
     del messages, info
     yield {
         0: DeltaToolCall(
-            name="clear_strategy", json_args=json.dumps({}), tool_call_id="c-1"
+            name="clear_strategy", json_args=json.dumps(_CLEAR_ARGS), tool_call_id="c-1"
         )
     }
 

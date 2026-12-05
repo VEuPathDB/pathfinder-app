@@ -23,6 +23,7 @@ from pydantic_ai.profiles import ModelProfile
 from strategist_scripted.models.compaction import compaction, compacts_the_notes
 from strategist_scripted.models.directive import ArcDirective
 from strategist_scripted.models.reads import instructions_of
+from strategist_scripted.models.reasons import with_reason
 from strategist_scripted.models.registry import arc_named
 from strategist_scripted.models.turn_arc import standing_directive
 
@@ -62,8 +63,12 @@ STRATEGIST_SCRIPT = ScriptedModel(
 )
 
 
+def _scripted(messages: list[ModelMessage], info: AgentInfo) -> ToolCallPart | TextPart:
+    return with_reason(STRATEGIST_SCRIPT.response_part(messages, info), info)
+
+
 def _respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-    return ModelResponse(parts=[STRATEGIST_SCRIPT.response_part(messages, info)])
+    return ModelResponse(parts=[_scripted(messages, info)])
 
 
 _PIECE = 16
@@ -77,7 +82,7 @@ async def _stream(
     messages: list[ModelMessage], info: AgentInfo
 ) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
     """The scripted part in pieces, as a provider streams it."""
-    match STRATEGIST_SCRIPT.response_part(messages, info):
+    match _scripted(messages, info):
         case TextPart(content=text):
             for piece in _pieces(text):
                 yield piece

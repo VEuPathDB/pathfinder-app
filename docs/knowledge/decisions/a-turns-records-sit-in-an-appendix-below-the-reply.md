@@ -12,7 +12,7 @@ status: stable
 `TurnAppendix` (`features/conversation/thread/TurnAppendix.tsx`) draws, below an assistant
 message's reply, the parts `APPENDIX_KINDS` names (`content/appendixParts.ts`), each through
 its own card in a lettered section (`A. Strategy`, `B. Evidence`, ...) in that fixed order.
-In the reply flow those kinds draw nothing, so the trace does not split a run at them.
+In the reply flow those kinds draw nothing.
 
 | Stays in the reply | Goes to the appendix |
 |---|---|
@@ -38,4 +38,4 @@ names, each listing and each record's orthologs as tables of ten rows a page
 - **Hiding the facts entirely.** The reply restates no fact, so the result count stays on the
   closed line and the refusal stays in the reply.
 - **A per-card collapse.** It keeps each card's own type and spacing, and the records still
-  stand between the trace and the reply.
+  stand between the tool calls and the reply.

@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A turn shows its work as lines.** The turn runner writes a `data-work-lines` part: one line
+  per action, the tool's own summary and the reason the agent gave in the call, with the
+  lookups before it folded in and reads that led nowhere grouped by kind. A search or write
+  tool takes a required `reason` with no digit in it. The web draws the lines under the
+  reply, closed to the first and a count, and the per-call trace and its anchor are deleted
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **Explore's replies end on rows.** Each reading Explore proposed is a build row under its
   reply, with the count it measured, and the questions it passes to `suggest_questions` follow
   as question rows. A build row switches the thread to Build and pins its plan to the single

@@ -51,6 +51,7 @@ PINNED_SCHEMA_NAMES = frozenset(
         "turn_route",
         "reply_links",
         "follow_ups",
+        "work_lines",
         "gene_preview",
         "scratchpad_updated",
         "tool_approval",
@@ -93,6 +94,7 @@ PINNED_STRATEGY_KINDS = frozenset(
         "data-turn-route",
         "data-reply-links",
         "data-follow-ups",
+        "data-work-lines",
         "data-gene-preview",
         "data-lead-usage",
     }

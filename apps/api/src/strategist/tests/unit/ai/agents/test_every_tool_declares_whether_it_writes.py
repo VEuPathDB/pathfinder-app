@@ -19,8 +19,26 @@ _READS = frozenset(
 _AUDIT_STATE_READS = frozenset(
     {"list_audit_runs", "read_audit_run", "list_audit_findings", "read_audit_findings"}
 )
-_WRITES = frozenset({"consult_user", "start_gene_model_audit"})
-_BUILDS = frozenset({"build_strategy"})
+_SEARCHES = frozenset(
+    {
+        "count_search",
+        "genes_in_search",
+        "compare_search_variants",
+        "propose_readings",
+        "count_by_column",
+        "count_step_by_column",
+        "run_control_tests_on_step",
+    }
+)
+_ASKS = frozenset(
+    {
+        "consult_user",
+        "ask_eda_cut",
+        "ask_to_read_the_account",
+        "suggest_next_steps",
+        "suggest_questions",
+    }
+)
 
 
 def test_every_tool_an_agent_offers_declares_whether_it_writes() -> None:
@@ -38,3 +56,30 @@ def test_a_read_of_a_running_audit_is_never_held_as_answered() -> None:
         {name: TOOL_EFFECTS[name] for name in _AUDIT_STATE_READS},
         _AUDIT_STATE_READS & READ_ONLY_TOOLS,
     ) == (dict.fromkeys(_AUDIT_STATE_READS, ToolEffect.WATCHES), frozenset())
+
+
+def test_a_search_is_read_only_and_an_action() -> None:
+    assert (
+        {name: TOOL_EFFECTS[name] for name in _SEARCHES},
+        _SEARCHES <= READ_ONLY_TOOLS,
+        {TOOL_EFFECTS[name].role for name in _SEARCHES},
+    ) == (dict.fromkeys(_SEARCHES, ToolEffect.SEARCHES), True, {"action"})
+
+
+def test_a_question_to_the_researcher_asks_and_counts_as_a_write() -> None:
+    assert (
+        {name: TOOL_EFFECTS[name] for name in _ASKS},
+        _ASKS & READ_ONLY_TOOLS,
+        {TOOL_EFFECTS[name].role for name in _ASKS},
+    ) == (dict.fromkeys(_ASKS, ToolEffect.ASKS), frozenset(), {"ask"})
+
+
+def test_each_effect_plays_one_role_in_a_work_line() -> None:
+    assert {effect: effect.role for effect in ToolEffect} == {
+        ToolEffect.READS: "lookup",
+        ToolEffect.WATCHES: "lookup",
+        ToolEffect.SEARCHES: "action",
+        ToolEffect.WRITES: "action",
+        ToolEffect.BUILDS: "action",
+        ToolEffect.ASKS: "ask",
+    }

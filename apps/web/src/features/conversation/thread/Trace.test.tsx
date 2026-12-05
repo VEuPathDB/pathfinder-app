@@ -1,269 +1,273 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it } from "vitest";
-import {
-  fireEvent,
-  render,
-  screen,
-  within,
-  type RenderResult,
-} from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { UIMessage } from "ai";
+import type { MessagePart } from "@veupathdb/assistant-client";
+import type { SiteResponse, WorkLine } from "@strategist/shared";
 
-import { Trace, type TraceRunView } from "./Trace";
-import type { TraceGroupView, TraceRowView } from "./traceTypes";
+import { sitesOptions } from "@/lib/api/sites";
 import { DEFAULT_MODEL } from "@/lib/models/__fixtures__/models";
+import { useSettingsStore } from "@/state/useSettingsStore";
 
-function row(patch: Partial<TraceRowView>): TraceRowView {
+import { RUN, SAMPLE_RUN } from "../__fixtures__/auditReads";
+import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
+import { TraceUnderReply } from "./Trace";
+
+vi.mock("@assistant-ui/react", () => ({
+  useAuiState: (select: (s: { message: { id: string } }) => unknown) =>
+    select({ message: { id: "m1" } }),
+}));
+
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  Toaster: () => null,
+}));
+
+const SEARCHED: WorkLine = {
+  facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+  reason: "to find secreted candidates",
+  status: "ok",
+  lookups: "looked up 4 searches",
+  callIds: ["call_find", "call_count"],
+};
+
+const BUILT: WorkLine = {
+  facts: "Built the strategy",
+  reason: "",
+  status: "ok",
+  lookups: "",
+  callIds: ["call_build"],
+};
+
+function tool(name: string, toolCallId: string, extra: object = {}): MessagePart {
   return {
-    key: "call_1",
-    toolCallId: "call_1",
-    toolName: "update_leaf_params",
-    summary: "s1 set to GenesByText",
-    status: "ok",
-    input: {},
-    output: null,
-    errorText: null,
-    ...patch,
+    type: `tool-${name}`,
+    toolCallId,
+    state: "output-available",
+    input: { wdkStepId: 7 },
+    output: { estimatedSize: 479 },
+    ...extra,
   };
 }
 
-function group(patch: Partial<TraceGroupView>): TraceGroupView {
+function work(lines: WorkLine[], id = "w1"): MessagePart {
+  return { type: "data-work-lines", id, data: { lines } };
+}
+
+const USAGE: MessagePart = {
+  type: "data-lead-usage",
+  id: "lu_1",
+  data: { modelId: DEFAULT_MODEL.id, tokens: 41800, costUsd: "0.0131" },
+};
+
+function chatOf(
+  messages: UIMessage[],
+  status: ChatHelpers["status"] = "ready",
+): ChatHelpers {
   return {
-    key: "lead",
-    phase: "lead",
-    rows: [row({})],
-    tokens: 0,
-    costUsd: "0",
-    state: "completed",
-    ...patch,
+    id: "conv-1",
+    messages,
+    status,
+    error: undefined,
+    setMessages: () => {},
+    sendMessage: async () => {},
+    regenerate: async () => {},
+    stop: async () => {},
+    addToolResult: async () => {},
+    addToolOutput: async () => {},
+    addToolApprovalResponse: () => {},
+    clearError: () => {},
   };
 }
 
-function run(patch: Partial<TraceRunView>): TraceRunView {
-  const groups = patch.groups ?? [group({})];
-  return {
-    groups,
-    rowCount: groups.reduce((total, each) => total + each.rows.length, 0),
-    running: false,
-    ...patch,
-  };
+function turn(parts: MessagePart[]): UIMessage {
+  return { id: "m1", role: "assistant", parts };
 }
 
-function element(view: TraceRunView, showUsage = false) {
-  return (
-    <Trace run={view} showRaw={false} showUsage={showUsage} nameFor={(name) => name} />
+const PARTS: MessagePart[] = [
+  tool("search_for_searches", "call_find"),
+  tool("count_search", "call_count"),
+  tool("build_strategy", "call_build"),
+  work([SEARCHED, BUILT]),
+  USAGE,
+];
+
+function show(
+  messages: UIMessage[],
+  flags: { raw?: boolean; usage?: boolean } = {},
+  status: ChatHelpers["status"] = "ready",
+) {
+  useSettingsStore.setState({
+    showRawToolCalls: flags.raw ?? false,
+    showTokenUsage: flags.usage ?? false,
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(sitesOptions().queryKey, [] as SiteResponse[]);
+  return render(
+    <QueryClientProvider client={client}>
+      <ChatHelpersProvider value={chatOf(messages, status)}>
+        <TraceUnderReply />
+      </ChatHelpersProvider>
+    </QueryClientProvider>,
   );
 }
 
-function draw(view: TraceRunView, showUsage = false) {
-  return render(element(view, showUsage));
-}
+beforeEach(() => {
+  useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: false });
+});
 
-/** The collapsing grid, which carries no testid of its own. */
-function rowsBox(view: RenderResult): HTMLElement {
-  const box = view.getByTestId("turn-trace").querySelector("div.grid");
-  if (!(box instanceof HTMLElement)) throw new Error("the trace drew no rows box");
-  return box;
-}
+describe("a turn's work", () => {
+  it("collapses to its first action and how many steps follow", () => {
+    show([turn(PARTS)]);
 
-/** Whether the rows are furled away, read off the inner wrapper. */
-function furl(view: RenderResult): string {
-  const inner = rowsBox(view).firstElementChild;
-  if (!(inner instanceof HTMLElement)) throw new Error("the rows box is empty");
-  return inner.style.visibility;
-}
-
-function rowsOf(count: number): TraceRowView[] {
-  return Array.from({ length: count }, (_unused, index) =>
-    row({ key: `call_${index}`, toolCallId: `call_${index}` }),
-  );
-}
-
-describe("Trace", () => {
-  it("sets no outer margin, so the message container owns the rhythm", () => {
-    const view = draw(run({}));
-    expect(view.getByTestId("turn-trace").className).toBe("");
-  });
-
-  it("counts one step in the singular", () => {
-    draw(run({ groups: [group({ rows: rowsOf(1) })] }));
-    expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent("1 step");
-  });
-
-  it("counts seven steps in the plural", () => {
-    draw(run({ groups: [group({ rows: rowsOf(7) })] }));
-    expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent("7 steps");
-  });
-
-  it("says Working... while a call is still running", () => {
-    const rows = [
-      ...rowsOf(6),
-      row({ key: "call_7", toolCallId: "call_7", status: "running" }),
-    ];
-    draw(run({ groups: [group({ rows })], running: true }));
-    expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent("Working...");
-  });
-
-  it("counts the steps of a run its turn stopped, and never says Working...", () => {
-    const rows = [
-      ...rowsOf(6),
-      row({ key: "call_7", toolCallId: "call_7", status: "stopped", summary: null }),
-    ];
-    const view = draw(
-      run({
-        groups: [group({ rows })],
-      }),
-    );
-    expect(view.getByTestId("turn-trace-summary")).toHaveTextContent("7 steps");
-    expect(view.getByTestId("turn-trace-toggle")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-  });
-
-  it("says Waiting for you while no call runs and one waits on the user", () => {
-    const rows = [
-      ...rowsOf(6),
-      row({ key: "call_7", toolCallId: "call_7", status: "awaiting-approval" }),
-    ];
-    draw(run({ groups: [group({ rows })], running: true }));
     expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
-      "Waiting for you",
+      "Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates and 1 more step",
     );
+    expect(screen.queryAllByTestId("work-line")).toHaveLength(0);
   });
 
-  it("holds the toggle, the summary and the rows under one testid", () => {
-    const view = draw(
-      run({ groups: [group({ rows: [row({ status: "running" })] })], running: true }),
-    );
-    const trace = view.getByTestId("turn-trace");
-    expect(within(trace).getByTestId("turn-trace-toggle")).toBeInTheDocument();
-    expect(within(trace).getByTestId("turn-trace-summary")).toHaveTextContent(
-      "Working...",
-    );
-    expect(within(trace).getAllByTestId("trace-row")).toHaveLength(1);
-  });
+  it("opens into its action lines, each with the lookups folded into it", async () => {
+    show([turn(PARTS)]);
 
-  it("starts open mid-run and closed when it mounts settled", () => {
-    const open = draw(run({ running: true }));
-    expect(rowsBox(open).style.gridTemplateRows).toBe("1fr");
-    open.unmount();
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
 
-    const settled = draw(run({ running: false }));
-    expect(rowsBox(settled).style.gridTemplateRows).toBe("0fr");
-  });
-
-  it("stays open when the run settles under it", () => {
-    const view = draw(run({ running: true }));
-    expect(rowsBox(view).style.gridTemplateRows).toBe("1fr");
-
-    view.rerender(element(run({ running: false })));
-    expect(rowsBox(view).style.gridTemplateRows).toBe("1fr");
-  });
-
-  it("stays closed by the reader even when a new run starts", () => {
-    const view = draw(run({ running: true }));
-    fireEvent.click(view.getByTestId("turn-trace-toggle"));
-    expect(rowsBox(view).style.gridTemplateRows).toBe("0fr");
-
-    view.rerender(element(run({ running: true, rowCount: 3 })));
-    expect(rowsBox(view).style.gridTemplateRows).toBe("0fr");
-  });
-
-  it("lets the reader close a running trace and open a settled one", () => {
-    const open = draw(run({ running: true }));
-    fireEvent.click(open.getByTestId("turn-trace-toggle"));
-    expect(rowsBox(open).style.gridTemplateRows).toBe("0fr");
-    open.unmount();
-
-    const settled = draw(run({ running: false }));
-    fireEvent.click(settled.getByTestId("turn-trace-toggle"));
-    expect(rowsBox(settled).style.gridTemplateRows).toBe("1fr");
-  });
-
-  it("keeps the rows on screen until the collapse has finished", () => {
-    const view = draw(run({ running: true }));
-    expect(furl(view)).toBe("visible");
-
-    fireEvent.click(view.getByTestId("turn-trace-toggle"));
-    expect(furl(view)).toBe("visible");
-
-    fireEvent.transitionEnd(rowsBox(view));
-    expect(furl(view)).toBe("hidden");
-  });
-
-  it("puts the rows back on screen the moment the reader opens it", () => {
-    const view = draw(run({ running: false }));
-    expect(furl(view)).toBe("hidden");
-
-    fireEvent.click(view.getByTestId("turn-trace-toggle"));
-    expect(furl(view)).toBe("visible");
-  });
-
-  it("leaves the rows alone when the opening transition ends", () => {
-    const view = draw(run({ running: false }));
-    fireEvent.click(view.getByTestId("turn-trace-toggle"));
-    fireEvent.transitionEnd(rowsBox(view));
-    expect(furl(view)).toBe("visible");
-  });
-
-  it("draws its rows under no heading", () => {
-    const view = draw(run({}));
-    expect(view.queryAllByTestId("trace-group-label")).toHaveLength(0);
-    expect(view.getAllByTestId("trace-row")).toHaveLength(1);
-  });
-
-  it("prints the turn's model and totals on the summary row when the flag is on", () => {
-    const view = render(
-      <Trace
-        run={run({})}
-        showRaw={false}
-        showUsage
-        nameFor={(name) => name}
-        usage={{ model: DEFAULT_MODEL.modelName, tokens: 54100, costUsd: "0.0171" }}
-      />,
-    );
-    const line = view.getByTestId("trace-usage");
-    expect(line).toHaveTextContent(`${DEFAULT_MODEL.modelName} - 54.1K, $0.02`);
-    expect(line).toHaveAttribute("title", "This turn");
-    expect(view.getByTestId("turn-trace-toggle").contains(line)).toBe(true);
-  });
-
-  it("prints no turn usage when the dev flag is off", () => {
-    const view = render(
-      <Trace
-        run={run({})}
-        showRaw={false}
-        showUsage={false}
-        nameFor={(name) => name}
-        usage={{ model: DEFAULT_MODEL.modelName, tokens: 54100, costUsd: "0.0171" }}
-      />,
-    );
-    expect(view.queryAllByTestId("trace-usage")).toHaveLength(0);
-  });
-
-  it("prints no turn usage when the run carries none", () => {
-    const view = draw(run({}), true);
-    expect(view.queryAllByTestId("trace-usage")).toHaveLength(0);
-  });
-
-  it("puts the approval the run is waiting on after the last row", () => {
-    const view = render(
-      <Trace
-        run={run({})}
-        showRaw={false}
-        showUsage={false}
-        nameFor={(name) => name}
-        approval={<div data-testid="approval-slot">approve me</div>}
-      />,
-    );
-    const slot = view.getByTestId("approval-slot");
-    const rows = view.getAllByTestId("trace-row");
-    const lastRow = rows[rows.length - 1];
-    if (lastRow === undefined) throw new Error("the trace drew no row");
     expect(
-      lastRow.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeGreaterThan(0);
+      screen.getAllByTestId("work-line-text").map((node) => node.textContent),
+    ).toEqual([
+      "Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates",
+      "Built the strategy",
+    ]);
+    expect(screen.getByTestId("work-line-lookups")).toHaveTextContent(
+      "looked up 4 searches",
+    );
+  });
+
+  it("shows no tool call and no JSON while raw tool calls are off", async () => {
+    const view = show([turn(PARTS)]);
+
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    expect(screen.queryAllByRole("button", { name: "Tool calls" })).toHaveLength(0);
+    expect(screen.queryAllByTestId("trace-row")).toHaveLength(0);
+    expect(view.container.textContent).not.toContain("wdkStepId");
+  });
+
+  it("opens a line into its own tool calls when raw tool calls are on", async () => {
+    show([turn(PARTS)], { raw: true });
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+    const [first] = screen.getAllByTestId("work-line");
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", { name: "Tool calls" }),
+    );
+
+    const calls = within(first ?? document.body).getAllByTestId("trace-row");
+    expect(calls.map((node) => node.textContent)).toEqual([
+      "Find searches",
+      "Count a search",
+    ]);
+    expect(
+      within(first ?? document.body).getAllByTestId("trace-row-raw")[0],
+    ).toHaveTextContent("wdkStepId");
+  });
+
+  it("keeps the later line of a call a resumed run settled", async () => {
+    const waiting: WorkLine = { ...BUILT, facts: "Removed a step", status: "waiting" };
+    const settled: WorkLine = { ...BUILT, facts: "Removed step 2", status: "ok" };
+    show([turn([work([waiting]), work([settled], "w2")])]);
+
+    expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
+      "Removed step 2",
+    );
+  });
+
+  it("shows a line the ended turn left running as stopped", async () => {
+    show([turn([work([{ ...BUILT, status: "running" }])])]);
+
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
+      "data-status",
+      "stopped",
+    );
+  });
+
+  it("shows a line of the live turn as running", async () => {
+    show([turn([work([{ ...BUILT, status: "running" }])])], {}, "streaming");
+
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
+      "data-status",
+      "running",
+    );
+  });
+
+  it("draws nothing for a turn that called no tool", () => {
+    const view = show([turn([{ type: "text", text: "Hello." } as MessagePart])]);
+
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it("prints the turn's model and totals on the summary row when the switch is on", () => {
+    show([turn(PARTS)], { usage: true });
+
+    expect(screen.getByTestId("trace-usage")).toHaveTextContent(
+      `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
+    );
+  });
+
+  it("prints no usage line while the switch is off", () => {
+    show([turn(PARTS)]);
+
+    expect(screen.queryAllByTestId("trace-usage")).toHaveLength(0);
+  });
+
+  it("links a line that read an audit run to its report", async () => {
+    const audit = tool("read_audit_run", "call_audit", {
+      input: { run_id: RUN },
+      output: { answer: SAMPLE_RUN },
+    });
+    show([
+      turn([
+        audit,
+        work([{ ...BUILT, facts: "Read the audit run", callIds: ["call_audit"] }]),
+      ]),
+    ]);
+
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    expect(screen.getByRole("link", { name: "Open the audit report" })).toHaveAttribute(
+      "href",
+      `/audits/${RUN}`,
+    );
+  });
+
+  it("opens the related experiments of other sites under a line", async () => {
+    const found = tool("search_for_searches", "call_find", {
+      output: [
+        {
+          otherSites: {
+            experiments: [
+              { site: "cryptodb", datasetId: "DS_9f8e7d", line: "Oocyst stress" },
+            ],
+          },
+        },
+      ],
+    });
+    show([turn([found, work([{ ...SEARCHED, callIds: ["call_find"] }])])]);
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Related experiments" }));
+
+    expect(screen.getByTestId("trace-row-other-sites")).toHaveTextContent(
+      "Oocyst stress",
+    );
   });
 });

@@ -51,6 +51,7 @@ from strategist.ai.conversation.turn_failure import (
 )
 from strategist.ai.conversation.turn_stop import watch_for_cancel
 from strategist.ai.conversation.turn_title import write_turn_name
+from strategist.ai.conversation.work_log import WorkLog
 from strategist.platform.log_ids import LogIds, log_ids_scope
 from strategist.services.conversations.turns import load_conversation, writes_named_by
 from strategist.services.search_waits import researcher_search_turn
@@ -79,10 +80,14 @@ class _TrackingWriter:
     conversation_id: UUID
     turn_id: UUID
     open_parts: OpenParts
+    work: WorkLog = field(default_factory=WorkLog)
 
     async def write(self, chunk: dict[str, Any]) -> int:
         self.open_parts.observe(chunk)
-        return await self.inner.write(chunk)
+        written = await self.inner.write(chunk)
+        for line in self.work.saw(chunk):
+            written = await self.inner.write(line)
+        return written
 
 
 @dataclass

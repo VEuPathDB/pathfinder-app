@@ -28,6 +28,7 @@ from strategist.domain.gene_preview import GENE_PREVIEW_PART, GenePreview
 from strategist.domain.reply_links import ReplyLinks
 from strategist.domain.separation import SeparationReport
 from strategist.domain.turn_facts import TurnFacts
+from strategist.domain.work_lines import WORK_LINES_PART, WorkLines
 from strategist.services.experiment.column_tally import ColumnTally
 from strategist.services.experiment.scored_comparison import ScoredComparison
 from strategist.services.experiment.variant_comparison import VariantComparison
@@ -51,5 +52,6 @@ def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-turn-route", TurnRoutePayload)
     registry.register("data-reply-links", ReplyLinks)
     registry.register(FOLLOW_UPS_PART, FollowUpRows)
+    registry.register(WORK_LINES_PART, WorkLines)
     registry.register(GENE_PREVIEW_PART, GenePreview)
     registry.register("data-lead-usage", LeadUsagePayload)

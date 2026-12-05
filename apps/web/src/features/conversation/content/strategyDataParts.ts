@@ -27,6 +27,7 @@ export type StrategyDataPartKind =
   | "data-gene-set-list"
   | "data-strategy-revision"
   | "data-follow-ups"
+  | "data-work-lines"
   | "data-gene-preview";
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
@@ -45,5 +46,6 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   // SupersededBadge reads the revision off the parts array.
   "data-strategy-revision": noRender,
   "data-follow-ups": noRender,
+  "data-work-lines": noRender,
   "data-gene-preview": noRender,
 };

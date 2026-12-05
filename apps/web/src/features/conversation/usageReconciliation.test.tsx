@@ -10,11 +10,11 @@ import {
 } from "@veupathdb/assistant-client";
 import type { DataLeadUsagePayload } from "@strategist/shared";
 
-import type { TraceUsageView } from "@/features/conversation/thread/Trace";
+import type { TraceUsageView } from "@/features/conversation/thread/turnUsage";
 import { formatCost, formatTokens } from "@/features/conversation/usageFormat";
 import recordedTurn from "./__fixtures__/recordedTurn.json";
 
-import { turnUsageOf } from "./thread/TraceAnchor";
+import { turnUsageOf } from "./thread/turnUsage";
 import { DEFAULT_MODEL } from "@/lib/models/__fixtures__/models";
 
 vi.mock("sonner", () => ({

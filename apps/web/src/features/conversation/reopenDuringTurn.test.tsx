@@ -58,6 +58,21 @@ const TURN = [
     input: { criterionId: "c1" },
   },
   { type: "tool-output-available", toolCallId: "call_1", output: { ok: true } },
+  {
+    type: "data-work-lines",
+    id: "work-lines",
+    data: {
+      lines: [
+        {
+          facts: "Set a criterion",
+          reason: "to answer the request",
+          status: "ok",
+          lookups: "",
+          callIds: ["call_1"],
+        },
+      ],
+    },
+  },
   { type: "finish-step" },
   { type: "finish", finishReason: "stop" },
 ];
@@ -122,7 +137,9 @@ describe("a thread reopened while its turn runs", () => {
     });
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getAllByTestId("trace-row")).toHaveLength(1);
+      expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
+        "Set a criterion, to answer the request",
+      );
     });
   });
 
@@ -135,7 +152,7 @@ describe("a thread reopened while its turn runs", () => {
       expect(tails).toEqual([`?after=${String(CURSOR)}`]);
     });
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
-    expect(screen.queryByTestId("trace-row")).toBeNull();
+    expect(screen.queryByTestId("turn-trace")).toBeNull();
   });
 
   it("opens no tail on a thread whose last turn ended", async () => {

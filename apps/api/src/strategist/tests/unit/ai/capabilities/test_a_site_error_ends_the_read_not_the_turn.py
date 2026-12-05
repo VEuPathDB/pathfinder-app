@@ -161,6 +161,7 @@ _COMPARE_PROMPT = "How do the two counts compare?"
 _COMPARISON = _calls_once(
     "compare_search_variants",
     {
+        "reason": "to compare the fields",
         "variants": [
             {
                 "label": "product field",
@@ -182,7 +183,7 @@ _COMPARISON = _calls_once(
                     "text_search_organism": ["Plasmodium falciparum 3D7"],
                 },
             },
-        ]
+        ],
     },
 )
 _NOT_ON_RECORD_TYPE = (

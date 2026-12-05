@@ -13572,6 +13572,16 @@ components:
       - source
       title: BoundValue
       type: object
+    CallStatus:
+      enum:
+      - running
+      - waiting
+      - ok
+      - empty
+      - warn
+      - corrected
+      - failed
+      type: string
     ColumnTally:
       properties:
         id:
@@ -16491,6 +16501,41 @@ components:
       - uniqueAtLeast
       title: VariantResult
       type: object
+    WorkLine:
+      properties:
+        facts:
+          title: Facts
+          type: string
+        reason:
+          default: ''
+          title: Reason
+          type: string
+        status:
+          $ref: '#/components/schemas/CallStatus'
+        lookups:
+          default: ''
+          title: Lookups
+          type: string
+        callIds:
+          items:
+            type: string
+          title: Callids
+          type: array
+      required:
+      - facts
+      - status
+      - callIds
+      title: WorkLine
+      type: object
+    WorkLines:
+      properties:
+        lines:
+          items:
+            $ref: '#/components/schemas/WorkLine'
+          title: Lines
+          type: array
+      title: WorkLines
+      type: object
     ZeroCombineCaveat:
       description: 'A combine that holds no record while each input holds some.
 
@@ -16699,6 +16744,10 @@ components:
         variantComparison:
           anyOf:
           - $ref: '#/components/schemas/VariantComparison'
+          - type: 'null'
+        workLines:
+          anyOf:
+          - $ref: '#/components/schemas/WorkLines'
           - type: 'null'
       title: StreamPartsSchemaIndex
       type: object

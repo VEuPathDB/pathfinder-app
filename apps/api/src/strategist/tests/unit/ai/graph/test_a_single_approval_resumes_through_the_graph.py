@@ -44,7 +44,10 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import StubAPI
 __all__ = ["asked", "stub_api"]
 
 _CALL = "call-build"
-_ARGS: dict[str, Any] = {"root": {"searchName": "GenesByTaxon"}}
+_ARGS: dict[str, Any] = {
+    "root": {"searchName": "GenesByTaxon"},
+    "reason": "to start over",
+}
 _BUILT = "Built it."
 
 

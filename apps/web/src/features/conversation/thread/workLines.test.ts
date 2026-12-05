@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import type { WorkLine } from "@strategist/shared";
+
+import { linesOf, shownStatus, summaryOf } from "./workLines";
+
+function line(
+  facts: string,
+  callIds: string[],
+  status: WorkLine["status"] = "ok",
+): WorkLine {
+  return { facts, reason: "", status, lookups: "", callIds };
+}
+
+function part(id: string, lines: WorkLine[]) {
+  return { type: "data-work-lines", id, data: { lines } };
+}
+
+describe("linesOf", () => {
+  it("reads the lines of every work-lines part in the message, in order", () => {
+    const parts = [
+      part("w1", [line("Counted a search", ["c1"])]),
+      { type: "text", text: "Done." },
+      part("w2", [line("Built the strategy", ["c2"])]),
+    ];
+
+    expect(linesOf(parts).map((each) => each.facts)).toEqual([
+      "Counted a search",
+      "Built the strategy",
+    ]);
+  });
+
+  it("keeps the later line of a call a resumed run settled", () => {
+    const parts = [
+      part("w1", [
+        line("Counted a search", ["c1"]),
+        line("Removed a step", ["c2"], "waiting"),
+      ]),
+      part("w2", [line("Removed step 2", ["c2"])]),
+    ];
+
+    expect(linesOf(parts).map((each) => [each.facts, each.status])).toEqual([
+      ["Counted a search", "ok"],
+      ["Removed step 2", "ok"],
+    ]);
+  });
+
+  it("skips a part that does not match its schema", () => {
+    expect(linesOf([{ type: "data-work-lines", data: { lines: "none" } }])).toEqual([]);
+  });
+});
+
+describe("summaryOf", () => {
+  it("names the first action and how many steps follow", () => {
+    const lines = [
+      {
+        ...line("Searched PlasmoDB: signal peptides, 479 genes", ["c1"]),
+        reason: "to find secreted candidates",
+      },
+      line("Built the strategy", ["c2"]),
+      line("Read 3 gene records", ["c3", "c4", "c5"]),
+    ];
+
+    expect(summaryOf(lines)).toBe(
+      "Searched PlasmoDB: signal peptides, 479 genes, to find secreted candidates and 2 more steps",
+    );
+  });
+
+  it("says one more step in the singular and nothing more for one line", () => {
+    expect([
+      summaryOf([line("A", ["c1"]), line("B", ["c2"])]),
+      summaryOf([line("A", ["c1"])]),
+    ]).toEqual(["A and 1 more step", "A"]);
+  });
+});
+
+describe("shownStatus", () => {
+  it("shows a call the turn left running as stopped once the turn ended", () => {
+    expect([
+      shownStatus("running", { ended: true, answeredLater: false }),
+      shownStatus("running", { ended: false, answeredLater: false }),
+      shownStatus("waiting", { ended: true, answeredLater: true }),
+      shownStatus("waiting", { ended: true, answeredLater: false }),
+      shownStatus("empty", { ended: true, answeredLater: true }),
+    ]).toEqual(["stopped", "running", "stopped", "waiting", "empty"]);
+  });
+});

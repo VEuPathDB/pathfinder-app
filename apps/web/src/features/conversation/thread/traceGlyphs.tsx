@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import type { TraceRowStatus } from "@veupathdb/assistant-client";
 
+import type { ShownStatus } from "./workLines";
+
 export interface TraceGlyph {
   Icon: LucideIcon;
   className: string;
@@ -31,4 +33,15 @@ export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
   denied: { Icon: Ban, className: "text-muted-foreground" },
   "awaiting-approval": { Icon: ShieldAlert, className: "text-warning" },
   stopped: { Icon: CircleDashed, className: "text-muted-foreground" },
+};
+
+export const LINE_GLYPHS: Record<ShownStatus, TraceGlyph> = {
+  running: TRACE_GLYPHS.running,
+  waiting: TRACE_GLYPHS["awaiting-approval"],
+  ok: TRACE_GLYPHS.ok,
+  empty: TRACE_GLYPHS.empty,
+  warn: TRACE_GLYPHS.warn,
+  corrected: TRACE_GLYPHS.corrected,
+  failed: TRACE_GLYPHS.error,
+  stopped: TRACE_GLYPHS.stopped,
 };
