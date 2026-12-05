@@ -12,17 +12,13 @@ interface CompactStrategyViewProps {
   /** Optional row-level actions surfaced via a kebab menu. */
   onSaveStep?: (stepId: string) => void;
   onInsertSavedAt?: (stepId: string) => void;
-  privateStepIds?: ReadonlySet<string>;
   onRemoveOrphans?: (stepIds: string[]) => void;
 }
-
-const NO_PRIVATE_STEPS: ReadonlySet<string> = new Set();
 
 export function CompactStrategyView({
   strategy,
   onSaveStep,
   onInsertSavedAt,
-  privateStepIds = NO_PRIVATE_STEPS,
   onRemoveOrphans,
 }: CompactStrategyViewProps) {
   if (strategy == null) return null;
@@ -65,7 +61,6 @@ export function CompactStrategyView({
               key={node.step.id}
               node={node}
               allSteps={strategy.steps}
-              privateStepIds={privateStepIds}
               {...(onSaveStep !== undefined && { onSaveStep })}
               {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
             />
@@ -75,7 +70,6 @@ export function CompactStrategyView({
       {orphans.length > 0 && (
         <CompactDisconnectedSection
           orphans={orphans}
-          privateStepIds={privateStepIds}
           {...(onRemoveOrphans !== undefined && { onRemoveOrphans })}
         />
       )}

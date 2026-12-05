@@ -5,11 +5,6 @@ from typing import Any
 from veupathdb.domain.strategy import StrategyAst
 
 from strategist.domain.eda_parts import EdaAnalysisState
-from strategist.tests.unit.domain.strategy._analysis import (
-    COMPUTE_SEARCH,
-    DATASET,
-    E2_DOCUMENT,
-)
 
 PRIVATE_DATASET_ID = "330713643"
 WDK_STRATEGY_ID = 40123
@@ -90,32 +85,6 @@ SHARED_AST = StrategyAst.model_validate(
                     "negatives": 40,
                     "resultSize": 1204,
                 },
-            }
-        },
-    }
-)
-
-BUILT_AST = SHARED_AST.model_copy(update={"wdk_push_errors": None})
-
-UPLOAD_AST = StrategyAst.model_validate(
-    {
-        "recordType": "transcript",
-        "root": {
-            "id": "s-upload",
-            "searchName": COMPUTE_SEARCH,
-            "displayName": "Genes up in my upload",
-            "parameters": {
-                "eda_dataset_id": {"type": "string", "value": UPLOADED_STUDY},
-                "eda_analysis_spec": {
-                    "type": "string",
-                    "value": E2_DOCUMENT.replace(DATASET, UPLOADED_STUDY),
-                },
-            },
-        },
-        "stepCounts": {"s-upload": 230},
-        "metadata": {
-            "analysisKinds": {
-                "s-upload": {"searchName": COMPUTE_SEARCH, "kind": "compute"}
             }
         },
     }

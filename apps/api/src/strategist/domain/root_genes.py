@@ -50,9 +50,6 @@ class GeneMoves(CamelModel):
             raise ValueError(msg)
         return self
 
-    def withheld(self) -> GeneMoves:
-        return self.model_copy(update={"ids": None})
-
 
 def _moved(ids: tuple[str, ...]) -> GeneMoves:
     return GeneMoves(count=len(ids), ids=ids)

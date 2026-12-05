@@ -101,7 +101,6 @@ export function sharedRailSource(
     key: `shared:${token}`,
     siteId: head.siteId,
     strategy: toStrategy(context.strategy),
-    privateInputs: context.privateInputs,
     study: context.study === null ? null : analysisSnapshotOf(context.study),
     activeTasks: [],
     owner: null,

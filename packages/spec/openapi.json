@@ -7886,10 +7886,6 @@
             "type": "boolean",
             "title": "Allowcopy"
           },
-          "includeAccountReads": {
-            "type": "boolean",
-            "title": "Includeaccountreads"
-          },
           "includeContext": {
             "type": "boolean",
             "title": "Includecontext"
@@ -7900,7 +7896,6 @@
           "token",
           "public",
           "allowCopy",
-          "includeAccountReads",
           "includeContext"
         ],
         "title": "ConversationShareView"
@@ -16820,11 +16815,6 @@
             "type": "boolean",
             "title": "Allowcopy"
           },
-          "includeAccountReads": {
-            "type": "boolean",
-            "title": "Includeaccountreads",
-            "default": false
-          },
           "includeContext": {
             "type": "boolean",
             "title": "Includecontext",
@@ -16871,23 +16861,12 @@
                 "type": "null"
               }
             ]
-          },
-          "privateInputs": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "type": "object",
-            "title": "Privateinputs"
           }
         },
         "type": "object",
         "required": [
           "strategy",
-          "study",
-          "privateInputs"
+          "study"
         ],
         "title": "SharedContext"
       },
@@ -24246,11 +24225,6 @@
                 "type": "null"
               }
             ]
-          },
-          "privateInput": {
-            "default": false,
-            "title": "Privateinput",
-            "type": "boolean"
           }
         },
         "required": [

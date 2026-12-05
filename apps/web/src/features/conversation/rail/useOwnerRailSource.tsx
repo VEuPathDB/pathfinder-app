@@ -19,8 +19,6 @@ import { isActiveTask, tasksListOptions } from "../api/tasks";
 import type { RailSource, StrategyActions } from "./railSource";
 import { SaveSubstrategyDialog } from "./SaveSubstrategyDialog";
 
-const NO_PRIVATE_INPUTS: RailSource["privateInputs"] = {};
-
 function useStrategyActions(
   conversationId: string,
   strategy: Strategy | null,
@@ -117,7 +115,6 @@ export function useOwnerRailSource({
     key: conversationId,
     siteId,
     strategy,
-    privateInputs: NO_PRIVATE_INPUTS,
     study,
     activeTasks: tasks.filter((t) => isActiveTask(t.status)),
     owner: {

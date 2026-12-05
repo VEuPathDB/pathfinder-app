@@ -122,7 +122,7 @@ async def _copy(thread: FourTurns, user_id: UUID) -> None:
             session,
             source=source,
             user_id=user_id,
-            terms=CopyTerms(rewrite=rewrite, keep_owner_reads=False),
+            terms=CopyTerms(rewrite=rewrite),
         )
         await session.commit()
 

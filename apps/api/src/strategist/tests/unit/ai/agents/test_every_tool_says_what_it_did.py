@@ -10,7 +10,6 @@ from strategist.ai.agents.tool_declarations import (
 )
 from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.ai.agents.tool_reads import READ_TOOLS
-from strategist.domain.owner_reads import OWNER_READ_TOOLS
 from strategist.domain.work_lines import ToolWords, WorkCall, WorkLines
 from strategist.tests._support.tool_names import served_tool_names, tool_parameters
 
@@ -180,20 +179,6 @@ def test_a_declaration_without_its_base_form_is_refused() -> None:
                 verb="Saved", one="a set", noun="set", many="sets", doing="Saving"
             ),
         )
-
-
-def test_an_account_read_that_names_its_target_is_refused() -> None:
-    named = TOOL_DECLARATIONS["search_for_searches"]
-    with pytest.raises(ValueError, match="search_memory names nothing"):
-        joined({"search_memory": named})
-
-
-def test_no_account_read_names_its_target() -> None:
-    assert [
-        name
-        for name in OWNER_READ_TOOLS
-        if name in TOOL_WORDS and TOOL_WORDS[name].named_by is not None
-    ] == []
 
 
 def test_a_missed_call_reads_in_its_base_form() -> None:

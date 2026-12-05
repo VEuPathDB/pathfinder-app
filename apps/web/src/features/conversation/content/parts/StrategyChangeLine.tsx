@@ -24,7 +24,6 @@ import { GeneMovesRow } from "./GeneMoves";
 import { lastResultLine, ResultLinks } from "./ResultLine";
 
 const STRATEGY_CHANGE_KIND: KnownDataPartKind = "data-strategy-change";
-const NO_PRIVATE_STEPS: ReadonlySet<string> = new Set();
 
 const KIND_COLOR: Record<ChangeKind, string> = {
   added: "text-success",
@@ -131,7 +130,6 @@ function Opened({ change }: { change: StrategyChange }) {
               key={node.step.id}
               node={node}
               allSteps={steps(change)}
-              privateStepIds={NO_PRIVATE_STEPS}
               marks={marks}
             />
           ))}

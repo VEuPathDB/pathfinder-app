@@ -55,7 +55,7 @@ test.describe("A shared conversation", () => {
     }
   });
 
-  test("shows the strategy read-only and keeps a private list out of the page", async ({
+  test("shows the strategy read-only with its list, as the owner saw it", async ({
     browser,
     context,
     siteId,
@@ -79,21 +79,20 @@ test.describe("A shared conversation", () => {
       );
 
       await page.goto(`shared/${link.token}`);
-      expect(await (await served).text()).not.toContain(PRIVATE_LIST_ID);
+      expect(await (await served).text()).toContain(PRIVATE_LIST_ID);
       await page.getByRole("button", { name: "Open Strategy" }).click();
 
       await expect(page.getByTestId("rail-strategy-panel")).toBeVisible();
       await expect(page.getByTestId("rail-strategy-panel")).toContainText(
         "All kinase transcripts",
       );
-      await expect(page.getByText("Private list")).toHaveCount(1);
+      await expect(page.getByText("Private list")).toHaveCount(0);
       await expect(page.getByTestId("rail-strategy-refresh")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Step actions" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: /^Open strategy on / })).toHaveCount(
         0,
       );
       await expect(page.getByRole("button", { name: "Share" })).toHaveCount(0);
-      expect(await page.content()).not.toContain(PRIVATE_LIST_ID);
     } finally {
       await viewer.close();
       await api.delete(`api/v1/conversations/${conversationId}`);

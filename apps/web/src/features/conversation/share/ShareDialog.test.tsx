@@ -19,7 +19,6 @@ interface Stored {
   token: string;
   public: boolean;
   allowCopy: boolean;
-  includeAccountReads: boolean;
   includeContext: boolean;
 }
 
@@ -86,7 +85,6 @@ describe("ShareDialog", () => {
       {
         public: false,
         allowCopy: false,
-        includeAccountReads: false,
         includeContext: true,
       },
     ]);
@@ -114,7 +112,6 @@ describe("ShareDialog", () => {
       {
         public: true,
         allowCopy: true,
-        includeAccountReads: false,
         includeContext: true,
       },
     ]);
@@ -127,7 +124,6 @@ describe("ShareDialog", () => {
       token: TOKEN,
       public: true,
       allowCopy: false,
-      includeAccountReads: false,
       includeContext: true,
     });
     open();
@@ -144,7 +140,6 @@ describe("ShareDialog", () => {
       token: TOKEN,
       public: false,
       allowCopy: false,
-      includeAccountReads: false,
       includeContext: true,
     });
     open();
@@ -162,7 +157,6 @@ describe("ShareDialog", () => {
       token: TOKEN,
       public: true,
       allowCopy: false,
-      includeAccountReads: false,
       includeContext: true,
     });
     open();
@@ -178,39 +172,24 @@ describe("ShareDialog", () => {
         {
           public: true,
           allowCopy: true,
-          includeAccountReads: false,
           includeContext: true,
         },
       ]),
     );
   });
 
-  it("shares what it read from the owner's account only when that box is ticked", async () => {
-    const { puts } = serve({
-      token: TOKEN,
-      public: true,
-      allowCopy: false,
-      includeAccountReads: false,
-      includeContext: true,
-    });
+  it("offers no box that hides what it read from the account", async () => {
+    serve(null);
     open();
 
-    await userEvent.click(
-      await screen.findByRole("checkbox", {
+    await screen.findByRole("checkbox", {
+      name: "Include the strategy and its context",
+    });
+    expect(
+      screen.queryByRole("checkbox", {
         name: "Include what it read from your account",
       }),
-    );
-
-    await waitFor(() =>
-      expect(puts).toEqual([
-        {
-          public: true,
-          allowCopy: false,
-          includeAccountReads: true,
-          includeContext: true,
-        },
-      ]),
-    );
+    ).toBeNull();
   });
 
   it("stops sharing", async () => {
@@ -218,7 +197,6 @@ describe("ShareDialog", () => {
       token: TOKEN,
       public: true,
       allowCopy: false,
-      includeAccountReads: false,
       includeContext: true,
     });
     open();
@@ -245,7 +223,6 @@ describe("ShareDialog", () => {
       {
         public: false,
         allowCopy: false,
-        includeAccountReads: false,
         includeContext: true,
       },
     ]);
@@ -256,7 +233,6 @@ describe("ShareDialog", () => {
       token: TOKEN,
       public: true,
       allowCopy: false,
-      includeAccountReads: false,
       includeContext: true,
     });
     open();
@@ -272,7 +248,6 @@ describe("ShareDialog", () => {
         {
           public: true,
           allowCopy: false,
-          includeAccountReads: false,
           includeContext: false,
         },
       ]),
@@ -284,7 +259,6 @@ describe("ShareDialog", () => {
       token: TOKEN,
       public: true,
       allowCopy: false,
-      includeAccountReads: false,
       includeContext: false,
     });
     open();
@@ -296,12 +270,14 @@ describe("ShareDialog", () => {
     ).not.toBeChecked();
   });
 
-  it("says the account box also covers a step's input lists", async () => {
+  it("says that anyone with the link sees everything in the thread", async () => {
     serve(null);
     open();
 
     expect(
-      await screen.findByText(/and the lists a step takes as input\./),
+      await screen.findByText(
+        "Anyone with the link sees everything in this conversation, including gene set and upload names and what it read from your account.",
+      ),
     ).toBeVisible();
   });
 });

@@ -23,7 +23,6 @@ export interface RailSource {
   key: string;
   siteId: string;
   strategy: Strategy | null;
-  privateInputs: Readonly<Record<string, readonly string[]>>;
   study: EdaAnalysisSnapshot | null;
   activeTasks: readonly TaskListItem[];
   owner: OwnerRail | null;

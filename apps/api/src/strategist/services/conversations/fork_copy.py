@@ -9,7 +9,6 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from strategist.domain.owner_reads import shown_with_positions
 from strategist.services.conversations.fork_ids import (
     IdMint,
     rewrite_message_ids_in_chunk,
@@ -21,7 +20,6 @@ from strategist.services.conversations.fork_ids import (
 class EventRewrite:
     note_id_map: dict[str, str]
     messages: IdMint
-    hide_owner_reads: bool
 
 
 async def copy_conversation_events(
@@ -46,17 +44,9 @@ async def copy_conversation_events(
         ),
         {"src": str(source_conversation_id), "cutoff": cutoff_ts},
     )
-    source = list(rows.mappings())
-    chunks = [dict(row["chunk"]) for row in source]
-    shown = (
-        shown_with_positions(chunks)
-        if rewrite.hide_owner_reads
-        else list(enumerate(chunks))
-    )
     inserts: list[dict[str, Any]] = []
-    for position, copied in shown:
-        row = source[position]
-        chunk = rewrite_scratchpad_ids_in_chunk(copied, rewrite.note_id_map)
+    for row in rows.mappings():
+        chunk = rewrite_scratchpad_ids_in_chunk(dict(row["chunk"]), rewrite.note_id_map)
         chunk = rewrite_message_ids_in_chunk(chunk, messages)
         inserts.append(
             {

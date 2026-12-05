@@ -52,5 +52,4 @@ export const SHARED_CONTEXT: SharedContext = {
     ],
   },
   study: { ...EDA_ANALYSIS_STATE_FIXTURE, analysisUrl: null, canExportRows: false },
-  privateInputs: { "s-list": ["ds_gene_ids"] },
 };

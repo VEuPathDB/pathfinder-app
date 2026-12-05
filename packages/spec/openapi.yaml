@@ -4986,9 +4986,6 @@ components:
         allowCopy:
           type: boolean
           title: Allowcopy
-        includeAccountReads:
-          type: boolean
-          title: Includeaccountreads
         includeContext:
           type: boolean
           title: Includecontext
@@ -4997,7 +4994,6 @@ components:
       - token
       - public
       - allowCopy
-      - includeAccountReads
       - includeContext
       title: ConversationShareView
     CreateConversationRequest:
@@ -11082,10 +11078,6 @@ components:
         allowCopy:
           type: boolean
           title: Allowcopy
-        includeAccountReads:
-          type: boolean
-          title: Includeaccountreads
-          default: false
         includeContext:
           type: boolean
           title: Includecontext
@@ -11113,18 +11105,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/EdaAnalysisState'
           - type: 'null'
-        privateInputs:
-          additionalProperties:
-            items:
-              type: string
-            type: array
-          type: object
-          title: Privateinputs
       type: object
       required:
       - strategy
       - study
-      - privateInputs
       title: SharedContext
     SharedConversation:
       properties:
@@ -16036,10 +16020,6 @@ components:
           anyOf:
           - $ref: '#/components/schemas/GeneMoves'
           - type: 'null'
-        privateInput:
-          default: false
-          title: Privateinput
-          type: boolean
       required:
       - revisionId
       - rows

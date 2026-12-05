@@ -3,6 +3,8 @@
 import type { FileMessagePartComponent } from "@assistant-ui/react";
 import { Download } from "lucide-react";
 
+import { useOwnerFilesShown } from "../../readOnlyThread";
+
 const FORMAT_NAMES: Readonly<Record<string, string>> = {
   "text/csv": "CSV",
   "text/tab-separated-values": "TSV",
@@ -13,7 +15,9 @@ export const FileDownload: FileMessagePartComponent = ({
   mimeType,
   filename,
 }) => {
+  const shown = useOwnerFilesShown();
   const name = FORMAT_NAMES[mimeType] ?? filename ?? "result";
+  if (!shown) return null;
   return (
     <a
       href={data}

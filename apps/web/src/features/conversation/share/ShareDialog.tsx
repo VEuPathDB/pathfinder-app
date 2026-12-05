@@ -27,10 +27,12 @@ import { hostingSite } from "@/lib/sites/hostingSite";
 
 import { shareUrl } from "./shareUrl";
 
+const EVERYTHING_SHOWN =
+  "Anyone with the link sees everything in this conversation, including gene set and upload names and what it read from your account.";
+
 const NO_SETTINGS: ShareSettings = {
   public: false,
   allowCopy: false,
-  includeAccountReads: false,
   includeContext: true,
 };
 
@@ -83,7 +85,6 @@ export function ShareDialog({
       : {
           public: share.public,
           allowCopy: share.allowCopy,
-          includeAccountReads: share.includeAccountReads,
           includeContext: share.includeContext,
         };
   const busy = save.isPending || renew.isPending || stop.isPending;
@@ -101,6 +102,7 @@ export function ShareDialog({
             People with the link see this conversation as it continues. They cannot send
             messages or change your strategy.
           </DialogDescription>
+          <p className="text-sm font-medium">{EVERYTHING_SHOWN}</p>
         </DialogHeader>
         {state.isPending ? null : (
           <div className="space-y-4 text-sm">
@@ -125,15 +127,6 @@ export function ShareDialog({
                 checked={settings.includeContext !== false}
                 disabled={busy}
                 onChange={(value) => change({ ...settings, includeContext: value })}
-              />
-              <Choice
-                label="Include what it read from your account"
-                hint="Control sets, gene sets, saved strategies, other conversations and memories it looked up, and the lists a step takes as input. Otherwise they show as not shared."
-                checked={settings.includeAccountReads === true}
-                disabled={busy}
-                onChange={(value) =>
-                  change({ ...settings, includeAccountReads: value })
-                }
               />
             </div>
             {share === null ? (

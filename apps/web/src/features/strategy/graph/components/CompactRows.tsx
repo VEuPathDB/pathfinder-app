@@ -16,7 +16,6 @@ const KIND_DOT: Record<string, string> = {
 
 export interface StepRowProps extends RowActions {
   step: CompactStep;
-  isPrivate?: boolean;
   mark?: StepMark;
 }
 
@@ -32,20 +31,8 @@ export interface RowActions {
   onInsertSavedAt?: (stepId: string) => void;
 }
 
-export function PrivateListMark({ stepId }: { stepId: string }) {
-  return (
-    <span
-      data-testid={`compact-step-private-${stepId}`}
-      className="shrink-0 rounded-full border border-border px-1.5 text-[10px] text-muted-foreground"
-    >
-      Private list
-    </span>
-  );
-}
-
 export function CompactStepRow({
   step,
-  isPrivate = false,
   mark = "kept",
   onSaveStep,
   onInsertSavedAt,
@@ -55,7 +42,7 @@ export function CompactStepRow({
       data-mark={mark}
       className={cn("flex items-center gap-1 rounded-md", MARK_ROW[mark])}
     >
-      <StepRowLabel step={step} isPrivate={isPrivate} />
+      <StepRowLabel step={step} />
       {(onSaveStep != null || onInsertSavedAt != null) && (
         <CompactRowKebab
           stepId={step.id}
@@ -67,7 +54,7 @@ export function CompactStepRow({
   );
 }
 
-function StepRowLabel({ step, isPrivate }: { step: CompactStep; isPrivate: boolean }) {
+function StepRowLabel({ step }: { step: CompactStep }) {
   const liveCount = step.source.estimatedSize;
   const operator = step.kind === "combine" ? (step.operator ?? "") : "";
   // The inputs are listed directly beneath, so the row names the operation and
@@ -102,7 +89,6 @@ function StepRowLabel({ step, isPrivate }: { step: CompactStep; isPrivate: boole
       >
         {label}
       </span>
-      {isPrivate && <PrivateListMark stepId={step.id} />}
       <span className="text-xs tabular-nums text-muted-foreground">
         {typeof liveCount === "number" ? liveCount.toLocaleString() : "..."}
       </span>

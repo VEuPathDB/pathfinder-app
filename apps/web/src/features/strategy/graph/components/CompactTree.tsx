@@ -12,7 +12,6 @@ import type { TreeNode } from "@/features/strategy/graph/utils/compactLayout";
 interface TreeRowProps extends RowActions {
   node: TreeNode;
   allSteps: Step[];
-  privateStepIds: ReadonlySet<string>;
   marks?: ReadonlyMap<string, StepMark>;
 }
 
@@ -20,7 +19,6 @@ interface TreeRowProps extends RowActions {
 export function CompactTreeRow({
   node,
   allSteps,
-  privateStepIds,
   marks,
   onSaveStep,
   onInsertSavedAt,
@@ -33,7 +31,6 @@ export function CompactTreeRow({
     <li>
       <CompactStepRow
         step={node.step}
-        isPrivate={privateStepIds.has(node.step.id)}
         {...(marks !== undefined && { mark: marks.get(node.step.id) ?? "kept" })}
         {...(onSaveStep !== undefined && { onSaveStep })}
         {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
@@ -42,7 +39,6 @@ export function CompactTreeRow({
         <ChildList
           node={node}
           allSteps={allSteps}
-          privateStepIds={privateStepIds}
           savedName={savedName}
           {...(marks !== undefined && { marks })}
           {...(onSaveStep !== undefined && { onSaveStep })}
@@ -56,7 +52,6 @@ export function CompactTreeRow({
 function ChildList({
   node,
   allSteps,
-  privateStepIds,
   marks,
   savedName,
   onSaveStep,
@@ -72,7 +67,6 @@ function ChildList({
           key={child.step.id}
           node={child}
           allSteps={allSteps}
-          privateStepIds={privateStepIds}
           {...(marks !== undefined && { marks })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
