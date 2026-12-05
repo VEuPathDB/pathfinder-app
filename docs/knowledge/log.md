@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A route link outlives its node.** `turn_node` wraps the Explore, single and `apply_row`
+  nodes: it rebuilds the state and records route links on the turn's markers, which the
+  checkpoint now keeps. A clicked row's refused write and a link read before a card stay
+  clickable in the reply
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **Every phrasing of a missing organism is read at once.** `organism_home` reads the
   phrasings of a read's query together under one site budget, and each one says where it
   lives or which site did not answer, instead of stopping at the first that was not read

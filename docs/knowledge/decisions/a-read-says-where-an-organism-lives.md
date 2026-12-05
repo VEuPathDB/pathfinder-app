@@ -42,9 +42,12 @@ experiment beside this site's genes (`read_experiment`). A read of a search that
 input step is for the organism alone.
 
 **The sentence that writes the link vouches for it.** `site_route_sentence` records each page
-it links into the turn's route links (`site_routes.py::route_links_into`, which the Explore
-node opens over each agent run on `TurnMarkers.route_links`), so the reply's link renders
-after a read and after a refused write alike. No tool records the page itself.
+it links into the turn's route links (`site_routes.py::route_links_into`), so the reply's link
+renders after a read and after a refused write alike. No tool records the page itself. Every
+node that runs an agent or applies a row is wrapped by `ai/graph/turn_node.py::turn_node`,
+which rebuilds the state and opens the recorder on that turn's `TurnMarkers.route_links`, so
+a clicked row's refused write records its link too. The checkpoint keeps the list, so a link
+recorded before a card parks the turn is vouched for in the reply written after the resume.
 
 **The write refusal reads the same function.** `refused_write_error` appends what the
 transform reaches here and `organism_home`'s sentence to a refusal that names an organism
