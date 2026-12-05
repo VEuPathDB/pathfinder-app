@@ -26,12 +26,12 @@ from strategist.domain.strategy.ast_diff import (
 )
 from strategist.domain.strategy.build_outcome import citable_count
 from strategist.domain.strategy.combine_naming import (
-    combine_display_name,
+    combine_words,
     given_by_a_researcher,
     step_label,
 )
 from strategist.domain.strategy.value_binding import plain_value
-from strategist.domain.strategy.value_label import value_label
+from strategist.domain.strategy.value_label import names_no_species, value_label
 
 STRATEGY_CHANGE_PART: Final = "data-strategy-change"
 _INPUT_KINDS: Final = frozenset({"input-step", "input-dataset", "held"})
@@ -176,7 +176,7 @@ class _Labels:
 
     def value(self, name: str) -> str | None:
         value: ParamValue | None = self.shown.get(name)
-        if value is None:
+        if value is None or names_no_species(value, name):
             return None
         if name == PHYLETIC_EXPRESSION_PARAM and self.tree is not None:
             parsed = PhyleticExpression.parse(to_wire(value))
@@ -208,8 +208,8 @@ def _changed_settings(
             return ()
         return (
             SettingMove(
-                before=combine_display_name(was.operator),
-                after=combine_display_name(node.operator),
+                before=combine_words(was.operator),
+                after=combine_words(node.operator),
             ),
         )
     old, new = _Labels(was, sheets, tree), _Labels(node, sheets, tree)

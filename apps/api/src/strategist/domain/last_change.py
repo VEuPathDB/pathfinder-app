@@ -11,6 +11,7 @@ from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 
 from strategist.domain.count_words import counted
 from strategist.domain.strategy.ast_diff import StepMark, removed_nodes, step_diffs
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.revision import strategy_revision
 
 _BUILT = "built the strategy"
@@ -58,7 +59,7 @@ def _root_count(ast: StrategyAst) -> int | None:
 
 
 def _named(verb: str, nodes: list[StrategyStepNode]) -> list[str]:
-    return [f"{verb} {' and '.join(n.display_label for n in nodes)}"] if nodes else []
+    return [f"{verb} {' and '.join(step_label(n) for n in nodes)}"] if nodes else []
 
 
 def _what(previous: StrategyAst, latest: StrategyAst) -> str:

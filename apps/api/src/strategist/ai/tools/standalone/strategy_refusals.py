@@ -23,6 +23,7 @@ from strategist.ai.tools.standalone._validation_helpers import (
     StepOkResponse,
     graph_not_found,
 )
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.platform.errors import ErrorCode
 from strategist.platform.refusals import ProblemsRefusal
@@ -77,7 +78,7 @@ def _step_edit_refused(
     """A step edit VEuPathDB did not take."""
     return with_summary(
         payload,
-        action=f"Change {step.display_label}",
+        action=f"Change {step_label(step)}",
         result="VEuPathDB refused the edit",
         ctx=ctx,
         status="warn",

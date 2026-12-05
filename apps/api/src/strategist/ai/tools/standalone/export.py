@@ -10,6 +10,7 @@ from veupathdb_mcp.records import UnknownNameError
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.export_models import ExportedFile
 from strategist.domain.count_words import counted_records
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.session import NoResultStep, StrategySession
 from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.export.links import (
@@ -54,7 +55,7 @@ def _step_named(session: StrategySession, step: int) -> str:
     sync = session.sync_state
     if held is None or (sync is not None and sync.wdk_root_step_id == step):
         return "the result"
-    return held.display_label
+    return step_label(held)
 
 
 async def _step_file(

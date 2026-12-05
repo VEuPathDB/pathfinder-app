@@ -16694,6 +16694,12 @@ components:
             type: string
           title: Differsby
           type: object
+        differsLines:
+          items:
+            type: string
+          readOnly: true
+          title: Differslines
+          type: array
         uniqueAtLeast:
           readOnly: true
           title: Uniqueatleast
@@ -16704,6 +16710,7 @@ components:
       - geneCount
       - uniqueCount
       - sampleUniqueGenes
+      - differsLines
       - uniqueAtLeast
       title: VariantResult
       type: object

@@ -2,6 +2,14 @@
 
 ## 2026-12-05
 
+* **A WDK label or value appears only as a value.** An unnamed combine reads as what it keeps
+  ("In both") through `step_label`, which every researcher-facing step name now goes through;
+  a species list the site holds as empty is left out of a change row; a variant states the
+  values it differs by under each parameter's display name, in lines the server writes; an
+  experiment on another site is listed without the site's id, which its site name beside it
+  states; and the transform listing reads "Read the transform searches on <site>"
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
 * **The server writes the summary's lines.** A facts step row carries its count text and its
   removal lines, the facts carry the result and size text, the off-card counts and each saved
   set's line, from the methods that write `TurnFacts.lines()`; `DataFacts` draws them and keeps

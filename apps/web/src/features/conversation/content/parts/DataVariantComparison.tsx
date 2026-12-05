@@ -1,7 +1,7 @@
 "use client";
 
 import type { VariantComparison, VariantResult } from "@strategist/shared";
-import { z } from "zod";
+import { variantComparisonSchema } from "@strategist/shared/generated/zod/variantComparisonSchema";
 
 import {
   ExhibitTable,
@@ -39,32 +39,17 @@ function hasFailed(variant: VariantResult): boolean {
   return variant.error != null && variant.error !== "";
 }
 
-/** A multi-pick wire value: a JSON list of strings. */
-const WireList = z.array(z.string());
-
-function wireValueText(raw: string): string {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return raw;
-  }
-  const list = WireList.safeParse(parsed);
-  return list.success ? list.data.join(", ") : raw;
-}
-
 function variantLabel(variant: VariantResult) {
-  const differs = Object.entries(variant.differsBy ?? {});
   return (
     <span key="label" className="flex flex-col">
       <span className="font-medium">{variant.label}</span>
-      {differs.map(([name, value]) => (
+      {variant.differsLines.map((line) => (
         <span
-          key={name}
+          key={line}
           data-testid="variant-differs-by"
           className="text-xs text-muted-foreground"
         >
-          {`${name}: ${wireValueText(value)}`}
+          {line}
         </span>
       ))}
     </span>
@@ -151,14 +136,16 @@ function notes(data: VariantComparison): ExhibitNote[] {
   return built;
 }
 
-export function DataVariantComparison({ data }: { data: VariantComparison }) {
+export function DataVariantComparison({ data: stored }: { data: VariantComparison }) {
   const chat = useChatHelpers();
+  const data = variantComparisonSchema.safeParse(stored).data;
+  if (data === undefined) return null;
   return (
     <Figure
       testId="data-variant-comparison"
       title="Variants"
       caption={`${data.variants.length.toLocaleString()} variants, ${largestGeneCount(data).toLocaleString()} genes in the largest`}
-      exhibit={{ kind: "table", number: tableNumberFor(chat.messages, data) }}
+      exhibit={{ kind: "table", number: tableNumberFor(chat.messages, stored) }}
     >
       <ExhibitTable
         columns={countedInTheResult(data) ? [...COLUMNS, RESULT_COLUMN] : COLUMNS}

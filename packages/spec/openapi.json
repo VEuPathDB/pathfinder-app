@@ -25210,6 +25210,14 @@
             "title": "Differsby",
             "type": "object"
           },
+          "differsLines": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "Differslines",
+            "type": "array"
+          },
           "uniqueAtLeast": {
             "readOnly": true,
             "title": "Uniqueatleast",
@@ -25222,6 +25230,7 @@
           "geneCount",
           "uniqueCount",
           "sampleUniqueGenes",
+          "differsLines",
           "uniqueAtLeast"
         ],
         "title": "VariantResult",

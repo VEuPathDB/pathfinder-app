@@ -38,9 +38,9 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.READS,
         words=words(
             "Read",
-            "the transforms",
-            "transform list",
-            "transform lists",
+            "the transform searches",
+            "transform search list",
+            "transform search lists",
             by=(),
             doing="Reading",
             base="Read",

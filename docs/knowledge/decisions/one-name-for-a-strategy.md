@@ -105,6 +105,11 @@ them, and a stored combine that carries one is named by its operator again. The
 web reads the labels from one map, `COMBINE_OP_LABELS` in `@strategist/shared`. The site read keeps no name that equals the step's
 search name.
 
+That label is the name the site holds. A researcher reads an unnamed combine by what it
+keeps: `step_label` gives `combine_words(operator)` ("In both", "In either", "In the first,
+not the second"), and every line Strategist draws names a step through `step_label`, so a
+change row, a summary row and the change tree never show an operator's label or code.
+
 # What was rejected
 
 **Two tests for "unnamed".** The push treated the stored placeholder as no name while
