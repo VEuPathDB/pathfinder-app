@@ -27,6 +27,16 @@ def test_the_count_compare_rule_lists_no_examples() -> None:
     assert "two strains" not in text
 
 
+def test_where_an_organism_lives_is_read_from_the_site_map() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+
+    assert "on the VEuPathDB site" not in text
+    assert (
+        "An organism this site does not hold is on another site, and The sites below "
+        "says what each site holds."
+    ) in text
+
+
 def test_the_organism_and_phyletic_facts_stay() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
     facts = [

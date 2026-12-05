@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from veupathdb_mcp.controls import ControlsSearch
 
+from strategist.domain.gene_homes import GROUP_RECORD_CLASS
 from strategist.services.gene_sets.homes import ID_LIST_SEARCHES, IdListSearch
 
 _BY_RECORD_TYPE = {
     search.record_type: search
     for search in [
         *ID_LIST_SEARCHES.values(),
-        IdListSearch("group", "GroupsByNameList", "group_names"),
+        IdListSearch(GROUP_RECORD_CLASS, "GroupsByNameList", "group_names"),
     ]
 }
 

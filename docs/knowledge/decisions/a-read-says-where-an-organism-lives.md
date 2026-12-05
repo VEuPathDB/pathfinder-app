@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A read says where an organism lives
-description: An organism vocabulary read whose query matches no entry asks the tool server's `sites_holding_organisms` which component sites hold the organism, and its note names them and links a new conversation on each of them and on VEuPathDB, which holds the genes of every genomics site; the write refusal reads the same function. Leaving the route on the write path alone, VEuPathDB as the only route, a note on every transform overview and a site list written in code or a prompt were rejected.
+description: An organism vocabulary read whose query matches no entry asks the tool server's `sites_holding_organisms` which component sites hold the organism, and its note names them and links a new conversation on each of them and on VEuPathDB, which holds the genes of every genomics site; the write refusal reads the same function, and both agents read a site map built from the sites config. Leaving the route on the write path alone, VEuPathDB as the only route, a note on every transform overview and a site list written in code or a prompt were rejected.
 tags: [agents, catalog, cross-site, single-agent]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -56,6 +56,14 @@ another site holds.
 **The words come from config.** Every site name in the sentence, VEuPathDB's included, is
 read from the sites config (`get_site(...).name`); no site list is written in code or in a
 prompt. A study no genomics site publishes is labelled with VEuPathDB's site id.
+
+**Both agents read a site map built from the same config.** `services/site_map.py::site_map_lines`
+writes one line per site of the sites file the process loads: each genomics site's display name
+and "genes", then VEuPathDB with "the genes of every site above", then OrthoMCL with its
+`group` and `sequence` record classes only. The kind of each site is
+`services/gene_sets/homes.py::site_kind`. `ai/agents/site_map.py::with_site_map` adds it as
+"The sites" to the single and the Explore agents when each is built, so the instructions name no
+site and say only that an organism this site does not hold is on another site the map names.
 
 # Why
 

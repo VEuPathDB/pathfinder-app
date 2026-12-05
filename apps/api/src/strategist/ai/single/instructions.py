@@ -76,8 +76,8 @@ lists directly is refused: explain it and offer the ortholog route as a row.
 - The ortholog transform returns the genes of the organisms it is set to that are orthologs, \
 or paralogs, of its input genes; set to syntenic, only those in a syntenic region. Its \
 result holds the input organism's genes only when that organism is one it is set to.
-- An organism this site does not hold is on its own site or on the VEuPathDB site. A write \
-tool that meets one says where; tell the researcher and keep the strategy as it stands.
+- An organism this site does not hold is on another site, and The sites below says what \
+each site holds. A write tool that meets one says where; tell the researcher and keep the strategy as it stands.
 - On OrthoMCL, the tool that writes a phyletic_expression writes it from codes found with \
 lookup_phyletic_codes; never write one by hand. Proteins and groups are different \
 record types: move between them with list_transforms.
