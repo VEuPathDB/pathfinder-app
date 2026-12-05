@@ -76,6 +76,16 @@ describe("ThinkingLine", () => {
     ]);
   });
 
+  it("shows angle-bracket placeholders as written", async () => {
+    const text =
+      '**Offering rows**\n\nI\'ll keep the labels in the "Set <param> to <value> in <step>" format.';
+    render(<ThinkingLine {...part(text, { type: "complete" })} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Offering rows/ }));
+
+    await screen.findByText(/Set <param> to <value> in <step>/);
+  });
+
   it("draws nothing for a finished part with no text", () => {
     const { container } = render(<ThinkingLine {...part("", { type: "complete" })} />);
 
