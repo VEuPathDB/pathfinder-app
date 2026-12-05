@@ -2,6 +2,18 @@
 
 ## 2026-12-05
 
+* **Both agents read a site map built from the sites file.** `services/site_map.py::site_map_lines`
+  writes one line per site from the config the process loads and `site_kind`: each genomics
+  site's genes, VEuPathDB with the genes of every one of them, OrthoMCL with group and sequence
+  records only. `ai/agents/site_map.py::with_site_map` adds it to the single and the Explore
+  agents when each is built. The single instructions no longer name a site, state the ortholog
+  transform as what it returns in place of a keep-or-carry recipe, and keep the count-compare
+  rule without its examples. A work line does not show a tool's note, so the reader section
+  says a note naming the researcher's next step goes into the reply with its links. The
+  VEuPathDB site's display name in `deploy/sites/qa.yml` and `e2e-sites.yaml` is
+  "VEuPathDB (All organisms)"
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **The tier serves its own veupathdb-wdk-mcp.** A session that holds the WDK test credential
   starts `python -m veupathdb_mcp` on a free port with a service token of its own and the
   installed release's catalog snapshots (`tests/integration/mcp/_server_process.py`), so the

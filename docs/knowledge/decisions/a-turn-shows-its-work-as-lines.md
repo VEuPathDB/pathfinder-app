@@ -98,7 +98,8 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   ([a turn's records sit in a summary below the reply](a-turns-records-sit-in-an-appendix-below-the-reply.md)).
 - **The agents know what the lines leave out.** The lines show what was done, not the agent's
   judgment: why it chose a search, what a result told it or ruled out, what it is not sure
-  of. `ai/agents/turn_reader.py` (`WHO_READS_YOUR_TURN`) describes that reader and that gap
+  of, nor a tool's note, so a note that says what the researcher can do next is given in the
+  reply with its links. `ai/agents/turn_reader.py` (`WHO_READS_YOUR_TURN`) describes that reader and that gap
   once, and the single agent and Explore append it through `with_turn_reader()`, before the
   vocabulary rule. It sets no length and no rule to narrate; each agent keeps one line of its
   own under "How you write".
