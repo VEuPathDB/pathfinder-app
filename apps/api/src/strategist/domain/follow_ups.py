@@ -114,11 +114,14 @@ class FollowUpRow(CamelModel):
     count: int | None = Field(default=None, ge=0)
     target_revision: str | None = None
     reading: str | None = None
+    step_name: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _holds_what_its_kind_applies(self) -> Self:
         if self.kind in _VERB_OF:
             self._names_its_change()
+        if self.step_name is not None and self.kind != "change_value":
+            _refuse("only a change_value row renames its step")
         match self.kind:
             case "add_step":
                 self._joins_by_a_set_operator()

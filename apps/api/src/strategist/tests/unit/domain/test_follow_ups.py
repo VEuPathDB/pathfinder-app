@@ -296,6 +296,11 @@ def test_an_other_row_needs_no_search_and_no_target() -> None:
     )
 
 
+def test_only_a_change_value_row_renames_its_step() -> None:
+    with pytest.raises(ValidationError, match="only a change_value row renames"):
+        _row(step_name="Blood-stage genes")
+
+
 def test_open_finds_a_row_by_id_and_nothing_for_another() -> None:
     rows = FollowUpRows().replaced_by([_row("r1"), _row("r2")])
     assert rows.open("r2") == _row("r2")

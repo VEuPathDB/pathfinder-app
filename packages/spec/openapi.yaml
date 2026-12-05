@@ -14710,6 +14710,12 @@ components:
           - type: string
           - type: 'null'
           title: Reading
+        stepName:
+          anyOf:
+          - minLength: 1
+            type: string
+          - type: 'null'
+          title: Stepname
       required:
       - id
       - label

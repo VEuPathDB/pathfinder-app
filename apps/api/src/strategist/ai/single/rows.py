@@ -61,6 +61,13 @@ class FollowUpRowIn(CamelModel):
         default=None,
         description="The step a replace_step, remove_step or change_value row changes.",
     )
+    step_name: str | None = Field(
+        default=None,
+        description=(
+            "The name a change_value row gives its step, when the step's name would "
+            "no longer describe the values it holds after the change."
+        ),
+    )
 
 
 def follow_ups_event(rows: FollowUpRows) -> DataChunk:

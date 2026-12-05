@@ -133,6 +133,16 @@ async def test_a_change_row_holds_the_revision_of_its_step(
     assert row.target_revision != ""
 
 
+async def test_a_change_row_keeps_the_name_its_step_takes(
+    written: list[object],
+) -> None:
+    del written
+    ctx = _context()
+    renamed = _CHANGE.model_copy(update={"step_name": "P. vivax genes"})
+    await suggest_next_steps(ctx, [renamed], offer_finish=False)
+    assert [row.step_name for row in _stored(ctx).rows] == ["P. vivax genes"]
+
+
 async def test_a_replace_label_must_name_the_search_and_values_it_writes(
     written: list[object],
 ) -> None:

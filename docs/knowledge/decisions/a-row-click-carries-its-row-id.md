@@ -53,7 +53,12 @@ another search or value than the one the row writes. Only the opening is checked
 model's own words may follow it, and they add to the action without changing it. Every row's
 values are read by the site's rules when it is stored, measured or not, so a stored row holds
 values the site accepts. The step an add or replace row writes is named by the commit, as
-every new step is (see below), never by the model. `<step>` is the target step's name
+every new step is (see below), never by the model. A change_value row may state `step_name`,
+the name the model gives the step when its old name would no longer describe the values the
+change writes; the click applies it beside the values as `UpdateStepMetaOp`, the operation
+`update_step_metadata` writes on the edit path, so the step keeps one name on the site and
+here. A name Strategist generated follows its values without it
+([a generated name follows the steps it names](a-generated-name-follows-the-steps-it-names.md)). `<step>` is the target step's name
 (`display_label`), the name the strategy panel shows.
 
 **The count.** The model states no count. For an add row joined onto a built root, code reads

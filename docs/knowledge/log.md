@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A change row can rename its step.** A change_value row may state `step_name`, the name the
+  step takes when its old name would no longer describe the values the change writes; the
+  click writes it beside the values as `UpdateStepMetaOp` (`ai/single/row_writes.py`), on the
+  site and here. A step name a model wrote is never regenerated from values, so the row
+  carries the model's new name the way `update_step_metadata` does on the edit path
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

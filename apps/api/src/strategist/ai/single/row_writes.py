@@ -28,6 +28,7 @@ from strategist.domain.strategy.operations import (
     DeleteStepOp,
     GraphOperation,
     ReplaceSubtreeOp,
+    UpdateStepMetaOp,
 )
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.session import StrategyGraph
@@ -58,7 +59,13 @@ def _stated_operations(row: FollowUpRow, graph: StrategyGraph) -> list[StatedOpe
                 ),
             ]
         case "change_value", _:
-            return [StatedUpdateStepParamsOp(step_id=target, parameters=row.parameters)]
+            values = StatedUpdateStepParamsOp(step_id=target, parameters=row.parameters)
+            if row.step_name is None:
+                return [values]
+            return [
+                values,
+                UpdateStepMetaOp(step_id=target, display_name=row.step_name),
+            ]
         case _:
             msg = f"a {row.kind} row is a message and writes nothing"
             raise ApplyError(msg)
