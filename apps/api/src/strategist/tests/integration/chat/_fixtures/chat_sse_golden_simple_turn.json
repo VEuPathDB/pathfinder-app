@@ -134,6 +134,100 @@
     "type": "start-step"
   },
   {
+    "toolCallId": "<REDACTED>",
+    "toolName": "suggest_next_steps",
+    "type": "tool-input-start"
+  },
+  {
+    "inputTextDelta": "{\"changes\":[],\"q",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "uestions\":[\"Whic",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "h of these genes",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": " are expressed i",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "n blood stages?\"",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "],\"offer_finish\"",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": ":false}",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "input": {
+      "changes": [],
+      "offer_finish": false,
+      "questions": [
+        "Which of these genes are expressed in blood stages?"
+      ]
+    },
+    "toolCallId": "<REDACTED>",
+    "toolName": "suggest_next_steps",
+    "type": "tool-input-available"
+  },
+  {
+    "data": {
+      "issued": 1,
+      "rows": [
+        {
+          "actionWords": null,
+          "count": null,
+          "id": "<REDACTED>",
+          "kind": "ask",
+          "label": "Which of these genes are expressed in blood stages?",
+          "operator": null,
+          "parameters": {},
+          "reading": null,
+          "searchName": null,
+          "stepName": null,
+          "targetRevision": null,
+          "targetStepId": null
+        }
+      ]
+    },
+    "type": "data-follow-ups"
+  },
+  {
+    "output": "Stored rows: r1: Which of these genes are expressed in blood stages?",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-output-available"
+  },
+  {
+    "data": {
+      "action": "Offered next steps",
+      "result": "1 next step",
+      "status": "ok",
+      "toolCallId": "<REDACTED>"
+    },
+    "type": "data-tool-summary"
+  },
+  {
+    "type": "finish-step"
+  },
+  {
+    "type": "start-step"
+  },
+  {
     "id": "<REDACTED>",
     "type": "text-start"
   },
@@ -160,7 +254,7 @@
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 183
+      "totalTokens": 319
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -172,7 +266,7 @@
       "costUsd": "0",
       "modelId": "mock:explore",
       "reasoningEffort": null,
-      "tokens": 183
+      "tokens": 319
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"

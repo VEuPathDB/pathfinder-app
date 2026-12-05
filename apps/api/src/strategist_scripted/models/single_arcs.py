@@ -3,11 +3,9 @@ from __future__ import annotations
 from typing import Any, Final
 
 from assistant_core.models.scripted import (
-    called_tool_parts,
     current_scope_id,
     current_turn,
     scripted_call,
-    scripted_text,
 )
 from pydantic_ai.messages import (
     ModelMessage,
@@ -18,6 +16,11 @@ from pydantic_ai.messages import (
 )
 
 from strategist.ai.single.agent import ROWS_OWED
+from strategist_scripted.models.played import (
+    FOLLOW_UP_QUESTION,
+    asked_questions,
+    played,
+)
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import TAXON
 
@@ -50,8 +53,11 @@ def _organism() -> list[str]:
     return [SiteValues.for_site(current_scope_id.get()).organism]
 
 
-def _offered(rows: list[dict[str, Any]]) -> ToolCallPart:
-    return scripted_call("suggest_next_steps", {"rows": rows, "offer_finish": False})
+def _offered(changes: list[dict[str, Any]]) -> ToolCallPart:
+    return scripted_call(
+        "suggest_next_steps",
+        {"changes": changes, "questions": [FOLLOW_UP_QUESTION], "offer_finish": False},
+    )
 
 
 def _taxon_row(label: str, operator: str) -> dict[str, Any]:
@@ -96,14 +102,6 @@ def _remember() -> ToolCallPart:
     )
 
 
-def _played(
-    sequence: list[ToolCallPart], reply: str, messages: list[ModelMessage]
-) -> ToolCallPart | TextPart:
-    made = {call.tool_name for call in called_tool_parts(current_turn(messages))}
-    unmade = [call for call in sequence if call.tool_name not in made]
-    return unmade[0] if unmade else scripted_text(reply)
-
-
 def _sent_back_for_rows(messages: list[ModelMessage]) -> bool:
     return any(
         isinstance(part, UserPromptPart) and ROWS_OWED in str(part.content)
@@ -114,32 +112,32 @@ def _sent_back_for_rows(messages: list[ModelMessage]) -> bool:
 
 
 def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    offered = [_checked(), _rows()] if _sent_back_for_rows(messages) else [_checked()]
-    return _played(offered, SINGLE_ECHO, messages)
+    offered = [_offered([])] if _sent_back_for_rows(messages) else [_checked()]
+    return played(offered, SINGLE_ECHO, messages)
 
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_build(), _rows(), _checked()], BUILT_REPLY, messages)
+    return played([_build(), _rows(), _checked()], BUILT_REPLY, messages)
 
 
 def single_row(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_rows(), _checked()], ROW_REPLY, messages)
+    return played([_rows(), _checked()], ROW_REPLY, messages)
 
 
 def single_replace(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_build(), _rows(), _checked()], REPLACED_REPLY, messages)
+    return played([_build(), _rows(), _checked()], REPLACED_REPLY, messages)
 
 
 def single_export(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_build(), _export(), _rows(), _checked()], BUILT_REPLY, messages)
+    return played([_build(), _export(), _rows(), _checked()], BUILT_REPLY, messages)
 
 
 def explore_export(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_export()], EXPORTED_REPLY, messages)
+    return played([_export(), asked_questions()], EXPORTED_REPLY, messages)
 
 
 def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_remember(), _checked()], REMEMBERED_REPLY, messages)
+    return played([_remember(), _checked(), _offered([])], REMEMBERED_REPLY, messages)
 
 
 def single_read_loop(messages: list[ModelMessage]) -> ToolCallPart:

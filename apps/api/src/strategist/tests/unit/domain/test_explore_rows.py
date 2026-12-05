@@ -3,7 +3,14 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from strategist.domain.follow_ups import BUILD_OPENING, FollowUpRow, FollowUpRows
+from strategist.domain.follow_ups import (
+    BUILD_OPENING,
+    FINISH_LABEL,
+    ROWS_AT_MOST,
+    FollowUpRow,
+    FollowUpRows,
+    RowOffer,
+)
 from strategist.domain.strategy.operational_spec import (
     OperationalSpec,
     SpecStructure,
@@ -43,9 +50,12 @@ def test_a_question_row_goes_to_explore_and_a_build_row_to_build() -> None:
 
 
 def test_explore_offers_a_build_row_per_reading_then_its_questions() -> None:
-    rows = FollowUpRows(issued=2).offered_by_explore(
-        [_reading("Kinases", 412), _reading("Secreted kinases", None)],
-        ["Which of these are essential in blood stages?"],
+    store = FollowUpRows(issued=2)
+    rows = store.offered(
+        store.explore_offer(
+            [_reading("Kinases", 412), _reading("Secreted kinases", None)],
+            ["Which of these are essential in blood stages?"],
+        )
     )
 
     assert [(r.id, r.kind, r.label, r.reading, r.count) for r in rows.rows] == [
@@ -54,3 +64,27 @@ def test_explore_offers_a_build_row_per_reading_then_its_questions() -> None:
         ("r5", "ask", "Which of these are essential in blood stages?", None, None),
     ]
     assert rows.issued == 5
+
+
+def test_an_offer_of_more_than_four_rows_is_refused() -> None:
+    store = FollowUpRows()
+    readings = [_reading(f"Plan {n}", n) for n in range(3)]
+
+    with pytest.raises(ValidationError, match=f"at most {ROWS_AT_MOST} rows"):
+        store.explore_offer(readings, ["Why these?", "How do they compare?"])
+
+
+def test_four_rows_are_taken() -> None:
+    store = FollowUpRows()
+    offer = store.explore_offer([_reading("Plan", 3)], ["Why?", "How?", "What next?"])
+
+    assert len(store.offered(offer).rows) == ROWS_AT_MOST
+
+
+def test_built_rows_come_before_the_questions_they_are_offered_with() -> None:
+    store = FollowUpRows(issued=1)
+    [first, second] = store.ids_for(2)
+    built = (FollowUpRow(id=first, label=FINISH_LABEL, kind="finish"),)
+    rows = store.offered(RowOffer(built=built, questions=("Why these genes?",)))
+
+    assert [(r.id, r.kind) for r in rows.rows] == [(first, "finish"), (second, "ask")]

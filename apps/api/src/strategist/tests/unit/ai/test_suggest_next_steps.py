@@ -87,12 +87,15 @@ async def test_the_rows_are_numbered_and_the_finish_row_comes_last(
     written: list[object],
 ) -> None:
     ctx = _context()
-    await suggest_next_steps(ctx, [_KEEP, _REMOVE], offer_finish=True)
+    await suggest_next_steps(
+        ctx, [_KEEP, _REMOVE], ["Why these genes?"], offer_finish=True
+    )
     stored = _stored(ctx)
     assert [(r.id, r.kind, r.label, r.count) for r in stored.rows] == [
         ("r1", "add_step", "Keep those expressed in blood stages", None),
         ("r2", "add_step", "Remove those with a human ortholog", None),
         ("r3", "finish", "Finish the rest with your best guesses", None),
+        ("r4", "ask", "Why these genes?", None),
     ]
 
 
@@ -100,7 +103,7 @@ async def test_one_follow_ups_part_carries_the_stored_rows(
     written: list[object],
 ) -> None:
     ctx = _context()
-    await suggest_next_steps(ctx, [_KEEP], offer_finish=False)
+    await suggest_next_steps(ctx, [_KEEP], ["Why these genes?"], offer_finish=False)
     chunks = chunks_of(written)
     assert [c["type"] for c in chunks] == [FOLLOW_UPS_PART]
     assert FollowUpRows.model_validate(chunks[0]["data"]) == _stored(ctx)
@@ -110,10 +113,12 @@ async def test_new_rows_replace_the_open_ones_and_take_new_ids(
     written: list[object],
 ) -> None:
     ctx = _context()
-    await suggest_next_steps(ctx, [_KEEP, _REMOVE], offer_finish=False)
-    await suggest_next_steps(ctx, [_REMOVE], offer_finish=True)
+    await suggest_next_steps(
+        ctx, [_KEEP, _REMOVE], ["Why these genes?"], offer_finish=False
+    )
+    await suggest_next_steps(ctx, [_REMOVE], ["Why these genes?"], offer_finish=True)
     stored = _stored(ctx)
-    assert [r.id for r in stored.rows] == ["r3", "r4"]
+    assert [r.id for r in stored.rows] == ["r4", "r5", "r6"]
     assert stored.open("r1") is None
     assert len(chunks_of(written)) == 2
 
@@ -122,10 +127,10 @@ async def test_a_change_row_holds_the_revision_of_its_step(
     written: list[object],
 ) -> None:
     ctx = _context()
-    await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
+    await suggest_next_steps(ctx, [_CHANGE], ["Why these genes?"], offer_finish=False)
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     assert graph is not None
-    (row,) = _stored(ctx).rows
+    row, _ = _stored(ctx).rows
     assert (row.target_revision, row.action_words) == (
         step_revision(graph.steps, "step_a"),
         "Set Organism to Plasmodium vivax P01 on Organism",
@@ -146,8 +151,8 @@ async def test_a_change_row_keeps_the_name_its_step_takes(
     del written
     ctx = _context()
     renamed = _CHANGE.model_copy(update={"step_name": "P. vivax genes"})
-    await suggest_next_steps(ctx, [renamed], offer_finish=False)
-    assert [row.step_name for row in _stored(ctx).rows] == ["P. vivax genes"]
+    await suggest_next_steps(ctx, [renamed], ["Why these genes?"], offer_finish=False)
+    assert [row.step_name for row in _stored(ctx).rows] == ["P. vivax genes", None]
 
 
 async def test_a_replace_row_keeps_its_label_and_words_its_exact_action(
@@ -162,12 +167,13 @@ async def test_a_replace_row_keeps_its_label_and_words_its_exact_action(
         parameters={"organism": ["Plasmodium berghei ANKA"]},
         target_step_id="step_a",
     )
-    await suggest_next_steps(ctx, [berghei], offer_finish=False)
+    await suggest_next_steps(ctx, [berghei], ["Why these genes?"], offer_finish=False)
     assert [(row.label, row.action_words) for row in _stored(ctx).rows] == [
         (
             "Use the rodent model instead",
             "Replace Organism with Organism (Organism: Plasmodium berghei ANKA)",
-        )
+        ),
+        ("Why these genes?", None),
     ]
 
 
@@ -192,9 +198,9 @@ async def test_a_replace_opening_names_the_species_it_states_not_its_strains(
         target_step_id="step_a",
     )
 
-    await suggest_next_steps(ctx, [species], offer_finish=False)
+    await suggest_next_steps(ctx, [species], ["Why these genes?"], offer_finish=False)
 
-    assert [row.action_words for row in _stored(ctx).rows] == [opening]
+    assert [row.action_words for row in _stored(ctx).rows] == [opening, None]
 
 
 async def test_every_row_s_values_are_read_by_the_site_s_rules(
@@ -202,10 +208,11 @@ async def test_every_row_s_values_are_read_by_the_site_s_rules(
 ) -> None:
     del written
     ctx = _context()
-    await suggest_next_steps(ctx, [_KEEP, _REMOVE, _CHANGE], offer_finish=True)
+    await suggest_next_steps(
+        ctx, [_KEEP, _CHANGE], ["Why these genes?"], offer_finish=True
+    )
     assert catalog.reads == [
         ("GenesByRNASeqEvidence", {"stage": ["blood"]}),
-        ("GenesByOrthologPattern", {}),
         ("GenesByTaxon", {"organism": ["Plasmodium vivax P01"]}),
     ]
 
@@ -216,7 +223,9 @@ async def test_an_unmeasured_row_with_a_value_the_site_refuses_is_retried(
     catalog.refused.add("GenesByOrthologPattern")
     ctx = _context()
     with pytest.raises(ModelRetry, match="GenesByOrthologPattern: the site holds no"):
-        await suggest_next_steps(ctx, [_KEEP, _REMOVE], offer_finish=False)
+        await suggest_next_steps(
+            ctx, [_KEEP, _REMOVE], ["Why these genes?"], offer_finish=False
+        )
     assert (_stored(ctx), written) == (FollowUpRows(), [])
 
 
@@ -230,7 +239,9 @@ async def test_a_change_row_on_a_step_the_strategy_lacks_is_retried(
         target_step_id="step_z",
     )
     with pytest.raises(ModelRetry, match="step_z is not a step"):
-        await suggest_next_steps(ctx, [remove], offer_finish=False)
+        await suggest_next_steps(
+            ctx, [remove], ["Why these genes?"], offer_finish=False
+        )
     assert (_stored(ctx), written) == (FollowUpRows(), [])
 
 
@@ -240,23 +251,26 @@ async def test_a_label_that_contradicts_its_operator_is_retried(
     ctx = _context()
     wrong = _KEEP.model_copy(update={"label": "Add those expressed in blood"})
     with pytest.raises(ModelRetry, match="starts with 'Keep those '"):
-        await suggest_next_steps(ctx, [wrong], offer_finish=False)
+        await suggest_next_steps(ctx, [wrong], ["Why these genes?"], offer_finish=False)
     assert written == []
 
 
 async def test_the_answer_names_each_stored_row(written: list[object]) -> None:
     del written
     answer = await suggest_next_steps(
-        replace(_context(), tool_call_id="call_1"), [_KEEP], offer_finish=True
+        replace(_context(), tool_call_id="call_1"),
+        [_KEEP],
+        ["Why these genes?"],
+        offer_finish=True,
     )
     [summary] = summary_chunks(list(answer.metadata or []))
     assert (summary.data["action"], summary.data["result"]) == (
         "Offered next steps",
-        "2 next steps",
+        "3 next steps",
     )
     assert answer.return_value == (
         "Stored rows: r1: Keep those expressed in blood stages; "
-        "r2: Finish the rest with your best guesses"
+        "r2: Finish the rest with your best guesses; r3: Why these genes?"
     )
 
 
@@ -276,7 +290,7 @@ async def test_a_change_row_labels_its_values_under_the_values_its_step_will_hol
     del written
     held = StringValue(value="kept")
     ctx = _context(stage=held)
-    await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
+    await suggest_next_steps(ctx, [_CHANGE], ["Why these genes?"], offer_finish=False)
     assert catalog.sheets == [
         ("GenesByTaxon", {"organism": _VIVAX, "stage": held}, "transcript")
     ]
@@ -290,5 +304,42 @@ async def test_a_stated_value_the_site_reads_nothing_for_is_retried(
     with pytest.raises(
         ModelRetry, match="The site read no value for organism on GenesByTaxon"
     ):
-        await suggest_next_steps(ctx, [_CHANGE], offer_finish=False)
+        await suggest_next_steps(
+            ctx, [_CHANGE], ["Why these genes?"], offer_finish=False
+        )
+    assert (_stored(ctx), written) == (FollowUpRows(), [])
+
+
+async def test_with_no_strategy_a_change_row_is_refused(
+    written: list[object],
+) -> None:
+    ctx = lead_run_context()
+
+    with pytest.raises(ModelRetry, match="questions only"):
+        await suggest_next_steps(ctx, [_KEEP], ["Why these genes?"], offer_finish=False)
+    assert (_stored(ctx), written) == (FollowUpRows(), [])
+
+
+async def test_with_no_strategy_the_questions_are_stored_as_question_rows(
+    written: list[object],
+) -> None:
+    ctx = lead_run_context()
+
+    await suggest_next_steps(ctx, [], ["Why these genes?"], offer_finish=False)
+
+    assert [(r.id, r.kind, r.label) for r in _stored(ctx).rows] == [
+        ("r1", "ask", "Why these genes?")
+    ]
+    assert ctx.deps.state.turn_markers.owes_rows is False
+
+
+async def test_rows_past_four_are_sent_back_naming_the_bound(
+    written: list[object],
+) -> None:
+    ctx = _context()
+
+    with pytest.raises(ModelRetry, match="at most 4 rows"):
+        await suggest_next_steps(
+            ctx, [_KEEP, _REMOVE], ["Why?", "How do they compare?"], offer_finish=True
+        )
     assert (_stored(ctx), written) == (FollowUpRows(), [])

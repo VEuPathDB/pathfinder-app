@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict, Field, JsonValue, OnErrorOmit, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    JsonValue,
+    OnErrorOmit,
+    StringConstraints,
+    model_validator,
+)
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.domain.modes import TurnRoute
@@ -30,6 +37,11 @@ BUILD_OPENING: Final = "Build a strategy from this: "
 FOLLOW_UPS_PART: Final = "data-follow-ups"
 STALE: Final = "stale"
 SITE_NOT_READ: Final = "site_not_read"
+ROWS_AT_MOST: Final = 4
+
+type Question = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)
+]
 
 _OPENING_OF: Final[dict[CombineOp, str]] = {
     CombineOp.INTERSECT: "Keep those ",
@@ -202,29 +214,52 @@ class FollowUpRows(CamelModel):
     def replaced_by(self, rows: Sequence[FollowUpRow]) -> FollowUpRows:
         return FollowUpRows(rows=tuple(rows), issued=self.issued + len(rows))
 
-    def offered_by_explore(
+    def explore_offer(
         self, readings: Sequence[OfferedReading], questions: Sequence[str]
-    ) -> FollowUpRows:
-        ids = iter(self.ids_for(len(readings) + len(questions)))
-        built = [
+    ) -> RowOffer:
+        built = tuple(
             FollowUpRow(
-                id=next(ids),
+                id=row_id,
                 label=f"{BUILD_OPENING}{reading.label}",
                 kind="build",
                 reading=reading.label,
                 count=reading.gene_count,
             )
-            for reading in readings
-        ]
+            for row_id, reading in zip(
+                self.ids_for(len(readings)), readings, strict=True
+            )
+        )
+        return RowOffer(built=built, questions=tuple(questions))
+
+    def offered(self, offer: RowOffer) -> FollowUpRows:
+        built = len(offer.built)
+        ids = self.ids_for(built + len(offer.questions))[built:]
         asked = [
-            FollowUpRow(id=next(ids), label=question, kind="ask")
-            for question in questions
+            FollowUpRow(id=row_id, label=question, kind="ask")
+            for row_id, question in zip(ids, offer.questions, strict=True)
         ]
-        return self.replaced_by([*built, *asked])
+        return self.replaced_by([*offer.built, *asked])
 
     def without(self, row_id: str) -> FollowUpRows:
         kept = tuple(row for row in self.rows if row.id != row_id)
         return FollowUpRows(rows=kept, issued=self.issued)
+
+
+class RowOffer(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    built: tuple[FollowUpRow, ...] = ()
+    questions: tuple[Question, ...] = ()
+
+    @model_validator(mode="after")
+    def _at_most_four_rows(self) -> Self:
+        total = len(self.built) + len(self.questions)
+        if total > ROWS_AT_MOST:
+            _refuse(
+                f"a reply ends on at most {ROWS_AT_MOST} rows, questions included; "
+                f"this offer holds {total}"
+            )
+        return self
 
 
 class RowOutcome(CamelModel):

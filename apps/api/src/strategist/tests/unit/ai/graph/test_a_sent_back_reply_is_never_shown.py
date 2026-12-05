@@ -38,7 +38,7 @@ _PIECE = 6
 _FIRST = "Built it. The site reports 410 genes in the result."
 _SECOND = "Your strategy finds 410 genes. The rows below refine it."
 _ROWS: dict[str, Any] = {
-    "rows": [
+    "changes": [
         {
             "label": "Drop the first search",
             "kind": "remove_step",
@@ -50,6 +50,7 @@ _ROWS: dict[str, Any] = {
             "target_step_id": "b",
         },
     ],
+    "questions": ["Why do these genes carry a signal peptide?"],
     "offer_finish": False,
 }
 _OFFER = ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows-1")

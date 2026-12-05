@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-06
+
+* **Every reply ends on questions.** A Build reply ends on up to two counted changes and one or
+  two research questions, stored as `ask` rows that open an Explore answer; with no strategy it
+  offers questions only. An Explore reply owes its one to three questions the same way, from the
+  one fact `TurnMarkers.owes_rows`. Proposals, changes and questions make at most four rows
+  (`RowOffer`). In a Build thread a question row says "(switches to Auto)", and a click switches
+  the thread to Auto
+  ([a Build turn runs one agent](decisions/a-build-turn-runs-one-agent-on-single-threads.md),
+  [a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
+
 ## 2026-12-05
 
 * **A separation tree reads in words.** An offer's tree and a run's sketch draw the words each

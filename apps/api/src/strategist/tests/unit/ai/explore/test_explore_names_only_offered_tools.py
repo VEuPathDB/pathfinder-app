@@ -27,6 +27,11 @@ from strategist.tests.unit.ai.lead._turn_contract_cases import (
 )
 
 
+def _asked(deps: LeadDeps) -> LeadDeps:
+    deps.state.turn_markers.rows_offered = True
+    return deps
+
+
 def _paper(query: str) -> str:
     return f"one paper on {query}"
 
@@ -84,7 +89,7 @@ async def test_an_off_topic_turn_keeps_its_catalog_read_and_the_redirect(
 
 
 async def test_a_turn_names_the_research_reads_when_the_source_resolved() -> None:
-    deps = _with_research(off_topic_deps(off_topic=False))
+    deps = _with_research(_asked(off_topic_deps(off_topic=False)))
 
     [info] = (await _run(deps, REDIRECT)).seen
 
@@ -94,7 +99,7 @@ async def test_a_turn_names_the_research_reads_when_the_source_resolved() -> Non
 
 
 async def test_a_turn_without_the_research_source_says_it_is_unavailable() -> None:
-    [info] = (await _run(off_topic_deps(off_topic=False), REDIRECT)).seen
+    [info] = (await _run(_asked(off_topic_deps(off_topic=False)), REDIRECT)).seen
 
     assert RESEARCH_UNAVAILABLE in (info.instructions or "")
     assert served_tool_names() & named_tools(info.instructions or "") == set()
@@ -112,6 +117,6 @@ async def test_an_off_topic_reply_longer_than_a_redirect_is_corrected_once() -> 
 
 
 async def test_a_long_reply_to_a_research_question_stands() -> None:
-    run = await _run(off_topic_deps(off_topic=False), AN_ESSAY)
+    run = await _run(_asked(off_topic_deps(off_topic=False)), AN_ESSAY)
 
     assert (len(run.seen), run.output) == (1, AN_ESSAY)

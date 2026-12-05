@@ -33,7 +33,7 @@ from strategist.tests.integration.chat._helpers import (
     types,
 )
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
-from strategist_scripted.models.explore_arc import FOLLOW_UP_QUESTION
+from strategist_scripted.models.played import FOLLOW_UP_QUESTION
 
 pytestmark = pytest.mark.usefixtures(
     "patch_app_db_engine", "db_cleaner", "signed_in_to_veupathdb", "app_memory_store"
@@ -129,7 +129,7 @@ async def test_a_clicked_question_row_is_answered_by_explore(
     assert routes(chunks) == ["explore"]
 
 
-async def test_a_reply_with_no_buildable_reading_offers_no_row(
+async def test_a_reply_with_no_buildable_reading_offers_only_its_question(
     app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
     chunks = await run_one_chat_turn(
@@ -139,5 +139,7 @@ async def test_a_reply_with_no_buildable_reading_offers_no_row(
         prompt=NO_READING_PROMPT,
         mode="explore",
     )
-    assert "data-follow-ups" not in types(chunks)
+    assert [(row.kind, row.label) for row in _rows(chunks)] == [
+        ("ask", FOLLOW_UP_QUESTION)
+    ]
     assert "text-delta" in types(chunks)
