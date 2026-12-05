@@ -16,7 +16,11 @@ _PARAMS = ToolWords(
     many="searches' values",
 )
 _RECORD = ToolWords(
-    verb="Read", one="a gene record", noun="gene record", many="gene records"
+    verb="Read",
+    one="a gene record",
+    noun="gene record",
+    many="gene records",
+    doing="Reading",
 )
 _BUILD = ToolWords(
     verb="Built",
@@ -263,3 +267,19 @@ def test_a_card_asked_after_its_question_waits() -> None:
     call = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
 
     assert call.settled_as("waiting").status == "waiting"
+
+
+def test_a_lookup_still_running_says_what_it_is_reading() -> None:
+    alone = [_call("c1", "lookup", _RECORD, target="a")]
+    grouped = [
+        _call("c1", "lookup", _RECORD, target="a", status="ok"),
+        _call("c2", "lookup", _RECORD, target="b"),
+    ]
+
+    assert [
+        [(line.facts, line.status) for line in WorkLines.of(calls).lines]
+        for calls in (alone, grouped)
+    ] == [
+        [("Reading a gene record", "running")],
+        [("Reading 2 gene records", "running")],
+    ]

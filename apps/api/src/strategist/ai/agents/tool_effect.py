@@ -35,7 +35,7 @@ class ToolDeclaration(BaseModel):
 
     @model_validator(mode="after")
     def _an_action_says_what_it_is_doing(self) -> Self:
-        if self.effect.role == "action" and not self.words.doing:
+        if self.effect.role != "ask" and not self.words.doing:
             msg = f"an action says what it is doing, as {self.words.verb!r} says it did"
             raise ValueError(msg)
         return self
@@ -54,7 +54,9 @@ def words(
 
 
 def audited(*by: str) -> ToolWords:
-    return words("Checked", "a gene model", "gene model", "gene models", by=by)
+    return words(
+        "Checked", "a gene model", "gene model", "gene models", by=by, doing="Checking"
+    )
 
 
 AUDIT_READ: Final = words(

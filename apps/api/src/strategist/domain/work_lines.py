@@ -45,8 +45,9 @@ class ToolWords(CamelModel):
         repeated = targets < calls and self.by != ()
         return self.tallied(targets) if repeated else self.counted(targets)
 
-    def underway(self, status: CallStatus) -> str:
-        doing = f"{self.doing} {self.one}"
+    def underway(self, status: CallStatus, count: int = 1) -> str:
+        what = self.one if count == 1 else f"{count} {self.many}"
+        doing = f"{self.doing} {what}"
         if status == "waiting":
             return f"Waiting for your answer before {_lowered(doing)}"
         return doing
@@ -82,7 +83,7 @@ class WorkCall(CamelModel):
 
     @property
     def stated(self) -> str:
-        if self.role == "action" and self.status in _OPEN:
+        if self.status in _OPEN:
             return self.words.underway(self.status)
         if self.summary:
             return self.summary
@@ -161,11 +162,18 @@ def _missed_facts(missed: Sequence[WorkCall]) -> str:
     return last.words.missed(last.status, _targets(missed))
 
 
+def _read_text(counted: Sequence[WorkCall], group: Sequence[WorkCall]) -> str:
+    status = _status_of(counted or group)
+    if status in _OPEN:
+        return counted[0].words.underway(status, _targets(counted))
+    return _read_facts(counted, group) if counted else _missed_facts(group)
+
+
 def _read_line(group: Sequence[WorkCall]) -> WorkLine:
     counted = _counted(group)
     stated = counted or group
     return WorkLine(
-        facts=_read_facts(counted, group) if counted else _missed_facts(group),
+        facts=_read_text(counted, group),
         reason=next((call.reason for call in stated if call.reason), ""),
         status=_status_of(stated),
         call_ids=[call.call_id for call in group],

@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from typing import Final
 
 from strategist.ai.agents.tool_actions import ACTION_TOOLS
+from strategist.ai.agents.tool_audit_reads import AUDIT_READ_TOOLS
 from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.ai.agents.tool_reads import READ_TOOLS
 from strategist.ai.agents.tool_searches import SEARCH_TOOLS
@@ -21,7 +22,7 @@ def joined(*tables: Mapping[str, ToolDeclaration]) -> dict[str, ToolDeclaration]
 
 
 TOOL_DECLARATIONS: Final[dict[str, ToolDeclaration]] = joined(
-    READ_TOOLS, SEARCH_TOOLS, ACTION_TOOLS
+    READ_TOOLS, AUDIT_READ_TOOLS, SEARCH_TOOLS, ACTION_TOOLS
 )
 TOOL_EFFECTS: Final[dict[str, ToolEffect]] = {
     name: declared.effect for name, declared in TOOL_DECLARATIONS.items()

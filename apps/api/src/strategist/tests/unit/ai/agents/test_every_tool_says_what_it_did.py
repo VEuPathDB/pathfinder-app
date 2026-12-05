@@ -4,6 +4,7 @@ import pytest
 from pydantic import JsonValue
 
 from strategist.ai.agents.tool_actions import ACTION_TOOLS
+from strategist.ai.agents.tool_audit_reads import AUDIT_READ_TOOLS
 from strategist.ai.agents.tool_declarations import (
     TOOL_DECLARATIONS,
     TOOL_WORDS,
@@ -137,9 +138,9 @@ def test_every_lookup_names_the_arguments_that_pick_its_target() -> None:
 
 
 def test_a_tool_is_declared_once() -> None:
-    tables = [set(READ_TOOLS), set(SEARCH_TOOLS), set(ACTION_TOOLS)]
+    tables = [READ_TOOLS, AUDIT_READ_TOOLS, SEARCH_TOOLS, ACTION_TOOLS]
 
-    assert sum(len(table) for table in tables) == len(set().union(*tables))
+    assert sum(len(table) for table in tables) == len(set().union(*map(set, tables)))
 
 
 def test_the_join_refuses_a_tool_declared_twice() -> None:
@@ -147,12 +148,20 @@ def test_the_join_refuses_a_tool_declared_twice() -> None:
         joined(READ_TOOLS, {"get_strategy": READ_TOOLS["get_strategy"]})
 
 
-def test_every_action_says_what_it_is_doing() -> None:
+def test_every_tool_with_a_line_says_what_it_is_doing() -> None:
     assert [
         name
         for name, declared in TOOL_DECLARATIONS.items()
-        if declared.effect.role == "action" and not declared.words.doing
+        if declared.effect.role != "ask" and not declared.words.doing
     ] == []
+
+
+def test_a_lookup_without_its_doing_words_is_refused() -> None:
+    with pytest.raises(ValueError, match="says what it is doing"):
+        ToolDeclaration(
+            effect=ToolEffect.READS,
+            words=ToolWords(verb="Read", one="a set", noun="set", many="sets"),
+        )
 
 
 def test_an_action_without_its_doing_words_is_refused() -> None:
