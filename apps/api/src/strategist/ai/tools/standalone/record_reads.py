@@ -59,7 +59,7 @@ async def list_record_columns(
     """List the columns, tables and searches of one record type that is not a gene.
 
     Genome facts such as gene counts, BUSCO scores and assembly versions are
-    columns of the organism record on a genomics site or on the portal
+    columns of the organism record on a genomics site or on VEuPathDB
     ('veupathdb'). OrthoMCL keeps its proteome counts in the DataSummary table
     of its helper record. read_search_table reads them.
 
