@@ -75,7 +75,13 @@ export function ReadFacts({ reads }: { reads: readonly ReadFact[] }): ReactEleme
   return reads.map((read, index) => (
     <Titled
       key={`${read.title}-${String(index)}`}
-      title={read.title}
+      title={
+        read.record == null ? (
+          read.title
+        ) : (
+          <RecordLink url={read.record.url} text={read.title} />
+        )
+      }
       testId="facts-read"
     >
       <ul>

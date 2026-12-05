@@ -97,4 +97,28 @@ describe("the facts a read without a strategy step shows", () => {
       "evidence status: stored",
     ]);
   });
+
+  it("draws a table row that names a record once, titled by its link", () => {
+    const groups = "https://qa.orthomcl.org/orthomcl.qa/app/record/group";
+    const data: TurnFacts = {
+      reads: Array.from({ length: 20 }, (_, index) => {
+        const id = `OG9r1_00304${String(index).padStart(2, "0")}`;
+        return {
+          title: id,
+          rows: [{ label: "Members", value: "146" }],
+          record: { recordId: id, url: `${groups}/${id}` },
+        };
+      }),
+    };
+    render(<DataFacts data={data} />);
+
+    const reads = screen.getAllByTestId("facts-read");
+    expect(reads.length).toBe(20);
+    expect(screen.queryAllByTestId("facts-source")).toEqual([]);
+    expect(
+      within(reads[7] ?? document.body)
+        .getByRole("link", { name: "OG9r1_0030407" })
+        .getAttribute("href"),
+    ).toBe(`${groups}/OG9r1_0030407`);
+  });
 });

@@ -23039,6 +23039,16 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListedRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

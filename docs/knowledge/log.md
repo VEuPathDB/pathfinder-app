@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A record a table row names is one entry.** The row's `ReadFact` carries its record and
+  page, the facts part titles the row with that link, and `TurnFacts.citable_records` reads
+  it beside the listings; a table read adds no "Records read" line, so a 20-row table draws
+  20 entries, not 40
+  ([a genome fact is read from the site](decisions/a-genome-fact-and-a-site-link-are-read-from-the-site.md)).
+
 * **A table row is cited by its record's key.** veupathdb-mcp 0.9.0b41 puts each row's
   primary key on `TableRow.key`, as the record page names it, and `read_search_table` cites a
   row by that key, never by its display name, so an organism row links to its record page

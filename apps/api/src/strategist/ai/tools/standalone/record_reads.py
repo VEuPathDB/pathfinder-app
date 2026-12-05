@@ -19,8 +19,9 @@ from veupathdb_mcp.records import (
     UnreadableRecordError,
 )
 
-from strategist.ai.graph.turn_records import ReadRecord, TurnMarkers
+from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.read_facts import ReadFact, ReadRow
+from strategist.domain.record_page import ListedRecord
 from strategist.domain.reply_note import is_record_id
 from strategist.domain.unread import INDEX_DOWN
 from strategist.services.record_pages import record_page_url
@@ -83,6 +84,14 @@ async def list_record_columns(
     )
 
 
+def _row_record(table: SearchTable, row: TableRow) -> ListedRecord | None:
+    key = "/".join(row.key)
+    if table.table is not None or not is_record_id(key):
+        return None
+    url = record_page_url(table.site_id, table.record_type, key)
+    return ListedRecord(record_id=key, url=url)
+
+
 def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
     columns = table.columns if table.table is None else table.columns[1:]
     title = row.record if table.table is None else row.values[table.columns[0].name]
@@ -93,19 +102,8 @@ def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
             for c in columns
             if row.values[c.name] != title
         ],
+        record=_row_record(table, row),
     )
-
-
-def _table_records(table: SearchTable) -> list[ReadRecord]:
-    keys = ("/".join(row.key) for row in table.rows)
-    named = dict.fromkeys(key for key in keys if is_record_id(key))
-    return [
-        ReadRecord(
-            record_id=record_id,
-            url=record_page_url(table.site_id, table.record_type, record_id),
-        )
-        for record_id in named
-    ]
 
 
 def _table_facts(table: SearchTable) -> list[ReadFact]:
@@ -140,8 +138,6 @@ async def read_search_table(
     except UnreadableRecordError as exc:
         raise CallRefused(str(exc)) from exc
     ctx.deps.turn_markers.record_table_read(_table_facts(table))
-    for record in _table_records(table):
-        ctx.deps.turn_markers.record_read(record)
     return with_summary(
         table,
         action=f"Read {table.search_display_name} on {site}",

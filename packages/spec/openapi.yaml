@@ -15214,6 +15214,10 @@ components:
             $ref: '#/components/schemas/ReadRow'
           title: Rows
           type: array
+        record:
+          anyOf:
+          - $ref: '#/components/schemas/ListedRecord'
+          - type: 'null'
       required:
       - title
       title: ReadFact

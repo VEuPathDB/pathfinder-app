@@ -1,6 +1,7 @@
 import pytest
 
 from strategist.domain.read_facts import ReadFact, ReadRow, read_fact
+from strategist.domain.record_page import ListedRecord
 from strategist.domain.reply_note import linked_records, render_note
 from strategist.domain.statistic_facts import StatisticFact, StatisticRowFact
 from strategist.domain.turn_facts import SourceFact, TurnFacts
@@ -74,3 +75,17 @@ def test_a_fact_is_plain_text_in_markdown() -> None:
     )
 
     assert fact.markdown() == "**Finding \\*1\\* \\[run\\]**\n- cause: \\(b\\)"
+
+
+def test_a_read_that_names_a_record_states_its_page_on_its_title_line() -> None:
+    page = "https://qa.orthomcl.org/orthomcl.qa/app/record/organism/NCBITAXON_36329"
+    fact = ReadFact(
+        title="Plasmodium falciparum 3D7",
+        rows=[ReadRow(label="# Proteins", value="5318")],
+        record=ListedRecord(record_id="NCBITAXON_36329", url=page),
+    )
+
+    assert fact.lines() == [
+        f"Plasmodium falciparum 3D7 (NCBITAXON_36329): {page}",
+        "# Proteins: 5318",
+    ]
