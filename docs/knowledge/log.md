@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A missing reason never blocks a tool.** `reason` is optional on every tool and comes
+  first in its schema; a call with no reason, a long one or one with a digit runs, and the
+  line cuts the reason to one line. The digit ban is gone: a count on a line comes only from
+  the tool's summary, in `result`
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **Every tool states its action and its result.** assistant-core 0.9.0b12 (protocol 3.0.0)
   sends a summary's `action` and `result` as two fields, and every Strategist tool passes both:
   the action in the site's terms, the count only in the result. A running line names the
