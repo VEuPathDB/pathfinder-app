@@ -8,6 +8,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     ToolApprovalRequestChunk,
     ToolInputAvailableChunk,
     ToolOutputAvailableChunk,
+    ToolOutputDeniedChunk,
 )
 
 from strategist.ai.conversation.work_log import WorkLog
@@ -91,3 +92,29 @@ def test_a_tool_with_no_effect_and_any_other_part_are_not_lines() -> None:
         ),
         log.saw({"type": "text-delta", "id": "t", "delta": "Look"}),
     ] == [[], []]
+
+
+def _called(log: WorkLog, call_id: str, tool: str, args: dict[str, Any]) -> None:
+    log.saw(
+        _wire(ToolInputAvailableChunk(tool_call_id=call_id, tool_name=tool, input=args))
+    )
+
+
+def test_two_reads_of_the_strategy_make_one_read() -> None:
+    log = WorkLog()
+    _called(log, "c1", "get_strategy", {})
+    log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="s")))
+    _called(log, "c2", "get_strategy", {"summary_only": True})
+
+    shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="s")))
+
+    assert _lines(shown) == [("Read the strategy", "", "ok")]
+
+
+def test_a_call_the_researcher_declined_reads_as_declined() -> None:
+    log = WorkLog()
+    _called(log, "c1", "delete_step", {"step_id": "s2", "reason": "to drop it"})
+
+    shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
+
+    assert _lines(shown) == [("Declined: removed a step", "to drop it", "declined")]

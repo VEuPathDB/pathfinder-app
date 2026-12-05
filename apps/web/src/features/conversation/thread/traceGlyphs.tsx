@@ -43,5 +43,6 @@ export const LINE_GLYPHS: Record<ShownStatus, TraceGlyph> = {
   warn: TRACE_GLYPHS.warn,
   corrected: TRACE_GLYPHS.corrected,
   failed: TRACE_GLYPHS.error,
+  declined: TRACE_GLYPHS.denied,
   stopped: TRACE_GLYPHS.stopped,
 };

@@ -107,7 +107,7 @@ def _identical_completions(calls: list[CapturedToolCall]) -> list[CapturedToolCa
     for call in calls:
         if call.status != "completed" or _guard_refused(call):
             continue
-        key = json.dumps(call.args, sort_keys=True, default=str)
+        key = json.dumps(call.asked, sort_keys=True, default=str)
         if key in seen:
             repeats.append(call)
         seen.add(key)

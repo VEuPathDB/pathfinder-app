@@ -10,8 +10,7 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Discriminator, JsonValue, TypeAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
-from strategist.ai.agents.tool_vocabulary import TOOL_EFFECTS
-from strategist.ai.agents.tool_words import TOOL_WORDS
+from strategist.ai.agents.tool_declarations import TOOL_EFFECTS, TOOL_WORDS
 from strategist.ai.capabilities.tool_reasons import reason_of
 from strategist.domain.work_lines import (
     WORK_LINES_PART,
@@ -30,7 +29,7 @@ type _SettledKind = Literal[
 _STATUS_OF: Final[dict[_SettledKind, CallStatus]] = {
     "tool-output-available": "ok",
     "tool-output-error": "failed",
-    "tool-output-denied": "failed",
+    "tool-output-denied": "declined",
     "tool-approval-request": "waiting",
 }
 
@@ -81,10 +80,12 @@ class WorkLog:
     def _seen(self, seen: _Called | _Settled | _Said) -> None:
         match seen:
             case _Called(tool_call_id=call_id, tool_name=name) if name in TOOL_EFFECTS:
+                words = TOOL_WORDS[name]
                 self.calls[call_id] = WorkCall(
                     call_id=call_id,
                     role=TOOL_EFFECTS[name].role,
-                    words=TOOL_WORDS[name],
+                    words=words,
+                    target=words.target_of(call_id, seen.input),
                     reason=reason_of(seen.input),
                 )
             case _Settled(type=kind, tool_call_id=call_id):

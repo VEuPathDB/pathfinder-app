@@ -100,3 +100,15 @@ def test_repeats_under_the_threshold_are_no_loop() -> None:
     ]
 
     assert loops(first + again) == []
+
+
+def test_reads_that_differ_only_in_their_reason_are_repeats() -> None:
+    calls = [
+        _completed(seq, _IDS[0]).model_copy(
+            update={"args": {"gene_id": _IDS[0], "reason": f"to check round {seq}"}}
+        )
+        for seq in range(1, LOOP_THRESHOLD + 2)
+    ]
+
+    [loop] = loops(calls)
+    assert loop.details["identical_completions"] == LOOP_THRESHOLD

@@ -19,15 +19,24 @@ two parts, the facts the tool's own summary states and the short reason the agen
   included, gets lines. After each tool chunk and each `data-tool-summary` that changes a
   line, it writes the whole `data-work-lines` part again under one id, so the reducer
   replaces it in place. The grouping is `domain/work_lines.py` (`WorkLines.of`), pure.
-- **Grouping from typed facts.** `TOOL_EFFECTS` (`ai/agents/tool_vocabulary.py`) gives each
-  tool an effect and each effect a role: `READS` and `WATCHES` are lookups, `ASKS` (cards and
-  rows) draw no line, everything else is an action. A lookup folds into the next action that
-  succeeds ("looked up 4 searches"); a lookup no action follows groups with calls of the same
-  words ("Read 3 gene records"). `TOOL_WORDS` (`ai/agents/tool_words.py`) holds each tool's
-  verb and nouns, and a test holds it total over `TOOL_EFFECTS`.
+- **Grouping from typed facts.** One declaration per tool (`ToolDeclaration`, in
+  `ai/agents/tool_reads.py` or `tool_actions.py`) gives its effect and its words;
+  `ai/agents/tool_declarations.py` joins them, and `TOOL_EFFECTS` and `TOOL_WORDS` are read
+  from it. Each effect has a role: `READS` and `WATCHES` are lookups,
+  `ASKS` (cards and rows) draw no line, everything else is an action. A lookup folds into the
+  next action that returns ("looked up 4 searches"); lookups no action follows group with calls
+  of the same words ("Read 3 gene records").
+- **A count states only what returned.** One predicate, `WorkCall.counts`, leaves out a call
+  that failed, was refused or was declined, and both the folded lookups and a read line count
+  through it. A group that lost calls says its number ("Read 1 gene record"). A tool that reads
+  a target by id names the arguments that identify it (`ToolWords.by`), so two reads of one
+  gene or of the strategy count once. A failed action nothing else covers says so ("Did not
+  finish: built the strategy"), and a declined card reads "Declined: ..." with a status of its
+  own.
 - **The reason.** `ToolReasons` (`ai/capabilities/tool_reasons.py`) adds a `reason` field to
   every tool schema, required on a tool that searches or writes and optional on a read. It
-  holds no digit: a count or a name is the facts' job. A reason with a digit, or a missing
+  holds no digit and at most 80 characters, both on the `Reason` type the schema is built
+  from: a count or a name is the facts' job. A reason with a digit, or a missing
   one, is a retry the model sees; the field is removed before the tool's own validation.
 - **Three levels in the web.** `thread/Trace.tsx` draws the part under the reply, after the
   gene preview and before the follow-up rows. Closed, it reads the first line and "and N more
@@ -44,5 +53,8 @@ two parts, the facts the tool's own summary states and the short reason the agen
   lookups the researcher never asked about.
 - **A second model call to summarise the turn.** It costs a request per turn and can state a
   count no tool returned.
+- **Facts from the turn's facts part.** That part states the turn's result as a whole, not
+  which call measured each count, so a line would have to guess its number. Each tool's own
+  summary states what that call measured, and the lines use the summaries alone.
 - **Grouping by a list of tool names.** A new tool would draw wrong until someone found the
   list; its effect is already declared once.

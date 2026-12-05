@@ -8,6 +8,8 @@ from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import ReasoningEffort
 from pydantic import BaseModel, ConfigDict, Field
 
+from strategist.ai.capabilities.tool_reasons import REASON_FIELD
+
 ErrorKind = Literal["missing_required", "unknown_param", "type_error", "other"]
 ToolStatus = Literal["started", "completed", "failed", "denied"]
 
@@ -73,6 +75,14 @@ class CapturedToolCall(BaseModel):
     started_ms: float | None = None
     ended_ms: float | None = None
     duration_ms: float | None = None
+
+    @property
+    def asked(self) -> dict[str, Any]:
+        return {
+            name: value
+            for name, value in (self.args or {}).items()
+            if name != REASON_FIELD
+        }
 
 
 class _MessagePart(BaseModel):

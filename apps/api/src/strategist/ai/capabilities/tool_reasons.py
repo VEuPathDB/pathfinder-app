@@ -6,6 +6,7 @@ from typing import Annotated, Any, Final
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Field,
     JsonValue,
     StringConstraints,
     TypeAdapter,
@@ -17,23 +18,21 @@ from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 
-from strategist.ai.agents.tool_vocabulary import TOOL_EFFECTS
+from strategist.ai.agents.tool_declarations import TOOL_EFFECTS
 
 REASON_FIELD: Final = "reason"
 _SAY_WHY: Final = (
     f"Say in a few words why you make this call, in the {REASON_FIELD} field."
 )
-_NO_DIGIT: Final = (
-    "A reason holds no digit; the line states the counts. Say it in words."
-)
-_REASON_SCHEMA: Final = {
-    "type": "string",
-    "maxLength": 80,
-    "description": "Why you make this call, in a few plain words, with no number.",
-}
+_PLAIN: Final = "A reason is a few words with no digit; the line states the counts."
 _ARGS: Final = TypeAdapter(dict[str, Any])
 
-type Reason = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\D*$")]
+type Reason = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=80, pattern=r"^\D*$"),
+    Field(description="Why you make this call, in a few plain words, with no number."),
+]
+_REASON_SCHEMA: Final = TypeAdapter(Reason).json_schema()
 
 
 class _Stated(BaseModel):
@@ -53,11 +52,7 @@ def _parsed(args: RawToolArgs) -> dict[str, Any]:
 
 
 def reason_of(args: JsonValue) -> str:
-    match args:
-        case {"reason": str(reason)}:
-            return reason.strip()
-        case _:
-            return ""
+    return _Stated.model_validate(args).reason
 
 
 def _requires(tool_name: str) -> bool:
@@ -103,7 +98,7 @@ class ToolReasons[DepsT](AbstractCapability[DepsT]):
                 {REASON_FIELD: stated.pop(REASON_FIELD, None) or ""}
             ).reason
         except ValidationError as error:
-            raise ModelRetry(_NO_DIGIT) from error
+            raise ModelRetry(_PLAIN) from error
         if not said and _requires(tool_def.name):
             raise ModelRetry(_SAY_WHY)
         return stated

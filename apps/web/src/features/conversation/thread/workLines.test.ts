@@ -44,6 +44,31 @@ describe("linesOf", () => {
     ]);
   });
 
+  it("keeps the lookups and calls a parked write folded in once it settles", () => {
+    const parked: WorkLine = {
+      facts: "Removed a step",
+      reason: "to drop it",
+      status: "waiting",
+      lookups: "looked up 4 searches",
+      callIds: ["c1", "c2", "c3", "c4", "c5"],
+    };
+    const settled: WorkLine = {
+      facts: "Removed step 2",
+      reason: "to drop it",
+      status: "ok",
+      lookups: "",
+      callIds: ["c5"],
+    };
+
+    expect(linesOf([part("w1", [parked]), part("w2", [settled])])).toEqual([
+      {
+        ...settled,
+        lookups: "looked up 4 searches",
+        callIds: ["c1", "c2", "c3", "c4", "c5"],
+      },
+    ]);
+  });
+
   it("skips a part that does not match its schema", () => {
     expect(linesOf([{ type: "data-work-lines", data: { lines: "none" } }])).toEqual([]);
   });

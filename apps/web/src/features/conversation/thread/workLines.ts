@@ -16,12 +16,22 @@ function shares(line: WorkLine, ids: ReadonlySet<string>): boolean {
   return line.callIds.some((id) => ids.has(id));
 }
 
+function settled(earlier: WorkLine, later: WorkLine): WorkLine {
+  const lookups = later.lookups ?? "";
+  return {
+    ...later,
+    lookups: lookups === "" ? (earlier.lookups ?? "") : lookups,
+    callIds: [...new Set([...earlier.callIds, ...later.callIds])],
+  };
+}
+
 function merged(held: readonly WorkLine[], line: WorkLine): WorkLine[] {
   const ids = new Set(line.callIds);
   const at = held.findIndex((each) => shares(each, ids));
-  if (at === -1) return [...held, line];
+  const earlier = held[at];
+  if (earlier === undefined) return [...held, line];
   const kept = held.filter((each, index) => index === at || !shares(each, ids));
-  return kept.map((each) => (shares(each, ids) ? line : each));
+  return kept.map((each) => (each === earlier ? settled(earlier, line) : each));
 }
 
 export function linesOf(content: readonly StructuralPart[]): WorkLine[] {

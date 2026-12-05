@@ -13,8 +13,10 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.toolsets import FunctionToolset, WrapperToolset
 
-from strategist.ai.capabilities.tool_reasons import ToolReasons
+from strategist.ai.audit.auditor import build_auditor_agent
+from strategist.ai.capabilities.tool_reasons import REASON_FIELD, ToolReasons
 from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 
@@ -130,9 +132,56 @@ def test_a_read_with_no_reason_runs() -> None:
 
 def _asks_why(agent: Agent[Any, Any]) -> int:
     leaves: list[AbstractCapability[Any]] = []
-    agent._root_capability.apply(leaves.append)
+    agent.root_capability.apply(leaves.append)
     return sum(isinstance(leaf, ToolReasons) for leaf in leaves)
 
 
 def test_explore_and_build_each_ask_their_calls_why() -> None:
     assert [_asks_why(build_explore_agent()), _asks_why(build_single_agent())] == [1, 1]
+
+
+def test_a_reason_longer_than_a_line_is_sent_back() -> None:
+    ran: list[dict[str, Any]] = []
+    agent = _agent(
+        [
+            {"tool": "count_search", "args": {"search": "A", "reason": "x" * 81}},
+            {"tool": "count_search", "args": {"search": "A", "reason": "to size it"}},
+        ],
+        ran,
+    )
+
+    result = agent.run_sync("go")
+
+    assert (len(_retries(result.all_messages())), ran) == (1, [{"search": "A"}])
+
+
+def test_the_schema_states_the_limits_the_check_holds() -> None:
+    reason = _schemas(_agent([], []))["count_search"]["properties"]["reason"]
+
+    assert (reason["maxLength"], reason["pattern"]) == (80, "^\\D*$")
+
+
+def _own_parameters(agent: Agent[Any, Any]) -> dict[str, list[str]]:
+    held: dict[str, list[str]] = {}
+    for held_toolset in agent.toolsets:
+        toolset = held_toolset
+        while isinstance(toolset, WrapperToolset):
+            toolset = toolset.wrapped
+        if isinstance(toolset, FunctionToolset):
+            for name, tool in toolset.tools.items():
+                schema = tool.tool_def.parameters_json_schema
+                held[name] = sorted(schema.get("properties", {}))
+    return held
+
+
+def test_no_tool_takes_a_parameter_the_reason_would_cover() -> None:
+    agents: list[Agent[Any, Any]] = [
+        build_explore_agent(),
+        build_single_agent(),
+        build_auditor_agent(),
+    ]
+    held = {
+        name: own for agent in agents for name, own in _own_parameters(agent).items()
+    }
+
+    assert [name for name, own in held.items() if REASON_FIELD in own] == []

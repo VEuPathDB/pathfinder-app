@@ -13581,6 +13581,7 @@ components:
       - warn
       - corrected
       - failed
+      - declined
       type: string
     ColumnTally:
       properties:

@@ -198,6 +198,22 @@ describe("a turn's work", () => {
     );
   });
 
+  it("shows a line the researcher declined with a glyph of its own", async () => {
+    show([
+      turn([
+        work([{ ...BUILT, facts: "Declined: removed a step", status: "declined" }]),
+      ]),
+    ]);
+
+    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+
+    const glyph = screen.getByTestId("work-line-status");
+    expect([glyph.getAttribute("data-status"), glyph.getAttribute("class")]).toEqual([
+      "declined",
+      "lucide lucide-ban size-3 shrink-0 text-muted-foreground",
+    ]);
+  });
+
   it("shows a line of the live turn as running", async () => {
     show([turn([work([{ ...BUILT, status: "running" }])])], {}, "streaming");
 

@@ -20692,7 +20692,8 @@
           "empty",
           "warn",
           "corrected",
-          "failed"
+          "failed",
+          "declined"
         ],
         "type": "string"
       },
