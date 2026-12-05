@@ -97,7 +97,8 @@ def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
 
 
 def _table_records(table: SearchTable) -> list[ReadRecord]:
-    named = dict.fromkeys(row.record for row in table.rows if is_record_id(row.record))
+    keys = ("/".join(row.key) for row in table.rows)
+    named = dict.fromkeys(key for key in keys if is_record_id(key))
     return [
         ReadRecord(
             record_id=record_id,

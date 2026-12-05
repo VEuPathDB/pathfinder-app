@@ -36,6 +36,7 @@ def _genome_reading(url: str) -> LinkReading:
             rows=[
                 TableRow(
                     record="Edhazardia aedis USNM 41457",
+                    key=["NCBITAXON_1003232"],
                     values={
                         "genecount": "4262",
                         "busco_genome": "C: 97.4%[S: 96.5%,D: 0.9%],F: 0.5%,M: 2.1%,n:425",

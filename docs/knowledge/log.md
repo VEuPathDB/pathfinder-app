@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A table row is cited by its record's key.** veupathdb-mcp 0.9.0b41 puts each row's
+  primary key on `TableRow.key`, as the record page names it, and `read_search_table` cites a
+  row by that key, never by its display name, so an organism row links to its record page
+  ([a genome fact is read from the site](decisions/a-genome-fact-and-a-site-link-are-read-from-the-site.md)).
+
 * **An id that cannot be linked stays text.** `render_note` writes a `[record:<id>]` the facts
   cannot cite as its bare id, with no link, where it dropped the reference and the id with it.
   Each row of `read_search_table` whose record name is a record id is a record the turn read,

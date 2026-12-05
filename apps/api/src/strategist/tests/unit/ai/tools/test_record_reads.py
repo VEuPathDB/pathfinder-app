@@ -118,6 +118,7 @@ def _proteomes() -> SearchTable:
         rows=[
             TableRow(
                 record="helper",
+                key=["helper"],
                 values={
                     "name": "Plasmodium falciparum 3D7",
                     "sequences": "5318",
@@ -126,6 +127,7 @@ def _proteomes() -> SearchTable:
             ),
             TableRow(
                 record="helper",
+                key=["helper"],
                 values={
                     "name": "Plasmodium falciparum Dd2",
                     "sequences": "5257",
@@ -154,6 +156,7 @@ def _genomes() -> SearchTable:
         rows=[
             TableRow(
                 record="Plasmodium falciparum 3D7",
+                key=["NCBITAXON_36329"],
                 values={
                     "organism_full": "Plasmodium falciparum 3D7",
                     "genecount": "5720",
@@ -248,7 +251,13 @@ def _groups() -> SearchTable:
         columns=[ColumnInfo(name="number_of_members", display_name="Members")],
         total_records=1,
         matched_rows=1,
-        rows=[TableRow(record="OG9r1_0030398", values={"number_of_members": "146"})],
+        rows=[
+            TableRow(
+                record="OG9r1_0030398",
+                key=["OG9r1_0030398"],
+                values={"number_of_members": "146"},
+            )
+        ],
         note="The search returned 1 record. Showing all 1 rows.",
     )
 
@@ -273,7 +282,7 @@ async def test_a_row_a_table_read_returned_is_a_record_the_reply_links(
     assert rendered.endswith("/app/record/group/OG9r1_0030398).")
 
 
-async def test_a_row_whose_record_name_is_no_id_is_no_record(
+async def test_an_organism_row_is_cited_by_its_key_and_never_its_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def read(site_id: str, request: TableRequest) -> SearchTable:
@@ -285,4 +294,7 @@ async def test_a_row_whose_record_name_is_no_id_is_no_record(
 
     await read_search_table(ctx, GENOMES)
 
-    assert ctx.deps.turn_markers.records_retrieved == []
+    assert [
+        (r.record_id, r.url.rsplit("/app/", 1)[1])
+        for r in ctx.deps.turn_markers.records_retrieved
+    ] == [("NCBITAXON_36329", "record/organism/NCBITAXON_36329")]
