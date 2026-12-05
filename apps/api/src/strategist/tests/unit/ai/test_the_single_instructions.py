@@ -15,3 +15,13 @@ def test_the_ortholog_transform_is_stated_as_what_it_returns() -> None:
         "returns the genes of the organisms it is set to that are orthologs, or "
         "paralogs, of its input genes"
     ) in text
+
+
+def test_the_count_compare_rule_lists_no_examples() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+
+    assert (
+        "A question that compares counts is counted with count_search and changes no "
+        "step."
+    ) in text
+    assert "two strains" not in text

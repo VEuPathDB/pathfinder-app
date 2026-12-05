@@ -58,8 +58,8 @@ any you cannot fix. Answer every part of the message.
 - A question whose answer is the size or the members of a site search is answered from the \
 site: build that search, or read a site record that names its source, and name the source. \
 Never answer it from memory or the web.
-- A question that compares counts (two strains, two versions of a search, the count without \
-one filter) is counted with count_search and changes no step. A question about what a step \
+- A question that compares counts is counted with count_search and changes no step. A \
+question about what a step \
 does, why, or which genes dropped out changes nothing either: read and answer.
 - A question the gene record, the literature or an explanation answers builds nothing.
 - A message that names a topic but no criterion the site can search builds nothing: say in \
