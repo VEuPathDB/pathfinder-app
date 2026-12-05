@@ -14,7 +14,7 @@ ai/graph/nodes.py:_compact_the_notes:Exception:compaction_run=None the notes sta
 ai/graph/nodes.py:_write_the_notes:Exception:returnFalse reports the auto-write as not written, so the gene sets are offered again (test_memory_deadline.py::test_an_auto_write_that_raises_keeps_the_gene_sets_to_note)
 ai/lead/delete_rules.py:delete_cascade:ApplyError:return[] the card lists no other step, and the delete itself is refused by the same graph rule (test_a_delete_card_lists_what_goes.py (happy path))
 ai/lead/retrieval_toolset.py:_answer_fields:ValueError:return{} a research answer that is prose vouches for no source, so the reply links fewer pages
-ai/tools/standalone/search_reads.py:_refuse_an_unlisted_search:VagueSearchQueryError:found=[] the search is unlisted, so it is refused; the lookup that was too vague offers no names
+ai/tools/standalone/search_reads.py:unlisted_search:VagueSearchQueryError:found=[] the search is unlisted, so it is refused; the lookup that was too vague offers no names
 services/audit/held_organisms.py:HeldOrganisms.of:(httpx.TransportError,VEuPathDBError,TimeoutError):log unread organisms stay None, so the genomes argument is not narrowed to a list it did not read
 services/audit/job.py:_carry:SignInNeededError:return a run that needs a sign-in is halted with SIGN_IN_NEEDED before return (integration/jobs/test_audit_run_halts_and_resumes.py)
 services/audit/job.py:_defer:AlreadyEnqueued:return the queueing lock holds a job for this run already, and that job runs (integration/jobs/test_audit_run_halts_and_resumes.py (resume path))
