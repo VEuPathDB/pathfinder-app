@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
+  sync a catalog load starts and logs its failure; the api lifespan and the worker await
+  `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits
+  it before it clears the tables a catalog load writes.
+
 * **A test starts with no study cards.** The integration tier's autouse `no_catalog_writes`
   truncates the tables a catalog load writes (`veupathdb_mcp.migrate.OWNED_TABLES` but the
   content-addressed `embedding_vectors`) before and after every test, so a study card another

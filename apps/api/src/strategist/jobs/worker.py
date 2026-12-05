@@ -28,6 +28,7 @@ from assistant_core.tasks.runner import install_worker_context, register_durable
 from procrastinate import signals
 from procrastinate.worker import Worker
 from veupathdb import set_observer
+from veupathdb_mcp.catalog import settle_catalog_tasks
 from veupathdb_mcp.embeddings import use_embedding_session_factory
 from veupathdb_mcp.search_line import install_search_line
 from veupathdb_mcp.strategy_line import install_strategy_line
@@ -189,6 +190,7 @@ async def amain() -> None:
         finally:
             for heartbeat in heartbeats:
                 heartbeat.stop()
+            await settle_catalog_tasks()
             await close_audit_lease_engine()
             shutdown_observability()
             shutdown_langfuse()

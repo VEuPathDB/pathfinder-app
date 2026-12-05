@@ -29,7 +29,7 @@ from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import close_all_eda_clients
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import close_all_clients, get_site_router
-from veupathdb_mcp.catalog import get_discovery_service
+from veupathdb_mcp.catalog import get_discovery_service, settle_catalog_tasks
 from veupathdb_mcp.embeddings import use_embedding_session_factory
 from veupathdb_mcp.search_line import install_search_line
 from veupathdb_mcp.strategy_line import install_strategy_line
@@ -295,13 +295,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     if metrics_server is not None:
         metrics_server.shutdown()
         metrics_server.server_close()
+    await _close_the_clients()
+    shutdown_observability()
+    shutdown_langfuse()
+
+
+async def _close_the_clients() -> None:
+    await settle_catalog_tasks()
     await close_all_clients()
     await close_all_eda_clients()
     await close_listen_hub()
     await close_lock_engine()
     await close_db()
-    shutdown_observability()
-    shutdown_langfuse()
 
 
 def _register_routers(app: FastAPI) -> None:

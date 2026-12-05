@@ -456,3 +456,28 @@ async def test_the_lifespan_serves_metrics_on_the_configured_port_and_address(
         assert marks == ["serve 10.0.0.7:9311"]
 
     assert marks == ["serve 10.0.0.7:9311", "shutdown", "close"]
+
+
+async def test_shutdown_awaits_the_catalog_syncs_before_closing_the_clients(
+    isolated_lifespan: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    del isolated_lifespan
+    order: list[str] = []
+
+    async def _no_warm_up() -> None:
+        return None
+
+    async def _settle() -> None:
+        order.append("settled")
+
+    async def _close() -> None:
+        order.append("closed")
+
+    monkeypatch.setattr(main, "_warm_up_subsystems", _no_warm_up)
+    monkeypatch.setattr(main, "settle_catalog_tasks", _settle)
+    monkeypatch.setattr(main, "close_all_clients", _close)
+
+    async with main.lifespan(FastAPI()):
+        pass
+
+    assert order == ["settled", "closed"]

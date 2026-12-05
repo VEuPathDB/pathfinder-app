@@ -186,6 +186,10 @@ async def _run_amain(
             side_effect=lambda url, **pool: strategy_lines.append((url, pool)),
         ),
         patch("strategist.jobs.worker.register_all_tools"),
+        patch(
+            "strategist.jobs.worker.settle_catalog_tasks",
+            side_effect=lambda: marks.append("settle"),
+        ),
         patch.object(AuditRepository, "resumable_runs", read_runs),
         patch("strategist.jobs.worker.install_admitted_sources"),
         patch("strategist.jobs.worker.admitted_tool_sources", return_value=[]),
@@ -284,7 +288,13 @@ async def test_amain_beats_around_the_worker_run() -> None:
     """The heartbeat starts before the jobs and stops after them."""
     run = await _run_amain()
 
-    assert run.marks == ["start", "start", "run", "audit-run", "stop", "stop"]
+    assert run.marks[:6] == ["start", "start", "run", "audit-run", "stop", "stop"]
+
+
+async def test_amain_awaits_the_catalog_syncs_after_the_workers_stop() -> None:
+    run = await _run_amain()
+
+    assert run.marks == ["start", "start", "run", "audit-run", "stop", "stop", "settle"]
 
 
 async def test_amain_reads_no_audit_run_before_the_workers_serve() -> None:
@@ -329,6 +339,7 @@ class TestTheWorkerBuildsTheJudgeBeforeItConsumesAJob:
             "audit-run",
             "stop",
             "stop",
+            "settle",
         ]
 
     async def test_a_judge_that_cannot_be_built_stops_the_worker(self) -> None:
@@ -359,6 +370,7 @@ class TestTheWorkerBuildsTheJudgeBeforeItConsumesAJob:
             "audit-run",
             "stop",
             "stop",
+            "settle",
         ]
 
 
