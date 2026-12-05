@@ -52,8 +52,9 @@ test.describe("User-dataset flows", { tag: "@turn" }, () => {
       { timeout: COMPARISON_BUDGET_MS },
     );
     await expect(chatPage.sendButton).toBeVisible({ timeout: COMPARISON_BUDGET_MS });
-    const facts = page.getByTestId("facts-step");
-    await expect(facts).toHaveCount(1);
+    const change = page.getByTestId("strategy-change-line");
+    await expect(change).toHaveCount(1);
+    await expect(change).toContainText("1 step");
 
     const step = nodeBySearch(
       await readNodes(apiClient, id),
@@ -62,14 +63,7 @@ test.describe("User-dataset flows", { tag: "@turn" }, () => {
     expect(paramText(step, "eda_dataset_id")).toBe(datasetId);
 
     const counts = await siteCounts(apiClient, id, siteId);
-    await expect(page.getByTestId("facts-root-count")).toHaveAttribute(
-      "data-count",
-      String(counts.root),
-    );
-    await expect(facts.getByTestId("facts-step-count")).toHaveAttribute(
-      "data-count",
-      String(counts.root),
-    );
+    await expect(change).toHaveAttribute("data-count", String(counts.root));
 
     const params = page.getByTestId("facts-param");
     const effect = params.filter({ hasText: "log2(Fold Change)" });

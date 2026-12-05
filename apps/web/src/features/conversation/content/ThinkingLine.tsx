@@ -4,6 +4,7 @@ import type { ReasoningMessagePartComponent } from "@assistant-ui/react";
 import { useState, type ReactElement } from "react";
 
 import { MessageResponse } from "@/components/ai-elements/message";
+import { textOnlyRemarkPlugins } from "@/lib/markdown/htmlAsText";
 import { cn } from "@/lib/utils/cn";
 
 import { currentSeconds, formatElapsed, useNowSeconds } from "./statusClock";
@@ -53,7 +54,9 @@ export const ThinkingLine: ReasoningMessagePartComponent = ({ text, status }) =>
       </button>
       {open && (
         <div data-testid="thinking-body" className="pl-5 text-xs text-muted-foreground">
-          <MessageResponse>{text}</MessageResponse>
+          <MessageResponse remarkPlugins={textOnlyRemarkPlugins}>
+            {text}
+          </MessageResponse>
         </div>
       )}
     </div>

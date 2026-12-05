@@ -10,7 +10,6 @@ from pydantic_ai.messages import ToolReturn
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.live_state import read_live_state
 from strategist.ai.tools.standalone.graph_helpers import counted_records
-from strategist.ai.tools.standalone.stream_parts import strategy_meta_chunk
 from strategist.services.strategies.naming import (
     RenamedStrategy,
     rename_strategy_everywhere,
@@ -63,7 +62,6 @@ async def rename_strategy(ctx: RunContext[LeadDeps], name: str) -> ToolReturn[st
         raise ModelRetry(NOT_STORED)
     graph.name = stored.name
     live = await read_live_state(session, runtime.site_id)
-    meta = [strategy_meta_chunk(session, graph)]
     renamed = _renamed(stored)
     if live.root_count is None:
         return with_summary(
@@ -72,7 +70,6 @@ async def rename_strategy(ctx: RunContext[LeadDeps], name: str) -> ToolReturn[st
             result="Count not available",
             ctx=ctx,
             status="warn",
-            extra=meta,
         )
     counted = counted_records(live.root_count, graph.record_type)
     return with_summary(
@@ -80,5 +77,4 @@ async def rename_strategy(ctx: RunContext[LeadDeps], name: str) -> ToolReturn[st
         action=f"Renamed the strategy to {graph.name}",
         result=counted,
         ctx=ctx,
-        extra=meta,
     )

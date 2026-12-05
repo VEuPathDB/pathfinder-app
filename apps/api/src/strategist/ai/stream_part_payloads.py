@@ -48,24 +48,6 @@ class GraphCleared(CamelModel):
     reason: str | None = None
 
 
-class StrategyMeta(CamelModel):
-    """Top-level strategy metadata (one per strategy creation/load)."""
-
-    strategy_id: str
-    name: str
-    is_saved: bool
-    estimated_size: int | None = Field(ge=0)
-    record_class_name: str | None
-
-
-class StrategyLink(CamelModel):
-    """A link to the strategy in the public WDK UI."""
-
-    strategy_id: str
-    url: str = Field(pattern=r"^https?://")
-    title: str | None = None
-
-
 class GeneSet(CamelModel):
     gene_set_id: str
     name: str

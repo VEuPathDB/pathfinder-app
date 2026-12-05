@@ -187,6 +187,17 @@ describe("StrategyChangeLine", () => {
     expect(lines[1]).toHaveTextContent("2 steps · 479 -> 61");
   });
 
+  it("carries the count after the change for a reader of the page", () => {
+    render(<Thread turns={THREE_TURNS} />);
+
+    expect(
+      screen
+        .getAllByTestId("strategy-change-line")
+        .slice(0, 2)
+        .map((line) => line.getAttribute("data-count")),
+    ).toEqual(["479", "61"]);
+  });
+
   it("marks only the latest line as now", () => {
     render(<Thread turns={THREE_TURNS} />);
 

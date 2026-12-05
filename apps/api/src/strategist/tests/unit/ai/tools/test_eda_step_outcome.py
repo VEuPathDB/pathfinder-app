@@ -63,7 +63,7 @@ async def test_the_step_emits_the_parts_the_workbench_already_listens_to(
     assert "data-strategy-link" not in kinds
 
 
-async def test_a_commit_with_a_wdk_url_also_emits_the_strategy_link(
+async def test_a_commit_with_a_wdk_url_emits_the_snapshot_alone(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(
@@ -77,7 +77,7 @@ async def test_a_commit_with_a_wdk_url_also_emits_the_strategy_link(
     answer = await eda_step.export_the_analysis(lead_ctx)
 
     kinds = [c.type for c in answer.metadata]
-    assert kinds == ["data-graph-snapshot", "data-strategy-link"]
+    assert kinds == ["data-graph-snapshot"]
     result = returned(answer, EdaStepCreated)
     assert result.wdk_strategy_id == WDK_STRATEGY_ID
 

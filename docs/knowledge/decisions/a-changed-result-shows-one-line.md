@@ -24,7 +24,7 @@ site's name and the link. `ai/graph/_result_preview.py::result_line` builds it f
 build already holds: the root's count from `domain/strategy/build_outcome.py::built_counts`,
 in the site's words (`counted_records`), or none when the site did not count it; the link is
 the result table of the root (`services/strategies/result_list.py::live_result_list_url`), the
-same link the strategy-link part carries. It sends no request.
+same link the facts' strategy link carries. It sends no request.
 
 **The web.** `content/parts/ResultLine.tsx` draws the reply's last line under it once the turn
 stops streaming, before the follow-up rows. "Download CSV" is a link to the part's

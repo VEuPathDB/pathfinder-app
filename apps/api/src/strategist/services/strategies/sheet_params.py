@@ -123,9 +123,10 @@ async def search_sheet(
     values: Mapping[str, ParamValue],
     record_type: str | None = None,
 ) -> SearchSheet | Unread | None:
-    listed_under = record_type or await _listed_under(site_id, search_name)
-    if listed_under is None:
+    listed = await _listed_under(site_id, search_name)
+    if listed is None:
         return None
+    listed_under = record_type or listed
     definition = await catalog_search_definition(site_id, listed_under, search_name)
     published = await _sheet_of(site_id, definition)
     under = await _sheet_under(
@@ -244,18 +245,15 @@ async def _sheet_under(
     sheet: Sequence[ParameterInfo],
     values: Mapping[str, ParamValue],
     names: Collection[str],
-    record_type: str | None = None,
+    record_type: str,
 ) -> list[ParameterInfo] | Unread | None:
     """The sheet with each dependent vocabulary of these names read under the
-    values; None while their parents hold the published values or the search is
-    listed nowhere; else why the site did not read it."""
+    values; None while their parents hold the published values; else why the
+    site did not read it."""
     if not parents_moved(values, names, sheet):
         return None
     try:
-        listed_under = record_type or await _listed_under(site_id, search_name)
-        if listed_under is None:
-            return None
-        fetch_at = wdk_fetch_under_parents_at(site_id, listed_under, search_name)
+        fetch_at = wdk_fetch_under_parents_at(site_id, record_type, search_name)
         return await vocabularies_under(fetch_at, list(sheet), values)
     except (VEuPathDBError, OSError) as exc:
         logger.warning(

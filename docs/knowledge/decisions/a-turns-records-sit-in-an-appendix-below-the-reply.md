@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A turn's records sit in a summary below the reply
-description: The parts that state a turn as a whole (the facts, the strategy's state, the sources, the EDA setup) draw in one open summary below the reply, lettered and in two columns from three sections; an exhibit a tool produced draws where its tool ran, and results, cards that ask for a click and turn notices stay in the reply.
+description: The parts that state a turn as a whole (the facts, the sources, the EDA setup) draw in one open summary below the reply, beside a strategy change without the steps, result, last change and link the change line shows, lettered and in two columns from three sections; an exhibit a tool produced draws where its tool ran, and results, cards that ask for a click and turn notices stay in the reply.
 tags: [thread, figures, layout, facts]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -14,10 +14,17 @@ message's reply, the parts `SUMMARY_KINDS` names (`content/summaryParts.ts`), ea
 own card in a lettered section (`A. Strategy`, `B. Sources`, ...) in that fixed order. In the
 reply flow those kinds draw nothing.
 
+A message that carries a `data-strategy-change` part shows the strategy on its change line
+([a turn shows the strategy change it made](a-turn-shows-the-strategy-change-it-made.md)), so
+beside it the summary draws the facts without their steps, result, last change and result link
+(`DataFacts.tsx::factsBesideAChange`). A section with nothing left to draw is dropped, and a
+summary with no section is not drawn. A reply that changed nothing keeps the strategy in its
+facts.
+
 | Draws where it arrived | Goes to the summary |
 |---|---|
 | The reply text and the work-line groups | `data-facts` (`Strategy`), less its notices |
-| Cards that ask for a click (`CARD_TOOLS`), gene sets | `data-strategy-link`, `data-strategy-meta` (the last of each) |
+| Cards that ask for a click (`CARD_TOOLS`), gene sets | |
 | `data-control-test-results`, `data-eda.subset-preview`, `data-memory-retrieved` | `data-research.sources` |
 | EDA plots, PCA, statistics, comparisons, separations | `data-eda.analysis-state` (the last) |
 | Turn notices: stopped, failed, withdrawn, and the facts' refusal and stopped check | |
@@ -41,5 +48,9 @@ sources stay in one list because a reply cites them as a whole.
   its place next to the step that made it, and the timeline read as steps with no results.
 - **Hiding the facts entirely.** The reply restates no fact, so the result count stays on the
   toggle and the refusal stays in the reply.
+- **The strategy beside its change line.** The summary repeated the steps, the result, the
+  last change and the result link the change line shows, and the strategy's name twice.
+- **No strategy in the facts at all.** A reply that only read the strategy has no change line,
+  so its facts are the one place it shows the steps and the result.
 - **A per-card collapse.** It keeps each card's own type and spacing, and the records still
   stand between the tool calls and the reply.

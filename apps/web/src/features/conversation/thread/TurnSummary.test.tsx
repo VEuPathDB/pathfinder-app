@@ -73,13 +73,57 @@ const SOURCES = {
   },
 };
 const REPLY = { type: "text" as const, text: "The strategy is built." };
+const STRATEGY = {
+  type: "data-facts" as const,
+  data: {
+    recordNoun: "gene",
+    steps: [{ stepId: "sp", displayName: "Predicted Signal Peptide", count: 479 }],
+    rootCount: 375,
+    lastChange: { what: "built the strategy", after: 375 },
+    strategyLink: {
+      siteId: "plasmodb",
+      url: "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/1/2/summary:_default",
+    },
+  },
+};
+const CHANGE = {
+  type: "data-strategy-change" as const,
+  data: {
+    revisionId: 1,
+    rootStepId: "sp",
+    steps: [
+      {
+        id: "sp",
+        displayName: "Predicted Signal Peptide",
+        searchName: "GenesWithSignalPeptide",
+        kind: "search",
+        estimatedSize: 479,
+        mark: "added",
+      },
+    ],
+    rows: [
+      {
+        kind: "added",
+        step: "Predicted Signal Peptide",
+        verb: "Added",
+        text: "Predicted Signal Peptide",
+      },
+    ],
+    headline: [
+      { kind: "added", verb: "Started with", rest: "Predicted Signal Peptide" },
+    ],
+    stepCount: 1,
+    countAfter: 375,
+  },
+};
 
-function link(title: string) {
-  return {
-    type: "data-strategy-link" as const,
-    data: { strategyId: title, url: `https://qa.plasmodb.org/${title}`, title },
-  };
-}
+const SAVED = {
+  type: "data-facts" as const,
+  data: {
+    recordNoun: "gene",
+    saved: [{ kind: "gene_set", name: "exported", count: 12 }],
+  },
+};
 
 function Thread({ content }: { content: Content }) {
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
@@ -174,12 +218,44 @@ describe("TurnSummary", () => {
     expect(screen.queryAllByTestId("data-graph-snapshot")).toHaveLength(0);
   });
 
-  it("keeps only the last of a part that restates the strategy's state", () => {
-    render(<Thread content={[link("first"), link("second"), REPLY]} />);
+  it("leaves the strategy to the change line under a reply that changed it", () => {
+    render(<Thread content={[STRATEGY, CHANGE, REPLY]} />);
+
+    expect(screen.queryAllByTestId("turn-summary")).toHaveLength(0);
+  });
+
+  it("keeps the evidence beside a change and drops the strategy it shows", () => {
+    render(
+      <Thread
+        content={[
+          {
+            type: "data-facts",
+            data: { ...STRATEGY.data, caveats: FACTS.data.caveats },
+          },
+          CHANGE,
+          REPLY,
+        ]}
+      />,
+    );
 
     const summary = screen.getByTestId("turn-summary");
-    expect(within(summary).getAllByTestId("data-strategy-link")).toHaveLength(1);
-    expect(summary).toHaveTextContent("second");
+    expect([
+      within(summary).getAllByTestId("facts-caveat").length,
+      within(summary).queryAllByTestId("facts-step").length,
+      within(summary).queryAllByTestId("facts-root-count").length,
+      within(summary).queryAllByTestId("facts-last-change").length,
+      within(summary).queryAllByRole("link").length,
+    ]).toEqual([2, 0, 0, 0, 0]);
+  });
+
+  it("shows the strategy under a reply that changed nothing", () => {
+    render(<Thread content={[STRATEGY, REPLY]} />);
+
+    const summary = screen.getByTestId("turn-summary");
+    expect(within(summary).getByTestId("facts-root-count")).toHaveAttribute(
+      "data-count",
+      "375",
+    );
   });
 
   it("reads as one column with fewer than three sections and two from three", () => {
@@ -190,7 +266,7 @@ describe("TurnSummary", () => {
     );
     unmount();
 
-    render(<Thread content={[FACTS, SOURCES, link("first"), REPLY]} />);
+    render(<Thread content={[FACTS, SOURCES, SAVED, REPLY]} />);
     expect(screen.getByTestId("turn-summary-body")).toHaveAttribute(
       "data-columns",
       "2",
@@ -198,7 +274,7 @@ describe("TurnSummary", () => {
   });
 
   it("gives every section the same heading and body", () => {
-    render(<Thread content={[FACTS, SOURCES, link("first"), REPLY]} />);
+    render(<Thread content={[FACTS, SOURCES, SAVED, REPLY]} />);
 
     const sections = within(screen.getByTestId("turn-summary-body")).getAllByTestId(
       "summary-section",

@@ -7,7 +7,6 @@ from assistant_core.graph.tool_summary import with_summary
 from pydantic import Field
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
-from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload
@@ -16,10 +15,7 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
 from strategist.ai.tools.standalone._validation_helpers import get_graph
 from strategist.ai.tools.standalone.strategy_refusals import wdk_refused_the_edit
-from strategist.ai.tools.standalone.stream_parts import (
-    graph_snapshot_chunk,
-    strategy_link_chunk,
-)
+from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
 from strategist.domain.eda_parts import EdaComparison, EdaEffectDirection
 from strategist.domain.eda_thread import ConversationAnalysisView, EdaExport
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
@@ -29,7 +25,6 @@ from strategist.services.eda.direction import selection_sentence
 from strategist.services.eda.steps import EdaStepPlan
 from strategist.services.strategies.commit import CommitResult
 from strategist.services.strategies.context import StrategyMutationContext
-from strategist.services.strategies.sync import SyncResult
 
 
 class EdaStepCreated(EdaExport):
@@ -98,20 +93,6 @@ def _landed(replace_step_id: str | None, join: ExportJoin | None) -> str:
     return "Added a step from the study"
 
 
-def _export_metadata(
-    session: StrategySession, graph: StrategyGraph, sync: SyncResult | None
-) -> list[DataChunk]:
-    """The graph snapshot, and the link to the strategy once the site holds it."""
-    metadata: list[DataChunk] = [graph_snapshot_chunk(session, graph)]
-    if sync is not None and sync.wdk_url is not None:
-        metadata.append(
-            strategy_link_chunk(
-                strategy_id=graph.id, url=sync.wdk_url, title=graph.name
-            )
-        )
-    return metadata
-
-
 def _guidance(wdk_strategy_id: int | None, *, is_compute_backed: bool) -> str:
     kind = "the volcano's retained genes" if is_compute_backed else "the subset"
     strategy = (
@@ -137,7 +118,7 @@ def export_landed(
 ) -> ToolReturn[EdaStepCreated | ToolErrorPayload]:
     plan, thresholds = cut.plan, cut.thresholds
     sync = result.sync_result
-    metadata = _export_metadata(ctx.deps.runtime.strategy_session, graph, sync)
+    metadata = [graph_snapshot_chunk(ctx.deps.runtime.strategy_session, graph)]
     wdk_strategy_id = sync.wdk_strategy_id if sync is not None else None
     created = EdaStepCreated(
         search_name=node.search_name,

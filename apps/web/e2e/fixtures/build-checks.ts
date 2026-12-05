@@ -1,6 +1,6 @@
 /**
  * What every build shows, asserted against what the site answers: the stored
- * layout, the facts' result count, the rail's step list and the
+ * layout, the change line's result count, the rail's step list and the
  * evidence card. The counts are read from the site at run time.
  */
 
@@ -13,11 +13,9 @@ import { RailPage } from "../pages/rail.page";
 
 const LAYOUT_BUDGET_MS = 60_000;
 
-/** The facts figures that state `genes` as the strategy's result. */
+/** The change lines that state `genes` as the strategy's result. */
 export function resultFigure(page: Page, genes: number): Locator {
-  return page.getByTestId("data-facts").filter({
-    has: page.locator(`[data-testid="facts-root-count"][data-count="${genes}"]`),
-  });
+  return page.locator(`[data-testid="strategy-change-line"][data-count="${genes}"]`);
 }
 
 /**

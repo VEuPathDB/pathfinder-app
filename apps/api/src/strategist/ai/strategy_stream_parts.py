@@ -19,8 +19,6 @@ from strategist.ai.stream_part_payloads import (
     GraphCleared,
     GraphSnapshot,
     ListedGeneSets,
-    StrategyLink,
-    StrategyMeta,
 )
 from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
 from strategist.domain.reply_links import ReplyLinks
@@ -37,8 +35,6 @@ from strategist.services.experiment.variant_comparison import VariantComparison
 def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-graph-snapshot", GraphSnapshot)
     registry.register("data-graph-cleared", GraphCleared)
-    registry.register("data-strategy-meta", StrategyMeta)
-    registry.register("data-strategy-link", StrategyLink)
     registry.register(STRATEGY_CHANGE_PART, StrategyChange)
     registry.register("data-gene-set", GeneSet)
     registry.register("data-gene-set-list", ListedGeneSets)
