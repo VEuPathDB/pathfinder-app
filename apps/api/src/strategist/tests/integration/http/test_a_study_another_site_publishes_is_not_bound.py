@@ -65,8 +65,8 @@ async def test_a_study_no_genomics_site_publishes_is_refused_naming_the_portal(
 
     assert response.status_code == 422
     assert response.json()["detail"] == (
-        "This study is on the VEuPathDB Portal; its genes are not PlasmoDB "
-        "genes. Ask on the VEuPathDB Portal."
+        "This study is on VEuPathDB; its genes are not PlasmoDB "
+        "genes. Ask on VEuPathDB."
     )
     assert phenotype_wired.created == []
 

@@ -85,7 +85,7 @@ _TOOLS = frozenset(
         "replace_subtree",
         "get_strategy",
         "save_gene_set",
-        "export_gene_set",
+        "export_result",
         "read_step_ids",
         "build_control_set",
         "list_control_sets",
@@ -118,7 +118,6 @@ _TOOLS = frozenset(
         "insert_saved_strategy",
         "separate_controls",
         "adopt_separating_strategy",
-        "get_download_url",
     }
 )
 

@@ -1,17 +1,20 @@
 "use client";
 
+import { useAuiState } from "@assistant-ui/react";
 import type { ReactElement } from "react";
 
-import { TraceUnderReply } from "../thread/Trace";
+import { TurnUsageLine } from "../thread/Trace";
 import { FollowUpsUnderReply } from "./parts/DataFollowUps";
-import { GenePreviewUnderReply } from "./parts/GenePreview";
+import { ResultLineUnderReply } from "./parts/ResultLine";
 
-export function UnderReply(): ReactElement {
+export function UnderReply(): ReactElement | null {
+  const streaming = useAuiState((s) => s.message.status?.type === "running");
+  if (streaming) return null;
   return (
     <>
-      <GenePreviewUnderReply />
-      <TraceUnderReply />
+      <ResultLineUnderReply />
       <FollowUpsUnderReply />
+      <TurnUsageLine />
     </>
   );
 }

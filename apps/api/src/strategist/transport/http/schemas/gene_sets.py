@@ -45,10 +45,3 @@ class GeneSetImportRequest(CamelModel):
     name: str = Field(min_length=1, max_length=200)
     site_id: SiteId
     raw_text: str
-
-
-class GeneSetExportResponse(CamelModel):
-    export_id: str
-    filename: str
-    content_type: str
-    url: str

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A turn shows its work as lines the server builds
-description: Every turn writes a data-work-lines part, built in the turn runner from each tool call's effect, words, reason and the action and result its summary sends apart; the web draws it under the reply at three levels and no longer builds a trace of its own.
+description: Every turn writes a data-work-lines part per group of calls, built in the turn runner from each tool call's effect, words, reason and the action and result its summary sends apart; the web draws each group where it sits in the stream, between the turn's talk, and no longer builds a trace of its own.
 tags: [thread, trace, tools, protocol]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -69,17 +69,33 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   targets says its number ("Read 1 gene record", "Checked 1 gene model"), except a tool whose
   target is fixed ("Read the strategy"). Reads that all missed say how many ("Read 3 gene
   records", with the result "Did not finish").
-- **The reason.** `ToolReasons` (`ai/capabilities/tool_reasons.py`) adds a `reason` field to
-  every tool schema, required on a tool that searches or writes and optional on a read. It
-  holds no digit and at most 80 characters, both on the `Reason` type the schema is built
-  from: a count or a name is the result's job. A reason with a digit, or a missing
-  one, is a retry the model sees; the field is removed before the tool's own validation.
-- **Three levels in the web.** `thread/Trace.tsx` draws the part under the reply, after the
-  gene preview and before the follow-up rows. Closed, it reads the first line and "and N more
-  steps". Open, it lists the lines with their lookups. With raw tool calls on, each line
-  opens into its own calls (`TraceRow`), matched by `callIds`. A later part's line replaces an
-  earlier one that shares a call id, so a resumed card reads once. The usage line sits on the
-  closed row.
+- **The reason.** `ToolReasons` (`ai/capabilities/tool_reasons.py`) adds an optional `reason`
+  field as the first property of every tool schema, so a model that writes in order states it
+  before a long argument. A call is never refused over its reason: a missing one, a long one
+  or one that is not text still runs, and the field is removed before the tool's own
+  validation. The line shows the reason as the model wrote it, cut to one line of at most 80
+  characters, in its own `reason` field. A count on a line is the result's job: `result` comes
+  only from the tool's own summary, so a number in a reason (a strain such as 3D7 or ME49)
+  stays the model's words beside the action.
+- **A turn reads as a timeline.** The message draws its parts in stream order: talk, a group,
+  talk, a group, the answer. `data-work-lines` renders through the content map as
+  `WorkGroup` (`thread/Trace.tsx`), so each group sits where its part first arrived, and the
+  web never regroups. A group lists its lines, each a `●` mark, the `action` and the `reason`
+  in muted type beside it, and the `result` on an indented `⎿` line under it; a line with no
+  result has no `⎿` line, and a running line holds there the seconds since its group first
+  drew. The mark takes its color from the state alone (`LINE_TONES`); a failed or declined
+  line colors its action and its result too. A line opens to its folded `lookups` and, with
+  raw tool calls on, to its own calls (`TraceRow`, matched by `callIds`) behind a muted count
+  of them.
+  A reasoning part draws in its place too (`content/ThinkingLine.tsx`): a pulsing `✻`
+  "Thinking..." with its seconds while it streams, then one folded `✻` line named by the
+  summary's first bold line (`thinkingTitle`), or "Thought" when it has none, which
+  opens to the whole summary as markdown. There is no turn-level fold. The result line, the follow-up rows and the usage line
+  (`UnderReply`) wait until the message stops streaming, then draw after its last part.
+  Exhibits a tool produced (control tests, an EDA subset, recalled memories) draw where they
+  arrived, right after the group that ran the tool; the parts that state the turn as a whole
+  stay in one end-of-turn summary
+  ([a turn's records sit in a summary below the reply](a-turns-records-sit-in-an-appendix-below-the-reply.md)).
 
 # Rejected
 
@@ -97,3 +113,7 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   which is which, so it sends them apart.
 - **Grouping by a list of tool names.** A new tool would draw wrong until someone found the
   list; its effect is already declared once.
+- **A required reason with no digit, sent back as a retry.** The schema is not strict, so a
+  model that ends a long call on an optional field leaves the reason out, and every retry
+  sends the same call again until the turn stops. Strain names carry digits, so the ban sent
+  back routine lookups. The label never decides whether the work runs.

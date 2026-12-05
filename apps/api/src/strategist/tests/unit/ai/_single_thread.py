@@ -90,18 +90,3 @@ class SingleThread:
 
 def replies(doubles: ExploreDoubles) -> str:
     return "".join(str(chunk["delta"]) for chunk in doubles.of_type("text-delta"))
-
-
-def transcript(index: int) -> dict[str, Any]:
-    gene = f"PF3D7_{index:07d}"
-    return {
-        "displayName": f"{gene}.1",
-        "id": [
-            {"name": "source_id", "value": f"{gene}.1"},
-            {"name": "gene_source_id", "value": gene},
-        ],
-        "attributes": {
-            "gene_product": "erythrocyte membrane protein 1",
-            "organism": "Plasmodium falciparum 3D7",
-        },
-    }

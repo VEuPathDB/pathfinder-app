@@ -88,6 +88,7 @@ from strategist.domain.modes import (
 )
 from strategist.domain.reply_note import render_note
 from strategist.platform.tiers import EXPLORE_ROLE
+from strategist.services.site_routes import route_links_into
 from strategist.services.strategies.session_factory import (
     refuse_a_build_on_an_unreadable_plan,
 )
@@ -326,31 +327,35 @@ async def _run_explore_turn(
         user_id=state.user_id,
         spent=meter.spent,
     )
-    async with spend_charged_on_exit(meter.absorb, charge):
-        shown = await _stream(
-            _Stream(
-                agent=agent,
-                deps=deps,
-                turn=turn,
-                model=model,
-                meter=meter,
-                phase=seat.phase,
-            ),
-            run,
-            writer,
-        )
-        reply = _show_the_reply(writer, deps, run, shown)
-        if seat.phase == SINGLE_PHASE:
-            await show_a_changed_result(
-                writer, context.strategy_session, state.turn_markers
+    with route_links_into(state.turn_markers.route_links):
+        async with spend_charged_on_exit(meter.absorb, charge):
+            shown = await _stream(
+                _Stream(
+                    agent=agent,
+                    deps=deps,
+                    turn=turn,
+                    model=model,
+                    meter=meter,
+                    phase=seat.phase,
+                ),
+                run,
+                writer,
             )
-        if seat.phase == EXPLORE_PHASE:
-            _offer_explore_rows(writer, deps, run.parked)
-        state.domain.record_exchange(
-            explore_exchange(
-                state, reply=reply, parked=run.parked, answered=turn.answered
+            reply = _show_the_reply(writer, deps, run, shown)
+            if seat.phase == SINGLE_PHASE:
+                show_a_changed_result(
+                    writer,
+                    context.strategy_session,
+                    state.turn_markers,
+                    state.conversation_id,
+                )
+            if seat.phase == EXPLORE_PHASE:
+                _offer_explore_rows(writer, deps, run.parked)
+            state.domain.record_exchange(
+                explore_exchange(
+                    state, reply=reply, parked=run.parked, answered=turn.answered
+                )
             )
-        )
     delta = explore_state_delta(
         state,
         deps,

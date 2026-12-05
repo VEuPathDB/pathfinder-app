@@ -42,9 +42,9 @@ def test_a_study_vectorbase_publishes_is_not_opened_on_plasmodb() -> None:
 
 
 def test_a_study_no_genomics_site_publishes_names_the_portal() -> None:
-    assert not_here("plasmodb", ["portal"], own=False) == (
-        "This study is on the VEuPathDB Portal; its genes are not PlasmoDB "
-        "genes. Ask on the VEuPathDB Portal."
+    assert not_here("plasmodb", ["veupathdb"], own=False) == (
+        "This study is on VEuPathDB; its genes are not PlasmoDB "
+        "genes. Ask on VEuPathDB."
     )
 
 
@@ -61,7 +61,7 @@ def test_a_study_opens_where_published_on_the_portal_and_when_own() -> None:
             "plasmodb", ["plasmodb", "vectorbase"], own=False
         ),
         "the portal": not_here("veupathdb", ["vectorbase"], own=False),
-        "the researcher's own": not_here("plasmodb", ["portal"], own=True),
+        "the researcher's own": not_here("plasmodb", ["veupathdb"], own=True),
     }
 
     assert opened == dict.fromkeys(opened, None)
@@ -120,8 +120,8 @@ async def test_bind_refuses_a_study_no_genomics_site_publishes(
         )
 
     assert refused.value.detail == (
-        "This study is on the VEuPathDB Portal; its genes are not PlasmoDB "
-        "genes. Ask on the VEuPathDB Portal."
+        "This study is on VEuPathDB; its genes are not PlasmoDB "
+        "genes. Ask on VEuPathDB."
     )
 
 
@@ -223,8 +223,8 @@ async def test_a_listed_card_another_site_publishes_says_it_is_not_opened_here(
             "Ask on TriTrypDB."
         ),
         "DS_2962dcf64d": (
-            "This study is on the VEuPathDB Portal; its genes are not PlasmoDB "
-            "genes. Ask on the VEuPathDB Portal."
+            "This study is on VEuPathDB; its genes are not PlasmoDB "
+            "genes. Ask on VEuPathDB."
         ),
         "DS_dd73524c7e": None,
         "EDAUD_5RR5xlQcZJ08x": None,

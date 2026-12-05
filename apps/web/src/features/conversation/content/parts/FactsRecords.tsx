@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { ListedFact, SourceFact } from "@strategist/shared";
 
 import { ExhibitTable } from "@/features/conversation/thread/ExhibitTable";
@@ -47,7 +47,7 @@ export function Titled({
   testId,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   testId?: string;
   children: ReactElement;
 }): ReactElement {

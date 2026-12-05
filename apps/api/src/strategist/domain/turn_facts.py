@@ -191,10 +191,11 @@ class TurnFacts(CamelModel):
 
     def _listed_records(self) -> list[SourceFact]:
         """The ids this turn's listings returned, then those its membership
-        checks asked about, each with its page."""
+        checks asked about, then the records its table reads named, each with its page."""
         records = [
             *(r for fact in self.listed for r in fact.records),
             *(r for m in self.memberships for r in m.records),
+            *(read.record for read in self.reads if read.record is not None),
         ]
         return [SourceFact(url=r.url, record_id=r.record_id) for r in records]
 

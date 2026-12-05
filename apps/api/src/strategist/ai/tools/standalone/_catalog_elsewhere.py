@@ -16,7 +16,8 @@ from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.domain.unread import INDEX_DOWN, Unread
-from strategist.services.strategies.organism_elsewhere import reach_sentence
+from strategist.services.site_routes import portal_route_sentence
+from strategist.services.strategies.organism_elsewhere import transform_reach
 from strategist.services.strategies.record_classes import input_classes
 
 logger = get_logger(__name__)
@@ -95,18 +96,18 @@ async def rank_other_sites(
         return INDEX_DOWN
 
 
-async def _orthology_route(site_id: str, organism: str) -> str:
-    """The sentence for the site's gene transform that names an organism."""
+async def _transform_reach(site_id: str) -> str:
     for listed in await catalog.get_raw_searches(site_id, _GENES):
         if _GENES in input_classes(listed) and _ORGANISM in listed.param_names:
             definition = await catalog.read_search_definition(
                 site_id, _GENES, listed.url_segment
             )
-            return reach_sentence(definition, _ORGANISM, site_id, organism)
-    return (
-        f"No transform on {site_id} names an organism; the VEuPathDB portal holds "
-        f"{organism} and this site's organisms in one strategy."
-    )
+            return transform_reach(definition, _ORGANISM, site_id)
+    return f"No transform on {site_id} names an organism."
+
+
+async def _orthology_route(site_id: str) -> str:
+    return f"{await _transform_reach(site_id)} {portal_route_sentence(site_id)}"
 
 
 class ExperimentRead(CamelModel):
@@ -182,7 +183,7 @@ async def read_experiment(
         record_url=card.record_url,
         searches=card.searches[:_SEARCHES_SHOWN],
         where_they_run=f"These searches run on {card.site_id}, not on {site_id}.",
-        orthology=await _orthology_route(site_id, card.organism),
+        orthology=await _orthology_route(site_id),
     )
     return with_summary(
         read, action=f"Read the experiment {card.name}", result=card.line(), ctx=ctx

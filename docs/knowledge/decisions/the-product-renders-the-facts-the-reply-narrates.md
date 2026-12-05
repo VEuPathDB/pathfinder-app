@@ -109,7 +109,8 @@ instruction). A name is written as it stands, letters and digits together ("3D7"
 "PfEMP1", "SignalP-6.0", "GO:0016301"). The one reference is `[record:<record_id>]`:
 `domain/reply_note.py::render_note` links a record the facts can cite
 (`TurnFacts.citable_records`: this turn's reads, listings, checks and resolved genes, then the
-records shown last) to its page and drops any other. The emitter renders once, from the facts
+records shown last) to its page and writes any other as its bare id, plain text with no link:
+an id the model wrote is still the answer, and only an address the turn vouches for is a link. The emitter renders once, from the facts
 object the turn shows: `show_the_facts` keeps the `TurnFacts` it writes on the run capture,
 `ai/graph/_lead_capture.py::_emit_residual_prose` renders the typed reply from it and
 `ai/graph/_lead_card_hold.py::CardHold.release` each held card's reply. The conversation events
@@ -205,13 +206,16 @@ fact, so there is no placement to police.
   evidence for none of its steps.
 - **Keeping the per-fact rules beside the facts part.** A rule that asks the prose to restate a
   number the facts part shows asks for the duplicate that disagrees with it.
+- **Dropping a reference the facts cannot cite.** The reference vanished with its id, so a
+  reply that answered "which group is AMA1 in" read "AMA1 () belongs to ortholog group." An id
+  the model wrote is the answer, and showing it as text links nothing the turn did not vouch for.
 - **Recording the counts before an edit at each write tool.** The delete, clear and replace
   paths had no copy, and a second bind in one turn recorded the first bind's count as "before".
 
 # What would prove this wrong
 
 `tests/unit/domain/test_a_note_names_records_and_writes_no_fact.py` holds the record links, the
-dropped record, the names with digits and the free note of a turn with no site data;
+unlinked record kept as its id, the names with digits and the free note of a turn with no site data;
 `tests/unit/ai/lead/test_the_note_writes_no_fact_the_facts_show.py` and
 `tests/unit/ai/lead/test_a_note_fact_has_a_bound_of_its_own.py` the contract on a typed reply and
 a card's reply and its bound;

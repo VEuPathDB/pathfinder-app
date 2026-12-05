@@ -21,9 +21,12 @@ from veupathdb_mcp.records import (
 
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.read_facts import ReadFact, ReadRow
+from strategist.domain.record_page import ListedRecord
+from strategist.domain.reply_note import is_record_id
 from strategist.domain.unread import INDEX_DOWN
+from strategist.services.record_pages import record_page_url
+from strategist.services.site_routes import portal_site_id
 
-PORTAL = "veupathdb"
 _GENES = "transcript"
 _COLUMNS_NOTE = (
     "Columns and tables of records that are not genes, nearest the query. A "
@@ -81,6 +84,13 @@ async def list_record_columns(
     )
 
 
+def _row_record(table: SearchTable, row: TableRow) -> ListedRecord | None:
+    if table.table is not None or not is_record_id(row.record_id):
+        return None
+    url = record_page_url(table.site_id, table.record_type, "/".join(row.key))
+    return ListedRecord(record_id=row.record_id, url=url)
+
+
 def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
     columns = table.columns if table.table is None else table.columns[1:]
     title = row.record if table.table is None else row.values[table.columns[0].name]
@@ -91,6 +101,7 @@ def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
             for c in columns
             if row.values[c.name] != title
         ],
+        record=_row_record(table, row),
     )
 
 
@@ -136,7 +147,8 @@ async def read_search_table(
 
 async def _column_sites(site_id: str) -> list[str]:
     held = {info.name for info in await catalog.get_record_types(site_id)}
-    return [site_id] if _GENES in held or site_id == PORTAL else [site_id, PORTAL]
+    portal = portal_site_id()
+    return [site_id] if _GENES in held or site_id == portal else [site_id, portal]
 
 
 async def record_columns_block(site_id: str, query: str) -> JSONObject | None:

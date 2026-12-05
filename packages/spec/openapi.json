@@ -3311,14 +3311,13 @@
         }
       }
     },
-    "/api/v1/gene-sets/{gene_set_id}/export": {
-      "post": {
+    "/api/v1/gene-sets/{gene_set_id}/file": {
+      "get": {
         "tags": [
           "gene-sets"
         ],
-        "summary": "Export Gene Set Endpoint",
-        "description": "Export a gene set as CSV or TXT. Returns a short-lived download URL.",
-        "operationId": "export_gene_set_endpoint_api_v1_gene_sets__gene_set_id__export_post",
+        "summary": "Export Gene Set File",
+        "operationId": "export_gene_set_file_api_v1_gene_sets__gene_set_id__file_get",
         "security": [
           {
             "APIKeyCookie": []
@@ -3341,26 +3340,35 @@
             }
           },
           {
-            "name": "format",
+            "name": "ask",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FileAsk"
+            }
+          },
+          {
+            "name": "siteId",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "csv",
-              "title": "Format"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Siteid"
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GeneSetExportResponse"
-                }
-              }
-            }
+          "307": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -4362,6 +4370,94 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exports/conversations/{conversation_id}/result": {
+      "get": {
+        "tags": [
+          "exports"
+        ],
+        "summary": "Export The Result",
+        "operationId": "export_the_result_api_v1_exports_conversations__conversation_id__result_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "ask",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResultAsk"
+            }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Siteid"
+            }
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -9872,6 +9968,29 @@
         "title": "FetchGeneIdsRequest",
         "description": "Fetch gene IDs from an existing Strategist strategy."
       },
+      "FileAsk": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "tsv"
+            ],
+            "title": "Format",
+            "default": "csv"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FileAsk"
+      },
       "FileUIPart": {
         "properties": {
           "type": {
@@ -11797,34 +11916,6 @@
           "genes"
         ],
         "title": "GenePairTarget"
-      },
-      "GeneSetExportResponse": {
-        "properties": {
-          "exportId": {
-            "type": "string",
-            "title": "Exportid"
-          },
-          "filename": {
-            "type": "string",
-            "title": "Filename"
-          },
-          "contentType": {
-            "type": "string",
-            "title": "Contenttype"
-          },
-          "url": {
-            "type": "string",
-            "title": "Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "exportId",
-          "filename",
-          "contentType",
-          "url"
-        ],
-        "title": "GeneSetExportResponse"
       },
       "GeneSetImportRequest": {
         "properties": {
@@ -15915,6 +16006,40 @@
           "cap"
         ],
         "title": "ResultAboveTheCap"
+      },
+      "ResultAsk": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "tsv"
+            ],
+            "title": "Format",
+            "default": "csv"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ResultAsk"
       },
       "ResultNotGenes": {
         "properties": {
@@ -22198,39 +22323,6 @@
         "title": "FollowUpRows",
         "type": "object"
       },
-      "GenePreview": {
-        "properties": {
-          "url": {
-            "pattern": "^https?://",
-            "title": "Url",
-            "type": "string"
-          },
-          "genes": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/PreviewGene"
-            },
-            "maxItems": 10,
-            "title": "Genes",
-            "type": "array"
-          },
-          "notRead": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Unread"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "url"
-        ],
-        "title": "GenePreview",
-        "type": "object"
-      },
       "GeneSet": {
         "properties": {
           "geneSetId": {
@@ -22935,30 +23027,6 @@
         "title": "PairwiseOverlap",
         "type": "object"
       },
-      "PreviewGene": {
-        "properties": {
-          "recordId": {
-            "minLength": 1,
-            "title": "Recordid",
-            "type": "string"
-          },
-          "product": {
-            "default": "",
-            "title": "Product",
-            "type": "string"
-          },
-          "organism": {
-            "default": "",
-            "title": "Organism",
-            "type": "string"
-          }
-        },
-        "required": [
-          "recordId"
-        ],
-        "title": "PreviewGene",
-        "type": "object"
-      },
       "ReadFact": {
         "properties": {
           "title": {
@@ -22971,6 +23039,16 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListedRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -23153,6 +23231,44 @@
           }
         },
         "title": "ReplyLinks",
+        "type": "object"
+      },
+      "ResultLine": {
+        "properties": {
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "siteName": {
+            "minLength": 1,
+            "title": "Sitename",
+            "type": "string"
+          },
+          "downloadUrl": {
+            "minLength": 1,
+            "title": "Downloadurl",
+            "type": "string"
+          },
+          "url": {
+            "pattern": "^https?://",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "size",
+          "siteName",
+          "downloadUrl",
+          "url"
+        ],
+        "title": "ResultLine",
         "type": "object"
       },
       "RowKind": {
@@ -25155,16 +25271,6 @@
               }
             ]
           },
-          "genePreview": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/GenePreview"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "geneSet": {
             "anyOf": [
               {
@@ -25229,6 +25335,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ReplyLinks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resultLine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultLine"
               },
               {
                 "type": "null"

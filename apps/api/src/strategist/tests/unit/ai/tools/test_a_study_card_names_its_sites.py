@@ -39,7 +39,7 @@ async def test_each_study_carries_its_sites(
                     "SNP calls of WGS of Parastagonospora nodorum isolates",
                     ["fungidb"],
                 ),
-                _card("EDAUD_Y9I5UEJtdp0JU", "T. gondii genotyping", ["portal"]),
+                _card("EDAUD_Y9I5UEJtdp0JU", "T. gondii genotyping", ["veupathdb"]),
             ],
             catalog_size=5,
         )
@@ -54,5 +54,5 @@ async def test_each_study_carries_its_sites(
 
     assert [(s.dataset_id, s.sites) for s in result.studies] == [
         ("DS_dd73524c7e", ["fungidb"]),
-        ("EDAUD_Y9I5UEJtdp0JU", ["portal"]),
+        ("EDAUD_Y9I5UEJtdp0JU", ["veupathdb"]),
     ]

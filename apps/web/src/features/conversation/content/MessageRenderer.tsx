@@ -7,7 +7,6 @@ import {
   useAui,
   useAuiState,
   type DataMessagePartComponent,
-  type ReasoningMessagePartComponent,
   type TextMessagePartComponent,
   type ThreadMessage,
 } from "@assistant-ui/react";
@@ -19,7 +18,7 @@ import { BranchMessageAction } from "./BranchMessageAction";
 import { CopyReplyAction } from "./CopyReplyAction";
 import { EditComposerBranchOrRevert } from "./EditComposerSend";
 import { RateMessageActions } from "./RateMessageActions";
-import { TurnAppendix } from "../thread/TurnAppendix";
+import { TurnSummary } from "../thread/TurnSummary";
 import { RegenerateAction } from "./RegenerateAction";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -36,19 +35,16 @@ import {
   MessageActions,
   MessageContent,
 } from "@/components/ai-elements/message";
-import {
-  Reasoning,
-  ReasoningContent,
-  ReasoningTrigger,
-} from "@/components/ai-elements/reasoning";
 import { Button } from "@/components/ui/button";
 
 import { AssistantThinkingPlaceholder } from "./AssistantThinkingPlaceholder";
 import { FailureNotice } from "./FailureNotice";
 import { ExploreMark } from "./ExploreMark";
 import { SupersededBadge } from "./SupersededBadge";
+import { ThinkingLine } from "./ThinkingLine";
 import { ConsultRecord } from "./parts/ConsultRecap";
 import { UnderReply } from "./UnderReply";
+import { FileDownload } from "./parts/FileDownload";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
 import { StoppedNotice } from "./StoppedNotice";
@@ -81,17 +77,6 @@ function ReplyText() {
 const UserText: TextMessagePartComponent = ({ text }) => (
   <p className="whitespace-pre-wrap break-words">{text}</p>
 );
-
-export const ReasoningPart: ReasoningMessagePartComponent = ({ text, status }) => {
-  const streaming = status.type === "running";
-  if (!streaming && text.trim() === "") return null;
-  return (
-    <Reasoning isStreaming={streaming}>
-      <ReasoningTrigger />
-      <ReasoningContent>{text}</ReasoningContent>
-    </Reasoning>
-  );
-};
 
 const reportedUnknownDataKinds = new Set<string>();
 
@@ -138,7 +123,7 @@ function AdoptSeparationToolPart({ toolCallId }: ToolPartProps) {
 
 const contentComponents = {
   Text,
-  Reasoning: ReasoningPart,
+  Reasoning: ThinkingLine,
   tools: {
     by_name: {
       consult_user: ConsultUserToolPart,
@@ -150,6 +135,11 @@ const contentComponents = {
 } as const;
 
 const userContentComponents = { ...contentComponents, Text: UserText } as const;
+
+const assistantContentComponents = {
+  ...contentComponents,
+  File: FileDownload,
+} as const;
 
 const MESSAGE_ENTRANCE = {
   initial: { opacity: 0, y: 6 },
@@ -306,10 +296,10 @@ export function AssistantMessage() {
         <MessageContent>
           <ExploreMark />
           <SupersededBadge />
-          <MessagePrimitive.Content components={contentComponents} />
+          <MessagePrimitive.Content components={assistantContentComponents} />
           <AssistantThinkingPlaceholder />
           <UnderReply />
-          <TurnAppendix />
+          <TurnSummary />
           <AssistantErrorCard />
           <AssistantStoppedNotice />
         </MessageContent>

@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
 
+from strategist.domain.record_page import ListedRecord
 from strategist.domain.statistic_facts import StatisticFact, StatisticRowFact
 from strategist.domain.written_links import plain_markdown, written_links
 
@@ -26,9 +27,19 @@ class ReadFact(CamelModel):
 
     title: str
     rows: list[ReadRow] = Field(default_factory=list)
+    record: ListedRecord | None = None
+
+    def _heading(self) -> str:
+        match self.record:
+            case None:
+                return self.title
+            case ListedRecord(record_id=self.title, url=url):
+                return f"{self.title}: {url}"
+            case ListedRecord(record_id=record_id, url=url):
+                return f"{self.title} ({record_id}): {url}"
 
     def lines(self) -> list[str]:
-        return [self.title, *(f"{row.label}: {row.value}" for row in self.rows)]
+        return [self._heading(), *(f"{row.label}: {row.value}" for row in self.rows)]
 
     def markdown(self) -> str:
         rows = (

@@ -18,6 +18,11 @@ from strategist.ai.tools.standalone.record_reads import (
     read_search_table,
 )
 from strategist.domain.read_facts import ReadFact, ReadRow
+from strategist.domain.record_page import ListedRecord
+from strategist.domain.reply_note import linked_records, render_note
+from strategist.domain.turn_facts import TurnFacts
+from strategist.services.record_pages import record_page_url
+from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
@@ -116,6 +121,8 @@ def _proteomes() -> SearchTable:
         rows=[
             TableRow(
                 record="helper",
+                key=["helper"],
+                record_id="helper",
                 values={
                     "name": "Plasmodium falciparum 3D7",
                     "sequences": "5318",
@@ -124,6 +131,8 @@ def _proteomes() -> SearchTable:
             ),
             TableRow(
                 record="helper",
+                key=["helper"],
+                record_id="helper",
                 values={
                     "name": "Plasmodium falciparum Dd2",
                     "sequences": "5257",
@@ -152,6 +161,8 @@ def _genomes() -> SearchTable:
         rows=[
             TableRow(
                 record="Plasmodium falciparum 3D7",
+                key=["NCBITAXON_36329", "PlasmoDB"],
+                record_id="NCBITAXON_36329",
                 values={
                     "organism_full": "Plasmodium falciparum 3D7",
                     "genecount": "5720",
@@ -221,6 +232,12 @@ async def test_a_row_of_records_is_titled_by_its_record_once(
                 ReadRow(label="Genes", value="5720"),
                 ReadRow(label="BUSCO Genomic", value="C: 98.3%"),
             ],
+            record=ListedRecord(
+                record_id="NCBITAXON_36329",
+                url=record_page_url(
+                    "veupathdb", "organism", "NCBITAXON_36329/PlasmoDB"
+                ),
+            ),
         )
     ]
 
@@ -234,3 +251,118 @@ def test_the_facts_beside_the_reply_show_the_rows_a_table_read_returned() -> Non
     deps.turn_markers.record_table_read([row])
 
     assert turn_facts(deps).reads == [row]
+
+
+def _groups() -> SearchTable:
+    return SearchTable(
+        site_id="orthomcl",
+        record_type="group",
+        search_name="GroupsBySequenceIds",
+        search_display_name="Groups by protein ids",
+        table=None,
+        columns=[ColumnInfo(name="number_of_members", display_name="Members")],
+        total_records=1,
+        matched_rows=1,
+        rows=[
+            TableRow(
+                record="OG9r1_0030398",
+                key=["OG9r1_0030398"],
+                record_id="OG9r1_0030398",
+                values={"number_of_members": "146"},
+            )
+        ],
+        note="The search returned 1 record. Showing all 1 rows.",
+    )
+
+
+async def test_a_row_a_table_read_returned_is_a_record_the_reply_links(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def read(site_id: str, request: TableRequest) -> SearchTable:
+        del site_id, request
+        return _groups()
+
+    monkeypatch.setattr(records, "read_search_table", read)
+    ctx = agent_run_context(site_id="orthomcl")
+    await read_search_table(ctx, GENOMES)
+    facts = TurnFacts(reads=ctx.deps.turn_markers.table_reads)
+
+    rendered = render_note("It is in group [record:OG9r1_0030398].", facts)
+
+    assert linked_records(rendered) == ["OG9r1_0030398"]
+    assert rendered.endswith("/app/record/group/OG9r1_0030398).")
+
+
+async def test_an_organism_row_is_cited_by_its_key_and_never_its_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def read(site_id: str, request: TableRequest) -> SearchTable:
+        del site_id, request
+        return _genomes()
+
+    monkeypatch.setattr(records, "read_search_table", read)
+    ctx = agent_run_context(site_id="veupathdb")
+
+    await read_search_table(ctx, GENOMES)
+
+    assert [
+        (r.title, r.record.record_id, r.record.url.rsplit("/app/", 1)[1])
+        for r in ctx.deps.turn_markers.table_reads
+        if r.record is not None
+    ] == [
+        (
+            "Plasmodium falciparum 3D7",
+            "NCBITAXON_36329",
+            "record/organism/NCBITAXON_36329/PlasmoDB",
+        )
+    ]
+
+
+def _twenty_groups() -> SearchTable:
+    ids = [f"OG9r1_00304{n:02d}" for n in range(20)]
+    return SearchTable(
+        site_id="orthomcl",
+        record_type="group",
+        search_name="GroupsBySequenceIds",
+        search_display_name="Groups by protein ids",
+        table=None,
+        columns=[ColumnInfo(name="number_of_members", display_name="Members")],
+        total_records=20,
+        matched_rows=20,
+        rows=[
+            TableRow(
+                record=g, key=[g], record_id=g, values={"number_of_members": "146"}
+            )
+            for g in ids
+        ],
+        note="The search returned 20 records. Showing all 20 rows.",
+    )
+
+
+async def test_a_record_a_table_row_names_is_one_entry_that_carries_its_link(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def read(site_id: str, request: TableRequest) -> SearchTable:
+        del site_id, request
+        return _twenty_groups()
+
+    monkeypatch.setattr(records, "read_search_table", read)
+    ctx = lead_run_context(site_id="orthomcl")
+
+    await read_search_table(ctx, GENOMES)
+    facts = turn_facts(ctx.deps)
+
+    linked = [
+        (r.title, None if r.record is None else r.record.url.rsplit("/app/", 1)[1])
+        for r in facts.reads[1:]
+    ]
+    assert (len(facts.sources), linked) == (
+        0,
+        [
+            (f"OG9r1_00304{n:02d}", f"record/group/OG9r1_00304{n:02d}")
+            for n in range(20)
+        ],
+    )
+    assert linked_records(render_note("[record:OG9r1_0030407]", facts)) == [
+        "OG9r1_0030407"
+    ]

@@ -385,3 +385,54 @@ def test_a_sibling_that_ran_before_the_card_asked_keeps_its_line() -> None:
         _SIBLING_KEPT,
         _CARD_DECLINED,
     )
+
+
+def test_a_number_in_a_reason_stays_the_reason_and_the_result_is_the_tools() -> None:
+    log = WorkLog()
+    _called(
+        log,
+        "c1",
+        "count_search",
+        {"searchName": "A", "reason": "Find 3D7 and falciparum strain codes"},
+    )
+    log.saw(
+        _wire(
+            tool_summary_event(
+                tool_call_id="c1",
+                action="Searched PlasmoDB: Genes by taxon",
+                result="5,318 genes",
+                status="ok",
+            )
+        )
+    )
+
+    shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="5318")))
+
+    assert _lines(shown) == [
+        (
+            "Searched PlasmoDB: Genes by taxon",
+            "5,318 genes",
+            "Find 3D7 and falciparum strain codes",
+            "ok",
+        )
+    ]
+
+
+def test_a_reason_longer_than_a_line_is_cut_to_a_line() -> None:
+    log = WorkLog()
+    _called(log, "c1", "delete_step", {"step_id": "s2", "reason": "to drop " * 20})
+
+    shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
+
+    [(_, _, reason, _)] = _lines(shown)
+    said = reason or ""
+    assert (len(said) <= 80, said.startswith("to drop to drop")) == (True, True)
+
+
+def test_a_reason_that_is_not_text_shows_no_reason() -> None:
+    log = WorkLog()
+    _called(log, "c1", "delete_step", {"step_id": "s2", "reason": 479})
+
+    shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
+
+    assert _lines(shown) == [("Remove a step", "Declined", None, "declined")]

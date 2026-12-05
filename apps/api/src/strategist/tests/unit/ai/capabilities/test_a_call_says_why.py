@@ -19,6 +19,13 @@ from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.tests._support.tool_names import tool_parameters
 
+_EXPRESSION = "pfal=0 AND tgon>=1 OR pfal=1 AND tgon>=2 OR pfal=111 AND tgon>=112"
+_ROOT: dict[str, Any] = {
+    "searchName": "GroupsByPhyleticPattern",
+    "parameters": {"phyletic_expression": _EXPRESSION},
+}
+_DESCRIPTION = "Orthogroups with more proteins in Toxoplasma gondii ME49 than Plasmodium falciparum 3D7"
+
 
 def _agent(calls: list[dict[str, Any]], ran: list[dict[str, Any]]) -> Agent[None, str]:
     async def count_search(ctx: RunContext[None], search: str) -> str:
@@ -30,6 +37,13 @@ def _agent(calls: list[dict[str, Any]], ran: list[dict[str, Any]]) -> Agent[None
         del ctx
         ran.append({"gene": gene})
         return "read"
+
+    async def build_strategy(
+        ctx: RunContext[None], root: dict[str, Any], description: str = ""
+    ) -> str:
+        del ctx
+        ran.append({"root": root, "description": description})
+        return "built"
 
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         del info
@@ -46,7 +60,7 @@ def _agent(calls: list[dict[str, Any]], ran: list[dict[str, Any]]) -> Agent[None
     return Agent(
         FunctionModel(respond),
         deps_type=type(None),
-        tools=[Tool(count_search), Tool(read_gene_record)],
+        tools=[Tool(count_search), Tool(read_gene_record), Tool(build_strategy)],
         capabilities=[ToolReasons[None]()],
     )
 
@@ -73,51 +87,63 @@ def _retries(messages: list[ModelMessage]) -> list[str]:
     ]
 
 
-def test_a_search_requires_a_reason_and_a_read_takes_one() -> None:
+def test_no_tool_requires_a_reason() -> None:
     schemas = _schemas(_agent([], []))
 
-    assert (
-        "reason" in schemas["count_search"]["required"],
-        "reason" in schemas["read_gene_record"].get("required", []),
-        schemas["read_gene_record"]["properties"]["reason"]["type"],
-    ) == (True, False, "string")
+    assert [
+        (name, REASON_FIELD in schema.get("required", []))
+        for name, schema in sorted(schemas.items())
+    ] == [
+        ("build_strategy", False),
+        ("count_search", False),
+        ("read_gene_record", False),
+    ]
 
 
-def test_a_search_with_no_reason_is_sent_back_and_runs_with_one() -> None:
+def test_the_reason_comes_before_every_argument_of_the_tool() -> None:
+    schema = _schemas(_agent([], []))["build_strategy"]
+
+    assert list(schema["properties"]) == [REASON_FIELD, "root", "description"]
+
+
+def test_a_build_that_ends_on_its_description_with_no_reason_runs() -> None:
     ran: list[dict[str, Any]] = []
     agent = _agent(
         [
-            {"tool": "count_search", "args": {"search": "GenesByTaxon"}},
+            {
+                "tool": "build_strategy",
+                "args": {"root": _ROOT, "description": _DESCRIPTION},
+            }
+        ],
+        ran,
+    )
+
+    result = agent.run_sync("go")
+
+    assert (_retries(result.all_messages()), ran) == (
+        [],
+        [{"root": _ROOT, "description": _DESCRIPTION}],
+    )
+
+
+def test_a_reason_that_names_a_strain_with_digits_runs() -> None:
+    ran: list[dict[str, Any]] = []
+    agent = _agent(
+        [
             {
                 "tool": "count_search",
-                "args": {"search": "GenesByTaxon", "reason": "to size the organism"},
-            },
+                "args": {
+                    "search": "GenesByTaxon",
+                    "reason": "Resolve ME49 genome code",
+                },
+            }
         ],
         ran,
     )
 
     result = agent.run_sync("go")
 
-    assert (len(_retries(result.all_messages())), ran) == (
-        1,
-        [{"search": "GenesByTaxon"}],
-    )
-
-
-def test_a_reason_that_states_a_number_is_sent_back() -> None:
-    ran: list[dict[str, Any]] = []
-    agent = _agent(
-        [
-            {"tool": "count_search", "args": {"search": "A", "reason": "to find 479"}},
-            {"tool": "count_search", "args": {"search": "A", "reason": "to size it"}},
-        ],
-        ran,
-    )
-
-    result = agent.run_sync("go")
-
-    [retry] = _retries(result.all_messages())
-    assert ("digit" in retry, ran) == (True, [{"search": "A"}])
+    assert (_retries(result.all_messages()), ran) == ([], [{"search": "GenesByTaxon"}])
 
 
 def test_a_read_with_no_reason_runs() -> None:
@@ -139,25 +165,38 @@ def test_explore_and_build_each_ask_their_calls_why() -> None:
     assert [_asks_why(build_explore_agent()), _asks_why(build_single_agent())] == [1, 1]
 
 
-def test_a_reason_longer_than_a_line_is_sent_back() -> None:
+def test_a_reason_longer_than_a_line_runs() -> None:
     ran: list[dict[str, Any]] = []
     agent = _agent(
-        [
-            {"tool": "count_search", "args": {"search": "A", "reason": "x" * 81}},
-            {"tool": "count_search", "args": {"search": "A", "reason": "to size it"}},
-        ],
+        [{"tool": "count_search", "args": {"search": "A", "reason": "x" * 81}}],
         ran,
     )
 
     result = agent.run_sync("go")
 
-    assert (len(_retries(result.all_messages())), ran) == (1, [{"search": "A"}])
+    assert (_retries(result.all_messages()), ran) == ([], [{"search": "A"}])
 
 
-def test_the_schema_states_the_limits_the_check_holds() -> None:
-    reason = _schemas(_agent([], []))["count_search"]["properties"]["reason"]
+def test_a_reason_that_is_not_text_runs() -> None:
+    ran: list[dict[str, Any]] = []
+    agent = _agent(
+        [{"tool": "count_search", "args": {"search": "A", "reason": 479}}],
+        ran,
+    )
 
-    assert (reason["maxLength"], reason["pattern"]) == (80, "^\\D*$")
+    result = agent.run_sync("go")
+
+    assert (_retries(result.all_messages()), ran) == ([], [{"search": "A"}])
+
+
+def test_the_schema_states_a_line_and_no_digit_ban() -> None:
+    reason = _schemas(_agent([], []))["build_strategy"]["properties"][REASON_FIELD]
+
+    assert (reason["type"], reason["maxLength"], "pattern" in reason) == (
+        "string",
+        80,
+        False,
+    )
 
 
 def test_no_tool_takes_a_parameter_the_reason_would_cover() -> None:

@@ -12,7 +12,7 @@ from strategist.transport.http.routers import gene_sets
 _EXPECTED: list[tuple[str, str]] = [
     ("GET", "/api/v1/gene-sets"),
     ("DELETE", "/api/v1/gene-sets/{gene_set_id}"),
-    ("POST", "/api/v1/gene-sets/{gene_set_id}/export"),
+    ("GET", "/api/v1/gene-sets/{gene_set_id}/file"),
     ("POST", "/api/v1/gene-sets/import"),
     ("POST", "/api/v1/gene-sets/{gene_set_id}/vdi-publication"),
     ("GET", "/api/v1/gene-sets/{gene_set_id}/vdi-publication"),
@@ -21,7 +21,7 @@ _EXPECTED: list[tuple[str, str]] = [
 _EXPECTED_NAMES: list[str] = [
     "list_gene_sets",
     "delete_gene_set",
-    "export_gene_set_endpoint",
+    "export_gene_set_file",
     "import_gene_set",
     "publish_gene_set_to_vdi",
     "get_gene_set_vdi_publication",

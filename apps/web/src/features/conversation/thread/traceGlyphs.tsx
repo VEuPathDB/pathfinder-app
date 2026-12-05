@@ -35,14 +35,27 @@ export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
   stopped: { Icon: CircleDashed, className: "text-muted-foreground" },
 };
 
-export const LINE_GLYPHS: Record<ShownStatus, TraceGlyph> = {
-  running: TRACE_GLYPHS.running,
-  waiting: TRACE_GLYPHS["awaiting-approval"],
-  ok: TRACE_GLYPHS.ok,
-  empty: TRACE_GLYPHS.empty,
-  warn: TRACE_GLYPHS.warn,
-  corrected: TRACE_GLYPHS.corrected,
-  failed: TRACE_GLYPHS.error,
-  declined: TRACE_GLYPHS.denied,
-  stopped: TRACE_GLYPHS.stopped,
+export interface LineTone {
+  mark: string;
+  text: string;
+  result: string;
+}
+
+const PLAIN = "text-foreground/80";
+const MUTED = "text-muted-foreground";
+
+export const LINE_TONES: Record<ShownStatus, LineTone> = {
+  running: { mark: `animate-pulse ${MUTED}`, text: PLAIN, result: MUTED },
+  waiting: { mark: "animate-pulse text-warning", text: PLAIN, result: MUTED },
+  ok: { mark: "text-success", text: PLAIN, result: MUTED },
+  empty: { mark: "text-warning", text: PLAIN, result: MUTED },
+  warn: { mark: "text-warning", text: PLAIN, result: MUTED },
+  corrected: { mark: MUTED, text: PLAIN, result: MUTED },
+  failed: {
+    mark: "text-destructive",
+    text: "text-destructive",
+    result: "text-destructive",
+  },
+  declined: { mark: "text-warning", text: "text-warning", result: "text-warning" },
+  stopped: { mark: MUTED, text: MUTED, result: MUTED },
 };

@@ -31,6 +31,8 @@ from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
+from strategist.domain.unread import Unread
+from strategist.services.strategies.organism_elsewhere import organism_home
 
 
 async def get_search_overview(
@@ -165,8 +167,9 @@ async def get_parameter_options(
                 ctx=ctx,
                 status="warn",
             )
-    if stale:
-        notes = [result.note, *(refusal.detail for refusal in stale)]
+    home = await _organism_home(deps, result)
+    if stale or home:
+        notes = [result.note, home, *(refusal.detail for refusal in stale)]
         result = result.model_copy(
             update={"note": " ".join(note for note in notes if note)}
         )
@@ -182,6 +185,21 @@ async def get_parameter_options(
         ctx=ctx,
         status=_options_status(result),
     )
+
+
+async def _organism_home(deps: AgentDeps, info: ParameterInfo) -> str | None:
+    lookup = info.vocab_lookup
+    if not info.organism_param or lookup is None or lookup.matches:
+        return None
+    for term in lookup.terms:
+        match await organism_home(deps.site_id, term):
+            case str() as sentence:
+                return sentence
+            case Unread(reason=reason):
+                return f"Which site holds {term} was not read: {reason}."
+            case None:
+                pass
+    return None
 
 
 def _has_vocabulary_type(info: ParameterInfo) -> bool:

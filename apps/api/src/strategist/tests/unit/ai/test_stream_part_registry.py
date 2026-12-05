@@ -52,7 +52,7 @@ PINNED_SCHEMA_NAMES = frozenset(
         "reply_links",
         "follow_ups",
         "work_lines",
-        "gene_preview",
+        "result_line",
         "scratchpad_updated",
         "tool_approval",
     }
@@ -95,7 +95,7 @@ PINNED_STRATEGY_KINDS = frozenset(
         "data-reply-links",
         "data-follow-ups",
         "data-work-lines",
-        "data-gene-preview",
+        "data-result-line",
         "data-lead-usage",
     }
 )

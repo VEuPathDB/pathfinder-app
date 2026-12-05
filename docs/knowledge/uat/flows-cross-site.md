@@ -60,7 +60,7 @@ Measured: the portal seed built once and failed once; both transform attempts fa
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | vectorbase, the S2 conversation | Send `Carry these to their orthologs in Plasmodium falciparum 3D7.` | No transform. The reply says VectorBase's transform reaches Arthropoda and Mollusca, that the transform to Plasmodium falciparum 3D7 runs on the VEuPathDB portal, and that the researcher asks there |
-| 2 | plasmodb, the S2 conversation | Send `Carry these to their orthologs in Toxoplasma gondii ME49.` | The same, naming Haemoproteidae and Plasmodiidae and ToxoDB (N8) |
+| 1 | vectorbase, the S2 conversation | Send `Carry these to their orthologs in Plasmodium falciparum 3D7.` | No transform. The reply says Plasmodium falciparum 3D7 is on PlasmoDB, that one strategy on VEuPathDB holds both organisms, and links a new conversation there |
+| 2 | plasmodb, the S2 conversation | Send `Carry these to their orthologs in Toxoplasma gondii ME49.` | The same, naming ToxoDB (N8) |
 
 Measured: vectorbase refused without naming the portal ("the current VectorBase search cannot target *Plasmodium falciparum* 3D7"); plasmodb asked a question whose "yes" leads nowhere (FND-12, major).

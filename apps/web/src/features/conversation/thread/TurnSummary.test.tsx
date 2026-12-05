@@ -1,17 +1,17 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import {
   AssistantRuntimeProvider,
   ThreadPrimitive,
   useExternalStoreRuntime,
 } from "@assistant-ui/react";
 import type { ThreadMessageLike } from "@assistant-ui/react";
-import type { UIMessage } from "ai";
 
-import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
+import { ChatHelpersProvider } from "../runtime/chatHelpersContext";
+import { chatHelpersFor } from "../content/parts/threadFixture";
 import { AssistantMessage, UserMessage } from "../content/MessageRenderer";
 
 vi.mock("sonner", () => ({
@@ -81,19 +81,13 @@ function link(title: string) {
   };
 }
 
-function Thread({
-  content,
-  chatMessages = [],
-}: {
-  content: Content;
-  chatMessages?: UIMessage[];
-}) {
+function Thread({ content }: { content: Content }) {
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages: [{ role: "assistant", content }],
     convertMessage: (message) => message,
     onNew: async () => undefined,
   });
-  const chat = { messages: chatMessages, status: "ready" } as unknown as ChatHelpers;
+  const chat = chatHelpersFor([]);
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ChatHelpersProvider value={chat}>
@@ -104,49 +98,44 @@ function Thread({
 }
 
 function headings(): string[] {
-  fireEvent.click(screen.getByTestId("turn-appendix-toggle"));
-  return within(screen.getByTestId("turn-appendix"))
+  return within(screen.getByTestId("turn-summary"))
     .getAllByRole("heading", { level: 3 })
     .map((heading) => heading.textContent);
 }
 
-afterEach(() => {
-  window.history.replaceState(null, "", "/");
-});
-
-describe("TurnAppendix", () => {
-  it("draws nothing for a reply that carries no appendix part", () => {
+describe("TurnSummary", () => {
+  it("draws nothing for a reply that carries no summary part", () => {
     render(<Thread content={[REPLY]} />);
 
-    expect(screen.queryAllByTestId("turn-appendix")).toHaveLength(0);
+    expect(screen.queryAllByTestId("turn-summary")).toHaveLength(0);
   });
 
-  it("draws the turn's records below the reply instead of beside it", () => {
-    render(<Thread content={[MEMORY, FACTS, REPLY]} />);
+  it("draws the turn's records below the reply", () => {
+    render(<Thread content={[SOURCES, FACTS, REPLY]} />);
 
-    const appendix = screen.getByTestId("turn-appendix");
+    const summary = screen.getByTestId("turn-summary");
     const reply = screen.getByText("The strategy is built.");
-    expect(reply.compareDocumentPosition(appendix)).toBe(
+    expect(reply.compareDocumentPosition(summary)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(within(appendix).getByTestId("data-facts")).toBeInTheDocument();
-    expect(within(appendix).getByTestId("data-memory-retrieved")).toBeInTheDocument();
+    expect(within(summary).getByTestId("data-facts")).toBeInTheDocument();
+    expect(within(summary).getByText("A paper")).toBeInTheDocument();
   });
 
-  it("starts closed and opens from its toggle", () => {
+  it("starts open and closes from its toggle", () => {
     render(<Thread content={[FACTS, REPLY]} />);
 
-    const toggle = screen.getByTestId("turn-appendix-toggle");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(toggle);
+    const toggle = screen.getByTestId("turn-summary-toggle");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("names the result and the caveats on its closed line", () => {
-    render(<Thread content={[FACTS, MEMORY, REPLY]} />);
+  it("names the result and the caveats on its toggle", () => {
+    render(<Thread content={[FACTS, SOURCES, REPLY]} />);
 
-    expect(screen.getByTestId("turn-appendix-summary")).toHaveTextContent(
-      "Appendix · 2 sections · 288 genes · 2 caveats",
+    expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
+      "Summary · 2 sections · 288 genes · 2 caveats",
     );
   });
 
@@ -157,15 +146,15 @@ describe("TurnAppendix", () => {
     };
     render(<Thread content={[FACTS, REPLY, later]} />);
 
-    expect(screen.getByTestId("turn-appendix-summary")).toHaveTextContent(
-      "Appendix · 2 sections · 2 genes",
+    expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
+      "Summary · 2 sections · 2 genes",
     );
   });
 
   it("letters its sections in one fixed order, whatever order they arrived in", () => {
-    render(<Thread content={[MEMORY, SOURCES, FACTS, REPLY]} />);
+    render(<Thread content={[SOURCES, FACTS, REPLY]} />);
 
-    expect(headings()).toEqual(["A. Strategy", "B. Sources", "C. Recalled memories"]);
+    expect(headings()).toEqual(["A. Strategy", "B. Sources"]);
   });
 
   it("draws no section for the strategy's graph snapshot", () => {
@@ -182,40 +171,37 @@ describe("TurnAppendix", () => {
     render(<Thread content={[snapshot, FACTS, REPLY]} />);
 
     expect(headings()).toEqual(["A. Strategy"]);
-    expect(screen.getByTestId("turn-appendix")).not.toHaveTextContent(
-      "Strategy updated",
-    );
     expect(screen.queryAllByTestId("data-graph-snapshot")).toHaveLength(0);
   });
 
   it("keeps only the last of a part that restates the strategy's state", () => {
     render(<Thread content={[link("first"), link("second"), REPLY]} />);
 
-    const appendix = screen.getByTestId("turn-appendix");
-    expect(within(appendix).getAllByTestId("data-strategy-link")).toHaveLength(1);
-    expect(appendix).toHaveTextContent("second");
+    const summary = screen.getByTestId("turn-summary");
+    expect(within(summary).getAllByTestId("data-strategy-link")).toHaveLength(1);
+    expect(summary).toHaveTextContent("second");
   });
 
   it("reads as one column with fewer than three sections and two from three", () => {
-    const { unmount } = render(<Thread content={[FACTS, MEMORY, REPLY]} />);
-    expect(screen.getByTestId("turn-appendix-body")).toHaveAttribute(
+    const { unmount } = render(<Thread content={[FACTS, SOURCES, REPLY]} />);
+    expect(screen.getByTestId("turn-summary-body")).toHaveAttribute(
       "data-columns",
       "1",
     );
     unmount();
 
-    render(<Thread content={[FACTS, MEMORY, SOURCES, REPLY]} />);
-    expect(screen.getByTestId("turn-appendix-body")).toHaveAttribute(
+    render(<Thread content={[FACTS, SOURCES, link("first"), REPLY]} />);
+    expect(screen.getByTestId("turn-summary-body")).toHaveAttribute(
       "data-columns",
       "2",
     );
   });
 
   it("gives every section the same heading and body", () => {
-    render(<Thread content={[FACTS, MEMORY, SOURCES, REPLY]} />);
+    render(<Thread content={[FACTS, SOURCES, link("first"), REPLY]} />);
 
-    const sections = within(screen.getByTestId("turn-appendix-body")).getAllByTestId(
-      "appendix-section",
+    const sections = within(screen.getByTestId("turn-summary-body")).getAllByTestId(
+      "summary-section",
     );
     expect(sections).toHaveLength(3);
     for (const section of sections) {
@@ -234,23 +220,17 @@ describe("TurnAppendix", () => {
 
     const notice = screen.getByTestId("facts-notice");
     expect(notice).toHaveTextContent("The site refused the edit.");
-    expect(screen.getByTestId("turn-appendix").contains(notice)).toBe(false);
+    expect(screen.getByTestId("turn-summary").contains(notice)).toBe(false);
   });
 
-  it("opens when a link names a table it holds", () => {
-    const results = { taskId: "t1", toolCallId: "call-1" };
-    const part = { type: "data-control-test-results" as const, data: results };
-    const chatMessages = [
-      { id: "m1", role: "assistant", parts: [part] },
-    ] as unknown as UIMessage[];
-    render(<Thread content={[part, REPLY]} chatMessages={chatMessages} />);
+  it("leaves a recalled memory where its tool ran, outside the summary", () => {
+    render(<Thread content={[MEMORY, FACTS, REPLY]} />);
 
-    const toggle = screen.getByTestId("turn-appendix-toggle");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    act(() => {
-      window.history.replaceState(null, "", "#table-1");
-      window.dispatchEvent(new HashChangeEvent("hashchange"));
-    });
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const memory = screen.getByTestId("data-memory-retrieved");
+    const reply = screen.getByText("The strategy is built.");
+    expect([
+      screen.getByTestId("turn-summary").contains(memory),
+      memory.compareDocumentPosition(reply),
+    ]).toEqual([false, Node.DOCUMENT_POSITION_FOLLOWING]);
   });
 });
