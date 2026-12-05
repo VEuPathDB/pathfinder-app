@@ -45,7 +45,7 @@ async def test_deleted_gene_set_memory_does_not_resurrect(
         conversation_id=uuid4(),
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="q",
         domain=StrategyDomainState(
             created_gene_sets=[
@@ -117,7 +117,7 @@ async def test_tombstone_is_kind_scoped_not_global(
             conversation_id=uuid4(),
             user_id=user_id,
             site_id="plasmodb",
-            mode="strategy",
+            mode="build",
             user_prompt="q",
             domain=StrategyDomainState(
                 created_gene_sets=[

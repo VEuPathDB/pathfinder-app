@@ -33,7 +33,7 @@ async def test_auto_write_gene_sets(
         conversation_id=uuid4(),
         user_id=user_id,
         site_id="toxodb",
-        mode="strategy",
+        mode="build",
         user_prompt="toxo bradyzoite",
         domain=StrategyDomainState(
             created_gene_sets=[

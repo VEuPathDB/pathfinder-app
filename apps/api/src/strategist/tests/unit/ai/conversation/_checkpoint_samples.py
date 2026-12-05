@@ -12,12 +12,14 @@ from assistant_core.graph.turn_state import (
     SubAgentApprovalPending,
 )
 
+from strategist.domain.modes import SINGLE_PHASE
+
 
 def pending_durable_call() -> PendingDurableCall:
     return PendingDurableCall(
-        phase="verification",
-        tool_call_id="call_verify_strategy",
-        tool_name="verify_strategy",
+        phase=SINGLE_PHASE,
+        tool_call_id="call_consult_user",
+        tool_name="consult_user",
         tool_args={"reason": "test the built step against the controls"},
         prior_messages_json='[{"kind":"request","parts":[]}]',
         durable_calls=[
@@ -30,7 +32,7 @@ def pending_durable_call() -> PendingDurableCall:
             ),
         ],
         sub_agent=SubAgentApprovalPending(
-            role="verification",
+            role=SINGLE_PHASE,
             approvals=[
                 SubAgentApprovalCall(
                     tool_call_id="call_run_control_tests_on_step",
@@ -45,14 +47,14 @@ def pending_durable_call() -> PendingDurableCall:
 
 def pending_approval() -> PendingApproval:
     return PendingApproval(
-        phase="verification",
-        tool_call_id="call_verify_strategy",
-        tool_name="verify_strategy",
+        phase=SINGLE_PHASE,
+        tool_call_id="call_consult_user",
+        tool_name="consult_user",
         tool_args={"reason": "optimize the fold change"},
         prior_messages_json='[{"kind":"request","parts":[]}]',
         user_message_id=UUID("01a011a9-5c65-74b2-8813-215ab5b382fa"),
         sub_agent=SubAgentApprovalPending(
-            role="verification",
+            role=SINGLE_PHASE,
             approvals=[
                 SubAgentApprovalCall(
                     tool_call_id="call_optimize_search_parameters",

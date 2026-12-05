@@ -9,6 +9,7 @@ type TurnRoute = Literal["explore", "build"]
 
 EXPLORE_PHASE: Final = "explore"
 SINGLE_PHASE: Final = "single"
+PARKED_PHASES: Final = frozenset({EXPLORE_PHASE, SINGLE_PHASE})
 BUILD_PROBABILITY_FLOOR: Final = 0.65
 
 

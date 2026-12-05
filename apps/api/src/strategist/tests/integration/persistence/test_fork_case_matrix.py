@@ -607,7 +607,7 @@ def _pipeline_state(conversation_id: UUID, user_id: UUID) -> PipelineState:
         conversation_id=conversation_id,
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="which proteases are expressed in gametocytes",
     )
 

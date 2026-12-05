@@ -35,9 +35,10 @@ async def test_auto_write_persists_the_strategy_the_turn_built(
         conversation_id=conversation_id,
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="malaria transporters",
     )
+    state.turn_markers.strategy_checked = True
 
     async with lifespan_memory_store(database_url) as raw_store:
         mem_store = MemoryStore(store=raw_store)

@@ -1,15 +1,23 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from typing import Annotated
+from typing import Annotated, Final
 from uuid import UUID
 
-from assistant_core.graph.turn_state import TurnState, UserQuestionAnswer
+from assistant_core.graph.turn_state import (
+    ParkedCall,
+    PendingApproval,
+    PendingDurableCall,
+    TurnState,
+    UserQuestionAnswer,
+)
 from assistant_core.memory.store import StoredMemory
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    TypeAdapter,
     WrapValidator,
 )
 
@@ -22,6 +30,7 @@ from strategist.domain.evidence import NamedControlSet
 from strategist.domain.exchanges import Exchange, kept_exchanges
 from strategist.domain.follow_ups import ClickedRow, FollowUpRows
 from strategist.domain.memory import MemoryKind
+from strategist.domain.modes import PARKED_PHASES, ThreadMode
 from strategist.domain.record_facts import SourceFact
 from strategist.domain.separation import SeparationOffer
 from strategist.domain.statistic_facts import StatisticFact
@@ -221,8 +230,36 @@ class StrategyDomainState(BaseModel):
             self.open_eda_sheet = None
 
 
+_THREAD_MODE: Final = TypeAdapter[ThreadMode](ThreadMode)
+
+
+def _a_thread_mode(mode: str) -> str:
+    return _THREAD_MODE.validate_python(mode)
+
+
+def _parked_here[C: ParkedCall](call: C | None) -> C | None:
+    if call is not None and call.phase not in PARKED_PHASES:
+        msg = f"no agent of this build parks a call in phase {call.phase!r}"
+        raise ValueError(msg)
+    return call
+
+
 class PipelineState(TurnState):
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="ignore")
+
+    mode: Annotated[
+        str, AfterValidator(_a_thread_mode), WrapValidator(read_by_this_build)
+    ]
+    pending_approval: Annotated[
+        PendingApproval | None,
+        AfterValidator(_parked_here),
+        WrapValidator(read_by_this_build),
+    ] = None
+    pending_durable_call: Annotated[
+        PendingDurableCall | None,
+        AfterValidator(_parked_here),
+        WrapValidator(read_by_this_build),
+    ] = None
 
     domain: Annotated[StrategyDomainState, WrapValidator(read_by_this_build)] = Field(
         default_factory=StrategyDomainState

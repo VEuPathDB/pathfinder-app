@@ -46,7 +46,7 @@ def test_its_initial_state_is_a_pipeline_state() -> None:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         turn_message_id=uuid4(),
         turn_start_event_id=0,
         user_prompt="find kinases",
@@ -94,7 +94,7 @@ async def test_its_turn_context_is_the_product_context(
         user_id=uuid4(),
         memory_store=None,
         cancel_event=asyncio.Event(),
-        phase_models={"lead": DEFAULT_MODEL},
+        phase_models={"explore": DEFAULT_MODEL},
         phase_reasoning={},
         tool_sources=sources,
     )
@@ -104,7 +104,7 @@ async def test_its_turn_context_is_the_product_context(
     assert isinstance(context, Context)
     assert context.site_id == "plasmodb"
     assert context.strategy_session is not None
-    assert context.phase_models == {"lead": DEFAULT_MODEL}
+    assert context.phase_models == {"explore": DEFAULT_MODEL}
     assert context.tool_sources == sources
 
 

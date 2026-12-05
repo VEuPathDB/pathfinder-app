@@ -87,8 +87,8 @@ async def ask_eda_cut(
 
     Call this when the researcher has not said where to cut a variable, before
     any filter on it. Code counts the study's own cuts (its classes, and the
-    lowest and highest 5% and 10% of a number) into a card, and consult_user
-    asks that card as recorded. When the researcher already picked a tail on
+    lowest and highest 5% and 10% of a number) into a card that is asked as
+    recorded. When the researcher already picked a tail on
     another study, this returns the bound that tail gives on this study.
 
     Args:

@@ -41,7 +41,7 @@ async def test_a_body_naming_opus_without_an_anthropic_key_is_refused(
 ) -> None:
     del patch_app_db_engine, db_cleaner
     user = await make_user(db_session)
-    body = {**chat_body(uuid4()), "phaseModels": {"lead": _OPUS}}
+    body = {**chat_body(uuid4()), "phaseModels": {"explore": _OPUS}}
 
     async with client_for(app, user.id) as client:
         response = await client.post("/api/v1/chat", json=body)
@@ -64,7 +64,7 @@ async def test_a_body_naming_opus_on_the_researchers_anthropic_key_is_queued(
     user = await make_user(db_session)
     await store_key(db_session, user.id, "anthropic", SecretStr(_KEY))
     await db_session.commit()
-    body = {**chat_body(uuid4()), "phaseModels": {"lead": _OPUS}}
+    body = {**chat_body(uuid4()), "phaseModels": {"explore": _OPUS}}
 
     async with first_frame_client_for(app, user.id) as client:
         response = await client.post("/api/v1/chat", json=body)

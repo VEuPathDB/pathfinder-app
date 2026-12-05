@@ -181,7 +181,7 @@ async def run_turn(
             message_id=user_message_id,
             conversation_id=conversation_id,
             role="user",
-            metadata={"siteId": "plasmodb", "mode": "strategy"},
+            metadata={"siteId": "plasmodb", "mode": "build"},
         )
         await session.commit()
     await append_user_message_once(

@@ -187,7 +187,7 @@ async def test_insert_message_is_idempotent_on_same_id(
         )
         await session.commit()
 
-    original_meta = {"siteId": "plasmodb", "mode": "strategy"}
+    original_meta = {"siteId": "plasmodb", "mode": "build"}
 
     async with db.async_session_factory() as session:
         await MessagesRepository(session).insert_message(

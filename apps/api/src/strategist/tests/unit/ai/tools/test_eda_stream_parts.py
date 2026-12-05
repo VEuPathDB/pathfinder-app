@@ -101,7 +101,7 @@ def _pipeline() -> PipelineState:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
     )
 
 

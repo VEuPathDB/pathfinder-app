@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from assistant_core.conversation.checkpointer import lifespan_checkpointer
-from assistant_core.graph.turn_state import PendingApproval
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import ChannelVersions, empty_checkpoint
 from langgraph.checkpoint.serde.base import SerializerProtocol
 
-from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.graph.state import StrategyDomainState
 from strategist.assistants.strategist_spec import (
     STRATEGIST_CHECKPOINT_TYPES,
     build_strategist_spec,
@@ -62,28 +61,3 @@ async def test_a_thread_an_earlier_build_stored_resumes() -> None:
     domain = (await _resumed({}))["domain"]
 
     assert type(domain) is StrategyDomainState
-
-
-@pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner")
-async def test_a_turn_an_earlier_build_parked_resumes_on_its_card() -> None:
-    message = UUID(int=2)
-    values = await _resumed(
-        {
-            "conversation_id": uuid4(),
-            "user_id": uuid4(),
-            "site_id": "plasmodb",
-            "mode": "build",
-            "user_prompt": "only Plasmodium falciparum 3D7",
-            "user_message_id": message,
-            "pending_approval": PendingApproval(
-                phase="lead",
-                tool_call_id="call_card",
-                tool_name="consult_user",
-                user_message_id=message,
-            ),
-        }
-    )
-
-    state = PipelineState(**values)
-    assert state.pending_approval is not None
-    assert state.pending_approval.tool_call_id == "call_card"

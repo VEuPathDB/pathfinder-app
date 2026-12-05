@@ -67,6 +67,8 @@ def test_the_registry_holds_every_named_arc() -> None:
             "single-build",
             "single-row",
             "single-replace",
+            "remember",
+            "read-loop",
         ]
     )
 

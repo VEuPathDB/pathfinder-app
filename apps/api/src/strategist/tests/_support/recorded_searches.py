@@ -32,9 +32,7 @@ from veupathdb_mcp.catalog import (
 )
 from veupathdb_mcp.tool_payloads import SearchListing
 
-from strategist.ai.tools.standalone import (
-    stated_typing,
-)
+from strategist.ai.tools.standalone import stated_typing
 from strategist.services.strategies import (
     canonical_ops,
     commit_tree,
@@ -229,9 +227,6 @@ def serve_recorded(
     """Answer every definition read of set_criterion from these recordings,
     and the record type's listing from plasmodb's."""
     by_name = {d.url_segment: d for d in definitions}
-
-    async def _definition(_site: str, _record_type: str, search_name: str) -> WDKSearch:
-        return by_name[search_name]
 
     async def _catalog(
         ctx: SearchContext, **_kw: object

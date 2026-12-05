@@ -60,7 +60,7 @@ def answered_by_a_separation(result: SeparationResult) -> LeadDeps:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="separate my controls",
         user_message_id=uuid4(),
     )

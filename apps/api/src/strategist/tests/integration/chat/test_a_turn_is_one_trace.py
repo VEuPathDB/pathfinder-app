@@ -89,7 +89,7 @@ async def test_a_turn_is_one_root_span_on_its_session_with_its_models(
         "turn_kind",
         "provider",
         "tier",
-        "model_lead",
+        "model_explore",
     } <= metadata.keys()
     assert (metadata["assistant_id"], metadata["site_id"], metadata["turn_kind"]) == (
         "strategist",

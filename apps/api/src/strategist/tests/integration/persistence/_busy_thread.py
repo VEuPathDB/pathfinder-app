@@ -11,6 +11,7 @@ from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from sqlalchemy import text, update
 
+from strategist.domain.modes import SINGLE_PHASE
 from strategist.jobs.app import procrastinate_app
 
 
@@ -79,10 +80,10 @@ async def finish_task(task_id: UUID) -> None:
         await session.commit()
 
 
-PROPOSAL = PendingApproval(
-    phase="lead",
-    tool_call_id="call-propose-1",
-    tool_name="propose_changes",
+PARKED_CARD = PendingApproval(
+    phase=SINGLE_PHASE,
+    tool_call_id="call-consult-1",
+    tool_name="consult_user",
 )
 
 Clear = Callable[[], Awaitable[None]]
@@ -105,7 +106,7 @@ async def make_busy(
 
         return _finish_turn
     if kind == "pending approval":
-        await put_pending_approval(saver, conversation_id, PROPOSAL)
+        await put_pending_approval(saver, conversation_id, PARKED_CARD)
 
         async def _answer() -> None:
             await put_pending_approval(saver, conversation_id, None)

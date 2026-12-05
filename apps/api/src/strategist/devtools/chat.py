@@ -361,7 +361,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _add_run_identity(parser: argparse.ArgumentParser) -> None:
     models = parser.add_mutually_exclusive_group()
-    models.add_argument("--model", action="append", default=[], metavar="PHASE=ID")
+    models.add_argument("--model", action="append", default=[], metavar="ROLE=ID")
     models.add_argument(
         "--model-all",
         default=None,

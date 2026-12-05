@@ -15,10 +15,14 @@ from strategist_scripted.models.explore_arc import (
     one_reading,
 )
 from strategist_scripted.models.single_arcs import (
+    READ_LOOP_ARC,
+    REMEMBER_ARC,
     SINGLE_BUILD_ARC,
     SINGLE_REPLACE_ARC,
     SINGLE_ROW_ARC,
     single_build,
+    single_read_loop,
+    single_remember,
     single_replace,
     single_row,
 )
@@ -34,6 +38,8 @@ ARCS: dict[str, Arc] = {
     SINGLE_BUILD_ARC: replace(_ASKED, single=single_build),
     SINGLE_ROW_ARC: replace(_ASKED, single=single_row),
     SINGLE_REPLACE_ARC: replace(_ASKED, single=single_replace),
+    REMEMBER_ARC: replace(_ASKED, single=single_remember),
+    READ_LOOP_ARC: replace(_ASKED, single=single_read_loop),
 }
 
 

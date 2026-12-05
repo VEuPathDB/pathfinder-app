@@ -100,7 +100,7 @@ def test_the_product_turns_a_checked_turn_into_its_candidates() -> None:
         conversation_id=conversation_id,
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="find Plasmodium kinases",
         domain=StrategyDomainState(
             created_gene_sets=[

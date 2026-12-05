@@ -46,6 +46,7 @@ from strategist.ai.tools.standalone.eda_compute import run_eda_compute
 from strategist.assistants.strategist_spec import build_turn_context
 from strategist.jobs.impls import register_all_tools
 from strategist.persistence.models import User
+from strategist.platform.tiers import EXPLORE_ROLE
 from strategist.tests._support.models import DEFAULT_MODEL
 from strategist.tests._support.second_assistant import (
     HELPER,
@@ -278,8 +279,8 @@ async def _task_row(conversation_id: UUID) -> BackgroundTask:
 
 
 _PINNED = {
-    "phaseModels": {"lead": _PINNED_MODEL},
-    "phaseReasoning": {"lead": _PINNED_EFFORT},
+    "phaseModels": {EXPLORE_ROLE: _PINNED_MODEL},
+    "phaseReasoning": {EXPLORE_ROLE: _PINNED_EFFORT},
 }
 
 
@@ -305,8 +306,8 @@ async def test_the_deferred_task_row_carries_the_turn_s_picks(
 
     row = await _task_row(conversation_id)
     assert row.phase_overrides == {
-        "models": {"lead": _PINNED_MODEL},
-        "reasoning": {"lead": _PINNED_EFFORT},
+        "models": {EXPLORE_ROLE: _PINNED_MODEL},
+        "reasoning": {EXPLORE_ROLE: _PINNED_EFFORT},
     }
 
 
@@ -333,8 +334,8 @@ async def test_the_completion_turn_runs_under_the_pinned_model(
 
     assert len(_SEEN) == 2
     assert _SEEN[0] == _SEEN[1]
-    assert _SEEN[1].models == {"lead": _PINNED_MODEL}
-    assert _SEEN[1].reasoning == {"lead": _PINNED_EFFORT}
+    assert _SEEN[1].models == {EXPLORE_ROLE: _PINNED_MODEL}
+    assert _SEEN[1].reasoning == {EXPLORE_ROLE: _PINNED_EFFORT}
 
 
 @pytest.mark.foreign_tool_names(

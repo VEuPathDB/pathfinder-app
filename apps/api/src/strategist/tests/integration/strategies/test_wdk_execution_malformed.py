@@ -62,7 +62,7 @@ async def test_invalid_search_name_fails_the_step(wdk_build_raw: BuildRaw) -> No
     assert [f.step_id for f in outcome.failed_steps] == ["bad"]
     failure = outcome.failed_steps[0]
     assert failure.search_name == "GenesByNonexistentSearch"
-    assert "Search name not found" in failure.error
+    assert "lists no record type for GenesByNonexistentSearch" in failure.error
     assert outcome.pushed_step_ids == []
 
 
