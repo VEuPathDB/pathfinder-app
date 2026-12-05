@@ -29,6 +29,7 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
 from strategist.services.site_routes import (
     portal_conversation_url,
     portal_route_sentence,
+    route_links_into,
 )
 from strategist.tests._support.experiment_cards import CRYPTO_CARD, TOXO_CARD
 from strategist.tests._support.qa_recording import client_recording
@@ -88,7 +89,9 @@ async def test_a_ranked_card_is_read_and_its_references_recorded(
     ranked = await rank_other_sites(ctx, CRYPTO_CARD.index_text())
     assert isinstance(ranked, list)
     ctx.deps.agent_state.record_elsewhere(match.card for match in ranked)
-    read = returned(await read_experiment(ctx, "DS_63b0de882c"), ExperimentRead)
+    links: list[str] = []
+    with route_links_into(links):
+        read = returned(await read_experiment(ctx, "DS_63b0de882c"), ExperimentRead)
 
     assert (ranked[0].card.site_id, ranked[0].card.dataset_id) == (
         "cryptodb",
@@ -104,7 +107,7 @@ async def test_a_ranked_card_is_read_and_its_references_recorded(
         "https://qa.cryptodb.org/cryptodb.qa/app/record/dataset/DS_63b0de882c",
         "26549794",
     ]
-    assert (read.orthology, ctx.deps.turn_markers.route_links) == (
+    assert (read.orthology, links) == (
         (
             "Transform by Orthology on plasmodb reaches Haemoproteidae and "
             f"Plasmodiidae. {portal_route_sentence('plasmodb')}"

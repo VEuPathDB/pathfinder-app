@@ -16,10 +16,7 @@ from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.domain.unread import INDEX_DOWN, Unread
-from strategist.services.site_routes import (
-    portal_conversation_url,
-    portal_route_sentence,
-)
+from strategist.services.site_routes import portal_route_sentence
 from strategist.services.strategies.organism_elsewhere import transform_reach
 from strategist.services.strategies.record_classes import input_classes
 
@@ -174,7 +171,6 @@ async def read_experiment(
     markers = ctx.deps.turn_markers
     for reference in (card.record_url, *card.pmids):
         markers.record_retrieved_source(reference)
-    markers.record_route_link(portal_conversation_url())
     read = ExperimentRead(
         site=card.site_id,
         dataset_id=card.dataset_id,

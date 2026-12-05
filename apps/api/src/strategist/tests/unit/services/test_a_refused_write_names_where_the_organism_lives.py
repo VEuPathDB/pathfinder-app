@@ -13,7 +13,11 @@ from veupathdb_mcp.catalog import ValidatedParams
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.domain.strategy.build_outcome import StepPushFailure
-from strategist.services.site_routes import portal_route_sentence
+from strategist.services.site_routes import (
+    portal_conversation_url,
+    portal_route_sentence,
+    route_links_into,
+)
 from strategist.services.strategies import commit_tree
 from strategist.services.strategies.step_push_planner import (
     CreateAction,
@@ -130,3 +134,25 @@ async def test_a_refusal_that_names_no_value_reads_no_definition(
     assert [f.error for f in failures] == [_SAID]
     definition.assert_not_awaited()
     holders.assert_not_awaited()
+
+
+async def test_a_refused_transform_vouches_for_its_veupathdb_link(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    links: list[str] = []
+
+    with route_links_into(links):
+        await _commit_the_transform(monkeypatch, AsyncMock(return_value=["toxodb"]))
+
+    assert links == [portal_conversation_url()]
+
+
+async def test_a_bare_refusal_vouches_for_no_link(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    links: list[str] = []
+
+    with route_links_into(links):
+        await _commit_the_transform(monkeypatch, AsyncMock(return_value=["plasmodb"]))
+
+    assert links == []

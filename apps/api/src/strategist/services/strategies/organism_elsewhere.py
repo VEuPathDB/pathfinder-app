@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import WDKTreeBoxVocabNode
 from veupathdb.errors import ValidationError
@@ -12,23 +11,11 @@ from strategist.domain.listed_names import joined
 from strategist.domain.search_names import search_display_name
 from strategist.domain.unread import INDEX_DOWN, Unread
 from strategist.platform.library_refusals import FaultRow, library_rows
-from strategist.services.site_routes import (
-    portal_conversation_url,
-    portal_route_sentence,
-)
+from strategist.services.site_routes import portal_route_sentence
 from strategist.services.strategies.record_classes import takes_an_input_step
 
 
-class OrganismHome(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    organism: str
-    sites: list[str]
-    url: str
-    sentence: str
-
-
-async def organism_home(site_id: str, organism: str) -> OrganismHome | Unread | None:
+async def organism_home(site_id: str, organism: str) -> str | Unread | None:
     if get_site(site_id).is_portal:
         return None
     try:
@@ -39,12 +26,7 @@ async def organism_home(site_id: str, organism: str) -> OrganismHome | Unread | 
     if not others:
         return None
     names = joined([get_site(held).name for held in others])
-    return OrganismHome(
-        organism=organism,
-        sites=others,
-        url=portal_conversation_url(),
-        sentence=f"{organism} is on {names}. {portal_route_sentence(site_id)}",
-    )
+    return f"{organism} is on {names}. {portal_route_sentence(site_id)}"
 
 
 def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
@@ -78,7 +60,7 @@ async def elsewhere_route(
     if not takes_an_input_step(definition) or not tree_tops(definition, term.param):
         return None
     match await organism_home(site_id, term.value):
-        case OrganismHome(sentence=sentence):
+        case str() as sentence:
             return f"{transform_reach(definition, term.param, site_id)} {sentence}"
         case _:
             return None

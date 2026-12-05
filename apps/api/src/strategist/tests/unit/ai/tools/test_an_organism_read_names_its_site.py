@@ -12,6 +12,7 @@ from veupathdb_mcp.catalog import ParameterInfo
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.tools.standalone import catalog_discovery
+from strategist.services.site_routes import route_links_into
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
 _ORTHOLOGS = "GenesByOrthologs"
@@ -46,16 +47,17 @@ async def _read(
         catalog_discovery, "read_parameter_options", AsyncMock(return_value=answer)
     )
     monkeypatch.setattr(catalog, "sites_holding_organism", holders)
-    ctx = agent_run_context(site_id=site_id)
-    returned = await catalog_discovery.get_parameter_options(
-        ctx,
-        search_name=_ORTHOLOGS,
-        parameter_id="organism",
-        record_type="transcript",
-        query=answer.vocab_lookup.terms if answer.vocab_lookup else None,
-    )
+    links: list[str] = []
+    with route_links_into(links):
+        returned = await catalog_discovery.get_parameter_options(
+            agent_run_context(site_id=site_id),
+            search_name=_ORTHOLOGS,
+            parameter_id="organism",
+            record_type="transcript",
+            query=answer.vocab_lookup.terms if answer.vocab_lookup else None,
+        )
     assert isinstance(returned.return_value, ParameterInfo)
-    return returned.return_value, ctx.deps.turn_markers.route_links
+    return returned.return_value, links
 
 
 async def test_an_organism_vectorbase_does_not_hold_names_plasmodb(

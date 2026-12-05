@@ -11,17 +11,20 @@ status: stable
 
 **One function names where an organism lives.** `services/strategies/organism_elsewhere.py::organism_home`
 asks `veupathdb_mcp.catalog.sites_holding_organism` for the component sites that hold the
-organism, drops the site the conversation is on and answers an `OrganismHome`: the sites,
-the new-conversation page on VEuPathDB and the sentence "<organism> is on <sites>." followed
+organism, drops the site the conversation is on and answers the sentence "<organism> is on <sites>." followed
 by `services/site_routes.py::portal_route_sentence`. On VEuPathDB itself it answers nothing,
 because that site holds every genomics organism. An index that does not answer is an
 `Unread`.
 
 **The read that finds the organism missing carries it.** `get_parameter_options` on an
 organism parameter (`ParameterInfo.organism_param`) whose query matched no entry appends the
-sentence to the answer's `note` and records the page with `TurnMarkers.record_route_link`, so
-the reply's link to it renders. A read whose site was not read says so in the note.
-`read_experiment` records the same page with its orthology sentence.
+sentence to the answer's `note`. A read whose site was not read says so in the note.
+`read_experiment` gives the same route with its orthology sentence.
+
+**The sentence that writes the link vouches for it.** `portal_route_sentence` records the page
+it links into the turn's route links (`site_routes.py::route_links_into`, which the Explore
+node opens over each agent run on `TurnMarkers.route_links`), so the reply's link renders
+after a read and after a refused write alike. No tool records the page itself.
 
 **The write refusal reads the same function.** `refused_write_error` appends what the
 transform reaches here and `organism_home`'s sentence to a refusal that names an organism

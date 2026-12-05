@@ -32,10 +32,7 @@ from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
 from strategist.domain.unread import Unread
-from strategist.services.strategies.organism_elsewhere import (
-    OrganismHome,
-    organism_home,
-)
+from strategist.services.strategies.organism_elsewhere import organism_home
 
 
 async def get_search_overview(
@@ -196,8 +193,7 @@ async def _organism_home(deps: AgentDeps, info: ParameterInfo) -> str | None:
         return None
     for term in lookup.terms:
         match await organism_home(deps.site_id, term):
-            case OrganismHome(url=url, sentence=sentence):
-                deps.turn_markers.record_route_link(url)
+            case str() as sentence:
                 return sentence
             case Unread(reason=reason):
                 return f"Which site holds {term} was not read: {reason}."

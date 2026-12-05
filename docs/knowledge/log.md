@@ -5,7 +5,8 @@
 * **A read says where an organism lives.** `get_parameter_options` on an organism parameter
   whose query matches no entry names the sites that hold the organism and links a new
   conversation on VEuPathDB (`organism_elsewhere.py::organism_home`, which the write refusal
-  reads too); the link is recorded as a route link so it renders. Text a researcher or the
+  reads too); the sentence that writes the VEuPathDB link records it as a route link, so it
+  renders after a read and after a refused write. Text a researcher or the
   model reads says VEuPathDB, never the portal, and a study no genomics site publishes is
   labelled with VEuPathDB's site id
   ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
