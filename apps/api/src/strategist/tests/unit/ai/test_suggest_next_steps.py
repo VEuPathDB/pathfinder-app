@@ -128,7 +128,7 @@ async def test_a_change_row_holds_the_revision_of_its_step(
     (row,) = _stored(ctx).rows
     assert (row.target_revision, row.action_words) == (
         step_revision(graph.steps, "step_a"),
-        "Set Organism to Plasmodium vivax P01 in Organism",
+        "Set Organism to Plasmodium vivax P01 on Organism",
     )
     assert row.target_revision != ""
 
