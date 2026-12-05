@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Final
 
 from assistant_core.graph.tool_summary import truncate_summary
-from pydantic import JsonValue, TypeAdapter
+from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter, field_validator
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities.abstract import AbstractCapability, RawToolArgs
 from pydantic_ai.messages import ToolCallPart
@@ -31,12 +31,23 @@ def _parsed(args: RawToolArgs) -> dict[str, Any]:
             return dict(args)
 
 
+class _Stated(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    reason: str = ""
+
+    @field_validator(REASON_FIELD, mode="before")
+    @classmethod
+    def _one_line(cls, value: JsonValue) -> str:
+        match value:
+            case str():
+                return truncate_summary(value, limit=_REASON_LIMIT)
+            case _:
+                return ""
+
+
 def reason_of(args: Mapping[str, JsonValue]) -> str:
-    match args.get(REASON_FIELD):
-        case str() as said:
-            return truncate_summary(said, limit=_REASON_LIMIT)
-        case _:
-            return ""
+    return _Stated.model_validate(args).reason
 
 
 def _with_reason(tool_def: ToolDefinition) -> ToolDefinition:
