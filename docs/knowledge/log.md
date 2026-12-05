@@ -2,6 +2,15 @@
 
 ## 2026-12-05
 
+* **A row on an unlisted search is refused, not failed.** `search_sheet` reads the catalog's
+  listing even when the caller names a record type, so a name the catalog does not list has no
+  sheet and no definition read; `suggest_next_steps` refuses such a row with
+  `search_reads.unlisted_search`, the catalog lookup `count_search` and the row counts give, so
+  the agent corrects the name and the turn goes on.
+
+* **A thought shows its angle brackets.** The thinking body renders `<...>` as text
+  (`lib/markdown/htmlAsText.ts`), so a placeholder such as `<step>` is not taken for HTML.
+
 * **The tier serves its own veupathdb-wdk-mcp.** A session that holds the WDK test credential
   starts `python -m veupathdb_mcp` on a free port with a service token of its own and the
   installed release's catalog snapshots (`tests/integration/mcp/_server_process.py`), so the

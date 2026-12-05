@@ -16,6 +16,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.row_counts import measured_counts
+from strategist.ai.tools.standalone.search_reads import unlisted_search
 from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.follow_ups import (
     FINISH_LABEL,
@@ -103,8 +104,7 @@ async def _bound(
         case Unread(reason=reason):
             raise SiteUnavailableError(about.site_id, reason)
         case None:
-            msg = f"{about.site_id} lists no search {search_name}."
-            raise ModelRetry(msg)
+            raise await unlisted_search(ctx, search_name, row.label, record_type)
 
 
 def _stated_words(
