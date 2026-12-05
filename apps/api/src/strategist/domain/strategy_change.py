@@ -26,11 +26,8 @@ from strategist.domain.strategy.ast_diff import (
     step_diffs,
 )
 from strategist.domain.strategy.build_outcome import citable_count
-from strategist.domain.strategy.combine_naming import (
-    combine_words,
-    given_by_a_researcher,
-    step_label,
-)
+from strategist.domain.strategy.combine_naming import given_by_a_researcher, step_label
+from strategist.domain.strategy.combine_words import combine_words
 from strategist.domain.strategy.value_binding import plain_value
 from strategist.domain.strategy.value_label import value_label
 

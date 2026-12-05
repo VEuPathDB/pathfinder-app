@@ -16112,8 +16112,15 @@ components:
             $ref: '#/components/schemas/StructureNode'
           title: Inputs
           type: array
+        words:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Words
       required:
       - kind
+      - words
       title: StructureNode
       type: object
     TallyFact:

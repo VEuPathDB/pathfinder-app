@@ -24365,10 +24365,23 @@
             },
             "title": "Inputs",
             "type": "array"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Words"
           }
         },
         "required": [
-          "kind"
+          "kind",
+          "words"
         ],
         "title": "StructureNode",
         "type": "object"

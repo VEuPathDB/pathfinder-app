@@ -71,11 +71,10 @@ describe("SeparationSketch", () => {
         leaves: 2,
         tree: {
           kind: "combine",
-          candidateId: null,
-          operator: "UNION",
+          words: "In either",
           inputs: [
-            { kind: "leaf", candidateId: "c4", operator: null, inputs: [] },
-            { kind: "leaf", candidateId: "c16", operator: null, inputs: [] },
+            { kind: "leaf", candidateId: "c4", words: null },
+            { kind: "leaf", candidateId: "c16", words: null },
           ],
         },
       }),
@@ -87,7 +86,7 @@ describe("SeparationSketch", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      "UnionGO Term: GO:0044217 other organism partGene Lists from Pexel motif analysis: the site's catalog",
+      "In eitherGO Term: GO:0044217 other organism partGene Lists from Pexel motif analysis: the site's catalog",
       "GO Term: GO:0044217 other organism part",
       "Gene Lists from Pexel motif analysis: the site's catalog",
     ]);

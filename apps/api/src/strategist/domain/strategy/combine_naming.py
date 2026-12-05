@@ -11,6 +11,7 @@ from veupathdb.domain.strategy import (
     StrategyStepNode,
 )
 
+from strategist.domain.strategy.combine_words import EVERY_COMBINE_WORDS, combine_words
 from strategist.domain.strategy.step_naming import cut_on_a_word
 
 _LABELS: dict[CombineOp, str] = {
@@ -23,16 +24,6 @@ _LABELS: dict[CombineOp, str] = {
     CombineOp.COLOCATE: "Colocate",
 }
 
-_WORDS: dict[CombineOp, str] = {
-    CombineOp.INTERSECT: "In both",
-    CombineOp.UNION: "In either",
-    CombineOp.MINUS: "In the first, not the second",
-    CombineOp.RMINUS: "In the second, not the first",
-    CombineOp.LONLY: "The first, ignoring the second",
-    CombineOp.RONLY: "The second, ignoring the first",
-    CombineOp.COLOCATE: "Near the second",
-}
-
 _RETIRED = frozenset({"Minus (reversed)", "Colocated"})
 """The labels an earlier release gave, which a stored combine may still carry."""
 
@@ -40,11 +31,6 @@ _RETIRED = frozenset({"Minus (reversed)", "Colocated"})
 def combine_display_name(operator: CombineOp) -> str:
     """The label a new combine takes for this operator."""
     return _LABELS[operator]
-
-
-def combine_words(operator: CombineOp) -> str:
-    """What a combine of this operator keeps, as a researcher reads it."""
-    return _WORDS[operator]
 
 
 _GENERATED = frozenset(f"{operator.value} combine".casefold() for operator in CombineOp)
@@ -63,7 +49,7 @@ def given_by_a_researcher(name: str | None, search_name: str | None) -> bool:
     return (
         name != search_name
         and name not in _LABELS.values()
-        and name not in _WORDS.values()
+        and name not in EVERY_COMBINE_WORDS
         and name not in _RETIRED
         and name.casefold() not in _GENERATED
     )

@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A separation tree reads in words.** An offer's tree and a run's sketch draw the words each
+  combine node carries ("In both"), written by `combine_words`; `COMBINE_OP_LABELS` is gone from
+  `@strategist/shared`
+  ([one name for a strategy](decisions/one-name-for-a-strategy.md)).
+
 * **A turn offers its result file once.** An export of the result in the columns the site shows by
   default is the file the change line's Download CSV gives, so the turn shows only the change
   line's link; an export in other columns or in TSV keeps its own, under the reply

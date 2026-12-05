@@ -63,7 +63,7 @@ describe.skipIf(recorded === null)("DataSeparationResult", () => {
     renderReport(REPORT);
 
     expect(screen.getByTestId("separation-tree").textContent).toBe(
-      "UnionUnionGO Term: GO:0044217 other organism partGO Term: GO:0051701 " +
+      "In eitherIn eitherGO Term: GO:0044217 other organism partGO Term: GO:0051701 " +
         "biological process involved in interaction with hostGene Lists from " +
         "Pexel motif analysis of protein export to the erythrocyte membrane.",
     );

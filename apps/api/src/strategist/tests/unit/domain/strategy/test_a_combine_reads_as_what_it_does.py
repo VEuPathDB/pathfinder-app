@@ -3,10 +3,10 @@ from veupathdb.domain.strategy import COMBINE_SEARCH_NAME, CombineOp, StrategySt
 
 from strategist.domain.strategy.combine_naming import (
     combine_display_name,
-    combine_words,
     given_by_a_researcher,
     step_label,
 )
+from strategist.domain.strategy.combine_words import combine_words
 
 
 @pytest.mark.parametrize(

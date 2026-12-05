@@ -3,7 +3,6 @@
 import type { ReactElement } from "react";
 import { taskLifecycle, type TaskProgress } from "@veupathdb/assistant-client";
 import { z } from "zod";
-import { COMBINE_OP_LABELS } from "@strategist/shared";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 
@@ -21,18 +20,14 @@ type Search = z.infer<typeof searchSchema>;
 
 type SketchNode =
   | { kind: "leaf"; candidateId: string }
-  | {
-      kind: "combine";
-      operator: "INTERSECT" | "UNION" | "MINUS";
-      inputs: SketchNode[];
-    };
+  | { kind: "combine"; words: string; inputs: SketchNode[] };
 
 const nodeSchema: z.ZodType<SketchNode> = z.lazy(() =>
   z.union([
     z.object({ kind: z.literal("leaf"), candidateId: z.string() }),
     z.object({
       kind: z.literal("combine"),
-      operator: z.enum(["INTERSECT", "UNION", "MINUS"]),
+      words: z.string(),
       inputs: z.array(nodeSchema),
     }),
   ]),
@@ -66,7 +61,7 @@ function SketchTree({
   }
   return (
     <li>
-      <span className="font-medium">{COMBINE_OP_LABELS[node.operator]}</span>
+      <span className="font-medium">{node.words}</span>
       <ul className="ml-3 border-l border-border pl-3">
         {node.inputs.map((child, index) => (
           <SketchTree key={index} node={child} searches={searches} />
