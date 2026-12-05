@@ -6,7 +6,6 @@ from uuid import UUID
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
 from assistant_core.graph.turn_state import DurableDeferral
 from assistant_core.memory.schemas import MemoryValue
-from veupathdb_mcp.catalog import ResolveContext
 from veupathdb_mcp.records import LinkReading
 
 from strategist.ai.agents.shown_experiment import ShownExperiment
@@ -15,6 +14,7 @@ from strategist.ai.agents.tool_vocabulary import build_tool_repetition_guard
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import RefusalBook
 
@@ -45,9 +45,12 @@ class LeadDeps:
     def site_id(self) -> str:
         return self.runtime.site_id
 
-    def resolving(self) -> ResolveContext:
-        return ResolveContext(
-            site_id=self.site_id, message="\n".join(self.state.researcher_messages())
+    def resolving(self) -> StatedContext:
+        return StatedContext.of(
+            self.site_id,
+            "\n".join(self.state.researcher_messages()),
+            written=self.state.domain.written_expressions,
+            graph=self.runtime.strategy_session.get_graph(None),
         )
 
     @property

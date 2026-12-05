@@ -46,7 +46,7 @@ async def _outcome(
         user_prompt=state.user_prompt,
     )
     before = written_strategy(session)
-    outcome = await apply_the_row(row, graph, deps)
+    outcome = await apply_the_row(row, graph, deps, state.domain.written_expressions)
     record_writes_since(markers, session, before)
     if outcome.applied:
         emit_chunk(get_stream_writer(), graph_snapshot_chunk(session, graph))

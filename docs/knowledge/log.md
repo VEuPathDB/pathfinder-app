@@ -24,6 +24,23 @@
   it at the start of the session and drop it at the end. Two runs on one Postgres server no longer
   truncate each other's rows while a turn is writing.
 
+* **A phyletic pattern names a taxon.** veupathdb-mcp 0.9.0b39: a set entry of
+  `write_phyletic_expression` is a code or the name of a clade, genus, species or genome, read
+  from OrthoMCL's taxonomy to every genome under it, and a set leaves out the genomes its
+  `excluding` entries name. `pattern_sets` reads each set's genomes and parts from the
+  library's own sets, so a reported set size counts the same genomes the expression names
+  (veupathdb-mcp: `decisions/a-pattern-set-names-a-taxon.md`).
+
+* **A phyletic expression travels by handle.** `write_phyletic_expression` returns an `expr:`
+  handle, the thread's checkpointed domain keeps the expression, and every tool that reads
+  stated values reads the expression the handle names; each call's agent state holds the
+  domain's own written expressions and computed comparisons
+  ([a phyletic expression travels by handle](decisions/a-phyletic-expression-travels-by-handle.md)).
+
+* **A combine step has its own shape.** `addCombine` carries a `CombineStep` (its operator,
+  an optional name and colocation parameters) and no search name, so the documented way to
+  add a criterion, a leaf at a new root and then a combine with the root, is accepted.
+
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).

@@ -7,9 +7,10 @@ import pytest
 from pydantic_ai import ModelRetry
 from veupathdb.domain.parameters import ParamValue, StringValue
 from veupathdb.wdk import WDKParameter, WDKSearch
-from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.tools.standalone._variant_targets import resolved_variants
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.experiment import variant_comparison
 from strategist.services.experiment.variant_comparison import VariantInput
@@ -65,7 +66,7 @@ async def test_the_species_lists_derive_the_pattern_the_variant_runs() -> None:
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),
         [_profile(included_species="pfal", excluded_species="hsap")],
-        ResolveContext(site_id="plasmodb"),
+        StatedContext(site_id="plasmodb"),
     )
 
     assert spec.parameters["profile_pattern"] == StringValue(value="%hsap:N%pfal:Y%")
@@ -76,7 +77,7 @@ async def test_a_variant_naming_no_species_is_refused() -> None:
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [_profile()],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )
 
 
@@ -84,7 +85,7 @@ async def test_a_comma_list_of_species_codes_derives_one_pattern() -> None:
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),
         [_profile(included_species="pfal", excluded_species="hsap,pber")],
-        ResolveContext(site_id="plasmodb"),
+        StatedContext(site_id="plasmodb"),
     )
 
     assert spec.parameters["profile_pattern"] == StringValue(
@@ -120,7 +121,7 @@ async def test_a_tree_that_does_not_read_names_the_orthomcl_route(
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [_profile(included_species="pfal", excluded_species="hsap")],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )
 
 
@@ -130,7 +131,7 @@ async def test_the_variant_runs_the_pattern_the_write_path_derives(
     async def _write_path(
         declarations: list[WDKParameter],
         stated: dict[str, ParamValue],
-        about: ResolveContext,
+        about: StatedContext,
     ) -> dict[str, ParamValue]:
         del declarations, about
         assert stated["excluded_species"] == StringValue(value="hsap")
@@ -141,7 +142,7 @@ async def test_the_variant_runs_the_pattern_the_write_path_derives(
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),
         [_profile(included_species="pfal", excluded_species="hsap")],
-        ResolveContext(site_id="plasmodb"),
+        StatedContext(site_id="plasmodb"),
     )
 
     assert spec.parameters["profile_pattern"] == StringValue(value="%hsap:N%pber:Y%")
@@ -152,5 +153,5 @@ async def test_lists_that_select_nothing_are_refused() -> None:
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [_profile(included_species="", excluded_species="")],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )

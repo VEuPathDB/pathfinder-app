@@ -117,6 +117,7 @@ class AgentToolState:
     refused_searches: dict[str, str] = field(default_factory=dict)
     builder_refusals: dict[str, str] = field(default_factory=dict)
     computed_comparisons: dict[str, HeldComparison] = field(default_factory=dict)
+    written_expressions: dict[str, str] = field(default_factory=dict)
     answer_ledger: RefusalLedger = field(default_factory=RefusalLedger)
     # The workbench gene sets this turn created, in creation order. The list is
     # the Lead's, so a save by any agent of the turn lands in one place.

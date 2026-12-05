@@ -1,18 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.strategy import COMBINE_SEARCH_NAME
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import ValidationError
-from veupathdb_mcp.catalog import ResolveContext
 
 from strategist.ai.lead.delete_rules import (
     delete_resolution,
     refuse_a_delete_the_graph_cannot_place,
 )
 from strategist.ai.tools.standalone.stated_typing import (
-    StatedAddCombineOp,
     StatedAddLeafOp,
     StatedOperation,
     StatedStepNode,
@@ -22,8 +20,11 @@ from strategist.ai.tools.standalone.stated_typing import (
 )
 from strategist.domain.follow_ups import STALE, FollowUpRow, RowOutcome
 from strategist.domain.strategy.build_outcome import StepPushFailure, built_counts
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.operations import (
+    AddCombineOp,
     AttachNewRoot,
+    CombineStep,
     DeleteStepOp,
     GraphOperation,
     ReplaceSubtreeOp,
@@ -45,19 +46,18 @@ def _stated_leaf(row: FollowUpRow) -> StatedStepNode:
 
 def _stated_operations(row: FollowUpRow, graph: StrategyGraph) -> list[StatedOperation]:
     target = row.target_step_id or ""
-    match row.kind:
-        case "add_step":
+    match row.kind, row.operator:
+        case "add_step", CombineOp() as operator:
             leaf = _stated_leaf(row)
-            joined = StatedStepNode(
-                search_name=COMBINE_SEARCH_NAME, operator=row.operator
-            )
             return [
                 StatedAddLeafOp(step=leaf, attach=AttachNewRoot()),
-                StatedAddCombineOp(
-                    step=joined, left_id=graph.primary_root_id() or "", right_id=leaf.id
+                AddCombineOp(
+                    step=CombineStep(operator=operator),
+                    left_id=graph.primary_root_id() or "",
+                    right_id=leaf.id,
                 ),
             ]
-        case "change_value":
+        case "change_value", _:
             return [StatedUpdateStepParamsOp(step_id=target, parameters=row.parameters)]
         case _:
             msg = f"a {row.kind} row is a message and writes nothing"
@@ -68,7 +68,7 @@ async def row_operations(
     row: FollowUpRow,
     graph: StrategyGraph,
     sync_state: SyncStateProtocol | None,
-    about: ResolveContext,
+    about: StatedContext,
 ) -> Sequence[GraphOperation]:
     target = row.target_step_id or ""
     match row.kind:
@@ -84,9 +84,14 @@ async def row_operations(
 
 
 async def _written(
-    row: FollowUpRow, graph: StrategyGraph, deps: StrategyMutationContext
+    row: FollowUpRow,
+    graph: StrategyGraph,
+    deps: StrategyMutationContext,
+    written: Mapping[str, str],
 ) -> Sequence[StepPushFailure]:
-    about = ResolveContext(site_id=deps.site_id, message=deps.user_prompt)
+    about = StatedContext.of(
+        deps.site_id, deps.user_prompt, written=written, graph=graph
+    )
     if row.kind == "add_step" and not graph.steps:
         root = await typed_tree(about, _stated_leaf(row))
         return (await build_the_tree(deps=deps, root=root)).failed_steps
@@ -96,12 +101,15 @@ async def _written(
 
 
 async def apply_the_row(
-    row: FollowUpRow, graph: StrategyGraph, deps: StrategyMutationContext
+    row: FollowUpRow,
+    graph: StrategyGraph,
+    deps: StrategyMutationContext,
+    written: Mapping[str, str],
 ) -> RowOutcome:
     if row.stale_against(graph.steps):
         return RowOutcome.refused(row, STALE)
     try:
-        failures = await _written(row, graph, deps)
+        failures = await _written(row, graph, deps, written)
     except (ModelRetry, ApplyError, ValidationError) as exc:
         return RowOutcome.refused(row, str(exc))
     if failures:

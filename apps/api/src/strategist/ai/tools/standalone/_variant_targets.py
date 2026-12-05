@@ -24,13 +24,13 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import (
     BoundValues,
     ParameterInfo,
-    ResolveContext,
     is_phyletic_sheet,
 )
 
 from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.build_outcome import built_counts
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.library_refusals import library_problems
 from strategist.platform.refusals import ProblemsRefusal, refuse_problems
@@ -239,7 +239,7 @@ type _InfosAt = Callable[[_Search, dict[str, str]], Awaitable[list[ParameterInfo
 
 
 async def _derived_phyletic(
-    about: ResolveContext, search: _Search, values: dict[str, ParamValue]
+    about: StatedContext, search: _Search, values: dict[str, ParamValue]
 ) -> dict[str, ParamValue] | Problems:
     try:
         return await variant_phyletic_values(about, *search, values)
@@ -282,7 +282,7 @@ def required_problems(
 
 
 async def _variant_spec(
-    about: ResolveContext,
+    about: StatedContext,
     search: _Search,
     variant: VariantInput,
     read: BoundValues,
@@ -324,7 +324,7 @@ async def _variant_spec(
 
 
 async def checked_variants(
-    session: StrategySession, stated: list[VariantInput], about: ResolveContext
+    session: StrategySession, stated: list[VariantInput], about: StatedContext
 ) -> list[VariantSpec]:
     """The variants as ``resolved_variants`` reads them. Refuses a variant of a
     search no step of the strategy runs, since each one is counted in place."""
@@ -339,7 +339,7 @@ async def checked_variants(
 
 
 async def resolved_variants(
-    session: StrategySession, stated: list[VariantInput], about: ResolveContext
+    session: StrategySession, stated: list[VariantInput], about: StatedContext
 ) -> list[VariantSpec]:
     """The variants under the record type the catalog lists each search under,
     with each vocabulary value as the entry it names and each pick they do not

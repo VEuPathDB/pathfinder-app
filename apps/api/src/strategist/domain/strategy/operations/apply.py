@@ -116,11 +116,14 @@ def _apply_add_combine(graph: StrategyGraph, op: AddCombineOp) -> ApplyResult:
     _require(graph, op.left_id)
     _require(graph, op.right_id)
     _reject_existing(graph, op.step.id, "step id")
-    combine = _step_from_node(op.step, StepKind.COMBINE)
-    combine.primary_input_id = op.left_id
-    combine.secondary_input_id = op.right_id
-    combine.display_name = combine_name(
-        combine.display_name, combine.search_name, combine.operator
+    combine = StrategyStep(
+        id=op.step.id,
+        kind=StepKind.COMBINE,
+        operator=op.step.operator,
+        colocation_params=op.step.colocation_params,
+        display_name=combine_name(op.step.display_name, None, op.step.operator),
+        primary_input_id=op.left_id,
+        secondary_input_id=op.right_id,
     )
     graph.steps[combine.id] = combine
     _settle(graph, combine.id)
