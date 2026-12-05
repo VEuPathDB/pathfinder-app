@@ -25,6 +25,7 @@ from strategist.tests.unit.ai._single_turns import (
     held_strategy,
 )
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import StubAPI
+from strategist_scripted.models.played import FOLLOW_UP_QUESTION
 from strategist_scripted.models.single_arcs import (
     BUILT_REPLY,
     KEEP_ROW,
@@ -53,7 +54,7 @@ async def test_a_mock_build_turn_builds_and_offers_its_rows(
     rows = values["domain"].follow_ups.rows
     assert (stub_api.created_searches(), [r.label for r in rows]) == (
         ["GenesByTaxon"],
-        list(ROWS),
+        [*ROWS, FOLLOW_UP_QUESTION],
     )
     assert BUILT_REPLY in replies(mock_turn)
 
@@ -104,7 +105,10 @@ async def test_a_mock_row_turn_offers_new_rows(mock_turn: ExploreDoubles) -> Non
 
     values = await thread.send(user_prompt=f"Keep going [[arc:{SINGLE_ROW_ARC}]]")
 
-    assert [r.label for r in values["domain"].follow_ups.rows] == list(ROWS)
+    assert [r.label for r in values["domain"].follow_ups.rows] == [
+        *ROWS,
+        FOLLOW_UP_QUESTION,
+    ]
     assert ROW_REPLY in replies(mock_turn)
 
 

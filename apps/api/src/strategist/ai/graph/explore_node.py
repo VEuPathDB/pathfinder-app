@@ -40,7 +40,7 @@ from strategist.ai.capabilities.metering import (
 from strategist.ai.explore.explore_agent import (
     ExploreAgent,
     build_explore_agent,
-    the_redirect_may_be_sent_back,
+    explore_may_send_back,
 )
 from strategist.ai.explore.explore_model import (
     LeadModelContext,
@@ -270,8 +270,11 @@ def _offer_explore_rows(
     domain = deps.state.domain
     if parked is not None:
         return
-    domain.follow_ups = domain.follow_ups.offered_by_explore(
-        domain.proposed_readings(), domain.turn_markers.questions_offered
+    store = domain.follow_ups
+    domain.follow_ups = store.offered(
+        store.explore_offer(
+            domain.proposed_readings(), domain.turn_markers.questions_offered
+        )
     )
     if domain.follow_ups.rows:
         emit_chunk(writer, follow_ups_event(domain.follow_ups))
@@ -384,9 +387,7 @@ def make_explore_node(
     seat = _Seat(
         build_agent=build_agent,
         phase=phase,
-        held=a_check_may_send_back
-        if phase == SINGLE_PHASE
-        else the_redirect_may_be_sent_back,
+        held=a_check_may_send_back if phase == SINGLE_PHASE else explore_may_send_back,
     )
 
     @turn_node

@@ -121,16 +121,21 @@ def _add(
 async def _counts(
     ctx: RunContext[LeadDeps], stated: list[FollowUpRowIn]
 ) -> list[int | None]:
-    await suggest_next_steps(ctx, stated, offer_finish=True)
-    return [row.count for row in ctx.deps.state.domain.follow_ups.rows]
+    await suggest_next_steps(ctx, stated, ["Why these genes?"], offer_finish=False)
+    return [row.count for row in ctx.deps.state.domain.follow_ups.rows[: len(stated)]]
 
 
 async def test_an_add_row_holds_the_count_code_measured_on_the_root(
     site: _Site,
 ) -> None:
-    stated = [_add(CombineOp.INTERSECT), _add(CombineOp.MINUS), _add(CombineOp.UNION)]
-    assert await _counts(_context(), stated) == [30, 70, 270, None]
-    assert (site.lists, site.asked) == ([100], [("GenesByRNASeqEvidence", 100)] * 3)
+    ctx = _context()
+    joined = [_add(CombineOp.INTERSECT), _add(CombineOp.MINUS)]
+    assert await _counts(ctx, joined) == [30, 70]
+    assert await _counts(ctx, [_add(CombineOp.UNION)]) == [270]
+    assert (site.lists, site.asked) == (
+        [100, 100],
+        [("GenesByRNASeqEvidence", 100)] * 3,
+    )
 
 
 async def test_an_expensive_or_slow_search_shows_no_count(
@@ -142,9 +147,9 @@ async def test_an_expensive_or_slow_search_shows_no_count(
     stated = [
         _add(CombineOp.INTERSECT, "GenesByNgsSnps"),
         _add(CombineOp.MINUS, "GenesByOrthologPattern"),
-        _add(CombineOp.INTERSECT),
     ]
-    assert await _counts(_context(), stated) == [None, None, 30, None]
+    assert await _counts(_context(), stated) == [None, None]
+    assert await _counts(_context(), [_add(CombineOp.INTERSECT)]) == [30]
     assert site.asked == [("GenesByRNASeqEvidence", 100)]
 
 
@@ -170,18 +175,18 @@ async def test_a_row_read_slower_than_the_mark_marks_its_search(
 
 async def test_a_root_read_in_part_shows_no_count(site: _Site) -> None:
     site.listed = StepIds(gene_ids=_ROOT_IDS, total=6000)
-    assert await _counts(_context(), [_add(CombineOp.INTERSECT)]) == [None, None]
+    assert await _counts(_context(), [_add(CombineOp.INTERSECT)]) == [None]
     assert (site.lists, site.asked) == ([100], [])
 
 
 async def test_a_search_read_in_part_shows_no_count(site: _Site) -> None:
     site.unread = ["PF3D7_0000099"]
-    assert await _counts(_context(), [_add(CombineOp.UNION)]) == [None, None]
+    assert await _counts(_context(), [_add(CombineOp.UNION)]) == [None]
     assert (site.lists, site.asked) == ([100], [("GenesByRNASeqEvidence", 100)])
 
 
 @pytest.mark.parametrize(
-    ("built", "counts", "lists"), [(True, [30, None], [100]), (False, [None, None], [])]
+    ("built", "counts", "lists"), [(True, [30], [100]), (False, [None], [])]
 )
 async def test_only_a_strategy_with_a_built_root_shows_a_count(
     site: _Site, *, built: bool, counts: list[int | None], lists: list[int]

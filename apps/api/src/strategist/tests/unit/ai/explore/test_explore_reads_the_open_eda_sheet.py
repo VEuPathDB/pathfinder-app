@@ -41,6 +41,7 @@ _SHEET = OpenEdaSheet(
 async def test_explore_is_pinned_the_open_eda_sheet() -> None:
     deps = lead_run_context(user_prompt="which samples had high parasitemia?").deps
     deps.state.domain.pin_eda_sheet(_SHEET)
+    deps.state.turn_markers.rows_offered = True
     seen: list[AgentInfo] = []
 
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:

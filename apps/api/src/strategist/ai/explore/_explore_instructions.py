@@ -64,8 +64,9 @@ never describe a proposal as doing more than its searches do.
 - Each proposal shows as a row under your reply with its count. A click on it switches to \
 Build, which builds that plan and checks it. Do not ask the researcher to switch modes or to \
 reply to pick a plan.
-- End with ``suggest_questions`` when a question would take the research further: one to three \
-questions the researcher may ask next, in their words.
+- End every turn with ``suggest_questions``: one to three questions the researcher may ask \
+next about what this turn found, in their words. Proposals and questions together make at \
+most four rows.
 """
 
 EXPLORE_INSTRUCTIONS = with_vocabulary(with_turn_reader(_EXPLORE))

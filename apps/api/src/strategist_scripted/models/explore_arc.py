@@ -4,9 +4,7 @@ import re
 from typing import Any, Final
 
 from assistant_core.models.scripted import (
-    called_tool_parts,
     current_scope_id,
-    current_turn,
     scripted_call,
     scripted_text,
 )
@@ -14,6 +12,7 @@ from pydantic_ai.messages import ModelMessage, TextPart, ToolCallPart
 
 from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.message_words import message
+from strategist_scripted.models.played import asked_questions, played
 from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
@@ -22,7 +21,6 @@ EXPLORE_ARC: Final = "explore"
 ONE_READING_ARC: Final = "explore-one-reading"
 FIRST_LABEL = "Genes with a predicted signal peptide"
 SECOND_LABEL = "Every protein-coding gene"
-FOLLOW_UP_QUESTION = "Which of these genes are expressed in blood stages?"
 READINGS_REPLY = (
     "[mock] Two readings the site can build answer this question. The first "
     "reads the site's signal peptide search and the second its gene type "
@@ -91,12 +89,10 @@ def _kept_preference() -> list[ToolCallPart]:
 
 
 def one_reading(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    counted = called_tool_parts(current_turn(messages))
-    if any(call.tool_name == "propose_readings" for call in counted):
-        return scripted_text(ONE_READING)
     organism = SiteValues.for_site(current_scope_id.get()).organism
     [first, _] = _readings(organism)["readings"]
-    return scripted_call("propose_readings", {"readings": [first]})
+    proposed = scripted_call("propose_readings", {"readings": [first]})
+    return played([proposed, asked_questions()], ONE_READING, messages)
 
 
 def explore_readings(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
@@ -104,11 +100,9 @@ def explore_readings(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     sequence = [
         scripted_call("propose_readings", _readings(organism)),
         *_kept_preference(),
-        scripted_call("suggest_questions", {"questions": [FOLLOW_UP_QUESTION]}),
+        asked_questions(),
     ]
-    made = {call.tool_name for call in called_tool_parts(current_turn(messages))}
-    unmade = [call for call in sequence if call.tool_name not in made]
-    return unmade[0] if unmade else scripted_text(READINGS_REPLY)
+    return played(sequence, READINGS_REPLY, messages)
 
 
 def off_topic_reply(messages: list[ModelMessage]) -> TextPart:
@@ -116,6 +110,5 @@ def off_topic_reply(messages: list[ModelMessage]) -> TextPart:
     return scripted_text(OFF_TOPIC_PROSE)
 
 
-def no_reading(messages: list[ModelMessage]) -> TextPart:
-    del messages
-    return scripted_text(NO_READING)
+def no_reading(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return played([asked_questions()], NO_READING, messages)

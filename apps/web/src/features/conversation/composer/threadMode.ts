@@ -17,8 +17,10 @@ export function threadModeFor(
   );
 }
 
-export function useThreadMode(conversationId: string): ThreadMode {
-  const picked = useThreadModeStore((s) => s.modes[conversationId]);
+export function useThreadMode(conversationId: string | null): ThreadMode {
+  const picked = useThreadModeStore((s) =>
+    conversationId === null ? undefined : s.modes[conversationId],
+  );
   const { data: detail } = useConversationDetail(conversationId);
   return picked ?? detail?.mode ?? "auto";
 }

@@ -27,7 +27,11 @@ A branch or a copy opens on the source thread's mode, and a revert keeps it.
 **Build.** A Build turn goes to the `single` node. A click on a follow-up row
 (`ChatRequestBody.rowId`) goes to the `apply_row` node, which applies the stored row by id, and
 then to `single`. A click on a question row (kind `ask`) goes to Explore in any mode
-(`FollowUpRow.route`).
+(`FollowUpRow.route`). In a Build thread a question row says "(switches to Auto)" beside its
+words, and a click switches the thread to Auto before it sends the row, so the next typed
+message is routed again; in Auto or Explore it shows no note and changes no mode. The web
+decides both from the thread's mode and the row's kind in one place
+(`content/parts/rowSwitch.ts`).
 
 **Who answers a turn.** The route node decides in this order:
 
@@ -151,13 +155,16 @@ proposal is counted before any is recorded, so a failed call records none. Each 
 in `StrategyDomainState.offered_readings`, which a new Build request does not set aside.
 
 An Explore turn that parks nothing ends on the same `data-follow-ups` part Build uses
-(`domain/follow_ups.py::FollowUpRows.offered_by_explore`, written by the Explore node). Each
-proposal of the turn is one `build` row, "Build a strategy from this: <label>", with the count
-`propose_readings` measured. The questions the model passed to `suggest_questions`
-(`ai/explore/follow_up_questions.py`, one to three) follow as `ask` rows with no count. A turn
-with neither replaces the stored rows with none. In the web (`content/parts/DataFollowUps.tsx`)
-a click on a build row switches the thread to Build and sends the row; a question row is sent in
-the thread's own mode.
+(`domain/follow_ups.py::FollowUpRows.explore_offer` and `offered`, written by the Explore node).
+Each proposal of the turn is one `build` row, "Build a strategy from this: <label>", with the
+count `propose_readings` measured. The questions the model passed to `suggest_questions`
+(`ai/explore/follow_up_questions.py`, one to three) follow as `ask` rows with no count. The
+questions are owed: an Explore reply that is not off topic and parks no card is sent back until
+the turn has offered them (`ai/explore/explore_agent.py::end_on_questions`, on the one fact
+`TurnMarkers.owes_rows` both agents read), and while they are owed the reply is held, not
+streamed. Proposals and questions together make at most four rows (`RowOffer`), and a breach is
+sent back naming the bound. In the web (`content/parts/DataFollowUps.tsx`) a click on a build
+row switches the thread to Build and sends the row.
 
 Build is not bypassed. A clicked build row goes through `apply_row`, which writes nothing and
 records the row's reading on the message's turn markers (`TurnMarkers.picked_reading`). That

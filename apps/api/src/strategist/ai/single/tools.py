@@ -138,20 +138,26 @@ _REPLACE_DESCRIPTION: Final = (
 )
 
 _NEXT_STEPS_DESCRIPTION: Final = """\
-Store the rows the researcher sees under your reply, replacing the rows shown before.
+Store the rows the researcher sees under your reply, replacing the rows shown before: \
+one or two changes to this strategy, then one or two questions. With no strategy, offer \
+questions only.
 
-Give two to four rows. A click applies an add_step, replace_step, remove_step or \
-change_value row exactly as stored, before your next turn, and code counts each add_step \
-row joined to the current result, so the researcher sees what a next search does to the \
-count before choosing it. An add_step row names its search, its parameters as \
-get_search_overview names them, and the operator that joins it to the current result. \
-A replace_step, remove_step or change_value row names the step it changes; replace_step \
-names its search and parameters, change_value only the parameters it sets. Code words \
-each change row's exact action beside its label; a label states no count.
+A click applies an add_step, replace_step, remove_step or change_value row exactly as \
+stored, before your next turn, and code counts each add_step row joined to the current \
+result, so the researcher sees what a next search does to the count before choosing it. \
+An add_step row names its search, its parameters as get_search_overview names them, and \
+the operator that joins it to the current result. A replace_step, remove_step or \
+change_value row names the step it changes; replace_step names its search and \
+parameters, change_value only the parameters it sets. Code words each change row's exact \
+action beside its label; a label states no count.
 
-Every row is a change to this strategy: a question, a file or another site is not a \
-row, and the line under a changed result already offers it as a file and on the site. \
-Set offer_finish to add the last row, "Finish the rest with your best guesses"."""
+A question is what a researcher would ask next about this result: why these genes, how \
+it compares, what the biology says. Write it in their words. A click sends it to \
+Explore, which answers it and may offer a build.
+
+A file or another site is not a row: the line under a changed result already offers it \
+as a file and on the site. Set offer_finish to add "Finish the rest with your best \
+guesses" after the changes. A reply ends on at most four rows."""
 
 
 async def build_strategy(

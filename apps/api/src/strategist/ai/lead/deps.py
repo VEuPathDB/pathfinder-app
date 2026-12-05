@@ -66,9 +66,5 @@ class LeadDeps:
         return self.runtime.strategy_session
 
     @property
-    def step_count(self) -> int:
-        return len(self.runtime.strategy_session.step_ids())
-
-    @property
     def owes_rows(self) -> bool:
-        return self.turn_markers.owes_rows and self.step_count > 0
+        return self.turn_markers.owes_rows

@@ -6,9 +6,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from assistant_core.models.scripted import scripted_text
 from pydantic_ai.messages import ModelMessage, TextPart, ToolCallPart
 
+from strategist_scripted.models.played import asked_questions, played
 from strategist_scripted.models.single_arcs import single_echo
 
 ExploreScript = Callable[[list[ModelMessage]], ToolCallPart | TextPart]
@@ -19,9 +19,8 @@ EXPLORE_ECHO = (
 )
 
 
-def explore_echo(messages: list[ModelMessage]) -> TextPart:
-    del messages
-    return scripted_text(EXPLORE_ECHO)
+def explore_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return played([asked_questions()], EXPLORE_ECHO, messages)
 
 
 @dataclass(frozen=True)
