@@ -292,16 +292,22 @@ gate set, from their own package root, in their own environment. The commands an
 what each one proves are
 `assistant-platform: docs/knowledge/conventions/verification-gates.md`.
 
-**Our own MCP server is read by the conformance suite in the live lane, by hand.**
+**Our own MCP server is read by the conformance suite in the live lane.**
 `apps/api/src/strategist/tests/integration/mcp/` is marked `live_wdk`, so it
-skips without `WDK_TEST_EMAIL`/`WDK_TEST_PASSWORD` and without
-`WDK_MCP_SERVICE_TOKENS` naming the value the served container carries.
-`test_conformance_ours.py` runs the suite as its own process against
-`STRATEGIST_MCP_URL` (default `http://localhost:8100/mcp`) with the WDK-backed
-account hook, and reads the admission record; `MCP_ADMISSION_REPORT` names where
-that record is written. No workflow serves the endpoint or runs the suite: like
-the WDK lane, it runs by hand against a served endpoint that reaches QA, and it
-never blocks a pull request.
+skips without `WDK_TEST_EMAIL`/`WDK_TEST_PASSWORD`. With them, each test session
+serves its own `python -m veupathdb_mcp` from the installed release, on a free
+port (`WDK_MCP_PORT`) with a service token of its own, catalog refresh and index
+sync off, and the PlasmoDB and OrthoMCL catalog snapshots of the installed
+release's tag (`_server_process.py`). The process needs the environment's
+`OPENAI_API_KEY`: without one, or with the offline test key, the session fails
+and does not skip. `STRATEGIST_MCP_URL` names a running endpoint in place of one
+the session serves; it then needs `WDK_MCP_SERVICE_TOKENS` naming the value that
+endpoint carries, and an endpoint that does not answer fails the session.
+`test_conformance_ours.py` runs the suite as its own process against the
+endpoint with the WDK-backed account hook, and reads the admission record;
+`MCP_ADMISSION_REPORT` names where that record is written. CI holds no WDK
+credential, so no workflow runs it: like the WDK lane, it runs on a machine that
+holds one, and it never blocks a pull request.
 
 Only warm sites appear in that run's arguments. A catalog read of a site the
 container has not loaded builds a per-site index inside a 2g ceiling and the

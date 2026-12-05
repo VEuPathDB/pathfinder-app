@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **The tier serves its own veupathdb-wdk-mcp.** A session that holds the WDK test credential
+  starts `python -m veupathdb_mcp` on a free port with a service token of its own and the
+  installed release's catalog snapshots (`tests/integration/mcp/_server_process.py`), so the
+  served-endpoint and conformance tests run instead of skipping; a missing `OPENAI_API_KEY`
+  fails the session. The control-test sample states its values in their decoded form.
+
 * **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
   sync a catalog load starts and logs its failure; the api lifespan and the worker await
   `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits

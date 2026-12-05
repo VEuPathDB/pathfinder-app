@@ -33,7 +33,6 @@ RECORD_TYPE = "transcript"
 ORGANISM = "Plasmodium falciparum 3D7"
 
 URL_VARIABLE = "STRATEGIST_MCP_URL"
-DEFAULT_URL = "http://localhost:8100/mcp"
 SERVICE_TOKENS_VARIABLE = "WDK_MCP_SERVICE_TOKENS"
 
 # A short budget for the reads, so a hung endpoint fails instead of waiting.
@@ -55,7 +54,7 @@ class OwnedStep(BaseModel):
 
 
 def served_url() -> str:
-    return os.environ.get(URL_VARIABLE, DEFAULT_URL)
+    return os.environ[URL_VARIABLE]
 
 
 def connect(bearer: str, *, read_seconds: float = READ_SECONDS) -> MCPToolset[None]:

@@ -1,7 +1,7 @@
 """veupathdb-wdk-mcp over its served endpoint, read by a real MCP client.
 
-Every case skips unless the deployment serves the endpoint and the environment
-names the credential the case needs. Resources a case creates are deleted.
+Every case skips unless the environment names the WDK test credential.
+Resources a case creates are deleted.
 """
 
 from __future__ import annotations
