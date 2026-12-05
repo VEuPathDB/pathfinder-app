@@ -2030,7 +2030,7 @@ paths:
       tags:
       - gene-sets
       summary: Export Gene Set Endpoint
-      description: Export a gene set as CSV or TXT. Returns a short-lived download URL.
+      description: Export a gene set as CSV or TSV. Returns a short-lived download URL.
       operationId: export_gene_set_endpoint_api_v1_gene_sets__gene_set_id__export_post
       security:
       - APIKeyCookie: []
@@ -2047,6 +2047,9 @@ paths:
         in: query
         required: false
         schema:
+          enum:
+          - csv
+          - tsv
           type: string
           default: csv
           title: Format
@@ -2651,6 +2654,66 @@ paths:
             text/markdown:
               schema:
                 type: string
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/exports/conversations/{conversation_id}/result:
+    post:
+      tags:
+      - exports
+      summary: Export The Result
+      operationId: export_the_result_api_v1_exports_conversations__conversation_id__result_post
+      security:
+      - APIKeyCookie: []
+      - HTTPBearer: []
+      - APIKeyHeader: []
+      parameters:
+      - name: conversation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Conversation Id
+      - name: format
+        in: query
+        required: false
+        schema:
+          enum:
+          - csv
+          - tsv
+          type: string
+          default: csv
+          title: Format
+      - name: siteId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 50
+          - type: 'null'
+          title: Siteid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepReport-Output'
         '422':
           description: Validation Error
           content:
@@ -11345,7 +11408,7 @@ components:
       - name
       title: StepFilter
       description: One element of a WDK filter value array on a step.
-    StepReport:
+    StepReport-Input:
       properties:
         reportName:
           type: string
@@ -11356,6 +11419,34 @@ components:
       type: object
       title: StepReport
       description: Report request attached to a step.
+    StepReport-Output:
+      properties:
+        url:
+          type: string
+          title: Url
+        outputFormat:
+          type: string
+          enum:
+          - csv
+          - tsv
+          title: Outputformat
+        columns:
+          items:
+            type: string
+          type: array
+          title: Columns
+        recordCount:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Recordcount
+      type: object
+      required:
+      - url
+      - outputFormat
+      - columns
+      - recordCount
+      title: StepReport
     StepResponse:
       properties:
         searchName:
@@ -11916,7 +12007,7 @@ components:
           title: Analyses
         reports:
           items:
-            $ref: '#/components/schemas/StepReport'
+            $ref: '#/components/schemas/StepReport-Input'
           type: array
           title: Reports
         wdkWeight:
@@ -14624,27 +14715,6 @@ components:
           type: integer
       title: FollowUpRows
       type: object
-    GenePreview:
-      properties:
-        url:
-          pattern: ^https?://
-          title: Url
-          type: string
-        genes:
-          default: []
-          items:
-            $ref: '#/components/schemas/PreviewGene'
-          maxItems: 10
-          title: Genes
-          type: array
-        notRead:
-          anyOf:
-          - $ref: '#/components/schemas/Unread'
-          - type: 'null'
-      required:
-      - url
-      title: GenePreview
-      type: object
     GeneSet:
       properties:
         geneSetId:
@@ -15153,24 +15223,6 @@ components:
       - jaccard
       title: PairwiseOverlap
       type: object
-    PreviewGene:
-      properties:
-        recordId:
-          minLength: 1
-          title: Recordid
-          type: string
-        product:
-          default: ''
-          title: Product
-          type: string
-        organism:
-          default: ''
-          title: Organism
-          type: string
-      required:
-      - recordId
-      title: PreviewGene
-      type: object
     ReadFact:
       properties:
         title:
@@ -15308,6 +15360,27 @@ components:
           title: Links
           type: array
       title: ReplyLinks
+      type: object
+    ResultLine:
+      properties:
+        size:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Size
+        siteName:
+          minLength: 1
+          title: Sitename
+          type: string
+        url:
+          pattern: ^https?://
+          title: Url
+          type: string
+      required:
+      - size
+      - siteName
+      - url
+      title: ResultLine
       type: object
     RowKind:
       enum:
@@ -16649,10 +16722,6 @@ components:
           anyOf:
           - $ref: '#/components/schemas/FollowUpRows'
           - type: 'null'
-        genePreview:
-          anyOf:
-          - $ref: '#/components/schemas/GenePreview'
-          - type: 'null'
         geneSet:
           anyOf:
           - $ref: '#/components/schemas/GeneSet'
@@ -16680,6 +16749,10 @@ components:
         replyLinks:
           anyOf:
           - $ref: '#/components/schemas/ReplyLinks'
+          - type: 'null'
+        resultLine:
+          anyOf:
+          - $ref: '#/components/schemas/ResultLine'
           - type: 'null'
         scoredComparison:
           anyOf:

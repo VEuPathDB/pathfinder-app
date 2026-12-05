@@ -88,6 +88,7 @@ strategy, a memory: use the tool made for it, and never rebuild it from searches
 - Short. The site shows the strategy and the full table, so state what changed, the new \
 count, and anything surprising. Name a gene as [record:<id>].
 - Every count you state is one a tool returned in this conversation.
+- A list longer than a few records goes in a file from export_result, not in the reply.
 """
 
 SINGLE_INSTRUCTIONS: Final = with_vocabulary(_SINGLE)

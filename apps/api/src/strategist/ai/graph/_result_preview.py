@@ -4,27 +4,45 @@ from typing import Any
 
 from assistant_core.graph.emit import emit_chunk
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
+from veupathdb.wdk import get_site
 
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.domain.gene_preview import GENE_PREVIEW_PART
+from strategist.ai.tools.standalone.graph_helpers import counted_records
+from strategist.domain.result_line import RESULT_LINE_PART, ResultLine
+from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.session import StrategySession
-from strategist.services.strategies.gene_preview import read_gene_preview
+from strategist.services.strategies.result_list import live_result_list_url
 
 
-async def show_a_changed_result(
+def result_line(session: StrategySession) -> ResultLine | None:
+    graph = session.get_graph(None)
+    sync = session.sync_state
+    url = live_result_list_url(session.site_id, sync)
+    root = None if sync is None else sync.wdk_root_step_id
+    if graph is None or not graph.steps or url is None or root is None:
+        return None
+    count = built_counts(graph, sync).root_count
+    return ResultLine(
+        size=None if count is None else counted_records(count, graph.record_type),
+        site_name=get_site(session.site_id).name,
+        url=url,
+    )
+
+
+def show_a_changed_result(
     writer: Any, session: StrategySession, markers: TurnMarkers
 ) -> None:
     if not markers.take_unpreviewed_change():
         return
-    preview = await read_gene_preview(session)
-    if preview is not None:
+    line = result_line(session)
+    if line is not None:
         emit_chunk(
             writer,
             DataChunk(
-                type=GENE_PREVIEW_PART,
-                data=preview.model_dump(by_alias=True, mode="json"),
+                type=RESULT_LINE_PART,
+                data=line.model_dump(by_alias=True, mode="json"),
             ),
         )
 
 
-__all__ = ["show_a_changed_result"]
+__all__ = ["result_line", "show_a_changed_result"]

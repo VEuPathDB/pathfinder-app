@@ -74,17 +74,12 @@ const EXPLORE_ROWS: FollowUpRows = {
 };
 
 const FOLLOW_UPS = { type: "data-follow-ups" as const, data: ROWS };
-const GENE_PREVIEW = {
-  type: "data-gene-preview" as const,
+const RESULT_LINE = {
+  type: "data-result-line" as const,
   data: {
+    size: "479 genes",
+    siteName: "PlasmoDB",
     url: "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/42/9001",
-    genes: [
-      {
-        recordId: "PF3D7_0100100",
-        product: "erythrocyte membrane protein 1",
-        organism: "Plasmodium falciparum 3D7",
-      },
-    ],
   },
 };
 const REPLY = { type: "text" as const, text: "I started with secreted proteins." };
@@ -275,24 +270,24 @@ describe("DataFollowUps", () => {
     for (const row of rowButtons()) expect(row).toBeDisabled();
   });
 
-  it("waits to draw the rows and the gene preview while the turn streams", () => {
-    render(<Thread messages={[reply([FOLLOW_UPS, GENE_PREVIEW, REPLY])]} running />);
+  it("waits to draw the rows and the result line while the turn streams", () => {
+    render(<Thread messages={[reply([FOLLOW_UPS, RESULT_LINE, REPLY])]} running />);
 
     expect([
       screen.queryAllByTestId("follow-ups"),
-      screen.queryAllByTestId("gene-preview"),
+      screen.queryAllByTestId("result-line"),
     ]).toEqual([[], []]);
   });
 
-  it("draws the gene preview and then the rows after the last text once the turn ends", () => {
-    render(<Thread messages={[reply([FOLLOW_UPS, GENE_PREVIEW, REPLY])]} />);
+  it("draws the result line and then the rows after the last text once the turn ends", () => {
+    render(<Thread messages={[reply([FOLLOW_UPS, RESULT_LINE, REPLY])]} />);
 
     const text = screen.getByText("I started with secreted proteins.");
-    const preview = screen.getByTestId("gene-preview");
+    const line = screen.getByTestId("result-line");
     const rows = screen.getByTestId("follow-ups");
     expect([
-      text.compareDocumentPosition(preview),
-      preview.compareDocumentPosition(rows),
+      text.compareDocumentPosition(line),
+      line.compareDocumentPosition(rows),
     ]).toEqual([Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING]);
   });
 

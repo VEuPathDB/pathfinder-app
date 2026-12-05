@@ -69,8 +69,9 @@ Build turn and ends on ``suggest_next_steps``.
 
 **Gene sets and export**
 
-- ``save_gene_set``, ``list_gene_sets``, ``read_gene_set``,
-  ``export_gene_set``, ``get_download_url``.
+- ``save_gene_set``, ``list_gene_sets``, ``read_gene_set``.
+- ``export_result`` -- A CSV or TSV file of a step, through the site's own
+  tabular report, or of a gene set's ids. Both agents carry it.
 
 **The researcher's account**
 
@@ -86,6 +87,7 @@ None of its tools writes the strategy. It carries the catalog reads, the
 record and table reads, the account reads and the EDA reads above, plus:
 
 - ``propose_readings`` -- Name and count whole plans the site can build.
+- ``export_result`` -- A file of a step or of a gene set.
 - ``consult_user`` -- Ask the researcher to pick between readings.
 
 EDA

@@ -79,7 +79,7 @@ async function exportChat(
 
 async function exportLatestGeneSet(
   ctx: CommandContext,
-  format: "csv" | "txt",
+  format: "csv" | "tsv",
 ): Promise<CommandResult> {
   const sets = await listGeneSets(ctx.siteId);
   const latest = sets.find((set) => set.siteId === ctx.siteId);
@@ -102,7 +102,7 @@ const EXPORT_OPTIONS = [
   { value: "chat-md", label: "This conversation (Markdown)" },
   { value: "chat-json", label: "This conversation (JSON)" },
   { value: "gene-set-csv", label: "Latest gene set on this site (CSV)" },
-  { value: "gene-set-txt", label: "Latest gene set on this site (TXT)" },
+  { value: "gene-set-tsv", label: "Latest gene set on this site (TSV)" },
 ];
 
 const EXPORT_KINDS: ReadonlySet<string> = new Set(EXPORT_OPTIONS.map((o) => o.value));
@@ -139,8 +139,8 @@ export const exportCommand: Command = {
         return exportChat(ctx, "json");
       case "gene-set-csv":
         return exportLatestGeneSet(ctx, "csv");
-      case "gene-set-txt":
-        return exportLatestGeneSet(ctx, "txt");
+      case "gene-set-tsv":
+        return exportLatestGeneSet(ctx, "tsv");
       default:
         return failure(`Unknown export: ${what}`);
     }

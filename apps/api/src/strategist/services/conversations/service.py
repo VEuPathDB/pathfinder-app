@@ -45,6 +45,7 @@ from strategist.services.conversations.responses import (
     build_conversation_response,
     build_conversation_summaries,
 )
+from strategist.services.conversations.result_export import export_the_result
 from strategist.services.conversations.thread_mode import (
     thread_mode_of,
 )
@@ -52,6 +53,7 @@ from strategist.services.conversations.update_input import (
     ConversationUpdateInput,
     strategy_write_of,
 )
+from strategist.services.export.step_report import ReportFormat, StepReport
 from strategist.services.site_errors import site_words
 from strategist.services.strategies.naming import rename_strategy_everywhere
 from strategist.services.strategies.plan_validation import validate_plan_or_raise
@@ -304,6 +306,13 @@ class ConversationService:
     ) -> ConversationResponse:
         return await strategy_ops.refresh_counts(
             self._repo, conversation_id, user_id, site_id=site_id
+        )
+
+    async def export_the_result(
+        self, conversation_id: UUID, user_id: UUID, output_format: ReportFormat
+    ) -> StepReport:
+        return await export_the_result(
+            self._repo, conversation_id, user_id, output_format
         )
 
     async def save_substrategy(

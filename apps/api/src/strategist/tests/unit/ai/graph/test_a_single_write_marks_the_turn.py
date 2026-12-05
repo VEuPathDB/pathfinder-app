@@ -8,7 +8,7 @@ from pydantic_ai.usage import UsageLimits
 
 from strategist.ai.graph import explore_node
 from strategist.ai.single import rows
-from strategist.domain.gene_preview import GENE_PREVIEW_PART
+from strategist.domain.result_line import RESULT_LINE_PART
 from strategist.domain.turn_facts import UnsavedSetFact
 from strategist.platform.config import get_settings
 from strategist.tests._support.explore_turns import ExploreDoubles
@@ -17,7 +17,6 @@ from strategist.tests.unit.ai._single_thread import (
     mock_turn,
     replies,
     stub_api,
-    transcript,
 )
 from strategist.tests.unit.ai._single_turns import (
     asked,
@@ -123,7 +122,6 @@ async def test_a_parked_replace_previews_only_the_run_that_writes(
     approved: bool,
     previews: int,
 ) -> None:
-    stub_api.wdk.records = [transcript(i) for i in range(3)]
     thread = SingleThread(held_strategy())
     message_id = uuid4()
 
@@ -131,7 +129,7 @@ async def test_a_parked_replace_previews_only_the_run_that_writes(
         message_id=message_id,
         user_prompt=f"Start over [[arc:{SINGLE_REPLACE_ARC}]]",
     )
-    shown_while_parked = len(mock_turn.of_type(GENE_PREVIEW_PART))
+    shown_while_parked = len(mock_turn.of_type(RESULT_LINE_PART))
     card = parked["pending_approval"]
     await thread.send(
         message_id=message_id,
@@ -140,7 +138,7 @@ async def test_a_parked_replace_previews_only_the_run_that_writes(
         },
     )
 
-    assert (shown_while_parked, len(mock_turn.of_type(GENE_PREVIEW_PART))) == (
+    assert (shown_while_parked, len(mock_turn.of_type(RESULT_LINE_PART))) == (
         0,
         previews,
     )

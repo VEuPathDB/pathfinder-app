@@ -1,14 +1,21 @@
-"""Download endpoint for AI-generated export files."""
+"""The download of an export file, and the export of a thread's result."""
 
 import io
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
+from strategist.platform.security import limiter
+from strategist.services.conversations.service import ConversationService
 from strategist.services.export import get_export_service
-from strategist.transport.http.deps import CurrentUser
+from strategist.services.export.step_report import ReportFormat, StepReport
+from strategist.transport.http.deps import (
+    CurrentUser,
+    DBSession,
+    require_registered_wdk_identity,
+)
 
 router = APIRouter(prefix="/api/v1/exports", tags=["exports"])
 
@@ -45,4 +52,22 @@ async def download_export(export_id: UUID, user_id: CurrentUser) -> StreamingRes
         io.BytesIO(stored.data),
         media_type=stored.content_type,
         headers={"Content-Disposition": f'attachment; filename="{stored.filename}"'},
+    )
+
+
+@router.post(
+    "/conversations/{conversation_id:uuid}/result",
+    dependencies=[Depends(require_registered_wdk_identity)],
+)
+@limiter.limit("30/minute")
+async def export_the_result(
+    request: Request,
+    conversation_id: UUID,
+    session: DBSession,
+    user_id: CurrentUser,
+    output_format: Annotated[ReportFormat, Query(alias="format")] = "csv",
+) -> StepReport:
+    del request
+    return await ConversationService(session).export_the_result(
+        conversation_id, user_id, output_format
     )

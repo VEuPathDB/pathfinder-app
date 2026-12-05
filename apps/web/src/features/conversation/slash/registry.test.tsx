@@ -101,7 +101,7 @@ describe("the slash registry", () => {
       "chat-md",
       "chat-json",
       "gene-set-csv",
-      "gene-set-txt",
+      "gene-set-tsv",
     ]);
   });
 
@@ -165,24 +165,24 @@ describe("the slash registry", () => {
           },
         ]),
       ),
-      http.post(`${api}/:id/export`, () =>
+      http.post(`${api}/:id/export`, ({ request }) =>
         HttpResponse.json({
           exportId: "ex-2",
-          filename: "singletons.txt",
-          contentType: "text/plain",
-          url: "/exports/singletons.txt",
+          filename: "singletons.tsv",
+          contentType: "text/tab-separated-values",
+          url: `/exports/singletons.${new URL(request.url).searchParams.get("format")}`,
         }),
       ),
     );
     const exportCommand = command("export");
     if (exportCommand.kind !== "deterministic") throw new Error("not deterministic");
 
-    const result = await exportCommand.run({ what: "gene-set-txt" }, ctx());
+    const result = await exportCommand.run({ what: "gene-set-tsv" }, ctx());
 
     expect(result).toEqual({
       kind: "download",
-      url: "/exports/singletons.txt",
-      filename: "singletons.txt",
+      url: "/exports/singletons.tsv",
+      filename: "singletons.tsv",
       notice:
         "Singletons is out of date: it holds the genes of an earlier version of its strategy.",
     });

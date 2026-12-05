@@ -341,9 +341,7 @@ async def _run_explore_turn(
         )
         reply = _show_the_reply(writer, deps, run, shown)
         if seat.phase == SINGLE_PHASE:
-            await show_a_changed_result(
-                writer, context.strategy_session, state.turn_markers
-            )
+            show_a_changed_result(writer, context.strategy_session, state.turn_markers)
         if seat.phase == EXPLORE_PHASE:
             _offer_explore_rows(writer, deps, run.parked)
         state.domain.record_exchange(

@@ -1,80 +1,116 @@
-"""Standalone export tools for pydantic-ai agents.
-
-Provides:
-- ``export_gene_set`` -- export a gene set as a downloadable file
-"""
-
 from __future__ import annotations
 
-from uuid import UUID
-
 from assistant_core.graph.tool_summary import with_summary
-from assistant_core.platform.types import JSONObject
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import FileChunk
+from veupathdb_mcp.records import UnknownNameError
 
-from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.tools.standalone.export_models import (
-    ExportResultResponse,
-    GeneSetFormat,
-    GeneSetSummaryItem,
-)
-from strategist.services.evidence.gene_sets import get_gene_set, list_stored_gene_sets
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone._step_read import held_wdk_step
+from strategist.ai.tools.standalone.export_models import ExportedFile
+from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.export import get_export_service
+from strategist.services.export.step_report import (
+    MEDIA_TYPES,
+    TEMPORARY_RESULT_SECONDS,
+    ReportFormat,
+    export_step_report,
+)
 
 
-async def _available_gene_sets(
-    site_id: str,
-    user_id: UUID | None,
-) -> list[JSONObject]:
-    """Return summary of available gene sets for error messages."""
-    sets = await list_stored_gene_sets(site_id=site_id, user_id=user_id)
-    return [
-        GeneSetSummaryItem(
-            id=gs.id, name=gs.name, gene_count=len(gs.gene_ids)
-        ).model_dump(by_alias=True, exclude_none=True, mode="json")
-        for gs in sets[:10]
-    ]
+async def _gene_set_file(
+    ctx: RunContext[LeadDeps], gene_set_id: str, output_format: ReportFormat
+) -> ExportedFile:
+    gene_set = await get_gene_set(gene_set_id, user_id=ctx.deps.user_id)
+    if gene_set is None:
+        msg = f"The researcher holds no gene set {gene_set_id}; list_gene_sets names theirs."
+        raise ModelRetry(msg)
+    stored = await get_export_service().export_gene_set(gene_set, output_format)
+    return ExportedFile(
+        download_url=stored.url,
+        format=output_format,
+        columns=["gene_id"],
+        record_count=len(gene_set.gene_ids),
+        expires_in_seconds=stored.expires_in_seconds,
+    )
 
 
-async def export_gene_set(
-    ctx: RunContext[AgentDeps],
-    gene_set_id: str,
-    output_format: GeneSetFormat = "csv",
-) -> ToolReturn[ExportResultResponse]:
-    """Export a gene set as a downloadable CSV or TXT file.
+def _result_step(ctx: RunContext[LeadDeps], wdk_step_id: int | None) -> int:
+    session = ctx.deps.strategy_session
+    sync = session.sync_state
+    step = wdk_step_id or (None if sync is None else sync.wdk_root_step_id)
+    if step is None:
+        msg = "This conversation has no strategy on the site yet, so it has no result to export."
+        raise ModelRetry(msg)
+    held_wdk_step(session, step)
+    return step
 
-    Returns a download URL that the user can click to download the file.
-    The URL expires after 10 minutes.
+
+async def _step_file(
+    ctx: RunContext[LeadDeps],
+    wdk_step_id: int | None,
+    output_format: ReportFormat,
+    columns: list[str],
+) -> ExportedFile:
+    step = _result_step(ctx, wdk_step_id)
+    try:
+        report = await export_step_report(
+            ctx.deps.site_id, step, output_format=output_format, columns=columns
+        )
+    except UnknownNameError as refused:
+        raise ModelRetry(str(refused)) from refused
+    return ExportedFile(
+        download_url=report.url,
+        format=output_format,
+        columns=list(report.columns),
+        record_count=report.record_count,
+        expires_in_seconds=TEMPORARY_RESULT_SECONDS,
+    )
+
+
+async def export_result(
+    ctx: RunContext[LeadDeps],
+    wdk_step_id: int | None = None,
+    gene_set_id: str | None = None,
+    output_format: ReportFormat = "csv",
+    columns: list[str] | None = None,
+) -> ToolReturn[ExportedFile]:
+    """Make a file of a strategy step's records or of a saved gene set's ids.
+
+    A step is exported through the site's own tabular report, so the file is
+    the one the site's download gives. The file shows in the conversation as a
+    download where this call ran; the reply need not repeat its link.
 
     Args:
-        gene_set_id: Strategist gene set ID.
-        output_format: Export format: csv or txt.
+        wdk_step_id: A built step of this conversation's strategy. Leave it and
+            gene_set_id out for the strategy's result step.
+        gene_set_id: A saved gene set, as list_gene_sets names it. Its file
+            holds the gene ids alone.
+        output_format: csv or tsv.
+        columns: The step's columns the researcher asks for, by the site's
+            names as list_record_columns lists them; never guess one. The record
+            id comes first on its own. Leave it out for the columns the site
+            shows for the step.
     """
-    deps = ctx.deps
-    gs = await get_gene_set(gene_set_id, user_id=deps.user_id)
-    if gs is None:
-        available = await _available_gene_sets(deps.site_id, deps.user_id)
-        msg = (
-            f"NOT_FOUND: Gene set not found: {gene_set_id!r}. "
-            f"Use one of the available gene sets: {available}."
-        )
+    asked = columns or []
+    if gene_set_id is not None and (wdk_step_id is not None or asked):
+        msg = "A gene set's file holds its gene ids alone; name a step for columns."
         raise ModelRetry(msg)
-
-    svc = get_export_service()
-    result = await svc.export_gene_set(gs, output_format)
-    media_type = "text/csv" if output_format == "csv" else "text/plain"
-    return with_summary(
-        ExportResultResponse(
-            download_url=result.url,
-            filename=result.filename,
-            format=output_format,
-            item_count=len(gs.gene_ids),
-            expires_in_seconds=result.expires_in_seconds,
-        ),
-        f"{output_format.upper()} export ready",
-        ctx=ctx,
-        extra=[FileChunk(url=result.url, media_type=media_type)],
+    exported = (
+        await _step_file(ctx, wdk_step_id, output_format, asked)
+        if gene_set_id is None
+        else await _gene_set_file(ctx, gene_set_id, output_format)
     )
+    return with_summary(
+        exported,
+        f"{output_format.upper()} file ready",
+        ctx=ctx,
+        extra=[
+            FileChunk(url=exported.download_url, media_type=MEDIA_TYPES[output_format])
+        ],
+    )
+
+
+__all__ = ["export_result"]

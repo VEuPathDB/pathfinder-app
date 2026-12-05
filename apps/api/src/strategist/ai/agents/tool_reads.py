@@ -216,17 +216,6 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "Read", "the strategy", "strategy", "strategies", by=(), doing="Reading"
         ),
     ),
-    "get_download_url": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read",
-            "a download link",
-            "download link",
-            "download links",
-            by=("wdk_step_id", "attributes", "output_format"),
-            doing="Reading",
-        ),
-    ),
     "read_step_ids": ToolDeclaration(
         effect=ToolEffect.READS,
         words=words(

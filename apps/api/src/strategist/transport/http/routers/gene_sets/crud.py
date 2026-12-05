@@ -1,13 +1,14 @@
 """Gene-set list, delete, export and import."""
 
 import re
-from typing import Literal, cast
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from veupathdb.errors import ValidationError
 
 from strategist.platform.security import limiter
 from strategist.services.export import get_export_service
+from strategist.services.export.step_report import ReportFormat
 from strategist.transport.http.deps import CurrentUser, SiteIdQuery
 from strategist.transport.http.schemas.gene_sets import (
     GeneSetExportResponse,
@@ -65,19 +66,16 @@ async def export_gene_set_endpoint(
     request: Request,
     gene_set_id: str,
     user_id: CurrentUser,
-    fmt: str = Query("csv", alias="format"),
+    fmt: Annotated[ReportFormat, Query(alias="format")] = "csv",
 ) -> GeneSetExportResponse:
-    """Export a gene set as CSV or TXT. Returns a short-lived download URL."""
+    """Export a gene set as CSV or TSV. Returns a short-lived download URL."""
     del request
-    if fmt not in ("csv", "txt"):
-        msg = "format must be 'csv' or 'txt'"
-        raise ValidationError(title=msg)
     try:
         gs = await gene_set_service().get_for_user(user_id, gene_set_id)
     except KeyError as exc:
         raise not_found(exc) from exc
     svc = get_export_service()
-    result = await svc.export_gene_set(gs, cast("Literal['csv', 'txt']", fmt))
+    result = await svc.export_gene_set(gs, fmt)
     return GeneSetExportResponse(
         export_id=result.export_id,
         filename=result.filename,

@@ -40,6 +40,7 @@ GATED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/shared/{token}/copy"),
         ("POST", "/api/v1/conversations/{conversation_id}/revert-to-message"),
         ("POST", "/api/v1/conversations/{conversation_id:uuid}/save-substrategy"),
+        ("POST", "/api/v1/exports/conversations/{conversation_id:uuid}/result"),
         # The researcher's own strategies on one site.
         ("GET", "/api/v1/sites/{siteId}/strategies"),
         # Publishing a set writes a dataset into the researcher's own account.

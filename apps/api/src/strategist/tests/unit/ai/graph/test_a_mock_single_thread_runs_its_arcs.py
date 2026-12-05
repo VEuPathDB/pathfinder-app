@@ -7,8 +7,8 @@ from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from veupathdb.wdk import WDKStepTree
 
 from strategist.domain.follow_ups import ClickedRow
-from strategist.domain.gene_preview import GENE_PREVIEW_PART, PREVIEW_ROWS
 from strategist.domain.modes import SINGLE_PHASE
+from strategist.domain.result_line import RESULT_LINE_PART
 from strategist.services.strategies.sync_state import ensure_sync_state
 from strategist.tests._support.explore_turns import ExploreDoubles
 from strategist.tests.unit.ai._single_thread import (
@@ -16,7 +16,6 @@ from strategist.tests.unit.ai._single_thread import (
     mock_turn,
     replies,
     stub_api,
-    transcript,
 )
 from strategist.tests.unit.ai._single_turns import (
     REPLACE_QUESTION,
@@ -60,10 +59,10 @@ async def test_a_mock_build_turn_builds_and_offers_its_rows(
 
 
 @pytest.mark.usefixtures("mock_turn")
-async def test_a_turn_that_builds_previews_the_first_ten_genes_once(
+async def test_a_turn_that_builds_shows_one_result_line(
     mock_turn: ExploreDoubles, stub_api: StubAPI
 ) -> None:
-    stub_api.wdk.records = [transcript(i) for i in range(12)]
+    stub_api.wdk.answer_size = 479
     session = empty_strategy()
 
     await SingleThread(session).send(
@@ -72,29 +71,28 @@ async def test_a_turn_that_builds_previews_the_first_ten_genes_once(
 
     sync = session.sync_state
     assert sync is not None
-    [preview] = mock_turn.of_type(GENE_PREVIEW_PART)
-    genes = preview["data"]["genes"]
-    assert (len(genes), genes[0]["recordId"], preview["data"]["url"]) == (
-        PREVIEW_ROWS,
-        "PF3D7_0000000",
-        (
+    [line] = mock_turn.of_type(RESULT_LINE_PART)
+    assert line["data"] == {
+        "size": "479 genes",
+        "siteName": "PlasmoDB",
+        "url": (
             "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/"
             f"{sync.wdk_strategy_id}/{sync.wdk_root_step_id}/summary:_default"
         ),
-    )
+    }
+    assert stub_api.wdk.sent["POST /users/N/steps/N/reports/standard"] == 0
 
 
 @pytest.mark.usefixtures("mock_turn")
-async def test_a_turn_that_changes_nothing_shows_no_preview(
+async def test_a_turn_that_changes_nothing_shows_no_result_line(
     mock_turn: ExploreDoubles, stub_api: StubAPI
 ) -> None:
-    stub_api.wdk.records = [transcript(i) for i in range(12)]
     session = held_strategy()
     ensure_sync_state(session).wdk_step_tree = WDKStepTree(step_id=300)
 
     await SingleThread(session).send(user_prompt=f"Go on [[arc:{SINGLE_ROW_ARC}]]")
 
-    assert mock_turn.of_type(GENE_PREVIEW_PART) == []
+    assert mock_turn.of_type(RESULT_LINE_PART) == []
 
 
 @pytest.mark.usefixtures("mock_turn")
@@ -161,12 +159,11 @@ async def test_a_clicked_row_is_applied_before_the_mock_agent_answers(
 
 
 @pytest.mark.usefixtures("mock_turn")
-async def test_a_clicked_row_previews_the_result_it_made(
+async def test_a_clicked_row_shows_the_result_it_made(
     mock_turn: ExploreDoubles, stub_api: StubAPI
 ) -> None:
     thread = SingleThread(empty_strategy())
     built = await thread.send(user_prompt=f"Every gene [[arc:{SINGLE_BUILD_ARC}]]")
-    stub_api.wdk.records = [transcript(i) for i in range(3)]
     message_id = uuid4()
 
     await thread.send(
@@ -177,9 +174,5 @@ async def test_a_clicked_row_previews_the_result_it_made(
         ),
     )
 
-    [_, clicked] = mock_turn.of_type(GENE_PREVIEW_PART)
-    assert [g["recordId"] for g in clicked["data"]["genes"]] == [
-        "PF3D7_0000000",
-        "PF3D7_0000001",
-        "PF3D7_0000002",
-    ]
+    [_, clicked] = mock_turn.of_type(RESULT_LINE_PART)
+    assert clicked["data"]["size"] == "100 genes"

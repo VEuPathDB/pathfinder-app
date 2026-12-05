@@ -1,4 +1,4 @@
-"""Generates CSV, TSV, TXT and JSON exports and stores them in Postgres."""
+"""Generates CSV, TSV and JSON exports and stores them in Postgres."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Final
 from uuid import UUID, uuid4
 
 from assistant_core.platform.context import user_id_ctx
@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.persistence.models import Export
 from strategist.platform.config import BASE_PATH
+from strategist.services.export.step_report import MEDIA_TYPES, ReportFormat
 from strategist.services.gene_sets.types import GeneSet
 
 logger = get_logger(__name__)
@@ -27,6 +28,7 @@ EXPORT_TTL = timedelta(minutes=10)
 _EXPORT_TTL_SECONDS = int(EXPORT_TTL.total_seconds())
 
 SessionFactory = Callable[[], AsyncSession]
+_DELIMITERS: Final[dict[ReportFormat, str]] = {"csv": ",", "tsv": "\t"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,20 +147,19 @@ class ExportService:
         )
 
     async def export_gene_set(
-        self, gene_set: GeneSet, output_format: Literal["csv", "txt"]
+        self, gene_set: GeneSet, output_format: ReportFormat
     ) -> ExportResult:
-        """Export a gene set as CSV or TXT."""
         name_part = _sanitize_filename(gene_set.name or "gene_set")
-        if output_format == "txt":
-            content = "\n".join(gene_set.gene_ids).encode("utf-8")
-            return await self._store(content, f"{name_part}.txt", "text/plain")
         buf = io.StringIO()
-        writer = csv.writer(buf)
+        writer = csv.writer(
+            buf, delimiter=_DELIMITERS[output_format], lineterminator="\n"
+        )
         writer.writerow(["gene_id"])
-        for gid in gene_set.gene_ids:
-            writer.writerow([gid])
+        writer.writerows([gid] for gid in gene_set.gene_ids)
         return await self._store(
-            buf.getvalue().encode("utf-8"), f"{name_part}.csv", "text/csv"
+            buf.getvalue().encode("utf-8"),
+            f"{name_part}.{output_format}",
+            MEDIA_TYPES[output_format],
         )
 
     async def export_json(self, data: object, name: str) -> ExportResult:

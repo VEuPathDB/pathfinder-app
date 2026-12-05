@@ -159,6 +159,12 @@ def _conversation_cases(owned: Owned) -> tuple[Case, ...]:
         ),
         Case(
             "POST",
+            "/api/v1/exports/conversations/{conversation_id:uuid}/result",
+            f"/api/v1/exports/conversations/{conv}/result",
+            _CONV,
+        ),
+        Case(
+            "POST",
             "/api/v1/conversations/{conversation_id:uuid}/save-substrategy",
             f"{base}/save-substrategy{site}",
             _CONV,
