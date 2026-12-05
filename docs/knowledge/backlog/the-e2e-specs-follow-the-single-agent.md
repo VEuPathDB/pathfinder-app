@@ -39,6 +39,9 @@ Explore's replies end on rows too: a build row per reading and the questions of
 `suggest_questions`, in place of the Build it button (`build-offer`) and the readings card. No
 spec reads either, and every Explore-arc recording needs a new take with the others.
 
+The scripted Build arcs now call `check_strategy` after their rows, so every Build-arc recording
+needs a refresh in the same run.
+
 A turn's tool calls draw as work-line groups in the stream, between the turn's talk
 ([a turn shows its work as lines](../decisions/a-turn-shows-its-work-as-lines.md)). Each group
 is a `work-group` with `work-line`, `work-line-status`, `work-line-text` (the action),
