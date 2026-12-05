@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A clade in a species list is each genome under it.** On `GenesByOrthologPattern` a clade in
+  `included_species` keeps a gene whose ortholog group holds a protein of every genome under the
+  clade, and in `excluded_species` one whose group holds a protein of none; measured on QA
+  PlasmoDB with 3D7, `FUNG` (369 genomes) included is 282 genes and excluded is 2632. The
+  catalog's one string for the two parameters says so, and `lookup_phyletic_codes` points at it
+  ([the two lists are the proposal](decisions/phyletic-lists-are-the-proposal.md)).
+
 * **The check compares an asked value as the held value is compared.** `strategy_check._holds`
   reads an asked string through `same_param_value` after its token fold, so an expression the
   site's parse reads alike is held and a regrouping is a mismatch

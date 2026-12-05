@@ -293,8 +293,9 @@ async def lookup_phyletic_codes(
 
     On a genomics site the codes are for GenesByOrthologPattern: put a code or
     its label in included_species or excluded_species, one string with the
-    codes separated by commas; profile_pattern is derived from those two
-    parameters and is never written by hand. Its tree is read
+    codes separated by commas; its hint states what a clade in each parameter
+    keeps. profile_pattern is derived from those two parameters and is never
+    written by hand. Its tree is read
     under the record type the site lists that search under. On OrthoMCL the
     codes are for phyletic_expression: each match carries its code, label,
     leaf and genomes, the number of genomes under a clade, and species groups
@@ -304,8 +305,7 @@ async def lookup_phyletic_codes(
     Args:
         ctx: Agent run context.
         query: Species or clade name to search for (e.g., 'falciparum', 'human',
-            'Apicomplexa'). A code with leaf=false is a clade and selects every
-            genome under it.
+            'Apicomplexa'). A code with leaf=false is a clade.
     """
     listed = await search_record_types(ctx.deps.site_id, [ORTHOLOG_PATTERN_SEARCH])
     codes = await catalog.lookup_phyletic_codes(
