@@ -12,7 +12,7 @@ from veupathdb.domain.strategy import (
 )
 
 from strategist.domain.strategy.build_outcome import citable_count
-from strategist.domain.strategy.combine_naming import combine_name
+from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.record_class_check import step_class_of
 from strategist.domain.strategy.step_rationale import AnalysisRationale, StepRationale
 from strategist.domain.strategy.step_status import StepStatus, step_status
@@ -79,10 +79,7 @@ def step_response(
             **settings_of(step).model_dump(),
             "id": step.id,
             "kind": step.kind.value,
-            "display_name": (
-                combine_name(step.display_name, step.search_name, step.operator)
-                or step.display_label
-            ),
+            "display_name": step_label(step),
             "criterion_text": words.criterion_texts.get(step.id),
             "rationale": step_rationale_of(words, step),
             "record_type": step_class_of(steps, step.id) or record_type,

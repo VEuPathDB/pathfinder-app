@@ -77,7 +77,12 @@ import type {
   StrategyAst,
   StrategyLink,
   StrategyMeta,
-  StrategyRevisionPayload,
+  StrategyChange,
+  ChangeKind,
+  ChangeRow,
+  HeadlineClause,
+  VersionStep,
+  StepMark,
   StrategyStepNode,
   UserQuestionAnswer,
   VdiPublication,
@@ -265,6 +270,12 @@ export const DATA_STATEMENT_VERSION: DataStatementVersion = theOnlyVersion(
 export type { TaskListItem, TaskListResponse };
 
 export type {
+  StrategyChange,
+  ChangeKind,
+  ChangeRow,
+  HeadlineClause,
+  VersionStep,
+  StepMark,
   FollowUpRow,
   FollowUpRows,
   WorkLine,
@@ -367,7 +378,7 @@ export type KnownDataPartKind =
   | "data-memory-retrieved"
   | "data-gene-set"
   | "data-gene-set-list"
-  | "data-strategy-revision"
+  | "data-strategy-change"
   | "data-user-question-answers"
   | "data-conversation-title"
   | "data-scratchpad-updated"
@@ -415,7 +426,7 @@ export interface DataPartPayloadMap {
   "data-memory-retrieved": RecalledMemoriesPayload;
   "data-gene-set": GeneSetStreamPart;
   "data-gene-set-list": ListedGeneSets;
-  "data-strategy-revision": StrategyRevisionPayload;
+  "data-strategy-change": StrategyChange;
   "data-user-question-answers": UserQuestionAnswersPayload;
   "data-conversation-title": DataConversationTitlePayload;
   "data-scratchpad-updated": ScratchpadUpdatedPayload;

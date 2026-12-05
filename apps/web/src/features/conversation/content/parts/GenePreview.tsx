@@ -12,7 +12,9 @@ import { protocolPart, type StructuralPart } from "../../parts";
 
 const GENE_PREVIEW_KIND: KnownDataPartKind = "data-gene-preview";
 
-function lastPreview(content: readonly StructuralPart[]): GenePreviewData | null {
+export function lastPreview(
+  content: readonly StructuralPart[],
+): GenePreviewData | null {
   const last = content
     .filter((each) => protocolPart(each).type === GENE_PREVIEW_KIND)
     .at(-1);

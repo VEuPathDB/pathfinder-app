@@ -40,7 +40,6 @@ import { Button } from "@/components/ui/button";
 import { AssistantThinkingPlaceholder } from "./AssistantThinkingPlaceholder";
 import { FailureNotice } from "./FailureNotice";
 import { ExploreMark } from "./ExploreMark";
-import { SupersededBadge } from "./SupersededBadge";
 import { ThinkingLine } from "./ThinkingLine";
 import { ConsultRecord } from "./parts/ConsultRecap";
 import { UnderReply } from "./UnderReply";
@@ -289,7 +288,6 @@ export function AssistantMessage() {
       <Message from="assistant" id={messageAnchorId(messageId)}>
         <MessageContent>
           <ExploreMark />
-          <SupersededBadge />
           <MessagePrimitive.Content components={contentComponents} />
           <AssistantThinkingPlaceholder />
           <UnderReply />

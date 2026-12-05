@@ -1,6 +1,6 @@
 "use client";
 
-import type { Step } from "@strategist/shared";
+import type { Step, StepMark } from "@strategist/shared";
 import { Bookmark } from "lucide-react";
 
 import {
@@ -13,6 +13,7 @@ interface TreeRowProps extends RowActions {
   node: TreeNode;
   allSteps: Step[];
   privateStepIds: ReadonlySet<string>;
+  marks?: ReadonlyMap<string, StepMark>;
 }
 
 /** One step, and indented beneath it the steps that feed it. */
@@ -20,6 +21,7 @@ export function CompactTreeRow({
   node,
   allSteps,
   privateStepIds,
+  marks,
   onSaveStep,
   onInsertSavedAt,
 }: TreeRowProps) {
@@ -32,6 +34,7 @@ export function CompactTreeRow({
       <CompactStepRow
         step={node.step}
         isPrivate={privateStepIds.has(node.step.id)}
+        {...(marks !== undefined && { mark: marks.get(node.step.id) ?? "kept" })}
         {...(onSaveStep !== undefined && { onSaveStep })}
         {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
       />
@@ -41,6 +44,7 @@ export function CompactTreeRow({
           allSteps={allSteps}
           privateStepIds={privateStepIds}
           savedName={savedName}
+          {...(marks !== undefined && { marks })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
         />
@@ -53,6 +57,7 @@ function ChildList({
   node,
   allSteps,
   privateStepIds,
+  marks,
   savedName,
   onSaveStep,
   onInsertSavedAt,
@@ -68,6 +73,7 @@ function ChildList({
           node={child}
           allSteps={allSteps}
           privateStepIds={privateStepIds}
+          {...(marks !== undefined && { marks })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
         />

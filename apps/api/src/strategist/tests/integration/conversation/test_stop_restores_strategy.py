@@ -17,7 +17,6 @@ from sqlalchemy import select
 from strategist.ai.conversation import turn_runner
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.assistants.strategist_spec import build_strategist_spec
-from strategist.domain.strategy.revision import strategy_revision
 from strategist.persistence.models import ConversationStrategy, User
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.persistence.repositories.conversation_update import ConversationUpdate
@@ -190,23 +189,7 @@ async def test_stop_mid_build_puts_the_previous_strategy_back(
 
     types = await _chunk_types(conversation_id)
     assert "data-turn-stopped" in types
-    revision_index = types.index("data-strategy-revision")
-    assert revision_index == types.index("data-turn-stopped") + 1
-    async with db.async_session_factory() as session:
-        emitted = (
-            (
-                await session.execute(
-                    select(ConversationEvent)
-                    .where(ConversationEvent.conversation_id == conversation_id)
-                    .order_by(ConversationEvent.id),
-                )
-            )
-            .scalars()
-            .all()
-        )[revision_index]
-    assert emitted.chunk["data"]["revision"] == strategy_revision(
-        three_step_ast(dict(_THREE)),
-    )
+    assert "data-strategy-change" not in types
 
 
 async def test_stop_mid_first_build_leaves_no_half_written_strategy(
@@ -226,4 +209,4 @@ async def test_stop_mid_first_build_leaves_no_half_written_strategy(
         assert strategy.strategy_ast == {}
         assert strategy.record_type is None
         assert strategy.step_count == 0
-    assert "data-strategy-revision" not in await _chunk_types(conversation_id)
+    assert "data-strategy-change" not in await _chunk_types(conversation_id)

@@ -2,6 +2,15 @@
 
 ## 2026-12-05
 
+* **A turn shows the strategy change it made.** A turn whose writes changed the strategy ends on
+  one `data-strategy-change` part: the changelog rows, the headline, the version's steps with
+  their counts and marks, and the root count before and after, built in
+  `domain/strategy_change.py` from the revisions the turn wrote and the site's parameter names.
+  The web draws it under the reply as one line with a folded shape of the version, "now" on the
+  newest line and the site link there only; it opens to the changelog and the marked tree. The
+  superseded badge and `data-strategy-revision` are deleted
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
 * **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
   `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
   summary's first bold line as its name, or "Thought" when there is none, and a click

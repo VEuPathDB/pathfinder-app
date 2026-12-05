@@ -1,5 +1,7 @@
 "use client";
 
+import type { StepMark } from "@strategist/shared";
+
 import { CompactRowKebab } from "@/features/strategy/graph/components/CompactRowKebab";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
@@ -15,7 +17,15 @@ const KIND_DOT: Record<string, string> = {
 export interface StepRowProps extends RowActions {
   step: CompactStep;
   isPrivate?: boolean;
+  mark?: StepMark;
 }
+
+const MARK_ROW: Record<StepMark, string> = {
+  added: "bg-success/10 ring-1 ring-success/40",
+  changed: "bg-warning/10 ring-1 ring-warning/40",
+  rewired: "",
+  kept: "",
+};
 
 export interface RowActions {
   onSaveStep?: (stepId: string) => void;
@@ -36,11 +46,15 @@ export function PrivateListMark({ stepId }: { stepId: string }) {
 export function CompactStepRow({
   step,
   isPrivate = false,
+  mark = "kept",
   onSaveStep,
   onInsertSavedAt,
 }: StepRowProps) {
   return (
-    <div className="flex items-center gap-1">
+    <div
+      data-mark={mark}
+      className={cn("flex items-center gap-1 rounded-md", MARK_ROW[mark])}
+    >
       <StepRowLabel step={step} isPrivate={isPrivate} />
       {(onSaveStep != null || onInsertSavedAt != null) && (
         <CompactRowKebab

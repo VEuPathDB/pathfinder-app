@@ -274,7 +274,9 @@ async def _run_turn_with_context(
             ),
         )
     if spec.turn_epilogue is not None:
-        for chunk in await spec.turn_epilogue(body.conversation_id):
+        with writes_named_by(turn_message_id):
+            epilogue = await spec.turn_epilogue(body.conversation_id)
+        for chunk in epilogue:
             await writer.write(chunk)
     await write_turn_name(
         title_task,

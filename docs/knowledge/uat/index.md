@@ -301,7 +301,7 @@ Where each rule, card, background tool, thread part, command, settings tab and r
 |---|---|---|---|
 | `data-sub-agent-call` | S1 | `data-memory-retrieved` | M3 |
 | `data-sub-agent-step` | S1 step 4 | `data-gene-set` | G1 |
-| `data-ledger-update` | V1 step 8 | `data-strategy-revision` | V1 step 9 |
+| `data-ledger-update` | V1 step 8 | `data-strategy-change` | V1 step 9 |
 | `data-background-task-started` | V2, E2 | `data-user-question-answers` | N1 step 3 |
 | `data-task-progress` | V2, E2, V4 | `data-conversation-title` | F4 |
 | `data-task-completed` | V2, E2, F11 | `data-scratchpad-updated` | M4 |

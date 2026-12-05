@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, desc, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.domain.strategy import StrategyAst
 
@@ -88,6 +88,31 @@ class StrategyRevisionRepository:
             .where(
                 StrategyRevision.conversation_id == conversation_id,
                 StrategyRevision.message_id == message_id,
+            )
+            .order_by(desc(StrategyRevision.id))
+            .limit(1),
+        )
+        return None if row is None else StrategyRevisionView.model_validate(row)
+
+    async def before_the_turn(
+        self,
+        conversation_id: UUID,
+        *,
+        message_id: UUID,
+    ) -> StrategyRevisionView | None:
+        first = await self.session.scalar(
+            select(func.min(StrategyRevision.id)).where(
+                StrategyRevision.conversation_id == conversation_id,
+                StrategyRevision.message_id == message_id,
+            ),
+        )
+        if first is None:
+            return None
+        row = await self.session.scalar(
+            select(StrategyRevision)
+            .where(
+                StrategyRevision.conversation_id == conversation_id,
+                StrategyRevision.id < first,
             )
             .order_by(desc(StrategyRevision.id))
             .limit(1),

@@ -20697,6 +20697,52 @@
         ],
         "type": "string"
       },
+      "ChangeKind": {
+        "enum": [
+          "added",
+          "changed",
+          "removed"
+        ],
+        "title": "ChangeKind",
+        "type": "string"
+      },
+      "ChangeRow": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          },
+          "settings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SettingMove"
+            },
+            "title": "Settings",
+            "type": "array"
+          },
+          "verb": {
+            "readOnly": true,
+            "title": "Verb",
+            "type": "string"
+          },
+          "text": {
+            "readOnly": true,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "verb",
+          "text"
+        ],
+        "title": "ChangeRow",
+        "type": "object"
+      },
       "ColumnTally": {
         "properties": {
           "id": {
@@ -22395,6 +22441,28 @@
         "title": "GraphSnapshot",
         "type": "object"
       },
+      "HeadlineClause": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "verb": {
+            "title": "Verb",
+            "type": "string"
+          },
+          "rest": {
+            "title": "Rest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "verb",
+          "rest"
+        ],
+        "title": "HeadlineClause",
+        "type": "object"
+      },
       "LastChange": {
         "description": "The strategy's most recent change, and the result's count on each side.",
         "properties": {
@@ -23591,6 +23659,39 @@
         "title": "SeparationReport",
         "type": "object"
       },
+      "SettingMove": {
+        "properties": {
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "title": "SettingMove",
+        "type": "object"
+      },
       "SkippedCriterion": {
         "description": "A candidate the run did not measure, and why.",
         "properties": {
@@ -23871,6 +23972,93 @@
         "title": "StepFact",
         "type": "object"
       },
+      "StepMark": {
+        "enum": [
+          "added",
+          "changed",
+          "rewired",
+          "kept"
+        ],
+        "title": "StepMark",
+        "type": "string"
+      },
+      "StrategyChange": {
+        "properties": {
+          "revisionId": {
+            "title": "Revisionid",
+            "type": "integer"
+          },
+          "rootStepId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rootstepid"
+          },
+          "steps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/VersionStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "stepCount": {
+            "default": 0,
+            "title": "Stepcount",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeRow"
+            },
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "headline": {
+            "items": {
+              "$ref": "#/components/schemas/HeadlineClause"
+            },
+            "minItems": 1,
+            "title": "Headline",
+            "type": "array"
+          },
+          "countBefore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countbefore"
+          },
+          "countAfter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countafter"
+          }
+        },
+        "required": [
+          "revisionId",
+          "rows",
+          "headline"
+        ],
+        "title": "StrategyChange",
+        "type": "object"
+      },
       "StrategyLink": {
         "description": "A link to the strategy in the public WDK UI.",
         "properties": {
@@ -23969,20 +24157,6 @@
           "recordClassName"
         ],
         "title": "StrategyMeta",
-        "type": "object"
-      },
-      "StrategyRevisionPayload": {
-        "description": "Payload for the strategy-revision chunk. The revision is a fingerprint\nof the strategy that the turn describes.",
-        "properties": {
-          "revision": {
-            "title": "Revision",
-            "type": "string"
-          }
-        },
-        "required": [
-          "revision"
-        ],
-        "title": "StrategyRevisionPayload",
         "type": "object"
       },
       "StructureNode": {
@@ -24883,6 +25057,81 @@
         "title": "VariantResult",
         "type": "object"
       },
+      "VersionStep": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "searchName": {
+            "title": "Searchname",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombineOp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primaryInputStepId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primaryinputstepid"
+          },
+          "secondaryInputStepId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondaryinputstepid"
+          },
+          "estimatedSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedsize"
+          },
+          "mark": {
+            "$ref": "#/components/schemas/StepMark"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "searchName",
+          "kind",
+          "mark"
+        ],
+        "title": "VersionStep",
+        "type": "object"
+      },
       "WorkLine": {
         "properties": {
           "action": {
@@ -25254,6 +25503,16 @@
               }
             ]
           },
+          "strategyChange": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "strategyLink": {
             "anyOf": [
               {
@@ -25268,16 +25527,6 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/StrategyMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "strategyRevision": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrategyRevisionPayload"
               },
               {
                 "type": "null"

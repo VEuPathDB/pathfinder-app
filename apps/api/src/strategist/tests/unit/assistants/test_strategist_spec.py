@@ -130,7 +130,7 @@ def test_it_registers_the_strategy_and_the_eda_stream_parts() -> None:
 
     kinds = registry.kinds()
     assert "data-graph-snapshot" in kinds
-    assert "data-strategy-revision" in kinds
+    assert "data-strategy-change" in kinds
     assert {
         "data-eda.analysis-state",
         "data-eda.subset-preview",

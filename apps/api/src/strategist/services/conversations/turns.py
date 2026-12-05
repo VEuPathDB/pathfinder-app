@@ -179,6 +179,10 @@ async def turn_start_revision_id(conversation_id: UUID) -> int | None:
     return None if latest is None else latest.id
 
 
+def the_turns_message() -> UUID | None:
+    return THE_TURNS_MESSAGE.get()
+
+
 @contextmanager
 def writes_named_by(message_id: UUID) -> Iterator[None]:
     """Name every strategy snapshot written inside the block by the turn's message."""

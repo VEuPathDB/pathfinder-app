@@ -7,10 +7,10 @@ from collections.abc import Callable
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
-from veupathdb import JSONObject
-from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, walk
+from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 
 from strategist.domain.count_words import counted
+from strategist.domain.strategy.ast_diff import StepMark, removed_nodes, step_diffs
 from strategist.domain.strategy.revision import strategy_revision
 
 _BUILT = "built the strategy"
@@ -57,21 +57,6 @@ def _root_count(ast: StrategyAst) -> int | None:
     return (ast.step_counts or {}).get(ast.root.id)
 
 
-def _nodes(ast: StrategyAst) -> dict[str, StrategyStepNode]:
-    return {
-        node.id: node for root in (ast.root, *ast.detached_roots) for node in walk(root)
-    }
-
-
-def _inputs(node: StrategyStepNode) -> tuple[JSONObject, list[str]]:
-    """What the step computes from: its own inputs and the ids it reads."""
-    own: JSONObject = node.model_dump(
-        mode="json",
-        exclude={"primary_input", "secondary_input", "display_name", "id"},
-    )
-    return own, node.input_ids()
-
-
 def _named(verb: str, nodes: list[StrategyStepNode]) -> list[str]:
     return [f"{verb} {' and '.join(n.display_label for n in nodes)}"] if nodes else []
 
@@ -79,17 +64,16 @@ def _named(verb: str, nodes: list[StrategyStepNode]) -> list[str]:
 def _what(previous: StrategyAst, latest: StrategyAst) -> str:
     """The searches the change deleted and added, and the steps it edited. A
     combine that a delete or an add takes with it is not named."""
-    was, now = _nodes(previous), _nodes(latest)
-    searches = [
-        n for n in (*was.values(), *now.values()) if n.infer_kind() != "combine"
+    diffs = step_diffs(previous, latest)
+    deleted = [
+        n for n in removed_nodes(previous, latest) if n.infer_kind() != "combine"
     ]
-    deleted = [n for n in searches if n.id in was and n.id not in now]
-    added = [n for n in searches if n.id in now and n.id not in was]
-    edited = [
-        node
-        for step_id, node in now.items()
-        if step_id in was and _inputs(was[step_id]) != _inputs(node)
+    added = [
+        d.node
+        for d in diffs
+        if d.mark is StepMark.ADDED and d.node.infer_kind() != "combine"
     ]
+    edited = [d.node for d in diffs if d.mark in {StepMark.CHANGED, StepMark.REWIRED}]
     clauses = [
         *_named("deleted", deleted),
         *_named("added", added),

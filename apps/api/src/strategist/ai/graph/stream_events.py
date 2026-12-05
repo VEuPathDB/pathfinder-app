@@ -44,24 +44,6 @@ def facts_event(facts: TurnFacts, *, part_id: str) -> DataChunk:
     )
 
 
-class StrategyRevisionPayload(CamelModel):
-    """Payload for the strategy-revision chunk. The revision is a fingerprint
-    of the strategy that the turn describes.
-    """
-
-    revision: str
-
-
-def strategy_revision_event(*, revision: str) -> DataChunk:
-    return DataChunk(
-        type="data-strategy-revision",
-        data=StrategyRevisionPayload(revision=revision).model_dump(
-            by_alias=True,
-            mode="json",
-        ),
-    )
-
-
 def reply_links_event(links: ReplyLinks, *, part_id: str) -> DataChunk:
     return DataChunk(
         type="data-reply-links",
