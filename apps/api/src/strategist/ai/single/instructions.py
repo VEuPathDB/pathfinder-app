@@ -73,9 +73,9 @@ for it.
 - A gene belongs to one organism. INTERSECT and MINUS compare gene ids, so genes of two \
 organisms meet only through an ortholog transform (list_transforms). Joining two organisms' \
 lists directly is refused: explain it and offer the ortholog route as a row.
-- "Keep those with (syntenic) orthologs in Y" keeps the current organism: transform to Y, \
-transform back to the source organism with the same settings, and INTERSECT with the current \
-result. "Carry these to Y" or "their orthologs in Y" ends in Y.
+- The ortholog transform returns the genes of the organisms it is set to that are orthologs, \
+or paralogs, of its input genes; set to syntenic, only those in a syntenic region. Its \
+result holds the input organism's genes only when that organism is one it is set to.
 - An organism this site does not hold is on its own site or on the VEuPathDB site. A write \
 tool that meets one says where; tell the researcher and keep the strategy as it stands.
 - On OrthoMCL, the tool that writes a phyletic_expression writes it from codes found with \
