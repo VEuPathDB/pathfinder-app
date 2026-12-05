@@ -67,7 +67,8 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   through it. Every lookup names the arguments that identify its target (`ToolWords.by`), so
   two reads of one gene or of the strategy count one target. A group with more calls than
   targets says its number ("Read 1 gene record", "Checked 1 gene model"), except a tool whose
-  target is fixed ("Read the strategy"). Reads that all missed say how many ("Read 3 gene
+  target is fixed ("Read the strategy"). A group that read one target shows the result of its
+  last call, so a check run again says what the last run found. Reads that all missed say how many ("Read 3 gene
   records", with the result "Did not finish").
 - **The reason.** `ToolReasons` (`ai/capabilities/tool_reasons.py`) adds an optional `reason`
   field as the first property of every tool schema, so a model that writes in order states it

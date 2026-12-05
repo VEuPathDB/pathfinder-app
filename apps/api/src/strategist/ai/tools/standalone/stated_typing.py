@@ -70,8 +70,11 @@ async def _retrying[T](search_name: str, closing: Closing, read: Awaitable[T]) -
         raise ProblemsRefusal(named, closing) from exc
 
 
-def _resolved(
-    about: StatedContext, search_name: str, stated: Mapping[str, JsonValue]
+def resolved_stated(
+    about: StatedContext,
+    search_name: str,
+    stated: Mapping[str, JsonValue],
+    closing: Closing,
 ) -> dict[str, JsonValue]:
     try:
         return about.stated(stated)
@@ -81,9 +84,7 @@ def _resolved(
             search=search_name,
             parameter=PHYLETIC_EXPRESSION_PARAM,
         )
-        raise ProblemsRefusal(
-            Problems.one(key, str(exc)), "Nothing was written."
-        ) from exc
+        raise ProblemsRefusal(Problems.one(key, str(exc)), closing) from exc
 
 
 async def typed_values(
@@ -100,7 +101,7 @@ async def typed_values(
         read_stated_parameters(
             about.site_id,
             search_name,
-            _resolved(about, search_name, stated),
+            resolved_stated(about, search_name, stated, "Nothing was written."),
             about=about,
             record_type=record_type,
             bound=bound,
@@ -122,7 +123,7 @@ async def typed_context_read(
         read_stated_context(
             about.site_id,
             search_name,
-            _resolved(about, search_name, stated),
+            resolved_stated(about, search_name, stated, "Nothing was read."),
             about=about,
             record_type=record_type,
             bound=bound,

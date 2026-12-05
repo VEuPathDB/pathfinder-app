@@ -15,6 +15,7 @@ from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.lead import turn_contract
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone.stated_typing import resolved_stated
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
@@ -116,6 +117,25 @@ def _judge_prompt(
     return "\n\n".join(sections)
 
 
+def _read_asked(
+    ctx: RunContext[LeadDeps], asked_values: Sequence[AskedValue]
+) -> list[AskedValue]:
+    about = ctx.deps.resolving()
+    return [
+        asked.model_copy(
+            update={
+                "value": resolved_stated(
+                    about,
+                    asked.search_name,
+                    {asked.parameter: asked.value},
+                    "Nothing was read.",
+                )[asked.parameter]
+            }
+        )
+        for asked in asked_values
+    ]
+
+
 async def strategy_check(
     ctx: RunContext[LeadDeps],
     asked_values: Sequence[AskedValue],
@@ -137,7 +157,7 @@ async def strategy_check(
     found = code_checks(
         graph,
         counts,
-        asked_values,
+        _read_asked(ctx, asked_values),
         asked_operators,
         unavailable,
         organism_refusals=[r for r in refusals if r is not None],

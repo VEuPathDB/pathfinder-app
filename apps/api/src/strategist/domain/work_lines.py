@@ -206,7 +206,8 @@ def _read_said(
     if status in _OPEN:
         return counted[0].words.underway(status, _targets(counted)), None
     if counted:
-        return counted[0].words.told(_targets(counted), len(group)), None
+        latest = counted[-1].result if _targets(counted) == 1 else None
+        return counted[0].words.told(_targets(counted), len(group)), latest
     last = group[-1]
     return last.words.missed(None, _targets(group)), _missed(last.status)
 

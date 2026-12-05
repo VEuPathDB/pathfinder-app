@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **The check reads an expression by its handle.** `check_strategy` reads each asked value
+  through `stated_typing.resolved_stated`, the one reader the build tools use, so an `expr:`
+  handle is compared as the expression it names, and a handle nothing holds is refused. A work
+  line that groups reads of one target shows the last call's result, so a check run again says
+  what it found ([a phyletic expression travels by handle](decisions/a-phyletic-expression-travels-by-handle.md),
+  [a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **A request for a comparison holds the strategy to nothing.** The strategy judge marks, for
   each mismatch, whether the researcher's words it rests on ask the strategy to find, drop or
   change a criterion (`JudgeMismatch.asks_the_strategy_to_hold_it`), and a mismatch that rests
