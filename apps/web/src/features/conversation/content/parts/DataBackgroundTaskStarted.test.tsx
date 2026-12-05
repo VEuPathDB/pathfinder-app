@@ -264,7 +264,12 @@ function exhibitPart(): UIMessage["parts"][number] {
 function summaryPart(summary: string): UIMessage["parts"][number] {
   return {
     type: "data-tool-summary",
-    data: { toolCallId: "call_1", summary, status: "ok" },
+    data: {
+      toolCallId: "call_1",
+      action: "Tested a step on controls",
+      result: summary,
+      status: "ok",
+    },
   };
 }
 

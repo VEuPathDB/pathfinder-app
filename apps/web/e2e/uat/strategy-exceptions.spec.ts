@@ -530,7 +530,7 @@ test.describe("Another site's experiment", { tag: "@named-site" }, () => {
     await expect(
       traceRows(reply, "Find searches").getByTestId("trace-row-summary"),
     ).toContainText([
-      /^\d+ searches on ToxoDB(; related experiments on \d+ other sites? \(for reference\))?$/,
+      /^Looked up searches on ToxoDB for .+, [\d,]+ search(?:es)?(; related experiments on \d+ other sites? \(for reference\))?$/,
     ]);
     // The arc binds the site's own top hit, so the layout is read, not named.
     // weak-ok(nonempty): the site's own top hit decides the layout; a stored step is the behavior.

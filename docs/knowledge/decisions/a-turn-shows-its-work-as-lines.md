@@ -13,7 +13,9 @@ A turn's tool calls read as work lines: one line per action a researcher would r
 line carries its parts apart, so no client splits a sentence: `action` (what the call did,
 in the site's terms, or what it is doing while it runs), `result` (what it returned, or
 "Declined" or "Did not finish"), `lookups` (the reads folded into it) and `reason` (the short
-reason the agent gave).
+reason the agent gave). The web draws the action with the reason beside it and the result
+under it. Where one line has room for a call (a raw call row, a card's question), it reads the
+action and the result joined by a comma (`thread/callLine.ts`); a task row reads the result.
 
 ```
 Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates

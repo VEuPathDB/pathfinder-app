@@ -7,11 +7,14 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from assistant_core.conversation import event_stream
 from assistant_core.conversation.event_writer import ChatEventWriter
 from assistant_core.conversation.ui_message_reducer import user_message_chunk
 from assistant_core.graph.stream_events import turn_status_event
 from assistant_core.persistence.models import BackgroundTask, Conversation
+from assistant_core.persistence.repositories.conversation import ConversationRepository
 from assistant_core.platform import db
+from assistant_core.platform.config import get_runtime_settings
 from assistant_core.tasks.chat_turn import defer_chat_turn
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -215,6 +218,50 @@ async def test_no_cache_or_proxy_holds_a_streaming_tail(
         200,
         "no-cache, no-transform",
     )
+
+
+async def test_a_tail_ends_when_its_thread_is_deleted_under_a_running_turn(
+    patch_app_db_engine: None,
+    api_client: httpx.AsyncClient,
+    conversation: Conversation,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A turn that can write no done leaves no reader waiting on its thread."""
+    del patch_app_db_engine
+    quick = get_runtime_settings().model_copy(update={"sse_keepalive_seconds": 1})
+    monkeypatch.setattr(event_stream, "get_runtime_settings", lambda: quick)
+    writer = await _open_turn(conversation.id)
+    await clear_workers()
+    await insert_worker_heartbeat(age_seconds=2)
+    decided = asyncio.Event()
+
+    async def _deciding(
+        session: AsyncSession, *, conversation_id: UUID, user_id: UUID
+    ) -> bool:
+        in_flight = await turn_is_in_flight(
+            session, conversation_id=conversation_id, user_id=user_id
+        )
+        decided.set()
+        return in_flight
+
+    monkeypatch.setattr(events, "turn_is_in_flight", _deciding)
+
+    async def _delete_the_thread() -> None:
+        await asyncio.wait_for(decided.wait(), timeout=_TAIL_CEILING_SECONDS)
+        async with db.async_session_factory() as session:
+            await ConversationRepository(session).delete(conversation.id)
+            await session.commit()
+
+    async with procrastinate_app.open_async():
+        await _queue_turn_job(writer)
+        await _take_job(conversation.id)
+        deleter = asyncio.create_task(_delete_the_thread())
+        response = await _tail(api_client, conversation.id)
+        await deleter
+
+    await clear_workers()
+    assert response.status_code == 200
+    assert "[DONE]" not in response.text
 
 
 async def test_a_tail_on_a_finished_turn_answers_204(

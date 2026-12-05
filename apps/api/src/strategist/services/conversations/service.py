@@ -11,7 +11,7 @@ from assistant_core.conversation.authz import (
     get_owned_conversation,
     get_visible_conversation,
 )
-from assistant_core.conversation.cancellation import stop_turn_before_delete
+from assistant_core.conversation.cancellation import stop_turns_before_delete
 from assistant_core.persistence.repositories.message import MessagesRepository
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
@@ -265,7 +265,9 @@ class ConversationService:
                     "the strategy on the site was not deleted, so the "
                     f"conversation is kept: {site_words(e)}",
                 ) from e
-        await stop_turn_before_delete(conversation_id)
+        await stop_turns_before_delete(
+            await self._repo.removed_by_delete(conversation_id, cascade=cascade)
+        )
         await self._repo.delete(conversation_id, cascade=cascade)
         await self._session.commit()
 

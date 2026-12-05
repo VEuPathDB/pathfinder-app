@@ -1,19 +1,34 @@
 from __future__ import annotations
 
 import os
+from uuid import uuid4
 
 import psycopg
 from psycopg.sql import SQL, Identifier
 from sqlalchemy.engine import make_url
 
+RUN_VARIABLE = "STRATEGIST_TEST_RUN"
+_RUN_LENGTH = 8
 
-def _worker() -> str:
-    return os.environ.get("PYTEST_XDIST_WORKER", "")
+
+def _run() -> str:
+    return os.environ.setdefault(RUN_VARIABLE, uuid4().hex)[:_RUN_LENGTH]
+
+
+def _suffix() -> str:
+    worker = os.environ.get("PYTEST_XDIST_WORKER", "")
+    return "_".join(["", _run(), *([worker] if worker else [])])
+
+
+def _unscoped(name: str) -> str:
+    for suffix in (_suffix(), f"_{_run()}"):
+        if name.endswith(suffix):
+            return name.removesuffix(suffix)
+    return name
 
 
 def worker_scoped(name: str) -> str:
-    worker = _worker()
-    return f"{name}_{worker}" if worker else name
+    return f"{_unscoped(name)}{_suffix()}"
 
 
 def worker_database_url(url: str) -> str:
@@ -26,15 +41,12 @@ def worker_database_url(url: str) -> str:
 def shared_database_url(url: str) -> str:
     parsed = make_url(url)
     name = str(parsed.database)
-    suffix = f"_{_worker()}"
-    if not _worker() or not name.endswith(suffix):
+    if _unscoped(name) == name:
         return url
-    return parsed.set(database=name.removesuffix(suffix)).render_as_string(
-        hide_password=False
-    )
+    return parsed.set(database=_unscoped(name)).render_as_string(hide_password=False)
 
 
-def create_worker_database(url: str) -> None:
+def _on_server(url: str, *statements: SQL) -> None:
     shared = shared_database_url(url)
     if url == shared:
         return
@@ -43,5 +55,17 @@ def create_worker_database(url: str) -> None:
     with psycopg.connect(
         server.render_as_string(hide_password=False), autocommit=True
     ) as connection:
-        connection.execute(SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
-        connection.execute(SQL("CREATE DATABASE {}").format(name))
+        for statement in statements:
+            connection.execute(statement.format(name))
+
+
+def create_worker_database(url: str) -> None:
+    _on_server(
+        url,
+        SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)"),
+        SQL("CREATE DATABASE {}"),
+    )
+
+
+def drop_worker_database(url: str) -> None:
+    _on_server(url, SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)"))

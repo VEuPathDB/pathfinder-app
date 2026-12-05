@@ -25,17 +25,6 @@ from strategist.persistence.repositories.strategy_revision import (
     StrategyRevisionRepository,
 )
 
-_SUBTREE = text(
-    """
-    WITH RECURSIVE subtree(id) AS (
-        SELECT id FROM conversations WHERE id = :id
-        UNION ALL
-        SELECT c.id FROM conversations c
-        JOIN subtree s ON c.parent_conversation_id = s.id
-    )
-    SELECT id::text FROM subtree
-    """,
-)
 _CHECKPOINT_DELETES = (
     text("DELETE FROM checkpoint_writes WHERE thread_id = any(:ids)"),
     text("DELETE FROM checkpoint_blobs WHERE thread_id = any(:ids)"),
@@ -121,6 +110,11 @@ class ConversationRepository:
             return None
         return (thread, await self.get_strategy(conversation_id))
 
+    async def removed_by_delete(
+        self, conversation_id: UUID, *, cascade: bool = False
+    ) -> list[UUID]:
+        return await self._threads.removed_by_delete(conversation_id, cascade=cascade)
+
     async def delete(
         self,
         conversation_id: UUID,
@@ -132,17 +126,9 @@ class ConversationRepository:
         Without ``cascade`` the direct children move up to the deleted node's
         parent. With ``cascade`` the whole subtree goes.
         """
-        threads = (
-            list(
-                (
-                    await self.session.scalars(_SUBTREE, {"id": str(conversation_id)})
-                ).all()
-            )
-            if cascade
-            else [str(conversation_id)]
-        )
+        threads = await self.removed_by_delete(conversation_id, cascade=cascade)
         await self._threads.delete(conversation_id, cascade=cascade)
-        await self.delete_checkpoints(threads)
+        await self.delete_checkpoints([str(thread) for thread in threads])
 
     async def delete_checkpoints(self, thread_ids: Sequence[str]) -> None:
         """Drop every checkpoint, blob and pending write of these threads."""
