@@ -237,7 +237,10 @@ async def test_the_answer_names_each_stored_row(written: list[object]) -> None:
         replace(_context(), tool_call_id="call_1"), [_KEEP], offer_finish=True
     )
     [summary] = summary_chunks(list(answer.metadata or []))
-    assert summary.data["summary"] == "Offered 2 next steps"
+    assert (summary.data["action"], summary.data["result"]) == (
+        "Offered next steps",
+        "2 next steps",
+    )
     assert answer.return_value == (
         "Stored rows: r1: Keep those expressed in blood stages; "
         "r2: Finish the rest with your best guesses"

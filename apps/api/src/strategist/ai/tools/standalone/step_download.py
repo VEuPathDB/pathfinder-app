@@ -68,7 +68,8 @@ async def get_download_url(
             format=output_format,
             download_url=url,
         ),
-        f"{output_format.upper()} download ready",
+        action=f"Made a {output_format.upper()} download of the step",
+        result="Ready",
         ctx=ctx,
     )
 
@@ -81,7 +82,8 @@ def _no_download(
     """VEuPathDB refused the download this call asked for."""
     return with_summary(
         payload,
-        f"No {output_format.upper()} download for this step",
+        action=f"Make a {output_format.upper()} download of the step",
+        result="VEuPathDB gave no download",
         ctx=ctx,
         status="warn",
     )

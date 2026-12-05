@@ -4,16 +4,23 @@ from typing import Any
 
 import pytest
 
-from strategist.domain.work_lines import ToolWords, WorkCall, WorkLine, WorkLines
+from strategist.domain.work_lines import (
+    CallSummary,
+    ToolWords,
+    WorkCall,
+    WorkLine,
+    WorkLines,
+)
 
 _SEARCH_LOOKUP = ToolWords(
-    verb="Looked up", one="a search", noun="search", many="searches"
+    verb="Looked up", one="a search", noun="search", many="searches", base="Look up"
 )
 _PARAMS = ToolWords(
     verb="Read",
     one="the values of a search",
     noun="the values of a search",
     many="searches' values",
+    base="Read",
 )
 _RECORD = ToolWords(
     verb="Read",
@@ -21,6 +28,8 @@ _RECORD = ToolWords(
     noun="gene record",
     many="gene records",
     doing="Reading",
+    base="Read",
+    named_by="gene_id",
 )
 _BUILD = ToolWords(
     verb="Built",
@@ -28,10 +37,28 @@ _BUILD = ToolWords(
     noun="the strategy",
     many="strategies",
     doing="Building",
+    base="Build",
 )
 _COUNT = ToolWords(
-    verb="Counted", one="a search", noun="search", many="searches", doing="Counting"
+    verb="Counted",
+    one="a search",
+    noun="search",
+    many="searches",
+    doing="Counting",
+    base="Count",
 )
+_REMOVE = ToolWords(
+    verb="Removed",
+    one="a step",
+    noun="step",
+    many="steps",
+    doing="Removing",
+    base="Remove",
+)
+
+
+def _told(action: str, result: str | None = None) -> CallSummary:
+    return CallSummary(action=action, result=result)
 
 
 def _said(line: WorkLine) -> tuple[str, str | None, str]:
@@ -50,17 +77,19 @@ def test_the_lookups_before_a_write_fold_into_its_line() -> None:
         _call(
             "c4",
             "action",
-            _BUILD,
+            _COUNT,
             reason="to find secreted candidates",
-            summary="Built Genes with a signal peptide, 479 genes",
+            summary=_told(
+                "Searched PlasmoDB: Genes with a signal peptide", "479 genes"
+            ),
             status="ok",
         ),
     ]
 
     assert WorkLines.of(calls).lines == [
         WorkLine(
-            action="Built the strategy",
-            result="Built Genes with a signal peptide, 479 genes",
+            action="Searched PlasmoDB: Genes with a signal peptide",
+            result="479 genes",
             reason="to find secreted candidates",
             status="ok",
             lookups="looked up 2 searches, read the values of a search",
@@ -71,7 +100,9 @@ def test_the_lookups_before_a_write_fold_into_its_line() -> None:
 
 def test_reads_that_lead_to_no_write_group_by_kind() -> None:
     calls = [
-        _call("c1", "lookup", _RECORD, summary="PF3D7_0100100", status="ok"),
+        _call(
+            "c1", "lookup", _RECORD, summary=_told("Read PF3D7_0100100"), status="ok"
+        ),
         _call("c2", "lookup", _SEARCH_LOOKUP, reason="to check", status="ok"),
         _call("c3", "lookup", _RECORD, reason="to compare stages", status="ok"),
         _call("c4", "lookup", _RECORD, status="ok"),
@@ -86,11 +117,12 @@ def test_reads_that_lead_to_no_write_group_by_kind() -> None:
     ]
 
 
-def test_a_lone_read_says_its_own_summary() -> None:
-    calls = [_call("c1", "lookup", _RECORD, summary="PF3D7_0100100", status="ok")]
+def test_a_lone_read_says_its_own_action_and_result() -> None:
+    told = _told("Read the gene record of PF3D7_0100100", "Kinase, 3 orthologs")
+    calls = [_call("c1", "lookup", _RECORD, summary=told, status="ok")]
 
     assert [(line.action, line.result) for line in WorkLines.of(calls).lines] == [
-        ("Read a gene record", "PF3D7_0100100")
+        ("Read the gene record of PF3D7_0100100", "Kinase, 3 orthologs")
     ]
 
 
@@ -103,11 +135,29 @@ def test_an_action_with_no_summary_says_what_it_did() -> None:
 
 
 def test_an_action_still_running_says_what_it_is_doing() -> None:
-    calls = [_call("c1", "action", _COUNT, summary="Counted 12 genes")]
+    told = _told("Searched PlasmoDB: Genes by taxon", "12 genes")
+    calls = [_call("c1", "action", _COUNT, summary=told)]
 
     assert [_said(line) for line in WorkLines.of(calls).lines] == [
         ("Counting a search", None, "running")
     ]
+
+
+def test_a_running_call_names_the_target_its_arguments_name() -> None:
+    calls = [_call("c1", "lookup", _RECORD, named="PF3D7_0100100")]
+
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Reading a gene record: PF3D7_0100100", None, "running")
+    ]
+
+
+def test_a_target_is_named_by_the_argument_its_words_name() -> None:
+    assert [
+        _RECORD.named_in({"gene_id": "PF3D7_0100100", "reason": "to see"}),
+        _RECORD.named_in({"reason": "to see"}),
+        _RECORD.named_in({"gene_id": 3}),
+        _BUILD.named_in({"gene_id": "PF3D7_0100100"}),
+    ] == ["PF3D7_0100100", None, None, None]
 
 
 def test_an_action_waiting_on_the_researcher_says_what_it_waits_on() -> None:
@@ -121,19 +171,25 @@ def test_an_action_waiting_on_the_researcher_says_what_it_waits_on() -> None:
 def test_the_question_of_a_waiting_card_leaves_it_waiting() -> None:
     call = _call("c1", "action", _BUILD, status="waiting")
 
-    assert call.said("Replace the strategy?", "ok").status == "waiting"
+    assert call.said(_told("Asked to replace it"), "ok").status == "waiting"
 
 
 def test_a_refused_attempt_folds_into_the_action_that_follows() -> None:
     calls = [
         _call("c1", "action", _BUILD, status="corrected"),
-        _call("c2", "action", _BUILD, summary="Built 2 steps", status="ok"),
+        _call(
+            "c2",
+            "action",
+            _BUILD,
+            summary=_told("Built Secreted kinases", "2 steps, 479 genes"),
+            status="ok",
+        ),
     ]
 
     assert WorkLines.of(calls).lines == [
         WorkLine(
-            action="Built the strategy",
-            result="Built 2 steps",
+            action="Built Secreted kinases",
+            result="2 steps, 479 genes",
             status="ok",
             call_ids=["c1", "c2"],
         )
@@ -155,7 +211,7 @@ def test_a_call_is_settled_by_its_outcome() -> None:
     assert [
         call.status,
         call.settled_as("ok").status,
-        call.settled_as("ok").said("Built 2 steps", "warn").status,
+        call.settled_as("ok").said(_told("Built Secreted kinases"), "warn").status,
     ] == ["running", "ok", "warn"]
 
 
@@ -187,15 +243,30 @@ def test_a_failed_action_nothing_covers_says_it_did_not_finish() -> None:
     calls = [_call("c1", "action", _BUILD, status="failed")]
 
     assert [_said(line) for line in WorkLines.of(calls).lines] == [
-        ("Built the strategy", "Did not finish", "failed")
+        ("Build the strategy", "Did not finish", "failed")
     ]
 
 
 def test_a_declined_action_says_it_was_declined() -> None:
-    calls = [_call("c1", "action", _BUILD, status="declined")]
+    calls = [_call("c1", "action", _REMOVE, status="declined")]
 
     assert [_said(line) for line in WorkLines.of(calls).lines] == [
-        ("Built the strategy", "Declined", "declined")
+        ("Remove a step", "Declined", "declined")
+    ]
+
+
+def test_a_missed_call_keeps_its_base_form_whatever_its_summary_said() -> None:
+    told = _told("count_search", "The arguments did not match")
+    calls = [
+        _call("c1", "lookup", _RECORD, summary=told, status="corrected"),
+        _call("c2", "action", _REMOVE, summary=told, status="failed"),
+    ]
+
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Remove a step", "The arguments did not match", "failed"),
+    ]
+    assert [_said(line) for line in WorkLines.of(calls[:1]).lines] == [
+        ("Read a gene record", "The arguments did not match", "corrected"),
     ]
 
 
@@ -213,17 +284,23 @@ def test_a_missed_action_keeps_its_line_when_another_follows(
         _call("c1", "lookup", _SEARCH_LOOKUP, status="ok"),
         _call("c2", "action", _BUILD, status=status),
         _call("c3", "lookup", _RECORD, status="ok"),
-        _call("c4", "action", _COUNT, summary="Counted GenesByTaxon", status="ok"),
+        _call(
+            "c4",
+            "action",
+            _COUNT,
+            summary=_told("Searched PlasmoDB: Genes by taxon", "5,312 genes"),
+            status="ok",
+        ),
     ]
 
     assert [
         (*_said(line), line.lookups, line.call_ids)
         for line in WorkLines.of(calls).lines
     ] == [
-        ("Built the strategy", said, status, "looked up a search", ["c1", "c2"]),
+        ("Build the strategy", said, status, "looked up a search", ["c1", "c2"]),
         (
-            "Counted a search",
-            "Counted GenesByTaxon",
+            "Searched PlasmoDB: Genes by taxon",
+            "5,312 genes",
             "ok",
             "read a gene record",
             ["c3", "c4"],
@@ -233,7 +310,7 @@ def test_a_missed_action_keeps_its_line_when_another_follows(
 
 def test_reads_that_all_missed_say_how_many() -> None:
     calls = [
-        _call("c1", "lookup", _RECORD, target="a", summary="No a", status="failed"),
+        _call("c1", "lookup", _RECORD, target="a", status="failed"),
         _call("c2", "lookup", _RECORD, target="b", status="failed"),
         _call("c3", "lookup", _RECORD, target="c", status="failed"),
     ]
@@ -275,7 +352,7 @@ def test_a_call_with_no_target_counts_as_its_own() -> None:
 
 
 def test_a_card_asked_after_its_question_waits() -> None:
-    call = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
+    call = _call("c1", "action", _BUILD).said(_told("Asked to replace it"), "ok")
 
     assert call.settled_as("waiting").status == "waiting"
 
@@ -297,7 +374,7 @@ def test_a_lookup_still_running_says_what_it_is_reading() -> None:
 
 
 def test_the_question_of_a_card_never_reads_as_done() -> None:
-    asked = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
+    asked = _call("c1", "action", _BUILD).said(_told("Asked to replace it"), "ok")
 
     assert [_said(line) for line in WorkLines.of([asked]).lines] == [
         ("Building the strategy", None, "running")
@@ -312,6 +389,6 @@ def test_a_request_reopens_no_settled_call(status: Any) -> None:
 
 
 def test_a_declined_card_stays_declined_whatever_its_question_said() -> None:
-    asked = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
+    asked = _call("c1", "action", _BUILD).said(_told("Asked to replace it"), "ok")
 
     assert asked.settled_as("waiting").settled_as("declined").status == "declined"

@@ -136,7 +136,7 @@ async def test_the_same_reference_is_recorded_once() -> None:
 
 
 async def test_the_shape_a_served_source_answers_in_is_recorded() -> None:
-    """The runtime returns a served answer inside a ToolReturn with its summary."""
+    """The runtime returns a served answer that carries no part as its text."""
     ctx = _ctx()
 
     result = await _call(
@@ -145,8 +145,7 @@ async def test_the_shape_a_served_source_answers_in_is_recorded() -> None:
         ctx,
     )
 
-    assert isinstance(result, ToolReturn)
-    assert result.return_value == SERVED_TEXT
+    assert result == SERVED_TEXT
     assert ctx.deps.state.turn_markers.retrieved_sources == _REFERENCES
 
 

@@ -114,7 +114,8 @@ async def read_step_ids(
             total=read.total,
             complete=complete,
         ),
-        f"{len(read.gene_ids):,} of {count_noun(read.total, 'gene')}",
+        action="Read the gene ids of a step",
+        result=f"{len(read.gene_ids):,} of {count_noun(read.total, 'gene')}",
         ctx=ctx,
         status="ok" if read.gene_ids else "empty",
     )

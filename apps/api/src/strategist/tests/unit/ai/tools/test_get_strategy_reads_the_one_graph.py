@@ -63,6 +63,5 @@ async def test_a_thread_with_no_strategy_says_so() -> None:
     assert returned(result, ToolErrorPayload).message == (
         "This conversation holds no strategy yet."
     )
-    assert summary_of(result).model_dump(by_alias=True)["data"]["summary"] == (
-        "No strategy yet"
-    )
+    said = summary_of(result).data
+    assert (said["action"], said["result"]) == ("Read the strategy", "No strategy yet")

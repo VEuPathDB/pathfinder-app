@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -131,7 +131,7 @@ async def ask_eda_cut(
             f"filter with set_eda_filters, then call create_eda_step."
         )
         return with_summary(
-            said, f"Read the picked tail on {entry.display_name}", ctx=ctx
+            said, action=f"Read the picked tail on {entry.display_name}", ctx=ctx
         )
     question = await cut_card(
         site_id,
@@ -146,6 +146,7 @@ async def ask_eda_cut(
         thread.record_questions([question])
     return with_summary(
         ask_sentence(question),
-        f"Counted {len(question.options)} cuts of {entry.display_name}",
+        action=f"Counted the cuts of {entry.display_name}",
+        result=count_noun(len(question.options), "cut"),
         ctx=ctx,
     )

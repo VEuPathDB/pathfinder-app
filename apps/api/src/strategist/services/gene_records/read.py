@@ -174,8 +174,8 @@ class GeneRecordSummary(CamelModel):
             f"ortholog_organism to see every row of one organism."
         )
 
-    def summary_line(self) -> str:
-        """The one line the thread shows for this read."""
+    def result_line(self) -> str:
+        """What this read found, as the thread shows it."""
         stated = [self.product or "no product on the record"]
         if self.exon_count is not None:
             stated.append(count_noun(self.exon_count, "exon"))
@@ -186,7 +186,7 @@ class GeneRecordSummary(CamelModel):
             if len(self.orthologs) < self.ortholog_count:
                 orthologs = f"{orthologs} ({len(self.orthologs)} shown)"
             stated.append(orthologs)
-        line = f"{self.gene_id}: {', '.join(stated)}"
+        line = ", ".join(stated)
         match self.expression:
             case Unread():
                 return f"{line}; the expression summary was not read"

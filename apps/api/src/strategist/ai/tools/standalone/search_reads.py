@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import re
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
+from veupathdb.wdk import get_site
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import SearchNarrowing, VagueSearchQueryError
 
@@ -121,7 +122,10 @@ async def count_search(
     counted = await search_count_of(ctx, search)
     ctx.deps.state.turn_markers.record_comparison(counted.fact())
     return with_summary(
-        counted, f"{counted.label}: {counted.gene_count:,} genes", ctx=ctx
+        counted,
+        action=f"Searched {get_site(ctx.deps.site_id).name}: {counted.label}",
+        result=count_noun(counted.gene_count, "gene"),
+        ctx=ctx,
     )
 
 
@@ -179,6 +183,7 @@ async def genes_in_search(
     )
     return with_summary(
         membership,
-        f"{spec.label}: {len(membership.held)} of {len(asked)} genes held",
+        action=f"Checked which genes {spec.label} holds",
+        result=f"{len(membership.held)} of {count_noun(len(asked), 'gene')} held",
         ctx=ctx,
     )

@@ -149,7 +149,14 @@ def _sweep_chunks_from_result(
         type="data-scored-comparison",
         data=sweep_comparison(sweep).model_dump(by_alias=True, mode="json"),
     )
-    return [table, *summary_chunks(tool_call_id, sweep_summary(sweep))]
+    return [
+        table,
+        *summary_chunks(
+            tool_call_id,
+            action="Tuned the search on the controls",
+            result=sweep_summary(sweep),
+        ),
+    ]
 
 
 def sweep_summary(sweep: SweepResult) -> str:

@@ -222,7 +222,7 @@ async def test_a_cut_ortholog_list_says_how_many_rows_it_holds_of_how_many() -> 
         "among the other 112; read the record with ortholog_organism to see "
         "every row of one organism."
     )
-    assert found.summary_line().endswith("132 orthologs (20 shown)")
+    assert found.result_line().endswith("132 orthologs (20 shown)")
 
 
 @pytest.mark.usefixtures("_no_expression")
@@ -424,9 +424,8 @@ async def test_the_summary_line_names_the_record_in_one_sentence() -> None:
 
     found = await read_the_gene_record(api, "toxodb", "TGME49_233460")
 
-    assert found.summary_line() == (
-        "TGME49_233460: SAG-related sequence SRS29B, 1 exon, "
-        "chromosome VIII, 14 orthologs"
+    assert found.result_line() == (
+        "SAG-related sequence SRS29B, 1 exon, chromosome VIII, 14 orthologs"
     )
 
 
@@ -487,7 +486,7 @@ async def test_a_report_the_site_did_not_answer_is_not_read(
             "error: Request failed after retries: ReadTimeout"
         )
     )
-    assert found.summary_line().endswith("; the expression summary was not read")
+    assert found.result_line().endswith("; the expression summary was not read")
 
 
 @pytest.mark.parametrize("status", [400, 401, 403])

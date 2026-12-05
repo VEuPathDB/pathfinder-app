@@ -244,9 +244,13 @@ def _summary_literals(tree: ast.Module) -> list[str]:
             continue
         func = node.func
         called = func.id if isinstance(func, ast.Name) else ""
-        if called not in _SUMMARY_BUILDERS or len(node.args) < 2:
+        if called not in _SUMMARY_BUILDERS:
             continue
-        lines.append(_literal_text(node.args[1]))
+        lines.extend(
+            _literal_text(keyword.value)
+            for keyword in node.keywords
+            if keyword.arg in {"action", "result"}
+        )
     return [line for line in lines if line]
 
 
@@ -346,12 +350,21 @@ def test_the_durable_tools_summarize_their_resumed_result() -> None:
         summaries = summary_chunks(chunks)
         assert len(summaries) == 1, name
         assert summaries[0].data["toolCallId"] == "call_1"
+        assert summaries[0].data["action"], name
+        assert summaries[0].data["result"], name
 
 
 def test_a_durable_summary_is_dropped_when_the_call_has_no_id() -> None:
     for name, build in _DURABLE_BUILDERS.items():
         chunks = build({"status": "success", "result": _RESUMED[name]}, uuid4(), None)
         assert summary_chunks(chunks) == [], name
+
+
+def test_the_summary_scan_reads_every_action_and_result() -> None:
+    lines = [
+        line for module in _summary_modules() for line in _summary_literals(module)
+    ]
+    assert len(lines) > 60, "the summary scan reads nothing"
 
 
 def test_no_summary_repeats_the_tool_name() -> None:

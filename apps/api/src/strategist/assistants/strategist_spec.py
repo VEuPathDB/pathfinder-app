@@ -29,10 +29,7 @@ from strategist.domain.strategy_change import STRATEGY_CHANGE_PART
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
-from strategist.services.conversations.turns import (
-    the_turns_message,
-    turn_start_revision_id,
-)
+from strategist.services.conversations.turns import turn_start_revision_id
 from strategist.services.memory_setting import the_researchers_store
 from strategist.services.strategies.session_factory import (
     build_strategy_session,
@@ -81,11 +78,8 @@ async def build_turn_context(request: TurnContextRequest) -> Context:
 
 
 async def strategy_change_chunks(
-    conversation_id: UUID,
+    conversation_id: UUID, *, message_id: UUID
 ) -> tuple[dict[str, Any], ...]:
-    message_id = the_turns_message()
-    if message_id is None:
-        return ()
     async with async_session_factory() as session:
         change = await turn_strategy_change(
             session, conversation_id=conversation_id, message_id=message_id

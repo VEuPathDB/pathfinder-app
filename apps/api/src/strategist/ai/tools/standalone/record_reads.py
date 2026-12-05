@@ -69,11 +69,16 @@ async def list_record_columns(
         listed = await records.record_columns(site, record_type)
     except UnreadableRecordError as exc:
         raise CallRefused(str(exc)) from exc
-    summary = (
-        f"{count_noun(len(listed.columns), 'column')} and "
-        f"{count_noun(len(listed.tables), 'table')} of {record_type} on {site}"
+    shown = (
+        f"{count_noun(len(listed.columns), 'column')}, "
+        f"{count_noun(len(listed.tables), 'table')}"
     )
-    return with_summary(listed, summary, ctx=ctx)
+    return with_summary(
+        listed,
+        action=f"Read the columns of {record_type} on {site}",
+        result=shown,
+        ctx=ctx,
+    )
 
 
 def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:
@@ -121,11 +126,12 @@ async def read_search_table(
     except UnreadableRecordError as exc:
         raise CallRefused(str(exc)) from exc
     ctx.deps.turn_markers.record_table_read(_table_facts(table))
-    summary = (
-        f"{count_noun(len(table.rows), 'row')} of {table.matched_rows} from "
-        f"{table.search_display_name} on {site}"
+    return with_summary(
+        table,
+        action=f"Read {table.search_display_name} on {site}",
+        result=f"{count_noun(len(table.rows), 'row')} of {table.matched_rows}",
+        ctx=ctx,
     )
-    return with_summary(table, summary, ctx=ctx)
 
 
 async def _column_sites(site_id: str) -> list[str]:

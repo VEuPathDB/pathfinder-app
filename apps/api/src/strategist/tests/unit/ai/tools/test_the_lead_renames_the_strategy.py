@@ -97,8 +97,9 @@ async def test_the_rename_names_the_thread_and_reports_the_root_count(
     assert session.graph is not None
     assert session.graph.name == _NAME
     chunk = summary_of(returned)
-    assert (chunk.data["summary"], chunk.data["status"]) == (
-        f"{_NAME} - {_ROOT_COUNT} genes",
+    assert (chunk.data["action"], chunk.data["result"], chunk.data["status"]) == (
+        f"Renamed the strategy to {_NAME}",
+        f"{_ROOT_COUNT} genes",
         "ok",
     )
     assert returned.return_value == (
@@ -139,8 +140,9 @@ async def test_a_count_the_site_does_not_answer_is_named_unknown(
     returned = await rename_strategy(ctx, name=_NAME)
 
     chunk = summary_of(returned)
-    assert (chunk.data["summary"], chunk.data["status"]) == (
-        f"{_NAME} - count not available",
+    assert (chunk.data["action"], chunk.data["result"], chunk.data["status"]) == (
+        f"Renamed the strategy to {_NAME}",
+        "Count not available",
         "warn",
     )
     assert returned.return_value == (

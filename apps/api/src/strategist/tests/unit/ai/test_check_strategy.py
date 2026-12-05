@@ -58,7 +58,8 @@ from strategist.tests.unit.ai.tools.conftest import serve_no_other_sites, summar
 async def _summary(ctx: RunContext[LeadDeps]) -> str:
     answer = await check_strategy(replace(ctx, tool_call_id="call_1"), ASKED)
     [chunk] = summary_chunks(list(answer.metadata or []))
-    return str(chunk.data["summary"])
+    assert chunk.data["action"] == "Checked the strategy against the request"
+    return str(chunk.data["result"])
 
 
 @pytest.mark.asyncio

@@ -42,7 +42,7 @@ async def test_a_counted_proposal_is_one_line_in_the_sites_words_and_the_agents(
         if part["toolName"] == "propose_readings"
     ]
     [said] = [
-        part["data"]["summary"]
+        part["data"]["result"]
         for part in doubles.of_type("data-tool-summary")
         if part["data"]["toolCallId"] == call_id
     ]

@@ -1,6 +1,6 @@
 """Standalone gene record lookup tools for pydantic-ai migration."""
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
 from veupathdb.errors import VEuPathDBError, VEuPathDBErrorCode
@@ -46,7 +46,8 @@ async def lookup_gene_records(
     )
     return with_summary(
         found,
-        f"{found.total_count} genes matched {query}",
+        action=f"Looked up genes for {query}",
+        result=count_noun(found.total_count, "gene"),
         ctx=ctx,
         status="ok" if found.total_count else "empty",
     )
@@ -71,14 +72,16 @@ async def get_ai_expression_summary(
     except (VEuPathDBError, OSError) as exc:
         return with_summary(
             tool_error(VEuPathDBErrorCode.WDK_ERROR, str(exc)),
-            f"No expression summary for {gene_id}",
+            action=f"Read the expression summary of {gene_id}",
+            result="The site did not answer",
             ctx=ctx,
             status="warn",
         )
     if found.summary is None:
         return with_summary(
             found,
-            f"No expression summary for {found.gene_id}",
+            action=f"Read the expression summary of {found.gene_id}",
+            result="No summary on the site",
             ctx=ctx,
             status="empty",
         )
@@ -87,6 +90,7 @@ async def get_ai_expression_summary(
     covers = " (part of the experiment set)" if found.based_on_incomplete_data else ""
     return with_summary(
         found,
-        f"Expression summary for {found.gene_id}{covers}: {found.summary.headline}",
+        action=f"Read the expression summary of {found.gene_id}{covers}",
+        result=found.summary.headline,
         ctx=ctx,
     )

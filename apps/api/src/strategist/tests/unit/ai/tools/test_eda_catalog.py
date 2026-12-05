@@ -351,7 +351,8 @@ async def test_a_study_search_says_the_researchers_datasets_were_not_read(
     )
     assert result.guidance.endswith(f" Y{unread[1:]}.")
     chunk = summary_of(answered)
-    assert (chunk.data["summary"], chunk.data["status"]) == (
-        "No study matched heat shock; your own datasets were not read",
+    assert (chunk.data["action"], chunk.data["result"], chunk.data["status"]) == (
+        "Looked up studies for heat shock",
+        "No study matched; your own datasets were not read",
         "warn",
     )

@@ -166,9 +166,7 @@ async def test_the_turn_ends_on_its_change_part(
     await _turn(conversation_id, _protease_alone())
     second = await _turn(conversation_id, _joined("gametocyte"))
 
-    with writes_named_by(second):
-        chunks = await strategy_change_chunks(conversation_id)
-    outside = await strategy_change_chunks(conversation_id)
+    chunks = await strategy_change_chunks(conversation_id, message_id=second)
 
     assert [chunk["type"] for chunk in chunks] == ["data-strategy-change"]
     data = chunks[0]["data"]
@@ -176,4 +174,20 @@ async def test_the_turn_ends_on_its_change_part(
         ("Added", "GenesByText")
     ]
     assert (data["countBefore"], data["countAfter"]) == (479, 61)
-    assert outside == ()
+
+
+async def test_the_change_part_names_the_message_the_epilogue_passes(
+    patch_app_db_engine: None, db_cleaner: None
+) -> None:
+    del patch_app_db_engine, db_cleaner
+    conversation_id = await _seed_thread()
+    await _turn(conversation_id, _joined("gametocyte"))
+    second = await _turn(conversation_id, _protease_alone())
+
+    chunks = await strategy_change_chunks(conversation_id, message_id=second)
+    unwritten = await strategy_change_chunks(conversation_id, message_id=uuid4())
+
+    assert [(row["verb"], row["step"]) for row in chunks[0]["data"]["rows"]] == [
+        ("Removed", "GenesByText")
+    ]
+    assert unwritten == ()

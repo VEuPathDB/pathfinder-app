@@ -88,7 +88,7 @@ def test_a_rehydrated_assistant_message_with_turn_facts_is_accepted() -> None:
 
 def test_a_tool_part_carrying_its_own_summary_is_accepted() -> None:
     """A conforming reducer folds `data-tool-summary` onto the call's part; the
-    strict part union forbids the two fields on resend, so they parse away."""
+    strict part union forbids its three fields on resend, so they parse away."""
     body = ChatRequestBody.model_validate(
         _body(
             messages=[
@@ -102,7 +102,8 @@ def test_a_tool_part_carrying_its_own_summary_is_accepted() -> None:
                             "state": "output-available",
                             "input": {},
                             "output": {"studies": 3},
-                            "summary": "3 studies matched heat shock",
+                            "summaryAction": "Looked up studies for heat shock",
+                            "summaryResult": "3 studies matched",
                             "summaryStatus": "ok",
                         }
                     ],

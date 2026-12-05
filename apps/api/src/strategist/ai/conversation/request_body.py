@@ -23,7 +23,7 @@ from strategist.platform.tiers import KNOWN_ROLES
 _SITE_OR_NONE = f"^$|{SITE_ID_PATTERN}"
 _TURN_FACTS = frozenset({"errors", "aborted", "finishReason"})
 _PART_STREAM_FACTS = frozenset(
-    {"resultProviderMetadata", "summary", "summaryStatus"},
+    {"resultProviderMetadata", "summaryAction", "summaryResult", "summaryStatus"},
 )
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
@@ -74,7 +74,8 @@ async def export_gene_set(
             item_count=len(gs.gene_ids),
             expires_in_seconds=result.expires_in_seconds,
         ),
-        f"{output_format.upper()} export ready",
+        action=f"Exported {gs.name} as {output_format.upper()}",
+        result=count_noun(len(gs.gene_ids), "gene"),
         ctx=ctx,
         extra=[FileChunk(url=result.url, media_type=media_type)],
     )

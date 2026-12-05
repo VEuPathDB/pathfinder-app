@@ -50,6 +50,7 @@ from strategist.tests._support.recorded_searches import (
 )
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
+from strategist.tests.unit.ai.tools.conftest import summary_of
 
 _SUITE = Path(__file__).resolve().parents[3] / "fixtures" / "wdk"
 _WB = "Giardia Assemblage A isolate WB"
@@ -235,6 +236,20 @@ async def test_a_search_the_strategy_does_not_run_is_counted_with_its_values(
             },
         )
     ]
+
+
+async def test_a_count_says_the_search_it_ran_and_the_genes_it_returned(
+    reports: _Reports,
+) -> None:
+    del reports
+    result = await count_search(lead_run_context(tool_call_id="call_1"), _vsp_search())
+
+    assert summary_of(result).data == {
+        "toolCallId": "call_1",
+        "action": "Searched PlasmoDB: VSP in product",
+        "result": "196 genes",
+        "status": "ok",
+    }
 
 
 async def test_the_count_is_a_fact_with_no_card(reports: _Reports) -> None:

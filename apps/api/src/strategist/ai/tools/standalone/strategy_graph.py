@@ -4,6 +4,8 @@ Each function takes ``RunContext[AgentDeps]`` and mirrors the original
 :class:`StrategyGraphOps` methods exactly.
 """
 
+from typing import Final
+
 from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.logging import get_logger
 from assistant_core.platform.pydantic_base import CamelModel
@@ -35,6 +37,9 @@ from strategist.services.eda.export import (
 from strategist.services.strategies.schemas import StepFields, StepResponse
 
 logger = get_logger(__name__)
+
+_READ: Final = "Read the strategy"
+_NONE_YET: Final = "No strategy yet"
 
 
 def _root_count(
@@ -94,7 +99,8 @@ async def get_strategy(
     if graph is None:
         return with_summary(
             tool_error(ErrorCode.NOT_FOUND, "This conversation holds no strategy yet."),
-            "No strategy yet",
+            action=_READ,
+            result=_NONE_YET,
             ctx=ctx,
             status="empty",
         )
@@ -133,8 +139,12 @@ async def get_strategy(
         unread_analyses=unread_analyses(graph),
     )
     if not graph.steps:
-        return with_summary(summary, "No strategy yet", ctx=ctx, status="empty")
+        return with_summary(
+            summary, action=_READ, result=_NONE_YET, ctx=ctx, status="empty"
+        )
     line, status = count_summary(
         len(graph.steps), _root_count(graph, sync_state), graph.record_type
     )
-    return with_summary(summary, line, ctx=ctx, status=status)
+    return with_summary(
+        summary, action=f"Read {graph.name}", result=line, ctx=ctx, status=status
+    )

@@ -24485,15 +24485,26 @@
         "type": "object"
       },
       "ToolSummaryPayload": {
-        "description": "Payload for the tool-summary chunk. The tool call id names the call the\nline describes, so a reducer patches that call's part and appends nothing.",
+        "description": "Payload for the tool-summary chunk. The tool call id names the call the\naction and result describe, so a reducer patches that call's part and\nappends nothing.",
         "properties": {
           "toolCallId": {
             "title": "Toolcallid",
             "type": "string"
           },
-          "summary": {
-            "title": "Summary",
+          "action": {
+            "title": "Action",
             "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
           },
           "status": {
             "default": "ok",
@@ -24509,7 +24520,7 @@
         },
         "required": [
           "toolCallId",
-          "summary"
+          "action"
         ],
         "title": "ToolSummaryPayload",
         "type": "object"

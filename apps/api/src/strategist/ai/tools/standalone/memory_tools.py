@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.memory.retrieval import rerank_by_hybrid_score
 from assistant_core.memory.schemas import MemoryValue
 from assistant_core.memory.store import MemoryStore, StoredMemory
@@ -65,13 +65,14 @@ async def recall(
 
 
 def recalled_return(
-    ctx: RunContext[Any], query: str, recalled: list[StoredMemory]
+    ctx: RunContext[Any], recalled: list[StoredMemory]
 ) -> ToolReturn[list[dict[str, object]]]:
     """The recalled memories as the model reads them."""
     found = [stored.value.model_dump(mode="json") for stored in recalled]
     return with_summary(
         found,
-        f"{len(found)} memories for {query}",
+        action="Searched your notes",
+        result=count_noun(len(found), "note"),
         ctx=ctx,
         status="ok" if found else "empty",
     )
@@ -93,7 +94,7 @@ async def search_memory(
     relevant hits across namespaces come first. ``kind="case"`` returns the
     goals past runs verified, with the searches, params and counts that landed.
     """
-    return recalled_return(ctx, query, await recall(ctx, query, kind, top_k))
+    return recalled_return(ctx, await recall(ctx, query, kind, top_k))
 
 
 async def remember(
@@ -130,7 +131,8 @@ async def remember(
     if store_raw is None or user_id is None:
         return with_summary(
             "memory store unavailable",
-            "Memory is unavailable on this conversation",
+            action="Keep a note",
+            result="Memory is unavailable on this conversation",
             ctx=ctx,
             status="warn",
         )
@@ -149,9 +151,10 @@ async def remember(
         await mem_store.get(user_id=user_id, kind=kind, key=key) is not None
     )
     stored_key = await mem_store.put(user_id=user_id, value=value, key=key)
-    action = "Updated" if replaced else "Stored"
+    done = "Updated" if replaced else "Kept"
     return with_summary(
-        f"{action} {name} as {kind} under {stored_key}",
-        f"{action} {name} as {kind}",
+        f"{done} {name} as {kind} under {stored_key}",
+        action=f"{done} a note",
+        result=f"As {kind}",
         ctx=ctx,
     )

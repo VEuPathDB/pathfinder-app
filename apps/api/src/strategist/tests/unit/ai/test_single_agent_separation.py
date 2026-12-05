@@ -109,8 +109,10 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
 
     adopted = await restores.adopt_separating_strategy(ctx, str(TASK_ID))
 
-    assert summary_of(adopted).model_dump(by_alias=True)["data"]["summary"] == (
-        "Built the offered strategy, 0 steps, count not available"
+    said = summary_of(adopted).data
+    assert (said["action"], said["result"]) == (
+        "Built the offered strategy: Test",
+        "0 steps, count not available",
     )
     [pushed] = writes.pushed
     domain = ctx.deps.state.domain

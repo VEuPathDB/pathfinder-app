@@ -173,9 +173,9 @@ def _shown(chunks: list[dict[str, Any]]) -> tuple[list[str], str]:
 
 def _summaries(chunks: list[dict[str, Any]]) -> list[str]:
     return [
-        str(chunk["data"]["summary"])
+        str(chunk["data"]["action"])
         for chunk in chunks
-        if chunk["type"].startswith("data-") and "summary" in chunk.get("data", {})
+        if chunk["type"] == "data-tool-summary"
     ]
 
 

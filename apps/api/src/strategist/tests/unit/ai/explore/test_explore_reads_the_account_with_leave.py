@@ -60,8 +60,10 @@ async def test_an_approved_ask_lets_the_turns_reads_run(standing: list[bool]) ->
     listed = await list_my_threads(ctx)
 
     assert _THREADS.validate_python(listed.return_value) == [_THREAD]
-    assert summary_of(allowed).model_dump(by_alias=True)["data"]["summary"] == (
-        "Allowed to read your account"
+    said = summary_of(allowed).data
+    assert (said["action"], said["result"]) == (
+        "Asked to read your account",
+        "Allowed",
     )
 
 

@@ -353,7 +353,10 @@ class TestTheOptionCountSummary:
         )
         data = await self._read_summary(monkeypatch, info)
 
-        assert data["summary"] == "ms_assay: 2 options"
+        assert (data["action"], data["result"]) == (
+            "Read the options of P",
+            "2 options",
+        )
         assert data["status"] == "ok"
 
     async def test_a_free_form_parameter_reports_no_vocabulary(
@@ -363,7 +366,7 @@ class TestTheOptionCountSummary:
             monkeypatch, _param_info(name="snp_density_upper", type="number")
         )
 
-        assert data["summary"] == "snp_density_upper: free-form number, no vocabulary"
+        assert data["result"] == "Free-form number, no vocabulary"
         assert data["status"] == "ok"
 
     async def test_an_empty_pick_vocabulary_stays_flagged(
@@ -373,7 +376,7 @@ class TestTheOptionCountSummary:
             monkeypatch, _param_info(name="organism", type="single-pick-vocabulary")
         )
 
-        assert data["summary"] == "organism: 0 options"
+        assert data["result"] == "0 options"
         assert data["status"] == "empty"
 
     async def test_a_cut_list_says_how_many_of_the_total_it_shows(
@@ -392,7 +395,7 @@ class TestTheOptionCountSummary:
         )
         data = await self._read_summary(monkeypatch, info)
 
-        assert data["summary"] == "domain_typeahead: 300 of 340 options shown"
+        assert data["result"] == "300 of 340 options shown"
         assert data["status"] == "ok"
 
     async def test_options_the_site_did_not_narrow_say_so(
@@ -414,11 +417,8 @@ class TestTheOptionCountSummary:
         )
 
         data = TypeAdapter(dict[str, str]).validate_python(summary_of(returned).data)
-        assert (data["summary"], data["status"]) == (
-            (
-                "included_species: free-form string, no vocabulary, not narrowed "
-                "to its parents"
-            ),
+        assert (data["result"], data["status"]) == (
+            "Free-form string, no vocabulary, not narrowed to its parents",
             "warn",
         )
         assert returned.return_value == info

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import cast
+from typing import Final, cast
 
 from assistant_core.errors import ModelDeclinedError
 from assistant_core.graph.tool_summary import with_summary
@@ -42,6 +42,9 @@ one this site has no search for is reported to the researcher; it is never a mis
 nothing contradicts what they said, set matches_the_request to true and leave mismatches \
 empty.
 """
+
+
+_CHECKED: Final = "Checked the strategy against the request"
 
 
 class JudgeMismatch(BaseModel):
@@ -131,16 +134,25 @@ async def check_strategy(
     ctx.deps.state.turn_markers.strategy_checked = bool(lines) and not found
     checked = StrategyCheck(mismatches=found, strategy=lines)
     if not lines:
-        return with_summary(checked, "No strategy to check", ctx=ctx, status="empty")
+        return with_summary(
+            checked,
+            action=_CHECKED,
+            result="No strategy to check",
+            ctx=ctx,
+            status="empty",
+        )
     if found:
         return with_summary(
             checked,
-            f"{len(found)} {'mismatch' if len(found) == 1 else 'mismatches'} "
-            "with the request",
+            action=_CHECKED,
+            result=(
+                f"{len(found)} {'mismatch' if len(found) == 1 else 'mismatches'} "
+                "with the request"
+            ),
             ctx=ctx,
             status="warn",
         )
-    return with_summary(checked, "Matches the request", ctx=ctx)
+    return with_summary(checked, action=_CHECKED, result="Matches the request", ctx=ctx)
 
 
 def _not_reviewed(reason: str) -> Mismatch:

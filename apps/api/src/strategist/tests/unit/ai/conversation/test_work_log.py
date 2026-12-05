@@ -45,15 +45,47 @@ def test_a_summary_said_before_the_output_settles_with_it() -> None:
         )
     )
     said = log.saw(
-        _wire(tool_summary_event(tool_call_id="c1", summary="No genes", status="empty"))
+        _wire(
+            tool_summary_event(
+                tool_call_id="c1",
+                action="Searched PlasmoDB: Genes with a signal peptide",
+                result="No genes",
+                status="empty",
+            )
+        )
     )
 
     settled = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="0")))
 
     assert (said, _lines(settled)) == (
         [],
-        [("Counted a search", "No genes", "to size it", "empty")],
+        [
+            (
+                "Searched PlasmoDB: Genes with a signal peptide",
+                "No genes",
+                "to size it",
+                "empty",
+            )
+        ],
     )
+
+
+def test_a_running_call_names_its_target_from_its_arguments() -> None:
+    log = WorkLog()
+
+    shown = log.saw(
+        _wire(
+            ToolInputAvailableChunk(
+                tool_call_id="c1",
+                tool_name="read_gene_record",
+                input={"gene_id": "PF3D7_1133400", "reason": "to see it"},
+            )
+        )
+    )
+
+    assert _lines(shown) == [
+        ("Reading a gene record: PF3D7_1133400", None, "to see it", "running")
+    ]
 
 
 def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:
@@ -138,7 +170,7 @@ def test_a_call_the_researcher_declined_reads_as_declined() -> None:
 
     shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
 
-    assert _lines(shown) == [("Removed a step", "Declined", "to drop it", "declined")]
+    assert _lines(shown) == [("Remove a step", "Declined", "to drop it", "declined")]
 
 
 def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> None:
@@ -242,7 +274,7 @@ def test_a_resume_continues_the_card_group() -> None:
                 ("Waiting for your answer before removing a step", "waiting")
             ],
         },
-        {"work-lines-c2": [("Removed a step", "declined")]},
+        {"work-lines-c2": [("Remove a step", "declined")]},
     )
 
 
@@ -321,7 +353,7 @@ _SIBLING_KEPT: dict[str, list[tuple[str, str]]] = {
     "work-lines-c2": [("Read the strategy", "ok")],
 }
 _CARD_DECLINED: dict[str, list[tuple[str, str]]] = {
-    "work-lines-c1": [("Removed a step", "declined")]
+    "work-lines-c1": [("Remove a step", "declined")]
 }
 
 

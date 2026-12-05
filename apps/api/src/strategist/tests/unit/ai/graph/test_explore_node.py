@@ -117,7 +117,7 @@ async def test_a_stated_preference_parks_for_explore_with_its_question(
     )
     assert (park.phase, park.tool_name) == (EXPLORE_PHASE, "remember")
     assert doubles.of_type("data-tool-summary")[-1:] == chunks_of(lead_wrote)
-    assert chunks_of(lead_wrote)[0]["data"]["summary"].startswith(
+    assert chunks_of(lead_wrote)[0]["data"]["action"].startswith(
         "Remember in your later conversations: stated preference:"
     )
     assert domain_of(command).exchanges[-1].card == "approve remember"

@@ -78,9 +78,9 @@ def _read(part: ToolReturnPart) -> _Read:
     return _Read.model_validate(part.content)
 
 
-def _summary(part: ToolReturnPart) -> str:
+def _summary(part: ToolReturnPart) -> tuple[str, str]:
     (chunk,) = part.metadata
-    return str(chunk.data["summary"])
+    return str(chunk.data["action"]), str(chunk.data["result"])
 
 
 async def test_a_check_read_records_the_given_and_resolved_ids(
@@ -102,7 +102,10 @@ async def test_a_check_read_records_the_given_and_resolved_ids(
         (RESOLVED, gene_record_url("plasmodb", RESOLVED), "Examplea alpha A"),
         (REFERENCE, gene_record_url("plasmodb", REFERENCE), "Examplea alpha R"),
     ]
-    assert _summary(returned) == "EXA_0001 against EXR_0001: INTACT"
+    assert _summary(returned) == (
+        "Checked the pseudogene call of EXA_0001 against EXR_0001",
+        "INTACT",
+    )
     assert returned.model_response_object()["genomes"] == {
         STRAIN: "Examplea alpha A",
         RESOLVED: "Examplea alpha A",

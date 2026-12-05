@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Self
+from typing import Final, Self, TypedDict, Unpack
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -40,6 +40,19 @@ class ToolDeclaration(BaseModel):
             raise ValueError(msg)
         return self
 
+    @model_validator(mode="after")
+    def _a_tool_names_its_base_form(self) -> Self:
+        if not self.words.base:
+            msg = f"a tool names its base form, as {self.words.verb!r} says it did"
+            raise ValueError(msg)
+        return self
+
+
+class _Forms(TypedDict, total=False):
+    doing: str
+    base: str
+    named_by: str
+
 
 def words(
     verb: str,
@@ -47,20 +60,26 @@ def words(
     noun: str,
     many: str,
     by: tuple[str, ...] | None = None,
-    *,
-    doing: str = "",
+    **forms: Unpack[_Forms],
 ) -> ToolWords:
-    return ToolWords(verb=verb, one=one, noun=noun, many=many, by=by, doing=doing)
+    return ToolWords(verb=verb, one=one, noun=noun, many=many, by=by, **forms)
 
 
 def audited(*by: str) -> ToolWords:
     return words(
-        "Checked", "a gene model", "gene model", "gene models", by=by, doing="Checking"
+        "Checked",
+        "a gene model",
+        "gene model",
+        "gene models",
+        by=by,
+        doing="Checking",
+        base="Check",
+        named_by=by[0],
     )
 
 
 AUDIT_READ: Final = words(
-    "Read", "an audit", "audit", "audits", by=("run_id",), doing="Reading"
+    "Read", "an audit", "audit", "audits", by=("run_id",), doing="Reading", base="Read"
 )
 
 

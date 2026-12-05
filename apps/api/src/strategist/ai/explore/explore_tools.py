@@ -184,7 +184,10 @@ async def propose_readings(
         for reading in offered
     ]
     return with_summary(
-        proposed, f"{count_noun(len(proposed), 'reading')} proposed", ctx=ctx
+        proposed,
+        action="Counted plans",
+        result=count_noun(len(proposed), "plan"),
+        ctx=ctx,
     )
 
 

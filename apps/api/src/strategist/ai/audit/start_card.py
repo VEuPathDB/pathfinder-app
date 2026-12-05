@@ -17,6 +17,7 @@ from veupathdb.wdk import get_site
 
 from strategist.ai.audit.run_tools import NOTHING_STARTED, START_TOOL, planner_refusal
 from strategist.domain.audit.planning import (
+    START_ACTION,
     START_LABEL,
     AuditStartCard,
     PlanAsk,
@@ -44,7 +45,9 @@ def audit_start_event(card: AuditStartCard) -> DataChunk:
 
 
 def _declined(tool_call_id: str, reason: str, writer: Any) -> tuple[str, ToolDenied]:
-    for chunk in summary_chunks(tool_call_id, reason, status="warn"):
+    for chunk in summary_chunks(
+        tool_call_id, action=START_ACTION, result=reason, status="warn"
+    ):
         emit_chunk(writer, chunk)
     return tool_call_id, ToolDenied(reason)
 
@@ -65,7 +68,7 @@ async def _card(
         return _declined(call.tool_call_id, said, writer)
     if fresh.scope is None:
         return _declined(call.tool_call_id, planner_refusal(fresh), writer)
-    for chunk in summary_chunks(call.tool_call_id, START_LABEL):
+    for chunk in summary_chunks(call.tool_call_id, action=START_LABEL):
         emit_chunk(writer, chunk)
     emit_chunk(
         writer, audit_start_event(start_card(fresh, tool_call_id=call.tool_call_id))

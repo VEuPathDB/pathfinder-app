@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from typing import Annotated, cast
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.logging import get_logger
 from assistant_core.platform.types import JSONArray, JSONObject
 from pydantic import Field
@@ -165,6 +165,7 @@ async def build_strategy(
 class WrittenTree:
     payload: JSONObject
     chunks: list[BaseChunk]
+    name: str
     size: str
     status: ToolSummaryStatus
 
@@ -199,6 +200,7 @@ async def written_tree(
     return WrittenTree(
         payload=_build_outcome_payload(outcome, graph, url, counts),
         chunks=chunks,
+        name=graph.name,
         size=size,
         status=status,
     )
@@ -216,7 +218,8 @@ async def write_tree(
         return no_graph(ctx, graph_id)
     return with_summary(
         written.payload,
-        written.size,
+        action=f"Built {written.name}",
+        result=written.size,
         ctx=ctx,
         status=written.status,
         extra=written.chunks,
@@ -291,7 +294,12 @@ async def apply_operations(
         ) from exc
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _refused(ctx, refusal, "VEuPathDB refused this batch")
+        return _refused(
+            ctx,
+            refusal,
+            action=f"Change {graph.name}",
+            result="VEuPathDB refused this batch",
+        )
     payload: JSONObject = {
         "applied": len(operations),
         "description": result.description,
@@ -300,7 +308,11 @@ async def apply_operations(
     }
     return with_summary(
         payload,
-        f"{len(operations)} operations applied, {len(graph.steps)} steps",
+        action=f"Changed {graph.name}",
+        result=(
+            f"{count_noun(len(operations), 'change')}, "
+            f"{count_noun(len(graph.steps), 'step')}"
+        ),
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )

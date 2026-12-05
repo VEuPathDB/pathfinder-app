@@ -398,4 +398,8 @@ class TestAPushWDKRefusedIsTheAnswer:
         )
 
         assert returned(answer, ToolErrorPayload).ok is False
-        assert summary_of(answer).data["summary"] == "VEuPathDB refused the edit of a"
+        said = summary_of(answer).data
+        assert (said["action"], said["result"]) == (
+            "Change Organism",
+            "VEuPathDB refused the edit",
+        )

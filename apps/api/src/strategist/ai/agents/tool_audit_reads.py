@@ -29,22 +29,24 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "genomes",
             by=("organism",),
             doing="Checking",
+            base="Check",
+            named_by="organism",
         ),
     ),
     "audit_intron_support": ToolDeclaration(
         effect=ToolEffect.READS, words=audited("gene")
     ),
     "audit_pseudogene_anatomy": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("reference_gene", "strain_gene")
+        effect=ToolEffect.READS, words=audited("strain_gene", "reference_gene")
     ),
     "audit_pseudogene_call": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("reference_gene", "strain_gene")
+        effect=ToolEffect.READS, words=audited("strain_gene", "reference_gene")
     ),
     "audit_selenoprotein_end": ToolDeclaration(
         effect=ToolEffect.READS, words=audited("gene", "reference_gene")
     ),
     "audit_strain_model": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("reference_gene", "strain_gene")
+        effect=ToolEffect.READS, words=audited("strain_gene", "reference_gene")
     ),
     "rate_with_interval": ToolDeclaration(
         effect=ToolEffect.READS,
@@ -55,12 +57,19 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "findings",
             by=("checked", "confirmed", "unresolved"),
             doing="Rating",
+            base="Rate",
         ),
     ),
     "list_audit_runs": ToolDeclaration(
         effect=ToolEffect.WATCHES,
         words=words(
-            "Listed", "your audits", "audit list", "audit lists", by=(), doing="Listing"
+            "Listed",
+            "your audits",
+            "audit list",
+            "audit lists",
+            by=(),
+            doing="Listing",
+            base="List",
         ),
     ),
     "read_audit_run": ToolDeclaration(effect=ToolEffect.WATCHES, words=AUDIT_READ),
@@ -73,6 +82,7 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "audits",
             by=("run_id",),
             doing="Reading the findings of",
+            base="Read the findings of",
         ),
     ),
     "read_audit_findings": ToolDeclaration(
@@ -84,6 +94,7 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "audits",
             by=("run_id",),
             doing="Reading the findings of",
+            base="Read the findings of",
         ),
     ),
     "plan_gene_model_audit": ToolDeclaration(
@@ -95,6 +106,7 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "audits",
             by=("genomes", "targets", "checks", "confirmLimit"),
             doing="Planning",
+            base="Plan",
         ),
     ),
 }

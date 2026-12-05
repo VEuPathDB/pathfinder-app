@@ -50,8 +50,10 @@ opens `/shared/<token>`, inside the website that frames Strategist.
   in a copy, unless the owner ticks "Include what it read from your account"
   (`conversation_shares.include_account_reads`, off by default). A copy drops the owner's
   control sets and gene sets from its saved state either way, since they work only in the
-  owner's account. A test classes every tool an agent carries as an owner read or not, so a new tool
-  cannot slip past. A study the owner uploaded (an `EDAUD_` dataset,
+  owner's account. Such a call's summary keeps its action and loses its result, and its work
+  line loses its result and its reason. Its action never names what it read: the join of the
+  tool declarations refuses `named_by` on an owner read. A test classes every tool an agent
+  carries as an owner read or not, so a new tool cannot slip past. A study the owner uploaded (an `EDAUD_` dataset,
   `domain/account_datasets.py`) is account data too. Its id, and the study and analysis ids and
   names that any chunk naming a mark gives it, gathered until no new one appears, are its marks;
   every string and key in a chunk is tested as it is, never as escaped JSON. A call that names a

@@ -75,5 +75,5 @@ async def test_a_declined_card_reads_as_declined_in_the_resumed_turn(
             [("Waiting for your answer before keeping a note", None, "waiting")],
         ),
         (group, [("Keeping a note", None, "running")]),
-        (group, [("Kept a note", "Declined", "declined")]),
+        (group, [("Keep a note", "Declined", "declined")]),
     ]

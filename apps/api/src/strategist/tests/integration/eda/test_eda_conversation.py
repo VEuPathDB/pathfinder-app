@@ -465,14 +465,15 @@ def _assert_tool_summaries(rows: list[dict[str, Any]]) -> None:
     # The catalog holds curated rows only; a user's own study is not in it.
     curated = {s["datasetId"] for s in listed if s["sourceType"] == "curated"}
     catalog = len(curated & permitted)
-    assert studies["summary"] == (
+    assert studies["result"] == (
         f"{len(cards)} closest of {catalog} studies on this site "
         f"(best match {max(card['relevance'] for card in cards):.2f})"
     )
     assert studies["status"] == "ok"
     preview = _summary_for(rows, "preview_eda_subset")
-    assert preview["summary"] == (
-        f"{_FILTERED:,} of {_UNFILTERED:,} Gene Phenotype Data"
+    assert (preview["action"], preview["result"]) == (
+        "Counted the subset",
+        f"{_FILTERED:,} of {_UNFILTERED:,} Gene Phenotype Data",
     )
     assert preview["status"] == "ok"
 
