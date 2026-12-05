@@ -101,10 +101,12 @@ async def _routed(
 
 def _clicked_row(
     state: PipelineState, row_id: str, writer: StreamWriter
-) -> Command[Literal["explore", "single", "apply_row"]]:
+) -> Command[Literal["explore", "single", "apply_row"]] | None:
     domain = rebuilt_state(state).domain
     row = domain.follow_ups.open(row_id)
-    route: TurnRoute = "build" if row is None else row.route
+    if row is None:
+        return None
+    route = row.route
     emit_chunk(writer, turn_route_event(route))
     update: dict[str, Any] = {"mode": route, "pending_approval": None, "domain": domain}
     if route == "build":
@@ -121,8 +123,9 @@ async def route_turn_node(
         return Command(goto=_AGENT_OF[parked], update={"mode": parked})
     writer = get_stream_writer()
     clicked = state.clicked_row_id
-    if clicked is not None:
-        return _clicked_row(state, clicked, writer)
+    picked = None if clicked is None else _clicked_row(state, clicked, writer)
+    if picked is not None:
+        return picked
     meter = SpendMeter()
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
 
@@ -146,5 +149,6 @@ async def route_turn_node(
             "domain": handed.domain,
             "turn_total_tokens": totals.turn_total_tokens,
             "turn_total_cost_usd": totals.turn_total_cost_usd,
+            **({} if clicked is None else {"clicked_row": None}),
         },
     )

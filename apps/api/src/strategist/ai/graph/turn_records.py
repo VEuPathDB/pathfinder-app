@@ -200,7 +200,6 @@ class TurnMarkers(CamelModel):
     records_retrieved: list[ReadRecord] = Field(default_factory=list)
     row_outcome: RowOutcome | None = None
     rows_offered: bool = False
-    # The label of the Explore reading a clicked build row hands to Build.
     picked_reading: str | None = None
     questions_offered: list[str] = Field(default_factory=list)
     # A check of this turn found the strategy as it stands matches the request.

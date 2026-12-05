@@ -10,7 +10,7 @@ from langgraph.types import Command
 from strategist.ai.graph import route_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
-from strategist.domain.follow_ups import ClickedRow
+from strategist.domain.follow_ups import ClickedRow, FollowUpRow, FollowUpRows
 from strategist.tests._support.explore_turns import update_of
 from strategist.tests.unit.ai.graph._route_turns import (
     RouteTurn,
@@ -73,12 +73,16 @@ async def test_a_completion_turn_of_the_single_agent_returns_to_it() -> None:
     assert (await route_turn_node(finished, runtime())).goto == "single"
 
 
+_ROW = FollowUpRow(id="r1", label="Keep those expressed in blood stages", kind="other")
+
+
 def _clicked(message_id: UUID, *, clicked_on: UUID) -> PipelineState:
     return state(
         "explore",
-        "Keep those expressed in blood stages",
+        _ROW.label,
         user_message_id=message_id,
-        clicked_row=ClickedRow(row_id="r1", message_id=clicked_on),
+        clicked_row=ClickedRow(row_id=_ROW.id, message_id=clicked_on),
+        domain=StrategyDomainState(follow_ups=FollowUpRows().replaced_by([_ROW])),
     )
 
 

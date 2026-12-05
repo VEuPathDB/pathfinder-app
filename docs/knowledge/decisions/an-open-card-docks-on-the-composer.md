@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An open card docks on the composer
-description: A card that waits on the researcher draws above the composer input, one at a time, and the thread keeps only the record of an answered card. Typed words answer the current question of a docked consult as its note only when that question takes notes; under a consult question with allowNotes false, such as the readings card, and under any other card they are sent as the next message and the card closes. A decline that carries the typed words as its reason was rejected.
+description: A card that waits on the researcher draws above the composer input, one at a time, and the thread keeps only the record of an answered card. Typed words answer the current question of a docked consult as its note only when that question takes notes; under a consult question with allowNotes false and under any other card they are sent as the next message and the card closes. A decline that carries the typed words as its reason was rejected.
 tags: [frontend, approvals, consult, composer]
 generated: { by: claude-code/opus-5, at: 2026-11-02T00:00:00Z }
 status: stable

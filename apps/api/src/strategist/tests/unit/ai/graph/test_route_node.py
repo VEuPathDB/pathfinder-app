@@ -193,6 +193,26 @@ async def test_a_clicked_build_row_is_applied_before_build(turn: RouteTurn) -> N
 
 
 @pytest.mark.usefixtures("refusing_decisions")
+async def test_a_click_on_a_row_no_longer_offered_routes_as_a_typed_message(
+    turn: RouteTurn,
+) -> None:
+    gone = FollowUpRow(id="r9", label="Which stage expresses them?", kind="ask")
+    clicked = _clicked("explore", gone).model_copy(
+        update={"domain": StrategyDomainState()}
+    )
+
+    command = await route_turn_node(clicked, runtime())
+
+    update = update_of(command)
+    assert (command.goto, update["mode"], update["clicked_row"]) == (
+        "explore",
+        "explore",
+        None,
+    )
+    assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
+
+
+@pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_a_single_agent_card_goes_to_it(
     turn: RouteTurn,
 ) -> None:
