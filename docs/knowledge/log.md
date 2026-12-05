@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A table row links by its whole key.** On QA PlasmoDB the record service refused an
+  organism key without its project part (422, "expected: 2"), so veupathdb-mcp 0.9.0b43 keeps
+  every part in `TableRow.key` and adds `TableRow.record_id`, the key without the project.
+  A row is named by its id and linked to the page of its whole key
+  ([a genome fact is read from the site](decisions/a-genome-fact-and-a-site-link-are-read-from-the-site.md)).
+
 * **A record a table row names is one entry.** The row's `ReadFact` carries its record and
   page, the facts part titles the row with that link, and `TurnFacts.citable_records` reads
   it beside the listings; a table read adds no "Records read" line, so a 20-row table draws

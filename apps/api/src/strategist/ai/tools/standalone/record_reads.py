@@ -85,11 +85,10 @@ async def list_record_columns(
 
 
 def _row_record(table: SearchTable, row: TableRow) -> ListedRecord | None:
-    key = "/".join(row.key)
-    if table.table is not None or not is_record_id(key):
+    if table.table is not None or not is_record_id(row.record_id):
         return None
-    url = record_page_url(table.site_id, table.record_type, key)
-    return ListedRecord(record_id=key, url=url)
+    url = record_page_url(table.site_id, table.record_type, "/".join(row.key))
+    return ListedRecord(record_id=row.record_id, url=url)
 
 
 def _row_fact(table: SearchTable, row: TableRow) -> ReadFact:

@@ -122,6 +122,7 @@ def _proteomes() -> SearchTable:
             TableRow(
                 record="helper",
                 key=["helper"],
+                record_id="helper",
                 values={
                     "name": "Plasmodium falciparum 3D7",
                     "sequences": "5318",
@@ -131,6 +132,7 @@ def _proteomes() -> SearchTable:
             TableRow(
                 record="helper",
                 key=["helper"],
+                record_id="helper",
                 values={
                     "name": "Plasmodium falciparum Dd2",
                     "sequences": "5257",
@@ -159,7 +161,8 @@ def _genomes() -> SearchTable:
         rows=[
             TableRow(
                 record="Plasmodium falciparum 3D7",
-                key=["NCBITAXON_36329"],
+                key=["NCBITAXON_36329", "PlasmoDB"],
+                record_id="NCBITAXON_36329",
                 values={
                     "organism_full": "Plasmodium falciparum 3D7",
                     "genecount": "5720",
@@ -231,7 +234,9 @@ async def test_a_row_of_records_is_titled_by_its_record_once(
             ],
             record=ListedRecord(
                 record_id="NCBITAXON_36329",
-                url=record_page_url("veupathdb", "organism", "NCBITAXON_36329"),
+                url=record_page_url(
+                    "veupathdb", "organism", "NCBITAXON_36329/PlasmoDB"
+                ),
             ),
         )
     ]
@@ -262,6 +267,7 @@ def _groups() -> SearchTable:
             TableRow(
                 record="OG9r1_0030398",
                 key=["OG9r1_0030398"],
+                record_id="OG9r1_0030398",
                 values={"number_of_members": "146"},
             )
         ],
@@ -307,7 +313,7 @@ async def test_an_organism_row_is_cited_by_its_key_and_never_its_name(
         (
             "Plasmodium falciparum 3D7",
             "NCBITAXON_36329",
-            "record/organism/NCBITAXON_36329",
+            "record/organism/NCBITAXON_36329/PlasmoDB",
         )
     ]
 
@@ -324,7 +330,9 @@ def _twenty_groups() -> SearchTable:
         total_records=20,
         matched_rows=20,
         rows=[
-            TableRow(record=g, key=[g], values={"number_of_members": "146"})
+            TableRow(
+                record=g, key=[g], record_id=g, values={"number_of_members": "146"}
+            )
             for g in ids
         ],
         note="The search returned 20 records. Showing all 20 rows.",
