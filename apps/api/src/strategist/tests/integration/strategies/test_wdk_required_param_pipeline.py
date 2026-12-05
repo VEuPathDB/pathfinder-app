@@ -53,10 +53,8 @@ async def test_layer3_validate_parameters_relays_wdks_refusal(
         await validate_parameters(
             SearchContext("plasmodb", "transcript", "GenesByText"),
             stated={
+                "text_expression": StringValue(value="kinase"),
                 "text_fields": MultiPickValue(values=["product"]),
-                "text_search_organism": MultiPickValue(
-                    values=["Plasmodium falciparum 3D7"]
-                ),
             },
             callbacks=make_validation_callbacks("plasmodb"),
             about=None,
@@ -64,7 +62,7 @@ async def test_layer3_validate_parameters_relays_wdks_refusal(
 
     rows = TypeAdapter(list[_RefusedParam]).validate_python(raised.value.errors)
     assert [(row.param, row.messages) for row in rows] == [
-        ("text_expression", ["Cannot be empty."])
+        ("text_search_organism", ["Cannot be empty."])
     ]
 
 
@@ -103,3 +101,21 @@ async def test_validate_parameters_autofills_hidden_document_type(
     assert result.params["document_type"].to_decoded() == "gene"
     # The caller never stated it, so the walk discloses it.
     assert "document_type" in result.substituted
+
+
+async def test_a_visible_required_param_left_out_is_sent_at_its_published_default(
+    wdk_session: None,
+) -> None:
+    del wdk_session
+    result = await validate_parameters(
+        SearchContext("plasmodb", "transcript", "GenesByTransmembraneDomains"),
+        stated={
+            "organism": MultiPickValue(values=["Plasmodium falciparum 3D7"]),
+            "min_tm": StringValue(value="2"),
+        },
+        callbacks=make_validation_callbacks("plasmodb"),
+        about=None,
+    )
+
+    assert result.params["max_tm"].to_decoded() == "99"
+    assert "max_tm" in result.substituted

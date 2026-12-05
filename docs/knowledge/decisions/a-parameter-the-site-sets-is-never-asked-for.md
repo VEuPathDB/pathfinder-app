@@ -16,7 +16,16 @@ reader asks the type: the sheet the model reads lists only bindable parameters
 (`sheet_params_for_searches`), and a variant a comparison runs carries each
 site-set value as the site holds it, never a value the model proposed. The
 catalog refuses a site-set value with `SiteSetParameterError`, and a run fills
-each site-set value it lacks from its default (`fill_site_set_defaults`).
+each required value it lacks, site-set or bindable, from its non-empty published
+default, as the site's search form does (`fill_published_defaults`); WDK judges
+the values with those defaults in them. A bindable default the model left out is
+named in `substituted`. On qa.plasmodb.org a `GenesByTransmembraneDomains` step
+with `max_tm` left out was refused `Cannot be empty.` and now runs at the
+published `99`. The hazard is the site's own: a published default can be an
+example, so `GenesByText` with no `text_expression` runs `*reductase`; the
+overview the model reads shows every default before it leaves one out. An empty
+published default (`[]` for an organism) is no default, so an organism left out
+is still refused by name.
 
 A site-set value travels at the value a read under the bound parents gives. On
 qa.plasmodb.org, `GenesByNgsSnps` under `organismSinglePick`
