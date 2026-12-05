@@ -83,11 +83,38 @@ def _named(name: str, args: Mapping[str, JsonValue]) -> str | None:
     return None if named is None else truncate_summary(named) or None
 
 
+@dataclass(frozen=True)
+class _Segment:
+    span: int
+    calls: list[str] = field(default_factory=list)
+
+
+def _homed(
+    segments: list[_Segment], held: list[list[WorkCall]]
+) -> list[list[WorkCall]]:
+    homes: list[list[WorkCall]] = [[] for _ in segments]
+    lead: tuple[int, int] | None = None
+    placed: list[tuple[int, WorkCall]] = []
+    for index in reversed(range(len(segments))):
+        span = segments[index].span
+        if lead is not None and lead[0] != span:
+            lead = None
+        for call in reversed(held[index]):
+            if call.leads:
+                lead = (span, index)
+            placed.append((index if lead is None else lead[1], call))
+    for home, call in reversed(placed):
+        homes[home].append(call)
+    return homes
+
+
 @dataclass
 class WorkLog:
     calls: dict[str, WorkCall] = field(default_factory=dict)
-    groups: list[list[str]] = field(default_factory=list)
+    segments: list[_Segment] = field(default_factory=list)
+    spans: int = 0
     talked: bool = True
+    thought: bool = False
     parked: bool = False
     shown: dict[str, WorkLines] = field(default_factory=dict)
 
@@ -95,6 +122,9 @@ class WorkLog:
         match chunk:
             case {"type": "text-start"}:
                 self.talked = True
+                return []
+            case {"type": "reasoning-delta", "delta": str(delta)} if delta.strip():
+                self.thought = True
                 return []
             case {"type": "data-background-task-started"}:
                 self.parked = True
@@ -140,31 +170,34 @@ class WorkLog:
 
     def _record(self, call: WorkCall) -> None:
         if call.call_id not in self.calls:
-            if self.talked:
-                self.groups.append([])
-                self.talked = False
-            self.groups[-1].append(call.call_id)
+            self.spans += self.talked
+            if self.talked or self.thought:
+                self.segments.append(_Segment(span=self.spans))
+                self.talked = self.thought = False
+            self.segments[-1].calls.append(call.call_id)
         self.calls[call.call_id] = call
 
     def _settle(self, call_id: str, status: CallStatus) -> None:
         if call_id in self.calls:
             self.calls[call_id] = self.calls[call_id].settled_as(status)
 
-    def _grouped(self) -> list[list[WorkCall]]:
-        groups = [[self.calls[call_id] for call_id in group] for group in self.groups]
-        if not self.parked:
-            return groups
-        waiting = [call for group in groups for call in group if not call.settled]
-        return [
-            *([call for call in group if call.settled] for group in groups),
-            waiting,
+    def _grouped(self) -> list[tuple[str, list[WorkCall]]]:
+        held = [[self.calls[call_id] for call_id in seg.calls] for seg in self.segments]
+        waiting = [call for calls in held for call in calls if not call.settled]
+        if self.parked:
+            held = [[call for call in calls if call.settled] for calls in held]
+        groups = [
+            (next(call.call_id for call in own if call in homed), homed)
+            for own, homed in zip(held, _homed(self.segments, held), strict=True)
+            if homed
         ]
+        if self.parked and waiting:
+            groups.append((waiting[0].call_id, waiting))
+        return groups
 
     def _lines(self) -> list[dict[str, Any]]:
         current = {
-            f"work-lines-{group[0].call_id}": WorkLines.of(group)
-            for group in self._grouped()
-            if group
+            f"work-lines-{key}": WorkLines.of(group) for key, group in self._grouped()
         }
         gone = {
             part_id: WorkLines() for part_id in self.shown if part_id not in current

@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   AssistantRuntimeProvider,
   ThreadPrimitive,
@@ -65,6 +66,18 @@ const TIMELINE = [
   text("Here is what you have"),
 ];
 
+function sdkPart(part: Content[number]) {
+  return part.type === "tool-call"
+    ? {
+        type: `tool-${part.toolName}`,
+        toolCallId: part.toolCallId,
+        state: "output-available",
+        input: {},
+        output: "",
+      }
+    : part;
+}
+
 function Thread({
   content,
   running = false,
@@ -80,7 +93,11 @@ function Thread({
     convertMessage: (message) => message,
     onNew: async () => undefined,
   });
-  const turn = { id: "m1", role: "assistant", parts: content } as unknown as UIMessage;
+  const turn = {
+    id: "m1",
+    role: "assistant",
+    parts: content.map(sdkPart),
+  } as unknown as UIMessage;
   const chat = { ...chatHelpersFor([turn]), status };
   return (
     <AssistantRuntimeProvider runtime={runtime}>
@@ -92,12 +109,19 @@ function Thread({
 }
 
 function order(): string[] {
-  const nodes = document.querySelectorAll("[data-testid='work-group'], .prose > p");
-  return [...nodes].map((node) =>
-    node.getAttribute("data-testid") === "work-group"
-      ? `group: ${node.querySelector("[data-testid='work-line-text']")?.textContent ?? ""}`
-      : node.textContent,
+  const nodes = document.querySelectorAll(
+    "[data-testid='work-group'], [data-testid='thought'], .prose > p",
   );
+  return [...nodes].map((node) => {
+    const kind = node.getAttribute("data-testid");
+    if (kind === "work-group") {
+      return `group: ${node.querySelector("[data-testid='work-line-text']")?.textContent ?? ""}`;
+    }
+    if (kind === "thought") {
+      return `thought: ${node.querySelector("button")?.textContent ?? ""}`;
+    }
+    return node.textContent;
+  });
 }
 
 beforeEach(() => {
@@ -218,5 +242,155 @@ describe("a turn read as a timeline", () => {
     expect(exhibit.compareDocumentPosition(after)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
+  });
+});
+
+function thought(words: string) {
+  return { type: "reasoning" as const, text: words };
+}
+
+function lookup(toolCallId: string, toolName: string) {
+  return { type: "tool-call" as const, toolCallId, toolName, args: {}, result: "" };
+}
+
+function said(toolCallId: string) {
+  return {
+    type: "data-tool-summary" as const,
+    data: { toolCallId, action: "Read the record types", status: "ok" },
+  };
+}
+
+const EXPORTED: WorkLine = {
+  action: "Exported step 227479970 as CSV",
+  result: null,
+  reason: null,
+  status: "ok",
+  lookups: "checked the strategy, read the strategy",
+  callIds: ["call_check", "call_read", "call_export"],
+};
+
+const PLANNED = "**Building a strategy for records**\n\nI need the record types first.";
+const SEARCHED_FOR =
+  "**Searching for gene patterns**\n\nAn ortholog pattern search fits.";
+const ORTHOLOGS = "**Looking into ortholog patterns**\n\nI will exclude the fungi.";
+
+const LUNA_BUILD_TURN = [
+  thought(PLANNED),
+  lookup("call_types", "get_record_types"),
+  said("call_types"),
+  group("work-lines-call_types", []),
+  thought(SEARCHED_FOR),
+  lookup("call_find", "search_for_searches"),
+  group("work-lines-call_find", []),
+  thought(""),
+  thought(ORTHOLOGS),
+  lookup("call_build", "build_strategy"),
+  group("work-lines-call_build", [NARROWED]),
+  thought("**Evaluating strategy parameters**\n\nThe check should name the organism."),
+  lookup("call_check", "check_strategy"),
+  lookup("call_export", "export_result"),
+  group("work-lines-call_check", [EXPORTED]),
+  thought("**Considering user options**\n\nTwo rows will do."),
+  text("Here are the 375 genes"),
+];
+
+describe("a turn's thoughts", () => {
+  it("draws thoughts with no line between them as one thought, in stream order", () => {
+    render(<Thread content={LUNA_BUILD_TURN} />);
+
+    expect(order()).toEqual([
+      "thought: ✻Building a strategy for records",
+      "group: Added a step: Genes with a transmembrane domain",
+      "thought: ✻Evaluating strategy parameters",
+      "group: Exported step 227479970 as CSV",
+      "thought: ✻Considering user options",
+      "Here are the 375 genes",
+    ]);
+  });
+
+  it("opens a merged thought to every summary, each title once", async () => {
+    render(<Thread content={LUNA_BUILD_TURN} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Building a strategy for records/ }),
+    );
+
+    const body = screen.getByTestId("thinking-body");
+    await within(body).findByText("I will exclude the fungi.");
+    expect(
+      [...body.querySelectorAll("[data-streamdown='strong']")].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(["Searching for gene patterns", "Looking into ortholog patterns"]);
+    expect(body.textContent).toBe(
+      [
+        "I need the record types first.",
+        "Searching for gene patterns",
+        "An ortholog pattern search fits.",
+        "Looking into ortholog patterns",
+        "I will exclude the fungi.",
+      ].join(""),
+    );
+  });
+
+  it("merges interleaved thinking with no title into one Thought", async () => {
+    render(
+      <Thread
+        content={[
+          thought("I should read the record types before I search."),
+          lookup("toolu_1", "get_record_types"),
+          group("work-lines-toolu_1", []),
+          thought("The signal peptide search takes the organism."),
+          lookup("toolu_2", "build_strategy"),
+          group("work-lines-toolu_2", [NARROWED]),
+        ]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Thought" }));
+
+    expect([order(), screen.getByTestId("thinking-body").textContent]).toEqual([
+      ["thought: ✻Thought", "group: Added a step: Genes with a transmembrane domain"],
+      expect.stringMatching(
+        /^I should read the record types before I search\.\s*The signal peptide search takes the organism\.$/,
+      ),
+    ]);
+  });
+
+  it("keeps two thoughts apart when talk sits between them", () => {
+    render(
+      <Thread content={[thought(PLANNED), text("Looking"), thought(SEARCHED_FOR)]} />,
+    );
+
+    expect(order()).toEqual([
+      "thought: ✻Building a strategy for records",
+      "Looking",
+      "thought: ✻Searching for gene patterns",
+    ]);
+  });
+
+  it("keeps a thought that still streams apart until it ends", () => {
+    render(
+      <Thread
+        content={[
+          thought(PLANNED),
+          lookup("call_types", "get_record_types"),
+          thought("I am reading"),
+        ]}
+        running
+        status="streaming"
+      />,
+    );
+
+    expect([order(), screen.getByTestId("thinking-line")]).toEqual([
+      ["thought: ✻Building a strategy for records"],
+      expect.anything(),
+    ]);
+  });
+
+  it("draws nothing for a finished thought with no text", () => {
+    render(<Thread content={[thought(""), text("Here")]} />);
+
+    expect(order()).toEqual(["Here"]);
   });
 });

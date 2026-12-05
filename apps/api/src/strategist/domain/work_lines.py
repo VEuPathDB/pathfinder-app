@@ -109,6 +109,10 @@ class WorkCall(CamelModel):
         return self.status not in _MISSED
 
     @property
+    def leads(self) -> bool:
+        return self.role == "action" and self.status != "corrected"
+
+    @property
     def settled(self) -> bool:
         return self.status not in _OPEN
 
@@ -233,12 +237,11 @@ class WorkLines(CamelModel):
         lines: list[WorkLine] = []
         pending: list[WorkCall] = []
         for call in calls:
-            match call.role:
-                case "action" if call.status != "corrected":
-                    lines.append(_action_line(call, pending))
-                    pending = []
-                case _:
-                    pending.append(call)
+            if call.leads:
+                lines.append(_action_line(call, pending))
+                pending = []
+            else:
+                pending.append(call)
         return cls(lines=[*lines, *(_read_line(group) for group in _by_kind(pending))])
 
 
