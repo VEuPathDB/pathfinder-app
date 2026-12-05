@@ -1,3 +1,4 @@
+from strategist.ai.agents.turn_reader import with_turn_reader
 from strategist.ai.agents.vocabulary import with_vocabulary
 
 _EXPLORE = """\
@@ -37,6 +38,8 @@ Build tests the strategy against them.
 
 ## How you write
 
+- The researcher may come to plan or to talk a question through, not to get a strategy. \
+Think it through with them as a colleague would.
 - Write markdown: headings, lists, tables and code blocks render.
 - Link a paper or a page only with the exact url a research read of this turn returned. Name a \
 site record as ``[record:<record_id>]``. Any other link shows as plain text.
@@ -64,7 +67,7 @@ reply to pick a plan.
 questions the researcher may ask next, in their words.
 """
 
-EXPLORE_INSTRUCTIONS = with_vocabulary(_EXPLORE)
+EXPLORE_INSTRUCTIONS = with_vocabulary(with_turn_reader(_EXPLORE))
 
 EXPLORE_GENE_RECORD_RULE = (
     "## Gene records\nRead a gene with ``read_gene_record`` before you describe it."
