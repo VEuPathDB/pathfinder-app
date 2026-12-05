@@ -42,21 +42,21 @@ async function readTurn(turn: string): Promise<string> {
 }
 
 describe("what a researcher reads", () => {
-  it("c1t1 shows the export work line as the site's step id", async () => {
+  it("c1t1 builds the strategy and shows the change it made", async () => {
     const view = await readTurn("c1t1");
 
-    expect(view).toContain("Exported step 227479970 as CSV");
+    expect(view).toContain("Built the strategy");
     await expect(view).toMatchFileSnapshot("./__readview__/c1t1.txt");
   });
 
-  it("c1t3, a clicked row, compares the two SignalP versions", async () => {
+  it("c1t3 compares the two SignalP versions", async () => {
     const view = await readTurn("c1t3");
 
     expect(view).toContain("Compare SignalP-5.0 with SignalP-6.0");
     await expect(view).toMatchFileSnapshot("./__readview__/c1t3.txt");
   });
 
-  it("c3t1 refuses the cross-site ortholog build on ToxoDB", async () => {
+  it("c3t1 builds the cross-site ortholog strategy on ToxoDB", async () => {
     const view = await readTurn("c3t1");
 
     expect(view).toContain("ToxoDB");
