@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+* **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
+  the last commit that holds the multi-agent pipeline
+  ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
+
 * **A turn shows its work as lines.** The turn runner writes a `data-work-lines` part: one line
   per action, the tool's own summary and the reason the agent gave in the call, with the
   lookups before it folded in and reads that led nowhere grouped by kind; a count states only

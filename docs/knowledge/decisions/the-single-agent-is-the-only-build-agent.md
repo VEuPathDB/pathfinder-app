@@ -75,3 +75,8 @@ the pipeline on main, so no arm is needed inside one deployment.
 - **Keep the spec checks in the write tools for a later agent.** They refuse writes the
   researcher asked for when no spec states them; the rules they held now live in the tools
   they protect.
+
+# The last commit with the pipeline
+
+Commit `30c42c108` on `main` (release `v0.9.1-a29`) is the last one that holds the pipeline.
+Restoring it means reverting to that commit, not reading this branch's history.
