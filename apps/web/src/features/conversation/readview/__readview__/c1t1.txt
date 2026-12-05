@@ -399,7 +399,6 @@ PF3D7_1479400
 PF3D7_1479600
 PF3D7_1479700
 PF3D7_1479800
--0 genes
 Intersect | 375
 Predicted signal peptide in P. falciparum 3D7 | 479
 No ortholog in Fungi | 2,632

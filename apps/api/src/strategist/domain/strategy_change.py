@@ -17,6 +17,7 @@ from veupathdb.domain.parameters import (
 from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode
 from veupathdb_mcp.catalog import ParameterInfo
 
+from strategist.domain.count_words import counted
 from strategist.domain.root_genes import GeneMoves
 from strategist.domain.strategy.ast_diff import (
     StepDiff,
@@ -133,6 +134,32 @@ class StrategyChange(CamelModel):
     count_after: int | None = None
     added: GeneMoves | None = None
     dropped: GeneMoves | None = None
+
+    @computed_field
+    def steps_text(self) -> str:
+        return counted(self.step_count, "step")
+
+    @computed_field
+    def count_text(self) -> str | None:
+        if self.count_after is None:
+            return None
+        if self.count_before is None:
+            return f"{self.count_after:,}"
+        return f"{self.count_before:,} {_ARROW} {self.count_after:,}"
+
+    @computed_field
+    def added_text(self) -> str | None:
+        return _moved("+", self.added)
+
+    @computed_field
+    def dropped_text(self) -> str | None:
+        return _moved("-", self.dropped)
+
+
+def _moved(sign: str, moves: GeneMoves | None) -> str | None:
+    if moves is None or not moves.count:
+        return None
+    return f"{sign}{counted(moves.count, 'gene')}"
 
 
 def _count(ast: StrategyAst, step_id: str) -> int | None:
@@ -265,10 +292,6 @@ def _rows(
     ]
 
 
-def _steps(count: int) -> str:
-    return "1 step" if count == 1 else f"{count} steps"
-
-
 def _headline(rows: Sequence[ChangeRow], *, started: bool) -> list[HeadlineClause]:
     match rows:
         case [ChangeRow(kind=ChangeKind.CHANGED) as row]:
@@ -278,18 +301,22 @@ def _headline(rows: Sequence[ChangeRow], *, started: bool) -> list[HeadlineClaus
         case [row]:
             verb = _STARTED if started else row.verb_word()
             return [HeadlineClause(kind=row.kind, verb=verb, rest=row.step)]
+        case _ if started:
+            return [
+                HeadlineClause(kind=ChangeKind.ADDED, verb="Built", rest="the strategy")
+            ]
     clauses: list[HeadlineClause] = []
     for kind in ChangeKind:
         count = sum(1 for row in rows if row.kind is kind)
         if count == 0:
             continue
         first = not clauses
-        verb = _STARTED if started else _VERB[kind]
+        verb = _VERB[kind]
         clauses.append(
             HeadlineClause(
                 kind=kind,
                 verb=verb if first else verb.lower(),
-                rest=_steps(count) if first else str(count),
+                rest=counted(count, "step") if first else str(count),
             )
         )
     return clauses

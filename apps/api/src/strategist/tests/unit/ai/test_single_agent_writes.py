@@ -253,7 +253,7 @@ async def test_an_approved_saved_strategy_becomes_the_strategy(
     )
     assert _summary(inserted) == (
         "Used a saved strategy",
-        "3 steps, 100 genes",
+        "2 steps, 100 genes",
     )
 
 
@@ -322,7 +322,7 @@ async def test_an_undo_after_a_delete_restores_the_strategy_before_it(
     assert strategy_revision(restored.to_strategy_ast()) == strategy_revision(before)
     assert _summary(undone) == (
         "Undid the last change",
-        "3 steps, 100 genes",
+        "2 steps, 100 genes",
     )
 
 

@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from pydantic import ConfigDict
 from veupathdb import get_logger
 from veupathdb.domain.strategy import (
+    StepKind,
     StepValidation,
     StrategyAst,
     StrategyStep,
@@ -95,6 +96,12 @@ class StrategyGraph:
     def note_analysis_kinds(self, kinds: Mapping[str, StampedKind]) -> None:
         """Take the kinds for the steps the graph holds, and forget the rest."""
         self.note_words(StepWords(analysis_kinds=dict(kinds)))
+
+    def site_step_count(self) -> int:
+        """The steps the site counts: every search and transform, no combine."""
+        return sum(
+            1 for step in self.steps.values() if step.kind is not StepKind.COMBINE
+        )
 
     def primary_root_id(self) -> str | None:
         """Return the root of the main strategy tree.

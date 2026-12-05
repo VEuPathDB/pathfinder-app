@@ -27,6 +27,9 @@ line once, on the server:
   `ai/agents/tool_reads.py` ("ran 3 search lookups", "read the details of 3 searches"), and
   `check_strategy` names what differs (`StrategyCheck.result`), not how many mismatches.
 - A count's noun comes from the record type through `count_words.counted_noun`.
+- A strategy's step count is the site's: its searches and transforms, never its combines
+  (`StrategyGraph.site_step_count`, WDK's `leafAndTransformStepCount`). Every size line
+  (`graph_helpers.count_summary`) and the change line read it.
 - A step is named by `combine_naming.step_label`, never by a WDK operator code.
 - A WDK label or value appears only as a value in a slot; model text only in its own slot (the
   reason, the label, the reply).

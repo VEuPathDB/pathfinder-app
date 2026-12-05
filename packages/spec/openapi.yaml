@@ -16042,10 +16042,36 @@ components:
           anyOf:
           - $ref: '#/components/schemas/GeneMoves'
           - type: 'null'
+        stepsText:
+          readOnly: true
+          title: Stepstext
+          type: string
+        countText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Counttext
+        addedText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Addedtext
+        droppedText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Droppedtext
       required:
       - revisionId
       - rows
       - headline
+      - stepsText
+      - countText
+      - addedText
+      - droppedText
       title: StrategyChange
       type: object
     StrategyLinkFact:

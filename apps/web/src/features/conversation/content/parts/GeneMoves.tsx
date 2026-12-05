@@ -11,16 +11,10 @@ import { recordPageOf, VouchedLink, VouchedLinks } from "../vouchedLinks";
 
 type Side = "added" | "dropped";
 
-const SIGN: Record<Side, string> = { added: "+", dropped: "-" };
-
 const COLOR: Record<Side, string> = {
   added: "text-success",
   dropped: "text-destructive",
 };
-
-function genes(count: number): string {
-  return count === 1 ? "1 gene" : `${count.toLocaleString()} genes`;
-}
 
 function Listed({
   side,
@@ -38,7 +32,7 @@ function Listed({
   const text = ids.join("\n");
   const copy = () => {
     void navigator.clipboard.writeText(text);
-    toast.success(`${genes(ids.length)} copied`);
+    toast.success("Copied the gene ids");
   };
   const download = () => {
     downloadTextFile(`strategy-change-${revisionId}-${side}.txt`, text, "text/plain");
@@ -105,14 +99,16 @@ function Listed({
 
 function Moved({
   side,
+  label,
   moves,
   revisionId,
 }: {
   side: Side;
+  label: string | null;
   moves: GeneMoves;
   revisionId: number;
-}): ReactElement {
-  const label = `${SIGN[side]}${genes(moves.count ?? 0)}`;
+}): ReactElement | null {
+  if (label === null) return null;
   const ids = moves.ids ?? [];
   if (ids.length === 0) {
     return (
@@ -144,8 +140,18 @@ export function GeneMovesRow({
   }
   return (
     <div className="flex flex-col gap-1">
-      <Moved side="added" moves={added} revisionId={change.revisionId} />
-      <Moved side="dropped" moves={dropped} revisionId={change.revisionId} />
+      <Moved
+        side="added"
+        label={change.addedText}
+        moves={added}
+        revisionId={change.revisionId}
+      />
+      <Moved
+        side="dropped"
+        label={change.droppedText}
+        moves={dropped}
+        revisionId={change.revisionId}
+      />
     </div>
   );
 }

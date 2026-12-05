@@ -11,6 +11,33 @@ Verify the current strategy still matches the requested filters
 I need to compare the two variants, v5 and v6, using the same search parameters. It seems like I'll be looking at anonymous searches for both, as each variant is aligned with the overall intersection counts and gene differences. The function compare_search_variants takes the different search configurations, and I need to ensure that the parameters and values are exactly right. Alright, I’ll work on getting that overview!
 Assessing comparison strategies
 I'm comparing two variants with the same organism and version, ensuring the search strategy is appropriate since result counts and criteria matter. I need to verify if the criteria from our earlier conversation still apply, particularly regarding their request to compare v5 and v6. Current conditions include 3D7, predicted signal peptides, and no fungal orthologs. Actually, I should check the strategy with all those values and then proceed with the comparison first.
+Variants | [Copy link to Table 1]
+Variant | Genes | Unique to it
+SignalP-5.0
+signalp_version: SignalP-5.0 | 649 | 209
+SignalP-6.0
+signalp_version: SignalP-6.0 | 479 | 39
+Only in SignalP-5.0:
+PF3D7_0100800 rifin
+PF3D7_0101300 Pfmc-2TM Maurer's cleft two transmembrane protein
+PF3D7_0102700 merozoite-associated tryptophan-rich antigen
+PF3D7_0103900 parasite-infected erythrocyte surface protein
+PF3D7_0104200 StAR-related lipid transfer protein
+PF3D7_0109100 LCCL domain-containing protein
+PF3D7_0110000 conserved Plasmodium protein, unknown function
+PF3D7_0113000 glutamic acid-rich protein GARP
+Only in SignalP-6.0:
+PF3D7_0101600 rifin
+PF3D7_0106600 conserved Plasmodium protein, unknown function
+PF3D7_0107700 dolichyl-diphosphooligosaccharide--protein glycosyltransferase subunit OST3/OST6, putative
+PF3D7_0113700 heat shock protein 40, type II
+PF3D7_0115200 rifin
+PF3D7_0200700 rifin
+PF3D7_0202400 translation-enhancing factor
+PF3D7_0209300 2C-methyl-D-erythritol 2,4-cyclodiphosphate synthase
+SignalP-5.0 vs SignalP-6.0:
+440 shared, Jaccard 0.64
+Table 1. 2 variants, 649 genes in the largest
 [Evaluating search strategy]
 I'm looking into how to combine the GenesByOrthologPattern results, which might only work with certain strategy modifications. I could use compare_search_variants with variants, but maybe the tool will only return results if the searchName matches exactly. I think resultCount might be null because the service only supports certain record types. It returns geneCount and overlap, but it seems like raw signal peptide predictions are not final. However, we could still gather strategy-relevant comparisons through counts. The existing strategy for v5 has a root count of 498, while the prior v6 had 375.
 Clarifying count strategy

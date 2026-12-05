@@ -52,7 +52,11 @@ changed nothing shows none.
 - **How it draws.** Under the reply and before the follow-up rows
   (`content/parts/StrategyChangeLine.tsx`): a one-line shape of the version
   (`features/strategy/graph/utils/changeShape.ts`), the headline with its verbs colored by kind,
-  the step count and the count before and after. A shape over six steps keeps the marked steps,
+  the step count and the count before and after, which the server writes
+  (`StrategyChange.steps_text`, `count_text`). A first build of one step reads "Started with
+  <step>", of several "Built the strategy", so the headline never repeats the step count. The
+  genes a change moved read from `added_text` and `dropped_text`, and a side that moved no gene
+  is not drawn. A shape over six steps keeps the marked steps,
   their leaf neighbours and the combines that hold them, folds every other branch to "+N", and
   draws a nested combine in parentheses. Only the newest line in the thread carries "now", and
   only it carries the result line's links, Download CSV (absent on a shared thread, whose viewer

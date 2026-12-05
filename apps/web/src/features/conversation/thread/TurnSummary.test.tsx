@@ -132,6 +132,10 @@ const CHANGE = {
     ],
     stepCount: 1,
     countAfter: 375,
+    stepsText: "1 step",
+    countText: "375",
+    addedText: null,
+    droppedText: null,
   },
 };
 

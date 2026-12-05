@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A strategy has one step count.** Every size line counts the steps the site counts, its
+  searches and transforms (`StrategyGraph.site_step_count`), so a two-search strategy reads
+  "2 steps" on its work line and its change line alike; a first build of several steps is
+  headed "Built the strategy"; the change line's counts and moved genes are written by the
+  server, and a side that moved no gene is not drawn
+  ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).
+
 * **A count line says what it counts.** The lookups under a work line say what each read
   ("ran 3 search lookups, read the details of 3 searches, looked up species codes for a
   taxon"); `check_strategy` reports "Differs from the request: the scope differs" in place of

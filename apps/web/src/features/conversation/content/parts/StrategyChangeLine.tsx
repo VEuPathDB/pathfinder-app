@@ -66,17 +66,8 @@ function marksOf(change: StrategyChange): ReadonlyMap<string, StepMark> {
   return new Map((change.steps ?? []).map((step) => [step.id, step.mark]));
 }
 
-function stepCount(count: number): string {
-  return count === 1 ? "1 step" : `${count} steps`;
-}
-
 function counts(change: StrategyChange): string {
-  const after = change.countAfter;
-  const before = change.countBefore;
-  const shownAfter = after == null ? "..." : after.toLocaleString();
-  const moved =
-    before == null ? shownAfter : `${before.toLocaleString()} -> ${shownAfter}`;
-  return `${stepCount(change.stepCount ?? 0)} · ${moved}`;
+  return `${change.stepsText} · ${change.countText ?? "..."}`;
 }
 
 function Headline({ change }: { change: StrategyChange }) {
