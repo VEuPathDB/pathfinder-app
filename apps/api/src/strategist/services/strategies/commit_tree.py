@@ -208,12 +208,7 @@ class _Commit:
 
     def _refused(self, step: StrategyStep, exc: ValidationError, said: str) -> None:
         self._fail(
-            StepPushFailure(
-                step_id=step.id,
-                search_name=wdk_search_name(step),
-                error=said,
-                wdk_status=exc.status,
-            )
+            StepPushFailure(step.id, wdk_search_name(step), said, wdk_status=exc.status)
         )
 
     def _fail(self, failure: StepPushFailure) -> None:
