@@ -69,5 +69,10 @@ async def record_gene_model_verdicts(
             )
         )
         ctx.deps.recorded.append(stored[-1])
-    summary = "; ".join(f"{', '.join(v.genes)}: {v.verdict}" for v in verdicts)
-    return with_summary(stored, summary, ctx=ctx)
+    said = "; ".join(f"{', '.join(v.genes)}: {v.verdict}" for v in verdicts)
+    return with_summary(
+        stored,
+        action="Recorded gene-model verdicts",
+        result=said,
+        ctx=ctx,
+    )

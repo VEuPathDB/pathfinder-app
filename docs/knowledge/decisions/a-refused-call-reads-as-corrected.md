@@ -14,7 +14,8 @@ so. Protocol 2.2.0 lets a failed call's `data-tool-summary` carry `status: "corr
 (`assistant_core/PROTOCOL.md`, section 6.3), and two producers write it:
 
 - **Every model retry.** The runtime's event stream writes the summary after each
-  tool result whose `outcome` is `retried`, with the reason as its line.
+  tool result whose `outcome` is `retried`, with the tool's name as its action and the reason
+  as its result. The work line of a corrected call reads the tool's base form, not that name.
 - **Every guardrail that refuses a call without spending a retry.** It raises
   `CallRefused` (`assistant_core.capabilities.refused_calls`), a `ToolFailed`, and
   `MarkRefusedCalls`, which `agent_capabilities` gives every agent, carries the summary on

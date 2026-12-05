@@ -5,7 +5,7 @@ The Lead validates the researcher's ids against WDK and saves a control set.
 
 from __future__ import annotations
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
@@ -107,7 +107,8 @@ async def build_control_set(
             unresolved_positive=pos.unresolved_ids,
             unresolved_negative=neg.unresolved_ids,
         ),
-        f"{created.name}: {len(pos.valid_ids)} positive, {len(neg.valid_ids)} negative",
+        action=f"Built the control set {created.name}",
+        result=f"{len(pos.valid_ids)} positive, {len(neg.valid_ids)} negative",
         ctx=ctx,
     )
 
@@ -153,8 +154,8 @@ async def use_control_set(
     summary = control_set_summary(saved, ctx.deps.conversation_id)
     return with_summary(
         summary,
-        f"{saved.name}: {summary.positive_count} positive, "
-        f"{summary.negative_count} negative",
+        action=f"Used the control set {saved.name}",
+        result=f"{summary.positive_count} positive, {summary.negative_count} negative",
         ctx=ctx,
     )
 
@@ -188,8 +189,8 @@ async def read_control_set(
             positive_ids=held.positive_ids,
             negative_ids=held.negative_ids,
         ),
-        f"{held.name}: {len(held.positive_ids)} positive, "
-        f"{len(held.negative_ids)} negative",
+        action=f"Read the control set {held.name}",
+        result=f"{len(held.positive_ids)} positive, {len(held.negative_ids)} negative",
         ctx=ctx,
     )
 
@@ -205,7 +206,8 @@ async def read_gene_ids_from_gene_set(
     ids = await control_ids_from_saved_gene_set(ctx.deps.runtime.user_id, gene_set_id)
     return with_summary(
         ids,
-        f"{len(ids)} ids from gene set {gene_set_id}",
+        action="Read the genes of a gene set",
+        result=count_noun(len(ids), "gene id"),
         ctx=ctx,
         status="ok" if ids else "empty",
     )
@@ -233,7 +235,8 @@ async def read_gene_ids_from_strategy(
         raise ModelRetry(msg)
     return with_summary(
         result.gene_ids,
-        f"{len(result.gene_ids)} ids from strategy {strategy_id}",
+        action="Read the genes of a strategy",
+        result=count_noun(len(result.gene_ids), "gene id"),
         ctx=ctx,
         status="ok" if result.gene_ids else "empty",
     )

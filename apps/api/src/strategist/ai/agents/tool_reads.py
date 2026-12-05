@@ -18,6 +18,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "record type lists",
             by=(),
             doing="Reading",
+            base="Read",
         ),
     ),
     "search_for_searches": ToolDeclaration(
@@ -29,6 +30,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "searches",
             by=("record_type", "query", "keywords", "category"),
             doing="Looking up",
+            base="Look up",
+            named_by="query",
         ),
     ),
     "list_transforms": ToolDeclaration(
@@ -40,6 +43,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "transform lists",
             by=(),
             doing="Reading",
+            base="Read",
         ),
     ),
     "read_experiment": ToolDeclaration(
@@ -51,6 +55,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "experiments",
             by=("dataset_id",),
             doing="Reading",
+            base="Read",
         ),
     ),
     "get_search_overview": ToolDeclaration(
@@ -62,6 +67,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "searches",
             by=("record_type", "search_name"),
             doing="Reading",
+            base="Read",
         ),
     ),
     "get_parameter_options": ToolDeclaration(
@@ -73,6 +79,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "searches",
             by=("record_type", "search_name"),
             doing="Reading the parameters of",
+            base="Read the parameters of",
         ),
     ),
     "lookup_phyletic_codes": ToolDeclaration(
@@ -84,6 +91,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "queries",
             by=("query",),
             doing="Looking up species codes for",
+            base="Look up species codes for",
+            named_by="query",
         ),
     ),
     "write_phyletic_expression": ToolDeclaration(
@@ -95,12 +104,19 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "species patterns",
             by=("pattern",),
             doing="Writing",
+            base="Write",
         ),
     ),
     "check_strategy": ToolDeclaration(
         effect=ToolEffect.READS,
         words=words(
-            "Checked", "the strategy", "strategy", "strategies", by=(), doing="Checking"
+            "Checked",
+            "the strategy",
+            "strategy",
+            "strategies",
+            by=(),
+            doing="Checking",
+            base="Check",
         ),
     ),
     "lookup_gene_records": ToolDeclaration(
@@ -112,6 +128,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "queries",
             by=("query", "organism"),
             doing="Looking up genes for",
+            base="Look up genes for",
+            named_by="query",
         ),
     ),
     "read_gene_record": ToolDeclaration(
@@ -123,6 +141,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "gene records",
             by=("gene_id", "ortholog_organism"),
             doing="Reading",
+            base="Read",
+            named_by="gene_id",
         ),
     ),
     "get_ai_expression_summary": ToolDeclaration(
@@ -134,6 +154,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "genes",
             by=("gene_id",),
             doing="Reading the expression summary of",
+            base="Read the expression summary of",
+            named_by="gene_id",
         ),
     ),
     "list_record_columns": ToolDeclaration(
@@ -145,6 +167,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "record types",
             by=("record_type", "site_id"),
             doing="Reading the columns of",
+            base="Read the columns of",
         ),
     ),
     "read_search_table": ToolDeclaration(
@@ -156,6 +179,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "search tables",
             by=("site_id", "request"),
             doing="Reading",
+            base="Read",
         ),
     ),
     "search_eda_studies": ToolDeclaration(
@@ -167,6 +191,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "queries",
             by=("query",),
             doing="Looking up studies for",
+            base="Look up studies for",
+            named_by="query",
         ),
     ),
     "describe_eda_study": ToolDeclaration(
@@ -178,6 +204,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "studies",
             by=("dataset_id", "entity_id"),
             doing="Reading",
+            base="Read",
         ),
     ),
     "preview_eda_subset": ToolDeclaration(
@@ -189,6 +216,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "sample sets",
             by=("entity_id", "distribution_variable_id"),
             doing="Previewing",
+            base="Preview",
         ),
     ),
     "read_eda_statistics": ToolDeclaration(
@@ -208,111 +236,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
                 "color_by_variable",
             ),
             doing="Reading",
-        ),
-    ),
-    "get_strategy": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read", "the strategy", "strategy", "strategies", by=(), doing="Reading"
-        ),
-    ),
-    "get_download_url": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read",
-            "a download link",
-            "download link",
-            "download links",
-            by=("wdk_step_id", "attributes", "output_format"),
-            doing="Reading",
-        ),
-    ),
-    "read_step_ids": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read the genes of",
-            "a step",
-            "step",
-            "steps",
-            by=("wdk_step_id",),
-            doing="Reading the genes of",
-        ),
-    ),
-    "list_gene_sets": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Listed",
-            "your gene sets",
-            "gene set list",
-            "gene set lists",
-            by=(),
-            doing="Listing",
-        ),
-    ),
-    "read_gene_set": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read",
-            "a gene set",
-            "gene set",
-            "gene sets",
-            by=("gene_set_id",),
-            doing="Reading",
-        ),
-    ),
-    "read_gene_ids_from_gene_set": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read the genes of",
-            "a gene set",
-            "gene set",
-            "gene sets",
-            by=("gene_set_id",),
-            doing="Reading the genes of",
-        ),
-    ),
-    "read_gene_ids_from_strategy": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read the genes of",
-            "a strategy",
-            "strategy",
-            "strategies",
-            by=("strategy_id",),
-            doing="Reading the genes of",
-        ),
-    ),
-    "list_my_threads": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Listed",
-            "your conversations",
-            "conversation list",
-            "conversation lists",
-            by=(),
-            doing="Listing",
-        ),
-    ),
-    "read_my_strategies": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read your strategies on",
-            "a site",
-            "site",
-            "sites",
-            by=("site_id",),
-            doing="Reading your strategies on",
-        ),
-    ),
-    "read_my_thread": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read",
-            "a conversation",
-            "conversation",
-            "conversations",
-            by=("conversation_id",),
-            doing="Reading",
+            base="Read",
         ),
     ),
     "research_web_search": ToolDeclaration(
@@ -324,6 +248,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "web searches",
             by=("query",),
             doing="Running",
+            base="Run",
+            named_by="query",
         ),
     ),
     "research_literature_search": ToolDeclaration(
@@ -335,56 +261,8 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "literature searches",
             by=("query",),
             doing="Running",
-        ),
-    ),
-    "search_memory": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Ran",
-            "a note search",
-            "note search",
-            "note searches",
-            by=("query", "kind"),
-            doing="Running",
-        ),
-    ),
-    "get_live_strategy_state": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read", "the strategy", "strategy", "strategies", by=(), doing="Reading"
-        ),
-    ),
-    "list_control_sets": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Listed",
-            "the control sets",
-            "control set list",
-            "control set lists",
-            by=(),
-            doing="Listing",
-        ),
-    ),
-    "read_control_set": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read",
-            "a control set",
-            "control set",
-            "control sets",
-            by=("control_set_id",),
-            doing="Reading",
-        ),
-    ),
-    "step_columns": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=words(
-            "Read the columns of",
-            "a step",
-            "step",
-            "steps",
-            by=("wdk_step_id",),
-            doing="Reading the columns of",
+            base="Run",
+            named_by="query",
         ),
     ),
 }

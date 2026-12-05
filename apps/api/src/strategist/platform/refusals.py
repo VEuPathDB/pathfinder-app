@@ -374,7 +374,9 @@ class ChargedArgumentRefusals[DepsT: KeepsRefusals](AbstractCapability[DepsT]):
                     part=ToolReturnPart(outcome="failed", tool_call_id=call_id) as part
                 ) if call_id in self.refused:
                     said = self.refused.pop(call_id)
-                    part.metadata = summary_chunks(call_id, said, status="corrected")
+                    part.metadata = summary_chunks(
+                        call_id, action=part.tool_name, result=said, status="corrected"
+                    )
                 case _:
                     pass
             yield event

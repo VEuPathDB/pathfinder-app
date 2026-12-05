@@ -29,6 +29,7 @@ _INTERNAL = re.compile(r"\b(EDA|WDK|FRAME|BUILD|VERIFY|sub-agent|ledger)\b")
 _NAME_OR_ID = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b|\b(?:DS|EDAUD|STUDY|ENT|VAR)_")
 
 _SUMMARY_BUILDERS = frozenset({"with_summary", "summary_chunks"})
+_SUMMARY_FIELDS = frozenset({"action", "result"})
 _REFUSALS = frozenset({"ModelRetry", "ToolErrorPayload"})
 _TITLE_KEYWORDS = frozenset({"title", "detail"})
 _RETRY_KEYWORDS = frozenset({"retry"})
@@ -182,8 +183,10 @@ def _raised(path: Path) -> list[str]:
     return found
 
 
-def _keyword_texts(path: Path, keywords: frozenset[str]) -> list[str]:
-    """Every literal one module passes as one of ``keywords``."""
+def _keyword_texts(
+    path: Path, keywords: frozenset[str], calls: frozenset[str] | None = None
+) -> list[str]:
+    """Every literal one module passes as one of ``keywords``, to ``calls`` if named."""
     tree = ast.parse(path.read_text())
     found: list[str] = []
     for scope in _scopes(tree):
@@ -191,6 +194,8 @@ def _keyword_texts(path: Path, keywords: frozenset[str]) -> list[str]:
         bindings = _bindings(body)
         for node in body:
             if not isinstance(node, ast.Call):
+                continue
+            if calls is not None and _called(node) not in calls:
                 continue
             for keyword in node.keywords:
                 if keyword.arg in keywords:
@@ -241,16 +246,15 @@ def _interpolated_ids(path: Path) -> list[str]:
         for node in body:
             if not isinstance(node, ast.Call) or _called(node) not in _SUMMARY_BUILDERS:
                 continue
-            if len(node.args) < 2:
-                continue
-            for child in ast.walk(node.args[1]):
-                if not isinstance(child, ast.FormattedValue):
+            for keyword in node.keywords:
+                if keyword.arg not in _SUMMARY_FIELDS:
                     continue
-                name = _interpolated_name(child.value)
-                if name.endswith("step_id"):
-                    continue
-                if name.endswith(_INTERNAL_ID_SUFFIXES):
-                    found.append(f"{path.name}:{node.lineno} {name}")
+                for child in ast.walk(keyword.value):
+                    if not isinstance(child, ast.FormattedValue):
+                        continue
+                    name = _interpolated_name(child.value)
+                    if name.endswith(_INTERNAL_ID_SUFFIXES):
+                        found.append(f"{path.name}:{node.lineno} {name}")
     return found
 
 
@@ -262,7 +266,7 @@ def test_no_tool_summary_names_an_internal_word() -> None:
     lines = [
         line
         for path in _sources()
-        for line in _messages(path, _SUMMARY_BUILDERS, argument=1)
+        for line in _keyword_texts(path, _SUMMARY_FIELDS, _SUMMARY_BUILDERS)
     ]
     assert len(lines) > 60, "the summary scan reads nothing"
     assert _offending(lines) == []

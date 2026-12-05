@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.memory.retrieval import rerank_by_hybrid_score
 from assistant_core.memory.schemas import MemoryValue
 from assistant_core.memory.store import MemoryStore, StoredMemory
@@ -71,7 +71,8 @@ def recalled_return(
     found = [stored.value.model_dump(mode="json") for stored in recalled]
     return with_summary(
         found,
-        f"{len(found)} memories for {query}",
+        action=f"Searched your notes for {query}",
+        result=count_noun(len(found), "note"),
         ctx=ctx,
         status="ok" if found else "empty",
     )
@@ -130,7 +131,8 @@ async def remember(
     if store_raw is None or user_id is None:
         return with_summary(
             "memory store unavailable",
-            "Memory is unavailable on this conversation",
+            action=f"Keep the note {name}",
+            result="Memory is unavailable on this conversation",
             ctx=ctx,
             status="warn",
         )
@@ -149,9 +151,10 @@ async def remember(
         await mem_store.get(user_id=user_id, kind=kind, key=key) is not None
     )
     stored_key = await mem_store.put(user_id=user_id, value=value, key=key)
-    action = "Updated" if replaced else "Stored"
+    done = "Updated" if replaced else "Kept"
     return with_summary(
-        f"{action} {name} as {kind} under {stored_key}",
-        f"{action} {name} as {kind}",
+        f"{done} {name} as {kind} under {stored_key}",
+        action=f"{done} the note {name}",
+        result=f"As {kind}",
         ctx=ctx,
     )

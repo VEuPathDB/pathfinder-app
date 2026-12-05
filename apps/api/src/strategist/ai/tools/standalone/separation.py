@@ -39,7 +39,9 @@ def separation_chunks(
     """The card of one finished run and its one-line summary."""
     return [
         separation_result_event(report),
-        *summary_chunks(tool_call_id, report.summary),
+        *summary_chunks(
+            tool_call_id, action="Separated the controls", result=report.summary
+        ),
     ]
 
 

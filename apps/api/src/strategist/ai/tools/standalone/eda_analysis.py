@@ -126,7 +126,7 @@ async def open_eda_analysis(
     )
     return with_summary(
         opened,
-        f"Opened {state.display_name}",
+        action=f"Opened the study {state.display_name}",
         ctx=ctx,
         extra=analysis_state_chunks_if_changed(state, domain=ctx.deps.state.domain),
     )
@@ -200,7 +200,8 @@ async def set_eda_filters(
                 sheet_pinned=True,
                 guidance=SHEET_GUIDANCE,
             ),
-            f"sheet pinned, {variables} filters to choose from",
+            action="Read the filters of the study",
+            result=f"{variables} filters to choose from",
             ctx=ctx,
             status="warn",
         )
@@ -228,7 +229,8 @@ async def set_eda_filters(
             filter_summaries=state.filter_summaries,
             guidance=APPLIED_GUIDANCE,
         ),
-        f"{state.num_filters} filters: {'; '.join(state.filter_summaries)}",
+        action="Set the study filters",
+        result=f"{state.num_filters} filters: {'; '.join(state.filter_summaries)}",
         ctx=ctx,
         extra=analysis_state_chunks_if_changed(state, domain=ctx.deps.state.domain),
     )
@@ -375,7 +377,8 @@ async def preview_eda_subset(
     )
     return with_summary(
         result,
-        entity_count_clause(preview),
+        action="Counted the subset",
+        result=entity_count_clause(preview),
         ctx=ctx,
         status="ok" if preview.count else "empty",
         extra=[chunk],

@@ -65,7 +65,7 @@ async def clear_strategy(
             graph_id=graph.id,
             message="Strategy cleared. Ready to start fresh.",
         ),
-        "Strategy cleared",
+        action="Cleared the strategy",
         ctx=ctx,
         extra=[graph_cleared_chunk(reason="user cleared the strategy")],
     )

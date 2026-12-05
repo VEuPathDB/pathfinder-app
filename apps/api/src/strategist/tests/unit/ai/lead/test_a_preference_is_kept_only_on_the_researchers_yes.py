@@ -86,7 +86,7 @@ def test_a_parked_preference_asks_with_what_it_would_keep() -> None:
     )
 
     assert [
-        (s["toolCallId"], s["summary"]) for s in writer.data_of("data-tool-summary")
+        (s["toolCallId"], s["action"]) for s in writer.data_of("data-tool-summary")
     ] == [("call_remember", _QUESTION)]
 
 

@@ -85,7 +85,7 @@ def ask_about_the_preferences(requests: DeferredToolRequests, writer: Any) -> No
             continue
         kept = _Kept.model_validate(call.args_as_dict())
         question = f"Remember in your later conversations: {kept.name}: {kept.summary}?"
-        for chunk in summary_chunks(call.tool_call_id, question):
+        for chunk in summary_chunks(call.tool_call_id, action=question):
             emit_chunk(writer, chunk)
 
 

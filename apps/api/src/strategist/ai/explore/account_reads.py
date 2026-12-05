@@ -92,7 +92,8 @@ async def ask_to_read_the_account(
     ctx.deps.state.turn_markers.account_reads_allowed = True
     return with_summary(
         "The researcher allowed it. Read what you asked for.",
-        "Allowed to read your account",
+        action="Asked to read your account",
+        result="Allowed",
         ctx=ctx,
     )
 
@@ -122,7 +123,8 @@ async def read_my_strategies(
     )
     return with_summary(
         read,
-        f"{count_noun(read.total, 'strategy')} on {site}, {read.saved} saved",
+        action=f"Read your strategies on {site}",
+        result=f"{read.total:,} {'strategy' if read.total == 1 else 'strategies'}, {read.saved} saved",
         ctx=ctx,
     )
 
@@ -135,7 +137,12 @@ async def list_my_threads(
     await _has_leave(ctx)
     state = ctx.deps.state
     threads = await other_threads(state.user_id, but=state.conversation_id)
-    return with_summary(threads, count_noun(len(threads), "conversation"), ctx=ctx)
+    return with_summary(
+        threads,
+        action="Listed your conversations",
+        result=count_noun(len(threads), "conversation"),
+        ctx=ctx,
+    )
 
 
 async def read_my_thread(
@@ -145,7 +152,7 @@ async def read_my_thread(
     the latest 20. Needs their leave."""
     await _has_leave(ctx)
     read = await read_thread(ctx.deps.state.user_id, conversation_id)
-    return with_summary(read, f"read {read.name}", ctx=ctx)
+    return with_summary(read, action=f"Read the conversation {read.name}", ctx=ctx)
 
 
 async def read_gene_set(
@@ -164,7 +171,12 @@ async def read_gene_set(
         gene_count=len(gene_set.gene_ids),
         gene_ids=gene_set.gene_ids[:_GENES_READ],
     )
-    return with_summary(read, f"{read.name}: {read.gene_count} genes", ctx=ctx)
+    return with_summary(
+        read,
+        action=f"Read the gene set {read.name}",
+        result=count_noun(read.gene_count, "gene"),
+        ctx=ctx,
+    )
 
 
 __all__ = [

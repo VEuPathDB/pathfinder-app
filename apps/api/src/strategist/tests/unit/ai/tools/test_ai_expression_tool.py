@@ -12,6 +12,7 @@ from contextlib import contextmanager
 import httpx
 import pytest
 import respx
+from assistant_core.graph.tool_summary import truncate_summary
 from pydantic import JsonValue, TypeAdapter
 from veupathdb.errors import WDKError
 from veupathdb.wdk import AI_EXPRESSION_REPORT_PATH, AiExpressionStatus, get_site
@@ -94,10 +95,10 @@ async def test_a_summarized_gene_reaches_the_agent_without_experiment_counts() -
     assert result.num_experiments_complete is None
     assert result.based_on_incomplete_data is False
     assert summary_of(returned).data["status"] == "ok"
-    line = summary_of(returned).data["summary"]
-    assert isinstance(line, str)
-    assert line.startswith(f"Expression summary for {SUMMARIZED_GENE}: ")
-    assert "part of the experiment set" not in line
+    said = summary_of(returned).data
+    assert said["action"] == f"Read the expression summary of {SUMMARIZED_GENE}"
+    assert result.summary is not None
+    assert said["result"] == truncate_summary(result.summary.headline)
 
 
 async def test_a_summary_built_on_part_of_the_data_says_so() -> None:
@@ -115,10 +116,8 @@ async def test_a_summary_built_on_part_of_the_data_says_so() -> None:
     result = returned.return_value
     assert isinstance(result, GeneExpressionSummary)
     assert result.based_on_incomplete_data is True
-    line = summary_of(returned).data["summary"]
-    assert isinstance(line, str)
-    assert line.startswith(
-        f"Expression summary for {SUMMARIZED_GENE} (part of the experiment set): "
+    assert summary_of(returned).data["action"] == (
+        f"Read the expression summary of {SUMMARIZED_GENE} (part of the experiment set)"
     )
 
 

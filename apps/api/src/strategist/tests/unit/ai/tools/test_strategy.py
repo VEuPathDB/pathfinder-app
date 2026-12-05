@@ -251,7 +251,7 @@ class TestBuildStrategyNoLongerClobbersSilently:
         )
 
         summaries = [
-            (chunk.data["summary"], chunk.data["status"])
+            (chunk.data["result"], chunk.data["status"])
             for chunk in returned.metadata
             if isinstance(chunk, DataChunk) and chunk.type == "data-tool-summary"
         ]
@@ -275,7 +275,7 @@ class TestBuildStrategyNoLongerClobbersSilently:
         )
 
         summaries = [
-            (chunk.data["summary"], chunk.data["status"])
+            (chunk.data["result"], chunk.data["status"])
             for chunk in returned.metadata
             if isinstance(chunk, DataChunk) and chunk.type == "data-tool-summary"
         ]

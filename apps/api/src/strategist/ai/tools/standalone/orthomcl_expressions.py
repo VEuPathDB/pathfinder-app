@@ -247,7 +247,12 @@ async def write_phyletic_expression(
     match built:
         case ComputedComparisonResult():
             shown = _computed(ctx, built)
-            return with_summary(shown, _computed_line(shown), ctx=ctx)
+            return with_summary(
+                shown,
+                action="Wrote a phyletic pattern",
+                result=_computed_line(shown),
+                ctx=ctx,
+            )
     written = WrittenExpression(
         expression=built.expression,
         reading=built.reading,
@@ -255,4 +260,9 @@ async def write_phyletic_expression(
         codes=built.codes,
         sets=() if tree is None else set_sizes(pattern, tree),
     )
-    return with_summary(written, count_noun(written.groups, "group"), ctx=ctx)
+    return with_summary(
+        written,
+        action="Wrote a phyletic pattern",
+        result=count_noun(written.groups, "group"),
+        ctx=ctx,
+    )

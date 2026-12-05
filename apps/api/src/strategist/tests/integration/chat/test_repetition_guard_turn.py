@@ -57,7 +57,7 @@ async def test_the_repeated_read_is_refused_as_corrected(
         chunk["data"]["status"]
         for chunk in chunks
         if chunk["type"] == "data-tool-summary"
-        and REPETITION_MARKER in chunk["data"]["summary"]
+        and REPETITION_MARKER in chunk["data"]["result"]
     ]
     assert warned[:1] == ["corrected"]
 

@@ -66,7 +66,8 @@ def listed_control_sets[DepsT](
     here = sum(row.saved_here for row in rows)
     return with_summary(
         sorted(rows, key=lambda row: not row.saved_here),
-        f"{count_noun(len(rows), 'control set')}, {here} saved in this conversation",
+        action="Listed your control sets",
+        result=f"{count_noun(len(rows), 'control set')}, {here} saved here",
         ctx=ctx,
     )
 

@@ -37,7 +37,12 @@ _AUDIT_TURN: list[dict[str, Any]] = [
     {"type": "tool-output-available", "toolCallId": "c1", "output": "read"},
     {
         "type": "data-tool-summary",
-        "data": {"toolCallId": "c1", "summary": "PF3D7_0100100", "status": "ok"},
+        "data": {
+            "toolCallId": "c1",
+            "action": "Read the gene record of PF3D7_0100100",
+            "result": "Erythrocyte membrane protein 1",
+            "status": "ok",
+        },
     },
 ]
 
@@ -60,4 +65,10 @@ async def test_a_turn_of_any_assistant_writes_its_lines_after_each_call() -> Non
     assert [
         (line.action, line.result, line.status)
         for line in WorkLines.model_validate(last["data"]).lines
-    ] == [("Read a gene record", "PF3D7_0100100", "ok")]
+    ] == [
+        (
+            "Read the gene record of PF3D7_0100100",
+            "Erythrocyte membrane protein 1",
+            "ok",
+        )
+    ]

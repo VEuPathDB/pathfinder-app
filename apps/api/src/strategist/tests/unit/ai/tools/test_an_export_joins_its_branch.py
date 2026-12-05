@@ -104,8 +104,8 @@ async def test_combine_with_root_joins_the_one_root(
         operator=CombineOp.MINUS,
         joined_step_id="step_c1",
     )
-    assert summary_of(answer).data["summary"] == (
-        f"Step {exported.step_id} combined with step_c1 (MINUS)"
+    assert summary_of(answer).data["action"] == (
+        "Combined a step from the study (MINUS)"
     )
 
 

@@ -24,7 +24,8 @@ from strategist.domain.audit.verdicts import AGREEMENT_SAMPLE, MAX_REVIEWS_PER_R
 from strategist.domain.audit.words import CHECK_TITLES, target_words
 from strategist.domain.statistic_facts import Sentence
 
-START_LABEL = "Start this audit?"
+START_LABEL = "Asked to start this audit"
+START_ACTION = "Start this audit"
 EVIDENCE_KINDS: Mapping[CheckName, tuple[EvidenceKind, ...]] = {
     check: ("relatives", "gene_evidence")
     if check in {"gene_length", "gene_split"}

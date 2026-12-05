@@ -105,7 +105,8 @@ async def compare_search_variants(
     )
     return with_summary(
         comparison,
-        _variant_line(comparison),
+        action="Compared the search variants",
+        result=_variant_line(comparison),
         ctx=ctx,
         extra=[chunk],
     )

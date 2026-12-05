@@ -89,14 +89,13 @@ def the_graph(session: StrategySession) -> StrategyGraph:
     return graph
 
 
-def _landed(step_id: str, replace_step_id: str | None, join: ExportJoin | None) -> str:
-    """The one line this export is summarized by."""
+def _landed(replace_step_id: str | None, join: ExportJoin | None) -> str:
+    """What this export did to the strategy."""
     if replace_step_id is not None:
-        return f"Step {step_id} replaced {replace_step_id}"
+        return "Replaced a step with a step from the study"
     if join is not None:
-        joined = f"{join.joined_step_id} ({join.operator.value})"
-        return f"Step {step_id} combined with {joined}"
-    return f"Step {step_id} added to the strategy"
+        return f"Combined a step from the study ({join.operator.value})"
+    return "Added a step from the study"
 
 
 def _export_metadata(
@@ -172,10 +171,12 @@ def export_landed(
     if refusal is not None:
         return with_summary(
             refusal,
-            f"VEuPathDB refused the step for {node.id}",
+            action="Add a step from the study",
+            result="VEuPathDB refused the step",
             ctx=ctx,
             status="warn",
             extra=metadata,
         )
-    landed = _landed(node.id, replace_step_id, join)
-    return with_summary(created, landed, ctx=ctx, extra=metadata)
+    return with_summary(
+        created, action=_landed(replace_step_id, join), ctx=ctx, extra=metadata
+    )

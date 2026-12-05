@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **Every tool states its action and its result.** assistant-core 0.9.0b12 (protocol 3.0.0)
+  sends a summary's `action` and `result` as two fields, and every Strategist tool passes both:
+  the action in the site's terms, the count only in the result. A running line names the
+  call's target, and a declined, failed or unfinished call reads the tool's base form, which
+  every declaration names
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).

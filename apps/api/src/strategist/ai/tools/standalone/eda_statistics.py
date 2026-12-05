@@ -65,8 +65,11 @@ def _pca_chunks_from_result(
     fact = pca_statistic(outcome.result)
     return summary_chunks(
         tool_call_id,
-        f"{fact.value('samples')}, {fact.value('groups')}; PC1 explains "
-        f"{fact.value('PC1')} of the variance and PC2 {fact.value('PC2')}",
+        action="Ran a PCA of the samples",
+        result=(
+            f"{fact.value('samples')}, {fact.value('groups')}; PC1 explains "
+            f"{fact.value('PC1')} of the variance and PC2 {fact.value('PC2')}"
+        ),
     )
 
 
@@ -203,7 +206,8 @@ async def read_eda_statistics(
     ctx.deps.state.domain.record_statistics([fact])
     return with_summary(
         EdaStatisticResult(statistic=fact),
-        part.title,
+        action="Computed a statistic",
+        result=part.title,
         ctx=ctx,
         extra=[eda_statistics_chunk(part)],
     )

@@ -88,4 +88,9 @@ async def read_gene_record(
         about=ctx.deps.resolving(),
     )
     ctx.deps.turn_markers.record_read(_read_record(found))
-    return with_summary(found, found.summary_line(), ctx=ctx)
+    return with_summary(
+        found,
+        action=f"Read the gene record of {found.gene_id}",
+        result=found.result_line(),
+        ctx=ctx,
+    )

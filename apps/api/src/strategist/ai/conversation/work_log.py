@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Annotated, Any, Final, Literal
 
 from assistant_core.graph.stream_events import ToolSummaryPayload
+from assistant_core.graph.tool_summary import truncate_summary
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Discriminator, Field, JsonValue, TypeAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
@@ -14,6 +15,7 @@ from strategist.ai.capabilities.tool_reasons import reason_of
 from strategist.domain.work_lines import (
     WORK_LINES_PART,
     CallStatus,
+    CallSummary,
     WorkCall,
     WorkLines,
 )
@@ -76,6 +78,11 @@ def _shown(name: str) -> bool:
     return name in TOOL_EFFECTS and TOOL_EFFECTS[name].role != "ask"
 
 
+def _named(name: str, args: Mapping[str, JsonValue]) -> str | None:
+    named = TOOL_WORDS[name].named_in(args)
+    return None if named is None else truncate_summary(named) or None
+
+
 @dataclass
 class WorkLog:
     calls: dict[str, WorkCall] = field(default_factory=dict)
@@ -109,6 +116,7 @@ class WorkLog:
                         role=TOOL_EFFECTS[name].role,
                         words=words,
                         target=words.target_of(seen.input),
+                        named=_named(name, seen.input),
                         reason=reason_of(seen.input),
                     )
                 )
@@ -125,7 +133,8 @@ class WorkLog:
                 self._settle(call_id, _STATUS_OF[kind])
             case _Said(data=said) if said.tool_call_id in self.calls:
                 held = self.calls[said.tool_call_id]
-                self.calls[said.tool_call_id] = held.said(said.summary, said.status)
+                told = CallSummary(action=said.action, result=said.result)
+                self.calls[said.tool_call_id] = held.said(told, said.status)
             case _:
                 return
 

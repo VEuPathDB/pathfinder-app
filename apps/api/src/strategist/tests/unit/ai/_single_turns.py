@@ -33,7 +33,7 @@ class Asked:
 
     def summaries(self) -> list[str]:
         return [
-            str(chunk["data"]["summary"])
+            str(chunk["data"]["action"])
             for chunk in chunks_of(self.payloads)
             if chunk["type"] == "data-tool-summary"
         ]

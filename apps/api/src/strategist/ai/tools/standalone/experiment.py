@@ -102,7 +102,14 @@ def _control_test_chunks_from_result(
     exhibit = control_test_results_event(
         counts.exhibit(tool_call_id, task_id=str(task_id))
     )
-    return [exhibit, *summary_chunks(tool_call_id, controls_summary(counts))]
+    return [
+        exhibit,
+        *summary_chunks(
+            tool_call_id,
+            action="Tested a step on the controls",
+            result=controls_summary(counts),
+        ),
+    ]
 
 
 _NONE_ATTACHED = (
@@ -184,7 +191,8 @@ def _answered_from_this_message(
             raise CallRefused(msg) if asked == 1 else ModelRetry(msg)
         return with_summary(
             RepeatedControlTest(outcome=held),
-            f"Already tested on this step: {_control_scores(held)}",
+            action="Tested a step on the controls",
+            result=f"Already tested: {_control_scores(held)}",
             ctx=ctx,
         )
 

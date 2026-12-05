@@ -60,7 +60,8 @@ def _compute_chunks_from_result(
     retained = counts.retained_up + counts.retained_down
     return summary_chunks(
         tool_call_id,
-        f"{counts.genes_tested:,} genes tested, {_sides(counts)}",
+        action="Compared the two groups of samples",
+        result=f"{counts.genes_tested:,} genes tested, {_sides(counts)}",
         status="ok" if retained else "empty",
     )
 

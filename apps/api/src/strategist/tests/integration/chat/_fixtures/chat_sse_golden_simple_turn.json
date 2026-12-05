@@ -148,8 +148,9 @@
   },
   {
     "data": {
+      "action": "Offered next steps",
+      "result": "2 next steps",
       "status": "ok",
-      "summary": "Offered 2 next steps",
       "toolCallId": "<REDACTED>"
     },
     "type": "data-tool-summary"

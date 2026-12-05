@@ -91,7 +91,12 @@ def _refused(call: ToolCallPart, said: str) -> ToolFailedError:
             tool_call_id=call.tool_call_id,
             tool_kind=call.tool_kind,
             outcome="failed",
-            metadata=summary_chunks(call.tool_call_id, said, status="corrected"),
+            metadata=summary_chunks(
+                call.tool_call_id,
+                action=call.tool_name,
+                result=said,
+                status="corrected",
+            ),
         )
     )
     refused.__cause__ = CallRefused(said)

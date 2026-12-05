@@ -182,7 +182,9 @@ async def plan_gene_model_audit_tool(
     genes = (gene for target in scope.targets for gene in target.genes)
     ctx.deps.records.extend(gene_records(ctx.deps.site_id, genes))
     read = AuditRead[ScopeProposal](answer=proposal)
-    return with_summary(read, _planned(scope, cost), ctx=ctx)
+    return with_summary(
+        read, action="Planned a gene-model audit", result=_planned(scope, cost), ctx=ctx
+    )
 
 
 async def start_gene_model_audit_tool(
@@ -202,7 +204,9 @@ async def start_gene_model_audit_tool(
     ctx.deps.facts.append(fact)
     ctx.deps.runs.append(outcome.run_id)
     read = AuditRead[AuditOutcome](answer=outcome)
-    return with_summary(read, f"Audit run {outcome.phase}", ctx=ctx)
+    return with_summary(
+        read, action="Started a gene-model audit", result=outcome.phase, ctx=ctx
+    )
 
 
 async def audit_can_start(
@@ -226,7 +230,12 @@ async def list_audit_runs_tool(
     fact = audit_runs_fact(runs)
     ctx.deps.facts.append(fact)
     read = AuditRead[list[AuditRunSummary]](answer=runs)
-    return with_summary(read, count_noun(len(runs), "audit run"), ctx=ctx)
+    return with_summary(
+        read,
+        action="Listed your audit runs",
+        result=count_noun(len(runs), "audit run"),
+        ctx=ctx,
+    )
 
 
 async def read_audit_run_tool(
@@ -239,7 +248,9 @@ async def read_audit_run_tool(
     ctx.deps.runs.append(run_id)
     ctx.deps.records.extend(gene_records(view.run.site_id, view.named_genes()))
     read = AuditRead[AuditRunView](answer=view)
-    return with_summary(read, f"Audit run {view.run.status}", ctx=ctx)
+    return with_summary(
+        read, action="Read an audit run", result=view.run.status, ctx=ctx
+    )
 
 
 async def review_audit_run_tool(
@@ -260,7 +271,9 @@ async def review_audit_run_tool(
     ctx.deps.records.extend(gene_records(view.run.site_id, view.named_genes()))
     read = AuditRead[AuditRunView](answer=view)
     state = "not started" if view.review is None else view.review.status
-    return with_summary(read, f"Review {state}", ctx=ctx)
+    return with_summary(
+        read, action="Reviewed an audit run", result=f"Review {state}", ctx=ctx
+    )
 
 
 async def list_audit_findings_tool(
@@ -280,8 +293,10 @@ async def list_audit_findings_tool(
     for finding in page.findings:
         ctx.deps.hold_genomes(finding_genomes(finding))
     read = AuditRead[FindingPage](answer=page)
-    summary = f"{len(page.findings)} of {count_noun(page.total, 'finding')}"
-    return with_summary(read, summary, ctx=ctx)
+    shown = f"{len(page.findings)} of {count_noun(page.total, 'finding')}"
+    return with_summary(
+        read, action="Listed the findings of an audit run", result=shown, ctx=ctx
+    )
 
 
 def finding_genomes(finding: FindingView) -> dict[str, frozenset[str]]:
@@ -323,7 +338,12 @@ async def read_audit_findings_tool(
         for k in dict.fromkeys(finding_ids)
     ]
     reads = [_held(ctx.deps, run_id, detail) for detail in details]
-    return with_summary(reads, count_noun(len(reads), "finding"), ctx=ctx)
+    return with_summary(
+        reads,
+        action="Read the findings of an audit run",
+        result=count_noun(len(reads), "finding"),
+        ctx=ctx,
+    )
 
 
 def _read_tools() -> list[Tool[AuditDeps]]:
