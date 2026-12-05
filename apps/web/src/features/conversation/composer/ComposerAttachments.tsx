@@ -89,10 +89,7 @@ export function AttachButton({ assistantId }: { assistantId: string }) {
   function attach(files: FileList | null) {
     for (const file of Array.from(files ?? [])) {
       // A refused file reaches the researcher through composer.attachmentAddError.
-      aui
-        .composer()
-        .addAttachment(file)
-        .catch(() => undefined);
+      aui.composer.addAttachment(file).catch(() => undefined);
     }
   }
 

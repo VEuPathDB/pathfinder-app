@@ -50,7 +50,7 @@ export function ChatThread({
     setFired(pendingSubmission);
     queueMicrotask(() => {
       useSessionStore.getState().setPendingUserSubmission(null);
-      aui.thread().append(content);
+      aui.thread.append(content);
     });
   }
   return (

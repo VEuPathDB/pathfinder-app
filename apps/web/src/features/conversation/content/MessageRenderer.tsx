@@ -265,8 +265,7 @@ function AssistantErrorCard() {
       detail={detail}
       retry={false}
       onEdit={() =>
-        aui
-          .thread()
+        aui.thread
           .message({ index: index - 1 })
           .composer()
           .beginEdit()

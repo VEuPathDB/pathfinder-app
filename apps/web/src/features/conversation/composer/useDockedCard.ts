@@ -50,7 +50,7 @@ export function useDockedCard(): DockedCard {
     } else {
       setDraft(next);
     }
-    aui.composer().setText("");
+    aui.composer.setText("");
     return true;
   };
 

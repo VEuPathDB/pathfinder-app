@@ -67,7 +67,7 @@ export function useSlashCommands(args: UseSlashCommandsArgs) {
         else toast.warning(`Downloading ${result.filename}. ${result.notice}`);
         return;
       case "prefill":
-        aui.composer().setText(result.text);
+        aui.composer.setText(result.text);
         return;
       case "navigate":
         router.push(result.href);
@@ -78,11 +78,11 @@ export function useSlashCommands(args: UseSlashCommandsArgs) {
   async function run(command: Command, values: ParamValues): Promise<void> {
     setPendingCommand(null);
     if (command.kind === "llm-prefill") {
-      aui.composer().setText(command.prompt(values, ctx));
-      if (command.autoSubmit === true) aui.composer().send();
+      aui.composer.setText(command.prompt(values, ctx));
+      if (command.autoSubmit === true) aui.composer.send();
       return;
     }
-    aui.composer().setText("");
+    aui.composer.setText("");
     try {
       apply(await command.run(values, ctx));
     } catch (err) {
@@ -103,7 +103,7 @@ export function useSlashCommands(args: UseSlashCommandsArgs) {
 
   function cancel(): void {
     setPendingCommand(null);
-    aui.composer().setText("");
+    aui.composer.setText("");
   }
 
   /** Holds back a send of a command no command answers; true when it did. */
@@ -132,7 +132,7 @@ export function useSlashCommands(args: UseSlashCommandsArgs) {
       if (command !== undefined) select(command);
     } else if (event.key === "Escape") {
       event.preventDefault();
-      aui.composer().setText("");
+      aui.composer.setText("");
     }
   }
 
