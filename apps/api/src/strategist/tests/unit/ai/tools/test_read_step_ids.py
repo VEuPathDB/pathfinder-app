@@ -18,8 +18,12 @@ from veupathdb.wdk import (
     WDKStepTree,
 )
 
-from strategist.ai.tools.standalone import _sample_page, gene_sets, results
-from strategist.ai.tools.standalone.step_ids import StepGeneIds, read_step_ids
+from strategist.ai.tools.standalone import _sample_page, gene_sets, results, step_ids
+from strategist.ai.tools.standalone.step_ids import (
+    StepGeneIds,
+    StepMembership,
+    read_step_ids,
+)
 from strategist.domain.root_genes import STEP_IDS_CAP
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.gene_sets import step_genes
@@ -270,3 +274,72 @@ async def test_each_gene_read_names_the_step_it_was_listed_from(
     await read_step_ids(ctx, wdk_step_id=_ROOT_WDK_STEP)
 
     assert ctx.deps.turn_markers.listings == {_ROOT_WDK_STEP: _STEP_GENES}
+
+
+_ABSENT = "PF3D7_9999999"
+_PAGE = "https://qa.plasmodb.org/plasmo.qa/app/record/gene/"
+
+
+async def test_a_check_of_named_genes_returns_only_the_answer(
+    reports: _Reports,
+) -> None:
+    ctx = agent_run_context(strategy_session=_built_session())
+
+    result = await read_step_ids(
+        ctx, wdk_step_id=_ROOT_WDK_STEP, gene_ids=["PF3D7_1133400", _ABSENT]
+    )
+
+    checked = returned(result, StepMembership)
+    assert checked == StepMembership(
+        wdk_step_id=_ROOT_WDK_STEP,
+        total=3,
+        held=["PF3D7_1133400"],
+        not_held=[_ABSENT],
+        unread=[],
+    )
+    said = summary_of(result).data
+    assert (said["action"], said["result"]) == (
+        "Checked which genes a step holds",
+        "1 of 2 genes held",
+    )
+
+
+async def test_a_check_links_only_the_genes_it_was_asked_about(
+    reports: _Reports,
+) -> None:
+    ctx = lead_run_context(strategy_session=_built_session())
+
+    await read_step_ids(ctx, wdk_step_id=_ROOT_WDK_STEP, gene_ids=["PF3D7_1133400"])
+
+    markers = ctx.deps.turn_markers
+    assert markers.listings == {}
+    assert [
+        (m.search_label, [(r.record_id, r.url) for r in m.records], m.held)
+        for m in markers.memberships
+    ] == [
+        (
+            "GenesByTaxon",
+            [("PF3D7_1133400", f"{_PAGE}PF3D7_1133400")],
+            ["PF3D7_1133400"],
+        )
+    ]
+
+
+async def test_a_gene_past_the_read_is_unread_not_absent(
+    reports: _Reports, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(step_ids, "STEP_IDS_CAP", 2)
+    ctx = agent_run_context(strategy_session=_built_session())
+
+    checked = returned(
+        await read_step_ids(
+            ctx, wdk_step_id=_ROOT_WDK_STEP, gene_ids=["PF3D7_0930300", _ABSENT]
+        ),
+        StepMembership,
+    )
+
+    assert (checked.held, checked.not_held, checked.unread) == (
+        [],
+        [],
+        ["PF3D7_0930300", _ABSENT],
+    )

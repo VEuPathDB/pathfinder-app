@@ -2,12 +2,36 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Sequence
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
 
 from strategist.domain.record_page import ListedRecord
+
+
+class JudgedGenes(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    held: list[str] = Field(default_factory=list)
+    not_held: list[str] = Field(default_factory=list)
+    unread: list[str] = Field(default_factory=list)
+
+
+def judged_genes(
+    asked: Sequence[str], found: Collection[str], total: int
+) -> JudgedGenes:
+    """Which asked ids the found ids hold. An id the found ids lack is not held
+    only when they are the whole result of ``total`` genes."""
+    found_ids = set(found)
+    complete = len(found_ids) >= total
+    ordered = list(dict.fromkeys(asked))
+    missing = [gene for gene in ordered if gene not in found_ids]
+    return JudgedGenes(
+        held=[gene for gene in ordered if gene in found_ids],
+        not_held=missing if complete else [],
+        unread=[] if complete else missing,
+    )
 
 
 class MembershipFact(CamelModel):
@@ -40,4 +64,4 @@ class MembershipFact(CamelModel):
         return self.model_copy(update={"search_label": redact(self.search_label)})
 
 
-__all__ = ["MembershipFact"]
+__all__ = ["JudgedGenes", "MembershipFact", "judged_genes"]

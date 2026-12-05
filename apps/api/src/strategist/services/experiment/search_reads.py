@@ -14,6 +14,7 @@ from strategist.domain.comparison_facts import (
     ComparedVariant,
     ComparisonFact,
 )
+from strategist.domain.membership_facts import judged_genes
 from strategist.domain.strategy.expression_handles import stated_values
 from strategist.services.experiment.variant_comparison import (
     VariantSpec,
@@ -54,19 +55,15 @@ class SearchMembership(CamelModel):
 def _membership_of(
     spec: VariantSpec, asked: Sequence[str], found: Sequence[str], total: int
 ) -> SearchMembership:
-    """Which asked ids the found ids hold. An id the found ids lack is not held
-    only when they are the whole result of ``total`` genes."""
-    held = set(found)
-    complete = len(held) >= total
-    ordered = list(dict.fromkeys(asked))
+    judged = judged_genes(asked, found, total)
     return SearchMembership(
         label=spec.label,
         search_name=spec.search_name,
         values=stated_values(spec.parameters),
         gene_count=total,
-        held=[gene for gene in ordered if gene in held],
-        not_held=[gene for gene in ordered if gene not in held and complete],
-        unread=[gene for gene in ordered if gene not in held and not complete],
+        held=judged.held,
+        not_held=judged.not_held,
+        unread=judged.unread,
     )
 
 
