@@ -2,6 +2,15 @@
 
 ## 2026-12-05
 
+* **A result leaves the chat as the site's file.** `export_result`, in both agents' toolsets,
+  makes a CSV or TSV of a step through the site's own `attributesTabular` report, or of a
+  gene set's ids, and the file draws where the tool ran as a download. `export_gene_set`,
+  `get_download_url` and the standard-report download are deleted, and the gene-set route
+  writes TSV in place of TXT. The gene table under a reply is replaced by one line of count,
+  Download CSV and the site's link, and both agents' instructions put a long list in a file
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md),
+  [a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
+
 * **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
   `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
   summary's first bold line as its name, or "Thought" when there is none, and a click
@@ -113,12 +122,12 @@
   and every EDA export, records a strategy write on the turn markers when the written strategy
   moved, and a clicked row that applied counts as a change. The stop reply, the budget report,
   the "not saved" fact and the gene preview all read the markers
-  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  ([a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
 * **A changed result shows its first genes.** A single-agent turn whose strategy changed
   writes a `data-gene-preview` part: the root's first ten genes with product and organism,
   read once through the turn's reads, and the link to the site's result table, drawn under
   the follow-up rows. A read the site did not answer names its reason and shows no genes
-  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  ([a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
   An answered approval card shows the question its last answer was given to, a typed message
   over a parked replace card forgets the revision it asked about, and an eval case that
   opened no thread raises its own error.
