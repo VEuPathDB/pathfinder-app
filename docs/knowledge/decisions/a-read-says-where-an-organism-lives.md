@@ -18,6 +18,16 @@ because that site holds every genomics organism. A site that fails, or does not 
 others' answer whole: beside the holders when another site holds the organism, and
 as "Which site holds <organism> was not read" when no site that answered does.
 
+**The profile search names what is found here.** Before that sentence, `organism_home` reads
+this site's `GenesByOrthologPattern` tree (`veupathdb_mcp.catalog.PHYLETIC_PROFILE_SEARCH`) and
+resolves each phrasing by its exact label (`PhyleticTree.resolve_terms`). A phrasing it names is
+stated with its code: "<profile search> on <site> names <organism> (<code>), so <site> genes with
+or without orthologs in it are found on <site>." The profile search covers every OrthoMCL genome on
+every genomics site, so an organism another site holds is still a criterion here; only its own
+genes are elsewhere. The single agent's instructions state the same fact, and that the ortholog
+transform reaches only the organisms this site holds. The sentence is added only beside a route
+or a site that was not read.
+
 **Every phrasing is read in one call.** A read's query lists at most eight phrasings of one
 organism (`get_parameter_options.query`, refused past eight at the call). `organism_home` passes
 them all to `veupathdb_mcp.catalog.sites_holding_organisms`, which reads each site's genome list
@@ -63,13 +73,21 @@ and "genes", then VEuPathDB with "the genes of every site above", then OrthoMCL 
 `group` and `sequence` record classes only. The kind of each site is
 `services/gene_sets/homes.py::site_kind`. `ai/agents/site_map.py::with_site_map` adds it as
 "The sites" to the single and the Explore agents when each is built, so the instructions name no
-site and say only that an organism this site does not hold is on another site the map names.
+site and say only that the genes of an organism this site does not hold are on another site the
+map names.
 
 **The reply carries the route.** A work line shows a tool's action and result, never its note,
 so the reader section both agents share (`ai/agents/turn_reader.py`) says that a note naming
 what the researcher can do next goes into the reply with its links. The single agent's line
 names any tool, read or write, that meets the organism, and Explore links any url a tool of the
 turn returned. No line names a site, an organism or a case.
+
+**A route is never a row.** A row is a click that runs in this conversation, on this site, so
+`suggest_next_steps` refuses a row whose label names another site of the sites config
+(`domain/follow_ups.py::site_named` against `services/site_routes.py::other_site_names`). The
+refusal (`row_route_refusal`) carries `site_route_sentence` for that site, which vouches for its
+link, and asks for the route in the reply. A new row kind that opens a link was rejected: the reply
+already carries vouched links, and a second place for the same route would drift from it.
 
 # Why
 

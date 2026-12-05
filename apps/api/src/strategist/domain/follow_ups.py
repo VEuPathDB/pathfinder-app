@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Final, Literal, Self
 from uuid import UUID
@@ -85,6 +86,17 @@ def change_words(
         case "change_value":
             changes = ", ".join(f"{v.parameter} to {v.value}" for v in values)
             return f"Set {changes} in {target}"
+
+
+def site_named(label: str, names: Mapping[str, str]) -> str | None:
+    return next(
+        (
+            site
+            for site, name in names.items()
+            if re.search(rf"\b{re.escape(name)}\b", label)
+        ),
+        None,
+    )
 
 
 def joined_count(operator: CombineOp, *, root: int, search: int, held: int) -> int:

@@ -39,12 +39,26 @@ def test_the_count_compare_rule_lists_no_examples() -> None:
     assert "two strains" not in text
 
 
-def test_where_an_organism_lives_is_read_from_the_site_map() -> None:
+def test_where_an_organisms_genes_live_is_read_from_the_site_map() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
 
     assert "on the VEuPathDB site" not in text
     assert (
-        "An organism this site does not hold is on another site (see The sites)."
+        "Genes of an organism this site does not hold are on another site "
+        "(see The sites)."
+    ) in text
+
+
+def test_orthologs_in_a_genome_the_site_does_not_hold_are_found_here() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+
+    assert "meet only through an ortholog transform" not in text
+    assert (
+        "The ortholog transform (list_transforms) reaches only organisms held here."
+    ) in text
+    assert (
+        "GenesByOrthologPattern finds genes here with or without orthologs in any "
+        "OrthoMCL genome, held here or not."
     ) in text
 
 
@@ -60,8 +74,7 @@ def test_any_tool_that_meets_a_missing_organism_gives_the_route() -> None:
 def test_the_organism_and_phyletic_facts_stay() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
     facts = [
-        "A gene belongs to one organism.",
-        "genes of two organisms meet only through an ortholog transform",
+        "A gene belongs to one organism, so two organisms' lists never join directly",
         "Never stand a text search in for it.",
         "writes it from codes found with lookup_phyletic_codes; never write one by hand",
     ]

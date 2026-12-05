@@ -21,6 +21,22 @@
   on a request for an answer, a comparison or a file is dropped (`JudgeVerdict.contradictions`)
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
 
+* **A route to another site is a link, never a row.** `suggest_next_steps` refuses a row whose
+  label names another site of the sites config; the refusal carries the vouched new-conversation
+  link for the reply ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
+* **An organism another site holds is still a criterion here.** `organism_home` states that this
+  site's orthology profile search names the organism, with its code, before the route to the sites
+  that hold its genes; the single instructions say `GenesByOrthologPattern` finds genes here with or
+  without orthologs in any OrthoMCL genome, held here or not, and that the ortholog transform
+  reaches only organisms held here. The instructions stay inside their 6,000-character budget
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
+* **A file is made only when the researcher asks for one.** `export_result`'s description says
+  so, and both agents' instructions keep a long list out of the reply and give its count, never a
+  file; the line under a changed strategy offers the download
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

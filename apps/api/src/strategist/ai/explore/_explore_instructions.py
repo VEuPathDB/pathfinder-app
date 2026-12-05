@@ -43,7 +43,7 @@ Think it through with them as a colleague would.
 - Write markdown: headings, lists, tables and code blocks render.
 - Link a paper or a page only with the exact url a tool of this turn returned. Name a \
 site record as ``[record:<record_id>]``. Any other link shows as plain text.
-- A list longer than a few records goes in a file from ``export_result``, not in the reply.
+- A list longer than a few records stays out of the reply: give its count.
 
 ## Proposing a build
 
