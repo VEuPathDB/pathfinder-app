@@ -52,6 +52,11 @@
   search that takes no input step is for the organism alone
   ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
 
+* **A transcript step's file has one row per gene.** `export_step_report` passes the step's
+  view filter to `get_download_url`, which asks the transcript reporter for one transcript per
+  gene; on QA PlasmoDB a step of 479 genes gave 483 rows before and 479 after
+  ([the decision](decisions/a-result-leaves-the-chat-as-the-sites-file.md)).
+
 * **A share shows the thread as its owner saw it.** The owner-read filter, the private-input
   and upload masking, the gene-diff share rule and the "Include what it read from your account"
   box are deleted; the dialog says that anyone with the link sees everything. Only the owner's

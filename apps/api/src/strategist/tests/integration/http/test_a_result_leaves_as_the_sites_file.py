@@ -14,6 +14,8 @@ from assistant_core.platform.db import async_session_factory
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb.auth_context import veupathdb_auth_token_ctx
+from veupathdb.domain.parameters import MultiPickValue, SinglePickValue
+from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import get_strategy_api
 from veupathdb_mcp.records import UnknownNameError
@@ -30,7 +32,7 @@ from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.session_factory import build_strategy_session
 from strategist.services.strategies.tree_build import build_the_tree
 from strategist.tests.integration.http.conftest import client_for, make_user
-from strategist.tests.integration.strategies.conftest import text_leaf
+from strategist.tests.integration.strategies.conftest import ORGANISM, text_leaf
 
 pytestmark = [pytest.mark.live_wdk, pytest.mark.asyncio]
 
@@ -46,14 +48,11 @@ class _Built:
     gene_count: int
 
 
-@pytest.fixture
-async def built(
-    db_session: AsyncSession,
-    require_wdk_creds: str,
-    patch_app_db_engine: None,
+@contextlib.asynccontextmanager
+async def _built_from(
+    db_session: AsyncSession, token: str, root: StrategyStepNode
 ) -> AsyncGenerator[_Built]:
-    del patch_app_db_engine
-    reset = veupathdb_auth_token_ctx.set(require_wdk_creds)
+    reset = veupathdb_auth_token_ctx.set(token)
     user = await make_user(db_session)
     conversation_id = uuid4()
     db_session.add(
@@ -84,21 +83,53 @@ async def built(
             conversation_id=conversation_id,
             db_session_factory=async_session_factory,
         ),
-        root=text_leaf(_FEW_GENES),
+        root=root,
     )
     assert outcome.wdk_strategy_id is not None
     sync = session.sync_state
     assert sync is not None
-    root = sync.wdk_root_step_id
-    assert root is not None
-    step = await get_strategy_api(_SITE).find_step(root)
+    step_id = sync.wdk_root_step_id
+    assert step_id is not None
+    step = await get_strategy_api(_SITE).find_step(step_id)
     assert step.estimated_size is not None
     try:
-        yield _Built(user.id, conversation_id, root, step.estimated_size)
+        yield _Built(user.id, conversation_id, step_id, step.estimated_size)
     finally:
         with contextlib.suppress(VEuPathDBError):
             await get_strategy_api(_SITE).delete_strategy(outcome.wdk_strategy_id)
         veupathdb_auth_token_ctx.reset(reset)
+
+
+@pytest.fixture
+async def built(
+    db_session: AsyncSession,
+    require_wdk_creds: str,
+    patch_app_db_engine: None,
+) -> AsyncGenerator[_Built]:
+    del patch_app_db_engine
+    async with _built_from(
+        db_session, require_wdk_creds, text_leaf(_FEW_GENES)
+    ) as held:
+        yield held
+
+
+@pytest.fixture
+async def secreted(
+    db_session: AsyncSession,
+    require_wdk_creds: str,
+    patch_app_db_engine: None,
+) -> AsyncGenerator[_Built]:
+    del patch_app_db_engine
+    root = StrategyStepNode(
+        id="signal",
+        search_name="GenesWithSignalPeptide",
+        parameters={
+            "organism": MultiPickValue(values=[ORGANISM]),
+            "signalp_version": SinglePickValue(value="SignalP-6.0"),
+        },
+    )
+    async with _built_from(db_session, require_wdk_creds, root) as held:
+        yield held
 
 
 def _rows(text: str, delimiter: str) -> list[list[str]]:
@@ -194,3 +225,12 @@ async def test_a_column_the_sites_report_lacks_is_refused(built: _Built) -> None
         await export_step_report(
             _SITE, built.wdk_step_id, output_format="csv", columns=["no_such_column"]
         )
+
+
+async def test_a_step_of_genes_with_many_transcripts_exports_one_row_per_gene(
+    secreted: _Built,
+) -> None:
+    report = await export_step_report(_SITE, secreted.wdk_step_id, output_format="csv")
+
+    genes = [row[0] for row in _rows((await _fetched(report.url)).text, ",")[1:]]
+    assert len(genes) == len(set(genes)) == secreted.gene_count == report.record_count

@@ -46,6 +46,7 @@ class _Exports:
         self.plans.append((site_id, wdk_step_id, tuple(columns)))
         return ReportPlan(
             wdk_step_id=wdk_step_id,
+            record_class="transcript",
             columns=("primary_key", *columns),
             record_count=410,
         )

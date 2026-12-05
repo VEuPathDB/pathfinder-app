@@ -56,7 +56,10 @@ async def test_a_result_link_downloads_its_step_after_the_root_moves(
     ) -> ReportPlan:
         del site_id
         return ReportPlan(
-            wdk_step_id=wdk_step_id, columns=tuple(columns), record_count=410
+            wdk_step_id=wdk_step_id,
+            record_class="transcript",
+            columns=tuple(columns),
+            record_count=410,
         )
 
     exported: list[int] = []

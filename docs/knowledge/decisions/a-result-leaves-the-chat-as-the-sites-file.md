@@ -22,7 +22,10 @@ holds, else its result step, through `ConversationService.export_the_result`) an
 **The site's report.** `export_step_report` makes the file through `veupathdb-py`
 `TemporaryResultsAPI.get_download_url`, a temporary result with the WDK reporter
 `attributesTabular` and `{attributes, includeHeader: true, attachmentType}`: `csv` for CSV, `text` for TSV
-(tab-delimited, served as `.txt`). The file is the one the site's own download gives, and the
+(tab-delimited, served as `.txt`). A transcript step's file has one row per gene: the step's
+view filter (`veupathdb_mcp.wdk.view_filters_for`) goes to `get_download_url`, which sends it as the
+reporter's `applyFilter: true`, so the rows match the gene count the line shows. The file is the
+one the site's own download gives with "Include only one transcript per gene", and the
 browser fetches it from the site's `/temporary-results/{id}`, which needs no login and expires
 after an hour (WDK `TemporaryResultService`, `TemporaryResultFactory.EXPIRATION_MILLIS`). A
 message stores the Strategist link, so a download in an old thread still works.

@@ -137,6 +137,7 @@ async def test_a_step_with_no_columns_asked_exports_the_searchs_default_columns(
                 "attributes": ["primary_key", "organism", "gene_product"],
                 "includeHeader": True,
                 "attachmentType": "csv",
+                "applyFilter": True,
             },
         }
     ]
@@ -162,8 +163,17 @@ async def test_asked_columns_follow_the_record_id_and_a_tsv_is_the_sites_text_fi
         "attributes": ["primary_key", "gene_product", "location_text"],
         "includeHeader": True,
         "attachmentType": "text",
+        "applyFilter": True,
     }
     assert report.columns == ("primary_key", "gene_product", "location_text")
+
+
+async def test_a_transcript_steps_file_holds_one_transcript_per_gene(
+    site: _Site,
+) -> None:
+    await export_step_report("plasmodb", _STEP, output_format="csv")
+
+    assert site.created[0]["reportConfig"]["applyFilter"] is True
 
 
 async def test_the_columns_the_step_shows_on_the_site_are_its_default(
@@ -202,7 +212,10 @@ async def test_a_plan_names_the_columns_and_the_count_and_makes_no_file(
 
     assert (plan, site.created) == (
         ReportPlan(
-            wdk_step_id=_STEP, columns=("primary_key", "exon_count"), record_count=37
+            wdk_step_id=_STEP,
+            record_class="transcript",
+            columns=("primary_key", "exon_count"),
+            record_count=37,
         ),
         [],
     )

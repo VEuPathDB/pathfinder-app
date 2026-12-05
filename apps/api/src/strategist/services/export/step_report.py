@@ -15,7 +15,7 @@ from veupathdb.wdk import (
     get_strategy_api,
 )
 from veupathdb_mcp.records import NameKind, UnknownNameError
-from veupathdb_mcp.wdk import frozen_step_id
+from veupathdb_mcp.wdk import frozen_step_id, view_filters_for
 
 from strategist.services.gene_sets.types import GeneSet
 
@@ -32,6 +32,7 @@ class ReportPlan(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     wdk_step_id: int
+    record_class: str | None
     columns: tuple[str, ...]
     record_count: int | None
 
@@ -80,6 +81,7 @@ async def plan_step_report(
     record_id = record_type.record_id_attribute_name
     return ReportPlan(
         wdk_step_id=wdk_step_id,
+        record_class=step.record_class_name,
         columns=(record_id, *(name for name in shown if name != record_id)),
         record_count=step.estimated_size,
     )
@@ -97,6 +99,7 @@ async def export_step_report(
         wdk_step_id,
         output_format=_DOWNLOADS[output_format],
         attributes=list(plan.columns),
+        view_filters=view_filters_for(plan.record_class),
     )
     return StepReport(
         url=url,
