@@ -23,13 +23,13 @@ from strategist_scripted.models.arc import EXPLORE_ECHO
 from strategist_scripted.models.explore_arc import (
     EXPLORE_ARC,
     FIRST_LABEL,
-    FOLLOW_UP_QUESTION,
     NO_READING,
     ONE_READING,
     ONE_READING_ARC,
     READINGS_REPLY,
     SECOND_LABEL,
 )
+from strategist_scripted.models.played import FOLLOW_UP_QUESTION
 from strategist_scripted.models.registry import ARCS
 from strategist_scripted.models.strategy_specs import SIGNAL_PEPTIDE
 
@@ -122,8 +122,11 @@ def test_a_stated_preference_is_remembered_before_the_question(prompt: str) -> N
     ["What is known about this family? [[arc:explore-no-reading]]"],
     indirect=True,
 )
-def test_a_reply_with_no_reading_is_text(prompt: str) -> None:
-    assert _TEXT.validate_python(_explore(_asked(prompt))).content == NO_READING
+def test_a_reply_with_no_reading_offers_a_question_then_text(prompt: str) -> None:
+    asked = _CALL.validate_python(_explore(_asked(prompt)))
+    reply = _TEXT.validate_python(_explore(_after(_asked(prompt), asked)))
+
+    assert (asked.tool_name, reply.content) == ("suggest_questions", NO_READING)
 
 
 @pytest.mark.parametrize(
@@ -136,9 +139,14 @@ def test_the_one_reading_arc_counts_it_then_replies(prompt: str) -> None:
 
     counted = _CALL.validate_python(_explore(messages))
     readings = counted.args_as_dict()["readings"]
-    reply = _TEXT.validate_python(_explore(_after(messages, counted)))
+    after_count = _after(messages, counted)
+    asked = _CALL.validate_python(_explore(after_count))
+    reply = _TEXT.validate_python(_explore(_after(after_count, asked)))
 
-    assert counted.tool_name == "propose_readings"
+    assert (counted.tool_name, asked.tool_name) == (
+        "propose_readings",
+        "suggest_questions",
+    )
     assert [
         [(s["label"], s["search_name"]) for s in r["searches"]] for r in readings
     ] == [[(FIRST_LABEL, SIGNAL_PEPTIDE)]]
@@ -147,4 +155,7 @@ def test_the_one_reading_arc_counts_it_then_replies(prompt: str) -> None:
 
 @pytest.mark.parametrize("prompt", ["What does this search read?"], indirect=True)
 def test_an_arc_with_no_explore_script_answers_with_the_echo(prompt: str) -> None:
-    assert _TEXT.validate_python(_explore(_asked(prompt))).content == EXPLORE_ECHO
+    asked = _CALL.validate_python(_explore(_asked(prompt)))
+    reply = _TEXT.validate_python(_explore(_after(_asked(prompt), asked)))
+
+    assert (asked.tool_name, reply.content) == ("suggest_questions", EXPLORE_ECHO)

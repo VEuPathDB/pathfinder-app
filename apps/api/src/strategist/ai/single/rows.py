@@ -24,6 +24,8 @@ from strategist.domain.follow_ups import (
     FOLLOW_UPS_PART,
     FollowUpRow,
     FollowUpRows,
+    Question,
+    RowOffer,
     ValueWords,
     change_words,
     value_words,
@@ -200,9 +202,33 @@ async def _row(
         raise ModelRetry(str(exc)) from exc
 
 
+def _offer(built: list[FollowUpRow], questions: list[Question]) -> RowOffer:
+    try:
+        return RowOffer(built=tuple(built), questions=tuple(questions))
+    except ValidationError as exc:
+        raise ModelRetry(str(exc)) from exc
+
+
+NO_STRATEGY_TO_CHANGE: Final = (
+    "The conversation holds no strategy, so a change row has nothing to change. "
+    "Offer questions only."
+)
+
+
 async def suggest_next_steps(
     ctx: RunContext[LeadDeps],
-    rows: Annotated[list[FollowUpRowIn], Field(min_length=2, max_length=4)],
+    changes: Annotated[
+        list[FollowUpRowIn],
+        Field(max_length=2, description="One or two changes to this strategy."),
+    ],
+    questions: Annotated[
+        list[Question],
+        Field(
+            min_length=1,
+            max_length=2,
+            description="One or two questions a researcher would ask next.",
+        ),
+    ],
     *,
     offer_finish: bool,
 ) -> ToolReturn[str]:
@@ -210,21 +236,28 @@ async def suggest_next_steps(
     session = deps.runtime.strategy_session
     graph = session.get_graph(None)
     steps = {} if graph is None else graph.steps
+    if changes and not steps:
+        raise ModelRetry(NO_STRATEGY_TO_CHANGE)
     store = deps.state.domain.follow_ups
-    ids = store.ids_for(len(rows) + int(offer_finish))
+    ids = store.ids_for(len(changes) + int(offer_finish))
     stated_rows = [
         await _row(ctx, stated, row_id, steps)
-        for stated, row_id in zip(rows, ids, strict=False)
+        for stated, row_id in zip(changes, ids, strict=False)
     ]
+    finish = (
+        [FollowUpRow(id=ids[-1], label=FINISH_LABEL, kind="finish")]
+        if offer_finish
+        else []
+    )
+    _offer([*stated_rows, *finish], questions)
     counts = await measured_counts(ctx, stated_rows, graph)
-    stored = [
+    counted = [
         row.model_copy(update={"count": count})
         for row, count in zip(stated_rows, counts, strict=True)
     ]
-    if offer_finish:
-        stored.append(FollowUpRow(id=ids[-1], label=FINISH_LABEL, kind="finish"))
-    deps.state.domain.follow_ups = store.replaced_by(stored)
+    deps.state.domain.follow_ups = store.offered(_offer([*counted, *finish], questions))
     deps.state.turn_markers.rows_offered = True
+    stored = deps.state.domain.follow_ups.rows
     emit_chunk(get_stream_writer(), follow_ups_event(deps.state.domain.follow_ups))
     return with_summary(
         "Stored rows: " + "; ".join(f"{row.id}: {row.label}" for row in stored),

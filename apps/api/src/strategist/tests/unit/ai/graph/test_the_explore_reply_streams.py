@@ -32,6 +32,11 @@ _PIECE = 6
 _LOOKUP = "Let me look that up first."
 _ANSWER = "Signal peptides [record:PF3D7_9999999] mark secreted proteins."
 _RENDERED = "Signal peptides PF3D7_9999999 mark secreted proteins."
+_ASKED = ToolCallPart(
+    tool_name="suggest_questions",
+    args={"questions": ["Which of these are exported?"]},
+    tool_call_id="q1",
+)
 
 
 @pytest.fixture
@@ -115,7 +120,7 @@ async def test_a_reply_streams_after_its_facts_and_is_written_once(
 async def test_a_reference_split_across_pieces_is_rendered_whole(
     monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles
 ) -> None:
-    _scripted(monkeypatch, [[TextPart(content=_ANSWER)]])
+    _scripted(monkeypatch, [[_ASKED], [TextPart(content=_ANSWER)]])
 
     await run_explore(explore_state("What do signal peptides mark?"))
 
@@ -130,7 +135,7 @@ async def test_text_before_a_call_in_the_same_response_is_withdrawn(
     )
     _scripted(
         monkeypatch,
-        [[TextPart(content=_LOOKUP), lookup], [TextPart(content=_ANSWER)]],
+        [[_ASKED], [TextPart(content=_LOOKUP), lookup], [TextPart(content=_ANSWER)]],
     )
 
     await run_explore(explore_state("What do signal peptides mark?"))

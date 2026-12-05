@@ -32,9 +32,10 @@ counts as the researcher's agreement, so a remove runs without an approval card.
 was stored (`domain/strategy/revision.py::step_revision`); when the step moved since, nothing
 is applied and the outcome is `stale`. The `finish` row applies nothing and its words reach the
 agent as the message. Every other row the single agent offers is a change this thread applies
-(`add_step`, `replace_step`, `remove_step`, `change_value`): a row is never a question, a file
-or another site. A question is typed, the result's file and site page are on the line under a
-changed result, and a route to another site is the reply's vouched link. A stored row of a
+(`add_step`, `replace_step`, `remove_step`, `change_value`) or a question (`ask`), which applies
+nothing and goes to Explore as the message. A row is never a file or another site: the result's
+file and site page are on the line under a changed result, and a route to another site is the
+reply's vouched link. A stored row of a
 retired kind is dropped when the rows are read (`OnErrorOmit`), and the web draws the stored
 part's other rows (`DataFollowUps.tsx::lastFollowUps`). An id no longer open applies nothing and
 the turn runs as the typed message. A pipeline thread reads a click as a typed message. A click while a card is

@@ -24,7 +24,8 @@ from strategist.tests._support.explore_turns import (
 from strategist.tests._support.recorded_counts import recorded_count
 from strategist.tests._support.run_context import turn_runtime
 from strategist_scripted.models import get_mock_model
-from strategist_scripted.models.explore_arc import FOLLOW_UP_QUESTION, READINGS_REPLY
+from strategist_scripted.models.explore_arc import READINGS_REPLY
+from strategist_scripted.models.played import FOLLOW_UP_QUESTION
 from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
 
 
