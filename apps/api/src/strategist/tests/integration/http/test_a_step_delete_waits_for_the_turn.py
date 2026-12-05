@@ -41,7 +41,7 @@ from strategist.tests.integration.http.conftest import (
     make_user,
 )
 from strategist.tests.integration.persistence._busy_thread import (
-    PROPOSAL,
+    PARKED_CARD,
     make_busy,
     put_pending_approval,
 )
@@ -344,7 +344,7 @@ async def test_a_delete_while_the_thread_is_locked_is_refused(
 async def test_a_delete_applies_under_a_parked_approval_and_the_answer_reads_it(
     thread: _Thread, saver: AsyncPostgresSaver
 ) -> None:
-    await put_pending_approval(saver, thread.conversation_id, PROPOSAL)
+    await put_pending_approval(saver, thread.conversation_id, PARKED_CARD)
 
     response = await thread.send_edit()
     assert response.status_code == 200
@@ -360,7 +360,7 @@ async def test_a_delete_applies_under_a_parked_approval_and_the_answer_reads_it(
 async def test_an_active_task_refuses_the_delete_under_a_parked_approval(
     thread: _Thread, saver: AsyncPostgresSaver
 ) -> None:
-    await put_pending_approval(saver, thread.conversation_id, PROPOSAL)
+    await put_pending_approval(saver, thread.conversation_id, PARKED_CARD)
     await _make_busy("active task", thread, saver)
 
     response = await thread.send_edit()

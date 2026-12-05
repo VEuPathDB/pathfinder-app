@@ -65,7 +65,7 @@ def lead_run_context(
         conversation_id=conversation_id or uuid4(),
         user_id=uuid4(),
         site_id=site_id,
-        mode="strategy",
+        mode="build",
         user_prompt=user_prompt,
     )
     runtime = turn_runtime(

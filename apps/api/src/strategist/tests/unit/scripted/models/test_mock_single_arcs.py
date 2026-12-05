@@ -11,7 +11,12 @@ from pydantic_ai.messages import (
 )
 
 from strategist.ai.single.rows import FollowUpRowIn
-from strategist_scripted.models.single_arcs import single_echo, single_remember
+from strategist_scripted.models.single_arcs import (
+    LOOPED_READ,
+    single_echo,
+    single_read_loop,
+    single_remember,
+)
 
 _ROWS = TypeAdapter(list[FollowUpRowIn])
 
@@ -52,3 +57,30 @@ def test_the_remember_arc_asks_to_keep_a_preference_then_offers_rows() -> None:
     assert (first.tool_name, first.args_as_dict()["kind"]) == ("remember", "preference")
     assert isinstance(second, ToolCallPart)
     assert second.tool_name == "suggest_next_steps"
+
+
+def test_the_read_loop_sends_the_same_read_after_its_answer() -> None:
+    asked: list[ModelMessage] = [
+        ModelRequest(parts=[UserPromptPart("again [[arc:read-loop]]")])
+    ]
+    first = single_read_loop(asked)
+    answered: list[ModelMessage] = [
+        *asked,
+        ModelResponse(parts=[first]),
+        ModelRequest(
+            parts=[
+                ToolReturnPart(
+                    tool_name=LOOPED_READ,
+                    content=[],
+                    tool_call_id=first.tool_call_id,
+                )
+            ]
+        ),
+    ]
+
+    again = single_read_loop(answered)
+
+    assert [(call.tool_name, call.args_as_dict()) for call in (first, again)] == [
+        (LOOPED_READ, {}),
+        (LOOPED_READ, {}),
+    ]

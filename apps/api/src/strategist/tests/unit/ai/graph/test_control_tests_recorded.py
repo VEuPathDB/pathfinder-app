@@ -59,7 +59,7 @@ def _deps() -> LeadDeps:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="test my controls",
         user_message_id=uuid4(),
     )

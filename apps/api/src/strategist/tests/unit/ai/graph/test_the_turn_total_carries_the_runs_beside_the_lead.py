@@ -18,7 +18,7 @@ def _turn(tokens: int, cost: str) -> PipelineState:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         turn_total_tokens=tokens,
         turn_total_cost_usd=Decimal(cost),
     )

@@ -46,7 +46,7 @@ def test_its_initial_state_is_a_pipeline_state() -> None:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         turn_message_id=uuid4(),
         turn_start_event_id=0,
         user_prompt="find kinases",

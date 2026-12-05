@@ -45,7 +45,7 @@ def pipeline_state(
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id=site_id,
-        mode="strategy",
+        mode="build",
         user_prompt=user_prompt,
         user_message_id=user_message_id,
         domain=domain if domain is not None else StrategyDomainState(),

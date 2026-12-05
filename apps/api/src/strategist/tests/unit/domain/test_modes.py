@@ -21,7 +21,4 @@ def test_no_probability_is_explore() -> None:
 
 def test_a_park_returns_to_its_agent() -> None:
     assert route_of_parked_phase(EXPLORE_PHASE) == "explore"
-    assert [
-        route_of_parked_phase(p)
-        for p in ("lead", "frame", "build", "verification", SINGLE_PHASE)
-    ] == ["build"] * 5
+    assert route_of_parked_phase(SINGLE_PHASE) == "build"

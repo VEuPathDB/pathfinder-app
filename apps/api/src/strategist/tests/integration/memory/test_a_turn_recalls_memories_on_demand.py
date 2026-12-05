@@ -56,7 +56,7 @@ def _state() -> PipelineState:
         conversation_id=uuid4(),
         user_id=_USER,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="Find secreted kinases like last time.",
     )
 

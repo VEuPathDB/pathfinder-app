@@ -131,7 +131,7 @@ def populated_state() -> PipelineState:
         conversation_id=UUID(int=1),
         user_id=UUID(int=2),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_message_id=UUID(int=3),
         user_prompt="find drug targets",
         user_parts=[TABLE_PNG, TextUIPart(text="find drug targets", state="done")],
@@ -143,8 +143,8 @@ def populated_state() -> PipelineState:
         turn_total_cost_usd=Decimal("0.0042"),
         pending_approval=pending_approval(),
         approval_responses={
-            "call_verify_strategy": ToolApprovalResponded(
-                id="call_verify_strategy",
+            "call_consult_user": ToolApprovalResponded(
+                id="call_consult_user",
                 approved=True,
             ),
         },

@@ -165,7 +165,7 @@ async def _insert_message(
         message_id=message_id,
         conversation_id=conv_id,
         role=role,
-        metadata={"mode": "strategy"},
+        metadata={"mode": "build"},
     )
     return message_id
 
@@ -1825,7 +1825,7 @@ async def test_fork_rewrites_scratchpad_ids_in_copied_chunks(
                 id=msg_id,
                 conversation_id=source_id,
                 role="assistant",
-                metadata_={"mode": "strategy"},
+                metadata_={"mode": "build"},
             ),
         )
         session.add_all(

@@ -46,7 +46,7 @@ def _verified_state(*, checked_this_turn: bool) -> PipelineState:
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="what does PF3D7_1133400 do",
     )
     state.turn_markers.strategy_checked = checked_this_turn

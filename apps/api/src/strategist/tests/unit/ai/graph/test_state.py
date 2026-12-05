@@ -3,6 +3,7 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
+from assistant_core.graph.turn_state import PendingApproval
 from pydantic import ValidationError
 
 from strategist.ai.agents.state import CreatedGeneSet, SearchOverview
@@ -31,6 +32,29 @@ def test_state_minimum_construction(base_state: PipelineState) -> None:
     assert not hasattr(base_state, "current_phase")
     assert not hasattr(base_state, "supervisor_log")
     assert not hasattr(base_state, "specialist_mode")
+
+
+def test_a_mode_no_thread_takes_is_refused_as_from_an_earlier_build() -> None:
+    with pytest.raises(ConversationFromEarlierBuildError, match="'build'"):
+        PipelineState(
+            conversation_id=uuid4(),
+            user_id=uuid4(),
+            site_id="plasmodb",
+            mode="strategy",
+        )
+
+
+def test_a_card_no_agent_parks_is_refused_as_from_an_earlier_build() -> None:
+    with pytest.raises(ConversationFromEarlierBuildError, match="phase 'lead'"):
+        PipelineState(
+            conversation_id=uuid4(),
+            user_id=uuid4(),
+            site_id="plasmodb",
+            mode="build",
+            pending_approval=PendingApproval(
+                phase="lead", tool_call_id="call-1", tool_name="consult_user"
+            ),
+        )
 
 
 def test_state_carries_discovered_searches(base_state: PipelineState) -> None:
