@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+* **Thoughts with nothing drawn between them are one thought.** The first of them opens to
+  every text in order, and each later summary keeps its own title once
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **A thought's title shows once.** A summary that opens on a bold line is named by it, and
   the opened thought shows the rest; thinking with no such line keeps "Thought" and its whole
   text (`content/thoughtHeading.ts`).

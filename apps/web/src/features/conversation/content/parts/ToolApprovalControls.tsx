@@ -123,6 +123,22 @@ export function findToolApproval(
   return null;
 }
 
+function shownApproval(
+  messages: UIMessage[],
+  toolCallId: string,
+): ToolApprovalView | null {
+  const approval = findToolApproval(messages, toolCallId);
+  return approval === null || CARD_TOOLS.has(approval.toolName) ? null : approval;
+}
+
+export function toolPartDrawsNothing(
+  messages: UIMessage[],
+  toolName: string,
+  toolCallId: string,
+): boolean {
+  return !CARD_TOOLS.has(toolName) && shownApproval(messages, toolCallId) === null;
+}
+
 export function ToolApprovalControls({
   toolCallId,
 }: {
@@ -140,8 +156,8 @@ export function ToolApprovalCard({
 }): ReactElement | null {
   const chat = useChatHelpers();
   const { showRaw } = useThreadDevMode();
-  const approval = findToolApproval(chat.messages, toolCallId);
-  if (approval === null || CARD_TOOLS.has(approval.toolName)) return null;
+  const approval = shownApproval(chat.messages, toolCallId);
+  if (approval === null) return null;
 
   const respond = (approved: boolean) => {
     Promise.resolve(

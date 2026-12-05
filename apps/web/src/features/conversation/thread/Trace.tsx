@@ -6,7 +6,6 @@ import { useState, type ReactElement } from "react";
 import { buildTrace } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
 import type { WorkLines } from "@strategist/shared";
-import { workLinesSchema } from "@strategist/shared/generated/zod/workLinesSchema";
 
 import { answeredInALaterMessage } from "../content/parts/cardAnswers";
 import { currentSeconds } from "../content/statusClock";
@@ -15,7 +14,7 @@ import type { TraceRowView } from "./traceTypes";
 import { turnUsageOf, usageLine } from "./turnUsage";
 import { useThreadDevMode } from "./useThreadDevMode";
 import { WorkLineRow } from "./WorkLineRow";
-import { toolsWithTasksRunning, type TurnEnd } from "./workLines";
+import { linesOf, toolsWithTasksRunning, type TurnEnd } from "./workLines";
 
 const LIVE: readonly ChatHelpers["status"][] = ["submitted", "streaming"];
 
@@ -47,7 +46,7 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
   const dev = useThreadDevMode();
   const message = useTurnMessage();
   const [since] = useState(currentSeconds);
-  const lines = workLinesSchema.safeParse(data).data?.lines ?? [];
+  const lines = linesOf(data);
   if (message === undefined || lines.length === 0) return null;
   const end = {
     ended: turnEnded(chat, message),

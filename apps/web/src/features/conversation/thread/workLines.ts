@@ -1,6 +1,7 @@
 import { taskLifecycle, type MessageLike } from "@veupathdb/assistant-client";
-import type { CallStatus } from "@strategist/shared";
+import type { CallStatus, WorkLine } from "@strategist/shared";
 import { backgroundTaskStartedSchema } from "@strategist/shared/generated/zod/backgroundTaskStartedSchema";
+import { workLinesSchema } from "@strategist/shared/generated/zod/workLinesSchema";
 
 export type ShownStatus = CallStatus | "stopped";
 
@@ -32,4 +33,8 @@ export function shownStatus(
   if (status === "running" && end.ended && !runsOn) return "stopped";
   if (status === "waiting" && end.answeredLater) return "stopped";
   return status;
+}
+
+export function linesOf(data: unknown): WorkLine[] {
+  return workLinesSchema.safeParse(data).data?.lines ?? [];
 }

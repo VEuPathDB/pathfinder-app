@@ -94,7 +94,12 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   A reasoning part draws in its place too (`content/ThinkingLine.tsx`): a pulsing `✻`
   "Thinking..." with its seconds while it streams, then one folded `✻` line named by the
   summary's leading bold line (`thoughtHeading`), or "Thought" when it has none, which
-  opens to the rest of the summary as markdown, so a title shows once. There is no
+  opens to the rest of the summary as markdown, so a title shows once. Thoughts with nothing
+  drawn between them are one thought (`content/thoughtRun.ts`): the first one draws all their
+  texts in order, named by its own title, and each later summary keeps its title as a bold
+  line in the body. A part draws nothing when its renderer is `noRender`, a group has no
+  lines, a tool call has no card or approval, or text is empty; a thought still streaming
+  stays apart until it ends. There is no
   turn-level fold. The result line, the follow-up rows and the usage line (`UnderReply`)
   wait until the message stops streaming, then draw after its last part.
   Exhibits a tool produced (control tests, an EDA subset, recalled memories) draw where they
