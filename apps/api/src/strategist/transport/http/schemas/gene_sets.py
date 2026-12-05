@@ -8,6 +8,11 @@ from strategist.services.gene_sets.types import GeneSetSource, OutOfDate
 from strategist.transport.http.schemas.site_id import SiteId
 
 
+class GeneSetFiles(CamelModel):
+    csv: str
+    tsv: str
+
+
 class GeneSetResponse(CamelModel):
     """A gene set, as returned to the client."""
 
@@ -37,6 +42,7 @@ class GeneSetResponse(CamelModel):
     vdi_id: str | None = None
     """The VEuPathDB user dataset this set was published to, when it was."""
     out_of_date: OutOfDate | None = None
+    download_urls: GeneSetFiles
 
 
 # A model's docstring is published as its schema description, so these two

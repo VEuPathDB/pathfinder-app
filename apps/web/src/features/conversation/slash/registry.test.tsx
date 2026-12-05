@@ -7,7 +7,6 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
-import { buildUrl } from "@/lib/api/http";
 import { chatRoot } from "@/lib/routes";
 
 const recordProductEvent = vi.hoisted(() => vi.fn());
@@ -118,6 +117,10 @@ describe("the slash registry", () => {
       geneCountHere: 1,
       membershipDigest: "0000000000000d5c",
       createdAt: "2026-10-15T00:00:00Z",
+      downloadUrls: {
+        csv: `/strategist/api/v1/gene-sets/${id}/file?format=csv`,
+        tsv: `/strategist/api/v1/gene-sets/${id}/file?format=tsv`,
+      },
     });
     server.use(
       http.get(api, () =>
@@ -131,8 +134,8 @@ describe("the slash registry", () => {
 
     expect(result).toEqual({
       kind: "download",
-      url: buildUrl("/api/v1/gene-sets/gs-plasmo/file", { format: "csv" }),
-      filename: "gs-plasmo.csv",
+      url: "/strategist/api/v1/gene-sets/gs-plasmo/file?format=csv",
+      name: "gs-plasmo",
     });
   });
 
@@ -152,6 +155,10 @@ describe("the slash registry", () => {
             membershipDigest: "0000000000000d5c",
             createdAt: "2026-10-15T00:00:00Z",
             outOfDate: { kind: "no_genes" },
+            downloadUrls: {
+              csv: "/strategist/api/v1/gene-sets/gs-outgrown/file?format=csv",
+              tsv: "/strategist/api/v1/gene-sets/gs-outgrown/file?format=tsv",
+            },
           },
         ]),
       ),
@@ -163,8 +170,8 @@ describe("the slash registry", () => {
 
     expect(result).toEqual({
       kind: "download",
-      url: buildUrl("/api/v1/gene-sets/gs-outgrown/file", { format: "tsv" }),
-      filename: "Singletons.tsv",
+      url: "/strategist/api/v1/gene-sets/gs-outgrown/file?format=tsv",
+      name: "Singletons",
       notice:
         "Singletons is out of date: it holds the genes of an earlier version of its strategy.",
     });

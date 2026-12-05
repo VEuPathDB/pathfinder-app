@@ -7,7 +7,6 @@ import { importGeneSet } from "@strategist/shared/generated/hooks/useImportGeneS
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { updateStrategy } from "@strategist/shared/generated/hooks/useUpdateStrategy";
 import { listGeneSets } from "@/lib/api/geneSets";
-import { buildUrl } from "@/lib/api/http";
 import { recordProductEvent } from "@/lib/api/productEvents";
 import { toStrategy, writeStrategy } from "@/lib/api/strategy";
 import { queryKeyPrefixes } from "@/lib/query/keys";
@@ -86,10 +85,8 @@ async function exportLatestGeneSet(
   if (latest === undefined) return failure("No gene sets to export.");
   return {
     kind: "download",
-    url: buildUrl(`/api/v1/gene-sets/${encodeURIComponent(latest.id)}/file`, {
-      format,
-    }),
-    filename: `${latest.name}.${format}`,
+    url: latest.downloadUrls[format],
+    name: latest.name,
     ...(latest.outOfDate == null
       ? {}
       : {

@@ -38,6 +38,10 @@ function geneSet(overrides: Partial<GeneSet> = {}): GeneSet {
     membershipDigest: "0000000000000010",
     createdAt: "2026-09-05T00:00:00Z",
     stepCount: 1,
+    downloadUrls: {
+      csv: "/strategist/api/v1/gene-sets/gs-1/file?format=csv",
+      tsv: "/strategist/api/v1/gene-sets/gs-1/file?format=tsv",
+    },
     ...overrides,
   };
 }

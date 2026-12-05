@@ -7714,6 +7714,19 @@ components:
       - check
       - genes
       title: GenePairTarget
+    GeneSetFiles:
+      properties:
+        csv:
+          type: string
+          title: Csv
+        tsv:
+          type: string
+          title: Tsv
+      type: object
+      required:
+      - csv
+      - tsv
+      title: GeneSetFiles
     GeneSetImportRequest:
       properties:
         name:
@@ -7850,6 +7863,8 @@ components:
                 not_genes: '#/components/schemas/ResultNotGenes'
           - type: 'null'
           title: Outofdate
+        downloadUrls:
+          $ref: '#/components/schemas/GeneSetFiles'
       type: object
       required:
       - id
@@ -7861,6 +7876,7 @@ components:
       - geneCountHere
       - membershipDigest
       - createdAt
+      - downloadUrls
       title: GeneSetResponse
       description: A gene set, as returned to the client.
     GeneSpan:

@@ -11917,6 +11917,24 @@
         ],
         "title": "GenePairTarget"
       },
+      "GeneSetFiles": {
+        "properties": {
+          "csv": {
+            "type": "string",
+            "title": "Csv"
+          },
+          "tsv": {
+            "type": "string",
+            "title": "Tsv"
+          }
+        },
+        "type": "object",
+        "required": [
+          "csv",
+          "tsv"
+        ],
+        "title": "GeneSetFiles"
+      },
       "GeneSetImportRequest": {
         "properties": {
           "name": {
@@ -12149,6 +12167,9 @@
               }
             ],
             "title": "Outofdate"
+          },
+          "downloadUrls": {
+            "$ref": "#/components/schemas/GeneSetFiles"
           }
         },
         "type": "object",
@@ -12161,7 +12182,8 @@
           "geneCount",
           "geneCountHere",
           "membershipDigest",
-          "createdAt"
+          "createdAt",
+          "downloadUrls"
         ],
         "title": "GeneSetResponse",
         "description": "A gene set, as returned to the client."
