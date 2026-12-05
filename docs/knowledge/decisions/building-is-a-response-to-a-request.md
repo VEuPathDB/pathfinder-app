@@ -8,7 +8,7 @@ verified: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the tools a turn reaches follow its typed state](the-tools-a-turn-reaches-follow-its-typed-state.md): the classification no longer withholds a tool. The Lead, its classification and the gate below were deleted with the pipeline; the names below are the ones they had then, and none of them is in the code now.
+> Superseded by [the tools a turn reaches follow its typed state](the-tools-a-turn-reaches-follow-its-typed-state.md): the classification no longer withholds a tool. The Lead, its classification and the gate below were deleted with the pipeline; the names below are the ones they had then. Only `TurnMarkers` (`ai/graph/turn_records.py`) and `StrategyDomainState.shown_records` are still in the code, and no gate reads them.
 
 # The decision
 
@@ -46,9 +46,9 @@ has no audit reading; a gene-model audit is offered only through the audit assis
 ([audits are offered on the dev sites only](audits-are-offered-on-the-dev-sites-only.md)).
 A question whether a gene model is right is a research question, read like any other.
 
-**The classification gate holds the records the conversation showed last.** A
-named gene id passes the gate when the message types it, when a file it attaches
-shows it, or when `StrategyDomainState.shown_records` holds it: the records the
+**The classification gate held the records the conversation showed last.** A
+named gene id passed the gate when the message typed it, when a file it attached
+showed it, or when `StrategyDomainState.shown_records` held it: the records the
 latest facts part showed, read as typed records and not from the text.
 
 **Once building**, each phase tool answers for its own precondition
@@ -68,11 +68,11 @@ latest facts part showed, read as typed records and not from the text.
 - `create_eda_step`: absent until `preview_eda_subset` counted the open
   analysis this turn, so an exported count is one that was measured.
 
-Every gated tool's description states its own precondition ("Available
-once ..."), so its absence explains itself. The markers are
+Every gated tool's description stated its own precondition ("Available
+once ..."), so its absence explained itself. The markers were
 `ai/graph/turn_records.py::TurnMarkers`, keyed by `user_message_id`: a resumed turn
-(an approval answer, a durable result) carries the same message id and keeps
-what the turn already did, and a new user message starts from an empty record.
+(an approval answer, a durable result) carried the same message id and kept
+what the turn already did, and a new user message started from an empty record.
 
 **A misclassification degrades; it never dead-ends.** `classify_user_intent`
 is on the list at every step, and `PrepareTools` reads `LeadDeps` live, so a
