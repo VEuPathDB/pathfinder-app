@@ -248,7 +248,7 @@ def read_then_build(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     return doubles
 
 
-def _turn(conversation_id: UUID, user_id: UUID, **fields: Any) -> dict[str, Any]:
+def _turn(conversation_id: UUID, user_id: UUID, **fields: Any) -> Any:
     return turn_input(
         PipelineState(
             conversation_id=conversation_id,
