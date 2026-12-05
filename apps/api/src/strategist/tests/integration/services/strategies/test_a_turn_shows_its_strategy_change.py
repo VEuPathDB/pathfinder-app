@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.persistence.models import Conversation
 from assistant_core.platform import db
+from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.domain.strategy import StrategyAst
 
 from strategist.assistants.strategist_spec import strategy_change_chunks
@@ -23,6 +25,13 @@ from strategist.tests.integration.persistence._strategy_shapes import (
     leaf,
     three_step_ast,
 )
+
+
+@pytest.fixture
+def signed_in(require_wdk_creds: str) -> Iterator[None]:
+    handle = veupathdb_auth_token_ctx.set(require_wdk_creds)
+    yield
+    veupathdb_auth_token_ctx.reset(handle)
 
 
 async def _seed_thread() -> UUID:
@@ -90,9 +99,9 @@ async def _turn(conversation_id: UUID, *writes: StrategyAst) -> UUID:
 
 @pytest.mark.live_wdk
 async def test_each_turn_shows_the_change_from_the_turn_before(
-    patch_app_db_engine: None, db_cleaner: None
+    patch_app_db_engine: None, db_cleaner: None, signed_in: None
 ) -> None:
-    del patch_app_db_engine, db_cleaner
+    del patch_app_db_engine, db_cleaner, signed_in
     conversation_id = await _seed_thread()
     first = await _turn(conversation_id, _protease_alone())
     second = await _turn(conversation_id, _joined("gametocyte"), _joined("gamete"))
@@ -150,9 +159,9 @@ async def test_a_turn_that_wrote_nothing_shows_no_change(
 
 @pytest.mark.live_wdk
 async def test_the_turn_ends_on_its_change_part(
-    patch_app_db_engine: None, db_cleaner: None
+    patch_app_db_engine: None, db_cleaner: None, signed_in: None
 ) -> None:
-    del patch_app_db_engine, db_cleaner
+    del patch_app_db_engine, db_cleaner, signed_in
     conversation_id = await _seed_thread()
     await _turn(conversation_id, _protease_alone())
     second = await _turn(conversation_id, _joined("gametocyte"))
