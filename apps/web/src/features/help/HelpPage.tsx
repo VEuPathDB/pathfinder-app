@@ -46,9 +46,9 @@ export function HelpPage({ siteId }: { siteId: string | null }) {
           does not work unless you are signed in.
         </p>
         <p>
-          Strategist works on the site whose website you are on: the VEuPathDB portal or
-          a component site such as PlasmoDB or ToxoDB. Each conversation stays on the
-          site where you started it.
+          Strategist works on the site whose website you are on: VEuPathDB or a
+          component site such as PlasmoDB or ToxoDB. Each conversation stays on the site
+          where you started it.
         </p>
         {siteId !== null && (
           <p>

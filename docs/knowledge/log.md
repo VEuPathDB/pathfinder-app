@@ -26,6 +26,16 @@
   the tool's summary, in `result`
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 
+* **A read says where an organism lives.** `get_parameter_options` on an organism parameter
+  whose query matches no entry names the sites that hold the organism and links a new
+  conversation on VEuPathDB (`organism_elsewhere.py::organism_home`, which the write refusal
+  reads too; a site that fails or misses the one-site catalog-load budget is named as not
+  answered); the sentence that writes the VEuPathDB link records it as a route link, so it
+  renders after a read and after a refused write. Text a researcher or the
+  model reads says VEuPathDB, never the portal, and a study no genomics site publishes is
+  labelled with VEuPathDB's site id
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **A result leaves the chat as the site's file.** `export_result`, in both agents' toolsets,
   makes a CSV or TSV of a step or of a gene set (through the step that holds its genes) by the
   site's own `attributesTabular` report, and the file draws where the tool ran as a link to a

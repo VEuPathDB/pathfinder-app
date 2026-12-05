@@ -28,7 +28,7 @@ class EdaStudySummaryResponse(CamelModel):
     relevance: float
     can_subset: bool
     can_export_rows: bool
-    # The genomics sites that publish the study, ["portal"] when none does, and
+    # The genomics sites that publish the study, VEuPathDB's id when none does, and
     # empty when the index that knows them does not answer.
     sites: list[str]
     # Why the study does not open on this site, or None when it does.

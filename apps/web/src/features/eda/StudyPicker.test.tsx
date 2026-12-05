@@ -173,16 +173,16 @@ describe("StudyPicker", () => {
     expect(label).toHaveTextContent(/^plasmodb$/);
   });
 
-  it("labels a study no genomics site publishes with the portal", async () => {
+  it("labels a study no genomics site publishes with VEuPathDB", async () => {
     server.use(
       http.get(`${BASE}/api/v1/eda/studies`, () =>
-        HttpResponse.json({ studies: [{ ...STUDY_ROW, sites: ["portal"] }] }),
+        HttpResponse.json({ studies: [{ ...STUDY_ROW, sites: ["veupathdb"] }] }),
       ),
     );
     render(<StudyPicker siteId="plasmodb" conversationId="conv-1" />);
     await userEvent.type(screen.getByTestId("eda-study-search"), "heat shock");
     const label = await screen.findByTestId("eda-study-sites-DS_e973eadd57");
-    expect(label).toHaveTextContent(/^portal$/);
+    expect(label).toHaveTextContent(/^veupathdb$/);
   });
 
   it("disables a study another site publishes and says where to ask", async () => {

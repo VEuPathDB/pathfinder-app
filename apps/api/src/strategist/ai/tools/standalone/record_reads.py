@@ -25,8 +25,8 @@ from strategist.domain.record_page import ListedRecord
 from strategist.domain.reply_note import is_record_id
 from strategist.domain.unread import INDEX_DOWN
 from strategist.services.record_pages import record_page_url
+from strategist.services.site_routes import portal_site_id
 
-PORTAL = "veupathdb"
 _GENES = "transcript"
 _COLUMNS_NOTE = (
     "Columns and tables of records that are not genes, nearest the query. A "
@@ -148,7 +148,8 @@ async def read_search_table(
 
 async def _column_sites(site_id: str) -> list[str]:
     held = {info.name for info in await catalog.get_record_types(site_id)}
-    return [site_id] if _GENES in held or site_id == PORTAL else [site_id, PORTAL]
+    portal = portal_site_id()
+    return [site_id] if _GENES in held or site_id == portal else [site_id, portal]
 
 
 async def record_columns_block(site_id: str, query: str) -> JSONObject | None:

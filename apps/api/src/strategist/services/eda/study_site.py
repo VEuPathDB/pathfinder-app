@@ -10,10 +10,7 @@ from veupathdb_mcp.catalog import sites_publishing
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.platform.errors import AppError, ErrorCode
-
-# The label a study card carries when no genomics site publishes its dataset.
-PORTAL = "portal"
-_PORTAL_NAME = "the VEuPathDB Portal"
+from strategist.services.site_routes import portal_site_id
 
 
 class StudyOnAnotherSiteError(AppError):
@@ -43,10 +40,6 @@ class StudySitesUnreadableError(AppError):
         )
 
 
-def _name(site_id: str) -> str:
-    return _PORTAL_NAME if site_id == PORTAL else get_site(site_id).name
-
-
 def _joined(names: Sequence[str], word: str) -> str:
     if len(names) == 1:
         return names[0]
@@ -61,7 +54,7 @@ def not_here(site_id: str, sites: Sequence[str], *, own: bool) -> str | None:
     """
     if own or site_id in sites or get_site(site_id).is_portal:
         return None
-    names = [_name(site) for site in sites]
+    names = [get_site(site).name for site in sites]
     return (
         f"This study is on {_joined(names, 'and')}; its genes are not "
         f"{get_site(site_id).name} genes. Ask on {_joined(names, 'or')}."
@@ -78,6 +71,8 @@ async def refuse_a_study_another_site_publishes(
         published = await sites_publishing([dataset_id])
     except SemanticIndexUnavailableError as exc:
         raise StudySitesUnreadableError from exc
-    sentence = not_here(site_id, published.get(dataset_id, [PORTAL]), own=False)
+    sentence = not_here(
+        site_id, published.get(dataset_id, [portal_site_id()]), own=False
+    )
     if sentence is not None:
         raise StudyOnAnotherSiteError(sentence)
