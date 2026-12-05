@@ -68,12 +68,12 @@ async def test_a_browsed_card_names_its_sites_and_the_portal_for_the_rest(
     assert sorted((card.dataset_id, card.sites) for card in cards) == sorted(
         [
             ("DS_2184f85560", ["tritrypdb"]),
-            ("DS_2962dcf64d", ["portal"]),
+            ("DS_2962dcf64d", ["veupathdb"]),
             ("DS_dd73524c7e", ["fungidb"]),
-            ("EDAUD_5RR5xlQcZJ08x", ["portal"]),
-            ("EDAUD_QU08dlVQR50Zc", ["portal"]),
-            ("EDAUD_VwU5dAhoNc0NA", ["portal"]),
-            ("EDAUD_skR5gtQdwM0M4", ["portal"]),
+            ("EDAUD_5RR5xlQcZJ08x", ["veupathdb"]),
+            ("EDAUD_QU08dlVQR50Zc", ["veupathdb"]),
+            ("EDAUD_VwU5dAhoNc0NA", ["veupathdb"]),
+            ("EDAUD_skR5gtQdwM0M4", ["veupathdb"]),
         ]
     )
     publishing.assert_awaited_once_with(_BROWSED)

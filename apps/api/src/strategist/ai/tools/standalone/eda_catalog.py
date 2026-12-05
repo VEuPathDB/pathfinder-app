@@ -100,7 +100,8 @@ async def search_eda_studies(
     from the other. ``canSubset`` false means this account cannot count that
     study, and ``canExportRows`` false means it cannot export its rows into a
     step, so say so instead of trying. ``sites`` names the VEuPathDB sites
-    that publish the study's dataset, or "portal" when no genomics site does;
+    that publish the study's dataset, or VEuPathDB's own site id when no
+    genomics site does;
     ``notHere`` says why a study another site publishes cannot be opened here.
     The researcher's own installed uploads come first, marked
     ``user_submitted``, ahead of the site's ranking.

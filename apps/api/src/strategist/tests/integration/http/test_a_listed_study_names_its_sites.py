@@ -58,4 +58,4 @@ async def test_the_browsed_list_labels_each_study_with_its_sites(
     assert response.status_code == 200
     labels = {row["datasetId"]: row["sites"] for row in response.json()["studies"]}
     assert labels["DS_2184f85560"] == ["tritrypdb"]
-    assert labels["DS_dd73524c7e"] == ["portal"]
+    assert labels["DS_dd73524c7e"] == ["veupathdb"]

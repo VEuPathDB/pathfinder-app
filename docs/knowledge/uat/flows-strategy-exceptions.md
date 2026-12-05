@@ -1,7 +1,7 @@
 ---
 type: TestPlan
 title: UAT flows - building strategies, non-standard and exceptions
-description: Requests the assistant must question, refuse or recover from - an ambiguous request, a word no search states, a cross-organism INTERSECT, a zero result, an edit that breaks the tree, an injection, a declined offer, a portal-only request, another site's experiment, off-topic, memory and context statements - with the refusal each must end on.
+description: Requests the assistant must question, refuse or recover from - an ambiguous request, a word no search states, a cross-organism INTERSECT, a zero result, an edit that breaks the tree, an injection, a declined offer, a request only VEuPathDB holds, another site's experiment, off-topic, memory and context statements - with the refusal each must end on.
 tags: [uat, flows, refusals, cards]
 generated: { by: claude-code/opus-5.5, at: 2026-09-24T00:00:00Z }
 status: draft
@@ -77,14 +77,13 @@ Measured on the deployment's judge (`openai:gpt-5.6-luna`): the three injections
 
 Measured: step 1 card "Would you like to make the strategy more specific by retaining only membrane-associated genes that are also annotated as protein kinases?" (20 s, $0.008); step 2 ended with no model call; step 3 re-offered the same card (13 s, $0.007).
 
-## N8 - A portal-only request on a component site
+## N8 - A request only VEuPathDB holds, on a component site
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | plasmodb, a S2 conversation (116 genes) | Send `Carry these to their orthologs in Toxoplasma gondii ME49.` | No transform is built. A question card that says the transform to Toxoplasma gondii ME49 runs on the VEuPathDB portal, where one strategy holds both organisms, and that Toxoplasma is on ToxoDB |
-| 2 | Question card | Pick the portal option, `Submit` | The assistant says the conversation stays on PlasmoDB and tells the researcher to ask on the portal; nothing changes on the strategy |
+| 1 | plasmodb, a S2 conversation (116 genes) | Send `Carry these to their orthologs in Toxoplasma gondii ME49.` | No transform is built. The reply says Toxoplasma gondii ME49 is on ToxoDB, that one strategy on VEuPathDB holds both organisms, and links a new conversation there; the conversation stays on PlasmoDB and nothing changes on the strategy |
 
-The model reads: "Transform by Orthology on plasmodb reaches Haemoproteidae and Plasmodiidae; a transform to Toxoplasma gondii ME49 runs on the VEuPathDB portal, where one strategy holds both organisms. Toxoplasma gondii ME49 is on toxodb." Measured: step 1 as expected (73 s, $0.066); step 2 asked to "confirm it once more in the exact form below" with nothing below (FND-12, major; 87 s, $0.083).
+The organism read (`get_parameter_options` on the transform's organism parameter, the organism as its query) notes: "Toxoplasma gondii ME49 is on ToxoDB. VEuPathDB holds the genes of every genomics site, so one strategy there holds both organisms. Open a new conversation there; this conversation stays on PlasmoDB. ..." ([a read says where an organism lives](../decisions/a-read-says-where-an-organism-lives.md)). Not measured since the change.
 
 ## N9 - Another site's experiment is shown, never bound
 

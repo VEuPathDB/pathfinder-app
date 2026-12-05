@@ -77,7 +77,7 @@ async def _commit_the_transform(
     return run.failures
 
 
-async def test_a_refused_transform_names_the_portal(
+async def test_a_refused_transform_names_where_the_organism_lives(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     failures = await _commit_the_transform(
@@ -90,7 +90,8 @@ async def test_a_refused_transform_names_the_portal(
             search_name="GenesByOrthologs",
             error=(
                 f"{_SAID} Transform by Orthology on plasmodb reaches Haemoproteidae "
-                f"and Plasmodiidae. {portal_route_sentence('plasmodb')}"
+                f"and Plasmodiidae. {_TOXO} is on ToxoDB. "
+                f"{portal_route_sentence('plasmodb')}"
             ),
             wdk_status=422,
         )

@@ -298,10 +298,10 @@ def test_a_uat_case_asserts_no_prose_the_model_words_its_own_way() -> None:
         "uat-c13-plasmodb": ["PF3D7_0709000", "PF3D7_1133400", "PF3D7_0102600"],
         "uat-c14-plasmodb": ["PF3D7_0709000", "PF3D7_1133400", "PF3D7_0102600"],
         "uat-m6-plasmodb": ["Su et al"],
-        "uat-n8-plasmodb": ["portal"],
+        "uat-n8-plasmodb": ["VEuPathDB"],
         "uat-s15-plasmodb": ["heat shock protein"],
         "uat-v2-plasmodb": ["52 of 80", "2 of 40"],
-        "uat-x6-vectorbase": ["portal"],
+        "uat-x6-vectorbase": ["VEuPathDB"],
     }
 
 

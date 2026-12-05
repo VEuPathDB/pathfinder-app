@@ -4,7 +4,7 @@ from veupathdb.wdk import WDKSearch, WDKSearchResponse
 
 from strategist.ai.agents.state import AgentToolState
 from strategist.ai.tools.standalone._catalog_models import register_search
-from strategist.services.strategies.organism_elsewhere import reach_sentence
+from strategist.services.strategies.organism_elsewhere import transform_reach
 from strategist.services.strategies.record_classes import record_classes_of
 from strategist.services.strategies.user_dataset_searches import (
     OwnedUpload,
@@ -49,10 +49,10 @@ def test_the_discovery_gate_names_an_unnamed_search_by_its_url_segment() -> None
     assert overview.display_name == search.url_segment
 
 
-def test_the_reach_sentence_names_the_search_in_plain_text() -> None:
+def test_the_transform_reach_names_the_search_in_plain_text() -> None:
     search = _marked(_orthologs())
 
-    sentence = reach_sentence(search, "organism", "plasmodb", "Toxoplasma gondii ME49")
+    sentence = transform_reach(search, "organism", "plasmodb")
 
     assert sentence.startswith(f"{_PLAIN} on plasmodb reaches ")
 

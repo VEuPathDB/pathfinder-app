@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import WDKTreeBoxVocabNode
 from veupathdb.errors import ValidationError
-from veupathdb.wdk import WDKSearch
+from veupathdb.wdk import WDKSearch, get_site
 from veupathdb_mcp import catalog
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
@@ -12,17 +12,39 @@ from strategist.domain.listed_names import joined
 from strategist.domain.search_names import search_display_name
 from strategist.domain.unread import INDEX_DOWN, Unread
 from strategist.platform.library_refusals import FaultRow, library_rows
-from strategist.services.site_routes import portal_route_sentence
+from strategist.services.site_routes import (
+    portal_conversation_url,
+    portal_route_sentence,
+)
 from strategist.services.strategies.record_classes import takes_an_input_step
 
 
-class ElsewhereRoute(BaseModel):
+class OrganismHome(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    param: str
-    value: str
+    organism: str
     sites: list[str]
+    url: str
     sentence: str
+
+
+async def organism_home(site_id: str, organism: str) -> OrganismHome | Unread | None:
+    if get_site(site_id).is_portal:
+        return None
+    try:
+        holders = await catalog.sites_holding_organism(organism)
+    except SemanticIndexUnavailableError:
+        return INDEX_DOWN
+    others = [held for held in holders if held != site_id]
+    if not others:
+        return None
+    names = joined([get_site(held).name for held in others])
+    return OrganismHome(
+        organism=organism,
+        sites=others,
+        url=portal_conversation_url(),
+        sentence=f"{organism} is on {names}. {portal_route_sentence(site_id)}",
+    )
 
 
 def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
@@ -39,21 +61,10 @@ def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
             return []
 
 
-def _reach(definition: WDKSearch, param_name: str, site_id: str) -> str:
+def transform_reach(definition: WDKSearch, param_name: str, site_id: str) -> str:
     return (
         f"{search_display_name(definition)} on {site_id} reaches "
-        f"{joined(tree_tops(definition, param_name))}"
-    )
-
-
-def reach_sentence(
-    definition: WDKSearch, param_name: str, site_id: str, organism: str
-) -> str:
-    """What the transform's organism tree reaches, and where a transform to the
-    organism runs instead."""
-    return (
-        f"{_reach(definition, param_name, site_id)}; a transform to {organism} runs "
-        "on the VEuPathDB portal, where one strategy holds both organisms."
+        f"{joined(tree_tops(definition, param_name))}."
     )
 
 
@@ -63,25 +74,14 @@ def refused_term(refusal: ValidationError) -> FaultRow | None:
 
 async def elsewhere_route(
     site_id: str, definition: WDKSearch, term: FaultRow
-) -> ElsewhereRoute | Unread | None:
+) -> str | None:
     if not takes_an_input_step(definition) or not tree_tops(definition, term.param):
         return None
-    try:
-        holders = await catalog.sites_holding_organism(term.value)
-    except SemanticIndexUnavailableError:
-        return INDEX_DOWN
-    others = [held for held in holders if held != site_id]
-    if not others:
-        return None
-    return ElsewhereRoute(
-        param=term.param,
-        value=term.value,
-        sites=others,
-        sentence=(
-            f"{_reach(definition, term.param, site_id)}. "
-            f"{portal_route_sentence(site_id)}"
-        ),
-    )
+    match await organism_home(site_id, term.value):
+        case OrganismHome(sentence=sentence):
+            return f"{transform_reach(definition, term.param, site_id)} {sentence}"
+        case _:
+            return None
 
 
 async def refused_write_error(search: SearchContext, refusal: ValidationError) -> str:
@@ -92,8 +92,5 @@ async def refused_write_error(search: SearchContext, refusal: ValidationError) -
     definition = await catalog.read_search_definition(
         search.site_id, search.record_type, search.search_name
     )
-    match await elsewhere_route(search.site_id, definition, term):
-        case ElsewhereRoute(sentence=sentence):
-            return f"{said} {sentence}"
-        case _:
-            return said
+    route = await elsewhere_route(search.site_id, definition, term)
+    return said if route is None else f"{said} {route}"

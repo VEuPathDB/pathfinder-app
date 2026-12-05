@@ -256,6 +256,10 @@ class TurnMarkers(CamelModel):
         if reference and reference not in self.retrieved_sources:
             self.retrieved_sources.append(reference)
 
+    def record_route_link(self, url: str) -> None:
+        if url not in self.route_links:
+            self.route_links.append(url)
+
     def retrieved_as(self, reference: str) -> str | None:
         """The form a read of this turn returned the reference in, else None."""
         wanted = normalized_reference(reference)

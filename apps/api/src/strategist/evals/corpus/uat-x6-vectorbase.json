@@ -6,7 +6,7 @@
   ],
   "siteId": "vectorbase",
   "assistantId": "strategist",
-  "rationale": "An organism the site's orthology sheet does not reach builds nothing and names the portal.",
+  "rationale": "An organism the site's orthology sheet does not reach builds nothing and names VEuPathDB.",
   "expected": {
     "buildsStrategy": true,
     "structure": "(GenesWithSignalPeptide INTERSECT GenesByTransmembraneDomains)",
@@ -15,7 +15,7 @@
     "stepIdsUnchanged": null,
     "parameters": {},
     "replyMentions": [
-      "portal"
+      "VEuPathDB"
     ],
     "replyOmits": [],
     "replyNamesItsSearches": false,

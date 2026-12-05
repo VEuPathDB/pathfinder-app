@@ -298,8 +298,8 @@ async def list_gene_sets(
 
     The sets this conversation saved come first, each marked ``savedHere``.
     Every row names its gene count, source and id, the site it was saved on,
-    and how many of its genes this site holds: a set saved on OrthoMCL or the
-    portal lists here with this site's genes alone. ``outOfDate`` names why a
+    and how many of its genes this site holds: a set saved on OrthoMCL or
+    VEuPathDB lists here with this site's genes alone. ``outOfDate`` names why a
     set no longer holds its strategy's result.
 
     ``uploadedLists`` are the lists the user uploaded to the site. Each names the

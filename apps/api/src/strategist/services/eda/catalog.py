@@ -30,7 +30,8 @@ from veupathdb_mcp.embeddings import (
 
 from strategist.platform.config import get_settings
 from strategist.platform.errors import NotFoundError
-from strategist.services.eda.study_site import PORTAL, not_here
+from strategist.services.eda.study_site import not_here
+from strategist.services.site_routes import portal_site_id
 
 logger = get_logger(__name__)
 
@@ -143,7 +144,7 @@ class StudyCard:
     relevance: float = 0.0
     can_subset: bool = False
     can_export_rows: bool = False
-    # The genomics sites that publish the dataset, ["portal"] when none does,
+    # The genomics sites that publish the dataset, VEuPathDB's id when none does,
     # and empty when the experiment store did not answer.
     sites: list[str] = field(default_factory=list)
     # Why the study does not open on the site that listed it, or None.
@@ -307,7 +308,7 @@ async def _with_sites(site_id: str, cards: list[StudyCard]) -> list[StudyCard]:
         logger.warning("Study sites were not read", error=str(exc))
         return cards
     return [
-        _labelled(site_id, card, published.get(card.dataset_id, [PORTAL]))
+        _labelled(site_id, card, published.get(card.dataset_id, [portal_site_id()]))
         for card in cards
     ]
 
