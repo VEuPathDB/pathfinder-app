@@ -24,6 +24,7 @@ from strategist.services.strategies.step_push_planner import (
     StepPushPlan,
 )
 from strategist.services.strategies.sync_state import WDKSyncState
+from strategist.tests._support.organism_holders import held_as
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests._support.refused_organism import refusal_naming
 
@@ -54,7 +55,7 @@ async def _commit_the_transform(
         "read_search_definition",
         definition or AsyncMock(return_value=_ORTHOLOGS),
     )
-    monkeypatch.setattr(catalog, "sites_holding_organism", holders)
+    monkeypatch.setattr(catalog, "sites_holding_organisms", holders)
     steps = {
         "step_l": StrategyStep(
             id="step_l",
@@ -85,7 +86,7 @@ async def test_a_refused_transform_names_where_the_organism_lives(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     failures = await _commit_the_transform(
-        monkeypatch, AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
+        monkeypatch, held_as(OrganismHolders(sites=["toxodb"]))
     )
 
     assert failures == [
@@ -106,7 +107,7 @@ async def test_an_organism_no_other_site_holds_keeps_the_bare_refusal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     failures = await _commit_the_transform(
-        monkeypatch, AsyncMock(return_value=OrganismHolders(sites=["plasmodb"]))
+        monkeypatch, held_as(OrganismHolders(sites=["plasmodb"]))
     )
 
     assert [f.error for f in failures] == [_SAID]
@@ -115,7 +116,7 @@ async def test_an_organism_no_other_site_holds_keeps_the_bare_refusal(
 async def test_a_site_that_does_not_answer_is_named_in_the_refusal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    down = AsyncMock(return_value=OrganismHolders(unanswered=["toxodb"]))
+    down = held_as(OrganismHolders(unanswered=["toxodb"]))
 
     failures = await _commit_the_transform(monkeypatch, down)
 
@@ -130,7 +131,7 @@ async def test_a_refusal_that_names_no_value_reads_no_definition(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     definition = AsyncMock(return_value=_ORTHOLOGS)
-    holders = AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
+    holders = held_as(OrganismHolders(sites=["toxodb"]))
     bare = ValidationError(title="Invalid parameter value", detail=_SAID, errors=[])
 
     failures = await _commit_the_transform(monkeypatch, holders, bare, definition)
@@ -147,7 +148,7 @@ async def test_a_refused_transform_vouches_for_its_links(
 
     with route_links_into(links):
         await _commit_the_transform(
-            monkeypatch, AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
+            monkeypatch, held_as(OrganismHolders(sites=["toxodb"]))
         )
 
     assert links == [
@@ -163,7 +164,7 @@ async def test_a_bare_refusal_vouches_for_no_link(
 
     with route_links_into(links):
         await _commit_the_transform(
-            monkeypatch, AsyncMock(return_value=OrganismHolders(sites=["plasmodb"]))
+            monkeypatch, held_as(OrganismHolders(sites=["plasmodb"]))
         )
 
     assert links == []
@@ -174,9 +175,7 @@ async def test_a_refusal_names_the_holder_when_another_site_did_not_answer(
 ) -> None:
     failures = await _commit_the_transform(
         monkeypatch,
-        AsyncMock(
-            return_value=OrganismHolders(sites=["toxodb"], unanswered=["cryptodb"])
-        ),
+        held_as(OrganismHolders(sites=["toxodb"], unanswered=["cryptodb"])),
     )
 
     said = (

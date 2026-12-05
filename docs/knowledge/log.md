@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **One genome read per site for every phrasing.** veupathdb-mcp 0.9.0b45 adds
+  `sites_holding_organisms`, which reads each site's genome list once and matches every name
+  against it; `organism_home` passes a read's phrasings in one call, and `get_parameter_options`
+  refuses more than eight phrasings
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **A route link outlives its node.** `turn_node` wraps the Explore, single and `apply_row`
   nodes: it rebuilds the state and records route links on the turn's markers, which the
   checkpoint now keeps. A clicked row's refused write and a link read before a card stay

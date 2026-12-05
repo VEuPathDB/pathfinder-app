@@ -11,6 +11,7 @@ from veupathdb_mcp.catalog import OrganismHolders
 from strategist.services.site_routes import new_conversation_url, portal_site_id
 from strategist.services.strategies import commit_tree
 from strategist.tests._support.explore_turns import ExploreDoubles
+from strategist.tests._support.organism_holders import held_as
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests._support.refused_organism import refusal_naming
 from strategist.tests.unit.ai._single_thread import (
@@ -44,8 +45,8 @@ async def test_a_write_refused_for_an_organism_toxodb_holds_links_toxodb(
     )
     monkeypatch.setattr(
         catalog,
-        "sites_holding_organism",
-        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
+        "sites_holding_organisms",
+        held_as(OrganismHolders(sites=["toxodb"])),
     )
 
     await SingleThread(empty_strategy()).send(

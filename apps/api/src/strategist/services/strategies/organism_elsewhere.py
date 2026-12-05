@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Sequence
 
 from veupathdb.domain import SearchContext
@@ -25,10 +24,7 @@ def _names(site_ids: list[str]) -> str:
     return joined([get_site(site).name for site in site_ids])
 
 
-async def _held_elsewhere(site_id: str, organism: str) -> OrganismHolders:
-    held = await catalog.sites_holding_organism(
-        organism, budget_seconds=get_settings().site_preload_timeout_seconds
-    )
+def _elsewhere(site_id: str, held: OrganismHolders) -> OrganismHolders:
     return OrganismHolders(
         sites=[site for site in held.sites if site != site_id],
         unanswered=[site for site in held.unanswered if site != site_id],
@@ -56,10 +52,12 @@ async def organism_home(
 ) -> str | None:
     if get_site(site_id).is_portal:
         return None
-    named = list(dict.fromkeys(phrasings))
-    held = await asyncio.gather(*(_held_elsewhere(site_id, name) for name in named))
-    said = [_where(name, answer) for name, answer in zip(named, held, strict=True)]
-    holders = [site for answer in held for site in answer.sites]
+    held = await catalog.sites_holding_organisms(
+        phrasings, budget_seconds=get_settings().site_preload_timeout_seconds
+    )
+    answers = {name: _elsewhere(site_id, answer) for name, answer in held.items()}
+    said = [_where(name, answer) for name, answer in answers.items()]
+    holders = [site for answer in answers.values() for site in answer.sites]
     route = (
         [site_route_sentence(site_id, holders, 2 if beside_this_site else 1)]
         if holders

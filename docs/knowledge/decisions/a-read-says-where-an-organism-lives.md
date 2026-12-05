@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A read says where an organism lives
-description: An organism vocabulary read whose query matches no entry asks the tool server's `sites_holding_organism` which component sites hold the organism, and its note names them and links a new conversation on each of them and on VEuPathDB, which holds the genes of every genomics site; the write refusal reads the same function. Leaving the route on the write path alone, VEuPathDB as the only route, a note on every transform overview and a site list written in code or a prompt were rejected.
+description: An organism vocabulary read whose query matches no entry asks the tool server's `sites_holding_organisms` which component sites hold the organism, and its note names them and links a new conversation on each of them and on VEuPathDB, which holds the genes of every genomics site; the write refusal reads the same function. Leaving the route on the write path alone, VEuPathDB as the only route, a note on every transform overview and a site list written in code or a prompt were rejected.
 tags: [agents, catalog, cross-site, single-agent]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -10,7 +10,7 @@ status: stable
 # What was decided
 
 **One function names where an organism lives.** `services/strategies/organism_elsewhere.py::organism_home`
-asks `veupathdb_mcp.catalog.sites_holding_organism` for the component sites whose genome
+asks `veupathdb_mcp.catalog.sites_holding_organisms` for the component sites whose genome
 list names the organism or one of its strains, drops the site the conversation is on and answers the sentence "<organism> is on <sites>." followed
 by `services/site_routes.py::site_route_sentence`. On VEuPathDB itself it answers nothing,
 because that site holds every genomics organism. A site that fails, or does not answer inside
@@ -18,12 +18,12 @@ because that site holds every genomics organism. A site that fails, or does not 
 others' answer whole: beside the holders when another site holds the organism, and
 as "Which site holds <organism> was not read" when no site that answered does.
 
-**Every phrasing is read at once.** A read's query lists the phrasings of one organism.
-`organism_home` asks for every phrasing together (`asyncio.gather`), so the whole read takes
-one site budget, not one per phrasing, and each phrasing gets its own line: the sites that
-hold it, or the sites that did not answer. A phrasing that was not read never hides the
-next one. Each `sites_holding_organism` call reads every site's organism list through the
-library's own WDK client and its limits; the catalog keeps a list it read for later calls.
+**Every phrasing is read in one call.** A read's query lists at most eight phrasings of one
+organism (`get_parameter_options.query`, refused past eight at the call). `organism_home` passes
+them all to `veupathdb_mcp.catalog.sites_holding_organisms`, which reads each site's genome list
+once, inside the one site budget, and matches every phrasing against those lists, so the reads
+are one per site however many phrasings arrive. Each phrasing gets its own line: the sites that
+hold it, or the sites that did not answer. A phrasing that was not read never hides the next.
 
 **The read that finds the organism missing carries it.** `get_parameter_options` on an
 organism parameter (`ParameterInfo.organism_param`) whose query matched no entry appends the

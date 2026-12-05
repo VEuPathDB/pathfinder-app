@@ -50,6 +50,7 @@ from strategist.tests._support.explore_turns import (
     ExploreDoubles,
     install_explore_doubles,
 )
+from strategist.tests._support.organism_holders import held_as
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests._support.recorded_searches import suite_search
 from strategist.tests._support.refused_organism import refusal_naming
@@ -90,8 +91,8 @@ def _toxo_on_toxodb(monkeypatch: pytest.MonkeyPatch, search: Any) -> None:
 
     monkeypatch.setattr(
         catalog,
-        "sites_holding_organism",
-        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
+        "sites_holding_organisms",
+        held_as(OrganismHolders(sites=["toxodb"])),
     )
     monkeypatch.setattr(organism_elsewhere, "search_record_types", _listed)
     monkeypatch.setattr(

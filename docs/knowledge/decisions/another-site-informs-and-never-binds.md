@@ -74,7 +74,7 @@ row carry it; the picker draws it beside the source type.
 **An organism only another site holds opens a new portal conversation.** A
 conversation is bound to its site, so no card and no reply offers a site
 switch. When a transform's organism value is on no entry of its sheet and
-`sites_holding_organism` names another site, the unmatched-value retry adds
+`sites_holding_organisms` names another site, the unmatched-value retry adds
 what the transform reaches here and the route
 [a read says where an organism lives](a-read-says-where-an-organism-lives.md) states: a
 link to a new conversation on each site that holds the organism and on VEuPathDB

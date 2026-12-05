@@ -3,7 +3,6 @@ site holds it and links a new conversation there and on VEuPathDB."""
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Collection
 from unittest.mock import AsyncMock
 
@@ -17,6 +16,7 @@ from strategist.ai.tools.standalone import catalog_discovery
 from strategist.platform.config import get_settings
 from strategist.services.site_routes import route_links_into
 from strategist.services.strategies import organism_elsewhere
+from strategist.tests._support.organism_holders import held_as, held_by_name
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests._support.recorded_searches import suite_search
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
@@ -66,7 +66,7 @@ async def _read(
     monkeypatch.setattr(
         catalog_discovery, "read_parameter_options", AsyncMock(return_value=answer)
     )
-    monkeypatch.setattr(catalog, "sites_holding_organism", holders)
+    monkeypatch.setattr(catalog, "sites_holding_organisms", holders)
     monkeypatch.setattr(organism_elsewhere, "search_record_types", _listed)
     monkeypatch.setattr(
         catalog, "read_search_definition", AsyncMock(return_value=search)
@@ -87,14 +87,14 @@ async def _read(
 async def test_an_organism_vectorbase_does_not_hold_names_plasmodb(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = AsyncMock(return_value=OrganismHolders(sites=["plasmodb"]))
+    holders = held_as(OrganismHolders(sites=["plasmodb"]))
 
     read, links = await _read(
         monkeypatch, "vectorbase", _organism_read(_FALCIPARUM, []), holders
     )
 
     holders.assert_awaited_once_with(
-        _FALCIPARUM, budget_seconds=get_settings().site_preload_timeout_seconds
+        [_FALCIPARUM], budget_seconds=get_settings().site_preload_timeout_seconds
     )
     assert (read.note, links) == (
         (
@@ -115,7 +115,7 @@ async def test_an_organism_plasmodb_does_not_hold_names_toxodb(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
+        held_as(OrganismHolders(sites=["toxodb"])),
     )
 
     assert read.note is not None
@@ -133,7 +133,7 @@ async def test_a_transform_read_says_veupathdb_holds_both_organisms(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
+        held_as(OrganismHolders(sites=["toxodb"])),
         _ORTHOLOGS,
     )
 
@@ -158,7 +158,7 @@ async def test_an_organism_the_site_holds_reads_no_other_site(
         reach="phrase",
         values=[_FALCIPARUM],
     )
-    holders = AsyncMock(return_value=OrganismHolders(sites=["plasmodb"]))
+    holders = held_as(OrganismHolders(sites=["plasmodb"]))
 
     read, links = await _read(
         monkeypatch, "plasmodb", _organism_read(_FALCIPARUM, [held]), holders
@@ -170,7 +170,7 @@ async def test_an_organism_the_site_holds_reads_no_other_site(
 async def test_a_parameter_that_is_not_an_organism_reads_no_other_site(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
+    holders = held_as(OrganismHolders(sites=["toxodb"]))
 
     read, links = await _read(
         monkeypatch,
@@ -189,7 +189,7 @@ async def test_an_organism_no_site_holds_has_no_route(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(return_value=OrganismHolders(sites=["plasmodb"])),
+        held_as(OrganismHolders(sites=["plasmodb"])),
     )
 
     assert (read.note, links) == (None, [])
@@ -202,7 +202,7 @@ async def test_a_site_that_does_not_answer_says_the_site_was_not_read(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(return_value=OrganismHolders(unanswered=["toxodb"])),
+        held_as(OrganismHolders(unanswered=["toxodb"])),
     )
 
     assert (read.note, links) == (
@@ -218,9 +218,7 @@ async def test_a_site_that_does_not_answer_leaves_the_others_answer(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
-        AsyncMock(
-            return_value=OrganismHolders(sites=["toxodb"], unanswered=["cryptodb"])
-        ),
+        held_as(OrganismHolders(sites=["toxodb"], unanswered=["cryptodb"])),
     )
 
     assert links == [_TOXODB, _VEUPATHDB]
@@ -234,7 +232,7 @@ async def test_a_site_that_does_not_answer_leaves_the_others_answer(
 async def test_veupathdb_reads_no_other_site(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
+    holders = held_as(OrganismHolders(sites=["toxodb"]))
 
     read, links = await _read(
         monkeypatch, "veupathdb", _organism_read(_TOXO, []), holders
@@ -250,18 +248,10 @@ _STAYS = (
 )
 
 
-def _held_by_term(answers: dict[str, OrganismHolders]) -> AsyncMock:
-    async def _holders(organism: str, *, budget_seconds: float) -> OrganismHolders:
-        del budget_seconds
-        return answers[organism]
-
-    return AsyncMock(side_effect=_holders)
-
-
 async def test_every_phrasing_is_answered_past_one_that_was_not_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = _held_by_term(
+    holders = held_by_name(
         {
             _GONDII: OrganismHolders(unanswered=["cryptodb"]),
             _TOXO: OrganismHolders(sites=["toxodb"]),
@@ -286,7 +276,7 @@ async def test_every_phrasing_is_answered_past_one_that_was_not_read(
 async def test_every_phrasing_that_was_not_read_says_so(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    holders = _held_by_term(
+    holders = held_by_name(
         {
             _GONDII: OrganismHolders(unanswered=["cryptodb"]),
             _TOXO: OrganismHolders(unanswered=["toxodb"]),
@@ -306,23 +296,18 @@ async def test_every_phrasing_that_was_not_read_says_so(
     )
 
 
-async def test_the_phrasings_are_read_at_once(
+async def test_every_phrasing_is_read_in_one_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    started = asyncio.Barrier(2)
-
-    async def _holders(organism: str, *, budget_seconds: float) -> OrganismHolders:
-        del organism, budget_seconds
-        async with asyncio.timeout(1):
-            await started.wait()
-        return OrganismHolders(sites=["toxodb"])
+    holders = held_as(OrganismHolders(sites=["toxodb"]))
 
     read, _ = await _read(
-        monkeypatch,
-        "plasmodb",
-        _organism_read([_GONDII, _TOXO], []),
-        AsyncMock(side_effect=_holders),
+        monkeypatch, "plasmodb", _organism_read([_GONDII, _TOXO], []), holders
     )
 
+    holders.assert_awaited_once_with(
+        [_GONDII, _TOXO],
+        budget_seconds=get_settings().site_preload_timeout_seconds,
+    )
     assert read.note is not None
     assert read.note.startswith(f"{_GONDII} is on ToxoDB. {_TOXO} is on ToxoDB. ")
