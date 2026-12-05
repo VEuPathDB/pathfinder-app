@@ -21,7 +21,7 @@ the strategy check (`strategy_check._holds`, after the case and space fold of it
 
 # Why the two strings differ
 
-`veupathdb-mcp: catalog/param_validation.py::_checked_phyletic_expression` holds a stated
+`veupathdb-mcp: src/veupathdb_mcp/catalog/param_validation.py::_checked_phyletic_expression` holds a stated
 expression in `PhyleticExpression.render`, which writes each nested term in parentheses. A build sends that form, and the step keeps the form it was bound with. The
 site stores what it receives, in either spelling.
 

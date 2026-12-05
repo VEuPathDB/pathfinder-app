@@ -42,7 +42,7 @@ under the clade, and a clade in `excluded_species` only when it holds a protein 
 (WDK-SITE-011). "No ortholog in any genome of a clade" is the clade in `excluded_species`; no one
 pattern states "an ortholog in at least one genome of a clade". The sheet help, the lookup hint
 and the profile pattern help read this from one string, `veupathdb-mcp:
-catalog/param_formatting.py::PHYLETIC_LISTS_FORM`.
+src/veupathdb_mcp/catalog/param_formatting.py::PHYLETIC_LISTS_FORM`.
 
 Three refusals fall out of the same function, and each is recoverable in the
 same turn. A term the tree does not carry is a retry naming the nearest codes and
