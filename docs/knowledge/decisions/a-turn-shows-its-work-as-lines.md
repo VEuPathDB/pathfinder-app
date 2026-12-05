@@ -32,13 +32,17 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
 
 - **One home.** `ai/conversation/work_log.py` (`WorkLog`) watches every chunk the turn runner's
   writer sends (`turn_runner.py`, `_TrackingWriter`), so every assistant's turn, the audit's
-  included, gets lines. The calls between two text parts are one group, and each group is
-  one `data-work-lines` part with the id `work-lines-<first call id>`. After each tool chunk
-  and each `data-tool-summary` that changes a group's lines, it writes that group's part again,
-  so the reducer replaces it in place. A turn that parks a card or a background task moves
+  included, gets lines. Text and a thought with text both start a new group, and each group
+  is one `data-work-lines` part with the id `work-lines-<its first call id>`, so it draws
+  where that call arrived. Lookups fold into the next action across a thought but not across
+  text: they draw in the group of that action, after the thought, and a group whose calls all
+  moved writes no lines. Lookups that no action follows stay in the group they ran in. After
+  each tool chunk and each `data-tool-summary` that changes a group's lines, it writes that
+  group's part again, so the reducer replaces it in place. A turn that parks a card or a background task moves
   the calls still open into one group of their own; the resumed turn announces them again
   first, so it writes the same id and settles them in place. The lines of one group are
-  `domain/work_lines.py` (`WorkLines.of`), pure, and no fold crosses two groups.
+  `domain/work_lines.py` (`WorkLines.of`), pure, and `WorkCall.leads` decides which call
+  ends a fold.
 - **Grouping from typed facts.** One declaration per tool (`ToolDeclaration`, in
   `ai/agents/tool_reads.py`, `tool_account_reads.py`, `tool_audit_reads.py`, `tool_searches.py`
   or `tool_actions.py`)

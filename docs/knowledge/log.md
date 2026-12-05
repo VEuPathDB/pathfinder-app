@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **A thought draws before the work that followed it.** A reasoning part with text starts a
+  new work-lines group, as text does, so a thought written before a build no longer draws
+  after the build's line. Lookups still fold into the next action across a thought and draw
+  with it ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input
