@@ -1,14 +1,21 @@
-"""Download endpoint for AI-generated export files."""
+"""The download of an export file, and the export of a thread's result."""
 
 import io
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse, StreamingResponse
 
+from strategist.platform.security import limiter
+from strategist.services.conversations.service import ConversationService
 from strategist.services.export import get_export_service
-from strategist.transport.http.deps import CurrentUser
+from strategist.services.export.links import ResultAsk
+from strategist.transport.http.deps import (
+    CurrentUser,
+    DBSession,
+    require_registered_wdk_identity,
+)
 
 router = APIRouter(prefix="/api/v1/exports", tags=["exports"])
 
@@ -46,3 +53,24 @@ async def download_export(export_id: UUID, user_id: CurrentUser) -> StreamingRes
         media_type=stored.content_type,
         headers={"Content-Disposition": f'attachment; filename="{stored.filename}"'},
     )
+
+
+@router.get(
+    "/conversations/{conversation_id:uuid}/result",
+    dependencies=[Depends(require_registered_wdk_identity)],
+    response_class=RedirectResponse,
+    status_code=307,
+)
+@limiter.limit("30/minute")
+async def export_the_result(
+    request: Request,
+    conversation_id: UUID,
+    session: DBSession,
+    user_id: CurrentUser,
+    ask: Annotated[ResultAsk, Query()],
+) -> RedirectResponse:
+    del request
+    report = await ConversationService(session).export_the_result(
+        conversation_id, user_id, ask
+    )
+    return RedirectResponse(report.url, status_code=307)

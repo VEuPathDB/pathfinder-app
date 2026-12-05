@@ -30,7 +30,7 @@ OWNER_READ_TOOLS: Final = frozenset(
         "list_audit_findings",
         "read_audit_findings",
         "review_audit_run",
-        "get_download_url",
+        "export_result",
     }
 )
 

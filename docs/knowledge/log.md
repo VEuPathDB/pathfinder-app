@@ -11,6 +11,37 @@
   labelled with VEuPathDB's site id
   ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
 
+* **A result leaves the chat as the site's file.** `export_result`, in both agents' toolsets,
+  makes a CSV or TSV of a step or of a gene set (through the step that holds its genes) by the
+  site's own `attributesTabular` report, and the file draws where the tool ran as a link to a
+  Strategist route that makes a fresh site file each time. `export_gene_set`,
+  the `get_download_url` tool, the standard-report download and the ids-only gene set file are deleted;
+  Explore names a gene set only with leave. The gene table under a reply is replaced by one line of count,
+  Download CSV and the site's link, and both agents' instructions put a long list in a file
+  ([a result leaves the chat as the site's file](decisions/a-result-leaves-the-chat-as-the-sites-file.md),
+  [a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
+
+* **The library's download serves the format asked.** `veupathdb-py` 0.9.0b32 makes csv and tab
+  through `attributesTabular` and json through the standard report, and `export_step_report`
+  makes its file through it; `veupathdb-mcp` 0.9.0b40 takes that client.
+
+* **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
+  `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
+  summary's first bold line as its name, or "Thought" when there is none, and a click
+  opens the whole summary as markdown. The boxed reasoning disclosure is deleted
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
+* **A turn reads as a timeline.** The web draws each `data-work-lines` part where it sits in
+  the stream, so a turn reads as talk, a group of work lines, talk, a group, the answer. A line
+  is a `●` mark colored by its state, its action and its reason, with its result on a `⎿` line
+  under it; a running line pulses and counts its seconds in that place, the folded lookups
+  and the raw calls show when the line opens, and the turn-level "and N more steps" fold is
+  deleted. The gene preview and the rows wait until the message stops
+  streaming. Control tests, an EDA subset and recalled memories draw where their tool ran, and
+  the appendix becomes an open summary of the facts, the strategy's state, the sources and the
+  EDA setup ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),
+  [a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
+
 * **Every tool states its action and its result.** assistant-core 0.9.0b12 (protocol 3.0.0)
   sends a summary's `action` and `result` as two fields, and every Strategist tool passes both:
   the action in the site's terms, the count only in the result. A running line names the
@@ -144,12 +175,12 @@
   and every EDA export, records a strategy write on the turn markers when the written strategy
   moved, and a clicked row that applied counts as a change. The stop reply, the budget report,
   the "not saved" fact and the gene preview all read the markers
-  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  ([a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
 * **A changed result shows its first genes.** A single-agent turn whose strategy changed
   writes a `data-gene-preview` part: the root's first ten genes with product and organism,
   read once through the turn's reads, and the link to the site's result table, drawn under
   the follow-up rows. A read the site did not answer names its reason and shows no genes
-  ([a changed result shows its first genes](decisions/a-changed-result-shows-its-first-genes.md)).
+  ([a changed result shows one line](decisions/a-changed-result-shows-one-line.md)).
   An answered approval card shows the question its last answer was given to, a typed message
   over a parked replace card forgets the revision it asked about, and an eval case that
   opened no thread raises its own error.

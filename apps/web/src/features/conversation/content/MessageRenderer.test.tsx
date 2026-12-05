@@ -5,13 +5,8 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import { dataPartRenderers } from "./dataPartRegistry";
-import type { ReasoningMessagePartProps } from "@assistant-ui/react";
 
-import {
-  ReasoningPart,
-  selectAssistantErrorDetail,
-  selectInputRejected,
-} from "./MessageRenderer";
+import { selectAssistantErrorDetail, selectInputRejected } from "./MessageRenderer";
 import { USER_QUESTION_ANSWERS_PART_TYPE } from "../rail/consultActions";
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
 
@@ -115,8 +110,8 @@ function renderPart(shortName: string, data: unknown) {
 }
 
 describe("dataPartRenderers dispatch", () => {
-  it("leaves data-memory-retrieved to the turn appendix", () => {
-    const { container } = renderPart("memory-retrieved", {
+  it("draws data-memory-retrieved where it arrived", () => {
+    renderPart("memory-retrieved", {
       memories: [
         {
           key: "k1",
@@ -127,7 +122,7 @@ describe("dataPartRenderers dispatch", () => {
         },
       ],
     });
-    expect(container.innerHTML).toBe("");
+    expect(screen.getByTestId("data-memory-retrieved")).toBeInTheDocument();
   });
 
   it("renders nothing for a task part the started card owns", () => {
@@ -138,7 +133,7 @@ describe("dataPartRenderers dispatch", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("leaves data-strategy-link to the turn appendix", () => {
+  it("leaves data-strategy-link to the turn summary", () => {
     const { container } = renderPart("strategy-link", {
       strategyId: "s1",
       url: "https://qa.plasmodb.org/s1",
@@ -172,34 +167,6 @@ describe("dataPartRenderers dispatch", () => {
       ],
     });
     expect(screen.getByTestId("data-gene-set-list")).toHaveTextContent("Test Set");
-  });
-});
-
-describe("ReasoningPart", () => {
-  const settled = (text: string): ReasoningMessagePartProps => ({
-    type: "reasoning",
-    text,
-    status: { type: "complete" },
-  });
-
-  it("renders nothing for a reasoning part that settled with no text", () => {
-    const { container } = render(<ReasoningPart {...settled("")} />);
-    expect(container.innerHTML).toBe("");
-  });
-
-  it("renders the disclosure once there is reasoning text", () => {
-    render(<ReasoningPart {...settled("weighing the filter")} />);
-    expect(screen.getByRole("button")).toBeInTheDocument();
-  });
-
-  it("keeps the disclosure while an empty part is still streaming", () => {
-    const streaming: ReasoningMessagePartProps = {
-      type: "reasoning",
-      text: "",
-      status: { type: "running" },
-    };
-    const { container } = render(<ReasoningPart {...streaming} />);
-    expect(container.innerHTML).not.toBe("");
   });
 });
 

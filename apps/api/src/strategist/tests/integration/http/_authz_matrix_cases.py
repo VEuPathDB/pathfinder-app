@@ -158,6 +158,12 @@ def _conversation_cases(owned: Owned) -> tuple[Case, ...]:
             {"messageId": str(owned.message_id)},
         ),
         Case(
+            "GET",
+            "/api/v1/exports/conversations/{conversation_id:uuid}/result",
+            f"/api/v1/exports/conversations/{conv}/result",
+            _CONV,
+        ),
+        Case(
             "POST",
             "/api/v1/conversations/{conversation_id:uuid}/save-substrategy",
             f"{base}/save-substrategy{site}",
@@ -186,9 +192,9 @@ def _gene_set_cases(owned: Owned) -> tuple[Case, ...]:
     return (
         Case("DELETE", "/api/v1/gene-sets/{gene_set_id}", base, _GS),
         Case(
-            "POST",
-            "/api/v1/gene-sets/{gene_set_id}/export",
-            f"{base}/export",
+            "GET",
+            "/api/v1/gene-sets/{gene_set_id}/file",
+            f"{base}/file",
             _GS,
         ),
         Case(

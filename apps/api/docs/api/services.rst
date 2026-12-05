@@ -70,11 +70,17 @@ trial runs a temporary WDK strategy and scores the result.
 Export Service
 --------------
 
-**Purpose:** CSV/TSV/TXT/JSON generation for data exports. Generates
-downloadable files from strategy results and gene sets, and stores them briefly
-in Postgres for client retrieval.
+**Purpose:** CSV/TSV/JSON generation for data exports. A step is exported
+through the site's own tabular report as a temporary result the site serves; a
+gene set's ids and other files are stored briefly in Postgres for client
+retrieval.
 
 .. automodule:: strategist.services.export.service
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: strategist.services.export.step_report
    :members:
    :undoc-members:
    :show-inheritance:

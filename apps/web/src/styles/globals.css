@@ -527,13 +527,13 @@
   padding-left: 0.75rem;
 }
 
-.turn-appendix-body * {
+.turn-summary-body * {
   font-size: 0.8125rem;
   line-height: 1.55;
 }
 
-.turn-appendix-body h3,
-.turn-appendix-body h3 * {
+.turn-summary-body h3,
+.turn-summary-body h3 * {
   font-size: 0.875rem;
   break-after: avoid;
 }

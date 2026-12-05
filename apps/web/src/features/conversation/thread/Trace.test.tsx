@@ -1,8 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { UIMessage } from "ai";
@@ -10,12 +10,11 @@ import type { MessagePart } from "@veupathdb/assistant-client";
 import type { SiteResponse, WorkLine } from "@strategist/shared";
 
 import { sitesOptions } from "@/lib/api/sites";
-import { DEFAULT_MODEL } from "@/lib/models/__fixtures__/models";
 import { useSettingsStore } from "@/state/useSettingsStore";
 
 import { RUN, SAMPLE_RUN } from "../__fixtures__/auditReads";
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
-import { TraceUnderReply } from "./Trace";
+import { WorkGroup } from "./Trace";
 
 vi.mock("@assistant-ui/react", () => ({
   useAuiState: (select: (s: { message: { id: string } }) => unknown) =>
@@ -38,9 +37,10 @@ const SEARCHED: WorkLine = {
 
 const BUILT: WorkLine = {
   action: "Built the strategy",
-  reason: "",
+  result: null,
+  reason: null,
   status: "ok",
-  lookups: "",
+  lookups: null,
   callIds: ["call_build"],
 };
 
@@ -58,12 +58,6 @@ function tool(name: string, toolCallId: string, extra: object = {}): MessagePart
 function work(lines: WorkLine[], id = "w1"): MessagePart {
   return { type: "data-work-lines", id, data: { lines } };
 }
-
-const USAGE: MessagePart = {
-  type: "data-lead-usage",
-  id: "lu_1",
-  data: { modelId: DEFAULT_MODEL.id, tokens: 41800, costUsd: "0.0131" },
-};
 
 function chatOf(
   messages: UIMessage[],
@@ -89,23 +83,20 @@ function turn(parts: MessagePart[]): UIMessage {
   return { id: "m1", role: "assistant", parts };
 }
 
-const PARTS: MessagePart[] = [
+const CALLS: MessagePart[] = [
   tool("search_for_searches", "call_find"),
   tool("count_search", "call_count"),
   tool("build_strategy", "call_build"),
-  work([SEARCHED, BUILT]),
-  USAGE,
 ];
 
 function show(
-  messages: UIMessage[],
-  flags: { raw?: boolean; usage?: boolean } = {},
+  lines: WorkLine[],
+  calls: MessagePart[] = CALLS,
+  flags: { raw?: boolean } = {},
   status: ChatHelpers["status"] = "ready",
 ) {
-  useSettingsStore.setState({
-    showRawToolCalls: flags.raw ?? false,
-    showTokenUsage: flags.usage ?? false,
-  });
+  useSettingsStore.setState({ showRawToolCalls: flags.raw ?? false });
+  const messages = [turn([...calls, work(lines)])];
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -113,7 +104,7 @@ function show(
   return render(
     <QueryClientProvider client={client}>
       <ChatHelpersProvider value={chatOf(messages, status)}>
-        <TraceUnderReply />
+        <WorkGroup data={{ lines }} />
       </ChatHelpersProvider>
     </QueryClientProvider>,
   );
@@ -123,86 +114,114 @@ beforeEach(() => {
   useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: false });
 });
 
-describe("a turn's work", () => {
-  it("collapses to its first action and how many steps follow", () => {
-    show([turn(PARTS)]);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-    expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
-      "Searched PlasmoDB: Genes with a signal peptide, to find secreted candidates and 1 more step",
-    );
-    expect(screen.queryAllByTestId("work-line")).toHaveLength(0);
+function statusOf(): string | null {
+  return screen.getByTestId("work-line-status").getAttribute("data-status");
+}
+
+describe("a group of a turn's work", () => {
+  it("draws each line's action, with its reason beside it, and no fold over the turn", () => {
+    show([SEARCHED, BUILT]);
+
+    expect([
+      screen.getAllByTestId("work-line-text").map((node) => node.textContent),
+      screen.getAllByTestId("work-line-reason").map((node) => node.textContent),
+    ]).toEqual([
+      ["Searched PlasmoDB: Genes with a signal peptide", "Built the strategy"],
+      ["to find secreted candidates"],
+    ]);
+    expect(screen.getByTestId("work-group")).not.toHaveTextContent(/more step/);
   });
 
-  it("opens into its action lines, each with the lookups folded into it", async () => {
-    show([turn(PARTS)]);
+  it("reads a line's action and reason as one sentence joined by one space", () => {
+    show([SEARCHED]);
 
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+    expect(screen.getByTestId("work-line-words").textContent).toBe(
+      "Searched PlasmoDB: Genes with a signal peptide to find secreted candidates",
+    );
+  });
 
-    expect(
-      screen.getAllByTestId("work-line-text").map((node) => node.textContent),
-    ).toEqual(["Searched PlasmoDB: Genes with a signal peptide", "Built the strategy"]);
-    expect(
-      screen.getAllByTestId("work-line-reason").map((node) => node.textContent),
-    ).toEqual(["to find secreted candidates"]);
+  it("tucks a line's result under it and draws no result line without one", () => {
+    show([SEARCHED, BUILT]);
+
     expect(
       screen.getAllByTestId("work-line-result").map((node) => node.textContent),
-    ).toEqual(["479 genes"]);
+    ).toEqual(["⎿ 479 genes"]);
+  });
+
+  it("marks each line with a dot", () => {
+    show([SEARCHED, BUILT]);
+
+    expect(
+      screen.getAllByTestId("work-line-status").map((node) => node.textContent),
+    ).toEqual(["●", "●"]);
+  });
+
+  it("keeps the lookups folded until the line opens", async () => {
+    show([SEARCHED, BUILT]);
+    expect(screen.queryAllByTestId("work-line-lookups")).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+
     expect(screen.getByTestId("work-line-lookups")).toHaveTextContent(
       "looked up 4 searches",
     );
   });
 
+  it("offers no way to open a line with nothing folded while raw tool calls are off", () => {
+    const view = show([BUILT]);
+
+    expect(screen.queryAllByRole("button", { name: "Details" })).toHaveLength(0);
+    expect(view.container.textContent).not.toContain("wdkStepId");
+  });
+
   it("shows no tool call and no JSON while raw tool calls are off", async () => {
-    const view = show([turn(PARTS)]);
+    const view = show([SEARCHED, BUILT]);
 
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
 
-    expect(screen.queryAllByRole("button", { name: "Tool calls" })).toHaveLength(0);
     expect(screen.queryAllByTestId("trace-row")).toHaveLength(0);
     expect(view.container.textContent).not.toContain("wdkStepId");
   });
 
-  it("opens a line into its own tool calls when raw tool calls are on", async () => {
-    show([turn(PARTS)], { raw: true });
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+  it("opens a line into its lookups and its own tool calls when raw tool calls are on", async () => {
+    show([SEARCHED, BUILT], CALLS, { raw: true });
     const [first] = screen.getAllByTestId("work-line");
 
     await userEvent.click(
-      within(first ?? document.body).getByRole("button", { name: "Tool calls" }),
+      within(first ?? document.body).getByRole("button", { name: "Details" }),
     );
 
     const calls = within(first ?? document.body).getAllByTestId("trace-row");
-    expect(calls.map((node) => node.textContent)).toEqual([
-      "Find searches",
-      "Count a search",
-    ]);
+    expect([
+      within(first ?? document.body).getByTestId("work-line-lookups").textContent,
+      calls.map((node) => node.textContent),
+    ]).toEqual(["looked up 4 searches", ["Find searches", "Count a search"]]);
     expect(
       within(first ?? document.body).getAllByTestId("trace-row-raw")[0],
     ).toHaveTextContent("wdkStepId");
   });
 
-  it("keeps the later line of a call a resumed run settled", async () => {
-    const waiting: WorkLine = { ...BUILT, action: "Removed a step", status: "waiting" };
-    const settled: WorkLine = { ...BUILT, action: "Removed step 2", status: "ok" };
-    show([turn([work([waiting]), work([settled], "w2")])]);
+  it("hints how many calls a line opens to when raw tool calls are on", () => {
+    show([SEARCHED, BUILT], CALLS, { raw: true });
 
-    expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
-      "Removed step 2",
-    );
+    expect(
+      screen
+        .getAllByRole("button", { name: "Details" })
+        .map((node) => node.textContent),
+    ).toEqual(["2 calls", "1 call"]);
   });
 
-  it("shows a line the ended turn left running as stopped", async () => {
-    show([turn([work([{ ...BUILT, status: "running" }])])]);
+  it("shows a line the ended turn left running as stopped", () => {
+    show([{ ...BUILT, status: "running" }]);
 
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
-
-    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
-      "data-status",
-      "stopped",
-    );
+    expect(statusOf()).toBe("stopped");
   });
 
-  it("keeps a line running while its background task runs after the turn", async () => {
+  it("keeps a line running while its background task runs after the turn", () => {
     const testing: WorkLine = {
       ...BUILT,
       action: "Testing a step on controls",
@@ -217,92 +236,102 @@ describe("a turn's work", () => {
         estimatedDurationSeconds: 60,
       },
     };
-    show([
-      turn([
+    show(
+      [testing],
+      [
         tool("run_control_tests_on_step", "call_controls", {
           state: "input-available",
         }),
         started,
-        work([testing]),
-      ]),
-    ]);
-
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
-
-    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
-      "data-status",
-      "running",
+      ],
     );
+
+    expect(statusOf()).toBe("running");
+    expect(screen.getByTestId("work-line-elapsed")).toBeInTheDocument();
   });
 
-  it("shows a line the researcher declined with a glyph of its own", async () => {
+  it("colors a line the researcher declined by its state", () => {
     show([
-      turn([
-        work([
-          { ...BUILT, action: "Remove a step", result: "Declined", status: "declined" },
-        ]),
-      ]),
+      { ...BUILT, action: "Removed a step", result: "Declined", status: "declined" },
     ]);
 
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
-
-    const glyph = screen.getByTestId("work-line-status");
-    expect([glyph.getAttribute("data-status"), glyph.getAttribute("class")]).toEqual([
+    const mark = screen.getByTestId("work-line-status");
+    expect([mark.getAttribute("data-status"), mark.className]).toEqual([
       "declined",
-      "lucide lucide-ban size-3 shrink-0 text-muted-foreground",
+      expect.stringContaining("text-warning"),
     ]);
-    expect(
-      [
-        screen.getByTestId("work-line-text"),
-        screen.getByTestId("work-line-result"),
-      ].map((node) => node.textContent),
-    ).toEqual(["Remove a step", "Declined"]);
+    expect([
+      screen.getByTestId("work-line-text").className,
+      screen.getByTestId("work-line-result").textContent,
+    ]).toEqual([expect.stringContaining("text-warning"), "⎿ Declined"]);
   });
 
-  it("shows a line of the live turn as running", async () => {
-    show([turn([work([{ ...BUILT, status: "running" }])])], {}, "streaming");
+  it("colors a line that did not finish by its state", () => {
+    show([
+      {
+        ...BUILT,
+        action: "Built the strategy",
+        result: "Did not finish",
+        status: "failed",
+      },
+    ]);
 
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+    const mark = screen.getByTestId("work-line-status");
+    expect([mark.getAttribute("data-status"), mark.className]).toEqual([
+      "failed",
+      expect.stringContaining("text-destructive"),
+    ]);
+    expect([
+      screen.getByTestId("work-line-text").className,
+      screen.getByTestId("work-line-result").textContent,
+    ]).toEqual([expect.stringContaining("text-destructive"), "⎿ Did not finish"]);
+  });
 
-    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
-      "data-status",
-      "running",
+  it("shows a running line of the live turn with a moving mark and its elapsed time", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    show(
+      [{ ...BUILT, action: "Searching PlasmoDB", status: "running" }],
+      CALLS,
+      {},
+      "streaming",
     );
+
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+
+    const mark = screen.getByTestId("work-line-status");
+    expect([mark.getAttribute("data-status"), mark.className]).toEqual([
+      "running",
+      expect.stringContaining("animate-pulse"),
+    ]);
+    expect(screen.getByTestId("work-line-text")).toHaveTextContent(
+      "Searching PlasmoDB",
+    );
+    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent("⎿ 4s");
   });
 
-  it("draws nothing for a turn that called no tool", () => {
-    const view = show([turn([{ type: "text", text: "Hello." } as MessagePart])]);
+  it("shows no elapsed time on a line that settled", () => {
+    show([BUILT], CALLS, {}, "streaming");
+
+    expect(screen.queryAllByTestId("work-line-elapsed")).toHaveLength(0);
+  });
+
+  it("draws nothing for a group with no line", () => {
+    const view = show([]);
 
     expect(view.container).toBeEmptyDOMElement();
   });
 
-  it("prints the turn's model and totals on the summary row when the switch is on", () => {
-    show([turn(PARTS)], { usage: true });
-
-    expect(screen.getByTestId("trace-usage")).toHaveTextContent(
-      `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
-    );
-  });
-
-  it("prints no usage line while the switch is off", () => {
-    show([turn(PARTS)]);
-
-    expect(screen.queryAllByTestId("trace-usage")).toHaveLength(0);
-  });
-
-  it("links a line that read an audit run to its report", async () => {
+  it("links a line that read an audit run to its report", () => {
     const audit = tool("read_audit_run", "call_audit", {
       input: { run_id: RUN },
       output: { answer: SAMPLE_RUN },
     });
-    show([
-      turn([
-        audit,
-        work([{ ...BUILT, action: "Read the audit run", callIds: ["call_audit"] }]),
-      ]),
-    ]);
-
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+    show(
+      [{ ...BUILT, action: "Read the audit run", callIds: ["call_audit"] }],
+      [audit],
+    );
 
     expect(screen.getByRole("link", { name: "Open the audit report" })).toHaveAttribute(
       "href",
@@ -322,8 +351,7 @@ describe("a turn's work", () => {
         },
       ],
     });
-    show([turn([found, work([{ ...SEARCHED, callIds: ["call_find"] }])])]);
-    await userEvent.click(screen.getByTestId("turn-trace-toggle"));
+    show([{ ...SEARCHED, callIds: ["call_find"] }], [found]);
 
     await userEvent.click(screen.getByRole("button", { name: "Related experiments" }));
 

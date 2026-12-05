@@ -1,15 +1,13 @@
 import type { FunctionComponent } from "react";
 
 import { DataBackgroundTaskStarted } from "./parts/DataBackgroundTaskStarted";
+import { DataMemoryRetrieved } from "./parts/DataMemoryRetrieved";
 import { DataTurnFailed } from "./parts/DataTurnFailed";
 import { DataTurnStopped } from "./parts/DataTurnStopped";
 import { DataTurnWithdrawn } from "./parts/DataTurnWithdrawn";
 import type { DataPartComponentMap } from "./dataPartComponentMap";
 
-/**
- * The one component every non-drawing kind points at. Its identity is what
- * tells the trace which kinds are figures, so the two can never disagree.
- */
+/** The one component every non-drawing kind points at. */
 export const noRender: FunctionComponent<{ data: unknown }> = () => null;
 
 /** Parts any assistant emits: turn state, usage, tasks, memory. */
@@ -38,7 +36,7 @@ export const coreDataPartComponents: DataPartComponentMap<CoreDataPartKind> = {
   // The task row renders a task's progress and outcome from the message.
   "data-task-progress": noRender,
   "data-task-completed": noRender,
-  "data-memory-retrieved": noRender,
+  "data-memory-retrieved": DataMemoryRetrieved,
   "data-conversation-title": noRender,
   "data-scratchpad-updated": noRender,
   "data-turn-usage": noRender,
