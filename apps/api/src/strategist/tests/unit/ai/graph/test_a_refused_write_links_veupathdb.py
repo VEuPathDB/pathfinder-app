@@ -53,4 +53,4 @@ async def test_a_write_refused_for_an_organism_toxodb_holds_links_veupathdb(
     )
 
     links = mock_turn.of_type("data-reply-links")[-1]["data"]["links"]
-    assert portal_conversation_url() in links
+    assert links == [portal_conversation_url()]
