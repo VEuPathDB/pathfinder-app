@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+* **A comparison's caption counts in words.** `VariantComparison.caption` writes "1 variant, 1 gene
+  in the largest" on the server, in place of the web's "1 variants"
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
 * **A strategy has one step count.** Every size line counts the steps the site counts, its
   searches and transforms (`StrategyGraph.site_step_count`), so a two-search strategy reads
   "2 steps" on its work line and its change line alike; a first build of several steps is

@@ -25198,12 +25198,18 @@
             ],
             "readOnly": true,
             "title": "Readcap"
+          },
+          "caption": {
+            "readOnly": true,
+            "title": "Caption",
+            "type": "string"
           }
         },
         "required": [
           "variants",
           "overlaps",
-          "readCap"
+          "readCap",
+          "caption"
         ],
         "title": "VariantComparison",
         "type": "object"

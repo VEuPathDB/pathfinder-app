@@ -31,10 +31,6 @@ function countedInTheResult(data: VariantComparison): boolean {
   return data.variants.some((variant) => variant.resultCount != null);
 }
 
-function largestGeneCount(data: VariantComparison): number {
-  return data.variants.reduce((best, variant) => Math.max(best, variant.geneCount), 0);
-}
-
 function hasFailed(variant: VariantResult): boolean {
   return variant.error != null && variant.error !== "";
 }
@@ -136,7 +132,7 @@ export function DataVariantComparison({ data: stored }: { data: VariantCompariso
     <Figure
       testId="data-variant-comparison"
       title="Variants"
-      caption={`${data.variants.length.toLocaleString()} variants, ${largestGeneCount(data).toLocaleString()} genes in the largest`}
+      caption={data.caption}
       exhibit={{ kind: "table", number: tableNumberFor(chat.messages, stored) }}
     >
       <ExhibitTable

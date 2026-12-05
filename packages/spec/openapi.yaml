@@ -16686,10 +16686,15 @@ components:
           - type: 'null'
           readOnly: true
           title: Readcap
+        caption:
+          readOnly: true
+          title: Caption
+          type: string
       required:
       - variants
       - overlaps
       - readCap
+      - caption
       title: VariantComparison
       type: object
     VariantResult:

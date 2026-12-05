@@ -21,7 +21,7 @@ line once, on the server:
   noun or clause. The summary's label names the result and the caveats, never a count of
   its own sections.
 - A variant comparison carries `VariantResult.differs_lines` (each parameter by its display
-  name) and `PairwiseOverlap.text` (a Jaccard index to two decimals);
+  name), `PairwiseOverlap.text` (a Jaccard index to two decimals) and `VariantComparison.caption`;
   `DataVariantComparison.tsx` draws them.
 - A work line's lookups say what each lookup read, from the tool's own words in
   `ai/agents/tool_reads.py` ("ran 3 search lookups", "read the details of 3 searches"), and

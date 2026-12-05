@@ -55,6 +55,7 @@ from strategist.domain.comparison_facts import (
     ComparisonFact,
     differs_lines,
 )
+from strategist.domain.count_words import counted
 from strategist.services.gene_records.attributes import product_attribute
 
 _CONCURRENCY = 4
@@ -149,6 +150,14 @@ class VariantComparison(CamelModel):
     @computed
     def read_cap(self) -> int | None:
         return READ_CAP if any(v.read_to_cap for v in self.variants) else None
+
+    @computed
+    def caption(self) -> str:
+        largest = max((v.gene_count for v in self.variants), default=0)
+        return (
+            f"{counted(len(self.variants), 'variant')}, "
+            f"{counted(largest, 'gene')} in the largest"
+        )
 
     @model_validator(mode="after")
     def _no_unique_genes_beside_a_partial_read(self) -> Self:

@@ -44,6 +44,7 @@ const COMPARISON: VariantComparison = {
     },
   ],
   readCap: null,
+  caption: "2 variants, 1,105 genes in the largest",
 };
 
 function inThread(ui: ReactElement<{ data: object }>) {
@@ -88,6 +89,7 @@ describe("DataVariantComparison", () => {
         },
       ],
       readCap: null,
+      caption: "2 variants, 1,490 genes in the largest",
       resultStepId: "step_intersect",
     };
     inThread(<DataVariantComparison data={counted} />);
@@ -147,11 +149,12 @@ describe("DataVariantComparison", () => {
           ],
           overlaps: [],
           readCap: null,
+          caption: "1 variant, 0 genes in the largest",
         }}
       />,
     );
     expect(screen.getByTestId("figure-caption").textContent).toBe(
-      "Table 1. 1 variants, 0 genes in the largest",
+      "Table 1. 1 variant, 0 genes in the largest",
     );
     expect(screen.getByTestId("data-variant-comparison")).toHaveTextContent(
       "failed: search timed out",
@@ -194,6 +197,7 @@ describe("DataVariantComparison", () => {
             },
           ],
           readCap: 50_000,
+          caption: "2 variants, 60,000 genes in the largest",
         }}
       />,
     );
@@ -259,6 +263,7 @@ describe("DataVariantComparison", () => {
           ],
           overlaps: [],
           readCap: null,
+          caption: "2 variants, 12 genes in the largest",
         }}
       />,
     );
@@ -297,6 +302,7 @@ describe("DataVariantComparison", () => {
           ],
           overlaps: [],
           readCap: null,
+          caption: "2 variants, 2 genes in the largest",
         }}
       />,
     );
