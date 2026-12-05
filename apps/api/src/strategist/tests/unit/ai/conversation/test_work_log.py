@@ -298,3 +298,48 @@ def test_calls_parked_across_talk_wait_in_one_group() -> None:
         ],
         "work-lines-c2": [],
     }
+
+
+def _resumed_denial(call_id: str) -> list[dict[str, Any]]:
+    resumed = WorkLog()
+    _called(resumed, call_id, "delete_step", {"step_id": "s2"})
+    return resumed.saw(_wire(ToolOutputDeniedChunk(tool_call_id=call_id)))
+
+
+_SIBLING_KEPT: dict[str, list[tuple[str, str]]] = {
+    "work-lines-c1": [("Waiting for your answer before removing a step", "waiting")],
+    "work-lines-c2": [("Read the strategy", "ok")],
+}
+_CARD_DECLINED: dict[str, list[tuple[str, str]]] = {
+    "work-lines-c1": [("Declined: removed a step", "declined")]
+}
+
+
+def test_a_sibling_that_ran_after_the_card_asked_keeps_its_line() -> None:
+    parked = WorkLog()
+    _called(parked, "c1", "delete_step", {"step_id": "s2"})
+    _called(parked, "c2", "get_strategy", {})
+    asked = parked.saw(
+        _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c1"))
+    )
+    ran = parked.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="")))
+
+    assert (_groups([*asked, *ran]), _groups(_resumed_denial("c1"))) == (
+        _SIBLING_KEPT,
+        _CARD_DECLINED,
+    )
+
+
+def test_a_sibling_that_ran_before_the_card_asked_keeps_its_line() -> None:
+    parked = WorkLog()
+    _called(parked, "c1", "delete_step", {"step_id": "s2"})
+    _ran(parked, "c2", "get_strategy")
+
+    asked = parked.saw(
+        _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c1"))
+    )
+
+    assert (_groups(asked), _groups(_resumed_denial("c1"))) == (
+        _SIBLING_KEPT,
+        _CARD_DECLINED,
+    )
