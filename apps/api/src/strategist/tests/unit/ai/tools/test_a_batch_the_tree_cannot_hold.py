@@ -13,7 +13,7 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.toolsets.function import FunctionToolset
-from veupathdb.domain.strategy import COMBINE_SEARCH_NAME, CombineOp
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import ValidationError
 
 from strategist.ai.graph.runtime import AgentDeps
@@ -40,9 +40,9 @@ from ._strategy_edit_stubs import (
 
 _WDK_STEP_IDS = {"step_k1": 101, "step_k2": 102, "step_k3": 103}
 
-_A_COMBINE_WITH_NO_OPERATOR = {
+_A_COLOCATION_WITH_NO_PARAMS = {
     "kind": "addCombine",
-    "step": {"id": "step_cn", "searchName": COMBINE_SEARCH_NAME},
+    "step": {"id": "step_cn", "operator": "COLOCATE"},
     "leftId": "step_k1",
     "rightId": "step_k3",
 }
@@ -116,7 +116,7 @@ async def _sent(deps: AgentDeps, *payloads: dict[str, Any]) -> None:
 @pytest.mark.parametrize(
     ("payload", "reason"),
     [
-        (_A_COMBINE_WITH_NO_OPERATOR, "operator is required when secondaryInput"),
+        (_A_COLOCATION_WITH_NO_PARAMS, "colocationParams is required"),
         (_A_TRANSFORM_OVER_A_BRANCH, "duplicate step ids: ['step_k2']"),
     ],
 )
@@ -141,7 +141,7 @@ async def test_the_graph_is_what_it_was_before_the_batch(
 
 
 @pytest.mark.parametrize(
-    "payload", [_A_COMBINE_WITH_NO_OPERATOR, _A_TRANSFORM_OVER_A_BRANCH]
+    "payload", [_A_COLOCATION_WITH_NO_PARAMS, _A_TRANSFORM_OVER_A_BRANCH]
 )
 async def test_the_thread_answers_the_next_operation(
     stub_api: StubAPI, payload: dict[str, Any]
@@ -294,7 +294,7 @@ async def test_a_rolled_back_batch_keeps_the_name_it_had(stub_api: StubAPI) -> N
         await _sent(
             deps,
             {"kind": "updateStrategyMeta", "name": "Renamed", "description": "New d"},
-            _A_COMBINE_WITH_NO_OPERATOR,
+            _A_COLOCATION_WITH_NO_PARAMS,
         )
 
     assert graph.name == before
@@ -306,7 +306,7 @@ _A_RENAME = {"kind": "updateStrategyMeta", "name": "Renamed", "description": "Ne
 
 _A_COMBINE_OVER_A_STEP_THAT_IS_GONE = {
     "kind": "addCombine",
-    "step": {"id": "step_cn", "searchName": COMBINE_SEARCH_NAME, "operator": "UNION"},
+    "step": {"id": "step_cn", "operator": "UNION"},
     "leftId": "step_k1",
     "rightId": "step_k3",
 }
@@ -339,7 +339,7 @@ async def test_a_rolled_back_batch_keeps_the_write_cursor_it_had(
     graph.last_step_id = "step_k3"
 
     with pytest.raises(ModelRetry):
-        await _sent(deps, _A_COMBINE_WITH_NO_OPERATOR)
+        await _sent(deps, _A_COLOCATION_WITH_NO_PARAMS)
 
     assert graph.last_step_id == "step_k3"
     assert stub_api.calls == []

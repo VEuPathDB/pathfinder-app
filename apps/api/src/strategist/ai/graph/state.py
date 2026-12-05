@@ -57,6 +57,7 @@ class StrategyDomainState(BaseModel):
     discovered_searches: dict[str, SearchOverview] = Field(default_factory=dict)
     created_gene_sets: list[CreatedGeneSet] = Field(default_factory=list)
     computed_comparisons: dict[str, HeldComparison] = Field(default_factory=dict)
+    written_expressions: dict[str, str] = Field(default_factory=dict)
     # The EDA filter sheet the thread holds open, and the study it describes.
     open_eda_sheet: OpenEdaSheet | None = None
     # The analysis-state card the thread last showed. A tool emits the card

@@ -387,9 +387,9 @@ async def test_a_row_refused_after_it_wrote_records_the_write(
     row = _change_organism(step_revision(graph.steps, "a"))
 
     async def _half_written(
-        clicked: FollowUpRow, written: StrategyGraph, deps: object
+        clicked: FollowUpRow, written: StrategyGraph, deps: object, held: object
     ) -> RowOutcome:
-        del deps
+        del deps, held
         written.steps["b"] = StrategyStep(
             id="b", kind=StepKind.SEARCH, search_name="GenesByTaxon"
         )

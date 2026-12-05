@@ -38,6 +38,7 @@ from veupathdb_mcp.wdk import (
 from strategist.ai.capabilities.site_reads import read_in_time, site_data_failure
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.domain.strategy.computed_groups import COMPUTED_ROUTE, HeldComparison
+from strategist.domain.strategy.expression_handles import expression_handle
 from strategist.domain.strategy.pattern_sets import (
     SetSize,
     counts_beyond_their_sets,
@@ -50,8 +51,11 @@ Write OrthoMCL's phyletic_expression from a pattern, check it against the
 site's taxonomy, and count the groups it returns."""
 _PATTERN_GRAMMAR = """\
 Describe the groups you want; the tool writes the expression. Codes are clade
-or genome codes from lookup_phyletic_codes. A genome with no protein in a group
-counts 0, so at_most and fewer_than include groups absent from the set.
+or genome codes from lookup_phyletic_codes, or names the site's taxonomy holds:
+a clade, a genus, a species or a genome as the taxonomy labels it. A genus or
+species stands for every genome under it, so "Plasmodium falciparum" is every
+falciparum strain the site holds. A genome with no protein in a group counts 0,
+so at_most and fewer_than include groups absent from the set.
 
 A pattern is one of these, nested freely:
 - count: {"kind": "count", "of": SET, "measure": M, "condition": C,
@@ -79,6 +83,9 @@ A SET is one of:
   species of clade X, each on its own.
 - {"kind": "each_genome_of", "codes": ["X"]}: the count holds in every genome
   of clade X, each on its own.
+codes, each_species_of and each_genome_of take "excluding": codes or names whose
+genomes the set leaves out, so {"kind": "codes", "codes": ["Plasmodium
+falciparum"], "excluding": ["pfal"]} is every falciparum strain but 3D7.
 compare takes codes and all_except only. State a share of a set's genomes
 with measure share: the tool reads each set's genome count from the site's
 taxonomy, and refuses a genome count larger than the set holds. A pattern
@@ -92,9 +99,10 @@ _TOO_LARGE = """\
 A pattern the site could not read or count within the call
 budget is refused with its size; narrow it and call again."""
 _WRITTEN_RESULT = f"""\
-The result gives expression, {_RESULT_FIELDS}
-Bind expression to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}
-exactly as it stands. {_TOO_LARGE}
+The result gives handle, {_RESULT_FIELDS}
+Bind handle to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}
+exactly as it stands: every tool that writes or counts a step reads the
+expression the handle names. {_TOO_LARGE}
 
 A compare that is the whole pattern may come back with route "computed": its
 groups counted with no expression. Report that count and build no step from it."""
@@ -108,7 +116,7 @@ class WrittenExpression(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     route: Literal["expression"] = "expression"
-    expression: str
+    handle: str
     reading: str
     groups: int
     codes: tuple[str, ...]
@@ -222,10 +230,10 @@ async def _answered(
     ctx: RunContext[AgentDeps], pattern: PhyleticPattern, *, tool: str
 ) -> tuple[PhyleticExpressionResult | ComputedComparisonResult, PhyleticTree | None]:
     tree = await ortho_taxonomy(ctx.deps.site_id)
-    beyond = [] if tree is None else counts_beyond_their_sets(pattern, tree)
-    if beyond:
-        raise ModelRetry(" ".join(count.sentence for count in beyond))
     try:
+        beyond = [] if tree is None else counts_beyond_their_sets(pattern, tree)
+        if beyond:
+            raise ModelRetry(" ".join(count.sentence for count in beyond))
         built = await read_in_time(
             tool,
             "the phyletic expression's group counts",
@@ -253,8 +261,10 @@ async def write_phyletic_expression(
                 result=_computed_line(shown),
                 ctx=ctx,
             )
+    handle = expression_handle(built.expression)
+    ctx.deps.agent_state.written_expressions[handle] = built.expression
     written = WrittenExpression(
-        expression=built.expression,
+        handle=handle,
         reading=built.reading,
         groups=built.groups,
         codes=built.codes,

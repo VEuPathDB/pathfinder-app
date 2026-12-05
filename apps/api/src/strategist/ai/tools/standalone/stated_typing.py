@@ -9,7 +9,7 @@ from typing import Annotated, Literal, Self
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import Discriminator, Field, JsonValue, ValidationError, model_validator
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.parameters import ParamValue
+from veupathdb.domain.parameters import PHYLETIC_EXPRESSION_PARAM, ParamValue
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     ColocationParams,
@@ -21,7 +21,6 @@ from veupathdb.errors import VEuPathDBError
 from veupathdb_mcp.catalog import (
     BoundValues,
     MovedParentError,
-    ResolveContext,
     read_stated_context,
     read_stated_parameters,
 )
@@ -31,6 +30,10 @@ from strategist.ai.capabilities.error_classification import (
     classify_error,
 )
 from strategist.domain.refusal import Check, Closing, Problem, Problems, RefusalKey
+from strategist.domain.strategy.expression_handles import (
+    StatedContext,
+    UnheldHandleError,
+)
 from strategist.domain.strategy.operations import (
     AddCombineOp,
     AddLeafOp,
@@ -67,8 +70,24 @@ async def _retrying[T](search_name: str, closing: Closing, read: Awaitable[T]) -
         raise ProblemsRefusal(named, closing) from exc
 
 
+def _resolved(
+    about: StatedContext, search_name: str, stated: Mapping[str, JsonValue]
+) -> dict[str, JsonValue]:
+    try:
+        return about.stated(stated)
+    except UnheldHandleError as exc:
+        key = RefusalKey(
+            check=Check.STATED_VALUE,
+            search=search_name,
+            parameter=PHYLETIC_EXPRESSION_PARAM,
+        )
+        raise ProblemsRefusal(
+            Problems.one(key, str(exc)), "Nothing was written."
+        ) from exc
+
+
 async def typed_values(
-    about: ResolveContext,
+    about: StatedContext,
     search_name: str,
     stated: Mapping[str, JsonValue],
     *,
@@ -81,7 +100,7 @@ async def typed_values(
         read_stated_parameters(
             about.site_id,
             search_name,
-            stated,
+            _resolved(about, search_name, stated),
             about=about,
             record_type=record_type,
             bound=bound,
@@ -90,7 +109,7 @@ async def typed_values(
 
 
 async def typed_context_read(
-    about: ResolveContext,
+    about: StatedContext,
     search_name: str,
     stated: Mapping[str, JsonValue],
     *,
@@ -103,7 +122,7 @@ async def typed_context_read(
         read_stated_context(
             about.site_id,
             search_name,
-            stated,
+            _resolved(about, search_name, stated),
             about=about,
             record_type=record_type,
             bound=bound,
@@ -135,7 +154,7 @@ class StatedStepNode(CamelModel):
         return [*below, *([self.search_name] if self.search_name else [])]
 
 
-async def typed_tree(about: ResolveContext, node: StatedStepNode) -> StrategyStepNode:
+async def typed_tree(about: StatedContext, node: StatedStepNode) -> StrategyStepNode:
     primary, secondary = [
         None if child is None else await typed_tree(about, child)
         for child in (node.primary_input, node.secondary_input)
@@ -164,13 +183,6 @@ class StatedAddLeafOp(CamelModel):
     attach: AttachPoint
 
 
-class StatedAddCombineOp(CamelModel):
-    kind: Literal["addCombine"] = "addCombine"
-    step: StatedStepNode
-    left_id: str
-    right_id: str
-
-
 class StatedAddTransformOp(CamelModel):
     kind: Literal["addTransform"] = "addTransform"
     step: StatedStepNode
@@ -186,7 +198,7 @@ class StatedUpdateStepParamsOp(CamelModel):
 
 StatedOperation = Annotated[
     StatedAddLeafOp
-    | StatedAddCombineOp
+    | AddCombineOp
     | StatedAddTransformOp
     | StatedUpdateStepParamsOp
     | DuplicateStepOp
@@ -199,7 +211,7 @@ StatedOperation = Annotated[
 
 
 async def typed_operation(
-    about: ResolveContext,
+    about: StatedContext,
     op: StatedOperation,
     searches: Mapping[str, str],
     held: Mapping[str, Mapping[str, ParamValue]],
@@ -207,9 +219,6 @@ async def typed_operation(
     match op:
         case StatedAddLeafOp(step=step, attach=attach):
             return AddLeafOp(step=await typed_tree(about, step), attach=attach)
-        case StatedAddCombineOp(step=step, left_id=left_id, right_id=right_id):
-            tree = await typed_tree(about, step)
-            return AddCombineOp(step=tree, left_id=left_id, right_id=right_id)
         case StatedAddTransformOp(step=step, input_id=input_id, mode=mode):
             tree = await typed_tree(about, step)
             return AddTransformOp(step=tree, input_id=input_id, mode=mode)
@@ -226,7 +235,7 @@ async def typed_operation(
 
 
 async def typed_operations(
-    about: ResolveContext, graph: StrategyGraph, ops: Sequence[StatedOperation]
+    about: StatedContext, graph: StrategyGraph, ops: Sequence[StatedOperation]
 ) -> list[EditableOperation]:
     searches = {
         step_id: step.search_name

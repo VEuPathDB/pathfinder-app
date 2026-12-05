@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import pytest
 from veupathdb.domain.parameters import to_wire
-from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
+from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.tools.standalone._variant_targets import (
     checked_variants,
     resolved_variants,
 )
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.experiment import variant_comparison
@@ -57,7 +58,7 @@ async def test_two_variants_with_an_unmatched_value_each_are_one_refusal() -> No
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [_text("first", ["nowhere field"]), _text("second", ["elsewhere field"])],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )
 
     labels = {problem.key.criterion for problem in refused.value.problems.found}
@@ -73,7 +74,7 @@ async def test_a_taxon_variant_that_names_no_organism_is_refused() -> None:
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [taxon],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )
 
     assert [p.sentence for p in refused.value.problems.found] == [
@@ -92,7 +93,7 @@ async def test_a_comparison_names_the_steps_once_for_every_unknown_parameter() -
         await checked_variants(
             StrategySession(site_id="plasmodb"),
             [_weighted("text", "GenesByText"), _weighted("taxon", "GenesByTaxon")],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )
 
     sentences = [problem.sentence for problem in refused.value.problems.found]
@@ -109,7 +110,7 @@ async def test_a_search_counted_alone_is_not_told_about_steps() -> None:
         await resolved_variants(
             StrategySession(site_id="plasmodb"),
             [_weighted("text", "GenesByText"), _weighted("taxon", "GenesByTaxon")],
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
         )
 
     assert [p.key.search for p in refused.value.problems.found] == [
@@ -152,7 +153,7 @@ async def test_a_required_value_its_stated_parent_fills_is_not_refused(
     [spec] = await resolved_variants(
         StrategySession(site_id="plasmodb"),
         [fields],
-        ResolveContext(site_id="plasmodb"),
+        StatedContext(site_id="plasmodb"),
     )
 
     assert to_wire(spec.parameters["text_expression"]) == "kinase"

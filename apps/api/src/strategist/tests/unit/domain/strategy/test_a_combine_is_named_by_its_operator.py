@@ -28,6 +28,7 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.operations import (
     AddCombineOp,
+    CombineStep,
     DuplicateStepOp,
     UpdateCombineOperatorOp,
 )
@@ -157,11 +158,7 @@ def test_an_unnamed_added_combine_takes_its_operators_name() -> None:
     apply_operation(
         graph,
         AddCombineOp(
-            step=StrategyStepNode(
-                id="step_new",
-                search_name=COMBINE_SEARCH_NAME,
-                operator=CombineOp.RMINUS,
-            ),
+            step=CombineStep(id="step_new", operator=CombineOp.RMINUS),
             left_id="step_c2",
             right_id="step_text",
         ),

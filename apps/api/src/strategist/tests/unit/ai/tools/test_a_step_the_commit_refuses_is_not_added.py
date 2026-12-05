@@ -4,20 +4,22 @@ from typing import Any
 
 import pytest
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.strategy import COMBINE_SEARCH_NAME, CombineOp
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.ai.tools.standalone import eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import BesideRoot
 from strategist.ai.tools.standalone.stated_typing import (
-    StatedAddCombineOp,
     StatedAddLeafOp,
     StatedOperation,
-    StatedStepNode,
 )
 from strategist.ai.tools.standalone.strategy import apply_operations
-from strategist.domain.strategy.operations.types import AttachNewRoot
+from strategist.domain.strategy.operations.types import (
+    AddCombineOp,
+    AttachNewRoot,
+    CombineStep,
+)
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.services.strategies import commit_tree
 from strategist.services.strategies.sync_state import ensure_sync_state
@@ -90,12 +92,8 @@ async def test_a_new_search_the_commit_refuses_answers_with_the_reason(
     assert graph is not None
     ops: list[StatedOperation] = [
         StatedAddLeafOp(step=stated_tree(leaf("step_new")), attach=AttachNewRoot()),
-        StatedAddCombineOp(
-            step=StatedStepNode(
-                id="step_c2",
-                search_name=COMBINE_SEARCH_NAME,
-                operator=CombineOp.UNION,
-            ),
+        AddCombineOp(
+            step=CombineStep(id="step_c2", operator=CombineOp.UNION),
             left_id="step_k1",
             right_id="step_new",
         ),
