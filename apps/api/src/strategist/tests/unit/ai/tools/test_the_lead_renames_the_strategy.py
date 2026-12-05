@@ -105,12 +105,11 @@ async def test_the_rename_names_the_thread_and_reports_the_root_count(
     assert returned.return_value == (
         f"Renamed the strategy to {_NAME}. It returns {_ROOT_COUNT} genes."
     )
-    metas = [
-        chunk.data
+    assert [
+        chunk.type
         for chunk in returned.metadata or []
-        if isinstance(chunk, DataChunk) and chunk.type == "data-strategy-meta"
-    ]
-    assert [(meta["name"], meta["strategyId"]) for meta in metas] == [(_NAME, "g1")]
+        if isinstance(chunk, DataChunk) and chunk.type != "data-tool-summary"
+    ] == []
 
 
 async def test_the_graph_takes_the_name_the_store_kept(

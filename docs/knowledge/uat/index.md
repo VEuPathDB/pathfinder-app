@@ -308,8 +308,7 @@ Where each rule, card, background tool, thread part, command, settings tab and r
 | `data-control-test-results` | V2 | `data-turn-usage` | A3 |
 | `data-evidence-card` | V1 | `data-turn-status` | F10 |
 | `data-separation-result` | V4 | `data-turn-stopped` | F10 step 3 |
-| `data-strategy-link` | E2 | `data-turn-failed` | R4, N6 |
-| `data-strategy-meta` | F6 step 5 | `data-lead-usage` | A1 |
+| `data-turn-failed` | R4, N6 | `data-lead-usage` | A1 |
 | `data-graph-snapshot` | S1 | `data-tool-summary` | S1 step 4 |
 | `data-graph-cleared` | S13 | `data-eda.analysis-state` | E2 |
 | `data-variant-comparison` | V7 | `data-eda.subset-preview` | E2 |

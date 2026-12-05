@@ -75,8 +75,6 @@ import type {
   StepResponse,
   LeadUsagePayload,
   StrategyAst,
-  StrategyLink,
-  StrategyMeta,
   StrategyChange,
   GeneMoves,
   ChangeKind,
@@ -285,8 +283,6 @@ export type {
   ResultLine,
   GraphSnapshot,
   GraphCleared,
-  StrategyMeta,
-  StrategyLink,
   VariantComparison,
   ColumnTally,
   VariantResult,
@@ -368,8 +364,6 @@ export type KnownDataPartKind =
   | "data-task-completed"
   | "data-control-test-results"
   | "data-separation-result"
-  | "data-strategy-link"
-  | "data-strategy-meta"
   | "data-graph-snapshot"
   | "data-graph-cleared"
   | "data-variant-comparison"
@@ -416,8 +410,6 @@ export interface DataPartPayloadMap {
   "data-task-completed": TaskCompleted;
   "data-control-test-results": ControlTestResults;
   "data-separation-result": SeparationReport;
-  "data-strategy-link": StrategyLink;
-  "data-strategy-meta": StrategyMeta;
   "data-graph-snapshot": GraphSnapshot;
   "data-graph-cleared": GraphCleared;
   "data-variant-comparison": VariantComparison;

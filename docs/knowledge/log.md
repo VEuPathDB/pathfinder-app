@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **The summary drops what the change line shows.** `data-strategy-link` and
+  `data-strategy-meta` are deleted with their builders, payloads and cards; beside a
+  `data-strategy-change` part the summary draws the facts without their steps, result, last
+  change and result link, and a summary with nothing left is not drawn
+  ([a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
+  The change line carries its count as `data-count`, which the e2e result checks read.
+
 * **A row on an unlisted search is refused, not failed.** `search_sheet` reads the catalog's
   listing even when the caller names a record type, so a name the catalog does not list has no
   sheet and no definition read; `suggest_next_steps` refuses such a row with

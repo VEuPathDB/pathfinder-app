@@ -19,8 +19,6 @@ from strategist.ai.stream_part_payloads import (
     GraphNode,
     GraphSnapshot,
     ListedGeneSets,
-    StrategyLink,
-    StrategyMeta,
 )
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.session import (
@@ -151,38 +149,6 @@ def graph_cleared_chunk(*, reason: str | None = None) -> DataChunk:
     payload = GraphCleared(reason=reason)
     return DataChunk(
         type="data-graph-cleared",
-        data=payload.model_dump(by_alias=True, mode="json"),
-    )
-
-
-# --- Strategy metadata -----------------------------------------------------
-
-
-def strategy_meta_chunk(session: StrategySession, graph: StrategyGraph) -> DataChunk:
-    """Build the strategy metadata chunk for a graph."""
-    payload = StrategyMeta(
-        strategy_id=graph.id,
-        name=graph.name,
-        is_saved=False,
-        estimated_size=_strategy_root_count(graph, session.sync_state),
-        record_class_name=graph.record_type,
-    )
-    return DataChunk(
-        type="data-strategy-meta",
-        data=payload.model_dump(by_alias=True, mode="json"),
-    )
-
-
-def strategy_link_chunk(
-    *,
-    strategy_id: str,
-    url: str,
-    title: str | None = None,
-) -> DataChunk:
-    """Build the strategy link chunk. The URL must be an HTTP URL."""
-    payload = StrategyLink(strategy_id=strategy_id, url=url, title=title)
-    return DataChunk(
-        type="data-strategy-link",
         data=payload.model_dump(by_alias=True, mode="json"),
     )
 

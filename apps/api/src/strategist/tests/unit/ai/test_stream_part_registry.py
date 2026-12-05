@@ -23,8 +23,6 @@ PINNED_SCHEMA_NAMES = frozenset(
     {
         "graph_snapshot",
         "graph_cleared",
-        "strategy_meta",
-        "strategy_link",
         "consult_question",
         "user_question_answer",
         "variant_comparison",
@@ -79,8 +77,6 @@ PINNED_STRATEGY_KINDS = frozenset(
     {
         "data-graph-snapshot",
         "data-graph-cleared",
-        "data-strategy-meta",
-        "data-strategy-link",
         "data-strategy-change",
         "data-gene-set",
         "data-gene-set-list",

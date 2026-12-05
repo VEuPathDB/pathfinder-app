@@ -152,6 +152,7 @@ export function StrategyChangeLine({
   return (
     <section
       data-testid="strategy-change-line"
+      data-count={change.countAfter ?? ""}
       className={cn(
         "mt-3 flex flex-col overflow-hidden rounded-lg border bg-card text-[13px] text-muted-foreground",
         now ? "border-border" : "border-border/60",

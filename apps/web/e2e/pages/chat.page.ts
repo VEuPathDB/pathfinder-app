@@ -213,14 +213,14 @@ export class ChatPage {
     );
   }
 
-  /** Every reply whose facts part shows `count` as the strategy's result. */
+  /** Every reply whose change line, else whose facts, shows `count` as the result. */
   replyCounting(count: number): Locator {
-    return this.assistantMessages.filter({
-      has: this.page.locator(`[data-testid="facts-root-count"][data-count="${count}"]`),
-    });
+    const shown = `[data-count="${count}"]`;
+    const where = `[data-testid="strategy-change-line"]${shown}, [data-testid="facts-root-count"]${shown}`;
+    return this.assistantMessages.filter({ has: this.page.locator(where) });
   }
 
-  /** Assert a reply's facts part shows `count` as the strategy's result. */
+  /** Assert a reply shows `count` as the strategy's result. */
   async expectRootCount(count: number, timeout = 60_000) {
     await expect(this.replyCounting(count)).not.toHaveCount(0, { timeout });
   }

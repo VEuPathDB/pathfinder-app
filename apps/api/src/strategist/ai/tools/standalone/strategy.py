@@ -38,10 +38,7 @@ from strategist.ai.tools.standalone.strategy_refusals import (
     operation_refused_message,
     wdk_refused_the_edit,
 )
-from strategist.ai.tools.standalone.stream_parts import (
-    graph_snapshot_chunk,
-    strategy_link_chunk,
-)
+from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
 from strategist.domain.strategy.build_outcome import (
     BuildOutcome,
     BuiltCounts,
@@ -192,10 +189,6 @@ async def written_tree(
     url = live_result_list_url(session.site_id, session.sync_state)
     counts = built_counts(graph, session.sync_state)
     chunks: list[BaseChunk] = [graph_snapshot_chunk(session, graph)]
-    if url is not None:
-        chunks.append(
-            strategy_link_chunk(strategy_id=graph.id, url=url, title=graph.name),
-        )
     size, status = count_summary(len(graph.steps), counts.root_count, graph.record_type)
     return WrittenTree(
         payload=_build_outcome_payload(outcome, graph, url, counts),

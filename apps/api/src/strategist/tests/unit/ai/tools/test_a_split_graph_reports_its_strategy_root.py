@@ -6,10 +6,7 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKStepTree
 
 from strategist.ai.tools.standalone import strategy_graph
-from strategist.ai.tools.standalone.stream_parts import (
-    graph_snapshot_chunk,
-    strategy_meta_chunk,
-)
+from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests.unit.ai.tools.conftest import agent_run_context, summary_of
@@ -64,16 +61,6 @@ def test_the_snapshot_cites_the_strategy_root_and_names_the_fragment() -> None:
 
     assert data["geneCount"] == 1282
     assert data["detachedStepCount"] == 1
-
-
-def test_the_metadata_cites_the_strategy_root_too() -> None:
-    session = _session(wdk_step_tree=WDKStepTree(step_id=_TEXT_WDK))
-    graph = session.graph
-    assert graph is not None
-
-    data = strategy_meta_chunk(session, graph).data
-
-    assert data["estimatedSize"] == 61
 
 
 async def test_the_strategy_summary_cites_the_same_root() -> None:

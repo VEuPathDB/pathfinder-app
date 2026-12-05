@@ -8,8 +8,6 @@ from strategist.ai.stream_part_payloads import (
     GraphEdge,
     GraphNode,
     GraphSnapshot,
-    StrategyLink,
-    StrategyMeta,
 )
 
 
@@ -53,26 +51,6 @@ def test_graph_snapshot_rejects_negative_gene_count() -> None:
             nodes=[],
             edges=[],
         )
-
-
-def test_strategy_meta_validates() -> None:
-    meta = StrategyMeta(
-        strategy_id="s_x",
-        name="My strategy",
-        is_saved=False,
-        estimated_size=42,
-        record_class_name="transcript",
-    )
-    assert meta.name == "My strategy"
-
-
-def test_strategy_link_validates() -> None:
-    link = StrategyLink(
-        strategy_id="s_x",
-        url="https://qa.plasmodb.org/plasmo.qa/app/record/dataset/s_x",
-        title="My strategy",
-    )
-    assert link.url.startswith("https://")
 
 
 def test_gene_set_validates() -> None:

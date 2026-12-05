@@ -14,7 +14,6 @@ import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Strategy } from "@strategist/shared";
 import { graphClearedSchema } from "@strategist/shared/generated/zod/graphClearedSchema";
 import { graphSnapshotSchema } from "@strategist/shared/generated/zod/graphSnapshotSchema";
-import { strategyMetaSchema } from "@strategist/shared/generated/zod/strategyMetaSchema";
 import { turnUsageSchema } from "@strategist/shared/generated/zod/turnUsageSchema";
 import { turnWithdrawnPayloadSchema } from "@strategist/shared/generated/zod/turnWithdrawnPayloadSchema";
 
@@ -152,9 +151,6 @@ export function useChatRuntime({
           }
           break;
         }
-        case "data-strategy-meta":
-          strategyMetaSchema.parse(dataPart.data);
-          break;
         case "data-graph-cleared":
           graphClearedSchema.parse(dataPart.data);
           void refetchStrategy(queryClient, conversationId);

@@ -18,8 +18,6 @@ export type StrategyDataPartKind =
   | "data-facts"
   | "data-control-test-results"
   | "data-separation-result"
-  | "data-strategy-link"
-  | "data-strategy-meta"
   | "data-graph-snapshot"
   | "data-graph-cleared"
   | "data-variant-comparison"
@@ -36,8 +34,6 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-facts": DataFactsNotices,
   "data-control-test-results": DataControlTestResults,
   "data-separation-result": DataSeparationResult,
-  "data-strategy-link": noRender,
-  "data-strategy-meta": noRender,
   "data-graph-snapshot": noRender,
   "data-graph-cleared": DataGraphCleared,
   "data-variant-comparison": DataVariantComparison,

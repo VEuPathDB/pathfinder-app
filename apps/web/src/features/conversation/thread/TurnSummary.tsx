@@ -16,6 +16,8 @@ import {
   summaryComponents,
   type SummaryKind,
 } from "../content/summaryParts";
+import { factsBesideAChange, factsShowAnything } from "../content/parts/DataFacts";
+import { hasStrategyChange } from "../content/parts/StrategyChangeLine";
 import { protocolPart, type StructuralPart } from "../parts";
 import { FigureSectionContext } from "./figureSection";
 
@@ -28,14 +30,23 @@ interface Section {
 }
 
 function draws(kind: SummaryKind, data: unknown): boolean {
-  if (kind !== "data-research.sources") return true;
-  return ((data as ResearchSourcesPayload).sources ?? []).length > 0;
+  switch (kind) {
+    case "data-facts":
+      return factsShowAnything(data as TurnFacts);
+    case "data-research.sources":
+      return ((data as ResearchSourcesPayload).sources ?? []).length > 0;
+    case "data-eda.analysis-state":
+      return true;
+  }
 }
 
 function sectionsOf(content: readonly StructuralPart[]): Section[] {
   const found = new Map<SummaryKind, unknown[]>();
+  const changed = hasStrategyChange(content);
   for (const part of content) {
-    const { type, data } = protocolPart(part);
+    const { type, data: sent } = protocolPart(part);
+    const data =
+      changed && type === "data-facts" ? factsBesideAChange(sent as TurnFacts) : sent;
     if (!isSummaryKind(type) || !draws(type, data)) continue;
     found.set(type, [...(found.get(type) ?? []), data]);
   }

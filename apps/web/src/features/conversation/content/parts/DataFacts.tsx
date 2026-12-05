@@ -99,6 +99,36 @@ function Sentences({
   );
 }
 
+export function factsBesideAChange(data: TurnFacts): TurnFacts {
+  return {
+    ...data,
+    steps: [],
+    rootCount: null,
+    rootCountBefore: null,
+    lastChange: null,
+    strategyLink: null,
+  };
+}
+
+export function factsShowAnything(data: TurnFacts): boolean {
+  const lists = [
+    data.steps,
+    data.caveats,
+    data.saved,
+    data.controlResults,
+    data.comparisons,
+    data.sources,
+    data.listed,
+    data.memberships,
+    data.reads,
+  ];
+  const single = [data.rootCount, data.lastChange, data.strategyLink, data.unsaved];
+  return (
+    lists.some((items) => (items ?? []).length > 0) ||
+    single.some((value) => value != null)
+  );
+}
+
 /** What the turn holds, rendered in the turn's appendix: the steps with their
  * counts, what the turn read and measured, and what it saved. The reply
  * restates none of it. */

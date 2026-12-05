@@ -134,13 +134,12 @@ describe("dataPartRenderers dispatch", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("leaves data-strategy-link to the turn summary", () => {
-    const { container } = renderPart("strategy-link", {
-      strategyId: "s1",
-      url: "https://qa.plasmodb.org/s1",
-      title: "Test",
-    });
-    expect(container.innerHTML).toBe("");
+  it("has no renderer for the strategy link or name the change line shows", () => {
+    expect(
+      ["strategy-link", "strategy-meta"].map((name) =>
+        Object.hasOwn(dataPartRenderers, name),
+      ),
+    ).toEqual([false, false]);
   });
 
   it("dispatches data-gene-set to the correct component", () => {

@@ -210,17 +210,18 @@ describe("message dispatch", () => {
       <Thread
         content={[
           {
-            type: "data-strategy-link",
+            type: "data-gene-set",
             data: {
-              strategyId: "s1",
-              url: "https://qa.plasmodb.org/s1",
-              title: "Test",
+              geneSetId: "gs1",
+              name: "Test Set",
+              geneCount: 42,
+              siteId: "plasmodb",
             },
           },
         ]}
       />,
     );
-    expect(screen.getByTestId("data-strategy-link")).toBeInTheDocument();
+    expect(screen.getByTestId("data-gene-set")).toBeInTheDocument();
     expect(toastError).not.toHaveBeenCalled();
   });
 

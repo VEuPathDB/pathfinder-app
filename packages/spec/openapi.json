@@ -24235,37 +24235,6 @@
         "title": "StrategyChange",
         "type": "object"
       },
-      "StrategyLink": {
-        "description": "A link to the strategy in the public WDK UI.",
-        "properties": {
-          "strategyId": {
-            "title": "Strategyid",
-            "type": "string"
-          },
-          "url": {
-            "pattern": "^https?://",
-            "title": "Url",
-            "type": "string"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          }
-        },
-        "required": [
-          "strategyId",
-          "url"
-        ],
-        "title": "StrategyLink",
-        "type": "object"
-      },
       "StrategyLinkFact": {
         "properties": {
           "siteId": {
@@ -24284,55 +24253,6 @@
           "url"
         ],
         "title": "StrategyLinkFact",
-        "type": "object"
-      },
-      "StrategyMeta": {
-        "description": "Top-level strategy metadata (one per strategy creation/load).",
-        "properties": {
-          "strategyId": {
-            "title": "Strategyid",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "isSaved": {
-            "title": "Issaved",
-            "type": "boolean"
-          },
-          "estimatedSize": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Estimatedsize"
-          },
-          "recordClassName": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recordclassname"
-          }
-        },
-        "required": [
-          "strategyId",
-          "name",
-          "isSaved",
-          "estimatedSize",
-          "recordClassName"
-        ],
-        "title": "StrategyMeta",
         "type": "object"
       },
       "StructureNode": {
@@ -25694,26 +25614,6 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/StrategyChange"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "strategyLink": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrategyLink"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "strategyMeta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrategyMeta"
               },
               {
                 "type": "null"

@@ -42,10 +42,7 @@ from strategist.ai.tools.standalone.strategy_refusals import (
     operation_refused_message,
     wdk_refused_the_edit,
 )
-from strategist.ai.tools.standalone.stream_parts import (
-    graph_snapshot_chunk,
-    strategy_link_chunk,
-)
+from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
 from strategist.domain.strategy.operations import (
     DeleteStepOp,
     GraphOperation,
@@ -329,15 +326,6 @@ async def replace_subtree(
         "graphId": graph.id,
     }
     metadata = [graph_snapshot_chunk(session, graph)]
-    sync_result = result.sync_result
-    if sync_result is not None and sync_result.wdk_url is not None:
-        metadata.append(
-            strategy_link_chunk(
-                strategy_id=graph.id,
-                url=sync_result.wdk_url,
-                title=graph.name,
-            ),
-        )
     return with_summary(
         with_full_graph(session, graph, payload),
         action=f"Replaced {named}",
