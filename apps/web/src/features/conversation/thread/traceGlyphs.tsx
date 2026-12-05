@@ -35,14 +35,21 @@ export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
   stopped: { Icon: CircleDashed, className: "text-muted-foreground" },
 };
 
-export const LINE_GLYPHS: Record<ShownStatus, TraceGlyph> = {
-  running: TRACE_GLYPHS.running,
-  waiting: TRACE_GLYPHS["awaiting-approval"],
-  ok: TRACE_GLYPHS.ok,
-  empty: TRACE_GLYPHS.empty,
-  warn: TRACE_GLYPHS.warn,
-  corrected: TRACE_GLYPHS.corrected,
-  failed: TRACE_GLYPHS.error,
-  declined: TRACE_GLYPHS.denied,
-  stopped: TRACE_GLYPHS.stopped,
+export interface LineTone {
+  mark: string;
+  text: string;
+}
+
+const PLAIN = "text-foreground/80";
+
+export const LINE_TONES: Record<ShownStatus, LineTone> = {
+  running: { mark: "animate-pulse text-muted-foreground", text: PLAIN },
+  waiting: { mark: "animate-pulse text-warning", text: PLAIN },
+  ok: { mark: "text-success", text: PLAIN },
+  empty: { mark: "text-warning", text: PLAIN },
+  warn: { mark: "text-warning", text: PLAIN },
+  corrected: { mark: "text-muted-foreground", text: PLAIN },
+  failed: { mark: "text-destructive", text: "text-destructive" },
+  declined: { mark: "text-warning", text: "text-warning" },
+  stopped: { mark: "text-muted-foreground", text: "text-muted-foreground" },
 };

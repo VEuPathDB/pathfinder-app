@@ -1,0 +1,219 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import {
+  AssistantRuntimeProvider,
+  ThreadPrimitive,
+  useExternalStoreRuntime,
+} from "@assistant-ui/react";
+import type { ThreadMessageLike } from "@assistant-ui/react";
+import type { UIMessage } from "ai";
+import type { WorkLine } from "@strategist/shared";
+
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  Toaster: () => null,
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/conversation/conv-1",
+}));
+
+import { DEFAULT_MODEL } from "@/lib/models/__fixtures__/models";
+import { useSettingsStore } from "@/state/useSettingsStore";
+
+import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
+import { AssistantMessage, UserMessage } from "./MessageRenderer";
+import { chatHelpersFor } from "./parts/threadFixture";
+
+type Content = Exclude<ThreadMessageLike["content"], string>;
+
+const SEARCHED: WorkLine = {
+  facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+  reason: "",
+  status: "ok",
+  lookups: "looked up 4 searches",
+  callIds: ["call_find", "call_search"],
+};
+
+const NARROWED: WorkLine = {
+  facts: "Added a step: Genes with a transmembrane domain, 212 genes",
+  reason: "",
+  status: "ok",
+  lookups: "",
+  callIds: ["call_add"],
+};
+
+function text(words: string) {
+  return { type: "text" as const, text: words };
+}
+
+function group(id: string, lines: WorkLine[]) {
+  return { type: "data-work-lines" as const, id, data: { lines } };
+}
+
+const TIMELINE = [
+  text("Looking for secreted proteins"),
+  group("work-lines-call_find", [SEARCHED]),
+  text("Too broad"),
+  group("work-lines-call_add", [NARROWED]),
+  text("Here is what you have"),
+];
+
+function Thread({
+  content,
+  running = false,
+  status = "ready",
+}: {
+  content: Content;
+  running?: boolean;
+  status?: ChatHelpers["status"];
+}) {
+  const runtime = useExternalStoreRuntime<ThreadMessageLike>({
+    messages: [{ id: "m1", role: "assistant", content }],
+    isRunning: running,
+    convertMessage: (message) => message,
+    onNew: async () => undefined,
+  });
+  const turn = { id: "m1", role: "assistant", parts: content } as unknown as UIMessage;
+  const chat = { ...chatHelpersFor([turn]), status };
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <ChatHelpersProvider value={chat}>
+        <ThreadPrimitive.Messages components={{ AssistantMessage, UserMessage }} />
+      </ChatHelpersProvider>
+    </AssistantRuntimeProvider>
+  );
+}
+
+function order(): string[] {
+  const nodes = document.querySelectorAll("[data-testid='work-group'], .prose > p");
+  return [...nodes].map((node) =>
+    node.getAttribute("data-testid") === "work-group"
+      ? `group: ${node.querySelector("[data-testid='work-line-text']")?.textContent ?? ""}`
+      : node.textContent,
+  );
+}
+
+beforeEach(() => {
+  useSettingsStore.setState({ showRawToolCalls: false, showTokenUsage: false });
+});
+
+describe("a turn read as a timeline", () => {
+  it("draws its talk and its groups in the order the stream sent them", () => {
+    render(<Thread content={TIMELINE} />);
+
+    expect(order()).toEqual([
+      "Looking for secreted proteins",
+      "group: Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+      "Too broad",
+      "group: Added a step: Genes with a transmembrane domain, 212 genes",
+      "Here is what you have",
+    ]);
+  });
+
+  it("draws nothing for a group whose calls moved to a later group", () => {
+    render(
+      <Thread
+        content={[
+          text("Looking"),
+          group("work-lines-call_find", []),
+          group("work-lines-call_add", [NARROWED]),
+        ]}
+      />,
+    );
+
+    expect(order()).toEqual([
+      "Looking",
+      "group: Added a step: Genes with a transmembrane domain, 212 genes",
+    ]);
+  });
+
+  it("shows a finished group as its lines, with no fold over the turn", () => {
+    render(<Thread content={TIMELINE} />);
+
+    expect(screen.getAllByTestId("work-group")).toHaveLength(2);
+    expect(screen.getByTestId("work-line-result")).toHaveTextContent(
+      "⎿ looked up 4 searches",
+    );
+    expect(document.body).not.toHaveTextContent(/more step/);
+  });
+
+  it("shows a running line of the live turn in its own words with its elapsed time", () => {
+    const searching: WorkLine = {
+      ...NARROWED,
+      facts: "Searching PlasmoDB",
+      status: "running",
+    };
+    render(
+      <Thread
+        content={[text("Looking"), group("work-lines-call_add", [searching])]}
+        running
+        status="streaming"
+      />,
+    );
+
+    expect(screen.getByTestId("work-line-text")).toHaveTextContent(
+      "Searching PlasmoDB",
+    );
+    expect(screen.getByTestId("work-line-status")).toHaveAttribute(
+      "data-status",
+      "running",
+    );
+    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent(/^\d+s$/);
+  });
+
+  it("shows the turn's model and totals after the turn when the switch is on", () => {
+    useSettingsStore.setState({ showTokenUsage: true });
+    const usage = {
+      type: "data-lead-usage" as const,
+      id: "lu_1",
+      data: { modelId: DEFAULT_MODEL.id, tokens: 41800, costUsd: "0.0131" },
+    };
+    render(<Thread content={[...TIMELINE, usage]} />);
+
+    expect(screen.getByTestId("trace-usage")).toHaveTextContent(
+      `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
+    );
+  });
+
+  it("prints no usage line while the switch is off", () => {
+    const usage = {
+      type: "data-lead-usage" as const,
+      id: "lu_1",
+      data: { modelId: DEFAULT_MODEL.id, tokens: 41800, costUsd: "0.0131" },
+    };
+    render(<Thread content={[...TIMELINE, usage]} />);
+
+    expect(screen.queryAllByTestId("trace-usage")).toHaveLength(0);
+  });
+
+  it("draws an exhibit where its tool ran, before the talk that follows", () => {
+    const memory = {
+      type: "data-memory-retrieved" as const,
+      data: {
+        memories: [
+          {
+            key: "k1",
+            kind: "preference",
+            name: "default organism",
+            summary: "",
+            createdAt: "2026-09-13T12:00:00Z",
+          },
+        ],
+      },
+    };
+    render(
+      <Thread content={[text("Recalling"), memory, text("Here is what you have")]} />,
+    );
+
+    const exhibit = screen.getByTestId("data-memory-retrieved");
+    const after = screen.getByText("Here is what you have");
+    expect(exhibit.compareDocumentPosition(after)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+});

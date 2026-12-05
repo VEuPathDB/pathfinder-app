@@ -137,7 +137,7 @@ describe("a thread reopened while its turn runs", () => {
     });
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByTestId("turn-trace-summary")).toHaveTextContent(
+      expect(screen.getByTestId("work-line-text")).toHaveTextContent(
         "Set a criterion, to answer the request",
       );
     });
@@ -152,7 +152,7 @@ describe("a thread reopened while its turn runs", () => {
       expect(tails).toEqual([`?after=${String(CURSOR)}`]);
     });
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
-    expect(screen.queryByTestId("turn-trace")).toBeNull();
+    expect(screen.queryByTestId("work-group")).toBeNull();
   });
 
   it("opens no tail on a thread whose last turn ended", async () => {

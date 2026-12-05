@@ -19,7 +19,7 @@ import { BranchMessageAction } from "./BranchMessageAction";
 import { CopyReplyAction } from "./CopyReplyAction";
 import { EditComposerBranchOrRevert } from "./EditComposerSend";
 import { RateMessageActions } from "./RateMessageActions";
-import { TurnAppendix } from "../thread/TurnAppendix";
+import { TurnSummary } from "../thread/TurnSummary";
 import { RegenerateAction } from "./RegenerateAction";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -309,7 +309,7 @@ export function AssistantMessage() {
           <MessagePrimitive.Content components={contentComponents} />
           <AssistantThinkingPlaceholder />
           <UnderReply />
-          <TurnAppendix />
+          <TurnSummary />
           <AssistantErrorCard />
           <AssistantStoppedNotice />
         </MessageContent>

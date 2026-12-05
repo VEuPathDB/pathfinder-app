@@ -50,12 +50,20 @@ two parts, the facts the tool's own summary states and the short reason the agen
   holds no digit and at most 80 characters, both on the `Reason` type the schema is built
   from: a count or a name is the facts' job. A reason with a digit, or a missing
   one, is a retry the model sees; the field is removed before the tool's own validation.
-- **Three levels in the web.** `thread/Trace.tsx` draws the part under the reply, after the
-  gene preview and before the follow-up rows. Closed, it reads the first line and "and N more
-  steps". Open, it lists the lines with their lookups. With raw tool calls on, each line
-  opens into its own calls (`TraceRow`), matched by `callIds`. A later part's line replaces an
-  earlier one that shares a call id, so a resumed card reads once. The usage line sits on the
-  closed row.
+- **A turn reads as a timeline.** The message draws its parts in stream order: talk, a group,
+  talk, a group, the answer. `data-work-lines` renders through the content map as
+  `WorkGroup` (`thread/Trace.tsx`), so each group sits where its part first arrived, and the
+  web never regroups. A group lists its lines, each a `●` mark and the line's words, with the
+  folded lookups on an indented `⎿` line under it. The mark takes its color from the state
+  alone (`LINE_TONES`); a failed or declined line colors its words too. A running line
+  pulses and shows the seconds since its group first drew. With raw tool calls on, each line
+  opens into its own calls (`TraceRow`), matched by `callIds`, behind a muted count of them.
+  There is no turn-level fold. The gene preview, the follow-up rows and the usage line
+  (`UnderReply`) wait until the message stops streaming, then draw after its last part.
+  Exhibits a tool produced (control tests, an EDA subset, recalled memories) draw where they
+  arrived, right after the group that ran the tool; the parts that state the turn as a whole
+  stay in one end-of-turn summary
+  ([a turn's records sit in a summary below the reply](a-turns-records-sit-in-an-appendix-below-the-reply.md)).
 
 # Rejected
 

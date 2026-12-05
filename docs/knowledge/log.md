@@ -2,6 +2,16 @@
 
 ## 2026-12-05
 
+* **A turn reads as a timeline.** The web draws each `data-work-lines` part where it sits in
+  the stream, so a turn reads as talk, a group of work lines, talk, a group, the answer. A line
+  is a `●` mark colored by its state and its words, with the folded lookups on a `⎿` line
+  under it; a running line pulses and counts its seconds, and the turn-level "and N more
+  steps" fold is deleted. The gene preview and the rows wait until the message stops
+  streaming. Control tests, an EDA subset and recalled memories draw where their tool ran, and
+  the appendix becomes an open summary of the facts, the strategy's state, the sources and the
+  EDA setup ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),
+  [a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
+
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).

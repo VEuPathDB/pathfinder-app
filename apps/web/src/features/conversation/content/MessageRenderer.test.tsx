@@ -115,8 +115,8 @@ function renderPart(shortName: string, data: unknown) {
 }
 
 describe("dataPartRenderers dispatch", () => {
-  it("leaves data-memory-retrieved to the turn appendix", () => {
-    const { container } = renderPart("memory-retrieved", {
+  it("draws data-memory-retrieved where it arrived", () => {
+    renderPart("memory-retrieved", {
       memories: [
         {
           key: "k1",
@@ -127,7 +127,7 @@ describe("dataPartRenderers dispatch", () => {
         },
       ],
     });
-    expect(container.innerHTML).toBe("");
+    expect(screen.getByTestId("data-memory-retrieved")).toBeInTheDocument();
   });
 
   it("renders nothing for a task part the started card owns", () => {
@@ -138,7 +138,7 @@ describe("dataPartRenderers dispatch", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("leaves data-strategy-link to the turn appendix", () => {
+  it("leaves data-strategy-link to the turn summary", () => {
     const { container } = renderPart("strategy-link", {
       strategyId: "s1",
       url: "https://qa.plasmodb.org/s1",

@@ -39,14 +39,21 @@ Explore's replies end on rows too: a build row per reading and the questions of
 `suggest_questions`, in place of the Build it button (`build-offer`) and the readings card. No
 spec reads either, and every Explore-arc recording needs a new take with the others.
 
-A turn's tool calls draw as work lines under the reply
-([a turn shows its work as lines](../decisions/a-turn-shows-its-work-as-lines.md)). A call
-row (`trace-row`, `trace-row-summary`, `trace-row-status`, `trace-row-raw`, `tool-call-part`)
-draws only inside a line opened with raw tool calls on, and `turn-trace-summary` reads the
-first line. These read the old rows: `apps/web/e2e/fixtures/build-checks.ts` (`traceRows`,
-which should read `work-line` and `work-line-text`), `cross-site.spec.ts`, `faults.spec.ts`,
-`first-run.spec.ts`, `organism-universe.spec.ts`, `settings-account.spec.ts` (the usage line
-and the raw call), `strategy-exceptions.spec.ts` and `strategy-standard.spec.ts`.
+A turn's tool calls draw as work-line groups in the stream, between the turn's talk
+([a turn shows its work as lines](../decisions/a-turn-shows-its-work-as-lines.md)). Each group
+is a `work-group` with `work-line`, `work-line-status`, `work-line-text`, `work-line-result` and,
+on a running line, `work-line-elapsed`. There is no `turn-trace`, `turn-trace-toggle` or
+`turn-trace-summary` any more, and the usage line (`trace-usage`) draws under the reply once the
+turn ends. A call row (`trace-row`, `trace-row-summary`, `trace-row-status`, `trace-row-raw`,
+`tool-call-part`) draws only inside a line opened with raw tool calls on. The appendix is now
+an open summary: `turn-appendix` and `turn-appendix-toggle` became `turn-summary` and
+`turn-summary-toggle`, and control tests, EDA subsets and recalled memories draw in the
+stream, not in it. These read the old testids: `apps/web/e2e/fixtures/build-checks.ts`
+(`traceRows`, which opens every `turn-trace-toggle` and should read `work-line-text`),
+`apps/web/e2e/pages/chat.page.ts` (the `turn-appendix-toggle` it opens),
+`strategy-standard.spec.ts` (`turn-trace-summary`), and the specs that read call rows:
+`cross-site.spec.ts`, `faults.spec.ts`, `first-run.spec.ts`, `organism-universe.spec.ts`,
+`settings-account.spec.ts` (the usage line and the raw call) and `strategy-exceptions.spec.ts`.
 
 Read the build from the facts part's root count and the rows (`data-follow-ups`) instead of
 the evidence card, and a check from `check_strategy`'s summary. Every other chat spec needs a

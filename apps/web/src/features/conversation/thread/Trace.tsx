@@ -2,76 +2,22 @@
 
 import { useAuiState } from "@assistant-ui/react";
 import type { UIMessage } from "ai";
-import { ChevronRight } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { buildTrace } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
-import type { WorkLine } from "@strategist/shared";
-
-import { cn } from "@/lib/utils/cn";
+import type { WorkLines } from "@strategist/shared";
+import { workLinesSchema } from "@strategist/shared/generated/zod/workLinesSchema";
 
 import { answeredInALaterMessage } from "../content/parts/cardAnswers";
+import { currentSeconds } from "../content/statusClock";
 import { useChatHelpers, type ChatHelpers } from "../runtime/chatHelpersContext";
 import type { TraceRowView } from "./traceTypes";
-import { turnUsageOf, usageLine, type TraceUsageView } from "./turnUsage";
+import { turnUsageOf, usageLine } from "./turnUsage";
 import { useThreadDevMode } from "./useThreadDevMode";
 import { WorkLineRow } from "./WorkLineRow";
-import { linesOf, summaryOf, toolsWithTasksRunning, type TurnEnd } from "./workLines";
+import { toolsWithTasksRunning, type TurnEnd } from "./workLines";
 
 const LIVE: readonly ChatHelpers["status"][] = ["submitted", "streaming"];
-
-export interface TraceProps {
-  lines: readonly WorkLine[];
-  calls: ReadonlyMap<string, TraceRowView>;
-  end: TurnEnd;
-  showRaw: boolean;
-  usage: TraceUsageView | null;
-}
-
-export function Trace({ lines, calls, end, showRaw, usage }: TraceProps): ReactElement {
-  const [open, setOpen] = useState(false);
-  return (
-    <div data-testid="turn-trace">
-      <button
-        type="button"
-        data-testid="turn-trace-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-7 w-full items-center gap-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
-      >
-        <ChevronRight
-          className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")}
-          aria-hidden
-        />
-        <span data-testid="turn-trace-summary" className="truncate">
-          {summaryOf(lines)}
-        </span>
-        {usage !== null && (
-          <span
-            data-testid="trace-usage"
-            title="This turn"
-            className="ml-auto shrink-0 font-mono text-[0.6875rem] tabular-nums"
-          >
-            {usageLine(usage)}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="pl-4">
-          {lines.map((line) => (
-            <WorkLineRow
-              key={line.callIds.join(" ")}
-              line={line}
-              calls={calls}
-              end={end}
-              showRaw={showRaw}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function turnEnded(chat: ChatHelpers, message: UIMessage): boolean {
   if (!LIVE.includes(chat.status)) return true;
@@ -90,27 +36,54 @@ function callsOf(message: UIMessage, end: TurnEnd): Map<string, TraceRowView> {
   return new Map(rows.map((row) => [row.toolCallId, settledRow(row, end)]));
 }
 
-export function TraceUnderReply(): ReactElement | null {
+function useTurnMessage(): UIMessage | undefined {
+  const chat = useChatHelpers();
+  const messageId = useAuiState((s) => s.message.id);
+  return chat.messages.find((each) => each.id === messageId);
+}
+
+export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
   const chat = useChatHelpers();
   const dev = useThreadDevMode();
-  const messageId = useAuiState((s) => s.message.id);
-  const message = chat.messages.find((each) => each.id === messageId);
-  if (message === undefined) return null;
-  const lines = linesOf(message.parts);
-  if (lines.length === 0) return null;
+  const message = useTurnMessage();
+  const [since] = useState(currentSeconds);
+  const lines = workLinesSchema.safeParse(data).data?.lines ?? [];
+  if (message === undefined || lines.length === 0) return null;
   const end = {
     ended: turnEnded(chat, message),
-    answeredLater: answeredInALaterMessage(chat.messages, messageId),
+    answeredLater: answeredInALaterMessage(chat.messages, message.id),
     tasksRunning: toolsWithTasksRunning(chat.messages, message),
   };
-  const usage = dev.showUsage ? turnUsageOf(toTraceParts(message.parts)) : null;
+  const calls = callsOf(message, end);
   return (
-    <Trace
-      lines={lines}
-      calls={callsOf(message, end)}
-      end={end}
-      showRaw={dev.showRaw}
-      usage={usage}
-    />
+    <div data-testid="work-group">
+      {lines.map((line) => (
+        <WorkLineRow
+          key={line.callIds.join(" ")}
+          line={line}
+          calls={calls}
+          end={end}
+          showRaw={dev.showRaw}
+          since={since}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function TurnUsageLine(): ReactElement | null {
+  const dev = useThreadDevMode();
+  const message = useTurnMessage();
+  if (!dev.showUsage || message === undefined) return null;
+  const usage = turnUsageOf(toTraceParts(message.parts));
+  if (usage === null) return null;
+  return (
+    <p
+      data-testid="trace-usage"
+      title="This turn"
+      className="mt-2 font-mono text-[0.6875rem] tabular-nums text-muted-foreground"
+    >
+      {usageLine(usage)}
+    </p>
   );
 }

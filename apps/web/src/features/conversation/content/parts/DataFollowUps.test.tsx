@@ -74,6 +74,19 @@ const EXPLORE_ROWS: FollowUpRows = {
 };
 
 const FOLLOW_UPS = { type: "data-follow-ups" as const, data: ROWS };
+const GENE_PREVIEW = {
+  type: "data-gene-preview" as const,
+  data: {
+    url: "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/42/9001",
+    genes: [
+      {
+        recordId: "PF3D7_0100100",
+        product: "erythrocyte membrane protein 1",
+        organism: "Plasmodium falciparum 3D7",
+      },
+    ],
+  },
+};
 const REPLY = { type: "text" as const, text: "I started with secreted proteins." };
 
 function parkedCard(): UIMessage {
@@ -247,10 +260,69 @@ describe("DataFollowUps", () => {
     for (const row of rowButtons()) expect(row).toBeDisabled();
   });
 
-  it("takes no click while a turn runs", () => {
-    render(<Thread messages={[reply([REPLY, FOLLOW_UPS])]} running />);
+  it("takes no click on an earlier reply's rows while a turn runs", () => {
+    render(
+      <Thread
+        messages={[
+          reply([REPLY, FOLLOW_UPS]),
+          { role: "user", content: [{ type: "text", text: "Keep those" }] },
+          reply([{ type: "text", text: "Working" }]),
+        ]}
+        running
+      />,
+    );
 
     for (const row of rowButtons()) expect(row).toBeDisabled();
+  });
+
+  it("waits to draw the rows and the gene preview while the turn streams", () => {
+    render(<Thread messages={[reply([FOLLOW_UPS, GENE_PREVIEW, REPLY])]} running />);
+
+    expect([
+      screen.queryAllByTestId("follow-ups"),
+      screen.queryAllByTestId("gene-preview"),
+    ]).toEqual([[], []]);
+  });
+
+  it("draws the gene preview and then the rows after the last text once the turn ends", () => {
+    render(<Thread messages={[reply([FOLLOW_UPS, GENE_PREVIEW, REPLY])]} />);
+
+    const text = screen.getByText("I started with secreted proteins.");
+    const preview = screen.getByTestId("gene-preview");
+    const rows = screen.getByTestId("follow-ups");
+    expect([
+      text.compareDocumentPosition(preview),
+      preview.compareDocumentPosition(rows),
+    ]).toEqual([Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING]);
+  });
+
+  it("draws the rows after the last group of a turn that ended without text", () => {
+    const group = {
+      type: "data-work-lines" as const,
+      data: {
+        lines: [
+          {
+            facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+            reason: "",
+            status: "ok" as const,
+            lookups: "",
+            callIds: ["call_find"],
+          },
+        ],
+      },
+    };
+    const turn = { id: "m1", role: "assistant", parts: [group, FOLLOW_UPS] };
+    render(
+      <Thread
+        messages={[{ id: "m1", role: "assistant", content: [group, FOLLOW_UPS] }]}
+        chatMessages={[turn as UIMessage]}
+      />,
+    );
+
+    const lines = screen.getByTestId("work-group");
+    expect(lines.compareDocumentPosition(screen.getByTestId("follow-ups"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("takes no click in a shared thread", () => {

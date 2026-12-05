@@ -1,4 +1,6 @@
+import { WorkGroup } from "../thread/Trace";
 import { DataColumnTally } from "./parts/DataColumnTally";
+import { DataControlTestResults } from "./parts/DataControlTestResults";
 import { DataFactsNotices } from "./parts/DataFactsNotices";
 import { DataGeneSet } from "./parts/DataGeneSet";
 import { DataGeneSetList } from "./parts/DataGeneSetList";
@@ -32,7 +34,7 @@ export type StrategyDataPartKind =
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
   "data-facts": DataFactsNotices,
-  "data-control-test-results": noRender,
+  "data-control-test-results": DataControlTestResults,
   "data-separation-result": DataSeparationResult,
   "data-strategy-link": noRender,
   "data-strategy-meta": noRender,
@@ -46,6 +48,6 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   // SupersededBadge reads the revision off the parts array.
   "data-strategy-revision": noRender,
   "data-follow-ups": noRender,
-  "data-work-lines": noRender,
+  "data-work-lines": WorkGroup,
   "data-gene-preview": noRender,
 };
