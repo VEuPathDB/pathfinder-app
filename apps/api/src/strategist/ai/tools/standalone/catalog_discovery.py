@@ -5,9 +5,11 @@ Tools that take an opaque identifier (search name, parameter id) raise
 the same step.
 """
 
+from typing import Annotated
+
 from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import count_noun, with_summary
-from pydantic import JsonValue
+from pydantic import Field, JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -74,13 +76,16 @@ async def get_search_overview(
     )
 
 
+type Phrasings = Annotated[list[str], Field(max_length=8)]
+
+
 async def get_parameter_options(
     ctx: RunContext[AgentDeps],
     search_name: str,
     parameter_id: str,
     record_type: str | None = None,
     context_values: dict[str, JsonValue] | None = None,
-    query: str | list[str] | None = None,
+    query: str | Phrasings | None = None,
 ) -> ToolReturn[GetParameterOptionsResult]:
     """Get detailed parameter info including vocabulary/allowed values.
 
@@ -107,8 +112,8 @@ async def get_parameter_options(
         context_values: Current values of the parent parameters this param
             depends on, for dependent vocab refresh, each in the shape its
             ``statedSchema`` gives. Example: ``{"profileset_generic": "<term>"}``.
-        query: One phrase, or a list of the phrasings of one concept, that
-            narrows the vocabulary. Hyphen and space match alike, and a phrase
+        query: One phrase, or a list of at most eight phrasings of one concept,
+            that narrows the vocabulary. Hyphen and space match alike, and a phrase
             also matches its words in any order. For a concept with several
             names pass them all, e.g. ["RNA binding", "RNA recognition", "KH"].
             On a filter parameter, the query also reads the range of up to
