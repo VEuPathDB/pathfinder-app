@@ -36,133 +36,6 @@
   },
   {
     "toolCallId": "<REDACTED>",
-    "toolName": "suggest_next_steps",
-    "type": "tool-input-start"
-  },
-  {
-    "inputTextDelta": "{\"rows\":[{\"label",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "\":\"Name the orga",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "nism to search\",",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "\"kind\":\"other\"},",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "{\"label\":\"Explai",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "n how the count ",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "was reached\",\"ki",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "nd\":\"other\"}],\"o",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "ffer_finish\":fal",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "se}",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "input": {
-      "offer_finish": false,
-      "rows": [
-        {
-          "kind": "other",
-          "label": "Name the organism to search"
-        },
-        {
-          "kind": "other",
-          "label": "Explain how the count was reached"
-        }
-      ]
-    },
-    "toolCallId": "<REDACTED>",
-    "toolName": "suggest_next_steps",
-    "type": "tool-input-available"
-  },
-  {
-    "data": {
-      "issued": 2,
-      "rows": [
-        {
-          "actionWords": null,
-          "count": null,
-          "id": "<REDACTED>",
-          "kind": "other",
-          "label": "Name the organism to search",
-          "operator": null,
-          "parameters": {},
-          "reading": null,
-          "searchName": null,
-          "targetRevision": null,
-          "targetStepId": null
-        },
-        {
-          "actionWords": null,
-          "count": null,
-          "id": "<REDACTED>",
-          "kind": "other",
-          "label": "Explain how the count was reached",
-          "operator": null,
-          "parameters": {},
-          "reading": null,
-          "searchName": null,
-          "targetRevision": null,
-          "targetStepId": null
-        }
-      ]
-    },
-    "type": "data-follow-ups"
-  },
-  {
-    "output": "Stored rows: r1: Name the organism to search; r2: Explain how the count was reached",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-output-available"
-  },
-  {
-    "data": {
-      "action": "Offered next steps",
-      "result": "2 next steps",
-      "status": "ok",
-      "toolCallId": "<REDACTED>"
-    },
-    "type": "data-tool-summary"
-  },
-  {
-    "type": "finish-step"
-  },
-  {
-    "type": "start-step"
-  },
-  {
-    "toolCallId": "<REDACTED>",
     "toolName": "check_strategy",
     "type": "tool-input-start"
   },
@@ -287,7 +160,7 @@
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 267
+      "totalTokens": 183
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -299,7 +172,7 @@
       "costUsd": "0",
       "modelId": "mock:explore",
       "reasoningEffort": null,
-      "tokens": 267
+      "tokens": 183
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"

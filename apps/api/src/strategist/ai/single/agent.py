@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Final
+
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
@@ -95,24 +97,25 @@ def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
     return None if offered is None else picked_plan_text(offered)
 
 
+ROWS_OWED: Final = (
+    "This turn offered no rows. Call suggest_next_steps with two to four rows "
+    "before the reply."
+)
+
+
 def end_on_rows(
     ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
 ) -> str | DeferredToolRequests:
-    if isinstance(output, DeferredToolRequests) or not (
-        ctx.deps.state.turn_markers.owes_rows
-    ):
+    if isinstance(output, DeferredToolRequests) or not ctx.deps.owes_rows:
         return output
-    msg = (
-        "This turn offered no rows. Call suggest_next_steps with two to four rows "
-        "before the reply."
-    )
-    raise ModelRetry(msg)
+    raise ModelRetry(ROWS_OWED)
 
 
 def a_check_may_send_back(deps: LeadDeps) -> bool:
-    markers = deps.turn_markers
     return (
-        the_redirect_may_be_sent_back(deps) or markers.owes_rows or markers.owes_a_check
+        the_redirect_may_be_sent_back(deps)
+        or deps.owes_rows
+        or deps.turn_markers.owes_a_check
     )
 
 

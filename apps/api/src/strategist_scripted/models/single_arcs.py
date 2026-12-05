@@ -9,8 +9,15 @@ from assistant_core.models.scripted import (
     scripted_call,
     scripted_text,
 )
-from pydantic_ai.messages import ModelMessage, TextPart, ToolCallPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    TextPart,
+    ToolCallPart,
+    UserPromptPart,
+)
 
+from strategist.ai.single.agent import ROWS_OWED
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import TAXON
 
@@ -32,9 +39,8 @@ REPLACED_REPLY: Final = (
 REMEMBERED_REPLY: Final = "[mock] The preference is kept for your later conversations."
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
 KEEP_ROW: Final = "Keep those of the same organism"
-EXPLAIN_ROW: Final = "Explain how the count was reached"
-ROWS: Final = (KEEP_ROW, EXPLAIN_ROW)
-ECHO_ROWS: Final = ("Name the organism to search", EXPLAIN_ROW)
+ADD_ROW: Final = "Add the genes of the same organism"
+ROWS: Final = (KEEP_ROW, ADD_ROW)
 
 
 def _organism() -> list[str]:
@@ -45,19 +51,18 @@ def _offered(rows: list[dict[str, Any]]) -> ToolCallPart:
     return scripted_call("suggest_next_steps", {"rows": rows, "offer_finish": False})
 
 
-def _rows() -> ToolCallPart:
-    keep: dict[str, Any] = {
-        "label": KEEP_ROW,
+def _taxon_row(label: str, operator: str) -> dict[str, Any]:
+    return {
+        "label": label,
         "kind": "add_step",
         "search_name": TAXON,
         "parameters": {"organism": _organism()},
-        "operator": "INTERSECT",
+        "operator": operator,
     }
-    return _offered([keep, {"label": EXPLAIN_ROW, "kind": "other"}])
 
 
-def _echo_rows() -> ToolCallPart:
-    return _offered([{"label": label, "kind": "other"} for label in ECHO_ROWS])
+def _rows() -> ToolCallPart:
+    return _offered([_taxon_row(KEEP_ROW, "INTERSECT"), _taxon_row(ADD_ROW, "UNION")])
 
 
 def _checked() -> ToolCallPart:
@@ -92,8 +97,18 @@ def _played(
     return unmade[0] if unmade else scripted_text(reply)
 
 
+def _sent_back_for_rows(messages: list[ModelMessage]) -> bool:
+    return any(
+        isinstance(part, UserPromptPart) and ROWS_OWED in str(part.content)
+        for message in current_turn(messages)
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+    )
+
+
 def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_echo_rows(), _checked()], SINGLE_ECHO, messages)
+    offered = [_checked(), _rows()] if _sent_back_for_rows(messages) else [_checked()]
+    return _played(offered, SINGLE_ECHO, messages)
 
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
@@ -109,7 +124,7 @@ def single_replace(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
 
 
 def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_remember(), _echo_rows(), _checked()], REMEMBERED_REPLY, messages)
+    return _played([_remember(), _checked()], REMEMBERED_REPLY, messages)
 
 
 def single_read_loop(messages: list[ModelMessage]) -> ToolCallPart:

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A parameter the site sets is never asked for
-description: A hidden or read-only parameter is site-set, a rule the parameter type holds; the model is never shown one, the catalog refuses a value for one, and what the model sees of a dependency skips site-set parents. Letting the model set an in-vocabulary hidden value was rejected.
+description: A hidden or read-only parameter is site-set, a rule the parameter type holds; the model is never shown one, the catalog refuses a value for one, a visible required value left out is refused naming its published default, and what the model sees of a dependency skips site-set parents. Letting the model set an in-vocabulary hidden value, and filling a visible default, were rejected.
 tags: [parameters, frame, wdk]
 generated: { by: claude-code/opus-5.5, at: 2026-11-21T00:00:00Z }
 status: stable
@@ -16,7 +16,17 @@ reader asks the type: the sheet the model reads lists only bindable parameters
 (`sheet_params_for_searches`), and a variant a comparison runs carries each
 site-set value as the site holds it, never a value the model proposed. The
 catalog refuses a site-set value with `SiteSetParameterError`, and a run fills
-each site-set value it lacks from its default (`fill_site_set_defaults`).
+each site-set value it lacks from its default (`fill_site_set_defaults`). A
+bindable required value the model left out is never filled: WDK creates and runs a
+step under `FillStrategy.NO_FILL` (`AnswerSpecBuilder.build`), where an empty
+required value is `Cannot be empty.` (`Param.handleEmptyValueCases`), and fills a
+default only when it shows the form (`QuestionService.getDisplayableAnswerSpec`,
+`FILL_PARAM_IF_MISSING`). A published default can be an example (`GenesByText`
+publishes `text_expression` `*reductase` on QA), so sending one would run a search
+nobody asked for. veupathdb-mcp `validate_parameters` refuses such a statement and
+names each left-out value with the default its form starts at, so the model states
+it: on qa.plasmodb.org, `GenesByTransmembraneDomains` with `max_tm` left out is
+refused naming `99`.
 
 A site-set value travels at the value a read under the bound parents gives. On
 qa.plasmodb.org, `GenesByNgsSnps` under `organismSinglePick`
@@ -36,6 +46,11 @@ sees reads them. veupathdb-mcp `ParameterInfo` serves the stated relation and
 keeps the wire relation unserved.
 
 # Rejected
+
+**Filling a visible required value from its published default.** It matches the form, not the
+step: WDK creates a step with no fill, so a filled value is the host's guess, and an example
+default (`*reductase`) runs a search nobody asked for without a word. A refusal that names the
+default costs one retry and keeps the value the researcher's.
 
 **Letting the model set a hidden value in its vocabulary.** A vocabulary check
 does not make a hidden value safe. The website never draws a hidden parameter

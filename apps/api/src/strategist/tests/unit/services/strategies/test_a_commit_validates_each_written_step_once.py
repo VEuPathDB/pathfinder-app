@@ -72,6 +72,7 @@ def _text(step_id: str, words: str) -> StrategyStepNode:
         display_name=words,
         parameters={
             "text_expression": StringValue(value=words),
+            "text_fields": MultiPickValue(values=["Products"]),
             "text_search_organism": MultiPickValue(values=[_BERGHEI]),
         },
     )

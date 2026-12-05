@@ -6,7 +6,7 @@ from typing import Final, Literal, Self
 from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict, Field, JsonValue, model_validator
+from pydantic import ConfigDict, Field, JsonValue, OnErrorOmit, model_validator
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.domain.modes import TurnRoute
@@ -22,7 +22,6 @@ type RowKind = Literal[
     "remove_step",
     "change_value",
     "finish",
-    "other",
     "build",
     "ask",
 ]
@@ -126,11 +125,14 @@ class FollowUpRow(CamelModel):
     count: int | None = Field(default=None, ge=0)
     target_revision: str | None = None
     reading: str | None = None
+    step_name: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _holds_what_its_kind_applies(self) -> Self:
         if self.kind in _VERB_OF:
             self._names_its_change()
+        if self.step_name is not None and self.kind != "change_value":
+            _refuse("only a change_value row renames its step")
         match self.kind:
             case "add_step":
                 self._joins_by_a_set_operator()
@@ -173,8 +175,6 @@ class FollowUpRow(CamelModel):
         match self.kind:
             case "add_step" if operator is not None and operator in _OPENING_OF:
                 return _OPENING_OF[operator]
-            case "replace_step" | "remove_step" | "change_value":
-                return self.action_words or ""
             case "finish":
                 return FINISH_LABEL
             case "build":
@@ -195,7 +195,7 @@ class FollowUpRow(CamelModel):
 class FollowUpRows(CamelModel):
     model_config = ConfigDict(frozen=True)
 
-    rows: tuple[FollowUpRow, ...] = ()
+    rows: tuple[OnErrorOmit[FollowUpRow], ...] = ()
     issued: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")

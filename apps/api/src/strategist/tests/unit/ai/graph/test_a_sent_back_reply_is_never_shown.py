@@ -39,8 +39,16 @@ _FIRST = "Built it. The site reports 410 genes in the result."
 _SECOND = "Your strategy finds 410 genes. The rows below refine it."
 _ROWS: dict[str, Any] = {
     "rows": [
-        {"label": "Explain how the count was reached", "kind": "other"},
-        {"label": "Show the genes that dropped out", "kind": "other"},
+        {
+            "label": "Drop the first search",
+            "kind": "remove_step",
+            "target_step_id": "a",
+        },
+        {
+            "label": "Drop the second search",
+            "kind": "remove_step",
+            "target_step_id": "b",
+        },
     ],
     "offer_finish": False,
 }

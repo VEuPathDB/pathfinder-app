@@ -63,7 +63,17 @@ function Row({
           className="mt-0.5 size-3.5 text-muted-foreground"
           aria-hidden
         />
-        <span className="min-w-0 flex-1">{row.label}</span>
+        <span className="min-w-0 flex-1">
+          {row.label}
+          {row.actionWords == null ? null : (
+            <span
+              data-testid="follow-up-action"
+              className="block text-xs text-muted-foreground"
+            >
+              {row.actionWords}
+            </span>
+          )}
+        </span>
         {row.count == null ? null : <RowCount count={row.count} />}
       </Button>
     </li>

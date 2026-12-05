@@ -19,7 +19,6 @@ from strategist.domain.follow_ups import (
     ClickedRow,
     FollowUpRow,
     FollowUpRows,
-    RowKind,
     RowOutcome,
 )
 from strategist.domain.strategy.revision import step_revision
@@ -229,6 +228,29 @@ async def test_a_change_value_click_writes_the_stored_value(
     assert stub_api.step_ids("update_step_search_config") == {100}
 
 
+async def test_a_change_value_click_gives_the_step_the_name_its_row_states(
+    stub_api: StubAPI, site_reads: list[UUID]
+) -> None:
+    del site_reads
+    named = leaf("a", params=_PF).model_copy(update={"display_name": "Falciparum"})
+    session = session_with(named, {"a": 100})
+    graph = session.get_graph(None)
+    assert graph is not None
+    row = _change_organism(step_revision(graph.steps, "a")).model_copy(
+        update={"step_name": "Vivax"}
+    )
+
+    command = await apply_row(_state(row), runtime=_runtime(session))
+
+    assert _outcome(update_of(command)) == RowOutcome(applied=True, row=row, count=100)
+    step = graph.steps["a"]
+    assert (step.parameters, step.display_name) == (_PV, "Vivax")
+    names = [
+        call.kwargs["custom_name"] for call in stub_api.named("update_step_properties")
+    ]
+    assert names == ["Vivax"]
+
+
 async def test_a_row_id_no_longer_open_applies_nothing_and_keeps_the_words(
     stub_api: StubAPI, site_reads: list[UUID]
 ) -> None:
@@ -311,12 +333,11 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
     assert stub_api.created_searches() == ["GenesByTaxon"]
 
 
-@pytest.mark.parametrize("kind", ["finish", "other"])
-async def test_a_message_row_hands_its_words_to_the_agent(
-    kind: RowKind, stub_api: StubAPI, site_reads: list[UUID]
+async def test_the_finish_row_hands_its_words_to_the_agent(
+    stub_api: StubAPI, site_reads: list[UUID]
 ) -> None:
-    label = FINISH_LABEL if kind == "finish" else "Explain the ortholog step"
-    row = FollowUpRow(id="r4", label=label, kind=kind)
+    label = FINISH_LABEL
+    row = FollowUpRow(id="r4", label=label, kind="finish")
     state = _state(row).model_copy(update={"user_prompt": "typed words"})
 
     command = await apply_row(

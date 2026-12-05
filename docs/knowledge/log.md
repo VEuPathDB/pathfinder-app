@@ -68,6 +68,36 @@
   with its count (`VariantComparison.line`). The web draws a line's reason on its own muted line
   under the action ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 
+* **A row under a Build reply is always a change the thread applies.** The `other` row kind is
+  gone: the single agent offers add, replace, remove and change rows, and the finish row. A
+  question, a file or another site is no row. A stored `other` row is dropped when read, and a
+  turn that ends with no strategy owes no rows (`LeadDeps.owes_rows`)
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md),
+  [a build turn runs one agent](decisions/a-build-turn-runs-one-agent-on-single-threads.md)).
+
+* **A change row shows its exact action under the model's label.** A replace, remove or
+  change_value label no longer has to open with the code-built action words; the row stores
+  them as before and the web draws them in muted type under the label, so "Require high
+  expression in both male and female gametocytes" is offered with "Set Samples to male
+  gametocyte, female gametocyte, ... in <step>" beneath it. An add row's label still opens with
+  its operator's words ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
+
+* **A required value left out is refused with the site's default named.** WDK creates and runs
+  a step with no fill (`FillStrategy.NO_FILL`) and fills defaults only for the form it shows, so
+  a published default can be an example nobody chose (`*reductase` for `GenesByText`).
+  veupathdb-mcp `validate_parameters` refuses a statement that leaves a visible required value
+  out and names the default its form starts at (`max_tm`, `99`), so the model states it;
+  site-set values are still filled. The library change waits for its release; the live test
+  `test_a_visible_required_param_left_out_is_refused_naming_its_default` passes once it is
+  pinned ([a parameter the site sets is never asked for](decisions/a-parameter-the-site-sets-is-never-asked-for.md)).
+
+* **A change row can rename its step.** A change_value row may state `step_name`, the name the
+  step takes when its old name would no longer describe the values the change writes; the
+  click writes it beside the values as `UpdateStepMetaOp` (`ai/single/row_writes.py`), on the
+  site and here. A step name a model wrote is never regenerated from values, so the row
+  carries the model's new name the way `update_step_metadata` does on the edit path
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

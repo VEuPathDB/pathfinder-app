@@ -165,6 +165,32 @@ describe("DataFollowUps", () => {
     }
   });
 
+  it("draws a change row's exact action under its label", () => {
+    const change: FollowUpRows = {
+      issued: 1,
+      rows: [
+        {
+          id: "r1",
+          label: "Require high expression in both sexes",
+          kind: "change_value",
+          targetStepId: "step_a",
+          targetRevision: "abc",
+          actionWords:
+            "Set Samples to male gametocyte, female gametocyte in Expression",
+        },
+      ],
+    };
+    render(
+      <Thread messages={[reply([REPLY, { type: "data-follow-ups", data: change }])]} />,
+    );
+
+    const [row] = rowButtons();
+    expect(row).toHaveAccessibleName(/^Require high expression in both sexes/);
+    expect(screen.getByTestId("follow-up-action")).toHaveTextContent(
+      "Set Samples to male gametocyte, female gametocyte in Expression",
+    );
+  });
+
   it("shows no count for a row whose count was not measured, nor for the finish row", () => {
     render(<Thread messages={[reply([REPLY, FOLLOW_UPS])]} />);
 

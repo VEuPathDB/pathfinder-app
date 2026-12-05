@@ -22,7 +22,14 @@ def test_an_edited_turn_changed_the_strategy() -> None:
     assert TurnMarkers(edited=True).changed_strategy is True
 
 
-_ROW = FollowUpRow(id="r1", label="Explain how the count was reached", kind="other")
+_ROW = FollowUpRow(
+    id="r1",
+    label="Drop the first search",
+    kind="remove_step",
+    target_step_id="a",
+    action_words="Drop a",
+    target_revision="rev-a",
+)
 
 
 def test_a_refused_row_changed_no_strategy() -> None:

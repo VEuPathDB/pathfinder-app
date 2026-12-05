@@ -63,7 +63,9 @@ parameter write (`_apply_update_params`) gives it its own title less the label
 of every value it no longer holds (`StepTitle.kept`). A step whose name is not
 its stored title, because a person renamed it, a model wrote it, the site holds
 another, or it was stored with no title, keeps its name. A rebound search keeps
-a researcher's name too.
+a researcher's name too. A model that changes the values of a step it named
+renames it in the same act: `update_step_metadata` on the edit path, and a
+change_value row's `step_name` on a click.
 
 **A step with no name takes its search's name at the commit.**
 `services/strategies/step_names.py::step_titles` reads the titles before every
