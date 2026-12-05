@@ -136,6 +136,14 @@ describe("a group of a turn's work", () => {
     expect(screen.getByTestId("work-group")).not.toHaveTextContent(/more step/);
   });
 
+  it("reads a line's action and reason as one sentence joined by one space", () => {
+    show([SEARCHED]);
+
+    expect(screen.getByTestId("work-line-words").textContent).toBe(
+      "Searched PlasmoDB: Genes with a signal peptide to find secreted candidates",
+    );
+  });
+
   it("tucks a line's result under it and draws no result line without one", () => {
     show([SEARCHED, BUILT]);
 

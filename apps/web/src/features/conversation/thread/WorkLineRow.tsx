@@ -114,17 +114,19 @@ export function WorkLineRow({
         >
           ●
         </span>
-        <span data-testid="work-line-text" className={cn("min-w-0", tone.text)}>
-          {line.action}
-        </span>
-        {reason !== "" && (
-          <span
-            data-testid="work-line-reason"
-            className="min-w-0 truncate text-xs text-muted-foreground"
-          >
-            {reason}
+        <span data-testid="work-line-words" className="min-w-0">
+          <span data-testid="work-line-text" className={tone.text}>
+            {line.action}
           </span>
-        )}
+          {reason !== "" && (
+            <>
+              {" "}
+              <span data-testid="work-line-reason" className="text-muted-foreground">
+                {reason}
+              </span>
+            </>
+          )}
+        </span>
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {report !== null && (
             <Link
