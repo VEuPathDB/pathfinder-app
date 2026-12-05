@@ -22,6 +22,7 @@ from strategist.ai.explore._explore_instructions import (
     EXPLORE_RESEARCH_READS,
 )
 from strategist.ai.explore.account_reads import (
+    AccountLeaveToolset,
     ask_to_read_the_account,
     list_my_threads,
     read_gene_set,
@@ -93,7 +94,9 @@ def build_explore_toolset() -> AbstractToolset[LeadDeps]:
         ],
     )
     return KeyedRefusalToolset(
-        wrapped=RefusalMemoryToolset(wrapped=base, reads=READ_ONLY_TOOLS)
+        wrapped=RefusalMemoryToolset(
+            wrapped=AccountLeaveToolset(wrapped=base), reads=READ_ONLY_TOOLS
+        )
     )
 
 
