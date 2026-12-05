@@ -79,14 +79,6 @@ function uniqueText(variant: VariantResult): string {
   return variant.uniqueAtLeast ? `at least ${count}` : count;
 }
 
-type Overlap = VariantComparison["overlaps"][number];
-
-function overlapText(overlap: Overlap): string {
-  const shared = overlap.shared.toLocaleString();
-  if (overlap.jaccard == null) return `at least ${shared} shared`;
-  return `${shared} shared, Jaccard ${String(overlap.jaccard)}`;
-}
-
 function rows(data: VariantComparison): ExhibitRow[] {
   const counted = countedInTheResult(data);
   return data.variants.map((variant) => ({
@@ -130,7 +122,7 @@ function notes(data: VariantComparison): ExhibitNote[] {
     built.push({
       key: `${overlap.a}|${overlap.b}`,
       label: `${overlap.a} vs ${overlap.b}:`,
-      body: overlapText(overlap),
+      body: overlap.text,
     });
   }
   return built;

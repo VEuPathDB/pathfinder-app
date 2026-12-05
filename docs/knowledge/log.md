@@ -2,6 +2,14 @@
 
 ## 2026-12-05
 
+* **A count line says what it counts.** The lookups under a work line say what each read
+  ("ran 3 search lookups, read the details of 3 searches, looked up species codes for a
+  taxon"); `check_strategy` reports "Differs from the request: the scope differs" in place of
+  "1 mismatch with the request"; an overlap states its Jaccard index to two decimals in a
+  line the server writes; and the summary's label drops its count of sections and takes its
+  caveat count from `TurnFacts.caveats_text`
+  ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
+
 * **A WDK label or value appears only as a value.** An unnamed combine reads as what it keeps
   ("In both") through `step_label`, which every researcher-facing step name now goes through;
   a species list the site holds as empty is left out of a change row; a variant states the

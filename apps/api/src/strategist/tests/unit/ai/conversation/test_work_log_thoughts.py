@@ -97,7 +97,7 @@ def test_lookups_no_action_follows_stay_where_they_ran() -> None:
 
     assert _drawn(written) == {
         "work-lines-c1": [("Read the record types", ["c1"])],
-        "work-lines-c2": [("Looked up searches", ["c2"])],
+        "work-lines-c2": [("Ran a search lookup", ["c2"])],
     }
 
 

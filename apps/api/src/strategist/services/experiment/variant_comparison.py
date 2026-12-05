@@ -102,6 +102,12 @@ class PairwiseOverlap(CamelModel):
             raise ValueError(msg)
         return self
 
+    @computed
+    def text(self) -> str:
+        if self.jaccard is None:
+            return f"at least {self.shared:,} shared"
+        return f"{self.shared:,} shared, Jaccard {self.jaccard:.2f}"
+
 
 class UniqueGene(CamelModel):
     """One gene only this variant returns, with the product its record names."""

@@ -22,6 +22,7 @@ from veupathdb.wdk import (
 
 from strategist.services.experiment import variant_comparison
 from strategist.services.experiment.variant_comparison import (
+    PairwiseOverlap,
     UniqueGene,
     VariantSpec,
     run_variant_comparison,
@@ -438,4 +439,16 @@ async def test_a_variant_names_a_value_by_its_parameters_display_name(
     assert [v.model_dump(by_alias=True)["differsLines"] for v in result.variants] == [
         ["Version: SignalP-5.0"],
         ["Version: SignalP-6.0"],
+    ]
+
+
+def test_an_overlap_states_its_share_in_two_decimals() -> None:
+    read = PairwiseOverlap(a="5", b="6", shared=474, jaccard=0.6395)
+    partial = PairwiseOverlap(
+        a="5", b="6", shared=1200, shared_at_least=True, jaccard=None
+    )
+
+    assert [o.model_dump(by_alias=True)["text"] for o in (read, partial)] == [
+        "474 shared, Jaccard 0.64",
+        "at least 1,200 shared",
     ]

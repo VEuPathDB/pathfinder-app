@@ -34,7 +34,15 @@ const COMPARISON: VariantComparison = {
       sampleUniqueGenes: [],
     },
   ],
-  overlaps: [{ a: "kinases", b: "phosphatases", shared: 30, jaccard: 0.02 }],
+  overlaps: [
+    {
+      a: "kinases",
+      b: "phosphatases",
+      shared: 30,
+      jaccard: 0.02,
+      text: "30 shared, Jaccard 0.02",
+    },
+  ],
   readCap: null,
 };
 
@@ -70,7 +78,15 @@ describe("DataVariantComparison", () => {
           resultCount: 82,
         },
       ],
-      overlaps: [{ a: "Minimum 2", b: "Minimum 3", shared: 1029, jaccard: 0.6906 }],
+      overlaps: [
+        {
+          a: "Minimum 2",
+          b: "Minimum 3",
+          shared: 1029,
+          jaccard: 0.6906,
+          text: "1,029 shared, Jaccard 0.69",
+        },
+      ],
       readCap: null,
       resultStepId: "step_intersect",
     };
@@ -168,7 +184,14 @@ describe("DataVariantComparison", () => {
             },
           ],
           overlaps: [
-            { a: "wide", b: "narrow", shared: 1, sharedAtLeast: true, jaccard: null },
+            {
+              a: "wide",
+              b: "narrow",
+              shared: 1,
+              sharedAtLeast: true,
+              jaccard: null,
+              text: "at least 1 shared",
+            },
           ],
           readCap: 50_000,
         }}

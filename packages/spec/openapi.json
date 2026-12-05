@@ -23136,13 +23136,19 @@
               }
             ],
             "title": "Jaccard"
+          },
+          "text": {
+            "readOnly": true,
+            "title": "Text",
+            "type": "string"
           }
         },
         "required": [
           "a",
           "b",
           "shared",
-          "jaccard"
+          "jaccard",
+          "text"
         ],
         "title": "PairwiseOverlap",
         "type": "object"
@@ -24831,6 +24837,18 @@
             "readOnly": true,
             "title": "Sizetext"
           },
+          "caveatsText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "title": "Caveatstext"
+          },
           "resultText": {
             "anyOf": [
               {
@@ -24854,6 +24872,7 @@
         },
         "required": [
           "sizeText",
+          "caveatsText",
           "resultText",
           "countRows"
         ],

@@ -195,6 +195,10 @@ class TurnFacts(CamelModel):
         )
 
     @computed
+    def caveats_text(self) -> str | None:
+        return counted(len(self.caveats), "caveat") if self.caveats else None
+
+    @computed
     def result_text(self) -> str | None:
         if self.root_count is None:
             return None

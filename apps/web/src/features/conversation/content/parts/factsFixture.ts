@@ -1,9 +1,15 @@
 import type { SavedSetFact, StepFact, TurnFacts } from "@strategist/shared";
 
-type Written = "sizeText" | "resultText" | "countRows";
+type Written = "sizeText" | "resultText" | "countRows" | "caveatsText";
 
 export function facts(data: Omit<TurnFacts, Written> & Partial<TurnFacts>): TurnFacts {
-  return { sizeText: null, resultText: null, countRows: [], ...data };
+  return {
+    sizeText: null,
+    resultText: null,
+    countRows: [],
+    caveatsText: null,
+    ...data,
+  };
 }
 
 export function step(

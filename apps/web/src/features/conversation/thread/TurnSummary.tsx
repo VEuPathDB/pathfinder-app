@@ -60,19 +60,14 @@ function sectionsOf(content: readonly StructuralPart[]): Section[] {
   });
 }
 
-function plural(count: number, noun: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? noun : `${noun}s`}`;
-}
-
 function labelOf(sections: readonly Section[]): string {
   const facts = [...sections].reverse().find((section) => section.kind === "data-facts")
     ?.data as TurnFacts | undefined;
-  const parts = ["Summary", plural(sections.length, "section")];
+  const parts = ["Summary"];
   if (facts?.showsStrategy === true && facts.sizeText != null) {
     parts.push(facts.sizeText);
   }
-  const caveats = (facts?.caveats ?? []).length;
-  if (caveats > 0) parts.push(plural(caveats, "caveat"));
+  if (facts?.caveatsText != null) parts.push(facts.caveatsText);
   return parts.join(" · ");
 }
 

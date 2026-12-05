@@ -15,9 +15,17 @@ line once, on the server:
 
 - `TurnFacts` and its parts (`domain/turn_facts.py`) carry the text the summary draws as
   computed fields (`StepFact.count_text`, `StepFact.removal_lines`, `TurnFacts.result_text`,
-  `TurnFacts.size_text`, `TurnFacts.count_rows`, `SavedSetFact.text`), from the same methods
-  that write `TurnFacts.lines()` for the model and the eval extract. `DataFacts.tsx`,
-  `FactsReads.tsx` and `TurnSummary.tsx` draw them and compose no count, noun or clause.
+  `TurnFacts.size_text`, `TurnFacts.caveats_text`, `TurnFacts.count_rows`, `SavedSetFact.text`),
+  from the same methods that write `TurnFacts.lines()` for the model and the eval extract.
+  `DataFacts.tsx`, `FactsReads.tsx` and `TurnSummary.tsx` draw them and compose no count,
+  noun or clause. The summary's label names the result and the caveats, never a count of
+  its own sections.
+- A variant comparison carries `VariantResult.differs_lines` (each parameter by its display
+  name) and `PairwiseOverlap.text` (a Jaccard index to two decimals);
+  `DataVariantComparison.tsx` draws them.
+- A work line's lookups say what each lookup read, from the tool's own words in
+  `ai/agents/tool_reads.py` ("ran 3 search lookups", "read the details of 3 searches"), and
+  `check_strategy` names what differs (`StrategyCheck.result`), not how many mismatches.
 - A count's noun comes from the record type through `count_words.counted_noun`.
 - A step is named by `combine_naming.step_label`, never by a WDK operator code.
 - A WDK label or value appears only as a value in a slot; model text only in its own slot (the

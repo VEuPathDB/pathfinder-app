@@ -35,6 +35,7 @@ const FACTS = {
     sizeText: "288 genes",
     resultText: "Result: 288 genes",
     countRows: [],
+    caveatsText: "2 caveats",
     showsStrategy: true,
     caveats: [
       {
@@ -95,6 +96,7 @@ const STRATEGY = {
     sizeText: "375 genes",
     resultText: "Result: 375 genes",
     countRows: [],
+    caveatsText: null,
     lastChange: { what: "built the strategy", after: 375 },
     strategyLink: {
       siteId: "plasmodb",
@@ -140,6 +142,7 @@ const SAVED = {
     sizeText: null,
     resultText: null,
     countRows: [],
+    caveatsText: null,
     saved: [
       {
         kind: "gene_set",
@@ -205,7 +208,7 @@ describe("TurnSummary", () => {
     render(<Thread content={[FACTS, SOURCES, REPLY]} />);
 
     expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
-      "Summary · 2 sections · 288 genes · 2 caveats",
+      "Summary · 288 genes · 2 caveats",
     );
   });
 
@@ -219,13 +222,14 @@ describe("TurnSummary", () => {
         sizeText: "2 genes",
         resultText: "Result: 2 genes",
         countRows: [],
+        caveatsText: null,
         showsStrategy: true,
       },
     };
     render(<Thread content={[FACTS, REPLY, later]} />);
 
     expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
-      "Summary · 2 sections · 2 genes",
+      "Summary · 2 genes",
     );
   });
 
@@ -293,6 +297,7 @@ describe("TurnSummary", () => {
               ...STRATEGY.data,
               showsStrategy: false,
               caveats: FACTS.data.caveats,
+              caveatsText: FACTS.data.caveatsText,
             },
           },
           CHANGE,
@@ -310,7 +315,7 @@ describe("TurnSummary", () => {
       within(summary).queryAllByRole("link").length,
     ]).toEqual([2, 0, 0, 0, 0]);
     expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
-      "Summary · 1 section · 2 caveats",
+      "Summary · 2 caveats",
     );
   });
 

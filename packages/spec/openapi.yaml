@@ -15276,11 +15276,16 @@ components:
           - type: number
           - type: 'null'
           title: Jaccard
+        text:
+          readOnly: true
+          title: Text
+          type: string
       required:
       - a
       - b
       - shared
       - jaccard
+      - text
       title: PairwiseOverlap
       type: object
     ReadFact:
@@ -16426,6 +16431,12 @@ components:
           - type: 'null'
           readOnly: true
           title: Sizetext
+        caveatsText:
+          anyOf:
+          - type: string
+          - type: 'null'
+          readOnly: true
+          title: Caveatstext
         resultText:
           anyOf:
           - type: string
@@ -16440,6 +16451,7 @@ components:
           type: array
       required:
       - sizeText
+      - caveatsText
       - resultText
       - countRows
       title: TurnFacts

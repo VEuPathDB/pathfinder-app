@@ -89,6 +89,23 @@ _AGAINST_THE_REQUEST: frozenset[MismatchKind] = frozenset(
 )
 
 
+_SAID: dict[MismatchKind, str] = {
+    "no_strategy": "no strategy is built",
+    "detached": "a step is outside the strategy",
+    "no_count": "a step has no count",
+    "zero": "a step returned nothing",
+    "missing_search": "a criterion is missing",
+    "missing_criterion": "a criterion is missing",
+    "criterion_not_removed": "a criterion that should be gone is kept",
+    "other_scope": "the scope differs",
+    "value": "a value differs",
+    "operator": "a combine differs",
+    "organisms_differ": "the organisms differ",
+    "unavailable_on_site": "the site has no search for a criterion",
+    "not_reviewed": "the review did not run",
+}
+
+
 class Mismatch(CamelModel):
     model_config = ConfigDict(frozen=True)
 
@@ -110,6 +127,13 @@ class StrategyCheck(CamelModel):
 
     def unstated_in_reply(self) -> list[Mismatch]:
         return [m for m in self.against_the_request() if not m.stated_in_reply]
+
+    def result(self) -> str:
+        """What the check found, in the words of each kind it found."""
+        if not self.mismatches:
+            return "Matches the request"
+        said = dict.fromkeys(_SAID[m.kind] for m in self.mismatches)
+        return f"Differs from the request: {', '.join(said)}"
 
 
 def plain_words(text: str) -> str:

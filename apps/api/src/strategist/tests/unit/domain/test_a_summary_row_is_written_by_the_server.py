@@ -1,5 +1,7 @@
+from strategist.domain.caveats import Caveat
 from strategist.domain.removal_facts import RemovalFact
 from strategist.domain.turn_facts import SavedSetFact, StepFact, TurnFacts
+from strategist.domain.zero_combine import ZeroCombineCaveat
 
 _JOINED = StepFact(
     step_id="step_join",
@@ -66,3 +68,21 @@ def test_a_saved_set_carries_its_line() -> None:
     assert saved.model_dump(by_alias=True)["text"] == (
         "Saved gene set secreted, 12 genes"
     )
+
+
+def test_the_summary_label_counts_its_caveats_in_words() -> None:
+    caveat = ZeroCombineCaveat(
+        operator="INTERSECT",
+        inside="a",
+        inside_count=3,
+        outside="b",
+        outside_count=4,
+        all_among=False,
+    )
+    held: list[list[Caveat]] = [[], [caveat], [caveat, caveat]]
+    shown = [
+        TurnFacts(caveats=caveats).model_dump(by_alias=True)["caveatsText"]
+        for caveats in held
+    ]
+
+    assert shown == [None, "1 caveat", "2 caveats"]
