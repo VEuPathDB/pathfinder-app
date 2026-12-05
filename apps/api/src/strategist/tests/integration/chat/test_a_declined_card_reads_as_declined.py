@@ -40,6 +40,7 @@ async def test_a_card_waiting_on_the_researcher_says_what_it_waits_on(
     assert work_lines(asked) == [
         (
             "Waiting for your answer before keeping a note",
+            None,
             "waiting",
             [_call_id(asked)],
         )
@@ -68,8 +69,11 @@ async def test_a_declined_card_reads_as_declined_in_the_resumed_turn(
 
     group = f"work-lines-{_call_id(asked)}"
     assert work_line_parts([*asked, *resumed]) == [
-        (group, [("Keeping a note", "running")]),
-        (group, [("Waiting for your answer before keeping a note", "waiting")]),
-        (group, [("Keeping a note", "running")]),
-        (group, [("Declined: kept a note", "declined")]),
+        (group, [("Keeping a note", None, "running")]),
+        (
+            group,
+            [("Waiting for your answer before keeping a note", None, "waiting")],
+        ),
+        (group, [("Keeping a note", None, "running")]),
+        (group, [("Kept a note", "Declined", "declined")]),
     ]

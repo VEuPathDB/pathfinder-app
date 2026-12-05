@@ -16504,26 +16504,33 @@ components:
       type: object
     WorkLine:
       properties:
-        facts:
-          title: Facts
+        action:
+          title: Action
           type: string
+        result:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Result
         reason:
-          default: ''
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Reason
-          type: string
         status:
           $ref: '#/components/schemas/CallStatus'
         lookups:
-          default: ''
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Lookups
-          type: string
         callIds:
           items:
             type: string
           title: Callids
           type: array
       required:
-      - facts
+      - action
       - status
       - callIds
       title: WorkLine

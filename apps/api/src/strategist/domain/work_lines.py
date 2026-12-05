@@ -21,6 +21,10 @@ def _lowered(text: str) -> str:
     return text[:1].lower() + text[1:]
 
 
+def _missed(status: CallStatus) -> str:
+    return "Declined" if status == "declined" else "Did not finish"
+
+
 class ToolWords(CamelModel):
     model_config = ConfigDict(frozen=True)
 
@@ -51,10 +55,6 @@ class ToolWords(CamelModel):
         if status == "waiting":
             return f"Waiting for your answer before {_lowered(doing)}"
         return doing
-
-    def missed(self, status: CallStatus, count: int = 1) -> str:
-        opening = "Declined" if status == "declined" else "Did not finish"
-        return f"{opening}: {_lowered(self.counted(count))}"
 
     def target_of(self, args: Mapping[str, JsonValue]) -> str | None:
         if self.by is None:
@@ -87,14 +87,18 @@ class WorkCall(CamelModel):
         return self.call_id if self.target is None else self.target
 
     @property
-    def stated(self) -> str:
+    def action(self) -> str:
         if self.status in _OPEN:
             return self.words.underway(self.status)
+        return self.words.counted(1)
+
+    @property
+    def result(self) -> str | None:
+        if self.status in _OPEN:
+            return None
         if self.summary:
             return self.summary
-        if self.counts:
-            return self.words.counted(1)
-        return self.words.missed(self.status)
+        return None if self.counts else _missed(self.status)
 
     def settled_as(self, status: CallStatus) -> Self:
         if self.status not in _OPEN:
@@ -109,10 +113,11 @@ class WorkCall(CamelModel):
 
 
 class WorkLine(CamelModel):
-    facts: str
-    reason: str = ""
+    action: str
+    result: str | None = None
+    reason: str | None = None
     status: CallStatus
-    lookups: str = ""
+    lookups: str | None = None
     call_ids: list[str]
 
 
@@ -138,50 +143,47 @@ def _targets(calls: Sequence[WorkCall]) -> int:
     return len({call.read_target for call in calls})
 
 
-def _read_facts(counted: Sequence[WorkCall], group: Sequence[WorkCall]) -> str:
-    if len(group) == 1:
-        return group[0].stated
-    return counted[0].words.told(_targets(counted), len(group))
-
-
-def _lookups_text(calls: Sequence[WorkCall]) -> str:
+def _lookups_text(calls: Sequence[WorkCall]) -> str | None:
     said = [
         group[0].words.told(_targets(group), len(group))
         for group in _by_kind(_counted(calls))
     ]
-    return ", ".join(_lowered(text) for text in said)
+    return ", ".join(_lowered(text) for text in said) or None
 
 
 def _action_line(action: WorkCall, before: Sequence[WorkCall]) -> WorkLine:
     return WorkLine(
-        facts=action.stated,
-        reason=action.reason,
+        action=action.action,
+        result=action.result,
+        reason=action.reason or None,
         status=action.status,
         lookups=_lookups_text(before),
         call_ids=[call.call_id for call in [*before, action]],
     )
 
 
-def _missed_facts(missed: Sequence[WorkCall]) -> str:
-    if len(missed) == 1:
-        return missed[0].stated
-    last = missed[-1]
-    return last.words.missed(last.status, _targets(missed))
-
-
-def _read_text(counted: Sequence[WorkCall], group: Sequence[WorkCall]) -> str:
+def _read_said(
+    counted: Sequence[WorkCall], group: Sequence[WorkCall]
+) -> tuple[str, str | None]:
     status = _status_of(counted or group)
+    if len(group) == 1:
+        return group[0].action, group[0].result
     if status in _OPEN:
-        return counted[0].words.underway(status, _targets(counted))
-    return _read_facts(counted, group) if counted else _missed_facts(group)
+        return counted[0].words.underway(status, _targets(counted)), None
+    if counted:
+        return counted[0].words.told(_targets(counted), len(group)), None
+    last = group[-1]
+    return last.words.counted(_targets(group)), _missed(last.status)
 
 
 def _read_line(group: Sequence[WorkCall]) -> WorkLine:
     counted = _counted(group)
     stated = counted or group
+    action, result = _read_said(counted, group)
     return WorkLine(
-        facts=_read_text(counted, group),
-        reason=next((call.reason for call in stated if call.reason), ""),
+        action=action,
+        result=result,
+        reason=next((call.reason for call in stated if call.reason), None),
         status=_status_of(stated),
         call_ids=[call.call_id for call in group],
     )

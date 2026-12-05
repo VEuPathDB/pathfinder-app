@@ -58,6 +58,6 @@ async def test_a_turn_of_any_assistant_writes_its_lines_after_each_call() -> Non
         WORK_LINES_PART,
     ]
     assert [
-        (line.facts, line.status)
+        (line.action, line.result, line.status)
         for line in WorkLines.model_validate(last["data"]).lines
-    ] == [("PF3D7_0100100", "ok")]
+    ] == [("Read a gene record", "PF3D7_0100100", "ok")]

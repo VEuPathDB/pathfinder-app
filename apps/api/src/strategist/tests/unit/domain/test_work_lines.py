@@ -34,6 +34,10 @@ _COUNT = ToolWords(
 )
 
 
+def _said(line: WorkLine) -> tuple[str, str | None, str]:
+    return (line.action, line.result, line.status)
+
+
 def _call(call_id: str, role: Any, words: ToolWords, **said: Any) -> WorkCall:
     return WorkCall(call_id=call_id, role=role, words=words, **said)
 
@@ -55,7 +59,8 @@ def test_the_lookups_before_a_write_fold_into_its_line() -> None:
 
     assert WorkLines.of(calls).lines == [
         WorkLine(
-            facts="Built Genes with a signal peptide, 479 genes",
+            action="Built the strategy",
+            result="Built Genes with a signal peptide, 479 genes",
             reason="to find secreted candidates",
             status="ok",
             lookups="looked up 2 searches, read the values of a search",
@@ -73,40 +78,43 @@ def test_reads_that_lead_to_no_write_group_by_kind() -> None:
     ]
 
     assert [
-        (line.facts, line.reason, line.call_ids) for line in WorkLines.of(calls).lines
+        (line.action, line.result, line.reason, line.call_ids)
+        for line in WorkLines.of(calls).lines
     ] == [
-        ("Read 3 gene records", "to compare stages", ["c1", "c3", "c4"]),
-        ("Looked up a search", "to check", ["c2"]),
+        ("Read 3 gene records", None, "to compare stages", ["c1", "c3", "c4"]),
+        ("Looked up a search", None, "to check", ["c2"]),
     ]
 
 
 def test_a_lone_read_says_its_own_summary() -> None:
     calls = [_call("c1", "lookup", _RECORD, summary="PF3D7_0100100", status="ok")]
 
-    assert [line.facts for line in WorkLines.of(calls).lines] == ["PF3D7_0100100"]
+    assert [(line.action, line.result) for line in WorkLines.of(calls).lines] == [
+        ("Read a gene record", "PF3D7_0100100")
+    ]
 
 
 def test_an_action_with_no_summary_says_what_it_did() -> None:
     calls = [_call("c1", "action", _COUNT, status="ok")]
 
-    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
-        ("Counted a search", "ok")
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Counted a search", None, "ok")
     ]
 
 
 def test_an_action_still_running_says_what_it_is_doing() -> None:
     calls = [_call("c1", "action", _COUNT, summary="Counted 12 genes")]
 
-    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
-        ("Counting a search", "running")
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Counting a search", None, "running")
     ]
 
 
 def test_an_action_waiting_on_the_researcher_says_what_it_waits_on() -> None:
     calls = [_call("c1", "action", _BUILD, status="waiting")]
 
-    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
-        ("Waiting for your answer before building the strategy", "waiting")
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Waiting for your answer before building the strategy", None, "waiting")
     ]
 
 
@@ -123,7 +131,12 @@ def test_a_refused_attempt_folds_into_the_action_that_follows() -> None:
     ]
 
     assert WorkLines.of(calls).lines == [
-        WorkLine(facts="Built 2 steps", status="ok", call_ids=["c1", "c2"])
+        WorkLine(
+            action="Built the strategy",
+            result="Built 2 steps",
+            status="ok",
+            call_ids=["c1", "c2"],
+        )
     ]
 
 
@@ -153,9 +166,9 @@ def test_a_read_line_counts_only_the_reads_that_returned() -> None:
         _call("c3", "lookup", _RECORD, status="corrected"),
     ]
 
-    assert [
-        (line.facts, line.status, line.call_ids) for line in WorkLines.of(calls).lines
-    ] == [("Read 1 gene record", "ok", ["c1", "c2", "c3"])]
+    assert [(*_said(line), line.call_ids) for line in WorkLines.of(calls).lines] == [
+        ("Read 1 gene record", None, "ok", ["c1", "c2", "c3"])
+    ]
 
 
 def test_two_reads_of_one_target_count_once() -> None:
@@ -165,30 +178,32 @@ def test_two_reads_of_one_target_count_once() -> None:
         _call("c3", "lookup", _RECORD, target="PF3D7_0200200", status="ok"),
     ]
 
-    assert [line.facts for line in WorkLines.of(calls).lines] == ["Read 2 gene records"]
+    assert [line.action for line in WorkLines.of(calls).lines] == [
+        "Read 2 gene records"
+    ]
 
 
 def test_a_failed_action_nothing_covers_says_it_did_not_finish() -> None:
     calls = [_call("c1", "action", _BUILD, status="failed")]
 
-    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
-        ("Did not finish: built the strategy", "failed")
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Built the strategy", "Did not finish", "failed")
     ]
 
 
 def test_a_declined_action_says_it_was_declined() -> None:
     calls = [_call("c1", "action", _BUILD, status="declined")]
 
-    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
-        ("Declined: built the strategy", "declined")
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Built the strategy", "Declined", "declined")
     ]
 
 
 @pytest.mark.parametrize(
     ("status", "said"),
     [
-        ("declined", "Declined: built the strategy"),
-        ("failed", "Did not finish: built the strategy"),
+        ("declined", "Declined"),
+        ("failed", "Did not finish"),
     ],
 )
 def test_a_missed_action_keeps_its_line_when_another_follows(
@@ -202,11 +217,17 @@ def test_a_missed_action_keeps_its_line_when_another_follows(
     ]
 
     assert [
-        (line.facts, line.status, line.lookups, line.call_ids)
+        (*_said(line), line.lookups, line.call_ids)
         for line in WorkLines.of(calls).lines
     ] == [
-        (said, status, "looked up a search", ["c1", "c2"]),
-        ("Counted GenesByTaxon", "ok", "read a gene record", ["c3", "c4"]),
+        ("Built the strategy", said, status, "looked up a search", ["c1", "c2"]),
+        (
+            "Counted a search",
+            "Counted GenesByTaxon",
+            "ok",
+            "read a gene record",
+            ["c3", "c4"],
+        ),
     ]
 
 
@@ -217,8 +238,8 @@ def test_reads_that_all_missed_say_how_many() -> None:
         _call("c3", "lookup", _RECORD, target="c", status="failed"),
     ]
 
-    assert [line.facts for line in WorkLines.of(calls).lines] == [
-        "Did not finish: read 3 gene records"
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Read 3 gene records", "Did not finish", "failed")
     ]
 
 
@@ -228,7 +249,7 @@ def test_a_repeated_check_of_one_target_says_the_count() -> None:
         _call("c2", "lookup", _RECORD, target="a", status="ok"),
     ]
 
-    assert [line.facts for line in WorkLines.of(calls).lines] == ["Read 1 gene record"]
+    assert [line.action for line in WorkLines.of(calls).lines] == ["Read 1 gene record"]
 
 
 def test_a_target_is_read_from_the_arguments_it_names() -> None:
@@ -248,7 +269,9 @@ def test_a_call_with_no_target_counts_as_its_own() -> None:
         _call("c2", "lookup", _RECORD, status="ok"),
     ]
 
-    assert [line.facts for line in WorkLines.of(calls).lines] == ["Read 2 gene records"]
+    assert [line.action for line in WorkLines.of(calls).lines] == [
+        "Read 2 gene records"
+    ]
 
 
 def test_a_card_asked_after_its_question_waits() -> None:
@@ -265,19 +288,19 @@ def test_a_lookup_still_running_says_what_it_is_reading() -> None:
     ]
 
     assert [
-        [(line.facts, line.status) for line in WorkLines.of(calls).lines]
+        [_said(line) for line in WorkLines.of(calls).lines]
         for calls in (alone, grouped)
     ] == [
-        [("Reading a gene record", "running")],
-        [("Reading 2 gene records", "running")],
+        [("Reading a gene record", None, "running")],
+        [("Reading 2 gene records", None, "running")],
     ]
 
 
 def test_the_question_of_a_card_never_reads_as_done() -> None:
     asked = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
 
-    assert [(line.facts, line.status) for line in WorkLines.of([asked]).lines] == [
-        ("Building the strategy", "running")
+    assert [_said(line) for line in WorkLines.of([asked]).lines] == [
+        ("Building the strategy", None, "running")
     ]
 
 

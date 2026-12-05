@@ -24885,22 +24885,45 @@
       },
       "WorkLine": {
         "properties": {
-          "facts": {
-            "title": "Facts",
+          "action": {
+            "title": "Action",
             "type": "string"
           },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
           "reason": {
-            "default": "",
-            "title": "Reason",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "$ref": "#/components/schemas/CallStatus"
           },
           "lookups": {
-            "default": "",
-            "title": "Lookups",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lookups"
           },
           "callIds": {
             "items": {
@@ -24911,7 +24934,7 @@
           }
         },
         "required": [
-          "facts",
+          "action",
           "status",
           "callIds"
         ],

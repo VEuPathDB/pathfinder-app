@@ -25,10 +25,12 @@ def _wire(chunk: BaseChunk) -> dict[str, Any]:
     return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
 
 
-def _lines(written: list[dict[str, Any]]) -> list[tuple[str, str, str]]:
+def _lines(
+    written: list[dict[str, Any]],
+) -> list[tuple[str, str | None, str | None, str]]:
     [part] = written
     lines = WorkLines.model_validate(part["data"]).lines
-    return [(line.facts, line.reason, line.status) for line in lines]
+    return [(line.action, line.result, line.reason, line.status) for line in lines]
 
 
 def test_a_summary_said_before_the_output_settles_with_it() -> None:
@@ -48,7 +50,10 @@ def test_a_summary_said_before_the_output_settles_with_it() -> None:
 
     settled = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="0")))
 
-    assert (said, _lines(settled)) == ([], [("No genes", "to size it", "empty")])
+    assert (said, _lines(settled)) == (
+        [],
+        [("Counted a search", "No genes", "to size it", "empty")],
+    )
 
 
 def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:
@@ -68,7 +73,12 @@ def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:
     )
 
     assert _lines(shown) == [
-        ("Waiting for your answer before removing a step", "to drop it", "waiting")
+        (
+            "Waiting for your answer before removing a step",
+            None,
+            "to drop it",
+            "waiting",
+        )
     ]
 
 
@@ -119,7 +129,7 @@ def test_two_reads_of_the_strategy_make_one_read() -> None:
 
     shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="s")))
 
-    assert _lines(shown) == [("Read the strategy", "", "ok")]
+    assert _lines(shown) == [("Read the strategy", None, None, "ok")]
 
 
 def test_a_call_the_researcher_declined_reads_as_declined() -> None:
@@ -128,7 +138,7 @@ def test_a_call_the_researcher_declined_reads_as_declined() -> None:
 
     shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
 
-    assert _lines(shown) == [("Declined: removed a step", "to drop it", "declined")]
+    assert _lines(shown) == [("Removed a step", "Declined", "to drop it", "declined")]
 
 
 def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> None:
@@ -149,7 +159,7 @@ def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> Non
 
     [part] = shown
     [line] = WorkLines.model_validate(part["data"]).lines
-    assert (line.facts, line.status, line.call_ids) == (
+    assert (line.action, line.status, line.call_ids) == (
         "Built the strategy",
         "ok",
         ["c1", "c2"],
@@ -168,7 +178,7 @@ def _talked(log: WorkLog) -> list[dict[str, Any]]:
 def _groups(written: list[dict[str, Any]]) -> dict[str, list[tuple[str, str]]]:
     return {
         part["id"]: [
-            (line.facts, line.status)
+            (line.action, line.status)
             for line in WorkLines.model_validate(part["data"]).lines
         ]
         for part in written
@@ -199,7 +209,7 @@ def test_a_lookup_does_not_fold_across_talk() -> None:
     [line] = WorkLines.model_validate(part["data"]).lines
     assert (_groups(first), line.lookups, line.call_ids) == (
         {"work-lines-c1": [("Read the strategy", "ok")]},
-        "",
+        None,
         ["c2"],
     )
 
@@ -232,7 +242,7 @@ def test_a_resume_continues_the_card_group() -> None:
                 ("Waiting for your answer before removing a step", "waiting")
             ],
         },
-        {"work-lines-c2": [("Declined: removed a step", "declined")]},
+        {"work-lines-c2": [("Removed a step", "declined")]},
     )
 
 
@@ -311,7 +321,7 @@ _SIBLING_KEPT: dict[str, list[tuple[str, str]]] = {
     "work-lines-c2": [("Read the strategy", "ok")],
 }
 _CARD_DECLINED: dict[str, list[tuple[str, str]]] = {
-    "work-lines-c1": [("Declined: removed a step", "declined")]
+    "work-lines-c1": [("Removed a step", "declined")]
 }
 
 

@@ -235,16 +235,27 @@ def decline_card(
     return _assistant_reply(conversation_id, [declined], mode=mode)
 
 
-def work_lines(chunks: list[dict[str, Any]]) -> list[tuple[str, str, list[str]]]:
+def work_lines(
+    chunks: list[dict[str, Any]],
+) -> list[tuple[str, str | None, str, list[str]]]:
     parts = [c["data"]["lines"] for c in chunks if c["type"] == "data-work-lines"]
-    return [(line["facts"], line["status"], line["callIds"]) for line in parts[-1]]
+    return [
+        (line["action"], line["result"], line["status"], line["callIds"])
+        for line in parts[-1]
+    ]
 
 
 def work_line_parts(
     chunks: list[dict[str, Any]],
-) -> list[tuple[str, list[tuple[str, str]]]]:
+) -> list[tuple[str, list[tuple[str, str | None, str]]]]:
     return [
-        (c["id"], [(line["facts"], line["status"]) for line in c["data"]["lines"]])
+        (
+            c["id"],
+            [
+                (line["action"], line["result"], line["status"])
+                for line in c["data"]["lines"]
+            ],
+        )
         for c in chunks
         if c["type"] == "data-work-lines"
     ]
