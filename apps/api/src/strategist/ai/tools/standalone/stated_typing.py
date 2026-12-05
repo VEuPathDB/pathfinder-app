@@ -164,13 +164,6 @@ class StatedAddLeafOp(CamelModel):
     attach: AttachPoint
 
 
-class StatedAddCombineOp(CamelModel):
-    kind: Literal["addCombine"] = "addCombine"
-    step: StatedStepNode
-    left_id: str
-    right_id: str
-
-
 class StatedAddTransformOp(CamelModel):
     kind: Literal["addTransform"] = "addTransform"
     step: StatedStepNode
@@ -186,7 +179,7 @@ class StatedUpdateStepParamsOp(CamelModel):
 
 StatedOperation = Annotated[
     StatedAddLeafOp
-    | StatedAddCombineOp
+    | AddCombineOp
     | StatedAddTransformOp
     | StatedUpdateStepParamsOp
     | DuplicateStepOp
@@ -207,9 +200,6 @@ async def typed_operation(
     match op:
         case StatedAddLeafOp(step=step, attach=attach):
             return AddLeafOp(step=await typed_tree(about, step), attach=attach)
-        case StatedAddCombineOp(step=step, left_id=left_id, right_id=right_id):
-            tree = await typed_tree(about, step)
-            return AddCombineOp(step=tree, left_id=left_id, right_id=right_id)
         case StatedAddTransformOp(step=step, input_id=input_id, mode=mode):
             tree = await typed_tree(about, step)
             return AddTransformOp(step=tree, input_id=input_id, mode=mode)

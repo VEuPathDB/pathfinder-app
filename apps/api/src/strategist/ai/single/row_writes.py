@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.strategy import COMBINE_SEARCH_NAME
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ResolveContext
 
@@ -12,7 +12,6 @@ from strategist.ai.lead.delete_rules import (
     refuse_a_delete_the_graph_cannot_place,
 )
 from strategist.ai.tools.standalone.stated_typing import (
-    StatedAddCombineOp,
     StatedAddLeafOp,
     StatedOperation,
     StatedStepNode,
@@ -23,7 +22,9 @@ from strategist.ai.tools.standalone.stated_typing import (
 from strategist.domain.follow_ups import STALE, FollowUpRow, RowOutcome
 from strategist.domain.strategy.build_outcome import StepPushFailure, built_counts
 from strategist.domain.strategy.operations import (
+    AddCombineOp,
     AttachNewRoot,
+    CombineStep,
     DeleteStepOp,
     GraphOperation,
     ReplaceSubtreeOp,
@@ -45,19 +46,18 @@ def _stated_leaf(row: FollowUpRow) -> StatedStepNode:
 
 def _stated_operations(row: FollowUpRow, graph: StrategyGraph) -> list[StatedOperation]:
     target = row.target_step_id or ""
-    match row.kind:
-        case "add_step":
+    match row.kind, row.operator:
+        case "add_step", CombineOp() as operator:
             leaf = _stated_leaf(row)
-            joined = StatedStepNode(
-                search_name=COMBINE_SEARCH_NAME, operator=row.operator
-            )
             return [
                 StatedAddLeafOp(step=leaf, attach=AttachNewRoot()),
-                StatedAddCombineOp(
-                    step=joined, left_id=graph.primary_root_id() or "", right_id=leaf.id
+                AddCombineOp(
+                    step=CombineStep(operator=operator),
+                    left_id=graph.primary_root_id() or "",
+                    right_id=leaf.id,
                 ),
             ]
-        case "change_value":
+        case "change_value", _:
             return [StatedUpdateStepParamsOp(step_id=target, parameters=row.parameters)]
         case _:
             msg = f"a {row.kind} row is a message and writes nothing"

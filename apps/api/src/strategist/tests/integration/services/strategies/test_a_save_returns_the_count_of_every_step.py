@@ -15,6 +15,7 @@ from strategist.domain.strategy.operations import (
     AddCombineOp,
     AddLeafOp,
     AttachNewRoot,
+    CombineStep,
     UpdateStepParamsOp,
 )
 from strategist.persistence.models import User
@@ -168,9 +169,7 @@ async def test_a_new_step_answers_with_its_count(
         ops=[
             AddLeafOp(step=leaf("step_d"), attach=AttachNewRoot()),
             AddCombineOp(
-                step=StrategyStepNode(
-                    id="step_c", search_name="__combine__", operator=CombineOp.UNION
-                ),
+                step=CombineStep(id="step_c", operator=CombineOp.UNION),
                 left_id="step_a",
                 right_id="step_d",
             ),

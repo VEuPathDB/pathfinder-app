@@ -3,13 +3,14 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Literal, get_args
 
-from pydantic import Discriminator
+from pydantic import Discriminator, Field
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import (
     ColocationParams,
     CombineOp,
     StepFilter,
     StrategyStepNode,
+    generate_step_id,
 )
 from veupathdb.model import CamelModel
 
@@ -44,9 +45,16 @@ class AddLeafOp(CamelModel):
     attach: AttachPoint
 
 
+class CombineStep(CamelModel):
+    id: str = Field(default_factory=generate_step_id)
+    operator: CombineOp
+    colocation_params: ColocationParams | None = None
+    display_name: str | None = None
+
+
 class AddCombineOp(CamelModel):
     kind: Literal["addCombine"] = "addCombine"
-    step: StrategyStepNode
+    step: CombineStep
     left_id: str
     right_id: str
 
