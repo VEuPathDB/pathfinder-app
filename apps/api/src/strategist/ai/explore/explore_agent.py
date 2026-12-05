@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Final
 
-from assistant_core.capabilities.stable_instructions import StableInstructions
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool
 from pydantic_ai.capabilities import ProcessHistory
@@ -175,7 +174,6 @@ def build_explore_agent() -> ExploreAgent:
         build_sweep_toolset().filtered(explore_may_call),
         turn_tool_sources,
     ]
-    stable = StableInstructions[LeadDeps]()
     agent: ExploreAgent = Agent(
         EXPLORE_MODEL,
         output_type=[str, DeferredToolRequests],
@@ -188,7 +186,6 @@ def build_explore_agent() -> ExploreAgent:
                 ReadOnce[LeadDeps].of(),
                 SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
                 *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
-                stable,
             ],
             toolsets=toolsets,
         ),
@@ -209,6 +206,6 @@ def build_explore_agent() -> ExploreAgent:
         pinned_unreadable_strategy,
         pinned_off_topic_redirect,
     ):
-        agent.instructions(stable.section(fn))
+        agent.instructions(name=fn.__name__, on_change="append")(fn)
     agent.output_validator(hold_the_redirect_short)
     return agent

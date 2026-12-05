@@ -7,7 +7,6 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from assistant_core.capabilities.stable_instructions import SECTION_UPDATE_LEAD
 from langgraph.runtime import Runtime
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
@@ -54,7 +53,8 @@ _ROWS: dict[str, Any] = {
     ],
     "offer_finish": False,
 }
-_ROWS_HEADING = "The rows under your last reply, which the researcher may click:"
+_ROWS_HEADING = "The rows offered most recently, which the researcher may click:"
+_CHANGE = "<pyai:context"
 _SHEET_HEADING = "# Open EDA filter sheet"
 
 
@@ -72,7 +72,7 @@ def _updates(messages: list[ModelMessage]) -> list[str]:
         for part in message.parts
         if isinstance(part, SystemPromptPart | UserPromptPart)
         and isinstance(part.content, str)
-        and SECTION_UPDATE_LEAD in part.content
+        and _CHANGE in part.content
     ]
 
 

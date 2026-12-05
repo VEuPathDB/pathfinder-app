@@ -15,11 +15,11 @@ request of the run. The runtime digests old tool results in whole blocks
 (`assistant_core/conversation/history/elision.py`, `ELIDE_BLOCK`), so the requests
 between two blocks extend each other exactly.
 
-The single agent and Explore register every pinned section through the runtime's
-`StableInstructions` (`ai/single/agent.py`, `ai/explore/explore_agent.py`): a run reads each
-section as it stood at the run's first request, and a section a tool call changes, such as
-the rows `suggest_next_steps` stores or the EDA sheet a study opens, follows that call's
-result as a briefing update, a system note in the history. Every tool stays on every
+The single agent and Explore register every pinned section with pydantic-ai's
+`agent.instructions(name=..., on_change="append")` (`ai/single/agent.py`,
+`ai/explore/explore_agent.py`): a run sends the prefix its first request read, and a section a
+tool call changes, such as the rows `suggest_next_steps` stores or the EDA sheet a study opens,
+follows as a system note in the history. Every tool stays on every
 request: a tool that cannot run now refuses the call. The sweep's step
 id is checked in `sweep_can_run` rather than narrowed in its schema.
 

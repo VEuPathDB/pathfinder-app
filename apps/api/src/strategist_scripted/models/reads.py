@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from assistant_core.capabilities.stable_instructions import briefing_now
 from assistant_core.models.scripted import (
     current_turn,
     refused_returns,
@@ -65,29 +64,15 @@ def refusal_of(messages: list[ModelMessage], tool: str) -> str | None:
     return refused[-1].model_response_str(wrap_if_error=False) if refused else None
 
 
-def pinned_on(message: ModelMessage) -> str | None:
-    """The instructions a request pins, or None for a response."""
-    match message:
-        case ModelRequest(instructions=instructions):
-            return instructions or ""
-        case _:
-            return None
-
-
-def pinned_briefings(messages: list[ModelMessage]) -> list[str]:
-    """The briefing each request of the run read: its instructions with every
-    section update the run sent by then, oldest request first."""
-    return [
-        briefing_now(text, messages[: index + 1])
-        for index, message in enumerate(messages)
-        if (text := pinned_on(message)) is not None
-    ]
-
-
 def instructions_of(messages: list[ModelMessage]) -> str:
-    """The briefing the newest request of the run read."""
-    read = pinned_briefings(messages)
-    return read[-1] if read else ""
+    return next(
+        (
+            message.instructions or ""
+            for message in reversed(messages)
+            if isinstance(message, ModelRequest)
+        ),
+        "",
+    )
 
 
 class _Step(ToolAnswer):

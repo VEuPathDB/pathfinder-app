@@ -3,11 +3,12 @@
 ## 2026-12-05
 
 * **Both agents hold their instructions for the run.** The single agent and Explore register
-  every pinned section through the runtime's `StableInstructions`, so the text before the
-  history stays byte-identical across a run's requests and the provider's prompt cache holds.
-  The rows `suggest_next_steps` stores mid-turn and an EDA sheet a tool opens now follow that
-  call's result as a briefing update, a system note, and the next turn's instructions list
-  them in place ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
+  every pinned section with pydantic-ai's `on_change="append"`, so the text before the history
+  stays byte-identical across a run's requests and the provider's prompt cache holds on OpenAI
+  and Anthropic. The rows `suggest_next_steps` stores mid-turn and an EDA sheet a tool opens
+  follow that call as a system note, and the next turn's instructions list them in place. The
+  rows section reads "The rows offered most recently", which is true at the turn's start and
+  after a mid-turn offer ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
 
 * **A comparison its own card shows opens no summary section.** `factsShowAnything` counts the
   variant counts `CountFacts` draws (`countsOffTheirCard`), not every comparison, so facts whose

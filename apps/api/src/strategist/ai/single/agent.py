@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Final
 
-from assistant_core.capabilities.stable_instructions import StableInstructions
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
@@ -55,7 +54,7 @@ def pinned_open_rows(ctx: RunContext[LeadDeps]) -> str | None:
     if not rows:
         return None
     lines = "\n".join(_row_line(row) for row in rows)
-    return f"The rows under your last reply, which the researcher may click:\n{lines}"
+    return f"The rows offered most recently, which the researcher may click:\n{lines}"
 
 
 def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
@@ -127,7 +126,6 @@ def build_single_agent() -> ExploreAgent:
         build_sweep_toolset().filtered(explore_may_call),
         turn_tool_sources,
     ]
-    stable = StableInstructions[LeadDeps]()
     agent: ExploreAgent = Agent(
         EXPLORE_MODEL,
         output_type=[str, DeferredToolRequests],
@@ -140,7 +138,6 @@ def build_single_agent() -> ExploreAgent:
                 ReadOnce[LeadDeps].of(),
                 SiteReadFailures[LeadDeps](reads=READ_ONLY_TOOLS),
                 *(ProcessHistory[LeadDeps](p) for p in HISTORY_PROCESSORS),
-                stable,
             ],
             toolsets=toolsets,
         ),
@@ -164,7 +161,7 @@ def build_single_agent() -> ExploreAgent:
         pinned_row_outcome,
         pinned_picked_reading,
     ):
-        agent.instructions(stable.section(fn))
+        agent.instructions(name=fn.__name__, on_change="append")(fn)
     agent.output_validator(hold_the_redirect_short)
     agent.output_validator(check_before_the_reply)
     agent.output_validator(end_on_rows)
