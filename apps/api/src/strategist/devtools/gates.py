@@ -153,11 +153,14 @@ class BodyCtx(CamelModel):
     phase_reasoning: dict[str, ReasoningEffort] = Field(default_factory=dict)
 
 
-def _body(ctx: BodyCtx, message: UIMessage) -> ChatRequestBody:
+def _body(
+    ctx: BodyCtx, message: UIMessage, row_id: str | None = None
+) -> ChatRequestBody:
     return ChatRequestBody(
         conversation_id=ctx.conversation_id,
         site_id=ctx.site_id,
         mode=ctx.mode,
+        row_id=row_id,
         phase_models=ctx.phase_models,
         phase_reasoning=ctx.phase_reasoning,
         messages=[message],
@@ -181,6 +184,7 @@ def user_body(
     message_id: UUID,
     text: str,
     files: Sequence[FileUIPart] = (),
+    row_id: str | None = None,
 ) -> ChatRequestBody:
     return _body(
         ctx,
@@ -189,6 +193,7 @@ def user_body(
             role="user",
             parts=[TextUIPart(text=text), *files],
         ),
+        row_id,
     )
 
 

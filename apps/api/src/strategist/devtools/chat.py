@@ -150,6 +150,7 @@ class RunArgs(BaseModel):
     model_all: str | None = None
     effort: ReasoningEffort | None = None
     attachments: list[Path] = []
+    row: str | None = None
     # The user every turn of the run is served as.
     user_id: UUID = DEV_USER_ID
 
@@ -300,6 +301,13 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="attach a local file to the message, as the composer does",
     )
+    run.add_argument(
+        "--row",
+        default=None,
+        metavar="ID",
+        help="click the thread's follow-up row ID; the prompt is the row's label "
+        "(needs --conversation-id)",
+    )
 
     resp = sub.add_parser(
         "respond",
@@ -387,7 +395,10 @@ def _phase_reasoning(effort: ReasoningEffort | None) -> dict[str, ReasoningEffor
 
 
 def parse_run_args(argv: list[str]) -> RunArgs:
-    ns = _build_parser().parse_args(["run", *argv])
+    parser = _build_parser()
+    ns = parser.parse_args(["run", *argv])
+    if ns.row is not None and ns.conversation_id is None:
+        parser.error("--row needs --conversation-id, the thread that offered the row")
     conv = UUID(ns.conversation_id) if ns.conversation_id else uuid4()
     turn_dir_name = uuid4().hex if ns.run_dir is None else ""
     run_dir = Path(ns.run_dir) if ns.run_dir else RUN_ROOT / str(conv) / turn_dir_name
@@ -412,6 +423,7 @@ def parse_run_args(argv: list[str]) -> RunArgs:
             "model_all": ns.model_all,
             "effort": ns.effort,
             "attachments": ns.attach,
+            "row": ns.row,
         }
     )
 
@@ -477,6 +489,16 @@ def _body_ctx(args: RunArgs) -> BodyCtx:
         mode=args.mode,
         phase_models={**args.phase_models, **run_models.pinned_phase_models()},
         phase_reasoning=_phase_reasoning(args.effort),
+    )
+
+
+def run_body(args: RunArgs, *, message_id: UUID) -> ChatRequestBody:
+    return user_body(
+        _body_ctx(args),
+        message_id=message_id,
+        text=args.prompt,
+        files=[attached_file(path) for path in args.attachments],
+        row_id=args.row,
     )
 
 
@@ -802,12 +824,7 @@ async def _run_the_turn(args: RunArgs) -> tuple[RunCapture, Gate]:
             print(f"run-dir={args.run_dir}")
             print(f"effort={args.effort or 'tier default'}")
 
-        body = user_body(
-            _body_ctx(args),
-            message_id=capture.turn_id,
-            text=args.prompt,
-            files=[attached_file(path) for path in args.attachments],
-        )
+        body = run_body(args, message_id=capture.turn_id)
         refuse_unreadable_attachments(body, spec.assistant_id)
         with capture_tracebacks(args.run_dir):
             gate = await _drive_conversation(

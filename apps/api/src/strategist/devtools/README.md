@@ -67,6 +67,7 @@ an optional `[[fault:<name>]]`; a prompt with no token is echoed.
 | `--wdk-token-env NAME` | the WDK token is in the variable NAME; no password sign-in. An unset variable or an unregistered login exits with code 2 |
 | `--effort none\|low\|medium\|high` | reasoning effort for every role, sent as `phaseReasoning` |
 | `--attach PATH` | attach a file (repeatable), with the chat route's limits |
+| `--row <id>` | click a follow-up row the thread offered, as the web does: the body carries `rowId` and the prompt is the row's label. Needs `--conversation-id` |
 | `--approve auto\|deny\|prompt` | how to answer cards mid-turn. `auto` approves and takes recommended options |
 | `--capture-wdk` | record raw WDK round trips to `wdk/` |
 | `--via-worker` | run the turn in the real worker, so durable tools execute. The devtool follows the thread's log through every park and completion turn, then moves the worker's `llm/` capture into the run directory. Needs a running worker; set `PF_WORKER_RUN_ROOT` where no compose mount holds `/data/pf-runs` |
