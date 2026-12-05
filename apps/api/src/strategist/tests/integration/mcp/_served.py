@@ -9,12 +9,16 @@ from __future__ import annotations
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 from pydantic_ai.mcp import MCPToolset
 from veupathdb.auth_context import veupathdb_auth_token_ctx
-from veupathdb.domain.parameters import MultiPickValue, NumberValue, ParamValue
+from veupathdb.domain.parameters import (
+    MultiPickValue,
+    NumberValue,
+    ParamValue,
+    to_decoded_map,
+)
 from veupathdb.wdk import (
     NewStepSpec,
     StrategyAPI,
@@ -59,12 +63,9 @@ def connect(bearer: str, *, read_seconds: float = READ_SECONDS) -> MCPToolset[No
     return MCPToolset[None](served_url(), auth=bearer, read_timeout=read_seconds)
 
 
-def wire(parameters: dict[str, ParamValue]) -> dict[str, Any]:
+def wire(parameters: dict[str, ParamValue]) -> dict[str, JsonValue]:
     """Parameter values in the shape a served tool takes them."""
-    return {
-        name: value.model_dump(by_alias=True, mode="json")
-        for name, value in parameters.items()
-    }
+    return to_decoded_map(parameters)
 
 
 async def strategy_ids(api: StrategyAPI) -> set[int]:

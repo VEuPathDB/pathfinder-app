@@ -6,7 +6,7 @@ from pydantic import TypeAdapter
 from veupathdb_mcp.catalog import AllOf, PhyleticPattern
 from veupathdb_mcp.server import TOOLS
 
-from strategist.tests.integration.mcp._served import OwnedStep
+from strategist.tests.integration.mcp._served import ORGANISM, OwnedStep
 from strategist.tests.integration.mcp.test_conformance_ours import (
     ONLY_IN_CLADE,
     sample_arguments,
@@ -41,3 +41,13 @@ def test_the_builder_sample_is_a_pattern_the_tool_reads() -> None:
 
     assert isinstance(pattern, AllOf)
     assert len(pattern.terms) == 2
+
+
+def test_the_control_test_sample_states_each_value_as_its_schema_reads_it() -> None:
+    stated = _SAMPLES["run_control_tests_on_search"]["target_parameters"]
+
+    assert stated == {
+        "organism": [ORGANISM],
+        "min_molecular_weight": 10_000,
+        "max_molecular_weight": 20_000,
+    }
