@@ -65,6 +65,12 @@ and "genes", then VEuPathDB with "the genes of every site above", then OrthoMCL 
 "The sites" to the single and the Explore agents when each is built, so the instructions name no
 site and say only that an organism this site does not hold is on another site the map names.
 
+**The reply carries the route.** A work line shows a tool's action and result, never its note,
+so the reader section both agents share (`ai/agents/turn_reader.py`) says that a note naming
+what the researcher can do next goes into the reply with its links. The single agent's line
+names any tool, read or write, that meets the organism, and Explore links any url a tool of the
+turn returned. No line names a site, an organism or a case.
+
 # Why
 
 The single agent reads before it writes. A turn that read the organism vocabulary, found no

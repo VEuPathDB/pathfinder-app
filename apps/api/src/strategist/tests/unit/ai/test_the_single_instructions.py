@@ -32,8 +32,16 @@ def test_where_an_organism_lives_is_read_from_the_site_map() -> None:
 
     assert "on the VEuPathDB site" not in text
     assert (
-        "An organism this site does not hold is on another site, and The sites below "
-        "says what each site holds."
+        "An organism this site does not hold is on another site (see The sites)."
+    ) in text
+
+
+def test_any_tool_that_meets_a_missing_organism_gives_the_route() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+
+    assert "A write tool that meets one" not in text
+    assert (
+        "A tool that meets one links a new conversation there: pass that route on."
     ) in text
 
 

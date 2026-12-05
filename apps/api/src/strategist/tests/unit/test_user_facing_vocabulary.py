@@ -363,6 +363,15 @@ def test_the_reader_section_names_the_reader_and_the_gap() -> None:
     assert not any(character.isdigit() for character in text)
 
 
+def test_the_reader_section_says_a_note_reaches_the_researcher_only_in_words() -> None:
+    text = " ".join(WHO_READS_YOUR_TURN.split())
+
+    assert (
+        "A work line does not show a tool's note: when a note says what the researcher "
+        "can do next, give it in your words, with its links."
+    ) in text
+
+
 def test_the_single_agent_no_longer_writes_short_because_the_site_shows_it() -> None:
     assert "Short. The site shows" not in SINGLE_INSTRUCTIONS
 

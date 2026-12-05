@@ -129,3 +129,8 @@ def test_a_question_the_sites_answer_starts_from_the_site() -> None:
 
 def test_explore_ranks_every_kind_of_evidence_in_one_proposal() -> None:
     assert _missing("rank or prioritise", "one ranking proposal", "weight") == []
+
+
+def test_explore_links_a_page_any_read_of_the_turn_returned() -> None:
+    assert _missing("exact url a tool of this turn returned") == []
+    assert "a research read of this turn returned" not in EXPLORE_INSTRUCTIONS
