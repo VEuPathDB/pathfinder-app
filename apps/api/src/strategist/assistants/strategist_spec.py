@@ -77,7 +77,7 @@ async def build_turn_context(request: TurnContextRequest) -> Context:
 
 
 async def strategy_revision_chunks(
-    conversation_id: UUID,
+    conversation_id: UUID, *, message_id: UUID
 ) -> tuple[dict[str, Any], ...]:
     """Stamp the finished turn with the strategy state it described.
 
@@ -85,6 +85,7 @@ async def strategy_revision_chunks(
     A conversation with no strategy emits nothing: a message that quoted no
     strategy counts can never be superseded by an edit to one.
     """
+    del message_id
     async with async_session_factory() as session:
         strategy = await ConversationRepository(session).get_strategy(conversation_id)
     revision = conversation_strategy_revision(strategy)
