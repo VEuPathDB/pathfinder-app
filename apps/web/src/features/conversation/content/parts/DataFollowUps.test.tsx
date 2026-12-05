@@ -191,6 +191,31 @@ describe("DataFollowUps", () => {
     );
   });
 
+  it("draws a change row's action once when its label already says it", () => {
+    const words = "Set Version to SignalP-6.0 in Predicted signal peptide";
+    const stored: FollowUpRows = {
+      issued: 1,
+      rows: [
+        {
+          id: "r1",
+          label: words,
+          kind: "change_value",
+          targetStepId: "step_a",
+          targetRevision: "abc",
+          actionWords: words,
+        },
+      ],
+    };
+    render(
+      <Thread messages={[reply([REPLY, { type: "data-follow-ups", data: stored }])]} />,
+    );
+
+    expect([
+      rowButtons().map((row) => row.textContent),
+      screen.queryAllByTestId("follow-up-action").length,
+    ]).toEqual([[words], 0]);
+  });
+
   it("shows no count for a row whose count was not measured, nor for the finish row", () => {
     render(<Thread messages={[reply([REPLY, FOLLOW_UPS])]} />);
 
@@ -393,6 +418,23 @@ describe("DataFollowUps", () => {
 
     expect(screen.getByText("I started with secreted proteins.")).toBeInTheDocument();
     expect(screen.queryAllByTestId("follow-ups")).toHaveLength(0);
+  });
+
+  it("draws a stored part's other rows when one row is of a retired kind", () => {
+    const stored = {
+      issued: 2,
+      rows: [
+        ROWS.rows?.[0],
+        { id: "r2", label: "Export the current result", kind: "other" },
+      ],
+    };
+    render(
+      <Thread messages={[reply([REPLY, { type: "data-follow-ups", data: stored }])]} />,
+    );
+
+    expect(rowButtons().map((row) => row.textContent)).toEqual([
+      "Keep those expressed in blood stages410 genes",
+    ]);
   });
 
   it("switches the thread to Build before it sends a build row", async () => {

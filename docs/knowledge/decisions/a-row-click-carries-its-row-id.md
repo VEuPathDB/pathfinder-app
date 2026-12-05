@@ -35,8 +35,9 @@ agent as the message. Every other row the single agent offers is a change this t
 (`add_step`, `replace_step`, `remove_step`, `change_value`): a row is never a question, a file
 or another site. A question is typed, the result's file and site page are on the line under a
 changed result, and a route to another site is the reply's vouched link. A stored row of a
-retired kind is dropped when the rows are read (`OnErrorOmit`). An id no longer open applies nothing and the turn runs as the
-typed message. A pipeline thread reads a click as a typed message. A click while a card is
+retired kind is dropped when the rows are read (`OnErrorOmit`), and the web draws the stored
+part's other rows (`DataFollowUps.tsx::lastFollowUps`). An id no longer open applies nothing and
+the turn runs as the typed message. A pipeline thread reads a click as a typed message. A click while a card is
 parked answers that card as typed words and applies no row; the row stays open.
 
 **The label.** A click applies with no card, so the words the researcher clicks must say what
@@ -52,7 +53,8 @@ dependent vocabularies are read under the values the step will hold, so a depend
 its label. A stated value the reader gives back nothing for refuses the row. A remove opens
 "Drop <step>", a replace "Replace <step> with <search> (<parameter>: <value>, ...)" and a
 value change "Set <parameter> to <value>, ... in <step>". The row stores these words as
-`action_words`, and the web draws them under the row's label (`DataFollowUps.tsx`), so the
+`action_words`, and the web draws them under the row's label (`DataFollowUps.tsx`), once
+when the label already is those words, so the
 researcher reads the exact search and values a click writes beside the model's words for
 what it means; the label of a change row is the model's own. An add row's label still opens
 with its operator's words. Every row's

@@ -2,6 +2,17 @@
 
 ## 2026-12-05
 
+* **A comparison its own card shows opens no summary section.** `factsShowAnything` counts the
+  variant counts `CountFacts` draws (`countsOffTheirCard`), not every comparison, so facts whose
+  only content is a comparison drawn on its card no longer open an empty Strategy section
+  ([a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
+
+* **A stored row of a retired kind leaves the other rows drawn.** The web reads each stored row
+  on its own and leaves out a row its schema refuses, as the server's `OnErrorOmit` does, so an
+  earlier reply that stored one `other` row still shows its change rows. A row whose label is
+  its action words draws them once
+  ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
+
 * **A changed phyletic expression reads in taxon names.** The change line words an OrthoMCL
   `phyletic_expression` with `summarize_expression` over the site's taxonomy
   (`turn_change._phyletic_tree`, `ortho_taxonomy`): a set of genomes reads as the one genome,
