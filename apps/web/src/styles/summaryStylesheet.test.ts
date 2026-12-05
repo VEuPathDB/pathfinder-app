@@ -27,18 +27,18 @@ function layerOf(selector: string): string | null {
   return depth > 0 ? before.slice(opened) : null;
 }
 
-describe("the turn appendix's type", () => {
+describe("the turn summary's type", () => {
   it("sets one size for every body text of every section", () => {
-    expect(ruleFor(".turn-appendix-body *")).toMatch(/font-size:\s*0\.8125rem/);
+    expect(ruleFor(".turn-summary-body *")).toMatch(/font-size:\s*0\.8125rem/);
   });
 
   it("sets one size for every section heading", () => {
-    expect(ruleFor(".turn-appendix-body h3,\n.turn-appendix-body h3 *")).toMatch(
+    expect(ruleFor(".turn-summary-body h3,\n.turn-summary-body h3 *")).toMatch(
       /font-size:\s*0\.875rem/,
     );
   });
 
   it("sits outside every layer, so it wins over a card's own size classes", () => {
-    expect(layerOf(".turn-appendix-body *")).toBe(null);
+    expect(layerOf(".turn-summary-body *")).toBe(null);
   });
 });

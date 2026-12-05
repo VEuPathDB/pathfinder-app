@@ -61,10 +61,9 @@ export const TOOL_LABELS: Record<string, string> = {
   update_step_metadata: "Rename step",
   replace_subtree: "Replace part of a strategy",
   // Results and gene sets
-  get_download_url: "Prepare download",
   save_gene_set: "Save gene set",
   list_gene_sets: "List gene sets",
-  export_gene_set: "Export gene set",
+  export_result: "Export a file",
   lookup_gene_records: "Look up genes",
   read_gene_record: "Read a gene record",
   get_ai_expression_summary: "Read expression summary",

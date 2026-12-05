@@ -1,17 +1,18 @@
 "use client";
 
-import { ChevronRight, CornerDownRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import type { WorkLine } from "@strategist/shared";
 
 import { cn } from "@/lib/utils/cn";
 import { humanizeToolName } from "@/features/conversation/toolNames";
 
+import { formatElapsed, useNowSeconds } from "../content/statusClock";
 import { auditReportLink } from "./auditReportLink";
 import { otherSiteExperiments } from "./otherSites";
 import { RelatedExperiments } from "./RelatedExperiments";
-import { LINE_GLYPHS } from "./traceGlyphs";
+import { LINE_TONES } from "./traceGlyphs";
 import { TraceRow } from "./TraceRow";
 import type { TraceRowView } from "./traceTypes";
 import { shownStatus, type TurnEnd } from "./workLines";
@@ -21,16 +22,19 @@ export interface WorkLineRowProps {
   calls: ReadonlyMap<string, TraceRowView>;
   end: TurnEnd;
   showRaw: boolean;
+  since: number;
 }
 
 function Toggle({
   label,
   open,
   onToggle,
+  children,
 }: {
   label: string;
   open: boolean;
   onToggle: () => void;
+  children?: ReactNode;
 }): ReactElement {
   return (
     <button
@@ -38,13 +42,43 @@ function Toggle({
       onClick={onToggle}
       aria-expanded={open}
       aria-label={label}
-      className="shrink-0 text-muted-foreground hover:text-foreground"
+      className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
     >
       <ChevronRight
         className={cn("size-3 transition-transform", open && "rotate-90")}
       />
+      {children}
     </button>
   );
+}
+
+function Tucked({
+  testId,
+  className,
+  children,
+}: {
+  testId: string;
+  className: string;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <p data-testid={testId} className={cn("pl-5 text-xs", className)}>
+      <span aria-hidden>⎿</span> {children}
+    </p>
+  );
+}
+
+function Elapsed({ since }: { since: number }): ReactElement {
+  const now = useNowSeconds();
+  return (
+    <Tucked testId="work-line-elapsed" className="tabular-nums text-muted-foreground">
+      {formatElapsed(now - since)}
+    </Tucked>
+  );
+}
+
+function callCount(count: number): string {
+  return count === 1 ? "1 call" : `${String(count)} calls`;
 }
 
 export function WorkLineRow({
@@ -52,8 +86,9 @@ export function WorkLineRow({
   calls,
   end,
   showRaw,
+  since,
 }: WorkLineRowProps): ReactElement {
-  const [callsOpen, setCallsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const rows = line.callIds.flatMap((id) => calls.get(id) ?? []);
   const report = rows.map(auditReportLink).find((link) => link !== null) ?? null;
@@ -63,35 +98,40 @@ export function WorkLineRow({
     end,
     rows.map((row) => row.toolName),
   );
-  const glyph = LINE_GLYPHS[status];
+  const tone = LINE_TONES[status];
   const lookups = line.lookups ?? "";
   const reason = line.reason ?? "";
   const result = line.result ?? "";
+  const rawCalls = showRaw && rows.length > 0;
   return (
-    <div data-testid="work-line" className="py-0.5 text-xs">
-      <div className="flex min-h-6 items-center gap-2">
-        <glyph.Icon
+    <div data-testid="work-line" className="py-0.5 text-sm">
+      <div className="flex min-h-6 items-baseline gap-2">
+        <span
           data-testid="work-line-status"
           data-status={status}
-          className={cn("size-3 shrink-0", glyph.className)}
           aria-hidden
-        />
-        <span data-testid="work-line-text" className="text-foreground/80">
-          {line.action}
+          className={cn("w-3 shrink-0 text-xs", tone.mark)}
+        >
+          ●
         </span>
-        {reason !== "" && (
-          <span
-            data-testid="work-line-reason"
-            className="truncate text-muted-foreground"
-          >
-            {reason}
+        <span data-testid="work-line-words" className="min-w-0">
+          <span data-testid="work-line-text" className={tone.text}>
+            {line.action}
           </span>
-        )}
+          {reason !== "" && (
+            <>
+              {" "}
+              <span data-testid="work-line-reason" className="text-muted-foreground">
+                {reason}
+              </span>
+            </>
+          )}
+        </span>
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {report !== null && (
             <Link
               href={report.href}
-              className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
             >
               {report.label}
             </Link>
@@ -103,28 +143,32 @@ export function WorkLineRow({
               onToggle={() => setRelatedOpen(!relatedOpen)}
             />
           )}
-          {showRaw && rows.length > 0 && (
-            <Toggle
-              label="Tool calls"
-              open={callsOpen}
-              onToggle={() => setCallsOpen(!callsOpen)}
-            />
+          {(lookups !== "" || rawCalls) && (
+            <Toggle label="Details" open={open} onToggle={() => setOpen(!open)}>
+              {rawCalls ? callCount(rows.length) : null}
+            </Toggle>
           )}
         </span>
       </div>
-      {result !== "" && (
-        <p className="flex items-center gap-1 pl-5 text-muted-foreground">
-          <CornerDownRight className="size-3 shrink-0" aria-hidden />
-          <span data-testid="work-line-result">{result}</span>
-        </p>
+      {status === "running" ? (
+        <Elapsed since={since} />
+      ) : (
+        result !== "" && (
+          <Tucked testId="work-line-result" className={tone.result}>
+            {result}
+          </Tucked>
+        )
       )}
-      {lookups !== "" && (
-        <p data-testid="work-line-lookups" className="pl-5 text-muted-foreground">
+      {open && lookups !== "" && (
+        <p
+          data-testid="work-line-lookups"
+          className="pl-5 text-xs text-muted-foreground"
+        >
           {lookups}
         </p>
       )}
       {relatedOpen && <RelatedExperiments experiments={related} />}
-      {showRaw && callsOpen && (
+      {open && rawCalls && (
         <div className="pl-5">
           {rows.map((row) => (
             <TraceRow key={row.key} row={row} nameFor={humanizeToolName} />

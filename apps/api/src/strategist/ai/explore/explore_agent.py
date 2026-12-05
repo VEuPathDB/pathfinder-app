@@ -22,6 +22,7 @@ from strategist.ai.explore._explore_instructions import (
     EXPLORE_RESEARCH_READS,
 )
 from strategist.ai.explore.account_reads import (
+    AccountLeaveToolset,
     ask_to_read_the_account,
     list_my_threads,
     read_gene_set,
@@ -51,6 +52,7 @@ from strategist.ai.lead.turn_contract import (
     correction_for,
     off_topic_essay,
 )
+from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene_record import (
     genes_are_held,
     offered_where_genes_are_held,
@@ -86,12 +88,15 @@ def build_explore_toolset() -> AbstractToolset[LeadDeps]:
             Tool(list_my_threads),
             Tool(read_my_thread),
             Tool(read_gene_set),
+            Tool(export_result),
             Tool(search_memory),
             Tool(remember),
         ],
     )
     return KeyedRefusalToolset(
-        wrapped=RefusalMemoryToolset(wrapped=base, reads=READ_ONLY_TOOLS)
+        wrapped=RefusalMemoryToolset(
+            wrapped=AccountLeaveToolset(wrapped=base), reads=READ_ONLY_TOOLS
+        )
     )
 
 

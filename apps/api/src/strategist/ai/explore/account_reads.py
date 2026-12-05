@@ -1,12 +1,16 @@
 from __future__ import annotations
 
-from typing import Final, Literal
+from dataclasses import dataclass
+from typing import Any, Final, Literal
 from uuid import UUID
 
 from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.pydantic_base import CamelModel
+from pydantic import BaseModel, ConfigDict
 from pydantic_ai import ApprovalRequired, ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
+from pydantic_ai.toolsets.abstract import ToolsetTool
+from pydantic_ai.toolsets.wrapper import WrapperToolset
 from veupathdb.wdk import WDKStrategySummary, list_sites
 
 from strategist.ai.lead.deps import LeadDeps
@@ -21,6 +25,7 @@ from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.strategies.account_strategies import account_strategies
 
 ASK_TOOL: Final = "ask_to_read_the_account"
+EXPORT_TOOL: Final = "export_result"
 _GENES_READ = 500
 _STRATEGIES_READ = 50
 _NO_LEAVE = (
@@ -71,6 +76,33 @@ async def _has_leave(ctx: RunContext[LeadDeps]) -> None:
     if await standing_leave(state.conversation_id, state.user_id):
         return
     raise ModelRetry(_NO_LEAVE)
+
+
+class _NamesAGeneSet(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    gene_set_id: str | None = None
+
+
+@dataclass
+class AccountLeaveToolset(WrapperToolset[LeadDeps]):
+    exports: str = EXPORT_TOOL
+
+    @property
+    def id(self) -> str | None:
+        return None
+
+    async def call_tool(
+        self,
+        name: str,
+        tool_args: dict[str, Any],
+        ctx: RunContext[LeadDeps],
+        tool: ToolsetTool[LeadDeps],
+    ) -> Any:
+        named = _NamesAGeneSet.model_validate(tool_args).gene_set_id
+        if name == self.exports and named is not None:
+            await _has_leave(ctx)
+        return await self.wrapped.call_tool(name, tool_args, ctx, tool)
 
 
 async def ask_to_read_the_account(
@@ -181,6 +213,7 @@ async def read_gene_set(
 
 __all__ = [
     "ASK_TOOL",
+    "AccountLeaveToolset",
     "AccountStrategies",
     "AccountStrategy",
     "GeneSetReading",

@@ -2,12 +2,12 @@
 
 import { Download, FileText, Upload } from "lucide-react";
 
-import { exportGeneSetEndpoint } from "@strategist/shared/generated/hooks/useExportGeneSetEndpoint";
 import { getStrategyAst } from "@strategist/shared/generated/hooks/useGetStrategyAst";
 import { importGeneSet } from "@strategist/shared/generated/hooks/useImportGeneSet";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { updateStrategy } from "@strategist/shared/generated/hooks/useUpdateStrategy";
 import { listGeneSets } from "@/lib/api/geneSets";
+import { buildUrl } from "@/lib/api/http";
 import { recordProductEvent } from "@/lib/api/productEvents";
 import { toStrategy, writeStrategy } from "@/lib/api/strategy";
 import { queryKeyPrefixes } from "@/lib/query/keys";
@@ -79,16 +79,17 @@ async function exportChat(
 
 async function exportLatestGeneSet(
   ctx: CommandContext,
-  format: "csv" | "txt",
+  format: "csv" | "tsv",
 ): Promise<CommandResult> {
   const sets = await listGeneSets(ctx.siteId);
   const latest = sets.find((set) => set.siteId === ctx.siteId);
   if (latest === undefined) return failure("No gene sets to export.");
-  const exported = await exportGeneSetEndpoint(latest.id, { format });
   return {
     kind: "download",
-    url: exported.url,
-    filename: exported.filename,
+    url: buildUrl(`/api/v1/gene-sets/${encodeURIComponent(latest.id)}/file`, {
+      format,
+    }),
+    filename: `${latest.name}.${format}`,
     ...(latest.outOfDate == null
       ? {}
       : {
@@ -102,7 +103,7 @@ const EXPORT_OPTIONS = [
   { value: "chat-md", label: "This conversation (Markdown)" },
   { value: "chat-json", label: "This conversation (JSON)" },
   { value: "gene-set-csv", label: "Latest gene set on this site (CSV)" },
-  { value: "gene-set-txt", label: "Latest gene set on this site (TXT)" },
+  { value: "gene-set-tsv", label: "Latest gene set on this site (TSV)" },
 ];
 
 const EXPORT_KINDS: ReadonlySet<string> = new Set(EXPORT_OPTIONS.map((o) => o.value));
@@ -139,8 +140,8 @@ export const exportCommand: Command = {
         return exportChat(ctx, "json");
       case "gene-set-csv":
         return exportLatestGeneSet(ctx, "csv");
-      case "gene-set-txt":
-        return exportLatestGeneSet(ctx, "txt");
+      case "gene-set-tsv":
+        return exportLatestGeneSet(ctx, "tsv");
       default:
         return failure(`Unknown export: ${what}`);
     }

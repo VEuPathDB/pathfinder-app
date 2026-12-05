@@ -9,14 +9,9 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.tools.standalone import (
     conversation,
-    export,
     gene_sets,
 )
 from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
-from strategist.ai.tools.standalone.export_models import (
-    ExportResultResponse,
-    GeneSetFormat,
-)
 from strategist.ai.tools.standalone.gene_set_models import (
     GeneSetCreatedResponse,
     GeneSetListResponse,
@@ -65,28 +60,6 @@ async def list_gene_sets(
     tool answers that an id names nothing.
     """
     return await gene_sets.list_gene_sets(inner_context(ctx))
-
-
-async def export_gene_set(
-    ctx: RunContext[LeadDeps],
-    gene_set_id: str,
-    output_format: GeneSetFormat = "csv",
-) -> ToolReturn[ExportResultResponse]:
-    """Export a saved gene set as a downloadable CSV or TXT file.
-
-    This is the download the user asks for when they name a set they saved.
-    Take the id from ``list_gene_sets``. The reply carries
-    the link, which expires after ten minutes, so give it to the user.
-
-    Args:
-        gene_set_id: The gene set to export.
-        output_format: Export format: csv or txt.
-    """
-    return await export.export_gene_set(
-        inner_context(ctx),
-        gene_set_id=gene_set_id,
-        output_format=output_format,
-    )
 
 
 async def clear_the_strategy(
