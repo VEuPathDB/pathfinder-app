@@ -99,20 +99,10 @@ function Sentences({
   );
 }
 
-export function factsBesideAChange(data: TurnFacts): TurnFacts {
-  return {
-    ...data,
-    steps: [],
-    rootCount: null,
-    rootCountBefore: null,
-    lastChange: null,
-    strategyLink: null,
-  };
-}
-
 export function factsShowAnything(data: TurnFacts): boolean {
+  const shown = data.showsStrategy === true;
   const lists = [
-    data.steps,
+    shown ? data.steps : [],
     data.caveats,
     data.saved,
     data.controlResults,
@@ -122,7 +112,8 @@ export function factsShowAnything(data: TurnFacts): boolean {
     data.memberships,
     data.reads,
   ];
-  const single = [data.rootCount, data.lastChange, data.strategyLink, data.unsaved];
+  const strategy = shown ? [data.rootCount, data.lastChange, data.strategyLink] : [];
+  const single = [...strategy, data.unsaved];
   return (
     lists.some((items) => (items ?? []).length > 0) ||
     single.some((value) => value != null)
@@ -134,8 +125,11 @@ export function factsShowAnything(data: TurnFacts): boolean {
  * restates none of it. */
 export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
   const noun = data.recordNoun ?? "gene";
-  const steps = data.steps ?? [];
-  const link = data.strategyLink ?? null;
+  const shown = data.showsStrategy === true;
+  const steps = shown ? (data.steps ?? []) : [];
+  const link = shown ? (data.strategyLink ?? null) : null;
+  const rootCount = shown ? data.rootCount : null;
+  const lastChange = shown ? data.lastChange : null;
   const sources = data.sources ?? [];
   return (
     <Figure testId="data-facts" title="Strategy" caption={null}>
@@ -146,18 +140,18 @@ export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
           ))}
         </ul>
       )}
-      {data.rootCount == null ? null : (
+      {rootCount == null ? null : (
         <div
           data-testid="facts-root-count"
-          data-count={data.rootCount}
+          data-count={rootCount}
           className="mt-1 text-sm font-medium"
         >
-          Result: {withBefore(data.rootCount, data.rootCountBefore, noun)}
+          Result: {withBefore(rootCount, data.rootCountBefore, noun)}
         </div>
       )}
-      {data.lastChange == null ? null : (
+      {lastChange == null ? null : (
         <div data-testid="facts-last-change" className="mt-1 text-sm">
-          {lastChangeLine(data.lastChange, noun)}
+          {lastChangeLine(lastChange, noun)}
         </div>
       )}
       {link === null ? null : (

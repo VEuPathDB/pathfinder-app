@@ -108,7 +108,9 @@ def _record_types(graph: StrategyGraph | None) -> dict[str, str | None]:
     return {step_id: step_class_of(graph.steps, step_id) for step_id in graph.steps}
 
 
-def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
+def turn_facts(
+    deps: LeadDeps, *, refusal: str = "", settled: bool = False
+) -> TurnFacts:
     """Everything this turn shows beside its reply.
 
     ``refusal`` is the provider's or the site's refusal that ended the turn,
@@ -132,6 +134,7 @@ def turn_facts(deps: LeadDeps, *, refusal: str = "") -> TurnFacts:
         strategy_link=_strategy_link(deps.runtime.site_id, session.sync_state)
         if built
         else None,
+        shows_strategy=bool(built) and settled and not markers.changed_strategy,
         caveats=[
             *(
                 []

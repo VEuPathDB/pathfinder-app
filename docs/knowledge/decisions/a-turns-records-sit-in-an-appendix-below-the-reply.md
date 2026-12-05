@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A turn's records sit in a summary below the reply
-description: The parts that state a turn as a whole (the facts, the sources, the EDA setup) draw in one open summary below the reply, beside a strategy change without the steps, result, last change and link the change line shows, lettered and in two columns from three sections; an exhibit a tool produced draws where its tool ran, and results, cards that ask for a click and turn notices stay in the reply.
+description: The parts that state a turn as a whole (the facts, the sources, the EDA setup) draw in one open summary below the reply, without the steps, result, last change and link unless the server marks the settled facts of a turn that changed nothing as showing them, lettered and in two columns from three sections; an exhibit a tool produced draws where its tool ran, and results, cards that ask for a click and turn notices stay in the reply.
 tags: [thread, figures, layout, facts]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -14,12 +14,17 @@ message's reply, the parts `SUMMARY_KINDS` names (`content/summaryParts.ts`), ea
 own card in a lettered section (`A. Strategy`, `B. Sources`, ...) in that fixed order. In the
 reply flow those kinds draw nothing.
 
-A message that carries a `data-strategy-change` part shows the strategy on its change line
+A turn that changed the strategy shows it on its change line
 ([a turn shows the strategy change it made](a-turn-shows-the-strategy-change-it-made.md)), so
-beside it the summary draws the facts without their steps, result, last change and result link
-(`DataFacts.tsx::factsBesideAChange`). A section with nothing left to draw is dropped, and a
-summary with no section is not drawn. A reply that changed nothing keeps the strategy in its
-facts.
+its summary draws the facts without their steps, result, last change and result link. The
+server decides it: `TurnFacts.shows_strategy` is true only on the settled facts
+(`_lead_facts.py::show_the_facts`) of a turn whose `TurnMarkers.changed_strategy` is false, and
+the facts a streamed reply previews never show the strategy, because a later write can still
+change it. The web draws those four only when the flag is set, so no section appears while a
+turn streams and then vanishes when its change line arrives. The part keeps all the facts, so
+the reply links, the eval extract and the transcript still read the steps. A section with
+nothing left to draw is dropped, and a summary with no section is not drawn. A reply that
+changed nothing shows the strategy in its facts once the turn settles.
 
 | Draws where it arrived | Goes to the summary |
 |---|---|
@@ -50,6 +55,11 @@ sources stay in one list because a reply cites them as a whole.
   toggle and the refusal stays in the reply.
 - **The strategy beside its change line.** The summary repeated the steps, the result, the
   last change and the result link the change line shows, and the strategy's name twice.
+- **The web drops the strategy beside a change part.** The change part is written at the end of
+  the turn, so the facts drew the strategy while the reply streamed and lost it when the change
+  line arrived.
+- **Facts without the strategy fields on a changing turn.** The eval extract, the transcript and
+  the reply links read the steps from the same part.
 - **No strategy in the facts at all.** A reply that only read the strategy has no change line,
   so its facts are the one place it shows the steps and the result.
 - **A per-card collapse.** It keeps each card's own type and spacing, and the records still

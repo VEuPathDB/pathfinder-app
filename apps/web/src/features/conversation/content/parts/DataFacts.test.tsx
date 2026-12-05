@@ -14,6 +14,7 @@ const TOXO_RECORD = "https://qa.toxodb.org/toxo.qa/app/record/gene";
 
 const FACTS: TurnFacts = {
   recordNoun: "gene",
+  showsStrategy: true,
   steps: [
     { stepId: "s_go", displayName: "GO Term", count: 220 },
     { stepId: "s_rna", displayName: "Trophozoite RNA-Seq percentile", count: 1665 },
@@ -56,6 +57,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           recordNoun: "sequence",
           steps: [
             {
@@ -108,7 +110,11 @@ describe("DataFacts", () => {
   it("names OrthoMCL on the link that opens an OrthoMCL result list", () => {
     const url =
       "https://qa.orthomcl.org/orthomcl.qa/app/workspace/strategies/330871000/441174000/summary:_default";
-    render(<DataFacts data={{ strategyLink: { siteId: "orthomcl", url } }} />);
+    render(
+      <DataFacts
+        data={{ showsStrategy: true, strategyLink: { siteId: "orthomcl", url } }}
+      />,
+    );
 
     const link = screen.getByRole("link", { name: "Open results on OrthoMCL" });
     expect(link).toHaveAttribute("href", url);
@@ -118,7 +124,11 @@ describe("DataFacts", () => {
   it("names PlasmoDB on the link that opens a PlasmoDB result list", () => {
     const url =
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/330528343/440299573/summary:_default";
-    render(<DataFacts data={{ strategyLink: { siteId: "plasmodb", url } }} />);
+    render(
+      <DataFacts
+        data={{ showsStrategy: true, strategyLink: { siteId: "plasmodb", url } }}
+      />,
+    );
 
     expect(
       screen.getByRole("link", { name: "Open results on PlasmoDB" }),
@@ -128,7 +138,11 @@ describe("DataFacts", () => {
   it("names VEuPathDB on the link that opens a portal result list", () => {
     const url =
       "https://qa.veupathdb.org/veupathdb.qa/app/workspace/strategies/330871000/441174000/summary:_default";
-    render(<DataFacts data={{ strategyLink: { siteId: "veupathdb", url } }} />);
+    render(
+      <DataFacts
+        data={{ showsStrategy: true, strategyLink: { siteId: "veupathdb", url } }}
+      />,
+    );
 
     expect(
       screen.getByRole("link", { name: "Open results on VEuPathDB" }),
@@ -136,7 +150,11 @@ describe("DataFacts", () => {
   });
 
   it("draws no link for a part with the bare url shape", () => {
-    const stored = { strategyUrl: URL, rootCount: 74 } as unknown as TurnFacts;
+    const stored = {
+      showsStrategy: true,
+      strategyUrl: URL,
+      rootCount: 74,
+    } as unknown as TurnFacts;
     render(<DataFacts data={stored} />);
 
     expect(screen.getByTestId("facts-root-count")).toHaveTextContent(
@@ -151,6 +169,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           ...FACTS,
           saved: [],
           unsaved: { count: 523795, cap: 10000, recordNoun: "protein", sentence },
@@ -166,6 +185,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           ...FACTS,
           saved: [
             {
@@ -209,6 +229,7 @@ describe("DataFacts", () => {
     render(
       <DataFactsNotices
         data={{
+          showsStrategy: true,
           ...FACTS,
           refusal: "",
           unchecked:
@@ -239,6 +260,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           steps: [
             { stepId: "step_d2536be6", displayName: "SignalP", count: 627 },
             { stepId: "step_root", displayName: "Minus", operator: "MINUS", count: 9 },
@@ -290,6 +312,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           sources: [
             {
               url: "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_1000300",
@@ -317,6 +340,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           sources: [
             {
               url: "https://qa.vectorbase.org/vectorbase.qa/app/record/gene/AFUN020124",
@@ -345,6 +369,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           steps: [
             {
               stepId: "c_text",
@@ -371,6 +396,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           steps: [
             {
               stepId: "step_join",
@@ -408,6 +434,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           rootCount: 68,
           lastChange: {
             what: "deleted Predicted Signal Peptide",
@@ -427,6 +454,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           rootCount: 68,
           lastChange: { what: "built the strategy", after: 68 },
         }}
@@ -442,6 +470,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           steps: [
             { stepId: "step_hha", displayName: "Text search", count: 23 },
             { stepId: "step_join", displayName: "Intersect", count: 19 },
@@ -476,6 +505,7 @@ describe("DataFacts", () => {
     render(
       <DataFacts
         data={{
+          showsStrategy: true,
           sources: [
             {
               url: "https://qa.tritrypdb.org/tritrypdb.qa/app/record/gene/Tbg972.6.590",

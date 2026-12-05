@@ -16325,6 +16325,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/StrategyLinkFact'
           - type: 'null'
+        showsStrategy:
+          default: false
+          title: Showsstrategy
+          type: boolean
         caveats:
           items:
             discriminator:

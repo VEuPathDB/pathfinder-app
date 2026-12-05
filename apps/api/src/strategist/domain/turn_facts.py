@@ -141,6 +141,7 @@ class TurnFacts(CamelModel):
     # The strategy's most recent change, made by this turn or an earlier one.
     last_change: LastChange | None = None
     strategy_link: StrategyLinkFact | None = None
+    shows_strategy: bool = False
     caveats: list[Caveat] = Field(default_factory=list)
     saved: list[SavedSetFact] = Field(default_factory=list)
     unsaved: UnsavedSetFact | None = None

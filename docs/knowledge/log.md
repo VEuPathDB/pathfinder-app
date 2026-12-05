@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **The summary never shows what will vanish.** The server marks the facts that show the
+  strategy (`TurnFacts.shows_strategy`): only the settled facts of a turn that left the strategy
+  as it found it. A streamed reply's preview facts never show it, and the web no longer drops it
+  beside a change line on its own, so a section never appears mid-turn and then vanishes
+  ([a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input
