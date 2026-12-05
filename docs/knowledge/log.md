@@ -114,6 +114,12 @@
   EDA setup ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),
   [a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
 
+* **Both agents know who reads their turn.** One section, `WHO_READS_YOUR_TURN`
+  (`ai/agents/turn_reader.py`), tells the single agent and Explore that the researcher sees
+  the work lines and the strategy but not the agent's judgment. The single agent's "Short"
+  line is gone, and its instructions name the VEuPathDB site, never the portal
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **Every tool states its action and its result.** assistant-core 0.9.0b12 (protocol 3.0.0)
   sends a summary's `action` and `result` as two fields, and every Strategist tool passes both:
   the action in the site's terms, the count only in the result. A running line names the

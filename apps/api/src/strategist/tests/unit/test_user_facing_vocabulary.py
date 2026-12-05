@@ -16,8 +16,14 @@ import pytest
 import veupathdb
 from veupathdb_mcp.wdk import describe_step_refusal
 
+from strategist.ai.agents.turn_reader import WHO_READS_YOUR_TURN
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
-from strategist.ai.explore._explore_instructions import EXPLORE_INSTRUCTIONS
+from strategist.ai.explore._explore_instructions import (
+    EXPLORE_GENE_RECORD_RULE,
+    EXPLORE_INSTRUCTIONS,
+    EXPLORE_OFF_TOPIC_REDIRECT,
+    EXPLORE_RESEARCH_READS,
+)
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 
 _STRATEGIST = Path(__file__).resolve().parents[2]
@@ -333,6 +339,57 @@ def test_every_agent_that_writes_for_a_reader_carries_the_rule(
     instructions: str,
 ) -> None:
     assert USER_FACING_VOCABULARY in instructions, role
+
+
+@pytest.mark.parametrize(
+    ("role", "instructions"),
+    [
+        ("single", SINGLE_INSTRUCTIONS),
+        ("explore", EXPLORE_INSTRUCTIONS),
+    ],
+    ids=["single", "explore"],
+)
+def test_every_agent_knows_who_reads_its_turn(role: str, instructions: str) -> None:
+    assert WHO_READS_YOUR_TURN in instructions, role
+    assert instructions.count("## Who reads your turn") == 1, role
+
+
+def test_the_reader_section_names_the_reader_and_the_gap() -> None:
+    text = " ".join(WHO_READS_YOUR_TURN.split())
+    assert "pathogen researcher" in text
+    assert "work line" in text
+    assert "judgment" in text
+    assert text.isascii()
+    assert not any(character.isdigit() for character in text)
+
+
+def test_the_single_agent_no_longer_writes_short_because_the_site_shows_it() -> None:
+    assert "Short. The site shows" not in SINGLE_INSTRUCTIONS
+
+
+@pytest.mark.parametrize(
+    "instructions",
+    [
+        SINGLE_INSTRUCTIONS,
+        EXPLORE_INSTRUCTIONS,
+        EXPLORE_GENE_RECORD_RULE,
+        EXPLORE_RESEARCH_READS,
+        EXPLORE_OFF_TOPIC_REDIRECT,
+        WHO_READS_YOUR_TURN,
+        USER_FACING_VOCABULARY,
+    ],
+    ids=[
+        "single",
+        "explore",
+        "gene_records",
+        "research_reads",
+        "off_topic",
+        "turn_reader",
+        "vocabulary",
+    ],
+)
+def test_no_instruction_text_says_portal(instructions: str) -> None:
+    assert "portal" not in instructions.lower()
 
 
 # A refusal a site sends, verbatim, as one reached a researcher's screen.

@@ -96,8 +96,17 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   arrived, right after the group that ran the tool; the parts that state the turn as a whole
   stay in one end-of-turn summary
   ([a turn's records sit in a summary below the reply](a-turns-records-sit-in-an-appendix-below-the-reply.md)).
+- **The agents know what the lines leave out.** The lines show what was done, not the agent's
+  judgment: why it chose a search, what a result told it or ruled out, what it is not sure
+  of. `ai/agents/turn_reader.py` (`WHO_READS_YOUR_TURN`) describes that reader and that gap
+  once, and the single agent and Explore append it through `with_turn_reader()`, before the
+  vocabulary rule. It sets no length and no rule to narrate; each agent keeps one line of its
+  own under "How you write".
 
 # Rejected
+
+- **A rule to narrate every call.** It writes filler on each lookup, the same trap as a rule
+  per case; the section names the reader and leaves when to talk to the model.
 
 - **The web builds the lines from the tool parts.** Two clients would each need the grouping,
   the words and the reasons, and the audit page would draw a different trace.

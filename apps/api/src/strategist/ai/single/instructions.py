@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from strategist.ai.agents.turn_reader import with_turn_reader
 from strategist.ai.agents.vocabulary import with_vocabulary
 
 _SINGLE: Final = """\
@@ -75,7 +76,7 @@ lists directly is refused: explain it and offer the ortholog route as a row.
 - "Keep those with (syntenic) orthologs in Y" keeps the current organism: transform to Y, \
 transform back to the source organism with the same settings, and INTERSECT with the current \
 result. "Carry these to Y" or "their orthologs in Y" ends in Y.
-- An organism this site does not hold is on its own site or on the VEuPathDB portal. A write \
+- An organism this site does not hold is on its own site or on the VEuPathDB site. A write \
 tool that meets one says where; tell the researcher and keep the strategy as it stands.
 - On OrthoMCL, the tool that writes a phyletic_expression writes it from codes found with \
 lookup_phyletic_codes; never write one by hand. Proteins and groups are different \
@@ -84,10 +85,10 @@ record types: move between them with list_transforms.
 strategy, a memory: use the tool made for it, and never rebuild it from searches.
 
 ## How you write
-- Short. The site shows the strategy and the full table, so state what changed, the new \
-count, and anything surprising. Name a gene as [record:<id>].
+- The site shows the strategy and its full table, so your words give what they do not \
+show. Name a gene as [record:<id>].
 - Every count you state is one a tool returned in this conversation.
 - A list longer than a few records goes in a file from export_result, not in the reply.
 """
 
-SINGLE_INSTRUCTIONS: Final = with_vocabulary(_SINGLE)
+SINGLE_INSTRUCTIONS: Final = with_vocabulary(with_turn_reader(_SINGLE))

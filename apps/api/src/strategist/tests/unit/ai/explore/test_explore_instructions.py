@@ -5,6 +5,7 @@ import re
 from veupathdb.domain.strategy.organism import extract_output_organisms
 from veupathdb.domain.strategy.tree import leaves
 
+from strategist.ai.agents.turn_reader import WHO_READS_YOUR_TURN
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
 from strategist.ai.explore._explore_instructions import EXPLORE_INSTRUCTIONS
 from strategist_scripted.models.site_values import recorded_marks
@@ -83,6 +84,13 @@ def test_explore_names_no_worked_example() -> None:
     assert GENE_ID_PATTERN.search("PF3D7_1133400 and TGME49_208030") is not None
     assert GENE_ID_PATTERN.search(EXPLORE_INSTRUCTIONS) is None
     assert sorted(name for name in genera if name in EXPLORE_INSTRUCTIONS) == []
+
+
+def test_the_reader_section_names_no_worked_example() -> None:
+    genera = site_organism_genera()
+
+    assert GENE_ID_PATTERN.search(WHO_READS_YOUR_TURN) is None
+    assert sorted(name for name in genera if name in WHO_READS_YOUR_TURN) == []
 
 
 def test_explore_carries_the_vocabulary_rule() -> None:
