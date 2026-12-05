@@ -28,6 +28,8 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.operations import (
     AddCombineOp,
+    AddLeafOp,
+    AttachNewRoot,
     CombineStep,
     DuplicateStepOp,
     UpdateCombineOperatorOp,
@@ -154,13 +156,20 @@ def test_an_operator_change_keeps_a_researchers_name() -> None:
 
 def test_an_unnamed_added_combine_takes_its_operators_name() -> None:
     graph = graph_of(three_step_root())
+    apply_operation(
+        graph,
+        AddLeafOp(
+            step=StrategyStepNode(id="step_more", search_name="GenesByText"),
+            attach=AttachNewRoot(),
+        ),
+    )
 
     apply_operation(
         graph,
         AddCombineOp(
             step=CombineStep(id="step_new", operator=CombineOp.RMINUS),
             left_id="step_c2",
-            right_id="step_text",
+            right_id="step_more",
         ),
     )
 

@@ -116,6 +116,14 @@
   site's parse reads alike is held and a regrouping is a mismatch
   ([a held expression is compared by its parsed form](decisions/a-held-expression-is-compared-by-its-parsed-form.md)).
 
+* **A combine subtree can be copied.** WDK gives a step one consumer, so a subtree used twice is
+  a copy. `duplicateStep` copies its source and every step under it, each under a new id with its
+  search, parameters, operator, colocation, weight, name and analysis kind, and joins source and
+  copy under an INTERSECT; an ortholog round trip over a combine input transforms the copy
+  (`domain/strategy/operations/apply.py::_copy_subtree`). An addCombine, a new-root addTransform
+  or a wireInput that gives a step a second consumer is refused at the operation, and the refusal
+  names duplicateStep (`operations/_graph_edit.py::_refuse_a_second_consumer`).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

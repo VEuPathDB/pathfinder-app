@@ -59,8 +59,8 @@ own loader names (`VEuPathDBError`, `OSError`, `RuntimeError`) leaves the kind
 unset and the write goes on. A build stamps the same way every step it
 mints under a new id, which covers a rebuild after a clear and a saved
 strategy's clone, whether the insert route or FRAME's saved criterion brought
-it; a duplicated step copies its source's kind and search with no catalog
-read. An edit mints no step that carries an analysis document: a bound
+it; each step of a duplicated subtree copies its source's kind and search
+with no catalog read. An edit mints no step that carries an analysis document: a bound
 analysis already has its step and a waiting one is the export's to write. A re-import stores the site's tree, so what
 the thread stored is lost and each kind is read again. A step with no kind (a
 tree stored before kinds existed, a step the site added) is stamped once at
