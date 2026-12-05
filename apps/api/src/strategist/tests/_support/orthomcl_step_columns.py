@@ -31,7 +31,7 @@ def recorded_step_columns(
                 countable=a.column_data_type in ("STRING", "NUMBER")
                 and "byValue" in a.tools.reports,
             )
-            for a in held.attributes or []
+            for a in held.attributes
         ),
         transforms=transforms_from(record_types, record_type),
     )

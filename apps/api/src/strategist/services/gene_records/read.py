@@ -257,7 +257,7 @@ async def gene_record_type(api: StrategyAPI, site_id: str) -> GeneRecordType:
     if known is not None:
         return known
     info = await api.get_record_type_info(GENE_RECORD_TYPE)
-    fields = info.attributes or list((info.attributes_map or {}).values())
+    fields = info.attributes
     declared = GeneRecordType(
         attribute_names=frozenset(field.name for field in fields),
         primary_key_refs=tuple(info.primary_key_column_refs),

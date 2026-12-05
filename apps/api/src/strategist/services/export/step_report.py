@@ -48,7 +48,7 @@ class StepReport(CamelModel):
 
 def _report_columns(record_type: WDKRecordType, search: WDKSearch) -> list[str]:
     fields = [
-        *(record_type.attributes or (record_type.attributes_map or {}).values()),
+        *record_type.attributes,
         *search.dynamic_attributes,
     ]
     return [field.name for field in fields if field.is_in_report]

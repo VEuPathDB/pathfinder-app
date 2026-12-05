@@ -219,7 +219,7 @@ async def _by_words(
 async def _record_fields(site_id: str, record_type: str) -> list[WDKAttributeField]:
     held = await get_raw_record_types(site_id)
     info = next((r for r in held if record_type in (r.url_segment, r.full_name)), None)
-    return [] if info is None else info.attributes or []
+    return [] if info is None else info.attributes
 
 
 async def run_step_tally(step: CountedStep, column: str, top: int) -> ColumnTally:

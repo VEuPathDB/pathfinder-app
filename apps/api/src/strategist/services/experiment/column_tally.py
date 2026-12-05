@@ -155,7 +155,7 @@ async def run_column_tally(
     by, a column it keeps no rows by, a filter value the column does not hold
     and a column no record kept has a value for."""
     info = await get_strategy_api(site_id).get_record_type_info(spec.record_type)
-    fields = info.attributes or []
+    fields = info.attributes
     counted = _offered(fields, column, "reports", record_noun)
     kept = (
         None if only is None else _offered(fields, only.column, "filters", record_noun)

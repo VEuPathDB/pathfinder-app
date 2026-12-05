@@ -68,7 +68,7 @@ def _group_columns(record_types: list[WDKRecordType]) -> StepColumns:
                 countable=a.column_data_type in ("STRING", "NUMBER")
                 and "byValue" in a.tools.reports,
             )
-            for a in group.attributes or []
+            for a in group.attributes
         ),
         transforms=transforms_from(record_types, "group"),
     )
