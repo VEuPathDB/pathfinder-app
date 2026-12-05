@@ -32,18 +32,20 @@ import { chatHelpersFor } from "./parts/threadFixture";
 type Content = Exclude<ThreadMessageLike["content"], string>;
 
 const SEARCHED: WorkLine = {
-  facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
-  reason: "",
+  action: "Searched PlasmoDB: Genes with a signal peptide",
+  result: "479 genes",
+  reason: null,
   status: "ok",
   lookups: "looked up 4 searches",
   callIds: ["call_find", "call_search"],
 };
 
 const NARROWED: WorkLine = {
-  facts: "Added a step: Genes with a transmembrane domain, 212 genes",
-  reason: "",
+  action: "Added a step: Genes with a transmembrane domain",
+  result: "212 genes",
+  reason: null,
   status: "ok",
-  lookups: "",
+  lookups: null,
   callIds: ["call_add"],
 };
 
@@ -108,9 +110,9 @@ describe("a turn read as a timeline", () => {
 
     expect(order()).toEqual([
       "Looking for secreted proteins",
-      "group: Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+      "group: Searched PlasmoDB: Genes with a signal peptide",
       "Too broad",
-      "group: Added a step: Genes with a transmembrane domain, 212 genes",
+      "group: Added a step: Genes with a transmembrane domain",
       "Here is what you have",
     ]);
   });
@@ -128,7 +130,7 @@ describe("a turn read as a timeline", () => {
 
     expect(order()).toEqual([
       "Looking",
-      "group: Added a step: Genes with a transmembrane domain, 212 genes",
+      "group: Added a step: Genes with a transmembrane domain",
     ]);
   });
 
@@ -136,16 +138,17 @@ describe("a turn read as a timeline", () => {
     render(<Thread content={TIMELINE} />);
 
     expect(screen.getAllByTestId("work-group")).toHaveLength(2);
-    expect(screen.getByTestId("work-line-result")).toHaveTextContent(
-      "⎿ looked up 4 searches",
-    );
+    expect(
+      screen.getAllByTestId("work-line-result").map((node) => node.textContent),
+    ).toEqual(["⎿ 479 genes", "⎿ 212 genes"]);
     expect(document.body).not.toHaveTextContent(/more step/);
   });
 
   it("shows a running line of the live turn in its own words with its elapsed time", () => {
     const searching: WorkLine = {
       ...NARROWED,
-      facts: "Searching PlasmoDB",
+      action: "Searching PlasmoDB",
+      result: null,
       status: "running",
     };
     render(
@@ -163,7 +166,7 @@ describe("a turn read as a timeline", () => {
       "data-status",
       "running",
     );
-    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent(/^\d+s$/);
+    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent(/^⎿ \d+s$/);
   });
 
   it("shows the turn's model and totals after the turn when the switch is on", () => {

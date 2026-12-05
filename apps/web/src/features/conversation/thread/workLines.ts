@@ -1,5 +1,5 @@
 import { taskLifecycle, type MessageLike } from "@veupathdb/assistant-client";
-import type { CallStatus, WorkLine } from "@strategist/shared";
+import type { CallStatus } from "@strategist/shared";
 import { backgroundTaskStartedSchema } from "@strategist/shared/generated/zod/backgroundTaskStartedSchema";
 
 export type ShownStatus = CallStatus | "stopped";
@@ -8,11 +8,6 @@ export interface TurnEnd {
   ended: boolean;
   answeredLater: boolean;
   tasksRunning: ReadonlySet<string>;
-}
-
-export function lineText(line: WorkLine): string {
-  const reason = line.reason ?? "";
-  return reason === "" ? line.facts : `${line.facts}, ${reason}`;
 }
 
 export function toolsWithTasksRunning(

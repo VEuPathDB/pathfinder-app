@@ -64,10 +64,11 @@ const TURN = [
     data: {
       lines: [
         {
-          facts: "Set a criterion",
+          action: "Set a criterion",
+          result: "c1",
           reason: "to answer the request",
           status: "ok",
-          lookups: "",
+          lookups: null,
           callIds: ["call_1"],
         },
       ],
@@ -137,9 +138,7 @@ describe("a thread reopened while its turn runs", () => {
     });
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByTestId("work-line-text")).toHaveTextContent(
-        "Set a criterion, to answer the request",
-      );
+      expect(screen.getByTestId("work-line-text")).toHaveTextContent("Set a criterion");
     });
   });
 

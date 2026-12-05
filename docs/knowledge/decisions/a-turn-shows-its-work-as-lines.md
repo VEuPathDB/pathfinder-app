@@ -59,11 +59,13 @@ finish"), `lookups` (the reads folded into it) and `reason` (the short reason th
 - **A turn reads as a timeline.** The message draws its parts in stream order: talk, a group,
   talk, a group, the answer. `data-work-lines` renders through the content map as
   `WorkGroup` (`thread/Trace.tsx`), so each group sits where its part first arrived, and the
-  web never regroups. A group lists its lines, each a `●` mark and the line's words, with the
-  folded lookups on an indented `⎿` line under it. The mark takes its color from the state
-  alone (`LINE_TONES`); a failed or declined line colors its words too. A running line
-  pulses and shows the seconds since its group first drew. With raw tool calls on, each line
-  opens into its own calls (`TraceRow`), matched by `callIds`, behind a muted count of them.
+  web never regroups. A group lists its lines, each a `●` mark, the `action` and the `reason`
+  in muted type beside it, and the `result` on an indented `⎿` line under it; a line with no
+  result has no `⎿` line, and a running line holds there the seconds since its group first
+  drew. The mark takes its color from the state alone (`LINE_TONES`); a failed or declined
+  line colors its action and its result too. A line opens to its folded `lookups` and, with
+  raw tool calls on, to its own calls (`TraceRow`, matched by `callIds`) behind a muted count
+  of them.
   There is no turn-level fold. The gene preview, the follow-up rows and the usage line
   (`UnderReply`) wait until the message stops streaming, then draw after its last part.
   Exhibits a tool produced (control tests, an EDA subset, recalled memories) draw where they

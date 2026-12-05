@@ -302,10 +302,9 @@ describe("DataFollowUps", () => {
       data: {
         lines: [
           {
-            facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
-            reason: "",
+            action: "Searched PlasmoDB: Genes with a signal peptide",
+            result: "479 genes",
             status: "ok" as const,
-            lookups: "",
             callIds: ["call_find"],
           },
         ],

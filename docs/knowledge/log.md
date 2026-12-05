@@ -4,9 +4,10 @@
 
 * **A turn reads as a timeline.** The web draws each `data-work-lines` part where it sits in
   the stream, so a turn reads as talk, a group of work lines, talk, a group, the answer. A line
-  is a `●` mark colored by its state and its words, with the folded lookups on a `⎿` line
-  under it; a running line pulses and counts its seconds, and the turn-level "and N more
-  steps" fold is deleted. The gene preview and the rows wait until the message stops
+  is a `●` mark colored by its state, its action and its reason, with its result on a `⎿` line
+  under it; a running line pulses and counts its seconds in that place, the folded lookups
+  and the raw calls show when the line opens, and the turn-level "and N more steps" fold is
+  deleted. The gene preview and the rows wait until the message stops
   streaming. Control tests, an EDA subset and recalled memories draw where their tool ran, and
   the appendix becomes an open summary of the facts, the strategy's state, the sources and the
   EDA setup ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),

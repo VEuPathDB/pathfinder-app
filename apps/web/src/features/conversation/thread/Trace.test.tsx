@@ -27,7 +27,8 @@ vi.mock("sonner", () => ({
 }));
 
 const SEARCHED: WorkLine = {
-  facts: "Searched PlasmoDB: Genes with a signal peptide, 479 genes",
+  action: "Searched PlasmoDB: Genes with a signal peptide",
+  result: "479 genes",
   reason: "to find secreted candidates",
   status: "ok",
   lookups: "looked up 4 searches",
@@ -35,10 +36,11 @@ const SEARCHED: WorkLine = {
 };
 
 const BUILT: WorkLine = {
-  facts: "Built the strategy",
-  reason: "",
+  action: "Built the strategy",
+  result: null,
+  reason: null,
   status: "ok",
-  lookups: "",
+  lookups: null,
   callIds: ["call_build"],
 };
 
@@ -121,24 +123,25 @@ function statusOf(): string | null {
 }
 
 describe("a group of a turn's work", () => {
-  it("lists every line of its group, with no fold over the turn", () => {
+  it("draws each line's action, with its reason beside it, and no fold over the turn", () => {
     show([SEARCHED, BUILT]);
 
-    expect(
+    expect([
       screen.getAllByTestId("work-line-text").map((node) => node.textContent),
-    ).toEqual([
-      "Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates",
-      "Built the strategy",
+      screen.getAllByTestId("work-line-reason").map((node) => node.textContent),
+    ]).toEqual([
+      ["Searched PlasmoDB: Genes with a signal peptide", "Built the strategy"],
+      ["to find secreted candidates"],
     ]);
     expect(screen.getByTestId("work-group")).not.toHaveTextContent(/more step/);
   });
 
-  it("tucks the lookups of a line under it on a result line", () => {
+  it("tucks a line's result under it and draws no result line without one", () => {
     show([SEARCHED, BUILT]);
 
     expect(
       screen.getAllByTestId("work-line-result").map((node) => node.textContent),
-    ).toEqual(["⎿ looked up 4 searches"]);
+    ).toEqual(["⎿ 479 genes"]);
   });
 
   it("marks each line with a dot", () => {
@@ -149,38 +152,57 @@ describe("a group of a turn's work", () => {
     ).toEqual(["●", "●"]);
   });
 
-  it("shows no tool call and no JSON while raw tool calls are off", () => {
+  it("keeps the lookups folded until the line opens", async () => {
+    show([SEARCHED, BUILT]);
+    expect(screen.queryAllByTestId("work-line-lookups")).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+
+    expect(screen.getByTestId("work-line-lookups")).toHaveTextContent(
+      "looked up 4 searches",
+    );
+  });
+
+  it("offers no way to open a line with nothing folded while raw tool calls are off", () => {
+    const view = show([BUILT]);
+
+    expect(screen.queryAllByRole("button", { name: "Details" })).toHaveLength(0);
+    expect(view.container.textContent).not.toContain("wdkStepId");
+  });
+
+  it("shows no tool call and no JSON while raw tool calls are off", async () => {
     const view = show([SEARCHED, BUILT]);
 
-    expect(screen.queryAllByRole("button", { name: "Tool calls" })).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+
     expect(screen.queryAllByTestId("trace-row")).toHaveLength(0);
     expect(view.container.textContent).not.toContain("wdkStepId");
   });
 
-  it("opens a line into its own tool calls when raw tool calls are on", async () => {
+  it("opens a line into its lookups and its own tool calls when raw tool calls are on", async () => {
     show([SEARCHED, BUILT], CALLS, { raw: true });
     const [first] = screen.getAllByTestId("work-line");
 
     await userEvent.click(
-      within(first ?? document.body).getByRole("button", { name: "Tool calls" }),
+      within(first ?? document.body).getByRole("button", { name: "Details" }),
     );
 
     const calls = within(first ?? document.body).getAllByTestId("trace-row");
-    expect(calls.map((node) => node.textContent)).toEqual([
-      "Find searches",
-      "Count a search",
-    ]);
+    expect([
+      within(first ?? document.body).getByTestId("work-line-lookups").textContent,
+      calls.map((node) => node.textContent),
+    ]).toEqual(["looked up 4 searches", ["Find searches", "Count a search"]]);
     expect(
       within(first ?? document.body).getAllByTestId("trace-row-raw")[0],
     ).toHaveTextContent("wdkStepId");
   });
 
-  it("hints how many calls a folded line opens to when raw tool calls are on", () => {
+  it("hints how many calls a line opens to when raw tool calls are on", () => {
     show([SEARCHED, BUILT], CALLS, { raw: true });
 
     expect(
       screen
-        .getAllByRole("button", { name: "Tool calls" })
+        .getAllByRole("button", { name: "Details" })
         .map((node) => node.textContent),
     ).toEqual(["2 calls", "1 call"]);
   });
@@ -194,7 +216,7 @@ describe("a group of a turn's work", () => {
   it("keeps a line running while its background task runs after the turn", () => {
     const testing: WorkLine = {
       ...BUILT,
-      facts: "Testing a step on controls",
+      action: "Testing a step on controls",
       status: "running",
       callIds: ["call_controls"],
     };
@@ -221,33 +243,46 @@ describe("a group of a turn's work", () => {
   });
 
   it("colors a line the researcher declined by its state", () => {
-    show([{ ...BUILT, facts: "Declined: removed a step", status: "declined" }]);
+    show([
+      { ...BUILT, action: "Removed a step", result: "Declined", status: "declined" },
+    ]);
 
     const mark = screen.getByTestId("work-line-status");
     expect([mark.getAttribute("data-status"), mark.className]).toEqual([
       "declined",
       expect.stringContaining("text-warning"),
     ]);
-    expect(screen.getByTestId("work-line-text").className).toContain("text-warning");
+    expect([
+      screen.getByTestId("work-line-text").className,
+      screen.getByTestId("work-line-result").textContent,
+    ]).toEqual([expect.stringContaining("text-warning"), "⎿ Declined"]);
   });
 
   it("colors a line that did not finish by its state", () => {
-    show([{ ...BUILT, facts: "Did not finish: built the strategy", status: "failed" }]);
+    show([
+      {
+        ...BUILT,
+        action: "Built the strategy",
+        result: "Did not finish",
+        status: "failed",
+      },
+    ]);
 
     const mark = screen.getByTestId("work-line-status");
     expect([mark.getAttribute("data-status"), mark.className]).toEqual([
       "failed",
       expect.stringContaining("text-destructive"),
     ]);
-    expect(screen.getByTestId("work-line-text").className).toContain(
-      "text-destructive",
-    );
+    expect([
+      screen.getByTestId("work-line-text").className,
+      screen.getByTestId("work-line-result").textContent,
+    ]).toEqual([expect.stringContaining("text-destructive"), "⎿ Did not finish"]);
   });
 
   it("shows a running line of the live turn with a moving mark and its elapsed time", () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     show(
-      [{ ...BUILT, facts: "Searching PlasmoDB", status: "running" }],
+      [{ ...BUILT, action: "Searching PlasmoDB", status: "running" }],
       CALLS,
       {},
       "streaming",
@@ -265,7 +300,7 @@ describe("a group of a turn's work", () => {
     expect(screen.getByTestId("work-line-text")).toHaveTextContent(
       "Searching PlasmoDB",
     );
-    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent("4s");
+    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent("⎿ 4s");
   });
 
   it("shows no elapsed time on a line that settled", () => {
@@ -285,7 +320,10 @@ describe("a group of a turn's work", () => {
       input: { run_id: RUN },
       output: { answer: SAMPLE_RUN },
     });
-    show([{ ...BUILT, facts: "Read the audit run", callIds: ["call_audit"] }], [audit]);
+    show(
+      [{ ...BUILT, action: "Read the audit run", callIds: ["call_audit"] }],
+      [audit],
+    );
 
     expect(screen.getByRole("link", { name: "Open the audit report" })).toHaveAttribute(
       "href",

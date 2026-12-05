@@ -15,7 +15,7 @@ import { RelatedExperiments } from "./RelatedExperiments";
 import { LINE_TONES } from "./traceGlyphs";
 import { TraceRow } from "./TraceRow";
 import type { TraceRowView } from "./traceTypes";
-import { lineText, shownStatus, type TurnEnd } from "./workLines";
+import { shownStatus, type TurnEnd } from "./workLines";
 
 export interface WorkLineRowProps {
   line: WorkLine;
@@ -52,15 +52,28 @@ function Toggle({
   );
 }
 
+function Tucked({
+  testId,
+  className,
+  children,
+}: {
+  testId: string;
+  className: string;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <p data-testid={testId} className={cn("pl-5 text-xs", className)}>
+      <span aria-hidden>⎿</span> {children}
+    </p>
+  );
+}
+
 function Elapsed({ since }: { since: number }): ReactElement {
   const now = useNowSeconds();
   return (
-    <span
-      data-testid="work-line-elapsed"
-      className="shrink-0 text-xs tabular-nums text-muted-foreground"
-    >
+    <Tucked testId="work-line-elapsed" className="tabular-nums text-muted-foreground">
       {formatElapsed(now - since)}
-    </span>
+    </Tucked>
   );
 }
 
@@ -75,7 +88,7 @@ export function WorkLineRow({
   showRaw,
   since,
 }: WorkLineRowProps): ReactElement {
-  const [callsOpen, setCallsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const rows = line.callIds.flatMap((id) => calls.get(id) ?? []);
   const report = rows.map(auditReportLink).find((link) => link !== null) ?? null;
@@ -87,6 +100,9 @@ export function WorkLineRow({
   );
   const tone = LINE_TONES[status];
   const lookups = line.lookups ?? "";
+  const reason = line.reason ?? "";
+  const result = line.result ?? "";
+  const rawCalls = showRaw && rows.length > 0;
   return (
     <div data-testid="work-line" className="py-0.5 text-sm">
       <div className="flex min-h-6 items-baseline gap-2">
@@ -99,9 +115,16 @@ export function WorkLineRow({
           ●
         </span>
         <span data-testid="work-line-text" className={cn("min-w-0", tone.text)}>
-          {lineText(line)}
+          {line.action}
         </span>
-        {status === "running" && <Elapsed since={since} />}
+        {reason !== "" && (
+          <span
+            data-testid="work-line-reason"
+            className="min-w-0 truncate text-xs text-muted-foreground"
+          >
+            {reason}
+          </span>
+        )}
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {report !== null && (
             <Link
@@ -118,27 +141,32 @@ export function WorkLineRow({
               onToggle={() => setRelatedOpen(!relatedOpen)}
             />
           )}
-          {showRaw && rows.length > 0 && (
-            <Toggle
-              label="Tool calls"
-              open={callsOpen}
-              onToggle={() => setCallsOpen(!callsOpen)}
-            >
-              {callCount(rows.length)}
+          {(lookups !== "" || rawCalls) && (
+            <Toggle label="Details" open={open} onToggle={() => setOpen(!open)}>
+              {rawCalls ? callCount(rows.length) : null}
             </Toggle>
           )}
         </span>
       </div>
-      {lookups !== "" && (
+      {status === "running" ? (
+        <Elapsed since={since} />
+      ) : (
+        result !== "" && (
+          <Tucked testId="work-line-result" className={tone.result}>
+            {result}
+          </Tucked>
+        )
+      )}
+      {open && lookups !== "" && (
         <p
-          data-testid="work-line-result"
+          data-testid="work-line-lookups"
           className="pl-5 text-xs text-muted-foreground"
         >
-          <span aria-hidden>⎿</span> {lookups}
+          {lookups}
         </p>
       )}
       {relatedOpen && <RelatedExperiments experiments={related} />}
-      {showRaw && callsOpen && (
+      {open && rawCalls && (
         <div className="pl-5">
           {rows.map((row) => (
             <TraceRow key={row.key} row={row} nameFor={humanizeToolName} />
