@@ -9,13 +9,13 @@
   gametocyte, female gametocyte, ... in <step>" beneath it. An add row's label still opens with
   its operator's words ([a row click carries its row id](decisions/a-row-click-carries-its-row-id.md)).
 
-* **A step left without a required value runs at the site's default.** veupathdb-py
-  `fill_published_defaults` (was `fill_site_set_defaults`) fills every required parameter the
-  caller left out from its non-empty published default, visible ones included, and veupathdb-mcp
-  `validate_parameters` lets WDK judge the values with them in. A build that left `max_tm` or
-  `signalp_version` out was refused `Cannot be empty.` and took a second round; it now runs at
-  `99` and `SignalP-6.0`. The library change waits for its release; the live test
-  `test_a_visible_required_param_left_out_is_sent_at_its_published_default` passes once it is
+* **A required value left out is refused with the site's default named.** WDK creates and runs
+  a step with no fill (`FillStrategy.NO_FILL`) and fills defaults only for the form it shows, so
+  a published default can be an example nobody chose (`*reductase` for `GenesByText`).
+  veupathdb-mcp `validate_parameters` refuses a statement that leaves a visible required value
+  out and names the default its form starts at (`max_tm`, `99`), so the model states it;
+  site-set values are still filled. The library change waits for its release; the live test
+  `test_a_visible_required_param_left_out_is_refused_naming_its_default` passes once it is
   pinned ([a parameter the site sets is never asked for](decisions/a-parameter-the-site-sets-is-never-asked-for.md)).
 
 * **A change row can rename its step.** A change_value row may state `step_name`, the name the

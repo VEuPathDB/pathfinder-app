@@ -103,19 +103,20 @@ async def test_validate_parameters_autofills_hidden_document_type(
     assert "document_type" in result.substituted
 
 
-async def test_a_visible_required_param_left_out_is_sent_at_its_published_default(
+async def test_a_visible_required_param_left_out_is_refused_naming_its_default(
     wdk_session: None,
 ) -> None:
     del wdk_session
-    result = await validate_parameters(
-        SearchContext("plasmodb", "transcript", "GenesByTransmembraneDomains"),
-        stated={
-            "organism": MultiPickValue(values=["Plasmodium falciparum 3D7"]),
-            "min_tm": StringValue(value="2"),
-        },
-        callbacks=make_validation_callbacks("plasmodb"),
-        about=None,
-    )
+    with pytest.raises(ValidationError) as raised:
+        await validate_parameters(
+            SearchContext("plasmodb", "transcript", "GenesByTransmembraneDomains"),
+            stated={
+                "organism": MultiPickValue(values=["Plasmodium falciparum 3D7"]),
+                "min_tm": StringValue(value="2"),
+            },
+            callbacks=make_validation_callbacks("plasmodb"),
+            about=None,
+        )
 
-    assert result.params["max_tm"].to_decoded() == "99"
-    assert "max_tm" in result.substituted
+    assert "max_tm" in str(raised.value.detail)
+    assert "starts it at '99'" in str(raised.value.detail)
