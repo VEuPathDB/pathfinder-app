@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import uuid4
 
-from assistant_core.graph.stream_events import tool_summary_event
+from assistant_core.graph.stream_events import (
+    background_task_started_event,
+    tool_summary_event,
+)
 from pydantic_ai.ui.vercel_ai.response_types import (
     BaseChunk,
+    TextStartChunk,
     ToolApprovalRequestChunk,
     ToolInputAvailableChunk,
     ToolInputErrorChunk,
@@ -20,10 +25,12 @@ def _wire(chunk: BaseChunk) -> dict[str, Any]:
     return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
 
 
-def _lines(written: list[dict[str, Any]]) -> list[tuple[str, str, str]]:
+def _lines(
+    written: list[dict[str, Any]],
+) -> list[tuple[str, str | None, str | None, str]]:
     [part] = written
     lines = WorkLines.model_validate(part["data"]).lines
-    return [(line.facts, line.reason, line.status) for line in lines]
+    return [(line.action, line.result, line.reason, line.status) for line in lines]
 
 
 def test_a_summary_said_before_the_output_settles_with_it() -> None:
@@ -43,7 +50,10 @@ def test_a_summary_said_before_the_output_settles_with_it() -> None:
 
     settled = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="0")))
 
-    assert (said, _lines(settled)) == ([], [("No genes", "to size it", "empty")])
+    assert (said, _lines(settled)) == (
+        [],
+        [("Counted a search", "No genes", "to size it", "empty")],
+    )
 
 
 def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:
@@ -63,11 +73,16 @@ def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:
     )
 
     assert _lines(shown) == [
-        ("Waiting for your answer before removing a step", "to drop it", "waiting")
+        (
+            "Waiting for your answer before removing a step",
+            None,
+            "to drop it",
+            "waiting",
+        )
     ]
 
 
-def test_one_part_id_carries_every_update_of_a_turn() -> None:
+def test_one_part_id_carries_every_update_of_a_group() -> None:
     log = WorkLog()
     first = log.saw(
         _wire(
@@ -78,7 +93,10 @@ def test_one_part_id_carries_every_update_of_a_turn() -> None:
     )
     second = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="")))
 
-    assert [part["id"] for part in [*first, *second]] == [log.part_id, log.part_id]
+    assert [part["id"] for part in [*first, *second]] == [
+        "work-lines-c1",
+        "work-lines-c1",
+    ]
 
 
 def test_a_tool_with_no_effect_and_any_other_part_are_not_lines() -> None:
@@ -111,7 +129,7 @@ def test_two_reads_of_the_strategy_make_one_read() -> None:
 
     shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="s")))
 
-    assert _lines(shown) == [("Read the strategy", "", "ok")]
+    assert _lines(shown) == [("Read the strategy", None, None, "ok")]
 
 
 def test_a_call_the_researcher_declined_reads_as_declined() -> None:
@@ -120,7 +138,7 @@ def test_a_call_the_researcher_declined_reads_as_declined() -> None:
 
     shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
 
-    assert _lines(shown) == [("Declined: removed a step", "to drop it", "declined")]
+    assert _lines(shown) == [("Removed a step", "Declined", "to drop it", "declined")]
 
 
 def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> None:
@@ -141,8 +159,197 @@ def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> Non
 
     [part] = shown
     [line] = WorkLines.model_validate(part["data"]).lines
-    assert (line.facts, line.status, line.call_ids) == (
+    assert (line.action, line.status, line.call_ids) == (
         "Built the strategy",
         "ok",
         ["c1", "c2"],
+    )
+
+
+def _ran(log: WorkLog, call_id: str, tool: str) -> list[dict[str, Any]]:
+    _called(log, call_id, tool, {})
+    return log.saw(_wire(ToolOutputAvailableChunk(tool_call_id=call_id, output="")))
+
+
+def _talked(log: WorkLog) -> list[dict[str, Any]]:
+    return log.saw(_wire(TextStartChunk(id="t1")))
+
+
+def _groups(written: list[dict[str, Any]]) -> dict[str, list[tuple[str, str]]]:
+    return {
+        part["id"]: [
+            (line.action, line.status)
+            for line in WorkLines.model_validate(part["data"]).lines
+        ]
+        for part in written
+    }
+
+
+def test_talk_between_calls_opens_a_new_group() -> None:
+    log = WorkLog()
+    first = _ran(log, "c1", "get_strategy")
+    _talked(log)
+    _called(log, "c2", "count_search", {"searchName": "A"})
+    second = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="0")))
+
+    assert _groups([*first, *second]) == {
+        "work-lines-c1": [("Read the strategy", "ok")],
+        "work-lines-c2": [("Counted a search", "ok")],
+    }
+
+
+def test_a_lookup_does_not_fold_across_talk() -> None:
+    log = WorkLog()
+    first = _ran(log, "c1", "get_strategy")
+    _talked(log)
+    _called(log, "c2", "delete_step", {"step_id": "s2"})
+    second = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="")))
+
+    [part] = second
+    [line] = WorkLines.model_validate(part["data"]).lines
+    assert (_groups(first), line.lookups, line.call_ids) == (
+        {"work-lines-c1": [("Read the strategy", "ok")]},
+        None,
+        ["c2"],
+    )
+
+
+def test_text_first_opens_no_empty_group() -> None:
+    log = WorkLog()
+
+    talked = _talked(log)
+    ran = _ran(log, "c1", "get_strategy")
+
+    assert (talked, list(_groups(ran))) == ([], ["work-lines-c1"])
+
+
+def test_a_resume_continues_the_card_group() -> None:
+    parked = WorkLog()
+    _ran(parked, "c1", "get_strategy")
+    _called(parked, "c2", "delete_step", {"step_id": "s2"})
+    asked = parked.saw(
+        _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c2"))
+    )
+    resumed = WorkLog()
+    _called(resumed, "c2", "delete_step", {"step_id": "s2"})
+
+    declined = resumed.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c2")))
+
+    assert (_groups(asked), _groups(declined)) == (
+        {
+            "work-lines-c1": [("Read the strategy", "ok")],
+            "work-lines-c2": [
+                ("Waiting for your answer before removing a step", "waiting")
+            ],
+        },
+        {"work-lines-c2": [("Removed a step", "declined")]},
+    )
+
+
+def test_a_task_left_running_keeps_a_group_its_completion_turn_reopens() -> None:
+    parked = WorkLog()
+    _called(parked, "c1", "run_control_tests_on_step", {"step_id": "s1"})
+    _called(parked, "c2", "get_strategy", {})
+    parked.saw(
+        _wire(
+            background_task_started_event(
+                task_id=uuid4(),
+                tool_name="run_control_tests_on_step",
+                estimated_duration_seconds=30,
+            )
+        )
+    )
+
+    left = parked.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="")))
+
+    assert _groups(left) == {
+        "work-lines-c1": [("Testing a step on controls", "running")],
+        "work-lines-c2": [("Read the strategy", "ok")],
+    }
+
+
+def test_a_question_to_the_researcher_makes_no_line_and_keys_no_group() -> None:
+    log = WorkLog()
+    _called(log, "c1", "consult_user", {"questions": []})
+    asked = log.saw(
+        _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c1"))
+    )
+    answered = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="")))
+
+    after = _ran(log, "c2", "get_strategy")
+
+    assert (asked, answered, _groups(after)) == (
+        [],
+        [],
+        {"work-lines-c2": [("Read the strategy", "ok")]},
+    )
+
+
+def test_calls_parked_across_talk_wait_in_one_group() -> None:
+    log = WorkLog()
+    _called(log, "c1", "run_control_tests_on_step", {"step_id": "s1"})
+    _talked(log)
+    _called(log, "c2", "run_control_tests_on_step", {"step_id": "s2"})
+
+    parked = log.saw(
+        _wire(
+            background_task_started_event(
+                task_id=uuid4(),
+                tool_name="run_control_tests_on_step",
+                estimated_duration_seconds=30,
+            )
+        )
+    )
+
+    assert _groups(parked) == {
+        "work-lines-c1": [
+            ("Testing a step on controls", "running"),
+            ("Testing a step on controls", "running"),
+        ],
+        "work-lines-c2": [],
+    }
+
+
+def _resumed_denial(call_id: str) -> list[dict[str, Any]]:
+    resumed = WorkLog()
+    _called(resumed, call_id, "delete_step", {"step_id": "s2"})
+    return resumed.saw(_wire(ToolOutputDeniedChunk(tool_call_id=call_id)))
+
+
+_SIBLING_KEPT: dict[str, list[tuple[str, str]]] = {
+    "work-lines-c1": [("Waiting for your answer before removing a step", "waiting")],
+    "work-lines-c2": [("Read the strategy", "ok")],
+}
+_CARD_DECLINED: dict[str, list[tuple[str, str]]] = {
+    "work-lines-c1": [("Removed a step", "declined")]
+}
+
+
+def test_a_sibling_that_ran_after_the_card_asked_keeps_its_line() -> None:
+    parked = WorkLog()
+    _called(parked, "c1", "delete_step", {"step_id": "s2"})
+    _called(parked, "c2", "get_strategy", {})
+    asked = parked.saw(
+        _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c1"))
+    )
+    ran = parked.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="")))
+
+    assert (_groups([*asked, *ran]), _groups(_resumed_denial("c1"))) == (
+        _SIBLING_KEPT,
+        _CARD_DECLINED,
+    )
+
+
+def test_a_sibling_that_ran_before_the_card_asked_keeps_its_line() -> None:
+    parked = WorkLog()
+    _called(parked, "c1", "delete_step", {"step_id": "s2"})
+    _ran(parked, "c2", "get_strategy")
+
+    asked = parked.saw(
+        _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c1"))
+    )
+
+    assert (_groups(asked), _groups(_resumed_denial("c1"))) == (
+        _SIBLING_KEPT,
+        _CARD_DECLINED,
     )

@@ -29,7 +29,7 @@ def _calls(tool: str, *args: dict[str, JsonValue]) -> list[WorkCall]:
 
 
 def _facts(calls: list[WorkCall]) -> list[str]:
-    return [line.facts for line in WorkLines.of(calls).lines]
+    return [line.action for line in WorkLines.of(calls).lines]
 
 
 def test_the_words_are_plain_ascii_with_no_digit() -> None:

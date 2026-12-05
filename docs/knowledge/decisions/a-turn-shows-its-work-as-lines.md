@@ -9,16 +9,22 @@ status: stable
 
 # What was decided
 
-A turn's tool calls read as work lines: one line per action a researcher would recognise, in
-two parts, the facts the tool's own summary states and the short reason the agent gave.
+A turn's tool calls read as work lines: one line per action a researcher would recognise. A
+line carries its parts apart, so no client splits a sentence: `action` (the tool's words, or
+what it is doing while it runs), `result` (the tool's own summary, or "Declined" or "Did not
+finish"), `lookups` (the reads folded into it) and `reason` (the short reason the agent gave).
 
 > Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates
 
 - **One home.** `ai/conversation/work_log.py` (`WorkLog`) watches every chunk the turn runner's
   writer sends (`turn_runner.py`, `_TrackingWriter`), so every assistant's turn, the audit's
-  included, gets lines. After each tool chunk and each `data-tool-summary` that changes a
-  line, it writes the whole `data-work-lines` part again under one id, so the reducer
-  replaces it in place. The grouping is `domain/work_lines.py` (`WorkLines.of`), pure.
+  included, gets lines. The calls between two text parts are one group, and each group is
+  one `data-work-lines` part with the id `work-lines-<first call id>`. After each tool chunk
+  and each `data-tool-summary` that changes a group's lines, it writes that group's part again,
+  so the reducer replaces it in place. A turn that parks a card or a background task moves
+  the calls still open into one group of their own; the resumed turn announces them again
+  first, so it writes the same id and settles them in place. The lines of one group are
+  `domain/work_lines.py` (`WorkLines.of`), pure, and no fold crosses two groups.
 - **Grouping from typed facts.** One declaration per tool (`ToolDeclaration`, in
   `ai/agents/tool_reads.py`, `tool_audit_reads.py`, `tool_searches.py` or `tool_actions.py`)
   gives its effect and its words;
@@ -29,7 +35,7 @@ two parts, the facts the tool's own summary states and the short reason the agen
   of the same words ("Read 3 gene records").
 - **A declined or failed action keeps its own line.** Declining a write is the researcher's
   decision and a failed write is a thing they must know, so neither folds into the action
-  after it: each reads "Declined: ..." or "Did not finish: ..." with its own status, at every
+  after it: its result reads "Declined" or "Did not finish" with its own status, at every
   level. Only a call the model corrected and sent again folds into the next action: one refused
   at its arguments (`tool-input-error`) or at its run. While a call runs its line says what it is
   doing ("Building the strategy", "Reading 2 gene records"), and every tool that draws a line
@@ -43,12 +49,12 @@ two parts, the facts the tool's own summary states and the short reason the agen
   through it. Every lookup names the arguments that identify its target (`ToolWords.by`), so
   two reads of one gene or of the strategy count one target. A group with more calls than
   targets says its number ("Read 1 gene record", "Checked 1 gene model"), except a tool whose
-  target is fixed ("Read the strategy"). Reads that all missed say how many ("Did not finish:
-  read 3 gene records").
+  target is fixed ("Read the strategy"). Reads that all missed say how many ("Read 3 gene
+  records", with the result "Did not finish").
 - **The reason.** `ToolReasons` (`ai/capabilities/tool_reasons.py`) adds a `reason` field to
   every tool schema, required on a tool that searches or writes and optional on a read. It
   holds no digit and at most 80 characters, both on the `Reason` type the schema is built
-  from: a count or a name is the facts' job. A reason with a digit, or a missing
+  from: a count or a name is the result's job. A reason with a digit, or a missing
   one, is a retry the model sees; the field is removed before the tool's own validation.
 - **A turn reads as a timeline.** The message draws its parts in stream order: talk, a group,
   talk, a group, the answer. `data-work-lines` renders through the content map as

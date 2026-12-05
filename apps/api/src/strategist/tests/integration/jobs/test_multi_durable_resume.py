@@ -371,7 +371,7 @@ async def test_the_completion_turn_settles_the_lines_the_parked_run_opened(
 
 def _work_lines(rows: list[ConversationEvent]) -> list[tuple[str, str, list[str]]]:
     [*_, last] = [r.chunk for r in rows if r.chunk.get("type") == "data-work-lines"]
-    return [(ln["facts"], ln["status"], ln["callIds"]) for ln in last["data"]["lines"]]
+    return [(ln["action"], ln["status"], ln["callIds"]) for ln in last["data"]["lines"]]
 
 
 @pytest.mark.foreign_tool_names(
