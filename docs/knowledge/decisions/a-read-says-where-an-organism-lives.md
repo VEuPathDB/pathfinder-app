@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A read says where an organism lives
-description: An organism vocabulary read whose query matches no entry asks the tool server's `sites_holding_organism` which component sites hold the organism, and its note names them and links a new conversation on VEuPathDB, which holds the genes of every genomics site; the write refusal reads the same function. Leaving the route on the write path alone, a note on every transform overview and a site list written in code or a prompt were rejected.
+description: An organism vocabulary read whose query matches no entry asks the tool server's `sites_holding_organisms` which component sites hold the organism, and its note names them and links a new conversation on each of them and on VEuPathDB, which holds the genes of every genomics site; the write refusal reads the same function. Leaving the route on the write path alone, VEuPathDB as the only route, a note on every transform overview and a site list written in code or a prompt were rejected.
 tags: [agents, catalog, cross-site, single-agent]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -10,23 +10,44 @@ status: stable
 # What was decided
 
 **One function names where an organism lives.** `services/strategies/organism_elsewhere.py::organism_home`
-asks `veupathdb_mcp.catalog.sites_holding_organism` for the component sites whose genome
+asks `veupathdb_mcp.catalog.sites_holding_organisms` for the component sites whose genome
 list names the organism or one of its strains, drops the site the conversation is on and answers the sentence "<organism> is on <sites>." followed
-by `services/site_routes.py::portal_route_sentence`. On VEuPathDB itself it answers nothing,
+by `services/site_routes.py::site_route_sentence`. On VEuPathDB itself it answers nothing,
 because that site holds every genomics organism. A site that fails, or does not answer inside
 `SITE_PRELOAD_TIMEOUT_SECONDS` (the budget of one site's catalog load), is named and leaves the
 others' answer whole: beside the holders when another site holds the organism, and
-as an `Unread` when no site that answered does.
+as "Which site holds <organism> was not read" when no site that answered does.
+
+**Every phrasing is read in one call.** A read's query lists at most eight phrasings of one
+organism (`get_parameter_options.query`, refused past eight at the call). `organism_home` passes
+them all to `veupathdb_mcp.catalog.sites_holding_organisms`, which reads each site's genome list
+once, inside the one site budget, and matches every phrasing against those lists, so the reads
+are one per site however many phrasings arrive. Each phrasing gets its own line: the sites that
+hold it, or the sites that did not answer. A phrasing that was not read never hides the next.
 
 **The read that finds the organism missing carries it.** `get_parameter_options` on an
 organism parameter (`ParameterInfo.organism_param`) whose query matched no entry appends the
-sentence to the answer's `note`. A read whose site was not read says so in the note.
+sentence to the answer's `note`. A read whose site was not read says so in the note, and
+so does a write refused for an organism no site that answered holds.
 `read_experiment` gives the same route with its orthology sentence.
 
-**The sentence that writes the link vouches for it.** `portal_route_sentence` records the page
-it links into the turn's route links (`site_routes.py::route_links_into`, which the Explore
-node opens over each agent run on `TurnMarkers.route_links`), so the reply's link renders
-after a read and after a refused write alike. No tool records the page itself.
+**The route links every site that holds the organism, then VEuPathDB.** `site_route_sentence`
+links a new conversation (`new_conversation_url`, the site's Strategist page, as
+[the site comes from the website](the-site-comes-from-the-website-that-frames-strategist.md))
+on each site that holds the organism, then on VEuPathDB, "which holds the genes of every
+genomics site". It says one strategy there holds both organisms only when the route is for
+two: a search that takes this site's genes as its input step (a transform, read by
+`organism_elsewhere.py::takes_this_sites_genes`) and names the organism, or another site's
+experiment beside this site's genes (`read_experiment`). A read of a search that takes no
+input step is for the organism alone.
+
+**The sentence that writes the link vouches for it.** `site_route_sentence` records each page
+it links into the turn's route links (`site_routes.py::route_links_into`), so the reply's link
+renders after a read and after a refused write alike. No tool records the page itself. Every
+node that runs an agent or applies a row is wrapped by `ai/graph/turn_node.py::turn_node`,
+which rebuilds the state and opens the recorder on that turn's `TurnMarkers.route_links`, so
+a clicked row's refused write records its link too. The checkpoint keeps the list, so a link
+recorded before a card parks the turn is vouched for in the reply written after the resume.
 
 **The write refusal reads the same function.** `refused_write_error` appends what the
 transform reaches here and `organism_home`'s sentence to a refusal that names an organism
@@ -42,10 +63,14 @@ The single agent reads before it writes. A turn that read the organism vocabular
 entry and wrote nothing never met the write refusal, so the reply sent the researcher to a
 component site that cannot hold both organisms in one strategy. VEuPathDB holds the genes of
 every genomics site, VectorBase and HostDB included, and OrthoMCL holds only groups and
-sequences, so VEuPathDB is the one route for a strategy across two sites' organisms.
+sequences, so VEuPathDB is the one route for a strategy across two sites' organisms. The
+site that holds the organism is the shorter route for a strategy on that organism alone, so
+the sentence offers both.
 
 # Rejected
 
+- **VEuPathDB as the only route.** A researcher who wants the organism alone is better
+  served on the site that holds it, and "both organisms" is false for a read that named one.
 - **The route on the write path alone.** The agent reads first and stops when the organism
   is missing, so the write that carried the route never ran.
 - **A note on every transform overview.** It names no organism, adds the link to every

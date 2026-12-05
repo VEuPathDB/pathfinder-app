@@ -68,13 +68,13 @@ from strategist.ai.graph._reply_stream import (
 )
 from strategist.ai.graph._result_preview import show_a_changed_result
 from strategist.ai.graph.arrival import record_the_strategy_found
-from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.stream_events import (
     recalled_memories_event,
     turn_route_event,
 )
+from strategist.ai.graph.turn_node import turn_node
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
@@ -88,7 +88,6 @@ from strategist.domain.modes import (
 )
 from strategist.domain.reply_note import render_note
 from strategist.platform.tiers import EXPLORE_ROLE
-from strategist.services.site_routes import route_links_into
 from strategist.services.strategies.session_factory import (
     refuse_a_build_on_an_unreadable_plan,
 )
@@ -280,7 +279,6 @@ async def _run_explore_turn(
     state: PipelineState, runtime: Runtime[Context], seat: _Seat
 ) -> Command[Literal["finalize_turn"]]:
     writer = get_stream_writer()
-    state = rebuilt_state(state)
     context = runtime.context
     if seat.phase == SINGLE_PHASE:
         refuse_a_build_on_an_unreadable_plan(context.strategy_session)
@@ -327,35 +325,34 @@ async def _run_explore_turn(
         user_id=state.user_id,
         spent=meter.spent,
     )
-    with route_links_into(state.turn_markers.route_links):
-        async with spend_charged_on_exit(meter.absorb, charge):
-            shown = await _stream(
-                _Stream(
-                    agent=agent,
-                    deps=deps,
-                    turn=turn,
-                    model=model,
-                    meter=meter,
-                    phase=seat.phase,
-                ),
-                run,
+    async with spend_charged_on_exit(meter.absorb, charge):
+        shown = await _stream(
+            _Stream(
+                agent=agent,
+                deps=deps,
+                turn=turn,
+                model=model,
+                meter=meter,
+                phase=seat.phase,
+            ),
+            run,
+            writer,
+        )
+        reply = _show_the_reply(writer, deps, run, shown)
+        if seat.phase == SINGLE_PHASE:
+            show_a_changed_result(
                 writer,
+                context.strategy_session,
+                state.turn_markers,
+                state.conversation_id,
             )
-            reply = _show_the_reply(writer, deps, run, shown)
-            if seat.phase == SINGLE_PHASE:
-                show_a_changed_result(
-                    writer,
-                    context.strategy_session,
-                    state.turn_markers,
-                    state.conversation_id,
-                )
-            if seat.phase == EXPLORE_PHASE:
-                _offer_explore_rows(writer, deps, run.parked)
-            state.domain.record_exchange(
-                explore_exchange(
-                    state, reply=reply, parked=run.parked, answered=turn.answered
-                )
+        if seat.phase == EXPLORE_PHASE:
+            _offer_explore_rows(writer, deps, run.parked)
+        state.domain.record_exchange(
+            explore_exchange(
+                state, reply=reply, parked=run.parked, answered=turn.answered
             )
+        )
     delta = explore_state_delta(
         state,
         deps,
@@ -377,6 +374,7 @@ def make_explore_node(
 ) -> ExploreNode:
     seat = _Seat(build_agent=build_agent, phase=phase)
 
+    @turn_node
     async def explore_node(
         state: PipelineState, *, runtime: Runtime[Context]
     ) -> Command[Literal["finalize_turn"]]:

@@ -5,9 +5,11 @@ Tools that take an opaque identifier (search name, parameter id) raise
 the same step.
 """
 
+from typing import Annotated
+
 from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import count_noun, with_summary
-from pydantic import JsonValue
+from pydantic import Field, JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -31,8 +33,10 @@ from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
-from strategist.domain.unread import Unread
-from strategist.services.strategies.organism_elsewhere import organism_home
+from strategist.services.strategies.organism_elsewhere import (
+    organism_home,
+    takes_this_sites_genes,
+)
 
 
 async def get_search_overview(
@@ -72,13 +76,16 @@ async def get_search_overview(
     )
 
 
+type Phrasings = Annotated[list[str], Field(max_length=8)]
+
+
 async def get_parameter_options(
     ctx: RunContext[AgentDeps],
     search_name: str,
     parameter_id: str,
     record_type: str | None = None,
     context_values: dict[str, JsonValue] | None = None,
-    query: str | list[str] | None = None,
+    query: str | Phrasings | None = None,
 ) -> ToolReturn[GetParameterOptionsResult]:
     """Get detailed parameter info including vocabulary/allowed values.
 
@@ -105,8 +112,8 @@ async def get_parameter_options(
         context_values: Current values of the parent parameters this param
             depends on, for dependent vocab refresh, each in the shape its
             ``statedSchema`` gives. Example: ``{"profileset_generic": "<term>"}``.
-        query: One phrase, or a list of the phrasings of one concept, that
-            narrows the vocabulary. Hyphen and space match alike, and a phrase
+        query: One phrase, or a list of at most eight phrasings of one concept,
+            that narrows the vocabulary. Hyphen and space match alike, and a phrase
             also matches its words in any order. For a concept with several
             names pass them all, e.g. ["RNA binding", "RNA recognition", "KH"].
             On a filter parameter, the query also reads the range of up to
@@ -167,7 +174,7 @@ async def get_parameter_options(
                 ctx=ctx,
                 status="warn",
             )
-    home = await _organism_home(deps, result)
+    home = await _organism_home(deps, search_name, result)
     if stale or home:
         notes = [result.note, home, *(refusal.detail for refusal in stale)]
         result = result.model_copy(
@@ -187,19 +194,14 @@ async def get_parameter_options(
     )
 
 
-async def _organism_home(deps: AgentDeps, info: ParameterInfo) -> str | None:
+async def _organism_home(
+    deps: AgentDeps, search_name: str, info: ParameterInfo
+) -> str | None:
     lookup = info.vocab_lookup
     if not info.organism_param or lookup is None or lookup.matches:
         return None
-    for term in lookup.terms:
-        match await organism_home(deps.site_id, term):
-            case str() as sentence:
-                return sentence
-            case Unread(reason=reason):
-                return f"Which site holds {term} was not read: {reason}."
-            case None:
-                pass
-    return None
+    beside = await takes_this_sites_genes(deps.site_id, search_name)
+    return await organism_home(deps.site_id, lookup.terms, beside_this_site=beside)
 
 
 def _has_vocabulary_type(info: ParameterInfo) -> bool:

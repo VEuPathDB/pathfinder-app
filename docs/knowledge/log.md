@@ -25,6 +25,29 @@
   and its stop record says "checked"
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
 
+* **One genome read per site for every phrasing.** veupathdb-mcp 0.9.0b45 adds
+  `sites_holding_organisms`, which reads each site's genome list once and matches every name
+  against it; `organism_home` passes a read's phrasings in one call, and `get_parameter_options`
+  refuses more than eight phrasings
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
+* **A route link outlives its node.** `turn_node` wraps the Explore, single and `apply_row`
+  nodes: it rebuilds the state and records route links on the turn's markers, which the
+  checkpoint now keeps. A clicked row's refused write and a link read before a card stay
+  clickable in the reply
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
+* **Every phrasing of a missing organism is read at once.** `organism_home` reads the
+  phrasings of a read's query together under one site budget, and each one says where it
+  lives or which site did not answer, instead of stopping at the first that was not read
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
+* **A route names the site that holds the organism.** `site_route_sentence` links a new
+  conversation on each site that holds the organism and on VEuPathDB, and says "both
+  organisms" only for a route that is for two, a transform's or an experiment's; a read of a
+  search that takes no input step is for the organism alone
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
   sync a catalog load starts and logs its failure; the api lifespan and the worker await
   `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits

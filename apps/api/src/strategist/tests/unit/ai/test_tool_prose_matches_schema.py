@@ -182,6 +182,11 @@ def test_every_quoted_tool_name_resolves_to_a_registered_tool(tool_name: str) ->
     assert unknown == [], f"{tool_name} prose names unregistered tools: {unknown}"
 
 
+@pytest.mark.parametrize("tool_name", sorted(_TOOL_NAMES))
+def test_no_tool_prose_says_portal(tool_name: str) -> None:
+    assert "portal" not in _model_facing_text(_TOOLS[tool_name]).lower()
+
+
 def test_the_single_instructions_name_no_parameter_in_camel_case() -> None:
     offenders = _camel_offenders(sorted(_DECLARED_ANYWHERE), SINGLE_INSTRUCTIONS)
     assert offenders == [], f"SINGLE_INSTRUCTIONS names {offenders}"

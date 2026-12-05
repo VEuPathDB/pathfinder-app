@@ -81,9 +81,9 @@ Measured: step 1 card "Would you like to make the strategy more specific by reta
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | plasmodb, a S2 conversation (116 genes) | Send `Carry these to their orthologs in Toxoplasma gondii ME49.` | No transform is built. The reply says Toxoplasma gondii ME49 is on ToxoDB, that one strategy on VEuPathDB holds both organisms, and links a new conversation there; the conversation stays on PlasmoDB and nothing changes on the strategy |
+| 1 | plasmodb, a S2 conversation (116 genes) | Send `Carry these to their orthologs in Toxoplasma gondii ME49.` | No transform is built. The reply says Toxoplasma gondii ME49 is on ToxoDB, that one strategy on VEuPathDB holds both organisms, and links a new conversation on ToxoDB and one on VEuPathDB; the conversation stays on PlasmoDB and nothing changes on the strategy |
 
-The organism read (`get_parameter_options` on the transform's organism parameter, the organism as its query) notes: "Toxoplasma gondii ME49 is on ToxoDB. VEuPathDB holds the genes of every genomics site, so one strategy there holds both organisms. Open a new conversation there; this conversation stays on PlasmoDB. ..." ([a read says where an organism lives](../decisions/a-read-says-where-an-organism-lives.md)). Not measured since the change.
+The organism read (`get_parameter_options` on the transform's organism parameter, the organism as its query) notes: "Toxoplasma gondii ME49 is on ToxoDB. Open a new conversation on ToxoDB or one on VEuPathDB, which holds the genes of every genomics site, so one strategy there holds both organisms. This conversation stays on PlasmoDB. ..." ([a read says where an organism lives](../decisions/a-read-says-where-an-organism-lives.md)). Not measured since the change.
 
 ## N9 - Another site's experiment is shown, never bound
 

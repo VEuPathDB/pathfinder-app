@@ -11,6 +11,7 @@ from pydantic_ai.ui.vercel_ai.request_types import TextUIPart
 from strategist.ai.graph.arrival import record_the_strategy_found
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.graph.turn_node import turn_node
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.single.row_writes import apply_the_row
 from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
@@ -53,10 +54,11 @@ async def _outcome(
     return outcome
 
 
+@turn_node
 async def apply_row_node(
-    state: PipelineState, runtime: Runtime[Context]
+    state: PipelineState, *, runtime: Runtime[Context]
 ) -> Command[Literal["single"]]:
-    domain = state.domain.model_copy(deep=True)
+    domain = state.domain
     update: dict[str, Any] = {"clicked_row": None, "domain": domain}
     row_id = state.clicked_row_id
     row = None if row_id is None else domain.follow_ups.open(row_id)

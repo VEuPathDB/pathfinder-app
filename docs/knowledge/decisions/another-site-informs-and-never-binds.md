@@ -74,12 +74,12 @@ row carry it; the picker draws it beside the source type.
 **An organism only another site holds opens a new portal conversation.** A
 conversation is bound to its site, so no card and no reply offers a site
 switch. When a transform's organism value is on no entry of its sheet and
-`sites_holding_organism` names another site, the unmatched-value retry adds
-what the transform reaches here and the sentence "This needs the VEuPathDB
-Portal, where one strategy holds both organisms. Open a new conversation there;
-this conversation stays on <Site>." with the link `/strategist/veupathdb/conversation`
+`sites_holding_organisms` names another site, the unmatched-value retry adds
+what the transform reaches here and the route
+[a read says where an organism lives](a-read-says-where-an-organism-lives.md) states: a
+link to a new conversation on each site that holds the organism and on VEuPathDB
 (`services/strategies/organism_elsewhere.py::elsewhere_route`, which reads the
-sentence from `services/site_routes.py::portal_route_sentence`). The retry records the sentence
+sentence from `services/site_routes.py::site_route_sentence`). The retry records the sentence
 on the pass (`AgentToolState.portal_route`); a pass that then changed nothing
 answers the Lead with the sentence alone and no question
 (`frame_dispatch.py::_accepted`), and one that changed something carries it

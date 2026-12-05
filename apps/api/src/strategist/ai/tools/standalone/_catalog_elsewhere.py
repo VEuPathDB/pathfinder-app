@@ -10,13 +10,14 @@ from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
+from veupathdb.wdk import get_site
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import ExperimentMatch, UnknownExperimentError
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.domain.unread import INDEX_DOWN, Unread
-from strategist.services.site_routes import portal_route_sentence
+from strategist.services.site_routes import site_route_sentence
 from strategist.services.strategies.organism_elsewhere import transform_reach
 from strategist.services.strategies.record_classes import input_classes
 
@@ -103,11 +104,12 @@ async def _transform_reach(site_id: str) -> str:
                 site_id, _GENES, listed.url_segment
             )
             return transform_reach(definition, _ORGANISM, site_id)
-    return f"No transform on {site_id} names an organism."
+    return f"No transform on {get_site(site_id).name} names an organism."
 
 
-async def _orthology_route(site_id: str) -> str:
-    return f"{await _transform_reach(site_id)} {portal_route_sentence(site_id)}"
+async def _orthology_route(site_id: str, held_on: str) -> str:
+    route = site_route_sentence(site_id, [held_on], organisms=2)
+    return f"{await _transform_reach(site_id)} {route}"
 
 
 class ExperimentRead(CamelModel):
@@ -182,8 +184,11 @@ async def read_experiment(
         pmids=card.pmids,
         record_url=card.record_url,
         searches=card.searches[:_SEARCHES_SHOWN],
-        where_they_run=f"These searches run on {card.site_id}, not on {site_id}.",
-        orthology=await _orthology_route(site_id),
+        where_they_run=(
+            f"These searches run on {get_site(card.site_id).name}, "
+            f"not on {get_site(site_id).name}."
+        ),
+        orthology=await _orthology_route(site_id, card.site_id),
     )
     return with_summary(
         read, action=f"Read the experiment {card.name}", result=card.line(), ctx=ctx

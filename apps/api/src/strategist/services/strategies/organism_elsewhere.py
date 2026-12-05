@@ -1,47 +1,79 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import WDKTreeBoxVocabNode
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import WDKSearch, get_site
 from veupathdb_mcp import catalog
+from veupathdb_mcp.catalog import OrganismHolders
 
 from strategist.domain.listed_names import joined
 from strategist.domain.search_names import search_display_name
-from strategist.domain.unread import Unread
 from strategist.platform.config import get_settings
 from strategist.platform.library_refusals import FaultRow, library_rows
-from strategist.services.site_routes import portal_route_sentence
-from strategist.services.strategies.record_classes import takes_an_input_step
+from strategist.services.site_routes import site_route_sentence
+from strategist.services.strategies.record_classes import (
+    search_record_types,
+    takes_an_input_step,
+)
 
 
 def _names(site_ids: list[str]) -> str:
     return joined([get_site(site).name for site in site_ids])
 
 
-async def organism_home(site_id: str, organism: str) -> str | Unread | None:
+def _elsewhere(site_id: str, held: OrganismHolders) -> OrganismHolders:
+    return OrganismHolders(
+        sites=[site for site in held.sites if site != site_id],
+        unanswered=[site for site in held.unanswered if site != site_id],
+    )
+
+
+def _where(organism: str, held: OrganismHolders) -> str | None:
+    if held.sites:
+        unchecked = (
+            f"; {_names(held.unanswered)} did not answer, so it was not checked"
+            if held.unanswered
+            else ""
+        )
+        return f"{organism} is on {_names(held.sites)}{unchecked}."
+    if held.unanswered:
+        return (
+            f"Which site holds {organism} was not read: "
+            f"{_names(held.unanswered)} did not answer."
+        )
+    return None
+
+
+async def organism_home(
+    site_id: str, phrasings: Sequence[str], *, beside_this_site: bool
+) -> str | None:
     if get_site(site_id).is_portal:
         return None
-    held = await catalog.sites_holding_organism(
-        organism, budget_seconds=get_settings().site_preload_timeout_seconds
+    held = await catalog.sites_holding_organisms(
+        phrasings, budget_seconds=get_settings().site_preload_timeout_seconds
     )
-    others = [site for site in held.sites if site != site_id]
-    unanswered = [site for site in held.unanswered if site != site_id]
-    if not others:
-        return (
-            Unread(reason=f"{_names(unanswered)} did not answer")
-            if unanswered
-            else None
-        )
-    unchecked = (
-        f"; {_names(unanswered)} did not answer, so it was not checked"
-        if unanswered
-        else ""
+    answers = {name: _elsewhere(site_id, answer) for name, answer in held.items()}
+    said = [_where(name, answer) for name, answer in answers.items()]
+    holders = [site for answer in answers.values() for site in answer.sites]
+    route = (
+        [site_route_sentence(site_id, holders, 2 if beside_this_site else 1)]
+        if holders
+        else []
     )
-    return (
-        f"{organism} is on {_names(others)}{unchecked}. "
-        f"{portal_route_sentence(site_id)}"
+    return " ".join([line for line in said if line] + route) or None
+
+
+async def takes_this_sites_genes(site_id: str, search_name: str) -> bool:
+    listed = await search_record_types(site_id, [search_name])
+    if search_name not in listed:
+        return False
+    definition = await catalog.read_search_definition(
+        site_id, listed[search_name], search_name
     )
+    return takes_an_input_step(definition)
 
 
 def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
@@ -60,7 +92,7 @@ def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
 
 def transform_reach(definition: WDKSearch, param_name: str, site_id: str) -> str:
     return (
-        f"{search_display_name(definition)} on {site_id} reaches "
+        f"{search_display_name(definition)} on {get_site(site_id).name} reaches "
         f"{joined(tree_tops(definition, param_name))}."
     )
 
@@ -74,7 +106,7 @@ async def elsewhere_route(
 ) -> str | None:
     if not takes_an_input_step(definition) or not tree_tops(definition, term.param):
         return None
-    match await organism_home(site_id, term.value):
+    match await organism_home(site_id, [term.value], beside_this_site=True):
         case str() as sentence:
             return f"{transform_reach(definition, term.param, site_id)} {sentence}"
         case _:

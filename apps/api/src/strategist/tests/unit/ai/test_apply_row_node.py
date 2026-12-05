@@ -128,7 +128,7 @@ async def test_an_add_step_click_adds_a_leaf_and_its_combine_and_counts_them(
     )
     state = _state(row)
 
-    command = await apply_row(state, _runtime(session))
+    command = await apply_row(state, runtime=_runtime(session))
 
     graph = session.get_graph(None)
     assert graph is not None
@@ -170,7 +170,7 @@ async def test_a_click_the_site_did_not_answer_applies_nothing(
         operator=CombineOp.INTERSECT,
     )
 
-    command = await apply_row(_state(row), _runtime(session))
+    command = await apply_row(_state(row), runtime=_runtime(session))
 
     assert _outcome(update_of(command)) == RowOutcome(
         applied=False, row=row, reason=SITE_NOT_READ
@@ -191,7 +191,7 @@ async def test_a_click_closes_the_row_and_clears_the_click(
         parameters={"organism": ["Plasmodium vivax P01"]},
         operator=CombineOp.UNION,
     )
-    update = update_of(await apply_row(_state(row), _runtime(session)))
+    update = update_of(await apply_row(_state(row), runtime=_runtime(session)))
     rows = _domain(update).follow_ups
     assert (update["clicked_row"], rows.rows, rows.issued) == (None, (), 1)
 
@@ -205,7 +205,7 @@ async def test_a_change_row_whose_step_moved_on_the_site_applies_nothing(
     row = _change_organism(step_revision(graph.steps, "a"), "r2")
     moved = session_with(leaf("a", params=_PV), {"a": 100})
 
-    command = await apply_row(_state(row), _runtime(moved))
+    command = await apply_row(_state(row), runtime=_runtime(moved))
 
     assert _outcome(update_of(command)) == RowOutcome(
         applied=False, row=row, reason="stale"
@@ -222,7 +222,7 @@ async def test_a_change_value_click_writes_the_stored_value(
     assert graph is not None
     row = _change_organism(step_revision(graph.steps, "a"))
 
-    command = await apply_row(_state(row), _runtime(session))
+    command = await apply_row(_state(row), runtime=_runtime(session))
 
     assert _outcome(update_of(command)) == RowOutcome(applied=True, row=row, count=100)
     assert graph.steps["a"].parameters == _PV
@@ -242,7 +242,7 @@ async def test_a_row_id_no_longer_open_applies_nothing_and_keeps_the_words(
     )
     state = _state(row, clicked="r9")
 
-    command = await apply_row(state, _runtime(session))
+    command = await apply_row(state, runtime=_runtime(session))
 
     update = update_of(command)
     assert (command.goto, _outcome(update), update["clicked_row"]) == (
@@ -273,7 +273,7 @@ async def test_a_remove_step_click_runs_without_an_approval_card(
         target_revision=step_revision(graph.steps, "b"),
     )
 
-    command = await apply_row(_state(row), _runtime(session))
+    command = await apply_row(_state(row), runtime=_runtime(session))
 
     update = update_of(command)
     assert _outcome(update) == RowOutcome(applied=True, row=row, count=100)
@@ -302,7 +302,7 @@ async def test_a_replace_step_click_puts_the_stored_search_in_its_place(
         target_revision=step_revision(graph.steps, "b"),
     )
 
-    command = await apply_row(_state(row), _runtime(session))
+    command = await apply_row(_state(row), runtime=_runtime(session))
 
     assert _outcome(update_of(command)) == RowOutcome(applied=True, row=row, count=100)
     secondary = graph.steps["c"].secondary_input_id or ""
@@ -319,7 +319,9 @@ async def test_a_message_row_hands_its_words_to_the_agent(
     row = FollowUpRow(id="r4", label=label, kind=kind)
     state = _state(row).model_copy(update={"user_prompt": "typed words"})
 
-    command = await apply_row(state, _runtime(StrategySession(site_id="plasmodb")))
+    command = await apply_row(
+        state, runtime=_runtime(StrategySession(site_id="plasmodb"))
+    )
 
     update = update_of(command)
     assert (update["user_prompt"], _outcome(update)) == (label, None)
@@ -335,7 +337,7 @@ async def test_a_build_row_click_picks_its_reading_and_writes_nothing(
     )
 
     command = await apply_row(
-        _state(row), _runtime(StrategySession(site_id="plasmodb"))
+        _state(row), runtime=_runtime(StrategySession(site_id="plasmodb"))
     )
 
     markers = _domain(update_of(command)).markers_for(MESSAGE)
@@ -367,7 +369,9 @@ async def test_a_change_value_on_a_combine_is_refused_by_the_stated_op_reader(
         target_revision=step_revision(graph.steps, "c"),
     )
 
-    outcome = _outcome(update_of(await apply_row(_state(row), _runtime(session))))
+    outcome = _outcome(
+        update_of(await apply_row(_state(row), runtime=_runtime(session)))
+    )
 
     assert outcome == RowOutcome(
         applied=False, row=row, reason="No step 'c' runs a search. Steps: ['a', 'b']."
@@ -397,7 +401,7 @@ async def test_a_row_refused_after_it_wrote_records_the_write(
 
     monkeypatch.setattr(apply_row_node, "apply_the_row", _half_written)
 
-    command = await apply_row(_state(row), _runtime(session))
+    command = await apply_row(_state(row), runtime=_runtime(session))
 
     markers = _domain(update_of(command)).markers_for(MESSAGE)
     assert (
