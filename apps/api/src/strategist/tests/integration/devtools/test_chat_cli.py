@@ -209,7 +209,7 @@ async def test_run_prompt_stops_at_gate_then_respond_advances(tmp_path: Path) ->
     conv = uuid4()
     run_args = parse_run_args(
         [
-            "delegation",
+            "Keep 3D7 as my organism [[arc:remember]]",
             "--site",
             "plasmodb",
             "--mock",
@@ -224,31 +224,27 @@ async def test_run_prompt_stops_at_gate_then_respond_advances(tmp_path: Path) ->
     )
     await run_once(run_args)
     gate = json.loads((run_dir / "gate.json").read_text())
-    assert gate["kind"] in {"none", "approval", "consult"}
+    assert (gate["kind"], gate["tool"]) == ("approval", "remember")
 
-    if gate["kind"] in {"approval", "consult"}:
-        flag = "--accept" if gate["kind"] == "approval" else "--answer"
-        extra = [] if gate["kind"] == "approval" else ["q=x"]
-        resp_args = parse_respond_args(
-            [
-                "--site",
-                "plasmodb",
-                "--mock",
-                "--approve",
-                "auto",
-                "--quiet",
-                "--conversation-id",
-                str(conv),
-                "--run-dir",
-                str(run_dir),
-                flag,
-                *extra,
-            ]
-        )
-        code = await run_respond(resp_args)
-        assert code == 0
-        # respond advanced the turn (events grew, gate re-derived)
-        assert (run_dir / "gate.json").exists()
+    resp_args = parse_respond_args(
+        [
+            "--site",
+            "plasmodb",
+            "--mock",
+            "--approve",
+            "auto",
+            "--quiet",
+            "--conversation-id",
+            str(conv),
+            "--run-dir",
+            str(run_dir),
+            "--accept",
+        ]
+    )
+    code = await run_respond(resp_args)
+
+    advanced = json.loads((run_dir / "gate.json").read_text())
+    assert (code, advanced["kind"]) == (0, "none")
 
 
 @pytest.mark.usefixtures("patch_app_db_engine", "db_cleaner", "helper_assistant")

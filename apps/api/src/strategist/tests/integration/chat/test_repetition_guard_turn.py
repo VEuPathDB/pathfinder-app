@@ -1,5 +1,5 @@
-"""A turn that repeats one catalog read holds each repeat, warns the third and
-ends the pass on the fourth."""
+"""A Build turn that repeats one read holds each repeat, warns the third and
+ends the run on the fourth."""
 
 from __future__ import annotations
 
@@ -13,95 +13,67 @@ from assistant_core.capabilities.repetition_guard import (
 )
 from fastapi import FastAPI
 from procrastinate.testing import InMemoryConnector
+from veupathdb_mcp import catalog
+from veupathdb_mcp.catalog import RecordTypeInfo
 
-from strategist.tests._support.qa_recording import needs_suite_recordings
-from strategist.tests._support.recorded_searches import serve_recorded_listing
 from strategist.tests.integration.chat._helpers import run_one_chat_turn
+from strategist_scripted.models.single_arcs import LOOPED_READ, READ_LOOP_ARC
 
-_PROMPT = "read the catalog again and again [[arc:frame-loop]]"
-_LOOPING_TOOL = "list_searches"
+_PROMPT = f"read the record types again and again [[arc:{READ_LOOP_ARC}]]"
+
+pytestmark = pytest.mark.usefixtures(
+    "patch_app_db_engine", "signed_in_to_veupathdb", "recorded_record_types"
+)
 
 
-@pytest.fixture(autouse=True)
-def recorded_listing(monkeypatch: pytest.MonkeyPatch) -> None:
-    serve_recorded_listing(monkeypatch)
+@pytest.fixture
+def recorded_record_types(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _record_types(_site_id: str) -> list[RecordTypeInfo]:
+        return [RecordTypeInfo(name="transcript", display_name="Gene")]
+
+    monkeypatch.setattr(catalog, "get_record_types", _record_types)
 
 
-def _inner_steps(chunks: list[dict[str, Any]], tool: str) -> list[dict[str, Any]]:
+async def _turn(app: FastAPI, user_id: UUID, jobs: InMemoryConnector) -> list[Any]:
+    return await run_one_chat_turn(
+        app=app, user_id=user_id, connector=jobs, prompt=_PROMPT, mode="build"
+    )
+
+
+def _looped_calls(chunks: list[dict[str, Any]]) -> list[str]:
     return [
-        chunk["data"]
+        chunk["toolCallId"]
         for chunk in chunks
-        if chunk["type"] == "data-sub-agent-step"
-        and chunk["data"].get("toolName") == tool
+        if chunk["type"] == "tool-input-available" and chunk["toolName"] == LOOPED_READ
     ]
 
 
-@needs_suite_recordings
-async def test_the_repeated_catalog_read_is_refused_inside_frame(
-    app: FastAPI,
-    patch_app_db_engine: None,
-    authed_user_id: UUID,
-    in_memory_jobs: InMemoryConnector,
-    signed_in_to_veupathdb: None,
+async def test_the_repeated_read_is_refused_as_corrected(
+    app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
-    del patch_app_db_engine, signed_in_to_veupathdb
+    chunks = await _turn(app, authed_user_id, in_memory_jobs)
 
-    chunks = await run_one_chat_turn(
-        app=app,
-        user_id=authed_user_id,
-        connector=in_memory_jobs,
-        prompt=_PROMPT,
-    )
-
-    refused = [
-        step
-        for step in _inner_steps(chunks, _LOOPING_TOOL)
-        if REPETITION_MARKER in (step.get("resultSummary") or "")
+    warned = [
+        chunk["data"]["status"]
+        for chunk in chunks
+        if chunk["type"] == "data-tool-summary"
+        and REPETITION_MARKER in chunk["data"]["summary"]
     ]
-    assert [step["state"] for step in refused[:1]] == ["corrected"]
+    assert warned[:1] == ["corrected"]
 
 
-@needs_suite_recordings
-async def test_the_loop_stops_rather_than_spending_the_phase_budget(
-    app: FastAPI,
-    patch_app_db_engine: None,
-    authed_user_id: UUID,
-    in_memory_jobs: InMemoryConnector,
-    signed_in_to_veupathdb: None,
+async def test_the_loop_stops_rather_than_spending_the_run_budget(
+    app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
-    del patch_app_db_engine, signed_in_to_veupathdb
+    chunks = await _turn(app, authed_user_id, in_memory_jobs)
 
-    chunks = await run_one_chat_turn(
-        app=app,
-        user_id=authed_user_id,
-        connector=in_memory_jobs,
-        prompt=_PROMPT,
-    )
-
-    started = [
-        step
-        for step in _inner_steps(chunks, _LOOPING_TOOL)
-        if step["state"] == "started"
-    ]
-    assert len(started) == DEFAULT_REPETITION_THRESHOLD + 1
+    assert len(_looped_calls(chunks)) == DEFAULT_REPETITION_THRESHOLD + 1
 
 
-@needs_suite_recordings
 async def test_the_stopped_turn_still_answers_the_user(
-    app: FastAPI,
-    patch_app_db_engine: None,
-    authed_user_id: UUID,
-    in_memory_jobs: InMemoryConnector,
-    signed_in_to_veupathdb: None,
+    app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
-    del patch_app_db_engine, signed_in_to_veupathdb
-
-    chunks = await run_one_chat_turn(
-        app=app,
-        user_id=authed_user_id,
-        connector=in_memory_jobs,
-        prompt=_PROMPT,
-    )
+    chunks = await _turn(app, authed_user_id, in_memory_jobs)
 
     types = [chunk["type"] for chunk in chunks]
     text = "".join(c.get("delta", "") for c in chunks if c["type"] == "text-delta")

@@ -52,20 +52,20 @@ async def test_layer3_validate_parameters_relays_wdks_refusal(
     with pytest.raises(ValidationError) as raised:
         await validate_parameters(
             SearchContext("plasmodb", "transcript", "GenesByText"),
-            stated={},
+            stated={
+                "text_fields": MultiPickValue(values=["product"]),
+                "text_search_organism": MultiPickValue(
+                    values=["Plasmodium falciparum 3D7"]
+                ),
+            },
             callbacks=make_validation_callbacks("plasmodb"),
             about=None,
         )
 
-    # WDK judged the values while answering, and its bundle names every empty
-    # visible required parameter by key; only the hidden one is filled here.
     rows = TypeAdapter(list[_RefusedParam]).validate_python(raised.value.errors)
-    assert {row.param for row in rows} == {
-        "text_expression",
-        "text_fields",
-        "text_search_organism",
-    }
-    assert all(row.messages == ["Cannot be empty."] for row in rows)
+    assert [(row.param, row.messages) for row in rows] == [
+        ("text_expression", ["Cannot be empty."])
+    ]
 
 
 async def test_document_type_is_hidden_required_with_fixed_default(

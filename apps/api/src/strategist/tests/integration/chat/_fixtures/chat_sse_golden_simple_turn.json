@@ -25,15 +25,8 @@
   },
   {
     "data": {
-      "label": "Recalling earlier work and reading the conversation",
-      "waitingOnLlm": false
-    },
-    "type": "data-turn-status"
-  },
-  {
-    "data": {
       "label": "Thinking...",
-      "model": "mock:lead",
+      "model": "mock:explore",
       "waitingOnLlm": true
     },
     "type": "data-turn-status"
@@ -43,51 +36,136 @@
   },
   {
     "toolCallId": "<REDACTED>",
-    "toolName": "final_result",
+    "toolName": "suggest_next_steps",
     "type": "tool-input-start"
+  },
+  {
+    "inputTextDelta": "{\"rows\":[{\"label",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "\":\"Name the orga",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "nism to search\",",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "\"kind\":\"other\"},",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "{\"label\":\"Explai",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "n how the count ",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "was reached\",\"ki",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "nd\":\"other\"}],\"o",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "ffer_finish\":fal",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "se}",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "input": {
+      "offer_finish": false,
+      "rows": [
+        {
+          "kind": "other",
+          "label": "Name the organism to search"
+        },
+        {
+          "kind": "other",
+          "label": "Explain how the count was reached"
+        }
+      ]
+    },
+    "toolCallId": "<REDACTED>",
+    "toolName": "suggest_next_steps",
+    "type": "tool-input-available"
+  },
+  {
+    "data": {
+      "issued": 2,
+      "rows": [
+        {
+          "actionWords": null,
+          "count": null,
+          "id": "<REDACTED>",
+          "kind": "other",
+          "label": "Name the organism to search",
+          "operator": null,
+          "parameters": {},
+          "searchName": null,
+          "targetRevision": null,
+          "targetStepId": null
+        },
+        {
+          "actionWords": null,
+          "count": null,
+          "id": "<REDACTED>",
+          "kind": "other",
+          "label": "Explain how the count was reached",
+          "operator": null,
+          "parameters": {},
+          "searchName": null,
+          "targetRevision": null,
+          "targetStepId": null
+        }
+      ]
+    },
+    "type": "data-follow-ups"
+  },
+  {
+    "output": "Stored rows: r1: Name the organism to search; r2: Explain how the count was reached",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-output-available"
+  },
+  {
+    "data": {
+      "status": "ok",
+      "summary": "Offered 2 next steps",
+      "toolCallId": "<REDACTED>"
+    },
+    "type": "data-tool-summary"
+  },
+  {
+    "type": "finish-step"
+  },
+  {
+    "type": "start-step"
   },
   {
     "id": "<REDACTED>",
     "type": "text-start"
   },
   {
-    "delta": "[mock] hi",
+    "delta": "[mock] The single agent answers this message with no build.",
     "id": "<REDACTED>",
     "type": "text-delta"
-  },
-  {
-    "data": {
-      "costUsd": "0",
-      "totalTokens": 59
-    },
-    "transient": true,
-    "type": "data-turn-usage"
-  },
-  {
-    "data": {
-      "contextTokens": 0,
-      "contextWindow": 0,
-      "costUsd": "0",
-      "modelId": "mock:lead",
-      "reasoningEffort": null,
-      "tokens": 59
-    },
-    "id": "<REDACTED>",
-    "type": "data-lead-usage"
-  },
-  {
-    "input": {
-      "askedQuestions": [],
-      "nextState": "await_user"
-    },
-    "toolCallId": "<REDACTED>",
-    "toolName": "final_result",
-    "type": "tool-input-available"
-  },
-  {
-    "output": "Final result processed.",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-output-available"
   },
   {
     "id": "<REDACTED>",
@@ -107,7 +185,7 @@
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 59
+      "totalTokens": 147
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -117,72 +195,12 @@
       "contextTokens": 0,
       "contextWindow": 0,
       "costUsd": "0",
-      "modelId": "mock:lead",
+      "modelId": "mock:explore",
       "reasoningEffort": null,
-      "tokens": 59
+      "tokens": 147
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"
-  },
-  {
-    "data": {
-      "build": {
-        "failedCount": 0,
-        "needsRecovery": false,
-        "nodeResults": [],
-        "outcome": null,
-        "pushedCount": 0,
-        "recoveryKind": "none",
-        "skippedCount": 0,
-        "staleBuild": null,
-        "succeeded": false,
-        "wdkStrategyId": null,
-        "zeroResultSteps": []
-      },
-      "constraints": {
-        "blocking": false,
-        "grounded": [],
-        "unmetCount": 0
-      },
-      "declinedProposal": null,
-      "frame": {
-        "boundCount": 0,
-        "contrasts": [],
-        "criteriaCount": 0,
-        "diff": null,
-        "droppedCount": 0,
-        "needsUser": false,
-        "openSlotCount": 0,
-        "present": false,
-        "readyToBuild": false,
-        "spec": null,
-        "structureRender": null
-      },
-      "userIntent": {
-        "asks": [],
-        "asksAChange": false,
-        "classification": "follow_up_question",
-        "differentialSides": [],
-        "editDirection": "other",
-        "explicitConstraints": [],
-        "inferredGoal": "[mock] follow_up_question",
-        "isDifferential": false,
-        "namedControls": null,
-        "namedGeneIds": [],
-        "reading": null,
-        "referencedStepIds": [],
-        "request": null,
-        "undo": false,
-        "withdrawnIds": []
-      },
-      "verification": {
-        "caveats": [],
-        "complete": false,
-        "digest": null,
-        "successful": false
-      }
-    },
-    "type": "data-ledger-update"
   },
   {
     "data": {

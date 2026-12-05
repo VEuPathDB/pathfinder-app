@@ -24,11 +24,8 @@ def _chromosome_19() -> VariantInput:
             "label": "chromosome 19",
             "searchName": "GenesByLocation",
             "parameters": {
-                "organismSinglePick": {
-                    "type": "multi-pick-vocabulary",
-                    "values": ["Mus musculus C57BL6J"],
-                },
-                "chromosomeOptional": {"type": "single-pick-vocabulary", "value": "19"},
+                "organismSinglePick": ["Mus musculus C57BL6J"],
+                "chromosomeOptional": "19",
             },
         }
     )

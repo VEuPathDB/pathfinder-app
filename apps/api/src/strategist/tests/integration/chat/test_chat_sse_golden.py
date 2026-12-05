@@ -28,9 +28,6 @@ from strategist.tests.integration.chat._helpers import redact, run_one_chat_turn
 
 _FIXTURE_PATH = Path(__file__).parent / "_fixtures" / "chat_sse_golden_simple_turn.json"
 
-# The fixed prompt drives the mock supervisor into the ``question`` branch:
-# a single supervisor decision + a turn-qa data chunk + finish/done. No
-# phase nodes run. Keeps the snapshot small and bit-stable.
 _PROMPT = "hi"
 
 # The full set of chunk ``type`` values the dispatcher is allowed to emit on
@@ -51,8 +48,7 @@ _ALLOWED_CHUNK_TYPES: frozenset[str] = frozenset(
         "tool-input-available",
         "tool-output-available",
         "data-tool-summary",
-        "data-sub-agent-call",
-        "data-ledger-update",
+        "data-follow-ups",
         "data-turn-usage",
         "data-lead-usage",
         "data-turn-status",

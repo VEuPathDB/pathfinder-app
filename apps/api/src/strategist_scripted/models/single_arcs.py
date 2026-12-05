@@ -17,6 +17,9 @@ from strategist_scripted.models.strategy_specs import TAXON
 SINGLE_BUILD_ARC: Final = "single-build"
 SINGLE_ROW_ARC: Final = "single-row"
 SINGLE_REPLACE_ARC: Final = "single-replace"
+REMEMBER_ARC: Final = "remember"
+READ_LOOP_ARC: Final = "read-loop"
+LOOPED_READ: Final = "get_record_types"
 
 SINGLE_ECHO: Final = "[mock] The single agent answers this message with no build."
 BUILT_REPLY: Final = (
@@ -26,13 +29,20 @@ BUILT_REPLY: Final = (
 REPLACED_REPLY: Final = (
     "[mock] The new strategy replaced the one the conversation held, as you approved."
 )
+REMEMBERED_REPLY: Final = "[mock] The preference is kept for your later conversations."
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
 KEEP_ROW: Final = "Keep those of the same organism"
-ROWS: Final = (KEEP_ROW, "Explain how the count was reached")
+EXPLAIN_ROW: Final = "Explain how the count was reached"
+ROWS: Final = (KEEP_ROW, EXPLAIN_ROW)
+ECHO_ROWS: Final = ("Name the organism to search", EXPLAIN_ROW)
 
 
 def _organism() -> list[str]:
     return [SiteValues.for_site(current_scope_id.get()).organism]
+
+
+def _offered(rows: list[dict[str, Any]]) -> ToolCallPart:
+    return scripted_call("suggest_next_steps", {"rows": rows, "offer_finish": False})
 
 
 def _rows() -> ToolCallPart:
@@ -43,10 +53,11 @@ def _rows() -> ToolCallPart:
         "parameters": {"organism": _organism()},
         "operator": "INTERSECT",
     }
-    return scripted_call(
-        "suggest_next_steps",
-        {"rows": [keep, {"label": ROWS[1], "kind": "other"}], "offer_finish": False},
-    )
+    return _offered([keep, {"label": EXPLAIN_ROW, "kind": "other"}])
+
+
+def _echo_rows() -> ToolCallPart:
+    return _offered([{"label": label, "kind": "other"} for label in ECHO_ROWS])
 
 
 def _build() -> ToolCallPart:
@@ -55,6 +66,18 @@ def _build() -> ToolCallPart:
         "parameters": {"organism": _organism()},
     }
     return scripted_call("build_strategy", {"root": root})
+
+
+def _remember() -> ToolCallPart:
+    return scripted_call(
+        "remember",
+        {
+            "kind": "preference",
+            "name": "Default organism",
+            "summary": "The researcher works with P. falciparum 3D7.",
+            "content": {"organism": "Plasmodium falciparum 3D7"},
+        },
+    )
 
 
 def _played(
@@ -66,7 +89,7 @@ def _played(
 
 
 def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_rows()], SINGLE_ECHO, messages)
+    return _played([_echo_rows()], SINGLE_ECHO, messages)
 
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
@@ -79,3 +102,12 @@ def single_row(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
 
 def single_replace(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return _played([_build(), _rows()], REPLACED_REPLY, messages)
+
+
+def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return _played([_remember(), _echo_rows()], REMEMBERED_REPLY, messages)
+
+
+def single_read_loop(messages: list[ModelMessage]) -> ToolCallPart:
+    del messages
+    return scripted_call(LOOPED_READ, {})

@@ -104,7 +104,7 @@ this machine's LAN address:
 ```bash
 cd apps/api
 DATABASE_URL=postgresql+asyncpg://postgres:postgres@$(ipconfig getifaddr en0):5432/strategist \
-  uv run python -m strategist.devtools.chat run "[[arc:build-journey]] ..." --mock --site plasmodb
+  uv run python -m strategist.devtools.chat run "[[arc:single-build]] ..." --mock --site plasmodb
 ```
 
 ## Checking the roles before a run (`roles`)

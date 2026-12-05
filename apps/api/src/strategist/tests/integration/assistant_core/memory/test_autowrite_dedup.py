@@ -38,9 +38,10 @@ async def test_strategy_autowrite_is_idempotent(
         conversation_id=conversation_id,
         user_id=user_id,
         site_id="plasmodb",
-        mode="strategy",
+        mode="build",
         user_prompt="q",
     )
+    state.turn_markers.strategy_checked = True
 
     async with lifespan_memory_store(database_url) as raw:
         store = MemoryStore(store=raw)
@@ -74,7 +75,7 @@ async def test_gene_set_autowrite_is_idempotent(
         conversation_id=uuid4(),
         user_id=user_id,
         site_id="toxodb",
-        mode="strategy",
+        mode="build",
         user_prompt="q",
         domain=StrategyDomainState(
             created_gene_sets=[

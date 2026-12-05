@@ -136,6 +136,5 @@ async def test_the_finished_turn_replays_the_queued_status(
     assert labels == [
         "Queued",
         "Starting the turn",
-        "Recalling earlier work and reading the conversation",
         "Thinking...",
     ]

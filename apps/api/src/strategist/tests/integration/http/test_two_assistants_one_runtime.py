@@ -194,8 +194,8 @@ def test_the_two_assistants_resolve_different_graphs() -> None:
         registry.resolve(HELPER).build_graph(InMemorySaver()).get_graph().nodes,
     )
 
-    assert "lead" in strategist_nodes
-    assert "lead" not in helper_nodes
+    assert "route" in strategist_nodes
+    assert "route" not in helper_nodes
     assert "agent" in helper_nodes
     assert "agent" not in strategist_nodes
 
