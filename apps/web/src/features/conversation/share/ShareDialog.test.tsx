@@ -186,10 +186,12 @@ describe("ShareDialog", () => {
       name: "Include the strategy and its context",
     });
     expect(
-      screen.queryByRole("checkbox", {
-        name: "Include what it read from your account",
-      }),
-    ).toBeNull();
+      screen.getAllByRole("checkbox").map((box) => box.getAttribute("id")),
+    ).toEqual([
+      screen.getByLabelText("Anyone with the link can open it").id,
+      screen.getByLabelText("Let people copy it into their own account").id,
+      screen.getByLabelText("Include the strategy and its context").id,
+    ]);
   });
 
   it("stops sharing", async () => {
