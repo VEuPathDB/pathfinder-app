@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **The tree names a step as the server does.** The compact tree and the step list draw the
+  step name the server sends (`step_label`), so an unnamed combine reads "In both" there too;
+  the web's operator-label copy (`features/strategy/operators.ts`, `stepTitle`) is gone
+  ([one name for a strategy](decisions/one-name-for-a-strategy.md)).
+
 * **A comparison's caption counts in words.** `VariantComparison.caption` writes "1 variant, 1 gene
   in the largest" on the server, in place of the web's "1 variants"
   ([the server writes every line a researcher reads](decisions/the-server-writes-every-line-a-researcher-reads.md)).
