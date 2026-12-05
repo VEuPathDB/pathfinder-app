@@ -9,6 +9,11 @@
   every declaration names
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 
+* **A test run holds a database of its own.** The integration fixtures name the database
+  after the run (`STRATEGIST_TEST_RUN`, which the xdist workers inherit) and the worker, create
+  it at the start of the session and drop it at the end. Two runs on one Postgres server no longer
+  truncate each other's rows while a turn is writing.
+
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).
