@@ -8,11 +8,13 @@ import type { ReactElement } from "react";
 
 import { Button } from "@/components/ui/button";
 import { countNoun } from "@/lib/utils/countNoun";
+import { useThreadModeStore } from "@/state/useThreadModeStore";
 
 import { protocolPart, type StructuralPart } from "../../parts";
 import { useReadOnlyThread } from "../../readOnlyThread";
 import { clickedRowRequest } from "../../runtime/buildRequestBody";
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
+import { useConversationId } from "../../useConversationId";
 import { openCards } from "./cardAnswers";
 
 const FOLLOW_UPS_KIND: KnownDataPartKind = "data-follow-ups";
@@ -73,6 +75,8 @@ export function DataFollowUps({ data }: { data: FollowUpRows }): ReactElement | 
   const isRunning = useAuiState((s) => s.thread.isRunning);
   const chat = useChatHelpers();
   const readOnly = useReadOnlyThread();
+  const conversationId = useConversationId();
+  const setMode = useThreadModeStore((s) => s.setMode);
   const rows = data.rows ?? [];
   if (rows.length === 0) return null;
   const clickable =
@@ -85,6 +89,9 @@ export function DataFollowUps({ data }: { data: FollowUpRows }): ReactElement | 
           row={row}
           clickable={clickable}
           onClick={() => {
+            if (row.kind === "build" && conversationId !== null) {
+              setMode(conversationId, "build");
+            }
             void chat.sendMessage({ text: row.label }, clickedRowRequest(row.id));
           }}
         />

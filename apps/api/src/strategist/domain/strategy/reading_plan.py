@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import operator
-import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import reduce
 from typing import Any, Final
@@ -28,14 +27,6 @@ class OfferedReading(CamelModel):
     not_counted: str = ""
     also: str = Field(default="")
     scores: dict[int, int] = Field(default_factory=dict)
-
-
-_BUILD_MESSAGE: Final = re.compile(r'Build "(?P<label>.+)"\.')
-
-
-def label_built_by(message: str) -> str | None:
-    found = _BUILD_MESSAGE.fullmatch(message.strip())
-    return None if found is None else found["label"]
 
 
 def picked_plan_text(offered: OfferedReading) -> str:
@@ -185,7 +176,6 @@ def reading_label(spec: OperationalSpec) -> str:
 __all__ = [
     "OfferedReading",
     "combined_ids",
-    "label_built_by",
     "picked_plan_text",
     "plan_lines",
     "reading_label",

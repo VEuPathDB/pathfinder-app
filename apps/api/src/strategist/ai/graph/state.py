@@ -155,15 +155,17 @@ class StrategyDomainState(BaseModel):
     def offer_reading(self, offered: OfferedReading) -> None:
         self.offered_readings[offered.label] = offered
 
-    def picked_offer(self, labels: Iterable[str | None]) -> OfferedReading | None:
-        return next(
-            (
-                self.offered_readings[label]
-                for label in labels
-                if label in self.offered_readings
-            ),
-            None,
-        )
+    def proposed_readings(self) -> list[OfferedReading]:
+        return [
+            self.offered_readings[label]
+            for label in self.turn_markers.proposed_readings
+            if label in self.offered_readings
+        ]
+
+    def picked_offer(self, label: str | None) -> OfferedReading | None:
+        if label is None or label not in self.offered_readings:
+            return None
+        return self.offered_readings[label]
 
     def record_request_text(self, text: str) -> None:
         if text and text not in self.request_messages:

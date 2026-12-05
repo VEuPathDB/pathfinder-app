@@ -41,8 +41,8 @@ are two cases of this rule.
 
 ## Where it stands
 
-Explore offers whole plans it can build (`propose_readings`; two or more end on the readings
-card), each named from its steps and counted from each search's gene ids, so changes 1 to 3
+Explore offers whole plans it can build (`propose_readings`; each ends as a build row under the
+reply), each named from its steps and counted from each search's gene ids, so changes 1 to 3
 hold for an Explore turn. A Build turn runs the single agent, whose `consult_user` question
 carries no buildable readings. Change 4 has no code. The replays below ran on the deleted
 pipeline; none is recorded on the single agent.

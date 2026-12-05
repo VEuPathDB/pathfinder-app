@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 from assistant_core.graph.emit import emit_chunk
 from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
-from langgraph.types import Command
+from langgraph.types import Command, StreamWriter
 from veupathdb_mcp.catalog import DecisionsTransport
 
 from strategist.ai.capabilities.decisions_spend import the_deployment_decides
@@ -29,7 +29,6 @@ from strategist.ai.graph.turn_route import (
 from strategist.ai.scripted import scripted
 from strategist.domain.modes import (
     EXPLORE_PHASE,
-    READINGS_PHASE,
     TurnRoute,
     route_of_parked_phase,
 )
@@ -40,7 +39,6 @@ _AGENT_OF: Final[dict[TurnRoute, Literal["explore", "single"]]] = {
     "build": "single",
     "explore": "explore",
 }
-_NEW_TURN: Final = frozenset({EXPLORE_PHASE, READINGS_PHASE})
 
 
 def parked_route(state: PipelineState) -> TurnRoute | None:
@@ -50,7 +48,7 @@ def parked_route(state: PipelineState) -> TurnRoute | None:
     card = state.pending_approval
     if card is None:
         return None
-    if card.tool_call_id in state.approval_responses or card.phase not in _NEW_TURN:
+    if card.tool_call_id in state.approval_responses or card.phase != EXPLORE_PHASE:
         return route_of_parked_phase(card.phase)
     return None
 
@@ -101,6 +99,20 @@ async def _routed(
     return await _flags_beside_the_route(state, handed, runtime)
 
 
+def _clicked_row(
+    state: PipelineState, row_id: str, writer: StreamWriter
+) -> Command[Literal["explore", "single", "apply_row"]]:
+    domain = rebuilt_state(state).domain
+    row = domain.follow_ups.open(row_id)
+    route: TurnRoute = "build" if row is None else row.route
+    emit_chunk(writer, turn_route_event(route))
+    update: dict[str, Any] = {"mode": route, "pending_approval": None, "domain": domain}
+    if route == "build":
+        return Command(goto="apply_row", update=update)
+    domain.follow_ups = domain.follow_ups.without(row_id)
+    return Command(goto="explore", update={**update, "clicked_row": None})
+
+
 async def route_turn_node(
     state: PipelineState, runtime: Runtime[Context]
 ) -> Command[Literal["explore", "single", "apply_row"]]:
@@ -108,16 +120,9 @@ async def route_turn_node(
     if parked is not None:
         return Command(goto=_AGENT_OF[parked], update={"mode": parked})
     writer = get_stream_writer()
-    if state.clicked_row_id is not None:
-        emit_chunk(writer, turn_route_event("build"))
-        return Command(
-            goto="apply_row",
-            update={
-                "mode": "build",
-                "pending_approval": None,
-                "domain": rebuilt_state(state).domain,
-            },
-        )
+    clicked = state.clicked_row_id
+    if clicked is not None:
+        return _clicked_row(state, clicked, writer)
     meter = SpendMeter()
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
 

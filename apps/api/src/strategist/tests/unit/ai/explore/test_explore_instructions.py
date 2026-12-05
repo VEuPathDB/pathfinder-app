@@ -51,14 +51,14 @@ def _missing(*words: str) -> list[str]:
 
 
 def test_explore_names_every_mode() -> None:
-    named = ("Explore mode", "Build", "Auto", "consult_user", "propose_readings")
+    named = ("Explore mode", "Build", "Auto", "propose_readings", "suggest_questions")
 
     assert _missing(*named) == []
 
 
-def test_explore_leaves_one_proposal_to_the_build_button() -> None:
-    assert _missing("With one proposal", "Build button") == []
-    assert '"build it"' not in EXPLORE_INSTRUCTIONS
+def test_explore_leaves_each_proposal_to_its_row() -> None:
+    assert _missing("shows as a row under your reply", "switches to Build") == []
+    assert "consult_user" not in EXPLORE_INSTRUCTIONS
 
 
 def test_explore_proposes_a_whole_plan_and_only_when_it_helps() -> None:

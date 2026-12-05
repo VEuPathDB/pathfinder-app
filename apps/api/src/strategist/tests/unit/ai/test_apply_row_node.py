@@ -13,6 +13,7 @@ from strategist.ai.graph.apply_row_node import apply_row_node as apply_row
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import (
+    BUILD_OPENING,
     FINISH_LABEL,
     SITE_NOT_READ,
     ClickedRow,
@@ -324,6 +325,26 @@ async def test_a_message_row_hands_its_words_to_the_agent(
     assert (update["user_prompt"], _outcome(update)) == (label, None)
     assert [part.text for part in update["user_parts"]] == [label]
     assert (stub_api.step_writes(), site_reads) == ([], [])
+
+
+async def test_a_build_row_click_picks_its_reading_and_writes_nothing(
+    stub_api: StubAPI, site_reads: list[UUID], written: list[object]
+) -> None:
+    row = FollowUpRow(
+        id="r1", label=f"{BUILD_OPENING}Kinases", kind="build", reading="Kinases"
+    )
+
+    command = await apply_row(
+        _state(row), _runtime(StrategySession(site_id="plasmodb"))
+    )
+
+    markers = _domain(update_of(command)).markers_for(MESSAGE)
+    assert (command.goto, markers.picked_reading, markers.row_outcome) == (
+        "single",
+        "Kinases",
+        None,
+    )
+    assert (site_reads, stub_api.step_writes(), written) == ([], [], [])
 
 
 async def test_a_change_value_on_a_combine_is_refused_by_the_stated_op_reader(

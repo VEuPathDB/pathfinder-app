@@ -20,7 +20,7 @@ opens `/shared/<token>`, inside the website that frames Strategist.
   viewer's page sends it in the `X-Share-Password` header.
 - **What a viewer sees.** The thread as its owner sees it, read-only: the messages, the trace,
   the figures and the cards, with every control that acts (branch, edit, rate, regenerate,
-  approve, Build it, save, publish, delete, open the study, open a memory) left out. With
+  approve, a row, save, publish, delete, open the study, open a memory) left out. With
   "Include the strategy and its context" ticked (`conversation_shares.include_context`, on for a
   new link), `GET /api/v1/shared/{token}/context` serves the thread's strategy and its bound study
   for a read-only rail; it refuses with 403 `SHARE_CONTEXT_NOT_SHARED` when the box is cleared.

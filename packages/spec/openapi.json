@@ -20684,41 +20684,6 @@
         "title": "BoundValue",
         "type": "object"
       },
-      "BuildOfferPayload": {
-        "properties": {
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "plan": {
-            "title": "Plan",
-            "type": "string"
-          },
-          "geneCount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Genecount"
-          },
-          "also": {
-            "default": "",
-            "title": "Also",
-            "type": "string"
-          }
-        },
-        "required": [
-          "label",
-          "plan",
-          "geneCount"
-        ],
-        "title": "BuildOfferPayload",
-        "type": "object"
-      },
       "ColumnTally": {
         "properties": {
           "id": {
@@ -22179,6 +22144,17 @@
               }
             ],
             "title": "Targetrevision"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading"
           }
         },
         "required": [
@@ -23173,7 +23149,9 @@
           "remove_step",
           "change_value",
           "finish",
-          "other"
+          "other",
+          "build",
+          "ask"
         ],
         "type": "string"
       },
@@ -24966,16 +24944,6 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/BackgroundTaskStarted"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "buildOffer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/BuildOfferPayload"
               },
               {
                 "type": "null"

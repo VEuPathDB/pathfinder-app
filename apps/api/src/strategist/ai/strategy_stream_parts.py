@@ -10,7 +10,6 @@ from assistant_core.conversation.stream_parts.registry import (
 )
 
 from strategist.ai.graph.stream_events import (
-    BuildOfferPayload,
     RecalledMemoriesPayload,
     StrategyRevisionPayload,
     TurnRoutePayload,
@@ -51,7 +50,6 @@ def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-memory-retrieved", RecalledMemoriesPayload)
     registry.register("data-turn-route", TurnRoutePayload)
     registry.register("data-reply-links", ReplyLinks)
-    registry.register("data-build-offer", BuildOfferPayload)
     registry.register(FOLLOW_UPS_PART, FollowUpRows)
     registry.register(GENE_PREVIEW_PART, GenePreview)
     registry.register("data-lead-usage", LeadUsagePayload)

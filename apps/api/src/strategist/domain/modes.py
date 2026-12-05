@@ -8,7 +8,6 @@ type ThreadMode = Literal["auto", "explore", "build"]
 type TurnRoute = Literal["explore", "build"]
 
 EXPLORE_PHASE: Final = "explore"
-READINGS_PHASE: Final = "readings"
 SINGLE_PHASE: Final = "single"
 BUILD_PROBABILITY_FLOOR: Final = 0.65
 

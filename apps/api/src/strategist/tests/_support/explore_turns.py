@@ -221,3 +221,7 @@ def parked_durable(
             )
         ],
     )
+
+
+def proposal_counts(domain: StrategyDomainState) -> dict[str, int | None]:
+    return {reading.label: reading.gene_count for reading in domain.proposed_readings()}

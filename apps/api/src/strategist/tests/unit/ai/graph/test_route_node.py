@@ -20,7 +20,14 @@ from strategist.ai.capabilities import decisions_spend
 from strategist.ai.capabilities.decisions_spend import send_decision
 from strategist.ai.graph import route_node
 from strategist.ai.graph.route_node import parked_route, route_turn_node
-from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
+from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.domain.follow_ups import (
+    BUILD_OPENING,
+    ClickedRow,
+    FollowUpRow,
+    FollowUpRows,
+)
+from strategist.domain.modes import EXPLORE_PHASE
 from strategist.domain.provider_keys import KeyRefusal, ProviderKeyring
 from strategist.platform.config import get_settings
 from strategist.platform.errors import (
@@ -51,6 +58,7 @@ RECORDED_INPUT_TOKENS = 711
 DEPLOYMENT_KEY = "sk-deployment-route-key"
 RESEARCHER_KEY = "sk-researcher-route-key"
 TASK = uuid4()
+MESSAGE = UUID(int=11)
 UNREADABLE = OperationalError("SELECT used_usd", {}, ConnectionRefusedError())
 SPENT = QuotaStatus(
     used_usd=Decimal("2.000000"),
@@ -144,49 +152,44 @@ async def test_a_completion_turn_returns_to_the_agent_that_parked() -> None:
     assert (await route_turn_node(finished, runtime())).goto == "explore"
 
 
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_readings_card_answer_goes_to_the_single_agent_in_explore_mode() -> (
-    None
-):
-    card = approval(phase=READINGS_PHASE, tool_name="consult_user")
-    answered = state("explore", pending_approval=card, approval_responses=answer(card))
-    assert (await route_turn_node(answered, runtime())).goto == "single"
+def _clicked(mode: str, row: FollowUpRow) -> PipelineState:
+    return state(
+        mode,
+        row.label,
+        user_message_id=MESSAGE,
+        clicked_row=ClickedRow(row_id=row.id, message_id=MESSAGE),
+        domain=StrategyDomainState(follow_ups=FollowUpRows().replaced_by([row])),
+    )
 
 
 @pytest.mark.usefixtures("refusing_decisions")
-async def test_a_typed_message_over_the_readings_card_follows_explore_mode(
+async def test_a_clicked_question_row_asks_explore_in_any_mode(
     turn: RouteTurn,
 ) -> None:
-    card = approval(phase=READINGS_PHASE, tool_name="consult_user")
-    typed = state("explore", "Something else", pending_approval=card)
-    command = await route_turn_node(typed, runtime())
-    assert (command.goto, update_of(command)["pending_approval"]) == (
+    row = FollowUpRow(id="r1", label="Which stage expresses them?", kind="ask")
+
+    command = await route_turn_node(_clicked("build", row), runtime())
+
+    update = update_of(command)
+    assert (command.goto, update["mode"], update["clicked_row"]) == (
+        "explore",
         "explore",
         None,
     )
+    assert update["domain"].follow_ups.rows == ()
     assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
 
 
 @pytest.mark.usefixtures("refusing_decisions")
-async def test_a_typed_message_over_the_readings_card_follows_build_mode(
-    turn: RouteTurn,
-) -> None:
-    card = approval(phase=READINGS_PHASE, tool_name="consult_user")
-    typed = state("build", "Something else", pending_approval=card)
-    command = await route_turn_node(typed, runtime())
-    assert (command.goto, update_of(command)["pending_approval"]) == ("single", None)
-    assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "build"}}]
-
-
-@pytest.mark.usefixtures("turn")
-async def test_a_typed_message_over_the_readings_card_in_auto_asks_the_router() -> None:
-    card = approval(phase=READINGS_PHASE, tool_name="consult_user")
-    typed = state("auto", "Talk it through [[arc:explore]]", pending_approval=card)
-    command = await route_turn_node(typed, runtime())
-    assert (command.goto, update_of(command)["pending_approval"]) == (
-        "explore",
-        None,
+async def test_a_clicked_build_row_is_applied_before_build(turn: RouteTurn) -> None:
+    row = FollowUpRow(
+        id="r1", label=f"{BUILD_OPENING}Kinases", kind="build", reading="Kinases"
     )
+
+    command = await route_turn_node(_clicked("explore", row), runtime())
+
+    assert (command.goto, update_of(command)["mode"]) == ("apply_row", "build")
+    assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "build"}}]
 
 
 @pytest.mark.usefixtures("refusing_decisions")

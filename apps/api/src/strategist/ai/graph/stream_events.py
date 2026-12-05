@@ -81,19 +81,6 @@ def turn_route_event(route: TurnRoute) -> DataChunk:
     )
 
 
-class BuildOfferPayload(CamelModel):
-    label: str
-    plan: str
-    gene_count: int | None
-    also: str = ""
-
-
-def build_offer_event(offer: BuildOfferPayload) -> DataChunk:
-    return DataChunk(
-        type="data-build-offer", data=offer.model_dump(by_alias=True, mode="json")
-    )
-
-
 class RecalledMemory(CamelModel):
     """One memory a turn recalled, with the thread that wrote it and when."""
 

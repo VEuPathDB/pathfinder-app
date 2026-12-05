@@ -90,7 +90,6 @@ import type {
   TurnWithdrawnPayload,
   TurnRoutePayload,
   ReplyLinks,
-  BuildOfferPayload,
   FollowUpRow,
   FollowUpRows,
   GenePreview,
@@ -263,7 +262,6 @@ export const DATA_STATEMENT_VERSION: DataStatementVersion = theOnlyVersion(
 export type { TaskListItem, TaskListResponse };
 
 export type {
-  BuildOfferPayload,
   FollowUpRow,
   FollowUpRows,
   GenePreview,
@@ -374,7 +372,6 @@ export type KnownDataPartKind =
   | "data-turn-withdrawn"
   | "data-turn-route"
   | "data-reply-links"
-  | "data-build-offer"
   | "data-follow-ups"
   | "data-gene-preview"
   | "data-lead-usage"
@@ -422,7 +419,6 @@ export interface DataPartPayloadMap {
   "data-turn-withdrawn": TurnWithdrawnPayload;
   "data-turn-route": TurnRoutePayload;
   "data-reply-links": ReplyLinks;
-  "data-build-offer": BuildOfferPayload;
   "data-follow-ups": FollowUpRows;
   "data-gene-preview": GenePreview;
   "data-lead-usage": DataLeadUsagePayload;

@@ -23,6 +23,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/conversation/conv-1",
 }));
 
+import { useThreadModeStore } from "@/state/useThreadModeStore";
+
 import { ReadOnlyThreadProvider } from "../../readOnlyThread";
 import { ChatHelpersProvider } from "../../runtime/chatHelpersContext";
 import { AssistantMessage, UserMessage } from "../MessageRenderer";
@@ -54,6 +56,20 @@ const ROWS: FollowUpRows = {
       label: "Finish the rest with your best guesses",
       kind: "finish",
     },
+  ],
+};
+
+const EXPLORE_ROWS: FollowUpRows = {
+  issued: 2,
+  rows: [
+    {
+      id: "r1",
+      label: "Build a strategy from this: Signal peptides",
+      kind: "build",
+      reading: "Signal peptides",
+      count: 479,
+    },
+    { id: "r2", label: "Which of these are expressed in blood stages?", kind: "ask" },
   ],
 };
 
@@ -284,5 +300,47 @@ describe("DataFollowUps", () => {
 
     expect(screen.getByText("I started with secreted proteins.")).toBeInTheDocument();
     expect(screen.queryAllByTestId("follow-ups")).toHaveLength(0);
+  });
+
+  it("switches the thread to Build before it sends a build row", async () => {
+    const user = userEvent.setup();
+    useThreadModeStore.setState({ modes: { "conv-1": "explore" } });
+    const modesAtSend: (string | undefined)[] = [];
+    const sendMessage = vi.fn(async () => {
+      modesAtSend.push(useThreadModeStore.getState().modes["conv-1"]);
+    });
+    render(
+      <Thread
+        messages={[reply([REPLY, { type: "data-follow-ups", data: EXPLORE_ROWS }])]}
+        sendMessage={sendMessage}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Signal peptides/ }));
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      { text: "Build a strategy from this: Signal peptides" },
+      { body: { rowId: "r1" } },
+    );
+    expect(modesAtSend).toEqual(["build"]);
+  });
+
+  it("sends a question row in the thread's own mode", async () => {
+    const user = userEvent.setup();
+    useThreadModeStore.setState({ modes: { "conv-1": "explore" } });
+    const sendMessage = vi.fn(async () => {});
+    render(
+      <Thread
+        messages={[reply([REPLY, { type: "data-follow-ups", data: EXPLORE_ROWS }])]}
+        sendMessage={sendMessage}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /blood stages/ }));
+
+    expect(useThreadModeStore.getState().modes["conv-1"]).toBe("explore");
+    expect(screen.getAllByTestId("follow-up-count").map((c) => c.textContent)).toEqual([
+      "479 genes",
+    ]);
   });
 });

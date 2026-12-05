@@ -33,7 +33,6 @@ from veupathdb_mcp.catalog import (
 from veupathdb_mcp.tool_payloads import SearchListing
 
 from strategist.ai.tools.standalone import (
-    _catalog_models,
     stated_typing,
 )
 from strategist.services.strategies import (
@@ -242,7 +241,6 @@ def serve_recorded(
             raise WDKError(msg, 404)
         return _response(by_name[ctx.search_name]), ctx.record_type
 
-    monkeypatch.setattr(_catalog_models, "read_search_definition", _definition)
     monkeypatch.setattr(sheet_params, "fetch_search_details", _catalog)
     serve_stated_reads(monkeypatch, definitions)
 

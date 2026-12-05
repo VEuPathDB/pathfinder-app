@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,7 +16,6 @@ from pydantic_ai.messages import ModelMessage, UserContent
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 
 from strategist.ai.capabilities.metering import SpendMeter
-from strategist.ai.explore.readings_card import card_labels
 from strategist.ai.graph._lead_durable import (
     pending_durable_call,
     record_durable_answers,
@@ -24,9 +23,7 @@ from strategist.ai.graph._lead_durable import (
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.exchanges import Exchange, approval_card
-from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
-
-_HAND_OVER_TOOL = "consult_user"
+from strategist.domain.modes import EXPLORE_PHASE
 
 
 @dataclass(frozen=True)
@@ -93,15 +90,7 @@ def explore_park(
     approval = approvals.pending_approval(output=output, phase=phase, messages=messages)
     if approval is None:
         return None
-    readings = approval.tool_name == _HAND_OVER_TOOL and phase == EXPLORE_PHASE
-    parked = READINGS_PHASE if readings else phase
-    return approval.model_copy(
-        update={"phase": parked, "user_message_id": deps.state.user_message_id}
-    )
-
-
-def hands_over(parked: ParkedCall) -> bool:
-    return parked.phase == READINGS_PHASE
+    return approval.model_copy(update={"user_message_id": deps.state.user_message_id})
 
 
 def answer_words(state: PipelineState, card: ParkedCall) -> str:
@@ -117,35 +106,14 @@ def answer_words(state: PipelineState, card: ParkedCall) -> str:
     return f"{verdict}: {response.reason}" if response.reason else verdict
 
 
-def _counted(gene_count: int | None) -> str:
-    return "not counted yet" if gene_count is None else f"{gene_count} genes"
-
-
-def _offered(parked: ParkedCall, counts: Mapping[str, int | None]) -> str:
-    offered = "; ".join(
-        f"{label} ({_counted(counts.get(label))})"
-        for label in card_labels(parked.tool_args)
-    )
-    return f"Readings offered: {offered}"
-
-
-def _card_words(parked: ParkedCall | None, counts: Mapping[str, int | None]) -> str:
-    if parked is None:
-        return ""
-    if hands_over(parked):
-        return _offered(parked, counts)
-    return approval_card(parked.tool_name)
-
-
 def explore_exchange(
     state: PipelineState,
     *,
     reply: str,
     parked: ParkedCall | None,
     answered: ParkedCall | None,
-    counts: Mapping[str, int | None],
 ) -> Exchange:
-    card = _card_words(parked, counts)
+    card = "" if parked is None else approval_card(parked.tool_name)
     if answered is None:
         return Exchange(said=state.user_prompt, reply=reply, card=card)
     if isinstance(answered, PendingDurableCall):

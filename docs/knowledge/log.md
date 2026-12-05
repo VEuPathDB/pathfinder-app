@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **Explore's replies end on rows.** Each reading Explore proposed is a build row under its
+  reply, with the count it measured, and the questions it passes to `suggest_questions` follow
+  as question rows. A build row switches the thread to Build and pins its plan to the single
+  agent; a question row goes to Explore. The Build it button, the readings card and its phase
+  are deleted
+  ([a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
+
 * **What the pipeline left behind is deleted.** The operational spec keeps only what an offered
   reading and a controls offer read; the code that had no other reader went with it, among it
   the orthology round-trip rule, so `WDK-MAP-009` is withdrawn. An adopted controls offer

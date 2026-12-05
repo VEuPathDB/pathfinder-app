@@ -6,9 +6,12 @@ import pytest
 from pydantic_ai import ModelRetry
 
 from strategist.ai.explore.explore_tools import propose_readings
-from strategist.ai.explore.readings_card import proposal_counts
 from strategist.services.experiment.reading_count import ProposedReadingDraft
-from strategist.tests._support.explore_turns import SITE, serve_recorded_readings
+from strategist.tests._support.explore_turns import (
+    SITE,
+    proposal_counts,
+    serve_recorded_readings,
+)
 from strategist.tests._support.run_context import lead_run_context
 from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.site_values import SiteValues
@@ -50,7 +53,10 @@ async def test_a_failed_call_records_none_of_its_readings(
     with pytest.raises(ModelRetry):
         await propose_readings(ctx, readings)
 
-    assert (proposal_counts(ctx.deps), ctx.deps.state.domain.offered_readings) == (
+    assert (
+        proposal_counts(ctx.deps.state.domain),
+        ctx.deps.state.domain.offered_readings,
+    ) == (
         {},
         {},
     )

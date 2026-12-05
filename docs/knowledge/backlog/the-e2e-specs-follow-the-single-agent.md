@@ -35,6 +35,10 @@ Checking labels):
   `strategy-exceptions.spec.ts` (N2, N10, N12), `strategy-standard.spec.ts` (S1),
   `user-datasets.spec.ts` (UD1) and `verification.spec.ts` (V2, V4).
 
+Explore's replies end on rows too: a build row per reading and the questions of
+`suggest_questions`, in place of the Build it button (`build-offer`) and the readings card. No
+spec reads either, and every Explore-arc recording needs a new take with the others.
+
 Read the build from the facts part's root count and the rows (`data-follow-ups`) instead of
 the evidence card, and a check from `check_strategy`'s summary. Every other chat spec needs a
 new recording too, because its arc changed.

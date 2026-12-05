@@ -23,9 +23,11 @@ from strategist_scripted.models.arc import EXPLORE_ECHO
 from strategist_scripted.models.explore_arc import (
     EXPLORE_ARC,
     FIRST_LABEL,
+    FOLLOW_UP_QUESTION,
     NO_READING,
     ONE_READING,
     ONE_READING_ARC,
+    READINGS_REPLY,
     SECOND_LABEL,
 )
 from strategist_scripted.models.registry import ARCS
@@ -79,23 +81,26 @@ def test_the_explore_arc_is_registered_under_its_name() -> None:
 @pytest.mark.parametrize(
     "prompt", ["Which genes carry a signal peptide? [[arc:explore]]"], indirect=True
 )
-def test_the_explore_arc_counts_two_readings_then_offers_them(prompt: str) -> None:
+def test_the_explore_arc_counts_two_readings_then_offers_a_question(
+    prompt: str,
+) -> None:
     messages = _asked(prompt)
 
     counted = _CALL.validate_python(_explore(messages))
     readings = counted.args_as_dict()["readings"]
-    proposed = [{"label": "first plan", "geneCount": 479}, {"label": "second plan"}]
-    offered = _CALL.validate_python(_explore(_after(messages, counted, proposed)))
-    [question] = offered.args_as_dict()["questions"]
+    after_count = _after(messages, counted)
+    offered = _CALL.validate_python(_explore(after_count))
+    reply = _TEXT.validate_python(_explore(_after(after_count, offered)))
 
     assert counted.tool_name == "propose_readings"
     assert [
         [(s["label"], s["search_name"]) for s in r["searches"]] for r in readings
     ] == [[(FIRST_LABEL, SIGNAL_PEPTIDE)], [(SECOND_LABEL, "GenesByGeneType")]]
-    assert offered.tool_name == "consult_user"
-    assert [o["label"] for o in question["options"]] == ["first plan", "second plan"]
-    assert question["allowNotes"] is False
-    assert "hypothesis" in offered.args_as_dict()["reply"]
+    assert (offered.tool_name, offered.args_as_dict()["questions"]) == (
+        "suggest_questions",
+        [FOLLOW_UP_QUESTION],
+    )
+    assert reply.content == READINGS_REPLY
 
 
 @pytest.mark.parametrize(
@@ -103,7 +108,7 @@ def test_the_explore_arc_counts_two_readings_then_offers_them(prompt: str) -> No
     ["I prefer SignalP 6.0. Which genes carry a signal peptide? [[arc:explore]]"],
     indirect=True,
 )
-def test_a_stated_preference_is_remembered_before_the_card(prompt: str) -> None:
+def test_a_stated_preference_is_remembered_before_the_question(prompt: str) -> None:
     counted = _CALL.validate_python(_explore(_asked(prompt)))
 
     kept = _CALL.validate_python(_explore(_after(_asked(prompt), counted)))

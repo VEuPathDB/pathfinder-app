@@ -7,17 +7,14 @@ from assistant_core.models.scripted import (
     called_tool_parts,
     current_scope_id,
     current_turn,
-    next_unmade_call,
     scripted_call,
     scripted_text,
 )
-from pydantic import TypeAdapter
 from pydantic_ai.messages import ModelMessage, TextPart, ToolCallPart
 
 from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.message_words import message
 from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
-from strategist_scripted.models.reads import ToolAnswer, last_answer
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
 
@@ -25,13 +22,13 @@ EXPLORE_ARC: Final = "explore"
 ONE_READING_ARC: Final = "explore-one-reading"
 FIRST_LABEL = "Genes with a predicted signal peptide"
 SECOND_LABEL = "Every protein-coding gene"
-READINGS_QUESTION = "Which reading should the strategy build?"
+FOLLOW_UP_QUESTION = "Which of these genes are expressed in blood stages?"
 READINGS_REPLY = (
     "[mock] Two readings the site can build answer this question. The first "
     "reads the site's signal peptide search and the second its gene type "
-    "search, and each option shows the genes the site counts for it. My "
-    "hypothesis is that the first reading answers the question more closely, "
-    "since the second holds every protein-coding gene."
+    "search, and each row under this reply shows the genes the site counts for "
+    "it. My hypothesis is that the first reading answers the question more "
+    "closely, since the second holds every protein-coding gene."
 )
 NO_READING = (
     "[mock] The site holds no search that states this as asked, so I propose "
@@ -76,34 +73,6 @@ def _readings(organism: str) -> dict[str, Any]:
     }
 
 
-class _Proposed(ToolAnswer):
-    label: str
-
-
-_PROPOSED: TypeAdapter[list[_Proposed]] = TypeAdapter(list[_Proposed])
-
-
-def proposed_labels(messages: list[ModelMessage]) -> list[str]:
-    answer = last_answer(messages, "propose_readings")
-    return (
-        [] if answer is None else [p.label for p in _PROPOSED.validate_python(answer)]
-    )
-
-
-def _card(labels: list[str]) -> dict[str, Any]:
-    return {
-        "reply": READINGS_REPLY,
-        "questions": [
-            {
-                "id": "reading",
-                "prompt": READINGS_QUESTION,
-                "options": [{"label": label} for label in labels],
-                "allowNotes": False,
-            }
-        ],
-    }
-
-
 def _kept_preference() -> list[ToolCallPart]:
     stated = message()
     if _PREFERENCE.search(stated) is None:
@@ -130,14 +99,16 @@ def one_reading(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return scripted_call("propose_readings", {"readings": [first]})
 
 
-def explore_readings(messages: list[ModelMessage]) -> ToolCallPart:
+def explore_readings(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     organism = SiteValues.for_site(current_scope_id.get()).organism
     sequence = [
         scripted_call("propose_readings", _readings(organism)),
         *_kept_preference(),
-        scripted_call("consult_user", _card(proposed_labels(messages))),
+        scripted_call("suggest_questions", {"questions": [FOLLOW_UP_QUESTION]}),
     ]
-    return next_unmade_call(sequence, messages)
+    made = {call.tool_name for call in called_tool_parts(current_turn(messages))}
+    unmade = [call for call in sequence if call.tool_name not in made]
+    return unmade[0] if unmade else scripted_text(READINGS_REPLY)
 
 
 def off_topic_reply(messages: list[ModelMessage]) -> TextPart:

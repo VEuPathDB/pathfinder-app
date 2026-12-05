@@ -8,16 +8,26 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, JsonValue, model_validator
 from veupathdb.domain.strategy import CombineOp, StrategyStep
 
+from strategist.domain.modes import TurnRoute
 from strategist.domain.named_value import named_value
 from strategist.domain.strategy.operational_spec import BoundValue
+from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.value_binding import plain_value
 
 type RowKind = Literal[
-    "add_step", "replace_step", "remove_step", "change_value", "finish", "other"
+    "add_step",
+    "replace_step",
+    "remove_step",
+    "change_value",
+    "finish",
+    "other",
+    "build",
+    "ask",
 ]
 
 FINISH_LABEL: Final = "Finish the rest with your best guesses"
+BUILD_OPENING: Final = "Build a strategy from this: "
 FOLLOW_UPS_PART: Final = "data-follow-ups"
 STALE: Final = "stale"
 SITE_NOT_READ: Final = "site_not_read"
@@ -103,6 +113,7 @@ class FollowUpRow(CamelModel):
     action_words: str | None = None
     count: int | None = Field(default=None, ge=0)
     target_revision: str | None = None
+    reading: str | None = None
 
     @model_validator(mode="after")
     def _holds_what_its_kind_applies(self) -> Self:
@@ -117,6 +128,10 @@ class FollowUpRow(CamelModel):
                 _refuse("a change_value row names a value")
             case "finish" if self.label != FINISH_LABEL:
                 _refuse(f"a finish row says {FINISH_LABEL!r}")
+            case "build" if self.reading is None:
+                _refuse("a build row names the reading it builds")
+            case "ask" if self.count is not None:
+                _refuse("a question row carries no count")
             case _:
                 pass
         opening = self.opening()
@@ -150,8 +165,14 @@ class FollowUpRow(CamelModel):
                 return self.action_words or ""
             case "finish":
                 return FINISH_LABEL
+            case "build":
+                return BUILD_OPENING
             case _:
                 return ""
+
+    @property
+    def route(self) -> TurnRoute:
+        return "explore" if self.kind == "ask" else "build"
 
     def stale_against(self, steps: dict[str, StrategyStep]) -> bool:
         if self.target_step_id is None:
@@ -180,6 +201,26 @@ class FollowUpRows(CamelModel):
 
     def replaced_by(self, rows: Sequence[FollowUpRow]) -> FollowUpRows:
         return FollowUpRows(rows=tuple(rows), issued=self.issued + len(rows))
+
+    def offered_by_explore(
+        self, readings: Sequence[OfferedReading], questions: Sequence[str]
+    ) -> FollowUpRows:
+        ids = iter(self.ids_for(len(readings) + len(questions)))
+        built = [
+            FollowUpRow(
+                id=next(ids),
+                label=f"{BUILD_OPENING}{reading.label}",
+                kind="build",
+                reading=reading.label,
+                count=reading.gene_count,
+            )
+            for reading in readings
+        ]
+        asked = [
+            FollowUpRow(id=next(ids), label=question, kind="ask")
+            for question in questions
+        ]
+        return self.replaced_by([*built, *asked])
 
     def without(self, row_id: str) -> FollowUpRows:
         kept = tuple(row for row in self.rows if row.id != row_id)

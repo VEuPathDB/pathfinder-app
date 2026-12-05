@@ -25,7 +25,7 @@ one reader of that rule.
   the card is submitted through `handleConsultSubmit`. The api takes a note-only answer to any
   question kind and hands the note to the agent that asked as the card's answer; no code reads
   a value in the words. When the current question has
-  `allowNotes` false, as on Explore's readings card, the words are sent as the next message and
+  `allowNotes` false, the words are sent as the next message and
   the card closes (`takesTypedNotes` in `content/parts/consultDraft.ts`). Words that start with
   a slash are a command, not an answer, and go to the commands as they do with no card open.
 - **Typed words under any other card.** They are sent as the next message. The route node

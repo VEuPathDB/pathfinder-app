@@ -52,7 +52,7 @@ def _explore_tools() -> FunctionToolset[Any]:
 def test_explore_holds_no_tool_that_writes_the_strategy() -> None:
     assert agent_tool_names(build_explore_agent()) == {
         "propose_readings",
-        "consult_user",
+        "suggest_questions",
         "search_for_searches",
         "get_search_overview",
         "get_parameter_options",
@@ -110,12 +110,11 @@ def test_a_tool_new_to_a_shared_toolset_does_not_reach_explore(
     assert "_writes_a_step" not in agent_tool_names(build_explore_agent())
 
 
-def test_the_readings_card_and_the_account_ask_need_the_researchers_yes() -> None:
+def test_only_the_account_ask_needs_the_researchers_yes() -> None:
     tools = _explore_tools().tools
 
     assert [n for n, t in sorted(tools.items()) if t.requires_approval] == [
-        "ask_to_read_the_account",
-        "consult_user",
+        "ask_to_read_the_account"
     ]
 
 
@@ -175,10 +174,11 @@ def test_a_readings_count_takes_one_reading_at_least() -> None:
     )
 
 
-def test_the_readings_card_is_described_as_the_readings_card() -> None:
-    described = _explore_tools().tools["consult_user"].description or ""
+def test_a_question_row_set_holds_one_to_three_questions() -> None:
+    schema = _explore_tools().tools["suggest_questions"].function_schema.json_schema
+    questions = schema["properties"]["questions"]
 
-    assert described.startswith("End the turn on the readings card")
+    assert (questions["minItems"], questions["maxItems"]) == (1, 3)
 
 
 def test_the_single_agents_card_keeps_its_own_description() -> None:

@@ -156,9 +156,8 @@ async def propose_readings(
     more. It keeps every gene any search finds, scores each gene by the
     weights of the searches that find it, and is counted by score. A plan it
     cannot count is proposed as not counted yet. A later call replaces this turn's proposals,
-    so propose alternatives together. Offer two or more proposals on one
-    ``consult_user`` card, each option labelled exactly as returned here. One
-    proposal takes no card.
+    so propose alternatives together. Each proposal shows as a row under the
+    reply that builds it.
 
     Args:
         readings: One proposal at least, each one plan.

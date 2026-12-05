@@ -7,10 +7,10 @@ from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
 from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
-from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE
+from strategist.domain.follow_ups import BUILD_OPENING
+from strategist.domain.modes import EXPLORE_PHASE
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
-    FIRST_PLAN,
     FIRST_READING,
     GENE_TYPE_REPORT,
     NO_READING_PROMPT,
@@ -28,6 +28,7 @@ from strategist.tests._support.explore_turns import (
 )
 from strategist.tests._support.recorded_counts import recorded_count
 from strategist_scripted.models.explore_arc import (
+    FOLLOW_UP_QUESTION,
     NO_READING,
     ONE_READING,
     READINGS_REPLY,
@@ -39,17 +40,33 @@ def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     return install_explore_doubles(monkeypatch)
 
 
-async def test_an_explore_turn_parks_the_readings_card_under_the_readings_phase(
+def _rows(doubles: ExploreDoubles) -> list[tuple[str, str, int | None]]:
+    [*_, last] = doubles.of_type("data-follow-ups")
+    return [(r["kind"], r["label"], r.get("count")) for r in last["data"]["rows"]]
+
+
+async def test_an_explore_turn_ends_on_a_build_row_per_reading_and_its_questions(
     doubles: ExploreDoubles,
 ) -> None:
     command = await run_explore(explore_state(EXPLORE_PROMPT))
 
-    park = update_of(command)["pending_approval"]
-    shown = [t for t in doubles.types() if t in {"text-delta", "tool-approval-request"}]
     assert command.goto == "finalize_turn"
-    assert (park.phase, park.tool_name) == (READINGS_PHASE, "consult_user")
-    assert shown[-2:] == ["text-delta", "tool-approval-request"]
-    assert "pending_durable_call" not in update_of(command)
+    assert "pending_approval" not in update_of(command)
+    assert doubles.of_type("tool-approval-request") == []
+    assert _rows(doubles) == [
+        (
+            "build",
+            f"{BUILD_OPENING}{FIRST_READING}",
+            recorded_count(SIGNAL_PEPTIDE_REPORT),
+        ),
+        (
+            "build",
+            f"{BUILD_OPENING}{SECOND_READING}",
+            recorded_count(GENE_TYPE_REPORT),
+        ),
+        ("ask", FOLLOW_UP_QUESTION, None),
+    ]
+    assert domain_of(command).follow_ups.rows[0].reading == FIRST_READING
 
 
 async def test_the_card_reply_follows_the_facts(doubles: ExploreDoubles) -> None:
@@ -61,26 +78,24 @@ async def test_the_card_reply_follows_the_facts(doubles: ExploreDoubles) -> None
     assert types[0] == "data-turn-status"
 
 
-async def test_an_explore_turn_writes_the_hand_over(doubles: ExploreDoubles) -> None:
+async def test_an_explore_turn_records_its_exchange(doubles: ExploreDoubles) -> None:
     del doubles
     domain = domain_of(await run_explore(explore_state(EXPLORE_PROMPT)))
 
     assert domain.exchanges[-1].said == EXPLORE_PROMPT
-    assert domain.exchanges[-1].card == (
-        f"Readings offered: {FIRST_READING} ({recorded_count(SIGNAL_PEPTIDE_REPORT)} genes); "
-        f"{SECOND_READING} ({recorded_count(GENE_TYPE_REPORT)} genes)"
-    )
+    assert domain.exchanges[-1].card == ""
     assert domain.exchanges[-1].reply == READINGS_REPLY
     assert list(domain.offered_readings) == [FIRST_READING, SECOND_READING]
     assert EXPLORE_PROMPT in domain.request_messages
 
 
-async def test_a_turn_with_no_buildable_reading_parks_nothing(
+async def test_a_turn_with_no_buildable_reading_parks_nothing_and_offers_no_row(
     doubles: ExploreDoubles,
 ) -> None:
     command = await run_explore(explore_state(NO_READING_PROMPT))
 
     assert "pending_approval" not in update_of(command)
+    assert doubles.of_type("data-follow-ups") == []
     assert doubles.replies() == [NO_READING]
     assert domain_of(command).exchanges[-1].reply == NO_READING
 
@@ -108,7 +123,7 @@ async def test_a_stated_preference_parks_for_explore_with_its_question(
     assert domain_of(command).exchanges[-1].card == "approve remember"
 
 
-async def test_an_answered_preference_resumes_explore_to_the_readings_card(
+async def test_an_answered_preference_resumes_explore_to_its_rows(
     doubles: ExploreDoubles,
 ) -> None:
     first = explore_state(PREFERENCE_PROMPT)
@@ -126,8 +141,8 @@ async def test_an_answered_preference_resumes_explore_to_the_readings_card(
 
     resumed = await run_explore(answered)
 
-    park = update_of(resumed)["pending_approval"]
-    assert (park.phase, park.tool_name) == (READINGS_PHASE, "consult_user")
+    assert update_of(resumed)["pending_approval"] is None
+    assert [kind for kind, *_ in _rows(doubles)] == ["build", "build", "ask"]
     assert domain_of(resumed).exchanges[-1].kind == "card_answer"
     assert domain_of(resumed).exchanges[-1].said == "yes"
     assert list(domain_of(resumed).offered_readings) == [FIRST_READING, SECOND_READING]
@@ -148,28 +163,13 @@ async def test_one_buildable_reading_is_counted_and_offered_to_build(
     assert doubles.of_type("tool-approval-request") == []
     assert doubles.replies() == [ONE_READING]
     assert domain_of(command).exchanges[-1].card == ""
-    assert [c["data"] for c in doubles.of_type("data-build-offer")] == [
-        {
-            "label": FIRST_READING,
-            "plan": FIRST_PLAN,
-            "geneCount": recorded_count(SIGNAL_PEPTIDE_REPORT),
-            "also": "",
-        }
+    assert _rows(doubles) == [
+        (
+            "build",
+            f"{BUILD_OPENING}{FIRST_READING}",
+            recorded_count(SIGNAL_PEPTIDE_REPORT),
+        )
     ]
-
-
-async def test_a_turn_that_offers_the_readings_card_offers_no_build(
-    doubles: ExploreDoubles,
-) -> None:
-    await run_explore(explore_state(EXPLORE_PROMPT))
-
-    assert doubles.of_type("data-build-offer") == []
-
-
-async def test_a_turn_with_no_reading_offers_no_build(doubles: ExploreDoubles) -> None:
-    await run_explore(explore_state(NO_READING_PROMPT))
-
-    assert doubles.of_type("data-build-offer") == []
 
 
 async def test_a_fresh_explore_turn_leaves_its_mark_to_the_route_node(

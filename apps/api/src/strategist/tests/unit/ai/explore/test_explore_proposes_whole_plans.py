@@ -7,7 +7,6 @@ from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import ModelRetry
 
 from strategist.ai.explore.explore_tools import ProposedCount, propose_readings
-from strategist.ai.explore.readings_card import proposal_counts
 from strategist.domain.comparison_facts import ComparedVariant
 from strategist.domain.refusal import Problem, Problems, RefusalKey
 from strategist.services.experiment.reading_count import (
@@ -19,6 +18,7 @@ from strategist.tests._support.explore_turns import (
     GENE_TYPE_REPORT,
     SIGNAL_PEPTIDE_REPORT,
     SITE,
+    proposal_counts,
     serve_recorded_readings,
 )
 from strategist.tests._support.recorded_counts import recorded_count
@@ -84,7 +84,7 @@ async def test_a_combined_proposal_is_counted_and_kept(
     assert proposed.gene_count == expected
     assert proposed.label == "Coding genes with no signal peptide"
     assert " MINUS " in proposed.plan
-    assert proposal_counts(ctx.deps) == {proposed.label: expected}
+    assert proposal_counts(ctx.deps.state.domain) == {proposed.label: expected}
     assert ctx.deps.state.turn_markers.proposed_readings == [proposed.label]
     assert [c.id for c in domain.offered_readings[proposed.label].spec.criteria] == [
         "coding",

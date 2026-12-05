@@ -104,6 +104,7 @@ TOOL_EFFECTS: dict[str, ToolEffect] = {
     "clear_strategy": ToolEffect.WRITES,
     "rename_strategy": ToolEffect.WRITES,
     "suggest_next_steps": ToolEffect.WRITES,
+    "suggest_questions": ToolEffect.WRITES,
     "consult_user": ToolEffect.WRITES,
     "ask_eda_cut": ToolEffect.WRITES,
     "ask_to_read_the_account": ToolEffect.WRITES,

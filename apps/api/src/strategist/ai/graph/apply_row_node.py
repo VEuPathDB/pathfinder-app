@@ -63,10 +63,13 @@ async def apply_row_node(
     if row is None:
         return Command(goto="single", update=update)
     domain.follow_ups = domain.follow_ups.without(row.id)
-    if row.kind in ("finish", "other"):
-        update["user_prompt"] = row.label
-        update["user_parts"] = [TextUIPart(text=row.label)]
-        return Command(goto="single", update=update)
     markers = domain.markers_for(state.user_message_id)
-    markers.row_outcome = await _outcome(row, state, runtime.context, markers)
+    match row.kind:
+        case "finish" | "other":
+            update["user_prompt"] = row.label
+            update["user_parts"] = [TextUIPart(text=row.label)]
+        case "build":
+            markers.picked_reading = row.reading
+        case _:
+            markers.row_outcome = await _outcome(row, state, runtime.context, markers)
     return Command(goto="single", update=update)

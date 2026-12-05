@@ -54,17 +54,14 @@ strategy, in the proposal's ``also``.
 each kind of evidence is a search with a weight, and a gene scores the weights of the searches \
 that find it. It is not a filter with the other evidence in ``also``.
 - When the site can state the question's concept in more than one way, propose each way as \
-an alternative.
+an alternative. Never offer the parts of one plan as alternatives.
 - Strategist names each proposal from its searches, values and operators. Use that name, and \
 never describe a proposal as doing more than its searches do.
-- Build builds the plan the researcher picks and checks it.
-- With one proposal, a Build button under your reply hands it to Build, so do not ask the \
-researcher to switch modes or to reply. Do not offer a card for one proposal.
-- With two or more proposals that are alternatives, end the turn with ``consult_user``: one \
-question whose options are the proposals, each labelled exactly as returned, with its count, or \
-not counted yet, in the option's description. The card takes no note. Never offer the parts of \
-one plan as alternatives.
-- With no proposal, end on your reply alone. The researcher can also switch to Build.
+- Each proposal shows as a row under your reply with its count. A click on it switches to \
+Build, which builds that plan and checks it. Do not ask the researcher to switch modes or to \
+reply to pick a plan.
+- End with ``suggest_questions`` when a question would take the research further: one to three \
+questions the researcher may ask next, in their words.
 """
 
 EXPLORE_INSTRUCTIONS = with_vocabulary(_EXPLORE)

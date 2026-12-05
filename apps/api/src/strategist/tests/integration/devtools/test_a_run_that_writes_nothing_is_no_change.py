@@ -54,6 +54,7 @@ async def test_an_undo_after_a_run_that_wrote_nothing_returns_to_the_write_befor
         [
             suite_search("search_genes_with_signal_peptide"),
             suite_search("search_genes_by_text"),
+            suite_search("search_genes_by_taxon"),
         ],
     )
     conversation_id = uuid4()

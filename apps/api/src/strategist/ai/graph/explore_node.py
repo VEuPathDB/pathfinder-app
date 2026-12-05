@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, Literal, Protocol
@@ -42,7 +42,6 @@ from strategist.ai.explore.explore_model import (
     LeadModelContext,
     resolve_explore_model_context,
 )
-from strategist.ai.explore.readings_card import proposal_counts, proposals
 from strategist.ai.graph._explore_turn import (
     ExploreTurn,
     explore_exchange,
@@ -73,8 +72,6 @@ from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.stream_events import (
-    BuildOfferPayload,
-    build_offer_event,
     recalled_memories_event,
     turn_route_event,
 )
@@ -83,13 +80,13 @@ from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
+from strategist.ai.single.rows import follow_ups_event
 from strategist.domain.modes import (
     EXPLORE_PHASE,
     SINGLE_PHASE,
     route_of_parked_phase,
 )
 from strategist.domain.reply_note import render_note
-from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.platform.tiers import EXPLORE_ROLE
 from strategist.services.strategies.session_factory import (
     refuse_a_build_on_an_unreadable_plan,
@@ -259,22 +256,17 @@ def _show_the_reply(
     return " ".join([note, *said] if note else said)
 
 
-def _offer_the_build(
-    writer: Any,
-    parked: PendingApproval | PendingDurableCall | None,
-    proposed: Sequence[OfferedReading],
+def _offer_explore_rows(
+    writer: Any, deps: LeadDeps, parked: PendingApproval | PendingDurableCall | None
 ) -> None:
-    match proposed:
-        case [reading] if parked is None:
-            offer = BuildOfferPayload(
-                label=reading.label,
-                plan=reading.plan,
-                gene_count=reading.gene_count,
-                also=reading.also,
-            )
-            emit_chunk(writer, build_offer_event(offer))
-        case _:
-            return
+    domain = deps.state.domain
+    if parked is not None:
+        return
+    domain.follow_ups = domain.follow_ups.offered_by_explore(
+        domain.proposed_readings(), domain.turn_markers.questions_offered
+    )
+    if domain.follow_ups.rows:
+        emit_chunk(writer, follow_ups_event(domain.follow_ups))
 
 
 @dataclass(frozen=True)
@@ -352,14 +344,11 @@ async def _run_explore_turn(
             await show_a_changed_result(
                 writer, context.strategy_session, state.turn_markers
             )
-        _offer_the_build(writer, run.parked, proposals(deps))
+        if seat.phase == EXPLORE_PHASE:
+            _offer_explore_rows(writer, deps, run.parked)
         state.domain.record_exchange(
             explore_exchange(
-                state,
-                reply=reply,
-                parked=run.parked,
-                answered=turn.answered,
-                counts=proposal_counts(deps),
+                state, reply=reply, parked=run.parked, answered=turn.answered
             )
         )
     delta = explore_state_delta(

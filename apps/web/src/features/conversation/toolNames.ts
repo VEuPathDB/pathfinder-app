@@ -44,6 +44,7 @@ export const TOOL_LABELS: Record<string, string> = {
   check_strategy: "Check the strategy",
   undo_last_change: "Undo the last change",
   suggest_next_steps: "Suggest next steps",
+  suggest_questions: "Suggest questions",
   get_strategy: "Read the strategy",
   read_step_ids: "Read step ids",
   step_columns: "List step columns",

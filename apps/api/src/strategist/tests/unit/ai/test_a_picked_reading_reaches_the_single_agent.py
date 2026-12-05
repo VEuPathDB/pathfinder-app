@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from assistant_core.graph.turn_state import PendingApproval, UserQuestionAnswer
 from pydantic_ai import RunContext
 from veupathdb.domain.parameters import StringValue
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.agent import pinned_picked_reading
-from strategist.domain.modes import READINGS_PHASE
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
@@ -42,33 +40,19 @@ _PLAN_TEXT = (
 )
 
 
-def _offered(prompt: str) -> RunContext[LeadDeps]:
-    ctx = lead_run_context(user_prompt=prompt)
-    ctx.deps.state.domain.offer_reading(
+def _picked(label: str | None) -> RunContext[LeadDeps]:
+    ctx = lead_run_context(user_prompt="Build a strategy from this")
+    state = ctx.deps.state
+    state.domain.offer_reading(
         OfferedReading(label=_LABEL, plan=_LABEL, gene_count=219, spec=_PLAN)
     )
+    state.turn_markers.picked_reading = label
     return ctx
 
 
-def test_the_build_message_of_an_offered_plan_pins_that_plan() -> None:
+def test_the_reading_a_clicked_row_picked_pins_that_plan() -> None:
     assert (
-        pinned_picked_reading(_offered(f'Build "{_LABEL}".')),
-        pinned_picked_reading(_offered("Build something else.")),
-    ) == (_PLAN_TEXT, None)
-
-
-def test_a_reading_picked_on_the_card_pins_that_plan() -> None:
-    ctx = _offered("")
-    state = ctx.deps.state
-    state.pending_approval = PendingApproval(
-        phase=READINGS_PHASE, tool_call_id="call_readings", tool_name="consult_user"
-    )
-    state.user_question_answers = {
-        "call_readings": [
-            UserQuestionAnswer(
-                question_id="q1", prompt="Which reading?", chosen_labels=[_LABEL]
-            )
-        ]
-    }
-
-    assert pinned_picked_reading(ctx) == _PLAN_TEXT
+        pinned_picked_reading(_picked(_LABEL)),
+        pinned_picked_reading(_picked("Another plan")),
+        pinned_picked_reading(_picked(None)),
+    ) == (_PLAN_TEXT, None, None)

@@ -21,7 +21,6 @@ from strategist.ai.explore.explore_agent import (
     pinned_unreadable_strategy,
 )
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
-from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
     pinned_conversation,
@@ -34,8 +33,7 @@ from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow
-from strategist.domain.modes import READINGS_PHASE
-from strategist.domain.strategy.reading_plan import label_built_by, picked_plan_text
+from strategist.domain.strategy.reading_plan import picked_plan_text
 from strategist.platform.refusals import agent_capabilities
 
 
@@ -86,22 +84,9 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
             )
 
 
-def _picked_labels(state: PipelineState) -> list[str | None]:
-    card = state.pending_approval
-    picked = (
-        []
-        if card is None or card.phase != READINGS_PHASE
-        else state.user_question_answers.get(card.tool_call_id, [])
-    )
-    return [
-        label_built_by(state.user_prompt),
-        *(label for answer in picked for label in answer.chosen_labels),
-    ]
-
-
 def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
     state = ctx.deps.state
-    offered = state.domain.picked_offer(_picked_labels(state))
+    offered = state.domain.picked_offer(state.turn_markers.picked_reading)
     return None if offered is None else picked_plan_text(offered)
 
 

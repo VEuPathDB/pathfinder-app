@@ -3,11 +3,9 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
-from pydantic_ai import DeferredToolRequests
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from strategist.ai.explore.explore_agent import build_explore_agent
-from strategist.ai.explore.readings_card import card_labels, proposal_counts
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
@@ -20,11 +18,13 @@ from strategist.tests._support.explore_turns import (
     SIGNAL_PEPTIDE_REPORT,
     SITE,
     RecordedReports,
+    proposal_counts,
     serve_recorded_readings,
 )
 from strategist.tests._support.recorded_counts import recorded_count
 from strategist.tests._support.run_context import turn_runtime
 from strategist_scripted.models import get_mock_model
+from strategist_scripted.models.explore_arc import FOLLOW_UP_QUESTION, READINGS_REPLY
 from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
 
 
@@ -54,7 +54,7 @@ def explore_deps(
     )
 
 
-async def test_the_explore_arc_counts_two_readings_and_offers_them(
+async def test_the_explore_arc_counts_two_readings_and_ends_on_a_reply(
     session_maker: async_sessionmaker[AsyncSession], reports: RecordedReports
 ) -> None:
     deps = explore_deps(EXPLORE_PROMPT, session_maker)
@@ -63,11 +63,9 @@ async def test_the_explore_arc_counts_two_readings_and_offers_them(
         deps.state.user_prompt, deps=deps, model=get_mock_model()
     )
 
-    assert isinstance(result.output, DeferredToolRequests)
-    [call] = result.output.approvals
-    assert call.tool_name == "consult_user"
-    assert card_labels(call.args_as_dict()) == [FIRST_READING, SECOND_READING]
-    assert proposal_counts(deps) == {
+    assert result.output == READINGS_REPLY
+    assert deps.state.turn_markers.questions_offered == [FOLLOW_UP_QUESTION]
+    assert proposal_counts(deps.state.domain) == {
         FIRST_READING: recorded_count(SIGNAL_PEPTIDE_REPORT),
         SECOND_READING: recorded_count(GENE_TYPE_REPORT),
     }
@@ -75,7 +73,7 @@ async def test_the_explore_arc_counts_two_readings_and_offers_them(
     assert deps.runtime.strategy_session.get_graph(None) is None
 
 
-async def test_a_reply_with_no_buildable_reading_ends_with_no_card(
+async def test_a_reply_with_no_buildable_reading_proposes_nothing(
     session_maker: async_sessionmaker[AsyncSession], reports: RecordedReports
 ) -> None:
     deps = explore_deps(NO_READING_PROMPT, session_maker)
@@ -87,4 +85,4 @@ async def test_a_reply_with_no_buildable_reading_ends_with_no_card(
     assert isinstance(result.output, str)
     assert result.output.startswith("[mock]")
     assert reports.ran == []
-    assert proposal_counts(deps) == {}
+    assert proposal_counts(deps.state.domain) == {}

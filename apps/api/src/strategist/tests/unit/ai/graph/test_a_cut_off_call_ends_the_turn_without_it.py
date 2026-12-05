@@ -1,5 +1,5 @@
 """A call the output token limit cut off ends the turn on a plain sentence, and
-no part of a cut-off card reaches the thread."""
+no part of the cut-off call reaches the thread."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _TWO_CALLS = UsageLimits(request_limit=2)
 _CUT_OFF_STOP = f"{CUT_OFF} Send the message again and I will start over from it."
-_CUT_OFF_ARGS = '{"reply": "Two readings fit.", "openQuestions": [{"id": "q1", "que'
+_CUT_OFF_ARGS = '{"readings": [{"title": "Signal peptides", "searches": [{"la'
 
 
 def _call_id(messages: list[ModelMessage]) -> str:
@@ -39,7 +39,9 @@ def _call_id(messages: list[ModelMessage]) -> str:
 
 def _cut_off(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     del info
-    call = ToolCallPart("consult_user", _CUT_OFF_ARGS, tool_call_id=_call_id(messages))
+    call = ToolCallPart(
+        "propose_readings", _CUT_OFF_ARGS, tool_call_id=_call_id(messages)
+    )
     return ModelResponse(parts=[call], finish_reason="length")
 
 
@@ -49,7 +51,7 @@ async def _cut_off_stream(
     del info
     yield {
         0: DeltaToolCall(
-            name="consult_user",
+            name="propose_readings",
             json_args=_CUT_OFF_ARGS,
             tool_call_id=_call_id(messages),
         )
@@ -98,7 +100,7 @@ def test_a_cut_off_call_ends_the_turn_on_a_plain_sentence() -> None:
     assert stop == _CUT_OFF_STOP
 
 
-async def test_a_cut_off_card_is_never_drawn_as_a_card(
+async def test_a_cut_off_call_is_never_drawn_as_a_call(
     doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(explore_node, "resolve_explore_model_context", _cut_off_model)
@@ -106,5 +108,5 @@ async def test_a_cut_off_card_is_never_drawn_as_a_card(
 
     await run_explore(explore_state(EXPLORE_PROMPT))
 
-    called = [c for c in doubles.chunks() if c.get("toolName") == "consult_user"]
+    called = [c for c in doubles.chunks() if c.get("toolName") == "propose_readings"]
     assert [c["type"] for c in called if c["type"] == "tool-input-available"] == []

@@ -28,13 +28,12 @@ from strategist.ai.explore.account_reads import (
     read_my_thread,
 )
 from strategist.ai.explore.explore_tools import catalog_reads, propose_readings
-from strategist.ai.explore.readings_card import (
-    READINGS_CARD_DESCRIPTION,
-    readings_card_can_ask,
+from strategist.ai.explore.follow_up_questions import (
+    SUGGEST_QUESTIONS_DESCRIPTION,
+    suggest_questions,
 )
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.lead_consult import consult_user
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_pins import (
     pinned_conversation,
@@ -74,12 +73,7 @@ def build_explore_toolset() -> AbstractToolset[LeadDeps]:
     base: FunctionToolset[LeadDeps] = FunctionToolset(
         tools=[
             Tool(propose_readings),
-            Tool(
-                consult_user,
-                requires_approval=True,
-                args_validator=readings_card_can_ask,
-                description=READINGS_CARD_DESCRIPTION,
-            ),
+            Tool(suggest_questions, description=SUGGEST_QUESTIONS_DESCRIPTION),
             *catalog_reads(),
             Tool(list_record_columns),
             Tool(read_search_table),

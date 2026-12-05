@@ -34,7 +34,7 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
 from strategist.domain.exchanges import Exchange
-from strategist.domain.modes import EXPLORE_PHASE, READINGS_PHASE, SINGLE_PHASE
+from strategist.domain.modes import EXPLORE_PHASE, SINGLE_PHASE
 from strategist.tests._support.durable_answers import PCA_RESULT
 from strategist.tests._support.run_context import turn_runtime
 from strategist_scripted.models.explore_arc import FIRST_LABEL, SECOND_LABEL
@@ -96,12 +96,6 @@ def parked_approval(*, phase: str, tool_name: str, **args: Any) -> PendingApprov
         tool_name=tool_name,
         tool_args=args,
         prior_messages_json=_prior(),
-    )
-
-
-def readings_park(*labels: str) -> PendingApproval:
-    return parked_approval(
-        phase=READINGS_PHASE, tool_name="consult_user", **card_of(*labels)
     )
 
 
@@ -229,19 +223,6 @@ def test_a_task_still_running_leaves_a_fresh_turn() -> None:
     assert (turn.prompt, turn.answered) == (EXPLORE_PROMPT, None)
 
 
-def test_a_readings_card_parks_under_the_readings_phase() -> None:
-    deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
-
-    park = explore_park(
-        deferred(approvals=[consult_call(FIRST_LABEL, SECOND_LABEL)]), deps, MESSAGES
-    )
-
-    assert park is not None
-    assert (park.phase, park.tool_name) == (READINGS_PHASE, "consult_user")
-    assert isinstance(park, PendingApproval)
-    assert park.user_message_id == deps.state.user_message_id
-
-
 def test_a_single_agent_question_parks_under_its_own_phase() -> None:
     deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
 
@@ -294,25 +275,9 @@ def test_the_exchange_of_a_fresh_turn_keeps_the_message() -> None:
         reply="Nothing to build.",
         parked=None,
         answered=None,
-        counts={},
     )
 
     assert ex == Exchange(said=EXPLORE_PROMPT, reply="Nothing to build.")
-
-
-def test_the_exchange_of_a_readings_card_lists_the_counts() -> None:
-    ex = explore_exchange(
-        state(user_prompt=EXPLORE_PROMPT),
-        reply="Two readings.",
-        parked=readings_park(FIRST_LABEL, SECOND_LABEL),
-        answered=None,
-        counts={FIRST_LABEL: 812, SECOND_LABEL: 95},
-    )
-
-    assert ex.card == (
-        f"Readings offered: {FIRST_LABEL} (812 genes); {SECOND_LABEL} (95 genes)"
-    )
-    assert (ex.kind, ex.said, ex.reply) == ("message", EXPLORE_PROMPT, "Two readings.")
 
 
 def test_the_exchange_of_another_park_asks_for_approval() -> None:
@@ -325,7 +290,6 @@ def test_the_exchange_of_another_park_asks_for_approval() -> None:
         reply="",
         parked=parked,
         answered=None,
-        counts={},
     )
 
     assert ex.card == "approve remember"
@@ -341,7 +305,6 @@ def test_an_approval_card_of_explore_is_named_in_words() -> None:
         reply="",
         parked=parked,
         answered=None,
-        counts={},
     )
 
     assert ex.card == "approve ask to read the account"
@@ -357,7 +320,7 @@ def test_the_exchange_of_an_answered_card_says_the_answer() -> None:
     )
 
     ex = explore_exchange(
-        answered_state, reply="Kept nothing.", parked=None, answered=parked, counts={}
+        answered_state, reply="Kept nothing.", parked=None, answered=parked
     )
 
     assert ex == Exchange(kind="card_answer", said="no: not now", reply="Kept nothing.")
@@ -371,7 +334,6 @@ def test_the_exchange_of_a_finished_task_is_a_task_result() -> None:
         reply="The reduction is done.",
         parked=None,
         answered=parked,
-        counts={},
     )
 
     assert ex == Exchange(kind="task_result", reply="The reduction is done.")
@@ -404,7 +366,7 @@ def test_the_delta_clears_a_card_a_typed_message_superseded() -> None:
 
 def test_the_delta_parks_the_new_card() -> None:
     held = state(user_prompt=EXPLORE_PROMPT)
-    park = readings_park(FIRST_LABEL, SECOND_LABEL)
+    park = parked_approval(phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS)
 
     delta = explore_state_delta(
         held, deps_of(held), parked=park, answered=None, spent=SpendMeter(), memories=[]

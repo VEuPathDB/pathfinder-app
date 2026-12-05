@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A thread answers in Explore or Build
-description: Each Strategist turn runs one of two agents in one graph, Explore or the single agent (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers one on a Build it button and two or more on a readings card, and the picked plan is pinned to the single agent as the plan to build, while words typed over that card are a new message, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
+description: Each Strategist turn runs one of two agents in one graph, Explore or the single agent (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers each as a build row under its reply beside the question rows it writes, a clicked build row pins its plan to the single agent as the plan to build, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
 tags: [modes, explore, router, decisions, single-agent, graph, persistence]
 generated: { by: claude-code/opus-5.5, at: 2026-11-06T00:00:00Z }
 status: stable
@@ -26,18 +26,18 @@ A branch or a copy opens on the source thread's mode, and a revert keeps it.
 
 **Build.** A Build turn goes to the `single` node. A click on a follow-up row
 (`ChatRequestBody.rowId`) goes to the `apply_row` node, which applies the stored row by id, and
-then to `single`.
+then to `single`. A click on a question row (kind `ask`) goes to Explore in any mode
+(`FollowUpRow.route`).
 
 **Who answers a turn.** The route node decides in this order:
 
 1. A resume goes to the agent that parked the call (`parked_route`): a completion turn that
    carries the parked durable call's answer, and an answer to the parked card. A typed message
    over a card Explore parked is a new message: it routes by the mode (the router in Auto), and
-   the card closes. This holds for the readings card (phase `readings`), a preference to
-   remember and a sweep. A typed message over a card the single agent parked goes to the
+   the card closes. This holds for a preference to remember, the account ask and a sweep. A typed message over a card the single agent parked goes to the
    single agent, which reads it as its next message, and the card closes. In the web, typed words over a consult card whose question allows notes
-   answer the card as a note. Over a card whose question takes no note, such as the readings
-   card, the words are sent as a new message (`takesTypedNotes` in
+   answer the card as a note. Over a card whose question takes no note the words are sent as a
+   new message (`takesTypedNotes` in
    `features/conversation/content/parts/consultDraft.ts`).
 2. Mode `explore` goes to Explore and mode `build` to the single agent.
 3. In Auto, a turn with no words goes to the single agent, and the router decides every other
@@ -52,8 +52,7 @@ choice question, `build` or `explore`. The request holds the measured instructio
 `strategy_line` (the step count, the final step's title and its count) and the last 4,000 of
 the message. The turn goes to Build only when the build probability is at least
 `BUILD_PROBABILITY_FLOOR`, 0.65. A refusal, an error, a key refusal or 5 seconds without an
-answer routes to Explore. For a request with one buildable reading, Explore offers a Build it
-button, and for two or more it offers the readings card. A mock
+answer routes to Explore. Explore offers each buildable reading as a build row under its reply. A mock
 deployment routes by the `[[arc:<name>]]` token (`strategist_scripted/models/route.py`): an arc whose name
 starts with `explore` goes to Explore.
 
@@ -146,17 +145,18 @@ the site. A search with more ids than the read holds leaves the plan not counted
 proposal is counted before any is recorded, so a failed call records none. Each proposal is kept
 in `StrategyDomainState.offered_readings`, which a new Build request does not set aside.
 
-With one proposal and no card, the Explore node writes a `data-build-offer` part (title,
-generated plan, gene count or none, `also`), shown under the last reply as a Build it button
-(`content/parts/DataBuildOffer.tsx`) that switches the thread to Build and sends
-`Build "<label>".` With two or more alternatives Explore ends on `consult_user`; its validator
-(`ai/explore/readings_card.py`) admits one untyped question whose options are this turn's
-proposals, with no note and no replaced requirement. The card parks under the `readings` phase
-(`READINGS_PHASE`, `domain/modes.py`), which routes to the single agent, so a pick resumes in
-Build, while a typed message over it routes by the mode.
+An Explore turn that parks nothing ends on the same `data-follow-ups` part Build uses
+(`domain/follow_ups.py::FollowUpRows.offered_by_explore`, written by the Explore node). Each
+proposal of the turn is one `build` row, "Build a strategy from this: <label>", with the count
+`propose_readings` measured. The questions the model passed to `suggest_questions`
+(`ai/explore/follow_up_questions.py`, one to three) follow as `ask` rows with no count. A turn
+with neither replaces the stored rows with none. In the web (`content/parts/DataFollowUps.tsx`)
+a click on a build row switches the thread to Build and sends the row; a question row is sent in
+the thread's own mode.
 
-Build is not bypassed. The plan a `Build "<label>".` message names, else the one a card answer
-picked (`picked_offer`), is pinned to the single agent as the plan to build
+Build is not bypassed. A clicked build row goes through `apply_row`, which writes nothing and
+records the row's reading on the message's turn markers (`TurnMarkers.picked_reading`). That
+plan (`picked_offer`) is pinned to the single agent as the plan to build
 (`ai/single/agent.py::pinned_picked_reading`, `reading_plan.picked_plan_text`): each search with
 its wire values and the structure, with Explore's words after it. The single agent builds it
 and checks it with `check_strategy` as any request. Explore writes its exchange and the
@@ -167,9 +167,8 @@ researcher's words into the shared state.
 The router was measured on 178 real messages (168 build, 10 explore), 3 runs each, on
 2026-11-06. It scored 93.3 percent with identical answers across runs, at 0.14 s median and
 about $0.00005 a turn. At the 0.65 floor, 19 of 168 build messages detour through Explore and
-9 of 10 explore messages are caught. A detour costs one Explore reply. For a request with
-one buildable reading, the reply carries a Build it button; for two or more,
-it offers the readings card, and a pick builds the reading. A missed concept question costs
+9 of 10 explore messages are caught. A detour costs one Explore reply. Each buildable reading in the
+reply is a build row, and a click builds it. A missed concept question costs
 a strategy built from words no search states.
 
 The measurement used context text built by hand from recorded runs. Production sends
@@ -179,16 +178,16 @@ off-topic message. The 0.65 floor stands as measured on 2026-11-06 on those 178 
 hand-built context. No re-measure is planned, because no set of explore messages written by
 testers exists.
 
-A typed message over the readings card is a new message and not an answer to the card. The
-card asks the researcher to pick one counted reading. Words typed instead say something the
-card does not offer, so the mode decides who answers them, as for any new message.
+A reading is offered as a row and not on a card, so the turn ends with nothing parked. Words
+the researcher types instead of a click are a new message, and the mode decides who answers
+them.
 
 A resume skips the router because the parked call belongs to one agent's run. Sent to the
 other agent, the answer finds no call to resume.
 
 # Rejected
 
-**A Build it button that builds the plan with no model.** It skips what Build does around a
+**A build row that builds the plan with no model.** It skips what Build does around a
 build: the organism and vocabulary refusals the write tools return, the questions a plan leaves
 open, and the `check_strategy` review. Explore runs on the faster tier and does none of them.
 
@@ -197,9 +196,9 @@ open, and the `check_strategy` review. Explore runs on the faster tier and does 
 in both runs that reached it; one run offered the two halves as alternatives on the card, and one
 named a 7-TM search for an orthology filter it did not apply.
 
-**A readings card with one option.** `CardQuestion` refuses a question with one option as no
-choice, and a card parks the turn for an answer the researcher already gave by asking. The
-button sends the reading as a new Build message.
+**A readings card and a Build it button.** A card parks the turn for an answer, and one
+reading needed a second surface, a button, since a card question takes two options at least.
+Rows show one reading or several the same way and park nothing.
 
 **A reply that tells the researcher to switch to Build.** The researcher then switched the mode
 and had to send a message of their own before anything was built.

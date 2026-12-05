@@ -100,6 +100,7 @@ const REGISTERED = [
   "start_gene_model_audit",
   "step_columns",
   "suggest_next_steps",
+  "suggest_questions",
   "undo_last_change",
   "update_combine_operator",
   "update_leaf_params",

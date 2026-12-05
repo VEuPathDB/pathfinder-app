@@ -250,6 +250,7 @@ def test_a_stored_row_holds_every_value_the_model_stated_and_no_count() -> None:
         "target_revision",
         "action_words",
         "count",
+        "reading",
     }
 
 

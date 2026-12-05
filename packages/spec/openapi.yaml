@@ -13572,29 +13572,6 @@ components:
       - source
       title: BoundValue
       type: object
-    BuildOfferPayload:
-      properties:
-        label:
-          title: Label
-          type: string
-        plan:
-          title: Plan
-          type: string
-        geneCount:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Genecount
-        also:
-          default: ''
-          title: Also
-          type: string
-      required:
-      - label
-      - plan
-      - geneCount
-      title: BuildOfferPayload
-      type: object
     ColumnTally:
       properties:
         id:
@@ -14610,6 +14587,11 @@ components:
           - type: string
           - type: 'null'
           title: Targetrevision
+        reading:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reading
       required:
       - id
       - label
@@ -15324,6 +15306,8 @@ components:
       - change_value
       - finish
       - other
+      - build
+      - ask
       type: string
     SavedKind:
       enum:
@@ -16567,10 +16551,6 @@ components:
         backgroundTaskStarted:
           anyOf:
           - $ref: '#/components/schemas/BackgroundTaskStarted'
-          - type: 'null'
-        buildOffer:
-          anyOf:
-          - $ref: '#/components/schemas/BuildOfferPayload'
           - type: 'null'
         columnTally:
           anyOf:

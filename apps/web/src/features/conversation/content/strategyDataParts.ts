@@ -1,4 +1,3 @@
-import { DataBuildOffer } from "./parts/DataBuildOffer";
 import { DataColumnTally } from "./parts/DataColumnTally";
 import { DataFactsNotices } from "./parts/DataFactsNotices";
 import { DataGeneSet } from "./parts/DataGeneSet";
@@ -27,7 +26,6 @@ export type StrategyDataPartKind =
   | "data-gene-set"
   | "data-gene-set-list"
   | "data-strategy-revision"
-  | "data-build-offer"
   | "data-follow-ups"
   | "data-gene-preview";
 
@@ -46,7 +44,6 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-gene-set-list": DataGeneSetList,
   // SupersededBadge reads the revision off the parts array.
   "data-strategy-revision": noRender,
-  "data-build-offer": DataBuildOffer,
   "data-follow-ups": noRender,
   "data-gene-preview": noRender,
 };

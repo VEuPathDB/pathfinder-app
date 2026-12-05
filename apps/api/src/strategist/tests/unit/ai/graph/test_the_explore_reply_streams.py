@@ -107,7 +107,7 @@ async def test_a_reply_streams_after_its_facts_and_is_written_once(
         len(doubles.of_type("text-delta")) > 1,
         doubles.replies(),
         _withdrawn(doubles),
-        types.index("text-end") < types.index("data-build-offer"),
+        types.index("text-end") < types.index("data-follow-ups"),
     ) == (True, True, [ONE_READING], [], True)
     assert part.startswith("explore-reply-")
 
