@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **The check compares an asked value as the held value is compared.** `strategy_check._holds`
+  reads an asked string through `same_param_value` after its token fold, so an expression the
+  site's parse reads alike is held and a regrouping is a mismatch
+  ([a held expression is compared by its parsed form](decisions/a-held-expression-is-compared-by-its-parsed-form.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input
