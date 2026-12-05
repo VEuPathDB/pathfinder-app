@@ -10,6 +10,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyAst
 
 from strategist.domain.last_change import change_between
 from strategist.domain.strategy.revision import strategy_revision
+from strategist.domain.turn_writes import TurnWrites
 from strategist.persistence.models import User
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.persistence.repositories.conversation_update import ConversationUpdate
@@ -64,7 +65,9 @@ async def _write(
 
 
 async def _turn(conversation_id: UUID, *writes: tuple[StrategyAst, bool]) -> None:
-    with writes_named_by(uuid4()):
+    with writes_named_by(
+        TurnWrites(conversation_id=conversation_id, message_id=uuid4())
+    ):
         for ast, saved in writes:
             await _write(conversation_id, ast, saved=saved)
 

@@ -19,9 +19,13 @@ changed nothing shows none.
 - **Which genes moved.** Each revision row may keep the gene ids of its root step
   (`strategy_revisions.root_genes`, `domain/root_genes.py::RootGenes`): every id when the root
   lists at most `STEP_IDS_CAP` (5,000) and the read returned as many ids as the count, else the
-  count alone. Before a turn's first write, `services/strategies/turn_genes.py` reads the root of
-  the revision the turn opened on, unless that row already keeps its genes, because a write can
-  patch that step in place or delete it. The epilogue reads the root of the turn's last revision
+  count alone; the cap and the read count genes, not transcript rows. Every write to the site
+  goes through the commit path (`commit_tree`, `drop_the_tree`), and its site API is opened only
+  after `services/strategies/turn_genes.py` reads the root of the revision the turn opened on,
+  once per turn (`TurnWrites.site_written`), unless that row already keeps its genes, because a
+  write can patch that step in place or delete it. A turn that changed the strategy without
+  writing to the site, such as a clear, reads that root in the epilogue, where the site still
+  holds it unchanged. The epilogue reads the root of the turn's last revision
   and keeps it on that row, so the next turn opens on genes already kept and reads nothing
   first. The part carries `added` and `dropped` (`GeneMoves`: a count, the ids, and `tooLarge`);
   when either root is past the cap both carry no count and no ids, and when either root was not

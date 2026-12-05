@@ -53,6 +53,7 @@ from strategist.ai.conversation.turn_failure import (
 from strategist.ai.conversation.turn_stop import watch_for_cancel
 from strategist.ai.conversation.turn_title import write_turn_name
 from strategist.ai.conversation.work_log import WorkLog
+from strategist.domain.turn_writes import TurnWrites
 from strategist.platform.log_ids import LogIds, log_ids_scope
 from strategist.services.conversations.turns import load_conversation, writes_named_by
 from strategist.services.search_waits import researcher_search_turn
@@ -251,13 +252,15 @@ async def _run_turn_with_context(
         )
 
     writer.graph_ran = True
-    result = await _drive_graph(
-        body=body,
-        graph_input=graph_input,
-        compiled_graph=compiled_graph,
-        runtime_context=runtime_context,
-        writer=writer,
-    )
+    turn = TurnWrites(conversation_id=body.conversation_id, message_id=turn_message_id)
+    with writes_named_by(turn):
+        result = await _drive_graph(
+            body=body,
+            graph_input=graph_input,
+            compiled_graph=compiled_graph,
+            runtime_context=runtime_context,
+            writer=writer,
+        )
 
     title_task = title_of_a_kept_prompt(title_task, result)
     finish_reason = (
@@ -277,9 +280,11 @@ async def _run_turn_with_context(
             ),
         )
     if spec.turn_epilogue is not None:
-        for chunk in await spec.turn_epilogue(
-            body.conversation_id, message_id=turn_message_id
-        ):
+        with writes_named_by(turn):
+            epilogue = await spec.turn_epilogue(
+                body.conversation_id, message_id=turn_message_id
+            )
+        for chunk in epilogue:
             await writer.write(chunk)
     await write_turn_name(
         title_task,
@@ -363,19 +368,18 @@ async def _drive_graph(
     }
     cancel_event: asyncio.Event = runtime_context.cancel_event
 
-    with writes_named_by(turn_message_id):
-        consume_task = asyncio.create_task(
-            _consume_graph_stream(
-                _StreamConsumerCtx(
-                    compiled_graph=compiled_graph,
-                    graph_input=graph_input,
-                    thread_config=thread_config,
-                    runtime_context=runtime_context,
-                    writer=tracked,
-                    result=result,
-                ),
+    consume_task = asyncio.create_task(
+        _consume_graph_stream(
+            _StreamConsumerCtx(
+                compiled_graph=compiled_graph,
+                graph_input=graph_input,
+                thread_config=thread_config,
+                runtime_context=runtime_context,
+                writer=tracked,
+                result=result,
             ),
-        )
+        ),
+    )
 
     async def _kill_on_cancel() -> None:
         await cancel_event.wait()

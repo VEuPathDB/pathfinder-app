@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-from uuid import UUID
-
-from assistant_core.platform.db import DBSessionFactory
+from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
 from veupathdb.domain.strategy import StrategyAst
 from veupathdb.errors import VEuPathDBError
@@ -19,7 +17,7 @@ from strategist.domain.strategy.revision import parse_strategy_ast
 from strategist.domain.unread import Unread
 from strategist.persistence.models import StrategyRevisionView
 from strategist.persistence.repositories.strategy_revision import (
-    THE_TURNS_MESSAGE,
+    THE_TURNS_WRITES,
     StrategyRevisionRepository,
 )
 from strategist.services.gene_sets.step_genes import first_step_gene_ids
@@ -70,21 +68,32 @@ def _held_genes(revision: StrategyRevisionView | None) -> RootGenes | None:
     return revision.root_genes
 
 
-async def keep_the_genes_before_the_turn(
-    site_id: str,
-    conversation_id: UUID | None,
-    session_factory: DBSessionFactory | None,
-) -> None:
-    turn = THE_TURNS_MESSAGE.get()
-    if turn is None or conversation_id is None or session_factory is None:
+async def keep_the_genes_before_the_turn(site_id: str) -> None:
+    turn = THE_TURNS_WRITES.get()
+    if turn is None or turn.site_written:
         return
-    async with session_factory() as session:
+    turn.site_written = True
+    async with async_session_factory() as session:
         revisions = StrategyRevisionRepository(session)
-        before = await revisions.before_the_turn(conversation_id, message_id=turn)
+        before = await revisions.before_the_turn(
+            turn.conversation_id, message_id=turn.message_id
+        )
         if before is None or before.root_genes is not None:
             return
         await kept_genes(revisions, site_id, before)
         await session.commit()
+
+
+async def _genes_before(
+    revisions: StrategyRevisionRepository,
+    site_id: str,
+    before: StrategyRevisionView | None,
+) -> RootGenes | Unread | None:
+    held = _held_genes(before)
+    turn = THE_TURNS_WRITES.get()
+    if held is not None or before is None or turn is None or turn.site_written:
+        return held
+    return await kept_genes(revisions, site_id, before)
 
 
 async def moved_genes(
@@ -94,7 +103,7 @@ async def moved_genes(
     before: StrategyRevisionView | None,
     last: StrategyRevisionView,
 ) -> tuple[GeneMoves, GeneMoves] | None:
-    was = _held_genes(before)
+    was = await _genes_before(revisions, site_id, before)
     now = await kept_genes(revisions, site_id, last)
     match was, now:
         case RootGenes(), RootGenes():

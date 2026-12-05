@@ -3,8 +3,10 @@
 ## 2026-12-05
 
 * **A change line lists the genes it moved.** Each revision row keeps its root's gene ids
-  (`strategy_revisions.root_genes`, read before a turn's first write and in the epilogue, at
-  most 5,000, never a partial list), and the change part carries `added` and `dropped`. The
+  (`strategy_revisions.root_genes`, at most 5,000 genes, never a partial list). The commit path
+  reads the root the turn opened on before the turn's first write to the site, the epilogue
+  reads the turn's last root, and a turn that wrote nothing to the site, such as a clear,
+  reads both there; the change part carries `added` and `dropped`. The
   opened line shows "+N genes" and "-M genes", each with its ids, Copy and Download, by click,
   tap or keyboard; a share of a change that reads a private input shows the counts only
   ([a turn shows the strategy change it made](decisions/a-turn-shows-the-strategy-change-it-made.md)).

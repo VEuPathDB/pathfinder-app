@@ -12,6 +12,7 @@ from veupathdb.domain.strategy import StrategyAst
 from strategist.assistants.strategist_spec import strategy_change_chunks
 from strategist.domain.strategy.ast_diff import StepMark
 from strategist.domain.strategy_change import ChangeKind, HeadlineClause
+from strategist.domain.turn_writes import TurnWrites
 from strategist.persistence.models import User
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.persistence.repositories.conversation_update import ConversationUpdate
@@ -82,7 +83,9 @@ def _joined(gametocyte: str) -> StrategyAst:
 
 async def _turn(conversation_id: UUID, *writes: StrategyAst) -> UUID:
     message_id = uuid4()
-    with writes_named_by(message_id):
+    with writes_named_by(
+        TurnWrites(conversation_id=conversation_id, message_id=message_id)
+    ):
         for ast in writes:
             async with db.async_session_factory() as session:
                 await ConversationRepository(session).update_conversation(

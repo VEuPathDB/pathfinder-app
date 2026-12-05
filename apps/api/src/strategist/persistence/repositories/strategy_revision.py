@@ -16,6 +16,7 @@ from strategist.domain.strategy.revision import (
     strategy_revision_of_raw,
     without_wdk_ids,
 )
+from strategist.domain.turn_writes import TurnWrites
 from strategist.persistence.models import (
     ConversationStrategyView,
     StrategyRevision,
@@ -23,12 +24,17 @@ from strategist.persistence.models import (
 )
 from strategist.persistence.rows import rows_changed
 
-__all__ = ["StrategyRevisionRepository"]
+__all__ = ["THE_TURNS_WRITES", "StrategyRevisionRepository"]
 
 
-THE_TURNS_MESSAGE: ContextVar[UUID | None] = ContextVar(
-    "the_turns_message", default=None
+THE_TURNS_WRITES: ContextVar[TurnWrites | None] = ContextVar(
+    "the_turns_writes", default=None
 )
+
+
+def _the_turns_message() -> UUID | None:
+    turn = THE_TURNS_WRITES.get()
+    return None if turn is None else turn.message_id
 
 
 class StrategyRevisionRepository:
@@ -72,7 +78,7 @@ class StrategyRevisionRepository:
             wdk_strategy_created_here=strategy.wdk_strategy_created_here,
             is_saved=strategy.is_saved,
             name=name,
-            message_id=message_id or THE_TURNS_MESSAGE.get(),
+            message_id=message_id or _the_turns_message(),
         )
         self.session.add(row)
         await self.session.flush()
