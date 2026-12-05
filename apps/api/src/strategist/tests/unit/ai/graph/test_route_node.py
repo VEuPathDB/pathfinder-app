@@ -212,6 +212,26 @@ async def test_a_click_on_a_row_no_longer_offered_routes_as_a_typed_message(
     assert turn.chunks() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
 
 
+@pytest.mark.usefixtures("turn")
+@pytest.mark.parametrize(
+    ("mode", "label", "routed"),
+    [
+        ("build", "Narrow to secreted genes", "single"),
+        ("auto", "Talk it through [[arc:explore]]", "explore"),
+        ("auto", "Build it [[arc:single-build]]", "single"),
+    ],
+)
+async def test_a_gone_row_routes_by_the_threads_mode(
+    mode: str, label: str, routed: str
+) -> None:
+    gone = FollowUpRow(id="r9", label=label, kind="other")
+    clicked = _clicked(mode, gone).model_copy(update={"domain": StrategyDomainState()})
+
+    command = await route_turn_node(clicked, runtime())
+
+    assert (command.goto, update_of(command)["clicked_row"]) == (routed, None)
+
+
 @pytest.mark.usefixtures("refusing_decisions")
 async def test_a_typed_message_over_a_single_agent_card_goes_to_it(
     turn: RouteTurn,

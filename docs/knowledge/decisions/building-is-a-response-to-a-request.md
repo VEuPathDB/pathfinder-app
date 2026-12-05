@@ -8,7 +8,7 @@ verified: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the tools a turn reaches follow its typed state](the-tools-a-turn-reaches-follow-its-typed-state.md): the classification no longer withholds a tool.
+> Superseded by [the tools a turn reaches follow its typed state](the-tools-a-turn-reaches-follow-its-typed-state.md): the classification no longer withholds a tool. The Lead, its classification and the gate below were deleted with the pipeline; the names below are the ones they had then, and none of them is in the code now.
 
 # The decision
 
@@ -28,18 +28,18 @@ turn that does: `new_strategy`, `extend_strategy`, `edit_strategy`,
 `PrepareTools[LeadDeps]`. It runs on every model step and applies three
 filters in order.
 
-**Until this turn is classified**, the list holds `UNCLASSIFIED_TOOLS` and
-nothing else: `classify_user_intent`, the two offer cards a typed yes accepts,
-and the reads and saves that change no strategy (among them the record, step,
-count and membership reads and the two research reads). A turn is classified when
-`LeadDeps.intent` is set AND `PipelineState.turn_markers.intent_classified` is
-true for the message this turn answers, so a classification recorded by an
-earlier message unlocks nothing.
+**Until a turn was classified**, the list held `UNCLASSIFIED_TOOLS` and
+nothing else: `classify_user_intent`, the two offer cards a typed yes accepted,
+and the reads and saves that changed no strategy (among them the record, step,
+count and membership reads and the two research reads). A turn was classified when
+the Lead's deps held an intent AND the turn's markers recorded a classification
+for the message the turn answered, so a classification recorded by an
+earlier message unlocked nothing.
 
-**Once classified**, a turn whose classification is not a building one loses
-`BUILDING_TOOLS`, the tools `TOOL_EFFECTS` (`ai/agents/tool_declarations.py`) declares as
-builds: the five dispatch tools plus `open_eda_analysis`, `set_eda_filters`,
-`run_eda_compute`, `run_eda_dimensionality_reduction` and `create_eda_step`.
+**Once classified**, a turn whose classification was not a building one lost
+`BUILDING_TOOLS`, the tools declared as builds: the five dispatch tools plus
+`open_eda_analysis`, `set_eda_filters`, `run_eda_compute`,
+`run_eda_dimensionality_reduction` and `create_eda_step`.
 
 **Strategist reads no audit request.** The Lead holds no audit tool and the reader
 has no audit reading; a gene-model audit is offered only through the audit assistant
