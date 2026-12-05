@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **The conformance run has the test account to itself.** Under parallel workers a served-tool test
+  created and deleted a strategy while the conformance suite compared the account across a
+  read-only call. Every `live_wdk` test now holds the account shared and the conformance run holds
+  it alone (`tests/_support/account_lease.py`)
+  ([verification gates](conventions/verification-gates.md)).
+
 * **A separation tree reads in words.** An offer's tree and a run's sketch draw the words each
   combine node carries ("In both"), written by `combine_words`; `COMBINE_OP_LABELS` is gone from
   `@strategist/shared`

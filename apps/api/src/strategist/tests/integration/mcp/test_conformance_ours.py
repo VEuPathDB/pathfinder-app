@@ -28,6 +28,7 @@ from veupathdb.wdk import get_strategy_api
 from veupathdb_mcp.server import SERVER_NAME, TOOLS
 from veupathdb_mcp.wdk import fetch_gene_ids_from_step
 
+from strategist.tests._support.account_lease import the_account_alone
 from strategist.tests._support.step_reads import GENES_OF_ONE_GENOME
 from strategist.tests.integration.mcp._served import (
     RECORD_TYPE,
@@ -314,18 +315,19 @@ async def admission_record(
     del served_endpoint
     if wdk_registered_token is None:
         pytest.skip(NO_CREDENTIALS_REASON)
-    async with owned_step_for(wdk_registered_token) as step:
-        controls = await control_genes(step, wdk_registered_token)
-        assert controls
-        # The suite's fixtures call asyncio.run, which needs a thread that holds
-        # no running event loop.
-        return await asyncio.to_thread(
-            run_the_suite,
-            tmp_path_factory.mktemp("mcp-conformance"),
-            wdk_registered_token,
-            service_bearer,
-            sample_arguments(step, controls),
-        )
+    with the_account_alone():
+        async with owned_step_for(wdk_registered_token) as step:
+            controls = await control_genes(step, wdk_registered_token)
+            assert controls
+            # The suite's fixtures call asyncio.run, which needs a thread that holds
+            # no running event loop.
+            return await asyncio.to_thread(
+                run_the_suite,
+                tmp_path_factory.mktemp("mcp-conformance"),
+                wdk_registered_token,
+                service_bearer,
+                sample_arguments(step, controls),
+            )
 
 
 def test_no_conformance_check_fails_against_the_served_endpoint(

@@ -28,6 +28,7 @@ from strategist.jobs.completion import open_completion_turn
 from strategist.jobs.job_context import TurnJobContext
 from strategist.jobs.runtime import build_worker_context
 from strategist.platform.identity import APPLICATION_ID
+from strategist.tests._support.account_lease import the_account_shared
 from strategist.tests._support.catalog_writes import clear_catalog_writes
 from strategist.tests._support.declared_record_types import (
     serve_declared_record_types,
@@ -55,6 +56,16 @@ def calling_application() -> Iterator[None]:
         yield
     finally:
         application_id_ctx.reset(token)
+
+
+@pytest.fixture(autouse=True)
+def the_test_account(request: pytest.FixtureRequest) -> Iterator[None]:
+    """A ``live_wdk`` test shares the registered account with every other one."""
+    if request.node.get_closest_marker("live_wdk") is None:
+        yield
+        return
+    with the_account_shared():
+        yield
 
 
 @pytest.fixture(autouse=True)

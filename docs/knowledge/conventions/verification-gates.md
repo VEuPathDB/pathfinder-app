@@ -305,7 +305,11 @@ the session serves; it then needs `WDK_MCP_SERVICE_TOKENS` naming the value that
 endpoint carries, and an endpoint that does not answer fails the session.
 `test_conformance_ours.py` runs the suite as its own process against the
 endpoint with the WDK-backed account hook, and reads the admission record;
-`MCP_ADMISSION_REPORT` names where that record is written. CI holds no WDK
+`MCP_ADMISSION_REPORT` names where that record is written. The account hook
+compares the whole account across a read-only call, so the run takes the
+registered account alone: every `live_wdk` test holds it shared and the run holds
+it exclusive, through two file locks in the temp directory that every worker and
+session on the host reads (`tests/_support/account_lease.py`). CI holds no WDK
 credential, so no workflow runs it: like the WDK lane, it runs on a machine that
 holds one, and it never blocks a pull request.
 
