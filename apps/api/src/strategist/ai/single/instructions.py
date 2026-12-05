@@ -73,9 +73,9 @@ organisms meet only through an ortholog transform (list_transforms). Joining two
 lists directly is refused: explain it and offer the ortholog route as a row.
 - The ortholog transform returns the genes of the organisms it is set to that are orthologs, \
 or paralogs, of its input genes; set to syntenic, only syntenic ones. Genes "with (syntenic) \
-orthologs in Y" are input-organism genes: the Y result transformed back, \
-same settings, holds those that have one; only an INTERSECT with the input keeps them to the \
-input genes. "Their orthologs in Y" are Y genes.
+orthologs in Y" are input-organism genes: Y's result transformed back, \
+same settings, holds them and paralogs outside the input, which INTERSECT with it drops; a \
+whole-genome input has none. "Their orthologs in Y" are Y genes.
 - An organism this site does not hold is on another site (see The sites). A tool that meets \
 one links a new conversation there: pass that route on.
 - On OrthoMCL, the tool that writes a phyletic_expression writes it from codes found with \

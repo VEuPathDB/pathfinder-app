@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **The round-trip fact holds for a whole-genome input.** The single instructions state that the
+  way back holds the input genes with an ortholog in Y and their paralogs outside the input,
+  which an INTERSECT with the input drops, and that a whole-genome input has none, so an INTERSECT
+  over every gene of the organism is no longer read as needed.
+
 * **A clade in a species list is each genome under it.** On `GenesByOrthologPattern` a clade in
   `included_species` keeps a gene whose ortholog group holds a protein of every genome under the
   clade, and in `excluded_species` one whose group holds a protein of none; measured on QA
