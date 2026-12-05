@@ -34,7 +34,9 @@ two parts, the facts the tool's own summary states and the short reason the agen
   at its arguments (`tool-input-error`) or at its run. While a call runs its line says what it is
   doing ("Building the strategy", "Reading 2 gene records"), and every tool that draws a line
   declares that form, and while a card waits it says so ("Waiting for your answer
-  before building the strategy"); the card's question never settles it. A resumed turn knows
+  before building the strategy"). A summary on an open call never settles it: only the output
+  or the card's request does, so a card's question never reads as done. After the turn, the web
+  keeps a line running while a background task of its tool has not completed. A resumed turn knows
   the parked call because the stream announces it again from the parked call it resumes.
 - **A count states only what returned.** One predicate, `WorkCall.counts`, leaves out a call
   that failed, was refused or was declined, and both the folded lookups and a read line count

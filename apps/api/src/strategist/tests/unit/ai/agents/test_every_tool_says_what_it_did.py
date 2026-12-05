@@ -3,8 +3,6 @@ from __future__ import annotations
 import pytest
 from pydantic import JsonValue
 
-from strategist.ai.agents.tool_actions import ACTION_TOOLS
-from strategist.ai.agents.tool_audit_reads import AUDIT_READ_TOOLS
 from strategist.ai.agents.tool_declarations import (
     TOOL_DECLARATIONS,
     TOOL_WORDS,
@@ -12,7 +10,6 @@ from strategist.ai.agents.tool_declarations import (
 )
 from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.ai.agents.tool_reads import READ_TOOLS
-from strategist.ai.agents.tool_searches import SEARCH_TOOLS
 from strategist.domain.work_lines import ToolWords, WorkCall, WorkLines
 from strategist.tests._support.tool_names import served_tool_names, tool_parameters
 
@@ -135,12 +132,6 @@ def test_every_lookup_names_the_arguments_that_pick_its_target() -> None:
             or (name in held and not set(declared.words.by) <= held[name])
         )
     ] == []
-
-
-def test_a_tool_is_declared_once() -> None:
-    tables = [READ_TOOLS, AUDIT_READ_TOOLS, SEARCH_TOOLS, ACTION_TOOLS]
-
-    assert sum(len(table) for table in tables) == len(set().union(*map(set, tables)))
 
 
 def test_the_join_refuses_a_tool_declared_twice() -> None:

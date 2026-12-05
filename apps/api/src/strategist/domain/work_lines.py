@@ -71,6 +71,7 @@ class WorkCall(CamelModel):
     target: str | None = None
     reason: str = ""
     summary: str = ""
+    told: CallStatus | None = None
     status: CallStatus = "running"
 
     @property
@@ -92,13 +93,15 @@ class WorkCall(CamelModel):
         return self.words.missed(self.status)
 
     def settled_as(self, status: CallStatus) -> Self:
-        if self.status not in _OPEN and status != "waiting":
+        if self.status not in _OPEN:
             return self
-        return self.model_copy(update={"status": status})
+        returned = status == "ok" and self.told is not None
+        return self.model_copy(update={"status": self.told if returned else status})
 
     def said(self, summary: str, status: CallStatus) -> Self:
-        kept = self.status if self.status == "waiting" else status
-        return self.model_copy(update={"summary": summary, "status": kept})
+        if self.status in _OPEN:
+            return self.model_copy(update={"summary": summary, "told": status})
+        return self.model_copy(update={"summary": summary, "status": status})
 
 
 class WorkLine(CamelModel):

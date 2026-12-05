@@ -65,8 +65,6 @@ async def test_a_declined_card_reads_as_declined_in_the_resumed_turn(
         body=decline_card(cid, asked, mode="build"),
     )
 
-    assert work_lines(resumed)[0] == (
-        "Declined: kept a note",
-        "declined",
-        [_call_id(asked)],
-    )
+    assert work_lines(resumed) == [
+        ("Declined: kept a note", "declined", [_call_id(asked)])
+    ]

@@ -26,7 +26,7 @@ def _lines(written: list[dict[str, Any]]) -> list[tuple[str, str, str]]:
     return [(line.facts, line.reason, line.status) for line in lines]
 
 
-def test_a_summary_said_before_the_output_keeps_its_status() -> None:
+def test_a_summary_said_before_the_output_settles_with_it() -> None:
     log = WorkLog()
     log.saw(
         _wire(
@@ -41,9 +41,9 @@ def test_a_summary_said_before_the_output_keeps_its_status() -> None:
         _wire(tool_summary_event(tool_call_id="c1", summary="No genes", status="empty"))
     )
 
-    unchanged = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="0")))
+    settled = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="0")))
 
-    assert (_lines(said), unchanged) == ([("No genes", "to size it", "empty")], [])
+    assert (said, _lines(settled)) == ([], [("No genes", "to size it", "empty")])
 
 
 def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:

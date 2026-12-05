@@ -283,3 +283,24 @@ def test_a_lookup_still_running_says_what_it_is_reading() -> None:
         [("Reading a gene record", "running")],
         [("Reading 2 gene records", "running")],
     ]
+
+
+def test_the_question_of_a_card_never_reads_as_done() -> None:
+    asked = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
+
+    assert [(line.facts, line.status) for line in WorkLines.of([asked]).lines] == [
+        ("Building the strategy", "running")
+    ]
+
+
+@pytest.mark.parametrize("status", ["ok", "declined", "failed", "corrected"])
+def test_a_request_reopens_no_settled_call(status: Any) -> None:
+    call = _call("c1", "action", _BUILD, status=status)
+
+    assert call.settled_as("waiting").status == status
+
+
+def test_a_declined_card_stays_declined_whatever_its_question_said() -> None:
+    asked = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
+
+    assert asked.settled_as("waiting").settled_as("declined").status == "declined"
