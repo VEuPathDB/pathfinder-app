@@ -90,9 +90,9 @@ async def wired(
     monkeypatch: pytest.MonkeyPatch,
     patch_app_db_engine: None,
     db_cleaner: None,
-    embedding_index_cleaner: None,
+    embedding_vectors_cleaner: None,
 ) -> AsyncGenerator[_Client]:
-    del patch_app_db_engine, db_cleaner, embedding_index_cleaner
+    del patch_app_db_engine, db_cleaner, embedding_vectors_cleaner
     client = _Client()
     monkeypatch.setattr(catalog, "get_eda_client", lambda _site: client)
     token = veupathdb_auth_token_ctx.set("t")
@@ -181,9 +181,9 @@ async def test_an_unreachable_eda_service_does_not_raise(
     monkeypatch: pytest.MonkeyPatch,
     patch_app_db_engine: None,
     db_cleaner: None,
-    embedding_index_cleaner: None,
+    embedding_vectors_cleaner: None,
 ) -> None:
-    del sync_enabled, patch_app_db_engine, db_cleaner, embedding_index_cleaner
+    del sync_enabled, patch_app_db_engine, db_cleaner, embedding_vectors_cleaner
 
     class _Failing:
         async def list_studies(self) -> list[EdaStudyOverview]:

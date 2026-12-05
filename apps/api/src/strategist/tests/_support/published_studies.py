@@ -11,26 +11,11 @@ from veupathdb_mcp.catalog import ExperimentCard
 from veupathdb_mcp.embeddings import ExperimentCardRow, embedding_session
 
 
-async def _unpublish(dataset_id: str) -> None:
-    async with embedding_session() as session:
-        await session.execute(
-            delete(ExperimentCardRow).where(ExperimentCardRow.dataset_id == dataset_id)
-        )
-        await session.commit()
-
-
-@asynccontextmanager
-async def published_nowhere(dataset_id: str) -> AsyncIterator[None]:
-    """No site's dataset report holds the study while the block runs."""
-    await _unpublish(dataset_id)
-    yield
-
-
 @asynccontextmanager
 async def published_on(
     site_id: str, dataset_id: str, *, organism: str
 ) -> AsyncIterator[None]:
-    """Only this site's dataset report holds the study while the block runs."""
+    """The site's dataset report holds the study's dataset while the block runs."""
     card = ExperimentCard(
         site_id=site_id,
         dataset_id=dataset_id,
@@ -39,9 +24,9 @@ async def published_on(
         assay="Phenotype",
         record_url=f"{get_site(site_id).web_base_url}/app/record/dataset/{dataset_id}",
     )
-    await _unpublish(dataset_id)
+    # A catalog load may already hold the site's card, so the seed replaces it.
     async with embedding_session() as session:
-        session.add(
+        await session.merge(
             ExperimentCardRow(
                 site_id=site_id,
                 dataset_id=dataset_id,
@@ -52,4 +37,11 @@ async def published_on(
     try:
         yield
     finally:
-        await _unpublish(dataset_id)
+        async with embedding_session() as session:
+            await session.execute(
+                delete(ExperimentCardRow).where(
+                    ExperimentCardRow.site_id == site_id,
+                    ExperimentCardRow.dataset_id == dataset_id,
+                )
+            )
+            await session.commit()

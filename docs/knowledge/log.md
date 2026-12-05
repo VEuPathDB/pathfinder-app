@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A test starts with no study cards.** The integration tier's autouse `no_catalog_writes`
+  truncates the tables a catalog load writes (`veupathdb_mcp.migrate.OWNED_TABLES` but the
+  content-addressed `embedding_vectors`) before and after every test, so a study card another
+  test's catalog load synced no longer reads as published on that site.
+  `embedding_vectors_cleaner` empties the vector cache for the tests that assert on it.
+
 * **Every Build turn checks the strategy.** A single-agent reply that no check followed is held
   until `check_before_the_reply` runs the check in code; the judge now also reads a strategy with
   no step, and a criterion the researcher stated that no step holds goes back to the agent once

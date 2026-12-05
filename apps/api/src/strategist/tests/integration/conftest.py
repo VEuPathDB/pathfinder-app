@@ -28,6 +28,7 @@ from strategist.jobs.completion import open_completion_turn
 from strategist.jobs.job_context import TurnJobContext
 from strategist.jobs.runtime import build_worker_context
 from strategist.platform.identity import APPLICATION_ID
+from strategist.tests._support.catalog_writes import clear_catalog_writes
 from strategist.tests._support.declared_record_types import (
     serve_declared_record_types,
 )
@@ -88,23 +89,28 @@ def settled_database(postgres_container: PostgresContainer | None) -> None:
     del postgres_container
 
 
-@pytest.fixture
-async def embedding_index_cleaner(db_engine: AsyncEngine) -> AsyncGenerator[None]:
-    """Empty the shared vector store around a test that asserts on it.
-
-    The two tables are a content-addressed cache, so ``db_cleaner`` leaves
-    them: a test that re-embeds a whole catalog for every case is a slow test.
-    """
-    await _truncate_embedding_index(db_engine)
+@pytest.fixture(autouse=True)
+async def no_catalog_writes(db_engine: AsyncEngine) -> AsyncGenerator[None]:
+    await clear_catalog_writes(db_engine)
     yield
-    await _truncate_embedding_index(db_engine)
+    await clear_catalog_writes(db_engine)
 
 
-async def _truncate_embedding_index(db_engine: AsyncEngine) -> None:
+@pytest.fixture
+async def embedding_vectors_cleaner(db_engine: AsyncEngine) -> AsyncGenerator[None]:
+    """Empty the shared vector cache around a test that asserts on it.
+
+    The table is content-addressed, so ``no_catalog_writes`` leaves it: a test
+    that re-embeds a whole catalog for every case is a slow test.
+    """
+    await _truncate_embedding_vectors(db_engine)
+    yield
+    await _truncate_embedding_vectors(db_engine)
+
+
+async def _truncate_embedding_vectors(db_engine: AsyncEngine) -> None:
     async with db_engine.begin() as conn:
-        await conn.exec_driver_sql(
-            "TRUNCATE TABLE embedding_index_entries, embedding_vectors",
-        )
+        await conn.exec_driver_sql("TRUNCATE TABLE embedding_vectors")
 
 
 @pytest.fixture

@@ -55,9 +55,9 @@ async def _store(*cards: ExperimentCard) -> None:
 async def two_sites(
     db_engine: AsyncEngine,
     patch_app_db_engine: None,
-    embedding_index_cleaner: None,
+    embedding_vectors_cleaner: None,
 ) -> AsyncGenerator[None]:
-    del patch_app_db_engine, embedding_index_cleaner
+    del patch_app_db_engine, embedding_vectors_cleaner
     await _store(CRYPTO_CARD, TOXO_CARD)
     yield
     async with db_engine.begin() as conn:

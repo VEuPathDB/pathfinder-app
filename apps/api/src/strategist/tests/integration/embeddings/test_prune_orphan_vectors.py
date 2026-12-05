@@ -37,9 +37,9 @@ def test_the_sweep_runs_once_a_day() -> None:
 async def test_the_sweep_drops_an_aged_orphan(
     patch_app_db_engine: None,
     db_cleaner: None,
-    embedding_index_cleaner: None,
+    embedding_vectors_cleaner: None,
 ) -> None:
-    del patch_app_db_engine, db_cleaner, embedding_index_cleaner
+    del patch_app_db_engine, db_cleaner, embedding_vectors_cleaner
     await sync_index(
         "catalog:sweepdb",
         [IndexEntry(entry_id="a", text="alpha"), IndexEntry(entry_id="b", text="beta")],
