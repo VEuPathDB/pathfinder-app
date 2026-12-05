@@ -23,7 +23,8 @@ def agent_deps_for(deps: LeadDeps) -> AgentDeps:
         agent_state=AgentToolState(
             discovered_searches=dict(state.domain.discovered_searches),
             goal=state.user_prompt,
-            computed_comparisons=dict(state.domain.computed_comparisons),
+            computed_comparisons=state.domain.computed_comparisons,
+            written_expressions=state.domain.written_expressions,
             created_gene_sets=deps.created_gene_sets,
             request_messages=state.researcher_messages(),
             refused_searches=state.turn_markers.refused_searches,

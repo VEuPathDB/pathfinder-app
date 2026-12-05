@@ -22,7 +22,6 @@ from veupathdb_mcp import ToolErrorPayload, tool_error
 
 from strategist.ai.tools.standalone._step_read import held_step
 from strategist.ai.tools.standalone.stated_typing import (
-    StatedAddCombineOp,
     StatedAddLeafOp,
     StatedAddTransformOp,
     StatedOperation,
@@ -57,11 +56,7 @@ StepTreePayload = Annotated[StatedStepNode, AfterValidator(_reject_placeholder_s
 
 def _reject_placeholder_operations(op: StatedOperation) -> StatedOperation:
     match op:
-        case (
-            StatedAddLeafOp(step=step)
-            | StatedAddCombineOp(step=step)
-            | StatedAddTransformOp(step=step)
-        ):
+        case StatedAddLeafOp(step=step) | StatedAddTransformOp(step=step):
             _reject_placeholder_names(step.search_names())
         case _:
             pass

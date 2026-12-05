@@ -53,6 +53,7 @@ DOMAIN_FIELDS = {
     "discovered_searches",
     "created_gene_sets",
     "computed_comparisons",
+    "written_expressions",
     "open_eda_sheet",
     "eda_analysis",
     "statistics",

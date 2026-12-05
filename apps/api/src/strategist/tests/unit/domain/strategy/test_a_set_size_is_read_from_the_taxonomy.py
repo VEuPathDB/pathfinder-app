@@ -3,6 +3,10 @@ gives its codes, and a genome count no group can reach is named with both counts
 
 from __future__ import annotations
 
+from veupathdb.domain.parameters import PhyleticTree
+from veupathdb.testing.wdk_fixtures import load_recorded
+from veupathdb.wdk import WDKAnswer, ortho_taxonomy_of
+
 from strategist.domain.strategy.pattern_sets import (
     CountBeyondSet,
     SetSize,
@@ -107,3 +111,46 @@ def test_each_species_is_held_to_its_largest_species() -> None:
 
     assert counts_beyond_their_sets(within, synthetic_tree()) == []
     assert [b.genomes for b in counts_beyond_their_sets(past, synthetic_tree())] == [2]
+
+
+def _recorded_taxonomy() -> PhyleticTree:
+    tree = ortho_taxonomy_of(
+        WDKAnswer.model_validate(load_recorded("orthomcl_taxonomy").body)
+    )
+    assert tree is not None
+    return tree
+
+
+def test_a_species_set_counts_every_strain_but_the_one_it_excludes() -> None:
+    in_3d7_missing_from_the_other_strains = pattern(
+        {
+            "kind": "count",
+            "of": {
+                "kind": "codes",
+                "codes": ["Plasmodium falciparum"],
+                "excluding": ["pfal"],
+            },
+            "condition": "absent",
+        }
+    )
+
+    assert set_sizes(in_3d7_missing_from_the_other_strains, _recorded_taxonomy()) == (
+        SetSize(
+            kind="codes",
+            codes=("Plasmodium falciparum",),
+            excluding=("pfal",),
+            genomes=19,
+        ),
+    )
+
+
+def test_a_genus_set_counts_every_genome_of_the_genus() -> None:
+    every_plasmodium = pattern(
+        _count({"kind": "codes", "codes": ["Plasmodium"]}, "at_least", 63)
+    )
+    tree = _recorded_taxonomy()
+
+    assert set_sizes(every_plasmodium, tree) == (
+        SetSize(kind="codes", codes=("Plasmodium",), genomes=63),
+    )
+    assert counts_beyond_their_sets(every_plasmodium, tree) == []

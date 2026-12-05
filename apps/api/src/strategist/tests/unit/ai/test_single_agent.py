@@ -28,6 +28,7 @@ from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.tools.standalone import orthomcl_expressions
 from strategist.ai.tools.standalone.orthomcl_expressions import WrittenExpression
 from strategist.domain.modes import SINGLE_PHASE
+from strategist.domain.strategy.expression_handles import expression_handle
 from strategist.tests._support.agent_texts import held_tools
 from strategist.tests._support.explore_turns import (
     explore_state,
@@ -190,7 +191,7 @@ async def test_the_phyletic_expression_comes_back_as_the_text_the_site_reads(
         await tools.write_phyletic_expression(ctx, counted), WrittenExpression
     )
 
-    assert (written.expression, written.groups) == ("FERN>=2T", 17)
+    assert (written.handle, written.groups) == (expression_handle("FERN>=2T"), 17)
 
 
 _REPLACE_ARGS: dict[str, Any] = {

@@ -5,7 +5,7 @@ from fractions import Fraction
 from math import ceil, floor
 
 from pydantic import ConfigDict
-from veupathdb.domain.parameters import PHYLETIC_ROOT_CODE, PhyleticTree
+from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.model import CamelModel
 from veupathdb_mcp.catalog import (
     AllExcept,
@@ -34,6 +34,7 @@ class SetSize(CamelModel):
 
     kind: str
     codes: tuple[str, ...]
+    excluding: tuple[str, ...] = ()
     genomes: int
 
 
@@ -55,24 +56,16 @@ class CountBeyondSet(CamelModel):
         )
 
 
-def genomes_of(named: NamedSet, tree: PhyleticTree) -> frozenset[str]:
-    held = frozenset(tree.genomes_under(named.codes))
+def _largest_part(named: NamedSet, tree: PhyleticTree) -> int:
+    return max((len(part) for part in named.parts(tree)), default=0)
+
+
+def _excluding(named: NamedSet) -> tuple[str, ...]:
     match named:
         case AllExcept():
-            return frozenset(tree.genomes_under([PHYLETIC_ROOT_CODE])) - held
-        case _:
-            return held
-
-
-def _largest_part(named: NamedSet, tree: PhyleticTree) -> int:
-    match named:
-        case EachGenomeOf():
-            return 1 if genomes_of(named, tree) else 0
-        case EachSpeciesOf():
-            groups = tree.species_groups(named.codes)
-            return max((len(group.genomes) for group in groups), default=0)
-        case CodeSet() | AllExcept():
-            return len(genomes_of(named, tree))
+            return ()
+        case CodeSet() | EachSpeciesOf() | EachGenomeOf():
+            return tuple(named.excluding)
 
 
 def terms_of(pattern: PhyleticPattern) -> Iterator[CountTerm | CompareTerm]:
@@ -98,7 +91,8 @@ def set_sizes(pattern: PhyleticPattern, tree: PhyleticTree) -> tuple[SetSize, ..
         SetSize(
             kind=one.kind,
             codes=tuple(one.codes),
-            genomes=len(genomes_of(one, tree)),
+            excluding=_excluding(one),
+            genomes=len(one.genomes(tree)),
         )
         for one in named
     )
@@ -148,7 +142,6 @@ __all__ = [
     "SetSize",
     "count_terms",
     "counts_beyond_their_sets",
-    "genomes_of",
     "set_sizes",
     "terms_of",
 ]
