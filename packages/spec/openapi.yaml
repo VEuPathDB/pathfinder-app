@@ -16107,14 +16107,21 @@ components:
     ToolSummaryPayload:
       description: 'Payload for the tool-summary chunk. The tool call id names the call the
 
-        line describes, so a reducer patches that call''s part and appends nothing.'
+        action and result describe, so a reducer patches that call''s part and
+
+        appends nothing.'
       properties:
         toolCallId:
           title: Toolcallid
           type: string
-        summary:
-          title: Summary
+        action:
+          title: Action
           type: string
+        result:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Result
         status:
           default: ok
           enum:
@@ -16126,7 +16133,7 @@ components:
           type: string
       required:
       - toolCallId
-      - summary
+      - action
       title: ToolSummaryPayload
       type: object
     TurnFacts:
