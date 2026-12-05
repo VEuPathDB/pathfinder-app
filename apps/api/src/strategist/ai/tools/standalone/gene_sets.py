@@ -31,11 +31,11 @@ from strategist.ai.tools.standalone.gene_set_models import (
     UploadedGeneList,
     WdkProvenance,
 )
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.ai.tools.standalone.stream_parts import (
     gene_set_chunk,
     gene_set_list_chunk,
 )
+from strategist.domain.count_words import counted_noun
 from strategist.domain.gene_homes import gene_record_class
 from strategist.domain.strategy.session import StrategySession, strategy_root_id
 from strategist.services.evidence.gene_sets import (

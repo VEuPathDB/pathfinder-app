@@ -39,6 +39,7 @@ from strategist.ai.tools.standalone.strategy_refusals import (
     wdk_refused_the_edit,
 )
 from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
+from strategist.domain.count_words import counted_in
 from strategist.domain.strategy.build_outcome import (
     BuildOutcome,
     BuiltCounts,
@@ -65,6 +66,7 @@ def _build_outcome_payload(
         "wdkStrategyId": outcome.wdk_strategy_id,
         "wdkUrl": url,
         "rootCount": counts.root_count,
+        "countedIn": counted_in(graph.record_type),
         "stepCount": len(graph.steps),
         "pushedStepIds": cast("JSONArray", outcome.pushed_step_ids),
         "failedSteps": cast(
@@ -162,7 +164,6 @@ async def build_strategy(
 class WrittenTree:
     payload: JSONObject
     chunks: list[BaseChunk]
-    name: str
     size: str
     status: ToolSummaryStatus
 
@@ -193,7 +194,6 @@ async def written_tree(
     return WrittenTree(
         payload=_build_outcome_payload(outcome, graph, url, counts),
         chunks=chunks,
-        name=graph.name,
         size=size,
         status=status,
     )
@@ -211,7 +211,7 @@ async def write_tree(
         return no_graph(ctx, graph_id)
     return with_summary(
         written.payload,
-        action=f"Built {written.name}",
+        action="Built the strategy",
         result=written.size,
         ctx=ctx,
         status=written.status,
@@ -290,7 +290,7 @@ async def apply_operations(
         return _refused(
             ctx,
             refusal,
-            action=f"Change {graph.name}",
+            action="Change the strategy",
             result="VEuPathDB refused this batch",
         )
     payload: JSONObject = {
@@ -301,7 +301,7 @@ async def apply_operations(
     }
     return with_summary(
         payload,
-        action=f"Changed {graph.name}",
+        action="Changed the strategy",
         result=(
             f"{count_noun(len(operations), 'change')}, "
             f"{count_noun(len(graph.steps), 'step')}"

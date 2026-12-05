@@ -21,8 +21,8 @@ from veupathdb_mcp.wdk import (
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._step_read import held_wdk_step, read_as
 from strategist.ai.tools.standalone.column_tally import tally_action, tally_result
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.column_reach import ColumnReach, TransformReach
+from strategist.domain.count_words import counted_noun
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.experiment.column_tally import (
     ColumnTally,

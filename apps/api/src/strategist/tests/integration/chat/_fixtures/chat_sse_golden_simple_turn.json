@@ -204,7 +204,7 @@
     "output": {
       "mismatches": [
         {
-          "detail": "The site holds no strategy.",
+          "detail": "Nothing is built yet in this conversation.",
           "kind": "no_strategy"
         }
       ],

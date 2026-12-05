@@ -17,6 +17,7 @@ from itertools import combinations
 from typing import Self
 
 import httpx
+from assistant_core.graph.tool_summary import count_noun
 from assistant_core.platform.pydantic_base import CamelModel, computed
 from assistant_core.platform.types import JSONObject
 from pydantic import Field, JsonValue, model_validator
@@ -146,6 +147,15 @@ class VariantComparison(CamelModel):
                 msg = f"{variant.label!r} names unique genes beside a partial read"
                 raise ValueError(msg)
         return self
+
+    def line(self) -> str:
+        counted = ", ".join(
+            f"{v.label} did not run"
+            if v.error is not None
+            else f"{v.label} {count_noun(v.gene_count, 'gene')}"
+            for v in self.variants
+        )
+        return f"{len(self.variants)} variants: {counted}"
 
     def fact(self) -> ComparisonFact:
         """The counts of the variants that ran."""

@@ -13,6 +13,7 @@ from pydantic import (
     ConfigDict,
     Field,
     JsonValue,
+    computed_field,
 )
 from pydantic import ValidationError as PydanticValidationError
 from pydantic_ai.exceptions import ModelRetry
@@ -27,6 +28,7 @@ from strategist.ai.tools.standalone.stated_typing import (
     StatedOperation,
     StatedStepNode,
 )
+from strategist.domain import count_words
 from strategist.domain.strategy.operations import KINDS_A_BATCH_REFUSES
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.slot_writes import placeholder_names
@@ -147,6 +149,10 @@ class ContextStrategyAstPayload(CamelModel):
     name: str | None = None
     description: str | None = None
 
+    @computed_field
+    def counted_in(self) -> str:
+        return count_words.counted_in(self.record_type)
+
 
 class StepOkResponse(CamelModel):
     """The response a successful step mutation returns."""
@@ -160,6 +166,10 @@ class StepOkResponse(CamelModel):
     description: str | None = None
     strategy_ast: StrategyAst | None = None
     graph_snapshot: GraphSnapshotContent
+
+    @computed_field
+    def counted_in(self) -> str:
+        return count_words.counted_in(self.record_type)
 
 
 def get_graph(session: StrategySession, graph_id: str | None) -> StrategyGraph | None:

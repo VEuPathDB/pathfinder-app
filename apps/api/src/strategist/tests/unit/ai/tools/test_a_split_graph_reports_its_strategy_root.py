@@ -70,7 +70,7 @@ async def test_the_strategy_summary_cites_the_same_root() -> None:
     chunk = summary_of(await strategy_graph.get_strategy(ctx))
 
     assert (chunk.data["action"], chunk.data["result"]) == (
-        "Read Kinases",
+        "Read the strategy",
         "2 steps, 1,282 genes",
     )
 

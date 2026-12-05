@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.column_fit import COLUMN_FIT_COUNTS
+from strategist.domain.count_words import counted_noun
 
 _CLAUSE_END = re.compile(r"[.!?;\n]")
 

@@ -14,10 +14,8 @@ from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.tools.standalone.graph_helpers import (
-    counted_records,
-    serialize_step,
-)
+from strategist.ai.tools.standalone.graph_helpers import serialize_step
+from strategist.domain.count_words import counted_records
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.session import StrategySession, strategy_root_id

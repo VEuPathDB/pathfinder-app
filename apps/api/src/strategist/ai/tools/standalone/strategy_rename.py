@@ -9,7 +9,7 @@ from pydantic_ai.messages import ToolReturn
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.live_state import read_live_state
-from strategist.ai.tools.standalone.graph_helpers import counted_records
+from strategist.domain.count_words import counted_records
 from strategist.services.strategies.naming import (
     RenamedStrategy,
     rename_strategy_everywhere,

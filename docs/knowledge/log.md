@@ -50,6 +50,24 @@
   after the build's line. Lookups still fold into the next action across a thought and draw
   with it ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 
+* **A stored strategy opens with its record classes.** `thread_strategy_session` gives each
+  step the record class its search lists under (`fill_record_classes`, the reader a write
+  uses), so a turn that writes nothing still counts its steps in their own noun: "649 genes",
+  not "649 records".
+
+* **A count a tool returns names its noun.** The record-type noun (`counted_noun`,
+  `counted_records`, `counted_in`) lives in `domain/count_words.py`; the strategy lines
+  `check_strategy` reads say "count=170 genes", and the build payload and every step and
+  strategy payload carry `countedIn` from their record type, so no tool result gives a gene
+  count beside only the record type `transcript`.
+
+* **A work line names the strategy, not its name or id.** Building, changing, reading, undoing
+  or adopting a strategy says "the strategy", and an export says "the result", a step's name or
+  the gene set, never the strategy's name or a WDK step id; an export counts its file in the
+  record type's noun (`counted_records`), and a variant comparison's result lists every variant
+  with its count (`VariantComparison.line`). The web draws a line's reason on its own muted line
+  under the action ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **The ortholog fact keeps the round trip.** The single instructions state that genes "with
   (syntenic) orthologs in Y" are genes of the input organism, that the Y result transformed back
   with the same settings holds those that have one, and that only an INTERSECT with the input

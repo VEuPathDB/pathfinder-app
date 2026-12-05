@@ -148,12 +148,21 @@ describe("a group of a turn's work", () => {
     ]).toEqual(["Resolve ME49 and 3D7 genome codes", true, false, "⎿ 479 genes"]);
   });
 
-  it("reads a line's action and reason as one sentence joined by one space", () => {
+  it("puts a line's reason on its own muted line under the action", () => {
     show([SEARCHED]);
 
-    expect(screen.getByTestId("work-line-words").textContent).toBe(
-      "Searched PlasmoDB: Genes with a signal peptide to find secreted candidates",
-    );
+    const reason = screen.getByTestId("work-line-reason");
+    expect([
+      screen.getByTestId("work-line-words").textContent,
+      screen.getByTestId("work-line-words").contains(reason),
+      reason.tagName,
+      reason.textContent,
+    ]).toEqual([
+      "Searched PlasmoDB: Genes with a signal peptide",
+      false,
+      "P",
+      "to find secreted candidates",
+    ]);
   });
 
   it("tucks a line's result under it and draws no result line without one", () => {

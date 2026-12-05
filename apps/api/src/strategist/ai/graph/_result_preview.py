@@ -8,7 +8,7 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.wdk import get_site
 
 from strategist.ai.graph.turn_records import TurnMarkers
-from strategist.ai.tools.standalone.graph_helpers import counted_records
+from strategist.domain.count_words import counted_records
 from strategist.domain.result_line import RESULT_LINE_PART, ResultLine
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.session import StrategySession

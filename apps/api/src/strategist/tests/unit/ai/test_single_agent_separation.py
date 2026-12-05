@@ -111,7 +111,7 @@ async def test_an_adopted_offer_builds_the_measured_tree_and_attaches_the_contro
 
     said = summary_of(adopted).data
     assert (said["action"], said["result"]) == (
-        "Built the offered strategy: Test",
+        "Built the offered strategy",
         "0 steps, count not available",
     )
     [pushed] = writes.pushed

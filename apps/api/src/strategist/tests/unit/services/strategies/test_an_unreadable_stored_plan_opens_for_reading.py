@@ -45,8 +45,8 @@ def _thread() -> tuple[Conversation, ConversationStrategyView]:
     return conversation, strategy
 
 
-def test_a_turn_opens_on_an_unreadable_plan_and_says_so() -> None:
-    session = thread_strategy_session("plasmodb", *_thread())
+async def test_a_turn_opens_on_an_unreadable_plan_and_says_so() -> None:
+    session = await thread_strategy_session("plasmodb", *_thread())
 
     assert (session.get_graph(None), session.unreadable) == (
         None,

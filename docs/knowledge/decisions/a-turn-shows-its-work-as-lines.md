@@ -13,12 +13,13 @@ A turn's tool calls read as work lines: one line per action a researcher would r
 line carries its parts apart, so no client splits a sentence: `action` (what the call did,
 in the site's terms, or what it is doing while it runs), `result` (what it returned, or
 "Declined" or "Did not finish"), `lookups` (the reads folded into it) and `reason` (the short
-reason the agent gave). The web draws the action with the reason beside it and the result
-under it. Where one line has room for a call (a raw call row, a card's question), it reads the
+reason the agent gave). The web draws the action, the reason on its own muted line under it,
+and the result under both. Where one line has room for a call (a raw call row, a card's question), it reads the
 action and the result joined by a comma (`thread/callLine.ts`); a task row reads the result.
 
 ```
-Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
+Searched PlasmoDB: Genes with a signal peptide
+  to find secreted candidates
   479 genes
 ```
 
@@ -26,7 +27,10 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   `result` as two fields (protocol 3.0.0), and `with_summary(value, action=..., result=...)` is
   the one way a tool writes them. The action is a past-tense sentence that names the call's
   target in the site's terms (the search's display name, the step's name, the gene id); the
-  result is what came back, and a count lives only there. `WorkCall` takes the action and the
+  strategy is "the strategy" and its result step "the result", never the strategy's name
+  (often the researcher's own sentence) or a WDK id, so an action is short and needs no cut;
+  the result is what came back, and a count lives only there, in the noun the record type
+  is counted in (`counted_records`). `WorkCall` takes the action and the
   result of a settled call from its summary as they are, so no code reads a count out of a
   sentence.
 
@@ -81,12 +85,12 @@ Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
   validation. The line shows the reason as the model wrote it, cut to one line of at most 80
   characters, in its own `reason` field. A count on a line is the result's job: `result` comes
   only from the tool's own summary, so a number in a reason (a strain such as 3D7 or ME49)
-  stays the model's words beside the action.
+  stays the model's words under the action.
 - **A turn reads as a timeline.** The message draws its parts in stream order: talk, a group,
   talk, a group, the answer. `data-work-lines` renders through the content map as
   `WorkGroup` (`thread/Trace.tsx`), so each group sits where its part first arrived, and the
-  web never regroups. A group lists its lines, each a `●` mark, the `action` and the `reason`
-  in muted type beside it, and the `result` on an indented `⎿` line under it; a line with no
+  web never regroups. A group lists its lines, each a `●` mark and the `action`, the `reason`
+  on its own muted line under it, and the `result` on an indented `⎿` line under that; a line with no
   result has no `⎿` line, and a running line holds there the seconds since its group first
   drew. The mark takes its color from the state alone (`LINE_TONES`); a failed or declined
   line colors its action and its result too. A line opens to its folded `lookups` and, with

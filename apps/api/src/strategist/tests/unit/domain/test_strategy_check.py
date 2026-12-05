@@ -194,11 +194,11 @@ def test_each_step_is_one_line_with_decoded_parameters_and_its_count() -> None:
     assert strategy_lines(_signal_and_tm(), {"signal": 120, "tm": 300}) == [
         (
             "signal: GenesWithSignalPeptide | search=GenesWithSignalPeptide "
-            f"| operator=None | inputs=[] | {organism} | count=120"
+            f"| operator=None | inputs=[] | {organism} | count=120 genes"
         ),
         (
             "tm: GenesByTransmembraneDomains | search=GenesByTransmembraneDomains "
-            f"| operator=None | inputs=[] | {organism} | count=300"
+            f"| operator=None | inputs=[] | {organism} | count=300 genes"
         ),
         (
             "both: Combine | search=None | operator=INTERSECT | inputs=['signal', 'tm'] "

@@ -66,7 +66,7 @@ async def build_turn_context(request: TurnContextRequest) -> Context:
         strategy_session=(
             build_strategy_session(site_id=request.site_id, strategy_graph=None)
             if conversation is None or strategy is None
-            else thread_strategy_session(request.site_id, conversation, strategy)
+            else await thread_strategy_session(request.site_id, conversation, strategy)
         ),
         db_session_factory=async_session_factory,
         tool_sources=dict(request.tool_sources),

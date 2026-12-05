@@ -24,6 +24,7 @@ from strategist.platform.errors import (
     StrategyAstCorruptError,
     StrategyCompilationError,
 )
+from strategist.services.strategies.record_classes import fill_record_classes
 from strategist.services.strategies.sync import build_step_tree_from_graph
 from strategist.services.strategies.sync_state import WDKSyncState
 
@@ -150,19 +151,23 @@ async def stored_strategy_session(
     )
 
 
-def thread_strategy_session(
+async def thread_strategy_session(
     site_id: str, conversation: Conversation, strategy: ConversationStrategyView
 ) -> StrategySession:
-    """The thread's strategy for a turn, or an empty session that names why the
-    stored plan does not load, so the turn can still read and explain."""
+    """The thread's strategy for a turn, each step with the record class its
+    search lists under, or an empty session that names why the stored plan does
+    not load, so the turn can still read and explain."""
     try:
-        return build_strategy_session(
+        session = build_strategy_session(
             site_id=site_id, strategy_graph=persisted_graph(conversation, strategy)
         )
     except StrategyAstCorruptError as corrupt:
         unreadable = StrategySession(site_id)
         unreadable.unreadable = Unread(reason=corrupt.detail or corrupt.title)
         return unreadable
+    if session.graph is not None:
+        await fill_record_classes(site_id, session.graph.steps)
+    return session
 
 
 def refuse_a_build_on_an_unreadable_plan(session: StrategySession) -> None:

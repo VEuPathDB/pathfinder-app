@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from assistant_core.graph.tool_summary import count_noun, with_summary
+from assistant_core.graph.tool_summary import with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -9,7 +9,8 @@ from veupathdb_mcp.records import UnknownNameError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.export_models import ExportedFile
-from strategist.domain.strategy.session import NoResultStep
+from strategist.domain.count_words import counted_records
+from strategist.domain.strategy.session import NoResultStep, StrategySession
 from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.export.links import (
     FileAsk,
@@ -45,7 +46,15 @@ async def _gene_set_file(
         raise ModelRetry(msg)
     step = await gene_set_step(gene_set)
     plan = await _planned(gene_set.site_id, step, ask)
-    return gene_set.name, gene_set_link(gene_set_id, ask), plan
+    return f"the gene set {gene_set.name}", gene_set_link(gene_set_id, ask), plan
+
+
+def _step_named(session: StrategySession, step: int) -> str:
+    held = session.held_wdk_step(step)
+    sync = session.sync_state
+    if held is None or (sync is not None and sync.wdk_root_step_id == step):
+        return "the result"
+    return held.display_label
 
 
 async def _step_file(
@@ -58,7 +67,7 @@ async def _step_file(
     plan = await _planned(ctx.deps.site_id, step, ask)
     asked = ResultAsk(format=ask.format, columns=ask.columns, step=step)
     link = result_link(ctx.deps.state.conversation_id, asked)
-    return f"step {step}", link, plan
+    return _step_named(ctx.deps.strategy_session, step), link, plan
 
 
 async def export_result(
@@ -106,7 +115,7 @@ async def export_result(
             record_count=count,
         ),
         action=f"Exported {named} as {output_format.upper()}",
-        result=None if count is None else count_noun(count, "record"),
+        result=None if count is None else counted_records(count, plan.record_class),
         ctx=ctx,
         extra=[FileChunk(url=link, media_type=MEDIA_TYPES[output_format])],
     )
