@@ -16,11 +16,19 @@ by `services/site_routes.py::site_route_sentence`. On VEuPathDB itself it answer
 because that site holds every genomics organism. A site that fails, or does not answer inside
 `SITE_PRELOAD_TIMEOUT_SECONDS` (the budget of one site's catalog load), is named and leaves the
 others' answer whole: beside the holders when another site holds the organism, and
-as an `Unread` when no site that answered does.
+as "Which site holds <organism> was not read" when no site that answered does.
+
+**Every phrasing is read at once.** A read's query lists the phrasings of one organism.
+`organism_home` asks for every phrasing together (`asyncio.gather`), so the whole read takes
+one site budget, not one per phrasing, and each phrasing gets its own line: the sites that
+hold it, or the sites that did not answer. A phrasing that was not read never hides the
+next one. Each `sites_holding_organism` call reads every site's organism list through the
+library's own WDK client and its limits; the catalog keeps a list it read for later calls.
 
 **The read that finds the organism missing carries it.** `get_parameter_options` on an
 organism parameter (`ParameterInfo.organism_param`) whose query matched no entry appends the
-sentence to the answer's `note`. A read whose site was not read says so in the note.
+sentence to the answer's `note`. A read whose site was not read says so in the note, and
+so does a write refused for an organism no site that answered holds.
 `read_experiment` gives the same route with its orthology sentence.
 
 **The route links every site that holds the organism, then VEuPathDB.** `site_route_sentence`

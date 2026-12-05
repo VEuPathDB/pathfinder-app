@@ -112,14 +112,18 @@ async def test_an_organism_no_other_site_holds_keeps_the_bare_refusal(
     assert [f.error for f in failures] == [_SAID]
 
 
-async def test_a_site_that_does_not_answer_keeps_the_bare_refusal(
+async def test_a_site_that_does_not_answer_is_named_in_the_refusal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     down = AsyncMock(return_value=OrganismHolders(unanswered=["toxodb"]))
 
     failures = await _commit_the_transform(monkeypatch, down)
 
-    assert [f.error for f in failures] == [_SAID]
+    said = (
+        f"{_SAID} Transform by Orthology on PlasmoDB reaches Haemoproteidae and "
+        f"Plasmodiidae. Which site holds {_TOXO} was not read: ToxoDB did not answer."
+    )
+    assert [f.error for f in failures] == [said]
 
 
 async def test_a_refusal_that_names_no_value_reads_no_definition(

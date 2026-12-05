@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+* **Every phrasing of a missing organism is read at once.** `organism_home` reads the
+  phrasings of a read's query together under one site budget, and each one says where it
+  lives or which site did not answer, instead of stopping at the first that was not read
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **A route names the site that holds the organism.** `site_route_sentence` links a new
   conversation on each site that holds the organism and on VEuPathDB, and says "both
   organisms" only for a route that is for two, a transform's or an experiment's; a read of a

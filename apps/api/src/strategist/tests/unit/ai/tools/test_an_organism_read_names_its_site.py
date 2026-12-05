@@ -3,6 +3,7 @@ site holds it and links a new conversation there and on VEuPathDB."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Collection
 from unittest.mock import AsyncMock
 
@@ -32,7 +33,10 @@ _VEUPATHDB = "https://qa.veupathdb.org/veupathdb.qa/app/strategist/conversation"
 
 
 def _organism_read(
-    term: str, matches: list[PhrasingMatch], *, organism_param: bool = True
+    term: str | list[str],
+    matches: list[PhrasingMatch],
+    *,
+    organism_param: bool = True,
 ) -> ParameterInfo:
     return ParameterInfo(
         name="organism",
@@ -43,7 +47,9 @@ def _organism_read(
         organism_param=organism_param,
         site_set=False,
         help="Select organism(s) you wish to query against.",
-        vocab_lookup=VocabLookup(terms=[term], matches=matches),
+        vocab_lookup=VocabLookup(
+            terms=[term] if isinstance(term, str) else term, matches=matches
+        ),
     )
 
 
@@ -235,3 +241,88 @@ async def test_veupathdb_reads_no_other_site(
     )
 
     assert (read.note, links, holders.await_count) == (None, [], 0)
+
+
+_GONDII = "Toxoplasma gondii"
+_STAYS = (
+    "This conversation stays on PlasmoDB. Save the result there as a gene set, "
+    "and a conversation on PlasmoDB can start from its PlasmoDB genes."
+)
+
+
+def _held_by_term(answers: dict[str, OrganismHolders]) -> AsyncMock:
+    async def _holders(organism: str, *, budget_seconds: float) -> OrganismHolders:
+        del budget_seconds
+        return answers[organism]
+
+    return AsyncMock(side_effect=_holders)
+
+
+async def test_every_phrasing_is_answered_past_one_that_was_not_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holders = _held_by_term(
+        {
+            _GONDII: OrganismHolders(unanswered=["cryptodb"]),
+            _TOXO: OrganismHolders(sites=["toxodb"]),
+        }
+    )
+
+    read, links = await _read(
+        monkeypatch, "plasmodb", _organism_read([_GONDII, _TOXO], []), holders
+    )
+
+    assert (read.note, links) == (
+        (
+            f"Which site holds {_GONDII} was not read: CryptoDB did not answer. "
+            f"{_TOXO} is on ToxoDB. Open [a new conversation on ToxoDB]({_TOXODB}) "
+            f"or [one on VEuPathDB]({_VEUPATHDB}), which holds the genes of every "
+            f"genomics site. {_STAYS}"
+        ),
+        [_TOXODB, _VEUPATHDB],
+    )
+
+
+async def test_every_phrasing_that_was_not_read_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holders = _held_by_term(
+        {
+            _GONDII: OrganismHolders(unanswered=["cryptodb"]),
+            _TOXO: OrganismHolders(unanswered=["toxodb"]),
+        }
+    )
+
+    read, links = await _read(
+        monkeypatch, "plasmodb", _organism_read([_GONDII, _TOXO], []), holders
+    )
+
+    assert (read.note, links) == (
+        (
+            f"Which site holds {_GONDII} was not read: CryptoDB did not answer. "
+            f"Which site holds {_TOXO} was not read: ToxoDB did not answer."
+        ),
+        [],
+    )
+
+
+async def test_the_phrasings_are_read_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started = asyncio.Barrier(2)
+
+    async def _holders(organism: str, *, budget_seconds: float) -> OrganismHolders:
+        del organism, budget_seconds
+        async with asyncio.timeout(1):
+            await started.wait()
+        return OrganismHolders(sites=["toxodb"])
+
+    read, _ = await _read(
+        monkeypatch,
+        "plasmodb",
+        _organism_read([_GONDII, _TOXO], []),
+        AsyncMock(side_effect=_holders),
+    )
+
+    assert read.note is not None
+    assert read.note.startswith(f"{_GONDII} is on ToxoDB. {_TOXO} is on ToxoDB. ")
