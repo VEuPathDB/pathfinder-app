@@ -38,6 +38,7 @@ from veupathdb_mcp.wdk import (
 from strategist.ai.capabilities.site_reads import read_in_time, site_data_failure
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.domain.strategy.computed_groups import COMPUTED_ROUTE, HeldComparison
+from strategist.domain.strategy.expression_handles import expression_handle
 from strategist.domain.strategy.pattern_sets import (
     SetSize,
     counts_beyond_their_sets,
@@ -92,9 +93,10 @@ _TOO_LARGE = """\
 A pattern the site could not read or count within the call
 budget is refused with its size; narrow it and call again."""
 _WRITTEN_RESULT = f"""\
-The result gives expression, {_RESULT_FIELDS}
-Bind expression to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}
-exactly as it stands. {_TOO_LARGE}
+The result gives handle, {_RESULT_FIELDS}
+Bind handle to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}
+exactly as it stands: every tool that writes or counts a step reads the
+expression the handle names. {_TOO_LARGE}
 
 A compare that is the whole pattern may come back with route "computed": its
 groups counted with no expression. Report that count and build no step from it."""
@@ -108,7 +110,7 @@ class WrittenExpression(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     route: Literal["expression"] = "expression"
-    expression: str
+    handle: str
     reading: str
     groups: int
     codes: tuple[str, ...]
@@ -248,8 +250,10 @@ async def write_phyletic_expression(
         case ComputedComparisonResult():
             shown = _computed(ctx, built)
             return with_summary(shown, _computed_line(shown), ctx=ctx)
+    handle = expression_handle(built.expression)
+    ctx.deps.agent_state.written_expressions[handle] = built.expression
     written = WrittenExpression(
-        expression=built.expression,
+        handle=handle,
         reading=built.reading,
         groups=built.groups,
         codes=built.codes,

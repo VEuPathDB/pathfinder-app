@@ -5,9 +5,9 @@ from pydantic import TypeAdapter
 from pydantic_ai import ModelRetry
 from veupathdb.domain.parameters import MultiPickValue, ParamValue, SinglePickValue
 from veupathdb.wdk import WDKParameter
-from veupathdb_mcp.catalog import ResolveContext
 
 from strategist.ai.tools.standalone.stated_typing import typed_values
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.tests.unit.ai.tools.conftest import (
     patch_search_details,
     wdk_param,
@@ -63,7 +63,7 @@ async def test_a_write_under_the_new_parent_refuses_the_stale_sibling(
 
     with pytest.raises(ModelRetry) as refused:
         await typed_values(
-            ResolveContext(site_id="plasmodb"),
+            StatedContext(site_id="plasmodb"),
             _SEARCH,
             {_PROFILES: "DeRisi Dd2 Smoothed", _SAMPLES: ["Ring"]},
             bound=_HELD,

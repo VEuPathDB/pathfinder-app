@@ -2,6 +2,16 @@
 
 ## 2026-12-05
 
+* **A phyletic expression travels by handle.** `write_phyletic_expression` returns an `expr:`
+  handle, the thread's checkpointed domain keeps the expression, and every tool that reads
+  stated values reads the expression the handle names; each call's agent state holds the
+  domain's own written expressions and computed comparisons
+  ([a phyletic expression travels by handle](decisions/a-phyletic-expression-travels-by-handle.md)).
+
+* **A combine step has its own shape.** `addCombine` carries a `CombineStep` (its operator,
+  an optional name and colocation parameters) and no search name, so the documented way to
+  add a criterion, a leaf at a new root and then a combine with the root, is accepted.
+
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).

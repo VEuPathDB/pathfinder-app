@@ -9,13 +9,13 @@ from assistant_core.graph.runtime import AssistantDeps, TurnContext
 from pydantic import Field, SkipValidation
 from pydantic_ai.tools import RunContext
 from pydantic_ai.toolsets import AbstractToolset, CombinedToolset
-from veupathdb_mcp.catalog import ResolveContext
 
 from strategist.ai.agents.state import AgentToolState, CatalogRead
 from strategist.ai.agents.tool_vocabulary import build_tool_repetition_guard
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.evidence import NamedControlSet
 from strategist.domain.exchanges import Exchange
+from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import RefusalBook
 from strategist.services.strategies.context import StrategyMutationContext
@@ -66,9 +66,12 @@ class AgentDeps(AssistantDeps):
     def refusal_book(self) -> RefusalBook:
         return self.turn_markers.refusal_book
 
-    def resolving(self) -> ResolveContext:
-        return ResolveContext(
-            site_id=self.site_id, message="\n".join(self.agent_state.request_messages)
+    def resolving(self) -> StatedContext:
+        return StatedContext.of(
+            self.site_id,
+            "\n".join(self.agent_state.request_messages),
+            written=self.agent_state.written_expressions,
+            graph=self.strategy_session.get_graph(None),
         )
 
     def record_catalog_read(self, read: CatalogRead) -> None:

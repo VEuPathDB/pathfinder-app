@@ -9,7 +9,6 @@ from assistant_core.platform.types import JSONObject
 from pydantic_ai import ApprovalRequired
 from pydantic_ai.messages import ToolReturn
 from veupathdb.domain.strategy import CombineOp, StrategyAst, flatten_tree
-from veupathdb.wdk import WDKSearch
 
 from strategist.ai.single import restores, tools
 from strategist.domain.strategy.revision import strategy_revision
@@ -17,6 +16,7 @@ from strategist.persistence.models import StrategyRevisionView
 from strategist.services.strategies import insert_saved, revision_ops
 from strategist.services.strategies.insert_saved import ClonedSavedStrategy
 from strategist.tests._support.database import detached_session
+from strategist.tests._support.phyletic_search import PHYLETIC_SEARCH
 from strategist.tests._support.record_classes import recorded_searches
 from strategist.tests._support.recorded_searches import serve_stated_reads
 from strategist.tests.unit.ai._single_turns import (
@@ -48,25 +48,6 @@ __all__ = ["asked", "stub_api"]
 
 _PHYLETIC_SEARCH = "GroupsByPhyleticPattern"
 _EXPRESSION = "FERN>=2T"
-_PHYLETIC = WDKSearch.model_validate(
-    {
-        "urlSegment": _PHYLETIC_SEARCH,
-        "fullName": f"GroupQuestions.{_PHYLETIC_SEARCH}",
-        "displayName": "Phyletic pattern",
-        "parameters": [
-            {
-                "name": "phyletic_expression",
-                "type": "string",
-                "displayName": "Expression",
-                "isVisible": True,
-                "isReadOnly": False,
-                "allowEmptyValue": False,
-                "dependentParams": [],
-                "length": 4000,
-            }
-        ],
-    }
-)
 
 
 async def test_a_build_over_a_strategy_asks_first_naming_its_steps_and_genes(
@@ -143,7 +124,7 @@ async def test_a_first_build_runs_without_asking(
 async def test_the_phyletic_text_is_written_as_the_step_s_value(
     stub_api: StubAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    serve_stated_reads(monkeypatch, [*recorded_searches().values(), _PHYLETIC])
+    serve_stated_reads(monkeypatch, [*recorded_searches().values(), PHYLETIC_SEARCH])
     session = empty_strategy()
     root = stated_leaf("n").model_copy(
         update={
