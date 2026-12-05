@@ -252,7 +252,8 @@ async def test_a_refused_keyed_run_leaves_no_fragment_of_the_refusal_anywhere(
         stored, spans = await _keyed_run(wire, session_maker)
 
     assert len(wire.requests) == 1
-    assert "OpenAI refused the key you added" in stored
+    assert "This turn stopped on an error before it could finish." in stored
+    assert "OpenAI refused the key you added" not in stored
     everywhere = "\n".join(
         [stored, _span_text(spans), _logged(caplog.records)],
     )
