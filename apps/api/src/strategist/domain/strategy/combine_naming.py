@@ -78,6 +78,11 @@ def combine_name(
     return combine_display_name(operator)
 
 
+def copy_name(step: StrategyStep | StrategyStepNode) -> str:
+    """The name of a copy of ``step``."""
+    return f"{step_label(step)} (copy)"
+
+
 def step_label(step: StrategyStep | StrategyStepNode) -> str:
     """The name a researcher reads for a step."""
     if step.operator is not None and not given_by_a_researcher(

@@ -60,8 +60,10 @@ def test_a_combine_of_two_searches_is_copied_under_new_ids() -> None:
         assert copy_id is not None
         source = graph.steps[source_id]
         assert graph.steps[copy_id].model_dump(
-            exclude={"id", "primary_input_id", "secondary_input_id"}
-        ) == source.model_dump(exclude={"id", "primary_input_id", "secondary_input_id"})
+            exclude={"id", "primary_input_id", "secondary_input_id", "display_name"}
+        ) == source.model_dump(
+            exclude={"id", "primary_input_id", "secondary_input_id", "display_name"}
+        )
     assert (graph.steps["c"].primary_input_id, graph.steps["c"].secondary_input_id) == (
         "a",
         "b",

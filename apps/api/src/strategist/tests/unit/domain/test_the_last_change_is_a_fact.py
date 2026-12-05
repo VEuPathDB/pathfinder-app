@@ -116,3 +116,51 @@ def test_a_turn_that_changed_the_tree_is_the_last_change() -> None:
 
 def test_no_strategy_has_no_last_change() -> None:
     assert [change_since(_joined(), _DELETED, None)] == [None]
+
+
+def _round_trip() -> StrategyAst:
+    seed = _joined().root
+    copied = seed.model_copy(
+        update={
+            "id": "step_join_copy",
+            "display_name": "In both (copy)",
+            "primary_input": _text_search().model_copy(
+                update={"id": "step_text_copy", "display_name": "Text search (copy)"}
+            ),
+            "secondary_input": StrategyStepNode(
+                id="step_sp_copy",
+                search_name="GenesWithSignalPeptide",
+                display_name=f"{_SIGNAL_PEPTIDE} (copy)",
+            ),
+        }
+    )
+    there = StrategyStepNode(
+        id="step_there",
+        search_name="GenesByOrthologs",
+        display_name="Orthologs in P. vivax",
+        primary_input=copied,
+    )
+    back = StrategyStepNode(
+        id="step_back",
+        search_name="GenesByOrthologs",
+        display_name="Back to 3D7",
+        primary_input=there,
+    )
+    return StrategyAst(
+        record_type="transcript",
+        root=StrategyStepNode(
+            id="step_kept",
+            search_name=COMBINE_SEARCH_NAME,
+            operator=CombineOp.INTERSECT,
+            primary_input=seed,
+            secondary_input=back,
+        ),
+        step_counts={"step_join": 17, "step_kept": 9},
+    )
+
+
+def test_a_copy_is_named_as_copied_and_not_as_an_added_search() -> None:
+    assert change_between(_joined(), _round_trip()).what == (
+        f"copied Text search and {_SIGNAL_PEPTIDE}, "
+        "added Orthologs in P. vivax and Back to 3D7"
+    )

@@ -111,7 +111,9 @@ That label is the name the site holds. A researcher reads an unnamed combine by 
 keeps: `step_label` gives `combine_words(operator)` ("In both", "In either", "In the first,
 not the second"), and every line Strategist draws names a step through `step_label`, so a
 change row, a summary row, the step list and the change tree never show an operator's label
-or code.
+or code. A step `duplicateStep` copies is named `combine_naming.copy_name(source)`, "<name>
+(copy)", on Strategist and on the site alike, and the last change names such a step as copied
+from its source, not as an added search.
 
 # What was rejected
 

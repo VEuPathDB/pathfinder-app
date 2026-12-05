@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A copy is named as a copy.** `duplicateStep` names every step it copies
+  `copy_name(source)` ("Predicted Signal Peptide (copy)"), and the last change reads "copied
+  <source>" for a search equal to one the strategy held, so a round trip no longer lists its
+  seed twice under one name or as new searches. A change row's action words join the step with
+  "on" ("Set Version to SignalP-5.0 on <step>")
+  ([one name for a strategy](decisions/one-name-for-a-strategy.md)).
+
 * **The tree names a step as the server does.** The compact tree and the step list draw the
   step name the server sends (`step_label`), so an unnamed combine reads "In both" there too;
   the web's operator-label copy (`features/strategy/operators.ts`, `stepTitle`) is gone
