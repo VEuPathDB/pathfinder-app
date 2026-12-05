@@ -13,9 +13,10 @@ from veupathdb_mcp.catalog import OrganismHolders, ValidatedParams
 
 from strategist.domain.strategy.build_outcome import StepPushFailure
 from strategist.services.site_routes import (
-    portal_conversation_url,
-    portal_route_sentence,
+    new_conversation_url,
+    portal_site_id,
     route_links_into,
+    site_route_sentence,
 )
 from strategist.services.strategies import commit_tree
 from strategist.services.strategies.step_push_planner import (
@@ -92,9 +93,9 @@ async def test_a_refused_transform_names_where_the_organism_lives(
             step_id="step_t",
             search_name="GenesByOrthologs",
             error=(
-                f"{_SAID} Transform by Orthology on plasmodb reaches Haemoproteidae "
+                f"{_SAID} Transform by Orthology on PlasmoDB reaches Haemoproteidae "
                 f"and Plasmodiidae. {_TOXO} is on ToxoDB. "
-                f"{portal_route_sentence('plasmodb')}"
+                f"{site_route_sentence('plasmodb', ['toxodb'], organisms=2)}"
             ),
             wdk_status=422,
         )
@@ -135,7 +136,7 @@ async def test_a_refusal_that_names_no_value_reads_no_definition(
     holders.assert_not_awaited()
 
 
-async def test_a_refused_transform_vouches_for_its_veupathdb_link(
+async def test_a_refused_transform_vouches_for_its_links(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     links: list[str] = []
@@ -145,7 +146,10 @@ async def test_a_refused_transform_vouches_for_its_veupathdb_link(
             monkeypatch, AsyncMock(return_value=OrganismHolders(sites=["toxodb"]))
         )
 
-    assert links == [portal_conversation_url()]
+    assert links == [
+        new_conversation_url("toxodb"),
+        new_conversation_url(portal_site_id()),
+    ]
 
 
 async def test_a_bare_refusal_vouches_for_no_link(
@@ -172,8 +176,8 @@ async def test_a_refusal_names_the_holder_when_another_site_did_not_answer(
     )
 
     said = (
-        f"{_SAID} Transform by Orthology on plasmodb reaches Haemoproteidae and "
+        f"{_SAID} Transform by Orthology on PlasmoDB reaches Haemoproteidae and "
         f"Plasmodiidae. {_TOXO} is on ToxoDB; CryptoDB did not answer, so it was "
-        f"not checked. {portal_route_sentence('plasmodb')}"
+        f"not checked. {site_route_sentence('plasmodb', ['toxodb'], organisms=2)}"
     )
     assert [f.error for f in failures] == [said]

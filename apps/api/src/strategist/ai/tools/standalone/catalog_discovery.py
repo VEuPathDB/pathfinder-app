@@ -32,7 +32,10 @@ from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
 from strategist.domain.unread import Unread
-from strategist.services.strategies.organism_elsewhere import organism_home
+from strategist.services.strategies.organism_elsewhere import (
+    organism_home,
+    takes_this_sites_genes,
+)
 
 
 async def get_search_overview(
@@ -167,7 +170,7 @@ async def get_parameter_options(
                 ctx=ctx,
                 status="warn",
             )
-    home = await _organism_home(deps, result)
+    home = await _organism_home(deps, search_name, result)
     if stale or home:
         notes = [result.note, home, *(refusal.detail for refusal in stale)]
         result = result.model_copy(
@@ -187,12 +190,15 @@ async def get_parameter_options(
     )
 
 
-async def _organism_home(deps: AgentDeps, info: ParameterInfo) -> str | None:
+async def _organism_home(
+    deps: AgentDeps, search_name: str, info: ParameterInfo
+) -> str | None:
     lookup = info.vocab_lookup
     if not info.organism_param or lookup is None or lookup.matches:
         return None
+    beside = await takes_this_sites_genes(deps.site_id, search_name)
     for term in lookup.terms:
-        match await organism_home(deps.site_id, term):
+        match await organism_home(deps.site_id, term, beside_this_site=beside):
             case str() as sentence:
                 return sentence
             case Unread(reason=reason):

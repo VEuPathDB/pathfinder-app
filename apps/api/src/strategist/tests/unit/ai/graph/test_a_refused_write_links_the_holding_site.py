@@ -8,7 +8,7 @@ from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import OrganismHolders
 
-from strategist.services.site_routes import portal_conversation_url
+from strategist.services.site_routes import new_conversation_url, portal_site_id
 from strategist.services.strategies import commit_tree
 from strategist.tests._support.explore_turns import ExploreDoubles
 from strategist.tests._support.qa_recording import client_recording
@@ -30,7 +30,7 @@ _TOXO = "Toxoplasma gondii ME49"
 
 
 @pytest.mark.usefixtures("stub_api")
-async def test_a_write_refused_for_an_organism_toxodb_holds_links_veupathdb(
+async def test_a_write_refused_for_an_organism_toxodb_holds_links_toxodb(
     mock_turn: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     refusal = refusal_naming("organism", _TOXO)
@@ -53,4 +53,7 @@ async def test_a_write_refused_for_an_organism_toxodb_holds_links_veupathdb(
     )
 
     links = mock_turn.of_type("data-reply-links")[-1]["data"]["links"]
-    assert links == [portal_conversation_url()]
+    assert links == [
+        new_conversation_url("toxodb"),
+        new_conversation_url(portal_site_id()),
+    ]

@@ -20,7 +20,7 @@ _TOXO = "Toxoplasma gondii ME49"
 _TERM = FaultRow(param="organism", value=_TOXO)
 
 
-async def test_an_organism_two_other_sites_hold_routes_to_veupathdb(
+async def test_an_organism_two_other_sites_hold_links_both_and_veupathdb(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     holders = AsyncMock(return_value=OrganismHolders(sites=["toxodb", "cryptodb"]))
@@ -32,13 +32,15 @@ async def test_an_organism_two_other_sites_hold_routes_to_veupathdb(
         _TOXO, budget_seconds=get_settings().site_preload_timeout_seconds
     )
     assert route == (
-        "Transform by Orthology on plasmodb reaches Haemoproteidae and "
-        f"Plasmodiidae. {_TOXO} is on ToxoDB and CryptoDB. VEuPathDB holds the "
-        "genes of every genomics site, so one strategy there holds both "
-        "organisms. [Open a new conversation there](https://qa.veupathdb.org/"
-        "veupathdb.qa/app/strategist/conversation); this conversation stays on "
-        "PlasmoDB. Save the result there as a gene set, and a conversation on "
-        "PlasmoDB can start from its PlasmoDB genes."
+        "Transform by Orthology on PlasmoDB reaches Haemoproteidae and "
+        f"Plasmodiidae. {_TOXO} is on ToxoDB and CryptoDB. Open [a new "
+        "conversation on ToxoDB](https://qa.toxodb.org/toxo.qa/app/strategist/"
+        "conversation), [one on CryptoDB](https://qa.cryptodb.org/cryptodb.qa/app/"
+        "strategist/conversation) or [one on VEuPathDB](https://qa.veupathdb.org/"
+        "veupathdb.qa/app/strategist/conversation), which holds the genes of "
+        "every genomics site, so one strategy there holds both organisms. This "
+        "conversation stays on PlasmoDB. Save the result there as a gene set, and "
+        "a conversation on PlasmoDB can start from its PlasmoDB genes."
     )
 
 

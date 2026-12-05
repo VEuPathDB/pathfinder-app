@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **A route names the site that holds the organism.** `site_route_sentence` links a new
+  conversation on each site that holds the organism and on VEuPathDB, and says "both
+  organisms" only for a route that is for two, a transform's or an experiment's; a read of a
+  search that takes no input step is for the organism alone
+  ([a read says where an organism lives](decisions/a-read-says-where-an-organism-lives.md)).
+
 * **A catalog sync is awaited, never dropped.** veupathdb-mcp 0.9.0b44 keeps every study
   sync a catalog load starts and logs its failure; the api lifespan and the worker await
   `settle_catalog_tasks()` before they close the WDK clients, and the integration tier awaits

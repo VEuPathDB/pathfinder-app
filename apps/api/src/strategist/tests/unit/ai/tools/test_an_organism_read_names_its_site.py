@@ -1,24 +1,34 @@
 """An organism vocabulary read that finds no entry for the organism says which
-site holds it and links a new conversation on VEuPathDB."""
+site holds it and links a new conversation there and on VEuPathDB."""
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from unittest.mock import AsyncMock
 
 import pytest
 from veupathdb.domain.parameters import PhrasingMatch, VocabLookup
+from veupathdb.wdk import WDKSearch, WDKSearchResponse
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import OrganismHolders, ParameterInfo
 
 from strategist.ai.tools.standalone import catalog_discovery
 from strategist.platform.config import get_settings
 from strategist.services.site_routes import route_links_into
+from strategist.services.strategies import organism_elsewhere
+from strategist.tests._support.qa_recording import client_recording
+from strategist.tests._support.recorded_searches import suite_search
 from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
-_ORTHOLOGS = "GenesByOrthologs"
+_ORTHOLOGS = WDKSearchResponse.model_validate(
+    client_recording("search_genes_by_orthologs").json_body()
+).search_data
+_TAXON = suite_search("search_genes_by_taxon")
 _FALCIPARUM = "Plasmodium falciparum 3D7"
 _TOXO = "Toxoplasma gondii ME49"
-_NEW_CONVERSATION = "https://qa.veupathdb.org/veupathdb.qa/app/strategist/conversation"
+_PLASMODB = "https://qa.plasmodb.org/plasmo.qa/app/strategist/conversation"
+_TOXODB = "https://qa.toxodb.org/toxo.qa/app/strategist/conversation"
+_VEUPATHDB = "https://qa.veupathdb.org/veupathdb.qa/app/strategist/conversation"
 
 
 def _organism_read(
@@ -42,16 +52,24 @@ async def _read(
     site_id: str,
     answer: ParameterInfo,
     holders: AsyncMock,
+    search: WDKSearch = _TAXON,
 ) -> tuple[ParameterInfo, list[str]]:
+    async def _listed(_site_id: str, names: Collection[str]) -> dict[str, str]:
+        return dict.fromkeys(names, "transcript")
+
     monkeypatch.setattr(
         catalog_discovery, "read_parameter_options", AsyncMock(return_value=answer)
     )
     monkeypatch.setattr(catalog, "sites_holding_organism", holders)
+    monkeypatch.setattr(organism_elsewhere, "search_record_types", _listed)
+    monkeypatch.setattr(
+        catalog, "read_search_definition", AsyncMock(return_value=search)
+    )
     links: list[str] = []
     with route_links_into(links):
         returned = await catalog_discovery.get_parameter_options(
             agent_run_context(site_id=site_id),
-            search_name=_ORTHOLOGS,
+            search_name=search.url_segment,
             parameter_id="organism",
             record_type="transcript",
             query=answer.vocab_lookup.terms if answer.vocab_lookup else None,
@@ -74,20 +92,20 @@ async def test_an_organism_vectorbase_does_not_hold_names_plasmodb(
     )
     assert (read.note, links) == (
         (
-            f"{_FALCIPARUM} is on PlasmoDB. VEuPathDB holds the genes of every "
-            "genomics site, so one strategy there holds both organisms. [Open a "
-            f"new conversation there]({_NEW_CONVERSATION}); this conversation "
-            "stays on VectorBase. Save the result there as a gene set, and a "
-            "conversation on VectorBase can start from its VectorBase genes."
+            f"{_FALCIPARUM} is on PlasmoDB. Open [a new conversation on PlasmoDB]"
+            f"({_PLASMODB}) or [one on VEuPathDB]({_VEUPATHDB}), which holds the "
+            "genes of every genomics site. This conversation stays on VectorBase. "
+            "Save the result there as a gene set, and a conversation on "
+            "VectorBase can start from its VectorBase genes."
         ),
-        [_NEW_CONVERSATION],
+        [_PLASMODB, _VEUPATHDB],
     )
 
 
 async def test_an_organism_plasmodb_does_not_hold_names_toxodb(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    read, _ = await _read(
+    read, links = await _read(
         monkeypatch,
         "plasmodb",
         _organism_read(_TOXO, []),
@@ -95,7 +113,34 @@ async def test_an_organism_plasmodb_does_not_hold_names_toxodb(
     )
 
     assert read.note is not None
-    assert read.note.startswith(f"{_TOXO} is on ToxoDB. VEuPathDB holds")
+    assert read.note.startswith(
+        f"{_TOXO} is on ToxoDB. Open [a new conversation on ToxoDB]({_TOXODB})"
+    )
+    assert "both organisms" not in read.note
+    assert links == [_TOXODB, _VEUPATHDB]
+
+
+async def test_a_transform_read_says_veupathdb_holds_both_organisms(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read, links = await _read(
+        monkeypatch,
+        "plasmodb",
+        _organism_read(_TOXO, []),
+        AsyncMock(return_value=OrganismHolders(sites=["toxodb"])),
+        _ORTHOLOGS,
+    )
+
+    assert (read.note, links) == (
+        (
+            f"{_TOXO} is on ToxoDB. Open [a new conversation on ToxoDB]({_TOXODB}) "
+            f"or [one on VEuPathDB]({_VEUPATHDB}), which holds the genes of every "
+            "genomics site, so one strategy there holds both organisms. This "
+            "conversation stays on PlasmoDB. Save the result there as a gene set, "
+            "and a conversation on PlasmoDB can start from its PlasmoDB genes."
+        ),
+        [_TOXODB, _VEUPATHDB],
+    )
 
 
 async def test_an_organism_the_site_holds_reads_no_other_site(
@@ -172,11 +217,11 @@ async def test_a_site_that_does_not_answer_leaves_the_others_answer(
         ),
     )
 
-    assert links == [_NEW_CONVERSATION]
+    assert links == [_TOXODB, _VEUPATHDB]
     assert read.note is not None
     assert read.note.startswith(
         f"{_TOXO} is on ToxoDB; CryptoDB did not answer, so it was not checked. "
-        "VEuPathDB holds"
+        f"Open [a new conversation on ToxoDB]({_TOXODB})"
     )
 
 

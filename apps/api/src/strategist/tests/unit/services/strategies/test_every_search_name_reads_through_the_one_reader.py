@@ -54,7 +54,7 @@ def test_the_transform_reach_names_the_search_in_plain_text() -> None:
 
     sentence = transform_reach(search, "organism", "plasmodb")
 
-    assert sentence.startswith(f"{_PLAIN} on plasmodb reaches ")
+    assert sentence.startswith(f"{_PLAIN} on PlasmoDB reaches ")
 
 
 def test_the_record_classes_name_the_search_in_plain_text() -> None:

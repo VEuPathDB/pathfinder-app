@@ -11,15 +11,20 @@ from strategist.domain.search_names import search_display_name
 from strategist.domain.unread import Unread
 from strategist.platform.config import get_settings
 from strategist.platform.library_refusals import FaultRow, library_rows
-from strategist.services.site_routes import portal_route_sentence
-from strategist.services.strategies.record_classes import takes_an_input_step
+from strategist.services.site_routes import site_route_sentence
+from strategist.services.strategies.record_classes import (
+    search_record_types,
+    takes_an_input_step,
+)
 
 
 def _names(site_ids: list[str]) -> str:
     return joined([get_site(site).name for site in site_ids])
 
 
-async def organism_home(site_id: str, organism: str) -> str | Unread | None:
+async def organism_home(
+    site_id: str, organism: str, *, beside_this_site: bool
+) -> str | Unread | None:
     if get_site(site_id).is_portal:
         return None
     held = await catalog.sites_holding_organism(
@@ -38,10 +43,18 @@ async def organism_home(site_id: str, organism: str) -> str | Unread | None:
         if unanswered
         else ""
     )
-    return (
-        f"{organism} is on {_names(others)}{unchecked}. "
-        f"{portal_route_sentence(site_id)}"
+    route = site_route_sentence(site_id, others, 2 if beside_this_site else 1)
+    return f"{organism} is on {_names(others)}{unchecked}. {route}"
+
+
+async def takes_this_sites_genes(site_id: str, search_name: str) -> bool:
+    listed = await search_record_types(site_id, [search_name])
+    if search_name not in listed:
+        return False
+    definition = await catalog.read_search_definition(
+        site_id, listed[search_name], search_name
     )
+    return takes_an_input_step(definition)
 
 
 def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
@@ -60,7 +73,7 @@ def tree_tops(definition: WDKSearch, param_name: str) -> list[str]:
 
 def transform_reach(definition: WDKSearch, param_name: str, site_id: str) -> str:
     return (
-        f"{search_display_name(definition)} on {site_id} reaches "
+        f"{search_display_name(definition)} on {get_site(site_id).name} reaches "
         f"{joined(tree_tops(definition, param_name))}."
     )
 
@@ -74,7 +87,7 @@ async def elsewhere_route(
 ) -> str | None:
     if not takes_an_input_step(definition) or not tree_tops(definition, term.param):
         return None
-    match await organism_home(site_id, term.value):
+    match await organism_home(site_id, term.value, beside_this_site=True):
         case str() as sentence:
             return f"{transform_reach(definition, term.param, site_id)} {sentence}"
         case _:

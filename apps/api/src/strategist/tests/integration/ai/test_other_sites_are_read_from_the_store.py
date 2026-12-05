@@ -25,9 +25,10 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
     read_experiment,
 )
 from strategist.services.site_routes import (
-    portal_conversation_url,
-    portal_route_sentence,
+    new_conversation_url,
+    portal_site_id,
     route_links_into,
+    site_route_sentence,
 )
 from strategist.tests._support.experiment_cards import CRYPTO_CARD, TOXO_CARD
 from strategist.tests._support.qa_recording import client_recording
@@ -107,10 +108,11 @@ async def test_a_ranked_card_is_read_and_its_references_recorded(
     ]
     assert (read.orthology, links) == (
         (
-            "Transform by Orthology on plasmodb reaches Haemoproteidae and "
-            f"Plasmodiidae. {portal_route_sentence('plasmodb')}"
+            "Transform by Orthology on PlasmoDB reaches Haemoproteidae and "
+            "Plasmodiidae. "
+            f"{site_route_sentence('plasmodb', ['cryptodb'], organisms=2)}"
         ),
-        [portal_conversation_url()],
+        [new_conversation_url("cryptodb"), new_conversation_url(portal_site_id())],
     )
 
 
