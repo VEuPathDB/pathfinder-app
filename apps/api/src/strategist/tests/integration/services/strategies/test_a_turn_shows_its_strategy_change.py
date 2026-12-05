@@ -7,7 +7,12 @@ import pytest
 from assistant_core.persistence.models import Conversation
 from assistant_core.platform import db
 from veupathdb.auth_context import veupathdb_auth_token_ctx
-from veupathdb.domain.strategy import StrategyAst
+from veupathdb.domain.parameters import (
+    PHYLETIC_EXPRESSION_PARAM,
+    PHYLETIC_EXPRESSION_SEARCH,
+    StringValue,
+)
+from veupathdb.domain.strategy import StrategyAst, StrategyStepNode
 
 from strategist.assistants.strategist_spec import strategy_change_chunks
 from strategist.domain.strategy.ast_diff import StepMark
@@ -35,7 +40,7 @@ def signed_in(require_wdk_creds: str) -> Iterator[None]:
     veupathdb_auth_token_ctx.reset(handle)
 
 
-async def _seed_thread() -> UUID:
+async def _seed_thread(site_id: str = "plasmodb") -> UUID:
     user_id, conversation_id = uuid4(), uuid4()
     async with db.async_session_factory() as session:
         session.add(User(id=user_id))
@@ -45,7 +50,7 @@ async def _seed_thread() -> UUID:
                 assistant_id=STRATEGIST_ASSISTANT_ID,
                 id=conversation_id,
                 user_id=user_id,
-                site_id="plasmodb",
+                site_id=site_id,
                 name="change line",
             ),
         )
@@ -194,3 +199,44 @@ async def test_the_change_part_names_the_message_the_epilogue_passes(
         ("Removed", "GenesByText")
     ]
     assert unwritten == ()
+
+
+def _pattern(expression: str) -> StrategyAst:
+    return StrategyAst(
+        record_type="group",
+        root=StrategyStepNode(
+            id="pattern",
+            search_name=PHYLETIC_EXPRESSION_SEARCH,
+            parameters={PHYLETIC_EXPRESSION_PARAM: StringValue(value=expression)},
+        ),
+        step_counts={"pattern": 1},
+    )
+
+
+@pytest.mark.live_wdk
+async def test_a_changed_phyletic_expression_reads_in_taxon_names(
+    patch_app_db_engine: None, db_cleaner: None, signed_in: None
+) -> None:
+    del patch_app_db_engine, db_cleaner, signed_in
+    conversation_id = await _seed_thread("orthomcl")
+    await _turn(conversation_id, _pattern("pfal>=1T AND tgon=0T"))
+    second = await _turn(conversation_id, _pattern("pfal+pviv>=2T AND tgon=0T"))
+
+    async with db.async_session_factory() as session:
+        change = await turn_strategy_change(
+            session, conversation_id=conversation_id, message_id=second
+        )
+
+    assert change is not None
+    assert [(move.before, move.after) for move in change.rows[0].settings] == [
+        (
+            (
+                "at least 1 genome of Plasmodium falciparum 3D7 and no genome of "
+                "Toxoplasma gondii ME49"
+            ),
+            (
+                "all 2 genomes of these 2: Plasmodium falciparum 3D7, Plasmodium "
+                "vivax Sal-1 and no genome of Toxoplasma gondii ME49"
+            ),
+        )
+    ]

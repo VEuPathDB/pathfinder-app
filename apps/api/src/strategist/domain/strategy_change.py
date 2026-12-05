@@ -6,7 +6,14 @@ from typing import Final
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, computed_field
-from veupathdb.domain.parameters import ParamValue
+from veupathdb.domain.parameters import (
+    PHYLETIC_EXPRESSION_PARAM,
+    ParamValue,
+    PhyleticExpression,
+    PhyleticTree,
+    summarize_expression,
+    to_wire,
+)
 from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode
 from veupathdb_mcp.catalog import ParameterInfo
 
@@ -139,7 +146,10 @@ def _is_search(node: StrategyStepNode) -> bool:
 
 
 class _Labels:
-    def __init__(self, node: StrategyStepNode, sheets: Sheets) -> None:
+    def __init__(
+        self, node: StrategyStepNode, sheets: Sheets, tree: PhyleticTree | None
+    ) -> None:
+        self.tree = tree
         self.sheet = list(sheets.get(node.search_name, ()))
         self.infos = {info.name: info for info in self.sheet}
         self.shown = {
@@ -168,13 +178,18 @@ class _Labels:
         value: ParamValue | None = self.shown.get(name)
         if value is None:
             return None
+        if name == PHYLETIC_EXPRESSION_PARAM and self.tree is not None:
+            parsed = PhyleticExpression.parse(to_wire(value))
+            return summarize_expression(parsed, self.tree)
         info = self.infos.get(name)
         label = "" if info is None else value_label(value, info, self.sheet)
         return label or plain_value(value)
 
 
-def _added_settings(node: StrategyStepNode, sheets: Sheets) -> tuple[SettingMove, ...]:
-    labels = _Labels(node, sheets)
+def _added_settings(
+    node: StrategyStepNode, sheets: Sheets, tree: PhyleticTree | None
+) -> tuple[SettingMove, ...]:
+    labels = _Labels(node, sheets, tree)
     return tuple(
         SettingMove(name=labels.name(name), after=after)
         for name in labels.shown_in_order(set(node.parameters))
@@ -182,7 +197,9 @@ def _added_settings(node: StrategyStepNode, sheets: Sheets) -> tuple[SettingMove
     )
 
 
-def _changed_settings(diff: StepDiff, sheets: Sheets) -> tuple[SettingMove, ...]:
+def _changed_settings(
+    diff: StepDiff, sheets: Sheets, tree: PhyleticTree | None
+) -> tuple[SettingMove, ...]:
     was, node = diff.was, diff.node
     if was is None:
         return ()
@@ -195,7 +212,7 @@ def _changed_settings(diff: StepDiff, sheets: Sheets) -> tuple[SettingMove, ...]
                 after=combine_display_name(node.operator),
             ),
         )
-    old, new = _Labels(was, sheets), _Labels(node, sheets)
+    old, new = _Labels(was, sheets, tree), _Labels(node, sheets, tree)
     moves: list[SettingMove] = []
     for name in new.shown_in_order(set(diff.moved_parameters())):
         before, after = old.value(name), new.value(name)
@@ -216,14 +233,17 @@ def _changed_name(node: StrategyStepNode) -> str:
 
 
 def _rows(
-    diffs: Sequence[StepDiff], gone: Sequence[StrategyStepNode], sheets: Sheets
+    diffs: Sequence[StepDiff],
+    gone: Sequence[StrategyStepNode],
+    sheets: Sheets,
+    tree: PhyleticTree | None,
 ) -> list[ChangeRow]:
     return [
         *(
             ChangeRow(
                 kind=ChangeKind.ADDED,
                 step=step_label(d.node),
-                settings=_added_settings(d.node, sheets),
+                settings=_added_settings(d.node, sheets, tree),
             )
             for d in diffs
             if d.mark is StepMark.ADDED and _is_search(d.node)
@@ -232,7 +252,7 @@ def _rows(
             ChangeRow(
                 kind=ChangeKind.CHANGED,
                 step=_changed_name(d.node),
-                settings=_changed_settings(d, sheets),
+                settings=_changed_settings(d, sheets, tree),
             )
             for d in diffs
             if d.mark is StepMark.CHANGED
@@ -308,10 +328,11 @@ def strategy_change(
     after: StrategyAst | None,
     sheets: Sheets,
     moved: tuple[GeneMoves, GeneMoves] | None = None,
+    phyletic_tree: PhyleticTree | None = None,
 ) -> StrategyChange | None:
     diffs = step_diffs(before, after)
     gone = removed_nodes(before, after)
-    rows = _rows(diffs, gone, sheets)
+    rows = _rows(diffs, gone, sheets, phyletic_tree)
     if not rows:
         return None
     return StrategyChange(

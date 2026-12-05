@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from veupathdb.domain.parameters import PHYLETIC_EXPRESSION_SEARCH, PhyleticTree
 from veupathdb.domain.strategy import StrategyAst
+from veupathdb_mcp.catalog import ortho_taxonomy
 
 from strategist.domain.strategy.revision import parse_strategy_ast
 from strategist.domain.strategy_change import (
@@ -28,6 +31,14 @@ def _tree(revision: StrategyRevisionView | None) -> StrategyAst | Unread | None:
     return None if revision is None else parse_strategy_ast(revision.strategy_ast)
 
 
+async def _phyletic_tree(
+    site_id: str, search_names: Collection[str]
+) -> PhyleticTree | None:
+    if PHYLETIC_EXPRESSION_SEARCH not in search_names:
+        return None
+    return await ortho_taxonomy(site_id)
+
+
 async def turn_strategy_change(
     session: AsyncSession, *, conversation_id: UUID, message_id: UUID
 ) -> StrategyChange | None:
@@ -41,9 +52,9 @@ async def turn_strategy_change(
         case (Unread(), _) | (_, Unread()):
             return None
         case (was, now):
+            search_names = searches_to_label(was, now)
             sheets = await parameters_of_searches(
-                site_id=conversation.site_id,
-                search_names=searches_to_label(was, now),
+                site_id=conversation.site_id, search_names=search_names
             )
             change = strategy_change(
                 revision_id=last.id,
@@ -53,6 +64,7 @@ async def turn_strategy_change(
                 moved=await moved_genes(
                     revisions, conversation.site_id, before=before, last=last
                 ),
+                phyletic_tree=await _phyletic_tree(conversation.site_id, search_names),
             )
             await session.commit()
             return change

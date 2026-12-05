@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+* **A changed phyletic expression reads in taxon names.** The change line words an OrthoMCL
+  `phyletic_expression` with `summarize_expression` over the site's taxonomy
+  (`turn_change._phyletic_tree`, `ortho_taxonomy`): a set of genomes reads as the one genome,
+  species, genus or clade that holds exactly it, so a change reads "at least 1 genome in each
+  Plasmodium species (23 species) and no genome of Toxoplasma gondii -> all 63 genomes of
+  Plasmodium and no genome of Toxoplasma gondii", not as the codes the site holds.
+
 * **The summary never shows what will vanish.** The server marks the facts that show the
   strategy (`TurnFacts.shows_strategy`): only the settled facts of a turn that left the strategy
   as it found it. A streamed reply's preview facts never show it, and the web no longer drops it
