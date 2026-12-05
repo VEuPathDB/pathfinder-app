@@ -56,7 +56,7 @@ async def _step_file(
         case NoResultStep(detail=detail):
             raise ModelRetry(detail)
     plan = await _planned(ctx.deps.site_id, step, ask)
-    asked = ResultAsk(format=ask.format, columns=ask.columns, step=wdk_step_id)
+    asked = ResultAsk(format=ask.format, columns=ask.columns, step=step)
     link = result_link(ctx.deps.state.conversation_id, asked)
     return f"step {step}", link, plan
 
