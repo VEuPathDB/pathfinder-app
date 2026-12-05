@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **Thinking reads as one folded line.** A reasoning part draws where it arrived as a muted
+  `✻` line: "Thinking..." with a pulsing mark and its seconds while the model thinks, then the
+  summary's first bold line as its name, or "Thought for Ns" when there is none, and a click
+  opens the whole summary as markdown. The boxed reasoning disclosure is deleted
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
 * **A turn reads as a timeline.** The web draws each `data-work-lines` part where it sits in
   the stream, so a turn reads as talk, a group of work lines, talk, a group, the answer. A line
   is a `●` mark colored by its state, its action and its reason, with its result on a `⎿` line

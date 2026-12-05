@@ -66,7 +66,10 @@ finish"), `lookups` (the reads folded into it) and `reason` (the short reason th
   line colors its action and its result too. A line opens to its folded `lookups` and, with
   raw tool calls on, to its own calls (`TraceRow`, matched by `callIds`) behind a muted count
   of them.
-  There is no turn-level fold. The gene preview, the follow-up rows and the usage line
+  A reasoning part draws in its place too (`content/ThinkingLine.tsx`): a pulsing `✻`
+  "Thinking..." with its seconds while it streams, then one folded `✻` line named by the
+  summary's first bold line (`thinkingTitle`), or "Thought for Ns" when it has none, which
+  opens to the whole summary as markdown. There is no turn-level fold. The gene preview, the follow-up rows and the usage line
   (`UnderReply`) wait until the message stops streaming, then draw after its last part.
   Exhibits a tool produced (control tests, an EDA subset, recalled memories) draw where they
   arrived, right after the group that ran the tool; the parts that state the turn as a whole
