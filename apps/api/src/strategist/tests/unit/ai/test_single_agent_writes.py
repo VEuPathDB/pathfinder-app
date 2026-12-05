@@ -260,7 +260,10 @@ async def test_an_approved_saved_strategy_becomes_the_strategy(
         1,
         [REPLACE_QUESTION],
     )
-    assert _summary(inserted) == "Used a saved strategy, 3 steps, 100 genes"
+    assert _summary(inserted) == (
+        "Used a saved strategy: Test",
+        "3 steps, 100 genes",
+    )
 
 
 async def test_a_saved_strategy_joined_to_a_step_runs_at_once(
@@ -280,8 +283,9 @@ async def test_a_saved_strategy_joined_to_a_step_runs_at_once(
     assert ([s.primary_input_id for s in joined], asked.summaries()) == (["a"], [])
 
 
-def _summary(returned: ToolReturn[JSONObject]) -> object:
-    return summary_of(returned).model_dump(by_alias=True)["data"]["summary"]
+def _summary(returned: ToolReturn[JSONObject]) -> tuple[object, object]:
+    said = summary_of(returned).data
+    return said["action"], said["result"]
 
 
 def _revision_view(ast: StrategyAst) -> StrategyRevisionView:
@@ -325,7 +329,10 @@ async def test_an_undo_after_a_delete_restores_the_strategy_before_it(
     restored = session.graph
     assert restored is not None
     assert strategy_revision(restored.to_strategy_ast()) == strategy_revision(before)
-    assert _summary(undone) == "Undid the last change, 3 steps, 100 genes"
+    assert _summary(undone) == (
+        "Undid the last change: Test",
+        "3 steps, 100 genes",
+    )
 
 
 async def test_an_undo_with_no_earlier_strategy_names_no_tool_it_lacks(

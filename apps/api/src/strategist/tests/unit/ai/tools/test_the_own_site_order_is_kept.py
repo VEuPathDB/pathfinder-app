@@ -184,8 +184,9 @@ async def test_the_summary_names_the_own_site_and_counts_the_others(
         await search_for_searches(ctx, query=_QUERY, record_type="transcript")
     )
 
-    assert chunk.data["summary"] == (
-        "2 searches on PlasmoDB; related experiments on 2 other sites (for reference)"
+    assert (chunk.data["action"], chunk.data["result"]) == (
+        f"Looked up searches on PlasmoDB for {_QUERY}",
+        "2 searches; related experiments on 2 other sites (for reference)",
     )
 
 
@@ -200,6 +201,6 @@ async def test_one_other_site_is_counted_in_the_singular(
         await search_for_searches(ctx, query=_QUERY, record_type="transcript")
     )
 
-    assert chunk.data["summary"] == (
-        "2 searches on PlasmoDB; related experiments on 1 other site (for reference)"
+    assert chunk.data["result"] == (
+        "2 searches; related experiments on 1 other site (for reference)"
     )

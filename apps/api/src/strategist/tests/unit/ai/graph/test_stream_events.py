@@ -94,7 +94,7 @@ async def test_turn_is_stamped_with_the_live_strategy_revision(
 ) -> None:
     _install_strategy(monkeypatch, _strategy(_ast("2")))
 
-    chunks = await strategist_spec.strategy_revision_chunks(uuid4())
+    chunks = await strategist_spec.strategy_revision_chunks(uuid4(), message_id=uuid4())
 
     assert chunks == (
         {
@@ -109,7 +109,10 @@ async def test_a_turn_with_no_strategy_is_not_stamped(
 ) -> None:
     _install_strategy(monkeypatch, _strategy(None))
 
-    assert await strategist_spec.strategy_revision_chunks(uuid4()) == ()
+    assert (
+        await strategist_spec.strategy_revision_chunks(uuid4(), message_id=uuid4())
+        == ()
+    )
 
 
 async def test_a_missing_conversation_is_not_stamped(
@@ -117,4 +120,7 @@ async def test_a_missing_conversation_is_not_stamped(
 ) -> None:
     _install_strategy(monkeypatch, ConversationStrategyView())
 
-    assert await strategist_spec.strategy_revision_chunks(uuid4()) == ()
+    assert (
+        await strategist_spec.strategy_revision_chunks(uuid4(), message_id=uuid4())
+        == ()
+    )

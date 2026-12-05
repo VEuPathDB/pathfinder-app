@@ -134,7 +134,8 @@ async def compare_variants_scored(
     )
     return with_summary(
         result,
-        _scored_line(result, objective),
+        action="Compared the variants on the controls",
+        result=_scored_line(result, objective),
         ctx=ctx,
         extra=[chunk],
     )

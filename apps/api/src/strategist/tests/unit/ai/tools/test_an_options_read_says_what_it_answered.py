@@ -76,8 +76,9 @@ async def test_a_parent_context_answer_names_the_parents_it_needs(
 
     data = await _summary(AgentToolState())
 
-    assert (data["summary"], data["status"]) == (
-        "domain_typeahead needs domain_database and organism first",
+    assert (data["action"], data["result"], data["status"]) == (
+        f"Read the options of {_DOMAINS}",
+        "Needs domain_database and organism first",
         "warn",
     )
 
@@ -98,7 +99,7 @@ async def test_a_parameter_the_search_lacks_is_not_on_it(
 
     data = await _summary(AgentToolState())
 
-    assert data["summary"] == f"{_DOMAINS} is not on {_INTERPRO}"
+    assert data["result"] == f"Not a parameter of {_INTERPRO}"
 
 
 async def test_a_read_a_query_narrowed_holds_the_entries_it_matched(

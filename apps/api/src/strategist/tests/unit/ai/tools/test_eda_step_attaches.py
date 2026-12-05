@@ -142,8 +142,8 @@ class TestCombiningTheExportWithTheRoot:
             operator=CombineOp.INTERSECT,
             joined_step_id="step_k1",
         )
-        assert summary_of(answer).data["summary"] == (
-            f"Step {result.step_id} combined with step_k1 (INTERSECT)"
+        assert summary_of(answer).data["action"] == (
+            "Combined a step from the study (INTERSECT)"
         )
 
     async def test_a_strategy_with_two_roots_is_refused(

@@ -29,5 +29,8 @@ async def suggest_questions(
 ) -> ToolReturn[str]:
     ctx.deps.state.turn_markers.questions_offered = list(questions)
     return with_summary(
-        "Stored.", f"Offered {count_noun(len(questions), 'question')}", ctx=ctx
+        "Stored.",
+        action="Offered questions",
+        result=count_noun(len(questions), "question"),
+        ctx=ctx,
     )

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.graph.turn_state import UserQuestionAnswer
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
@@ -32,4 +32,9 @@ async def consult_user(
     card = "" if pending is None else pending.tool_call_id
     answers = answered_on_the_card(state.user_question_answers.get(card, []), shown)
     state.domain.answer_the_recorded(answers)
-    return with_summary(answers, f"{len(questions)} questions asked", ctx=ctx)
+    return with_summary(
+        answers,
+        action="Asked you",
+        result=count_noun(len(questions), "question"),
+        ctx=ctx,
+    )

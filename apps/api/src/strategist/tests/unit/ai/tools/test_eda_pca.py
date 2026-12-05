@@ -109,8 +109,9 @@ def test_the_resumed_result_names_both_components_in_one_line() -> None:
     )
 
     (summary,) = summary_chunks(chunks)
-    assert summary.data["summary"] == (
-        "12 samples, 3 groups; PC1 explains 54.35% of the variance and PC2 12.79%"
+    assert (summary.data["action"], summary.data["result"]) == (
+        "Ran a PCA of the samples",
+        "12 samples, 3 groups; PC1 explains 54.35% of the variance and PC2 12.79%",
     )
 
 

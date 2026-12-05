@@ -68,7 +68,8 @@ async def rename_strategy(ctx: RunContext[LeadDeps], name: str) -> ToolReturn[st
     if live.root_count is None:
         return with_summary(
             f"{renamed} The site gives no count for it now.",
-            f"{graph.name} - count not available",
+            action=f"Renamed the strategy to {graph.name}",
+            result="Count not available",
             ctx=ctx,
             status="warn",
             extra=meta,
@@ -76,7 +77,8 @@ async def rename_strategy(ctx: RunContext[LeadDeps], name: str) -> ToolReturn[st
     counted = counted_records(live.root_count, graph.record_type)
     return with_summary(
         f"{renamed} It returns {counted}.",
-        f"{graph.name} - {counted}",
+        action=f"Renamed the strategy to {graph.name}",
+        result=counted,
         ctx=ctx,
         extra=meta,
     )

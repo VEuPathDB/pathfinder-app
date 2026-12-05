@@ -107,7 +107,7 @@ async def _drawn(scope: AuditScope) -> list[dict[str, Any]]:
 async def test_the_card_states_the_replanned_fields() -> None:
     label, card = await _drawn(await _planned())
 
-    assert (label["type"], label["data"]["summary"]) == (
+    assert (label["type"], label["data"]["action"]) == (
         "data-tool-summary",
         START_LABEL,
     )
@@ -242,7 +242,7 @@ async def test_a_replan_with_no_scope_draws_no_card(site: FakeSite) -> None:
         f"{STRAINS[6]}, {STRAINS[5]}. {GENOME_RULE} Nothing was started and no "
         "card was shown."
     )
-    assert [(c["chunk"]["type"], c["chunk"]["data"]["summary"]) for c in written] == [
+    assert [(c["chunk"]["type"], c["chunk"]["data"]["result"]) for c in written] == [
         ("data-tool-summary", truncate_summary(reason)),
     ]
     assert results == DeferredToolResults(approvals={_CALL: ToolDenied(reason)})
@@ -268,9 +268,7 @@ async def test_a_site_error_in_the_replan_draws_no_card(
         "PlasmoDB did not answer the planner's reads (HTTP 502: VEuPathDB service "
         "error: upstream failed). Nothing was started and no card was shown."
     )
-    assert [c["chunk"]["data"]["summary"] for c in written] == [
-        truncate_summary(reason)
-    ]
+    assert [c["chunk"]["data"]["result"] for c in written] == [truncate_summary(reason)]
     assert results == DeferredToolResults(approvals={_CALL: ToolDenied(reason)})
 
 

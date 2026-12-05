@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -22,19 +22,20 @@ from strategist.services.export.step_report import (
 
 async def _gene_set_file(
     ctx: RunContext[LeadDeps], gene_set_id: str, output_format: ReportFormat
-) -> ExportedFile:
+) -> tuple[str, ExportedFile, str]:
     gene_set = await get_gene_set(gene_set_id, user_id=ctx.deps.user_id)
     if gene_set is None:
         msg = f"The researcher holds no gene set {gene_set_id}; list_gene_sets names theirs."
         raise ModelRetry(msg)
     stored = await get_export_service().export_gene_set(gene_set, output_format)
-    return ExportedFile(
+    exported = ExportedFile(
         download_url=stored.url,
         format=output_format,
         columns=["gene_id"],
         record_count=len(gene_set.gene_ids),
         expires_in_seconds=stored.expires_in_seconds,
     )
+    return gene_set.name, exported, count_noun(len(gene_set.gene_ids), "gene")
 
 
 def _result_step(ctx: RunContext[LeadDeps], wdk_step_id: int | None) -> int:
@@ -53,7 +54,7 @@ async def _step_file(
     wdk_step_id: int | None,
     output_format: ReportFormat,
     columns: list[str],
-) -> ExportedFile:
+) -> tuple[str, ExportedFile, str | None]:
     step = _result_step(ctx, wdk_step_id)
     try:
         report = await export_step_report(
@@ -61,12 +62,18 @@ async def _step_file(
         )
     except UnknownNameError as refused:
         raise ModelRetry(str(refused)) from refused
-    return ExportedFile(
+    exported = ExportedFile(
         download_url=report.url,
         format=output_format,
         columns=list(report.columns),
         record_count=report.record_count,
         expires_in_seconds=TEMPORARY_RESULT_SECONDS,
+    )
+    count = report.record_count
+    return (
+        f"step {step}",
+        exported,
+        None if count is None else count_noun(count, "record"),
     )
 
 
@@ -98,14 +105,15 @@ async def export_result(
     if gene_set_id is not None and (wdk_step_id is not None or asked):
         msg = "A gene set's file holds its gene ids alone; name a step for columns."
         raise ModelRetry(msg)
-    exported = (
+    named, exported, counted = (
         await _step_file(ctx, wdk_step_id, output_format, asked)
         if gene_set_id is None
         else await _gene_set_file(ctx, gene_set_id, output_format)
     )
     return with_summary(
         exported,
-        f"{output_format.upper()} file ready",
+        action=f"Exported {named} as {output_format.upper()}",
+        result=counted,
         ctx=ctx,
         extra=[
             FileChunk(url=exported.download_url, media_type=MEDIA_TYPES[output_format])

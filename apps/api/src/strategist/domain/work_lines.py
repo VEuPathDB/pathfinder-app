@@ -25,6 +25,10 @@ def _missed(status: CallStatus) -> str:
     return "Declined" if status == "declined" else "Did not finish"
 
 
+def _naming(said: str, named: str | None) -> str:
+    return said if named is None else f"{said}: {named}"
+
+
 class ToolWords(CamelModel):
     model_config = ConfigDict(frozen=True)
 
@@ -34,13 +38,12 @@ class ToolWords(CamelModel):
     many: str
     by: tuple[str, ...] | None = None
     doing: str = ""
+    base: str = ""
+    named_by: str | None = None
 
-    def counted(self, count: int) -> str:
-        return (
-            f"{self.verb} {self.one}"
-            if count == 1
-            else f"{self.verb} {count} {self.many}"
-        )
+    def counted(self, count: int, form: str | None = None) -> str:
+        said = self.verb if form is None else form
+        return f"{said} {self.one}" if count == 1 else f"{said} {count} {self.many}"
 
     def tallied(self, count: int) -> str:
         return f"{self.verb} {count} {self.noun if count == 1 else self.many}"
@@ -49,17 +52,43 @@ class ToolWords(CamelModel):
         repeated = targets < calls and self.by != ()
         return self.tallied(targets) if repeated else self.counted(targets)
 
-    def underway(self, status: CallStatus, count: int = 1) -> str:
-        what = self.one if count == 1 else f"{count} {self.many}"
-        doing = f"{self.doing} {what}"
+    def underway(
+        self, status: CallStatus, count: int = 1, named: str | None = None
+    ) -> str:
+        doing = self.counted(count, self.doing)
+        if count == 1:
+            doing = _naming(doing, named)
         if status == "waiting":
             return f"Waiting for your answer before {_lowered(doing)}"
         return doing
+
+    def done(self, named: str | None) -> str:
+        return _naming(self.counted(1), named)
+
+    def missed(self, named: str | None, count: int = 1) -> str:
+        said = self.counted(count, self.base)
+        return _naming(said, named) if count == 1 else said
 
     def target_of(self, args: Mapping[str, JsonValue]) -> str | None:
         if self.by is None:
             return None
         return json.dumps([[name, args[name]] for name in self.by if name in args])
+
+    def named_in(self, args: Mapping[str, JsonValue]) -> str | None:
+        if self.named_by is None:
+            return None
+        match args.get(self.named_by):
+            case str() as named if named.strip():
+                return named
+            case _:
+                return None
+
+
+class CallSummary(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    action: str
+    result: str | None = None
 
 
 class WorkCall(CamelModel):
@@ -69,8 +98,9 @@ class WorkCall(CamelModel):
     role: CallRole
     words: ToolWords
     target: str | None = None
+    named: str | None = None
     reason: str = ""
-    summary: str = ""
+    summary: CallSummary | None = None
     told: CallStatus | None = None
     status: CallStatus = "running"
 
@@ -89,16 +119,21 @@ class WorkCall(CamelModel):
     @property
     def action(self) -> str:
         if self.status in _OPEN:
-            return self.words.underway(self.status)
-        return self.words.counted(1)
+            return self.words.underway(self.status, named=self.named)
+        if not self.counts:
+            return self.words.missed(self.named)
+        if self.summary is None:
+            return self.words.done(self.named)
+        return self.summary.action
 
     @property
     def result(self) -> str | None:
         if self.status in _OPEN:
             return None
-        if self.summary:
-            return self.summary
-        return None if self.counts else _missed(self.status)
+        said = None if self.summary is None else self.summary.result
+        if self.counts:
+            return said
+        return said or _missed(self.status)
 
     def settled_as(self, status: CallStatus) -> Self:
         if self.status not in _OPEN:
@@ -106,7 +141,7 @@ class WorkCall(CamelModel):
         returned = status == "ok" and self.told is not None
         return self.model_copy(update={"status": self.told if returned else status})
 
-    def said(self, summary: str, status: CallStatus) -> Self:
+    def said(self, summary: CallSummary, status: CallStatus) -> Self:
         if self.status in _OPEN:
             return self.model_copy(update={"summary": summary, "told": status})
         return self.model_copy(update={"summary": summary, "status": status})
@@ -173,7 +208,7 @@ def _read_said(
     if counted:
         return counted[0].words.told(_targets(counted), len(group)), None
     last = group[-1]
-    return last.words.counted(_targets(group)), _missed(last.status)
+    return last.words.missed(None, _targets(group)), _missed(last.status)
 
 
 def _read_line(group: Sequence[WorkCall]) -> WorkLine:
@@ -210,6 +245,7 @@ __all__ = [
     "WORK_LINES_PART",
     "CallRole",
     "CallStatus",
+    "CallSummary",
     "ToolWords",
     "WorkCall",
     "WorkLine",

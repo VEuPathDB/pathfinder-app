@@ -46,6 +46,7 @@ from strategist.ai.conversation._turn_helpers import (
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.ai.conversation.title_generator import charged_conversation_title
 from strategist.ai.conversation.turn_failure import (
+    TurnEnding,
     turn_closed_on_failure,
     turn_failure_text,
 )
@@ -153,39 +154,41 @@ async def run_turn(
     reattaches via the events SSE endpoint in a later task.
     """
     body = request.body
-    async with contextlib.AsyncExitStack() as tool_source_sessions:
-        tool_source_sessions.enter_context(researcher_search_turn(writer))
+    async with (
+        turn_closed_on_failure(writer) as ending,
+        contextlib.AsyncExitStack() as tool_source_sessions,
+    ):
+        tool_source_sessions.enter_context(researcher_search_turn(ending))
         await tool_source_sessions.enter_async_context(
             spend_charged_to(async_session_factory, user_id=request.user_id)
         )
-        async with turn_closed_on_failure(writer):
-            conversation = await load_conversation(body.conversation_id)
-            effective_site_id = resolve_site_id(
-                chat_site_id=conversation.site_id if conversation is not None else None,
-                body_site_id=body.site_id,
-                conversation_id=body.conversation_id,
-            )
-            body = body.model_copy(update={"site_id": effective_site_id})
-            resolved = await tool_source_sessions.enter_async_context(
-                screened_sources(spec.tool_sources),
-            )
-            runtime_context = await spec.build_turn_context(
-                TurnContextRequest(
-                    conversation=conversation,
-                    site_id=effective_site_id,
-                    user_id=request.user_id,
-                    memory_store=memory_store,
-                    cancel_event=asyncio.Event(),
-                    phase_models=body.runtime_phase_models,
-                    phase_reasoning=body.runtime_phase_reasoning,
-                    tool_sources=dict(resolved.by_name),
-                ),
-            )
+        conversation = await load_conversation(body.conversation_id)
+        effective_site_id = resolve_site_id(
+            chat_site_id=conversation.site_id if conversation is not None else None,
+            body_site_id=body.site_id,
+            conversation_id=body.conversation_id,
+        )
+        body = body.model_copy(update={"site_id": effective_site_id})
+        resolved = await tool_source_sessions.enter_async_context(
+            screened_sources(spec.tool_sources),
+        )
+        runtime_context = await spec.build_turn_context(
+            TurnContextRequest(
+                conversation=conversation,
+                site_id=effective_site_id,
+                user_id=request.user_id,
+                memory_store=memory_store,
+                cancel_event=asyncio.Event(),
+                phase_models=body.runtime_phase_models,
+                phase_reasoning=body.runtime_phase_reasoning,
+                tool_sources=dict(resolved.by_name),
+            ),
+        )
         request = dataclasses.replace(request, body=body)
         # Work this turn defers outlives the turn, so it reads the picks here.
         with (
             log_ids_scope(LogIds(site_id=effective_site_id)),
-            traced(turn_trace_scope(request, spec.assistant_id, writer.turn_id)),
+            traced(turn_trace_scope(request, spec.assistant_id, ending.turn_id)),
             attach_phase_overrides(
                 PhaseOverrides(
                     models=body.runtime_phase_models,
@@ -198,7 +201,7 @@ async def run_turn(
                 spec=spec,
                 compiled_graph=compiled_graph,
                 runtime_context=runtime_context,
-                writer=writer,
+                writer=ending,
                 named=conversation is not None and bool(conversation.name),
             )
 
@@ -209,36 +212,35 @@ async def _run_turn_with_context(
     spec: AssistantSpec,
     compiled_graph: Any,
     runtime_context: Any,
-    writer: ChatWriter,
+    writer: TurnEnding,
     named: bool,
 ) -> None:
     body = request.body
     turn_message_id = writer.turn_id
-    async with turn_closed_on_failure(writer):
-        turn_token = await spec.turn_prologue(body.conversation_id)
-        start_event_id = await writer.write(
-            StartChunk(message_id=str(turn_message_id)).model_dump(
-                by_alias=True,
-                mode="json",
-                exclude_none=True,
-            ),
-        )
+    turn_token = await spec.turn_prologue(body.conversation_id)
+    start_event_id = await writer.write(
+        StartChunk(message_id=str(turn_message_id)).model_dump(
+            by_alias=True,
+            mode="json",
+            exclude_none=True,
+        ),
+    )
+    await writer.write(
+        turn_status_event(label="Starting the turn").model_dump(
+            by_alias=True,
+            mode="json",
+            exclude_none=True,
+        ),
+    )
+    turn_start = _turn_start(request, writer, start_event_id)
+    for answer in approval_answer_events(turn_start.approval_responses):
         await writer.write(
-            turn_status_event(label="Starting the turn").model_dump(
-                by_alias=True,
-                mode="json",
-                exclude_none=True,
-            ),
+            answer.model_dump(by_alias=True, mode="json", exclude_none=True),
         )
-        turn_start = _turn_start(request, writer, start_event_id)
-        for answer in approval_answer_events(turn_start.approval_responses):
-            await writer.write(
-                answer.model_dump(by_alias=True, mode="json", exclude_none=True),
-            )
-        graph_input = {
-            **turn_input(spec.build_initial_state(turn_start)),
-            **clicked_row_input(body, turn_start),
-        }
+    graph_input = {
+        **turn_input(spec.build_initial_state(turn_start)),
+        **clicked_row_input(body, turn_start),
+    }
 
     title_task: asyncio.Task[str] | None = None
     if body.last_user_text.strip() and not named:
@@ -248,6 +250,7 @@ async def _run_turn_with_context(
             ),
         )
 
+    writer.graph_ran = True
     result = await _drive_graph(
         body=body,
         graph_input=graph_input,
@@ -274,7 +277,9 @@ async def _run_turn_with_context(
             ),
         )
     if spec.turn_epilogue is not None:
-        for chunk in await spec.turn_epilogue(body.conversation_id):
+        for chunk in await spec.turn_epilogue(
+            body.conversation_id, message_id=turn_message_id
+        ):
             await writer.write(chunk)
     await write_turn_name(
         title_task,

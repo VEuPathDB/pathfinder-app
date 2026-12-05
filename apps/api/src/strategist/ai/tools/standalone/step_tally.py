@@ -20,7 +20,7 @@ from veupathdb_mcp.wdk import (
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone._step_read import held_wdk_step, read_as
-from strategist.ai.tools.standalone.column_tally import tally_line
+from strategist.ai.tools.standalone.column_tally import tally_action, tally_result
 from strategist.ai.tools.standalone.graph_helpers import counted_noun
 from strategist.domain.column_reach import ColumnReach, TransformReach
 from strategist.domain.strategy.session import StrategySession
@@ -122,14 +122,16 @@ async def step_columns(
         reach="step" if reached is None else reached.reach,
         transforms=[] if reached is None else reached.transforms,
     )
-    return with_summary(page, _page_line(page), ctx=ctx)
+    return with_summary(
+        page,
+        action="Read the columns of a step",
+        result=_page_line(page),
+        ctx=ctx,
+    )
 
 
 def _page_line(page: StepColumnPage) -> str:
-    line = (
-        f"{page.countable:,} of {page.total:,} columns of step {page.wdk_step_id} "
-        "can be counted"
-    )
+    line = f"{page.countable:,} of {page.total:,} columns can be counted"
     reaching = [t for t in page.transforms if t.countable]
     if not reaching:
         return line
@@ -204,4 +206,10 @@ async def count_step_by_column(
     chunk = DataChunk(
         type="data-column-tally", data=tally.model_dump(by_alias=True, mode="json")
     )
-    return with_summary(tally, tally_line(tally), ctx=ctx, extra=[chunk])
+    return with_summary(
+        tally,
+        action=tally_action(tally),
+        result=tally_result(tally),
+        ctx=ctx,
+        extra=[chunk],
+    )

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import pytest
 from pydantic_ai.exceptions import ModelRetry
-from pydantic_ai.ui.vercel_ai.response_types import FileChunk
+from pydantic_ai.ui.vercel_ai.response_types import DataChunk, FileChunk
 from veupathdb.wdk import WDKStepTree
 from veupathdb_mcp.records import NameKind, UnknownNameError
 
@@ -97,6 +97,15 @@ def _files(metadata: object) -> list[FileChunk]:
     return [chunk for chunk in metadata if isinstance(chunk, FileChunk)]
 
 
+def _said(metadata: object) -> list[tuple[object, object]]:
+    assert isinstance(metadata, list)
+    return [
+        (chunk.data["action"], chunk.data["result"])
+        for chunk in metadata
+        if isinstance(chunk, DataChunk) and chunk.type == "data-tool-summary"
+    ]
+
+
 async def test_a_step_exports_the_asked_columns_as_a_file_in_the_timeline(
     exports: _Exports,
 ) -> None:
@@ -118,6 +127,7 @@ async def test_a_step_exports_the_asked_columns_as_a_file_in_the_timeline(
     assert _files(answered.metadata) == [
         FileChunk(url=_URL, media_type="text/tab-separated-values")
     ]
+    assert _said(answered.metadata) == [("Exported step 100 as TSV", "410 records")]
 
 
 async def test_with_no_step_named_the_result_step_is_exported(
@@ -164,6 +174,7 @@ async def test_a_gene_set_exports_its_ids(exports: _Exports) -> None:
             media_type="text/tab-separated-values",
         )
     ]
+    assert _said(answered.metadata) == [("Exported kinases as TSV", "2 genes")]
 
 
 @pytest.mark.parametrize(

@@ -184,4 +184,6 @@ async def read_experiment(
         where_they_run=f"These searches run on {card.site_id}, not on {site_id}.",
         orthology=await _orthology_route(site_id, card.organism),
     )
-    return with_summary(read, card.line(), ctx=ctx)
+    return with_summary(
+        read, action=f"Read the experiment {card.name}", result=card.line(), ctx=ctx
+    )

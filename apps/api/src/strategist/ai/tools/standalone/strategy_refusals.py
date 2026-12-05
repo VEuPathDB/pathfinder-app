@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import cast
+from typing import Final, cast
 
 from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
+from veupathdb.domain.strategy import StrategyStep
 from veupathdb_mcp import ToolErrorPayload, tool_error
 
 from strategist.ai.graph.runtime import AgentDeps
@@ -27,16 +28,22 @@ from strategist.platform.errors import ErrorCode
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.strategies.commit import CommitResult
 
+_NO_GRAPH: Final = "No such strategy in this conversation"
+_FIND_THE_STRATEGY: Final = "Find the strategy"
+
 
 def _refused(
     ctx: RunContext[AgentDeps],
     payload: ToolErrorPayload,
-    summary: str,
+    *,
+    action: str,
+    result: str,
 ) -> ToolReturn[JSONObject]:
-    """An error payload the model reads, with the line that names the refusal."""
+    """An error payload the model reads, with the write it did not make and why."""
     return with_summary(
         cast("JSONObject", payload.model_dump(by_alias=True, mode="json")),
-        summary,
+        action=action,
+        result=result,
         ctx=ctx,
         status="warn",
     )
@@ -48,9 +55,7 @@ def no_graph(
 ) -> ToolReturn[JSONObject]:
     """The call named a graph the session does not hold."""
     return _refused(
-        ctx,
-        graph_not_found(graph_id),
-        "No such strategy in this conversation",
+        ctx, graph_not_found(graph_id), action=_FIND_THE_STRATEGY, result=_NO_GRAPH
     )
 
 
@@ -60,22 +65,20 @@ def _graph_missing(
 ) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
     """The edit named a graph the session does not hold."""
     return with_summary(
-        payload,
-        "No such strategy in this conversation",
-        ctx=ctx,
-        status="warn",
+        payload, action=_FIND_THE_STRATEGY, result=_NO_GRAPH, ctx=ctx, status="warn"
     )
 
 
 def _step_edit_refused(
     ctx: RunContext[AgentDeps],
     payload: ToolErrorPayload,
-    step_id: str,
+    step: StrategyStep,
 ) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
     """A step edit VEuPathDB did not take."""
     return with_summary(
         payload,
-        f"VEuPathDB refused the edit of {step_id}",
+        action=f"Change {step.display_label}",
+        result="VEuPathDB refused the edit",
         ctx=ctx,
         status="warn",
     )

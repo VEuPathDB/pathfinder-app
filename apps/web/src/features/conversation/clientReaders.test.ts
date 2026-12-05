@@ -46,7 +46,8 @@ describe("toTraceParts", () => {
       state: "output-available",
       input: { stepId: 7 },
       output: { mcc: 0.81 },
-      summary: "MCC 0.81 on 132 genes",
+      summaryAction: "Tested a step on controls",
+      summaryResult: "MCC 0.81 on 132 genes",
       summaryStatus: "ok",
     } as unknown as UIPart;
 
@@ -57,7 +58,8 @@ describe("toTraceParts", () => {
         state: "output-available",
         input: { stepId: 7 },
         output: { mcc: 0.81 },
-        summary: "MCC 0.81 on 132 genes",
+        summaryAction: "Tested a step on controls",
+        summaryResult: "MCC 0.81 on 132 genes",
         summaryStatus: "ok",
       },
     ]);

@@ -28,6 +28,28 @@
   EDA setup ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),
   [a turn's records sit in a summary below the reply](decisions/a-turns-records-sit-in-an-appendix-below-the-reply.md)).
 
+* **Every tool states its action and its result.** assistant-core 0.9.0b12 (protocol 3.0.0)
+  sends a summary's `action` and `result` as two fields, and every Strategist tool passes both:
+  the action in the site's terms, the count only in the result. A running line names the
+  call's target, and a declined, failed or unfinished call reads the tool's base form, which
+  every declaration names
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
+* **A failed turn always ends its stream.** `run_turn` runs under one `turn_closed_on_failure`
+  guard, which writes `error`, `data-turn-failed`, `finish` and `done` for any exception unless
+  the turn already wrote its `done`. assistant-core 0.9.0b14 (protocol 3.0.1) ends a tail
+  whose thread is deleted, for the turn that can then write nothing at all.
+
+* **A cascade delete stops every turn it removes.** `ConversationService.delete` stops the turn
+  of each thread `removed_by_delete` names (the thread, or the thread and every branch under a
+  cascade) through assistant-core 0.9.0b15's `stop_turns_before_delete`, before any row goes.
+  The repository's own subtree query is gone; the runtime's one names the threads.
+
+* **A test run holds a database of its own.** The integration fixtures name the database
+  after the run (`STRATEGIST_TEST_RUN`, which the xdist workers inherit) and the worker, create
+  it at the start of the session and drop it at the end. Two runs on one Postgres server no longer
+  truncate each other's rows while a turn is writing.
+
 * **The pipeline's last commit is recorded.** `30c42c108` on `main` (release `v0.9.1-a29`) is
   the last commit that holds the multi-agent pipeline
   ([the single agent is the only Build agent](decisions/the-single-agent-is-the-only-build-agent.md)).

@@ -21,11 +21,14 @@ from strategist.services.experiment.column_tally import (
 from strategist.services.experiment.variant_comparison import VariantInput
 
 
-def tally_line(tally: ColumnTally) -> str:
+def tally_result(tally: ColumnTally) -> str:
     top = tally.rows[0] if tally.rows else None
     most = "" if top is None else f", most {top.value} ({top.count:,})"
-    heading = tally.fact().heading(tally.result_step_id)
-    return f"{heading}: {tally.distinct:,} values{most}"
+    return f"{tally.distinct:,} values{most}"
+
+
+def tally_action(tally: ColumnTally) -> str:
+    return f"Counted {tally.fact().heading(tally.result_step_id)}"
 
 
 async def count_by_column(
@@ -69,4 +72,10 @@ async def count_by_column(
     chunk = DataChunk(
         type="data-column-tally", data=tally.model_dump(by_alias=True, mode="json")
     )
-    return with_summary(tally, tally_line(tally), ctx=ctx, extra=[chunk])
+    return with_summary(
+        tally,
+        action=tally_action(tally),
+        result=tally_result(tally),
+        ctx=ctx,
+        extra=[chunk],
+    )

@@ -11,6 +11,7 @@ from testcontainers.community.postgres import PostgresContainer
 from strategist.tests._support.database import can_connect
 from strategist.tests._support.worker_database import (
     create_worker_database,
+    drop_worker_database,
     shared_database_url,
 )
 
@@ -38,6 +39,7 @@ def postgres_container(
     if url:
         create_worker_database(url)
         yield None
+        drop_worker_database(url)
         return
 
     # This requires Docker

@@ -117,8 +117,10 @@ async def test_the_ids_come_from_the_steps_primary_keys(reports: _Reports) -> No
     picked = [_STEP_GENES[o] for o in _sample_page.spread_offsets(3, 2, seed=seed)]
     assert (read.gene_ids, read.total, read.complete) == (picked, 3, False)
     assert [asked[1] for asked in reports.asked] == [None, ["primary_key"]]
-    assert summary_of(result).model_dump(by_alias=True)["data"]["summary"] == (
-        "2 of 3 genes"
+    said = summary_of(result).data
+    assert (said["action"], said["result"]) == (
+        "Read the gene ids of a step",
+        "2 of 3 genes",
     )
 
 

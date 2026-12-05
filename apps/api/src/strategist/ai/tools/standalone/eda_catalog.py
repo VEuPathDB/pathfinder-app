@@ -71,10 +71,10 @@ def _ranking_guidance(found: StudySearch) -> str:
     )
 
 
-def _ranking_summary(found: StudySearch, query: str) -> str:
+def _ranking_summary(found: StudySearch) -> str:
     """The line the recorded turn carries, in the terms of the ranking."""
     if found.ranking == "name":
-        return f"{len(found.cards)} studies matched {query}"
+        return f"{len(found.cards)} studies matched"
     best = max(card.relevance for card in found.cards)
     return (
         f"{len(found.cards)} closest of {found.catalog_size} studies on this "
@@ -136,7 +136,8 @@ async def search_eda_studies(
                     ]
                 ),
             ),
-            "; ".join([f"No study matched {query}", *unread]),
+            action=f"Looked up studies for {query}",
+            result="; ".join(["No study matched", *unread]),
             ctx=ctx,
             status="warn" if unread else "empty",
         )
@@ -163,10 +164,16 @@ async def search_eda_studies(
         [
             *unread,
             *([f"{len(own)} of your own studies"] if own else []),
-            *([_ranking_summary(found, query)] if found.cards else []),
+            *([_ranking_summary(found)] if found.cards else []),
         ]
     )
-    return with_summary(result, summary, ctx=ctx, status="warn" if unread else "ok")
+    return with_summary(
+        result,
+        action=f"Looked up studies for {query}",
+        result=summary,
+        ctx=ctx,
+        status="warn" if unread else "ok",
+    )
 
 
 async def describe_eda_study(
@@ -213,15 +220,14 @@ async def describe_eda_study(
             "guidance": _FILTER_GUIDANCE if entity_id is not None else _ENTITY_GUIDANCE,
         }
     )
-    shape = (
-        f"{description.display_name}: {len(description.entities)} entities, "
-        f"{len(variables)} variables"
-    )
+    read = f"Read the study {description.display_name}"
+    shape = f"{len(description.entities)} entities, {len(variables)} variables"
     if description.gene_entity_id is None:
         return with_summary(
             description,
-            f"{shape}, no gene id variable",
+            action=read,
+            result=f"{shape}, no gene id variable",
             ctx=ctx,
             status="warn",
         )
-    return with_summary(description, shape, ctx=ctx)
+    return with_summary(description, action=read, result=shape, ctx=ctx)

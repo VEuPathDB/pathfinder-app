@@ -16,6 +16,7 @@ from sqlalchemy import select
 
 from strategist.ai.conversation import turn_runner
 from strategist.ai.conversation.request_body import ChatRequestBody
+from strategist.ai.conversation.turn_failure import turn_closed_on_failure
 from strategist.assistants.strategist_spec import build_strategist_spec
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.persistence.models import ConversationStrategy, User
@@ -142,14 +143,19 @@ async def _run_stopped_turn(
     monkeypatch.setattr(turn_runner, "watch_for_cancel", _no_poll)
     monkeypatch.setattr(turn_runner, "charged_conversation_title", _no_title)
     cancel_event = asyncio.Event()
-    await turn_runner._run_turn_with_context(
-        request=turn_runner.TurnRequest(body=_body(conversation_id), user_id=user_id),
-        spec=build_strategist_spec(),
-        compiled_graph=_HalfBuildThenHang(conversation_id, cancel_event),
-        runtime_context=_RuntimeCtx(cancel_event=cancel_event),
-        writer=ChatEventWriter(conversation_id=conversation_id, turn_id=uuid4()),
-        named=False,
-    )
+    async with turn_closed_on_failure(
+        ChatEventWriter(conversation_id=conversation_id, turn_id=uuid4())
+    ) as writer:
+        await turn_runner._run_turn_with_context(
+            request=turn_runner.TurnRequest(
+                body=_body(conversation_id), user_id=user_id
+            ),
+            spec=build_strategist_spec(),
+            compiled_graph=_HalfBuildThenHang(conversation_id, cancel_event),
+            runtime_context=_RuntimeCtx(cancel_event=cancel_event),
+            writer=writer,
+            named=False,
+        )
 
 
 async def _chunk_types(conversation_id: UUID) -> list[str]:

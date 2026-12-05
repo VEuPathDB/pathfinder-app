@@ -64,7 +64,8 @@ async def get_search_overview(
     overview = inspection.overview
     return with_summary(
         overview,
-        f"{search_name}: {count_noun(len(overview.required) + len(overview.optional), 'parameter')}",
+        action=f"Read the search {overview.display_name}",
+        result=count_noun(len(overview.required) + len(overview.optional), "parameter"),
         ctx=ctx,
     )
 
@@ -151,14 +152,16 @@ async def get_parameter_options(
         case ParentContextRequired(parent_parameter_ids=parents):
             return with_summary(
                 result,
-                f"{parameter_id} needs {joined(parents)} first",
+                action=f"Read the options of {parameter_id}",
+                result=f"Needs {joined(parents)} first",
                 ctx=ctx,
                 status="warn",
             )
         case ParameterNotOnSearch():
             return with_summary(
                 result,
-                f"{parameter_id} is not on {search_name}",
+                action=f"Read the options of {parameter_id}",
+                result=f"Not a parameter of {search_name}",
                 ctx=ctx,
                 status="warn",
             )
@@ -174,7 +177,8 @@ async def get_parameter_options(
         )
     return with_summary(
         result,
-        _options_summary(parameter_id, result),
+        action=f"Read the options of {result.display_name}",
+        result=_options_summary(result),
         ctx=ctx,
         status=_options_status(result),
     )
@@ -184,21 +188,21 @@ def _has_vocabulary_type(info: ParameterInfo) -> bool:
     return "vocabulary" in info.type
 
 
-def _options_summary(parameter_id: str, info: ParameterInfo) -> str:
-    counted = _options_count(parameter_id, info)
+def _options_summary(info: ParameterInfo) -> str:
+    counted = _options_count(info)
     if info.not_narrowed is None:
         return counted
     return f"{counted}, not narrowed to its parents"
 
 
-def _options_count(parameter_id: str, info: ParameterInfo) -> str:
+def _options_count(info: ParameterInfo) -> str:
     if info.allowed_values_total is not None:
         shown = len(info.allowed_values or [])
-        return f"{parameter_id}: {shown} of {info.allowed_values_total} options shown"
+        return f"{shown} of {info.allowed_values_total} options shown"
     options = len(info.vocabulary())
     if options or _has_vocabulary_type(info):
-        return f"{parameter_id}: {options} options"
-    return f"{parameter_id}: free-form {info.type}, no vocabulary"
+        return f"{options} options"
+    return f"Free-form {info.type}, no vocabulary"
 
 
 def _options_status(info: ParameterInfo) -> ToolSummaryStatus:

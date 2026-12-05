@@ -117,10 +117,11 @@ async def update_leaf_params(
     )
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step_id)
+        return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        f"{step_id}: {count_noun(len(parameters), 'parameter')} updated",
+        action=f"Changed the values of {step.display_label}",
+        result=f"{count_noun(len(parameters), 'parameter')} changed",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )
@@ -165,10 +166,11 @@ async def update_combine_operator(
     )
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step_id)
+        return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        f"{step_id} now {operator.value}",
+        action=f"Changed how {step.display_label} combines",
+        result=f"Now {operator.value}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )
@@ -194,10 +196,10 @@ async def update_step_metadata(
     )
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step_id)
+        return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        f"{step_id} renamed to {display_name}",
+        action=f"Renamed a step to {display_name}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )
@@ -237,10 +239,10 @@ async def add_step_filter(
     )
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step_id)
+        return _step_edit_refused(ctx, refusal, step)
     return with_summary(
         step_ok_response(session, graph, step),
-        f"{filter_name} added to {step_id}",
+        action=f"Filtered {step.display_label}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )
@@ -265,7 +267,7 @@ async def delete_the_step(
     graph = get_graph(session, graph_id)
     if graph is None:
         return no_graph(ctx, graph_id)
-    held_step(graph, step_id)
+    named = held_step(graph, step_id).display_label
     refuse_a_delete_the_graph_cannot_place(graph, session.sync_state, step_id)
     resolution = delete_resolution(graph, session.sync_state, step_id)
 
@@ -274,7 +276,12 @@ async def delete_the_step(
     )
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _refused(ctx, refusal, f"VEuPathDB refused the delete of {step_id}")
+        return _refused(
+            ctx,
+            refusal,
+            action=f"Remove {named}",
+            result="VEuPathDB refused the delete",
+        )
     response: JSONObject = {
         "ok": True,
         "deleted": cast("JSONArray", result.dropped_step_ids),
@@ -282,7 +289,8 @@ async def delete_the_step(
     }
     return with_summary(
         with_full_graph(session, graph, response),
-        f"Deleted {step_id}, {len(graph.steps)} steps left",
+        action=f"Removed {named}",
+        result=f"{count_noun(len(graph.steps), 'step')} left",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )
@@ -301,14 +309,19 @@ async def replace_subtree(
     graph = get_graph(session, graph_id)
     if graph is None:
         return no_graph(ctx, graph_id)
-    held_step(graph, step_id)
+    named = held_step(graph, step_id).display_label
 
     subtree = await typed_tree(deps.resolving(), new_subtree)
     op = ReplaceSubtreeOp(step_id=step_id, subtree=subtree)
     result = await _commit_or_retry(deps, op)
     refusal = wdk_refused_the_edit(result)
     if refusal is not None:
-        return _refused(ctx, refusal, f"VEuPathDB refused the subtree at {step_id}")
+        return _refused(
+            ctx,
+            refusal,
+            action=f"Replace {named}",
+            result="VEuPathDB refused the new steps",
+        )
     payload: JSONObject = {
         "ok": True,
         "replacedStepId": step_id,
@@ -327,7 +340,8 @@ async def replace_subtree(
         )
     return with_summary(
         with_full_graph(session, graph, payload),
-        f"Replaced {step_id}, {len(graph.steps)} steps",
+        action=f"Replaced {named}",
+        result=count_noun(len(graph.steps), "step"),
         ctx=ctx,
         extra=metadata,
     )
@@ -347,7 +361,7 @@ async def insert_saved_strategy(
     graph = get_graph(session, graph_id)
     if graph is None:
         return no_graph(ctx, graph_id)
-    held_step(graph, target_step_id)
+    target = held_step(graph, target_step_id).display_label
 
     if deps.conversation_id is None or deps.db_session_factory is None:
         return with_summary(
@@ -358,7 +372,8 @@ async def insert_saved_strategy(
                     "insert_saved_strategy requires a persistent conversation context",
                 ).model_dump(by_alias=True, mode="json"),
             ),
-            "This conversation cannot insert a saved strategy",
+            action="Insert a saved strategy",
+            result="This conversation cannot insert one",
             ctx=ctx,
             status="warn",
         )
@@ -385,7 +400,7 @@ async def insert_saved_strategy(
     }
     return with_summary(
         with_full_graph(session, graph, payload),
-        f"Inserted {result.inserted_saved_name} at {target_step_id}",
+        action=f"Inserted {result.inserted_saved_name} beside {target}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )

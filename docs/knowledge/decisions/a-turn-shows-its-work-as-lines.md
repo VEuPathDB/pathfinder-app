@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A turn shows its work as lines the server builds
-description: Every turn writes a data-work-lines part per group of calls, built in the turn runner from each tool call's effect, words, reason and summary; the web draws each group where it sits in the stream, between the turn's talk, and no longer builds a trace of its own.
+description: Every turn writes a data-work-lines part per group of calls, built in the turn runner from each tool call's effect, words, reason and the action and result its summary sends apart; the web draws each group where it sits in the stream, between the turn's talk, and no longer builds a trace of its own.
 tags: [thread, trace, tools, protocol]
 generated: { by: claude-code/opus-5.5, at: 2026-12-05T00:00:00Z }
 status: stable
@@ -10,11 +10,25 @@ status: stable
 # What was decided
 
 A turn's tool calls read as work lines: one line per action a researcher would recognise. A
-line carries its parts apart, so no client splits a sentence: `action` (the tool's words, or
-what it is doing while it runs), `result` (the tool's own summary, or "Declined" or "Did not
-finish"), `lookups` (the reads folded into it) and `reason` (the short reason the agent gave).
+line carries its parts apart, so no client splits a sentence: `action` (what the call did,
+in the site's terms, or what it is doing while it runs), `result` (what it returned, or
+"Declined" or "Did not finish"), `lookups` (the reads folded into it) and `reason` (the short
+reason the agent gave). The web draws the action with the reason beside it and the result
+under it. Where one line has room for a call (a raw call row, a card's question), it reads the
+action and the result joined by a comma (`thread/callLine.ts`); a task row reads the result.
 
-> Searched PlasmoDB: Genes with a signal peptide, 479 genes, to find secreted candidates
+```
+Searched PlasmoDB: Genes with a signal peptide   to find secreted candidates
+  479 genes
+```
+
+- **Each tool states its action and its result.** `data-tool-summary` carries `action` and
+  `result` as two fields (protocol 3.0.0), and `with_summary(value, action=..., result=...)` is
+  the one way a tool writes them. The action is a past-tense sentence that names the call's
+  target in the site's terms (the search's display name, the step's name, the gene id); the
+  result is what came back, and a count lives only there. `WorkCall` takes the action and the
+  result of a settled call from its summary as they are, so no code reads a count out of a
+  sentence.
 
 - **One home.** `ai/conversation/work_log.py` (`WorkLog`) watches every chunk the turn runner's
   writer sends (`turn_runner.py`, `_TrackingWriter`), so every assistant's turn, the audit's
@@ -26,7 +40,8 @@ finish"), `lookups` (the reads folded into it) and `reason` (the short reason th
   first, so it writes the same id and settles them in place. The lines of one group are
   `domain/work_lines.py` (`WorkLines.of`), pure, and no fold crosses two groups.
 - **Grouping from typed facts.** One declaration per tool (`ToolDeclaration`, in
-  `ai/agents/tool_reads.py`, `tool_audit_reads.py`, `tool_searches.py` or `tool_actions.py`)
+  `ai/agents/tool_reads.py`, `tool_account_reads.py`, `tool_audit_reads.py`, `tool_searches.py`
+  or `tool_actions.py`)
   gives its effect and its words;
   `ai/agents/tool_declarations.py` joins them, and `TOOL_EFFECTS` and `TOOL_WORDS` are read
   from it. Each effect has a role: `READS` and `WATCHES` are lookups,
@@ -36,11 +51,14 @@ finish"), `lookups` (the reads folded into it) and `reason` (the short reason th
 - **A declined or failed action keeps its own line.** Declining a write is the researcher's
   decision and a failed write is a thing they must know, so neither folds into the action
   after it: its result reads "Declined" or "Did not finish" with its own status, at every
-  level. Only a call the model corrected and sent again folds into the next action: one refused
-  at its arguments (`tool-input-error`) or at its run. While a call runs its line says what it is
-  doing ("Building the strategy", "Reading 2 gene records"), and every tool that draws a line
-  declares that form, and while a card waits it says so ("Waiting for your answer
-  before building the strategy"). A summary on an open call never settles it: only the output
+  level. Its action is the tool's base form ("Remove a step", "Build the strategy"), never a
+  past tense the call did not earn, and every declaration names that form (`ToolWords.base`;
+  `ToolDeclaration` refuses one without it). Only a call the model corrected and sent again
+  folds into the next action: one refused at its arguments (`tool-input-error`) or at its run.
+  While a call runs its line says what it is doing ("Building the strategy", "Reading 2 gene
+  records"), and every tool that draws a line declares that form; a tool whose target is one
+  argument names it (`ToolWords.named_by`: "Reading a gene record: PF3D7_0100100"). While a
+  card waits it says so ("Waiting for your answer before building the strategy"). A summary on an open call never settles it: only the output
   or the card's request does, so a card's question never reads as done. After the turn, the web
   keeps a line running while a background task of its tool has not completed. A resumed turn knows
   the parked call because the stream announces it again from the parked call it resumes.
@@ -87,5 +105,8 @@ finish"), `lookups` (the reads folded into it) and `reason` (the short reason th
 - **Facts from the turn's facts part.** That part states the turn's result as a whole, not
   which call measured each count, so a line would have to guess its number. Each tool's own
   summary states what that call measured, and the lines use the summaries alone.
+- **One summary sentence that the line splits.** A client that cuts "Searched X: 479 genes"
+  at its punctuation reads a search name with a colon in it as two parts; the tool knows
+  which is which, so it sends them apart.
 - **Grouping by a list of tool names.** A new tool would draw wrong until someone found the
   list; its effect is already declared once.

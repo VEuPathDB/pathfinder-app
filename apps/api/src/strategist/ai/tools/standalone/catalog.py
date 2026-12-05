@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import Literal, cast
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
-from assistant_core.graph.tool_summary import with_summary
+from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.logging import get_logger
 from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import JSONObject
@@ -72,7 +72,8 @@ async def get_record_types(
             }
             for rt in record_types
         ],
-        f"{len(record_types)} record types",
+        action="Read the record types",
+        result=count_noun(len(record_types), "record type"),
         ctx=ctx,
     )
 
@@ -131,7 +132,8 @@ async def search_for_searches(
     except VagueSearchQueryError as exc:
         return with_summary(
             [cast("JSONObject", exc.rejection.model_dump(exclude_none=True))],
-            f"The query {query} is too vague to rank searches",
+            action=f"Looked up searches for {query}",
+            result="Too vague to rank searches",
             ctx=ctx,
             status="warn",
         )
@@ -174,7 +176,7 @@ async def search_for_searches(
     state = ctx.deps.agent_state
     elsewhere = await rank_other_sites(ctx, query)
     results = with_other_sites(results, elsewhere, state.elsewhere, ctx.deps.site_id)
-    summary = f"{found} searches on {get_site(ctx.deps.site_id).name}"
+    summary = f"{found:,} {'search' if found == 1 else 'searches'}"
     match elsewhere:
         case Unread(reason=reason):
             summary += f"; other sites not read: {reason}"
@@ -188,7 +190,13 @@ async def search_for_searches(
                     f"; related experiments on {others} other {sites} (for reference)"
                 )
             status = "ok" if found else "empty"
-    return with_summary(results, summary, ctx=ctx, status=status)
+    return with_summary(
+        results,
+        action=f"Looked up searches on {get_site(ctx.deps.site_id).name} for {query}",
+        result=summary,
+        ctx=ctx,
+        status=status,
+    )
 
 
 type _Closeness = Literal["none", "unscored", "faint", "close"]
@@ -271,7 +279,8 @@ async def list_transforms(
     record_transforms(ctx, transforms)
     return with_summary(
         [transform.model_dump(by_alias=True) for transform in transforms],
-        f"{len(transforms)} transforms that take any record type",
+        action="Read the transforms of the site",
+        result=count_noun(len(transforms), "transform"),
         ctx=ctx,
     )
 
@@ -304,6 +313,7 @@ async def lookup_phyletic_codes(
     )
     return with_summary(
         codes,
-        f"{_PhyleticLookup.model_validate(codes).total} phyletic codes for {query}",
+        action=f"Looked up phyletic codes for {query}",
+        result=count_noun(_PhyleticLookup.model_validate(codes).total, "code"),
         ctx=ctx,
     )

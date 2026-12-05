@@ -208,7 +208,8 @@ async def test_a_preview_of_zero_reports_its_summary_as_empty(
     assert summaries == [
         {
             "toolCallId": "call_1",
-            "summary": "0 of 4,279 Gene Phenotype Data",
+            "action": "Counted the subset",
+            "result": "0 of 4,279 Gene Phenotype Data",
             "status": "empty",
         }
     ]

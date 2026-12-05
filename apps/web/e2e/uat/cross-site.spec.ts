@@ -124,7 +124,7 @@ async function expectFindSearches(
   await expect(summaries).not.toHaveCount(0);
   for (const summary of await summaries.allTextContents()) {
     const match =
-      /^[\d,]+ searches on (.+?)(?:; related experiments on (\d+) other sites? \(for reference\))?$/.exec(
+      /^Looked up searches on (.+?) for .+, [\d,]+ search(?:es)?(?:; related experiments on (\d+) other sites? \(for reference\))?$/.exec(
         summary.trim(),
       );
     expect(match, `Find searches reads "${summary}"`).not.toBe(null);

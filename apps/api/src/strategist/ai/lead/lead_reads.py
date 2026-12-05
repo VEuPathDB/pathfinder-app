@@ -36,6 +36,14 @@ async def get_live_strategy_state(
     )
     live = read.model_copy(update={"last_change": the_last_change(ctx.deps)})
     if not live.step_count:
-        return with_summary(live, "No strategy yet", ctx=ctx, status="empty")
+        return with_summary(
+            live,
+            action="Read the strategy",
+            result="No strategy yet",
+            ctx=ctx,
+            status="empty",
+        )
     summary, status = count_summary(live.step_count, live.root_count, live.record_type)
-    return with_summary(live, summary, ctx=ctx, status=status)
+    return with_summary(
+        live, action="Read the strategy", result=summary, ctx=ctx, status=status
+    )

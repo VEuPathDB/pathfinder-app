@@ -79,7 +79,7 @@ async def test_the_researchers_uploads_come_first_and_the_ranking_is_unchanged(
     )
     result = returned(answer, EdaStudySearchResult)
 
-    assert summary_of(answer).data["summary"] == (
+    assert summary_of(answer).data["result"] == (
         "2 of your own studies, 5 closest of 40 studies on this site (best match 0.50)"
     )
     assert [
@@ -131,4 +131,4 @@ async def test_the_researchers_uploads_answer_when_the_site_ranks_nothing(
         f"EDAUD_{_OWN[1]}",
         f"EDAUD_{_OWN[0]}",
     ]
-    assert summary_of(answer).data["summary"] == "2 of your own studies"
+    assert summary_of(answer).data["result"] == "2 of your own studies"

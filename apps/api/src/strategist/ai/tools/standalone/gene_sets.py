@@ -252,7 +252,8 @@ async def save_gene_set(
                 + ("" if gs.wdk_step_id is not None else f" {_NO_WDK_STEP}")
             ),
         ),
-        f"{gs.name}: {len(gs.gene_ids):,} genes",
+        action=f"Saved the gene set {gs.name}",
+        result=count_noun(len(gs.gene_ids), "gene"),
         ctx=ctx,
         extra=[
             gene_set_chunk(
@@ -354,8 +355,11 @@ async def list_gene_sets(
             uploads_unread=unread,
             next_offset=end if end < max(len(rows), len(uploaded)) else None,
         ),
-        f"{count_noun(len(rows), 'gene set')}, {here} saved in this conversation, "
-        f"{count_noun(len(uploaded), 'uploaded list')}",
+        action="Listed your gene sets",
+        result=(
+            f"{count_noun(len(rows), 'gene set')}, {here} saved in this "
+            f"conversation, {count_noun(len(uploaded), 'uploaded list')}"
+        ),
         ctx=ctx,
         extra=[gene_set_list_chunk(listed)] if offset == 0 else [],
     )

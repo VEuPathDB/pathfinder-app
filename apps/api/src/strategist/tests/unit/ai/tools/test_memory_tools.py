@@ -42,7 +42,7 @@ async def test_a_second_preference_of_one_name_replaces_the_first() -> None:
     assert len(store.rows) == 1
     (payload,) = store.rows.values()
     assert payload["content"] == {"organism": "Plasmodium berghei ANKA"}
-    assert first.startswith("Stored")
+    assert first.startswith("Kept")
     assert second.startswith("Updated")
 
 

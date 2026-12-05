@@ -13,16 +13,24 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "set of search variants",
             "sets of search variants",
             doing="Comparing",
+            base="Compare",
         ),
     ),
     "count_search": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
-        words=words("Counted", "a search", "search", "searches", doing="Counting"),
+        words=words(
+            "Counted", "a search", "search", "searches", doing="Counting", base="Count"
+        ),
     ),
     "propose_readings": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
         words=words(
-            "Counted", "plans", "set of plans", "sets of plans", doing="Counting"
+            "Counted",
+            "plans",
+            "set of plans",
+            "sets of plans",
+            doing="Counting",
+            base="Count",
         ),
     ),
     "count_by_column": ToolDeclaration(
@@ -33,6 +41,7 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "search by column",
             "searches by column",
             doing="Counting",
+            base="Count",
         ),
     ),
     "count_step_by_column": ToolDeclaration(
@@ -43,6 +52,7 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "step by column",
             "steps by column",
             doing="Counting",
+            base="Count",
         ),
     ),
     "genes_in_search": ToolDeclaration(
@@ -53,6 +63,7 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "search",
             "searches",
             doing="Reading the genes of",
+            base="Read the genes of",
         ),
     ),
     "run_control_tests_on_step": ToolDeclaration(
@@ -63,6 +74,7 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             "step on controls",
             "steps on controls",
             doing="Testing",
+            base="Test",
         ),
     ),
 }

@@ -190,6 +190,7 @@ async def suggest_next_steps(
     emit_chunk(get_stream_writer(), follow_ups_event(deps.state.domain.follow_ups))
     return with_summary(
         "Stored rows: " + "; ".join(f"{row.id}: {row.label}" for row in stored),
-        f"Offered {count_noun(len(stored), 'next step')}",
+        action="Offered next steps",
+        result=count_noun(len(stored), "next step"),
         ctx=ctx,
     )

@@ -10,6 +10,7 @@ from strategist.ai.agents.tool_declarations import (
 )
 from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.ai.agents.tool_reads import READ_TOOLS
+from strategist.domain.owner_reads import OWNER_READ_TOOLS
 from strategist.domain.work_lines import ToolWords, WorkCall, WorkLines
 from strategist.tests._support.tool_names import served_tool_names, tool_parameters
 
@@ -36,7 +37,7 @@ def test_the_words_are_plain_ascii_with_no_digit() -> None:
     said = [
         word
         for words in TOOL_WORDS.values()
-        for word in (words.verb, words.one, words.noun, words.many)
+        for word in (words.verb, words.one, words.noun, words.many, words.base)
     ]
 
     assert [w for w in said if not w.isascii() or any(c.isdigit() for c in w)] == []
@@ -135,8 +136,8 @@ def test_every_lookup_names_the_arguments_that_pick_its_target() -> None:
 
 
 def test_the_join_refuses_a_tool_declared_twice() -> None:
-    with pytest.raises(ValueError, match="Declared twice: get_strategy"):
-        joined(READ_TOOLS, {"get_strategy": READ_TOOLS["get_strategy"]})
+    with pytest.raises(ValueError, match="Declared twice: read_gene_record"):
+        joined(READ_TOOLS, {"read_gene_record": READ_TOOLS["read_gene_record"]})
 
 
 def test_every_tool_with_a_line_says_what_it_is_doing() -> None:
@@ -151,7 +152,9 @@ def test_a_lookup_without_its_doing_words_is_refused() -> None:
     with pytest.raises(ValueError, match="says what it is doing"):
         ToolDeclaration(
             effect=ToolEffect.READS,
-            words=ToolWords(verb="Read", one="a set", noun="set", many="sets"),
+            words=ToolWords(
+                verb="Read", one="a set", noun="set", many="sets", base="Read"
+            ),
         )
 
 
@@ -161,6 +164,58 @@ def test_an_action_without_its_doing_words_is_refused() -> None:
             effect=ToolEffect.WRITES,
             words=ToolWords(verb="Saved", one="a set", noun="set", many="sets"),
         )
+
+
+def test_every_declaration_names_its_base_form() -> None:
+    assert [
+        name for name, declared in TOOL_DECLARATIONS.items() if not declared.words.base
+    ] == []
+
+
+def test_a_declaration_without_its_base_form_is_refused() -> None:
+    with pytest.raises(ValueError, match="base form"):
+        ToolDeclaration(
+            effect=ToolEffect.WRITES,
+            words=ToolWords(
+                verb="Saved", one="a set", noun="set", many="sets", doing="Saving"
+            ),
+        )
+
+
+def test_an_account_read_that_names_its_target_is_refused() -> None:
+    named = TOOL_DECLARATIONS["search_for_searches"]
+    with pytest.raises(ValueError, match="search_memory names nothing"):
+        joined({"search_memory": named})
+
+
+def test_no_account_read_names_its_target() -> None:
+    assert [
+        name
+        for name in OWNER_READ_TOOLS
+        if name in TOOL_WORDS and TOOL_WORDS[name].named_by is not None
+    ] == []
+
+
+def test_a_missed_call_reads_in_its_base_form() -> None:
+    declined = _calls("delete_step", {"step_id": "s2"})[0].model_copy(
+        update={"status": "declined"}
+    )
+
+    assert [(line.action, line.result) for line in WorkLines.of([declined]).lines] == [
+        ("Remove a step", "Declined")
+    ]
+
+
+def test_a_named_target_is_an_argument_the_tool_takes() -> None:
+    held = tool_parameters()
+
+    assert [
+        (name, declared.words.named_by)
+        for name, declared in TOOL_DECLARATIONS.items()
+        if declared.words.named_by is not None
+        and name in held
+        and declared.words.named_by not in held[name]
+    ] == []
 
 
 def test_research_searches_are_targeted_by_their_query() -> None:

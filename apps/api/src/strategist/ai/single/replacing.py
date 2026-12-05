@@ -47,6 +47,6 @@ def ask_before_replacing(
     asked[call] = revision
     writer = get_stream_writer()
     question = _replacement_question(write, graph, session.sync_state)
-    for chunk in summary_chunks(call, question):
+    for chunk in summary_chunks(call, action=question):
         emit_chunk(writer, chunk)
     raise ApprovalRequired

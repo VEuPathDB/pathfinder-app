@@ -47,6 +47,7 @@ from strategist.ai.audit.facts import (
 )
 from strategist.ai.fact_sources import warm_fact_schemas
 from strategist.domain.audit.verdicts import read_cite
+from strategist.domain.work_lines import CallSummary
 from strategist.services.audit import investigation
 from strategist.services.audit.planning import plain_problems
 
@@ -64,7 +65,7 @@ async def _recorded[T: BaseModel](
     answer: T,
     *,
     gene_ids: Sequence[GeneId],
-    summary: str,
+    said: CallSummary,
 ) -> ToolReturn[GeneRead[T]]:
     resolved = tuple(gene_id.resolved for gene_id in gene_ids) or subjects
     known = ctx.deps.record_genomes
@@ -77,7 +78,7 @@ async def _recorded[T: BaseModel](
     ctx.deps.facts.append(fact)
     ctx.deps.records.extend(genome_records(ctx.deps.site_id, genomes))
     read = GeneRead[T](answer=answer, genomes=genomes)
-    return with_summary(read, summary, ctx=ctx)
+    return with_summary(read, action=said.action, result=said.result, ctx=ctx)
 
 
 async def audit_gene_length_tool(
@@ -90,7 +91,10 @@ async def audit_gene_length_tool(
         (gene,),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{gene}: {answer.length_class}, {answer.verdict}",
+        said=CallSummary(
+            action=f"Checked the length of {gene}",
+            result=f"{answer.length_class}, {answer.verdict}",
+        ),
     )
 
 
@@ -104,7 +108,10 @@ async def audit_gene_split_tool(
         (gene_a, gene_b),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{gene_a} and {gene_b}: {answer.length_class}, {answer.verdict}",
+        said=CallSummary(
+            action=f"Checked whether {gene_a} and {gene_b} are one gene split",
+            result=f"{answer.length_class}, {answer.verdict}",
+        ),
     )
 
 
@@ -120,7 +127,10 @@ async def audit_strain_model_tool(
         (strain_gene, reference_gene),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{strain_gene} against {reference_gene}: {answer.side}",
+        said=CallSummary(
+            action=f"Checked the model of {strain_gene} against {reference_gene}",
+            result=answer.side,
+        ),
     )
 
 
@@ -136,7 +146,10 @@ async def audit_pseudogene_call_tool(
         (strain_gene, reference_gene),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{strain_gene} against {reference_gene}: {answer.verdict}",
+        said=CallSummary(
+            action=f"Checked the pseudogene call of {strain_gene} against {reference_gene}",
+            result=answer.verdict,
+        ),
     )
 
 
@@ -152,7 +165,10 @@ async def audit_pseudogene_anatomy_tool(
         (strain_gene, reference_gene),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{strain_gene} against {reference_gene}: {answer.dna_check.verdict}",
+        said=CallSummary(
+            action=f"Checked the anatomy of {strain_gene} against {reference_gene}",
+            result=answer.dna_check.verdict,
+        ),
     )
 
 
@@ -168,7 +184,10 @@ async def audit_selenoprotein_end_tool(
         (gene, reference_gene),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{gene} against {reference_gene}: {answer.verdict}",
+        said=CallSummary(
+            action=f"Checked the end of {gene} against {reference_gene}",
+            result=answer.verdict,
+        ),
     )
 
 
@@ -182,7 +201,9 @@ async def audit_intron_support_tool(
         (gene,),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{gene}: {answer.verdict}",
+        said=CallSummary(
+            action=f"Checked the intron support of {gene}", result=answer.verdict
+        ),
     )
 
 
@@ -196,7 +217,7 @@ async def audit_gene_evidence_tool(
         (gene,),
         answer,
         gene_ids=answer.gene_ids,
-        summary=f"{gene}: evidence read",
+        said=CallSummary(action=f"Read the evidence for {gene}", result=None),
     )
 
 
@@ -210,7 +231,7 @@ async def audit_genome_provenance_tool(
         (organism,),
         answer,
         gene_ids=(),
-        summary=f"{organism}: provenance read",
+        said=CallSummary(action=f"Read the provenance of {organism}", result=None),
     )
 
 
@@ -238,7 +259,8 @@ async def rate_with_interval(
     ctx.deps.facts.append(fact)
     return with_summary(
         AuditRead(answer=bounds),
-        f"{confirmed} of {checked} confirmed, {unresolved} unresolved",
+        action="Rated the confirmed calls",
+        result=f"{confirmed} of {checked} confirmed, {unresolved} unresolved",
         ctx=ctx,
     )
 
