@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+* **An off-topic turn needs no rows.** The single agent's rows check and the off-topic redirect
+  read one flag, `TurnMarkers.off_topic`, so an off-topic turn ends on its redirect instead of the
+  failure text. The reader asks `remember` beside `off_topic`, and a request to remember is never
+  off topic; it reads each attachment's name and media type
+  ([a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
+
 * **Every tool states its action and its result.** assistant-core 0.9.0b12 (protocol 3.0.0)
   sends a summary's `action` and `result` as two fields, and every Strategist tool passes both:
   the action in the site's terms, the count only in the result. A running line names the

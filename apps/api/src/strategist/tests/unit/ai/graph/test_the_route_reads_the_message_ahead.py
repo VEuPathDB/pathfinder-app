@@ -42,7 +42,7 @@ class _Flags:
     asked: list[DecisionRequest] = field(default_factory=list)
 
     def response(self, request: DecisionRequest) -> DecisionResponse:
-        probability = {"off_topic": self.off_topic}
+        probability = {"off_topic": self.off_topic, "remember": 0.0}
         return DecisionResponse.model_validate(
             {
                 "answers": [
@@ -137,7 +137,9 @@ async def test_explore_mode_asks_only_the_flags(
     )
 
     assert command.goto == "explore"
-    assert [[q.name for q in r.questions] for r in flags.asked] == [["off_topic"]]
+    assert [[q.name for q in r.questions] for r in flags.asked] == [
+        ["off_topic", "remember"]
+    ]
     assert _off_topic(update_of(command)) is True
     assert turn.routes() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
 
@@ -152,7 +154,9 @@ async def test_a_question_whether_a_gene_model_is_right_is_read_as_a_question(
         _state("explore", "Is the gene model of PF3D7_0102200 right?"), _runtime()
     )
 
-    assert [[q.name for q in r.questions] for r in flags.asked] == [["off_topic"]]
+    assert [[q.name for q in r.questions] for r in flags.asked] == [
+        ["off_topic", "remember"]
+    ]
     assert _off_topic(update_of(command)) is False
 
 

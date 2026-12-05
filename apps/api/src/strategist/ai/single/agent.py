@@ -94,9 +94,11 @@ def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
 def end_on_rows(
     ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
 ) -> str | DeferredToolRequests:
+    markers = ctx.deps.state.turn_markers
     if (
         isinstance(output, DeferredToolRequests)
-        or ctx.deps.state.turn_markers.rows_offered
+        or markers.rows_offered
+        or markers.off_topic
     ):
         return output
     msg = (

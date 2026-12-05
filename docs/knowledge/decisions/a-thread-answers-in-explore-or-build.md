@@ -89,10 +89,15 @@ research source's tools are served at run time and are not in that set. An Explo
 under the per-turn limits `lead_usage_limits()` (requests, tool calls and tokens), with the
 stop replies and the model usage part a Build turn uses.
 
-The route node asks one Decisions question of a new message, the `off_topic` flag from
-`message_reading.md` (`ai/graph/off_topic.py::read_off_topic`, metered to the turn on the key
-that pays), and keeps the answer on the message's turn markers; the agent takes it as the
-turn's classification. A check the service does not answer flags
+The route node asks one Decisions request of a new message, with two predicates from
+`message_reading.md`, `off_topic` and `remember` (`ai/graph/off_topic.py::read_off_topic`,
+metered to the turn on the key that pays). The turn's flag is `off_topic` and not `remember`, so
+a request to keep something for later conversations is in scope; the reader sees each attached
+file by its name and media type (`AttachedFile.description`), and a question about a file's
+content is in scope unless its own words are not. The flag is kept on the message's turn markers;
+the agent takes it as the turn's classification, and the single agent's rows check
+(`ai/single/agent.py::end_on_rows`) reads the same flag, so an off-topic turn ends on its
+redirect with no rows. A check the service does not answer flags
 nothing, as a flag the reader's Decisions view does not answer is false. A
 message read as `off_topic` keeps its tools
 (`test_an_off_topic_turn_keeps_its_catalog_read_and_the_redirect`) and is pinned the instruction to answer in two

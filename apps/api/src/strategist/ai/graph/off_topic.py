@@ -4,7 +4,11 @@ from pydantic_ai.ui.vercel_ai.request_types import FileUIPart
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.lead.message_reader import ReaderInput, reads_off_topic
+from strategist.ai.lead.message_reader import (
+    AttachedFile,
+    ReaderInput,
+    reads_off_topic,
+)
 from strategist.ai.scripted import scripted
 from strategist.domain.exchanges import exchanges_text
 from strategist.domain.strategy.session import StrategyGraph
@@ -37,7 +41,9 @@ async def read_off_topic(state: PipelineState, context: Context) -> bool:
             steps=steps,
             message=state.user_prompt,
             files=[
-                part.filename or part.media_type
+                AttachedFile(
+                    name=part.filename or "an unnamed file", media_type=part.media_type
+                )
                 for part in state.user_parts
                 if isinstance(part, FileUIPart)
             ],
