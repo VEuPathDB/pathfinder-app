@@ -19,9 +19,15 @@ _RECORD = ToolWords(
     verb="Read", one="a gene record", noun="gene record", many="gene records"
 )
 _BUILD = ToolWords(
-    verb="Built", one="the strategy", noun="the strategy", many="strategies"
+    verb="Built",
+    one="the strategy",
+    noun="the strategy",
+    many="strategies",
+    doing="Building",
 )
-_COUNT = ToolWords(verb="Counted", one="a search", noun="search", many="searches")
+_COUNT = ToolWords(
+    verb="Counted", one="a search", noun="search", many="searches", doing="Counting"
+)
 _ROWS = ToolWords(
     verb="Offered", one="next steps", noun="next steps", many="next steps"
 )
@@ -80,11 +86,33 @@ def test_a_lone_read_says_its_own_summary() -> None:
 
 
 def test_an_action_with_no_summary_says_what_it_did() -> None:
-    calls = [_call("c1", "action", _COUNT, status="running")]
+    calls = [_call("c1", "action", _COUNT, status="ok")]
 
     assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
-        ("Counted a search", "running")
+        ("Counted a search", "ok")
     ]
+
+
+def test_an_action_still_running_says_what_it_is_doing() -> None:
+    calls = [_call("c1", "action", _COUNT, summary="Counted 12 genes")]
+
+    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
+        ("Counting a search", "running")
+    ]
+
+
+def test_an_action_waiting_on_the_researcher_says_what_it_waits_on() -> None:
+    calls = [_call("c1", "action", _BUILD, status="waiting")]
+
+    assert [(line.facts, line.status) for line in WorkLines.of(calls).lines] == [
+        ("Waiting for your answer before building the strategy", "waiting")
+    ]
+
+
+def test_the_question_of_a_waiting_card_leaves_it_waiting() -> None:
+    call = _call("c1", "action", _BUILD, status="waiting")
+
+    assert call.said("Replace the strategy?", "ok").status == "waiting"
 
 
 def test_a_refused_attempt_folds_into_the_action_that_follows() -> None:
@@ -229,3 +257,9 @@ def test_a_call_with_no_target_counts_as_its_own() -> None:
     ]
 
     assert [line.facts for line in WorkLines.of(calls).lines] == ["Read 2 gene records"]
+
+
+def test_a_card_asked_after_its_question_waits() -> None:
+    call = _call("c1", "action", _BUILD).said("Replace the strategy?", "ok")
+
+    assert call.settled_as("waiting").status == "waiting"

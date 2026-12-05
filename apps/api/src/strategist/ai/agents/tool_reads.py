@@ -277,47 +277,10 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             by=("control_set_id",),
         ),
     ),
-    "compare_search_variants": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words(
-            "Compared",
-            "search variants",
-            "set of search variants",
-            "sets of search variants",
-        ),
-    ),
-    "count_search": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words("Counted", "a search", "search", "searches"),
-    ),
-    "propose_readings": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words("Counted", "plans", "set of plans", "sets of plans"),
-    ),
-    "count_by_column": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words(
-            "Counted", "a search by column", "search by column", "searches by column"
-        ),
-    ),
-    "count_step_by_column": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words("Counted", "a step by column", "step by column", "steps by column"),
-    ),
     "step_columns": ToolDeclaration(
         effect=ToolEffect.READS,
         words=words(
             "Read the columns of", "a step", "step", "steps", by=("wdk_step_id",)
-        ),
-    ),
-    "genes_in_search": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words("Read the genes of", "a search", "search", "searches"),
-    ),
-    "run_control_tests_on_step": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=words(
-            "Tested", "a step on controls", "step on controls", "steps on controls"
         ),
     ),
     "audit_gene_evidence": ToolDeclaration(

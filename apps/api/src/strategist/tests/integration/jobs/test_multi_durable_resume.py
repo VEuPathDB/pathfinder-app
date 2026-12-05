@@ -344,6 +344,39 @@ async def test_the_last_task_resumes_the_run_with_every_answer(
 @pytest.mark.foreign_tool_names(
     "the second assistant holds the control test without its listing tools"
 )
+async def test_the_completion_turn_settles_the_lines_the_parked_run_opened(
+    app: FastAPI,
+    patch_app_db_engine: None,
+    db_cleaner: None,
+    in_memory_jobs: InMemoryConnector,
+) -> None:
+    del patch_app_db_engine, db_cleaner
+    user_id = await _make_user()
+    conversation_id = uuid4()
+    await _turn(app, user_id, in_memory_jobs, conversation_id)
+    parked = _work_lines(await _rows(conversation_id))
+    for payload in _durable_payloads(in_memory_jobs):
+        await _work_the_job(payload)
+
+    settled = _work_lines(await _rows(conversation_id))
+    assert (parked, [status for _, status, _ in settled]) == (
+        [
+            ("Testing a step on controls", "running", [CALL_A]),
+            ("Testing a step on controls", "running", [CALL_B]),
+        ],
+        ["ok", "ok"],
+    )
+    assert [ids for _, _, ids in settled] == [[CALL_A], [CALL_B]]
+
+
+def _work_lines(rows: list[ConversationEvent]) -> list[tuple[str, str, list[str]]]:
+    [*_, last] = [r.chunk for r in rows if r.chunk.get("type") == "data-work-lines"]
+    return [(ln["facts"], ln["status"], ln["callIds"]) for ln in last["data"]["lines"]]
+
+
+@pytest.mark.foreign_tool_names(
+    "the second assistant holds the control test without its listing tools"
+)
 @pytest.mark.usefixtures("failing_second_step")
 async def test_a_failed_task_still_answers_its_call_beside_the_one_that_worked(
     app: FastAPI,

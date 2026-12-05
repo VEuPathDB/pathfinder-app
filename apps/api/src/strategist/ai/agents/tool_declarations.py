@@ -7,6 +7,7 @@ from typing import Final
 from strategist.ai.agents.tool_actions import ACTION_TOOLS
 from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.ai.agents.tool_reads import READ_TOOLS
+from strategist.ai.agents.tool_searches import SEARCH_TOOLS
 from strategist.domain.work_lines import ToolWords
 
 
@@ -19,7 +20,9 @@ def joined(*tables: Mapping[str, ToolDeclaration]) -> dict[str, ToolDeclaration]
     return {name: declared for table in tables for name, declared in table.items()}
 
 
-TOOL_DECLARATIONS: Final[dict[str, ToolDeclaration]] = joined(READ_TOOLS, ACTION_TOOLS)
+TOOL_DECLARATIONS: Final[dict[str, ToolDeclaration]] = joined(
+    READ_TOOLS, SEARCH_TOOLS, ACTION_TOOLS
+)
 TOOL_EFFECTS: Final[dict[str, ToolEffect]] = {
     name: declared.effect for name, declared in TOOL_DECLARATIONS.items()
 }

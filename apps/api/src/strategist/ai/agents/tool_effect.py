@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final
+from typing import Final, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from strategist.domain.work_lines import CallRole, ToolWords
 
@@ -33,18 +33,33 @@ class ToolDeclaration(BaseModel):
     effect: ToolEffect
     words: ToolWords
 
+    @model_validator(mode="after")
+    def _an_action_says_what_it_is_doing(self) -> Self:
+        if self.effect.role == "action" and not self.words.doing:
+            msg = f"an action says what it is doing, as {self.words.verb!r} says it did"
+            raise ValueError(msg)
+        return self
+
 
 def words(
-    verb: str, one: str, noun: str, many: str, by: tuple[str, ...] | None = None
+    verb: str,
+    one: str,
+    noun: str,
+    many: str,
+    by: tuple[str, ...] | None = None,
+    *,
+    doing: str = "",
 ) -> ToolWords:
-    return ToolWords(verb=verb, one=one, noun=noun, many=many, by=by)
+    return ToolWords(verb=verb, one=one, noun=noun, many=many, by=by, doing=doing)
 
 
 def audited(*by: str) -> ToolWords:
     return words("Checked", "a gene model", "gene model", "gene models", by=by)
 
 
-AUDIT_READ: Final = words("Read", "an audit", "audit", "audits", by=("run_id",))
+AUDIT_READ: Final = words(
+    "Read", "an audit", "audit", "audits", by=("run_id",), doing="Reading"
+)
 
 
 __all__ = ["AUDIT_READ", "ToolDeclaration", "ToolEffect", "audited", "words"]

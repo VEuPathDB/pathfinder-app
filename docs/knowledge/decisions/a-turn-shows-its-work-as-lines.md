@@ -20,7 +20,7 @@ two parts, the facts the tool's own summary states and the short reason the agen
   line, it writes the whole `data-work-lines` part again under one id, so the reducer
   replaces it in place. The grouping is `domain/work_lines.py` (`WorkLines.of`), pure.
 - **Grouping from typed facts.** One declaration per tool (`ToolDeclaration`, in
-  `ai/agents/tool_reads.py` or `tool_actions.py`) gives its effect and its words;
+  `ai/agents/tool_reads.py`, `tool_searches.py` or `tool_actions.py`) gives its effect and its words;
   `ai/agents/tool_declarations.py` joins them, and `TOOL_EFFECTS` and `TOOL_WORDS` are read
   from it. Each effect has a role: `READS` and `WATCHES` are lookups,
   `ASKS` (cards and rows) draw no line, everything else is an action. A lookup folds into the
@@ -29,7 +29,11 @@ two parts, the facts the tool's own summary states and the short reason the agen
 - **A declined or failed action keeps its own line.** Declining a write is the researcher's
   decision and a failed write is a thing they must know, so neither folds into the action
   after it: each reads "Declined: ..." or "Did not finish: ..." with its own status, at every
-  level. Only a call the model corrected and sent again folds into the next action.
+  level. Only a call the model corrected and sent again folds into the next action: one refused
+  at its arguments (`tool-input-error`) or at its run. While an action runs it says what it is
+  doing ("Building the strategy"), and while a card waits it says so ("Waiting for your answer
+  before building the strategy"); the card's question never settles it. A resumed turn knows
+  the parked call because the stream announces it again from the parked call it resumes.
 - **A count states only what returned.** One predicate, `WorkCall.counts`, leaves out a call
   that failed, was refused or was declined, and both the folded lookups and a read line count
   through it. Every lookup names the arguments that identify its target (`ToolWords.by`), so

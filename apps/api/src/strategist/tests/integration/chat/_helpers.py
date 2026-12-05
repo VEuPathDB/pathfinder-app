@@ -189,7 +189,9 @@ async def run_one_chat_turn(
     )
 
 
-def _approved_call(asked: list[dict[str, Any]]) -> dict[str, Any]:
+def _approved_call(
+    asked: list[dict[str, Any]], *, approved: bool = True
+) -> dict[str, Any]:
     request = next(c for c in asked if c["type"] == "tool-approval-request")
     call = next(
         c
@@ -202,7 +204,7 @@ def _approved_call(asked: list[dict[str, Any]]) -> dict[str, Any]:
         "toolCallId": call["toolCallId"],
         "state": "approval-responded",
         "input": call["input"],
-        "approval": {"id": request["approvalId"], "approved": True},
+        "approval": {"id": request["approvalId"], "approved": approved},
     }
 
 
@@ -224,6 +226,18 @@ def approve_card(
     conversation_id: UUID, asked: list[dict[str, Any]], *, mode: ThreadMode
 ) -> dict[str, Any]:
     return _assistant_reply(conversation_id, [_approved_call(asked)], mode=mode)
+
+
+def decline_card(
+    conversation_id: UUID, asked: list[dict[str, Any]], *, mode: ThreadMode
+) -> dict[str, Any]:
+    declined = _approved_call(asked, approved=False)
+    return _assistant_reply(conversation_id, [declined], mode=mode)
+
+
+def work_lines(chunks: list[dict[str, Any]]) -> list[tuple[str, str, list[str]]]:
+    parts = [c["data"]["lines"] for c in chunks if c["type"] == "data-work-lines"]
+    return [(line["facts"], line["status"], line["callIds"]) for line in parts[-1]]
 
 
 def answer_card(

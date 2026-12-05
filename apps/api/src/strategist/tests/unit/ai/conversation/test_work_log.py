@@ -7,6 +7,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     BaseChunk,
     ToolApprovalRequestChunk,
     ToolInputAvailableChunk,
+    ToolInputErrorChunk,
     ToolOutputAvailableChunk,
     ToolOutputDeniedChunk,
 )
@@ -61,7 +62,9 @@ def test_a_call_waiting_on_the_researcher_reads_as_waiting() -> None:
         _wire(ToolApprovalRequestChunk(approval_id="a1", tool_call_id="c1"))
     )
 
-    assert _lines(shown) == [("Removed a step", "to drop it", "waiting")]
+    assert _lines(shown) == [
+        ("Waiting for your answer before removing a step", "to drop it", "waiting")
+    ]
 
 
 def test_one_part_id_carries_every_update_of_a_turn() -> None:
@@ -118,3 +121,28 @@ def test_a_call_the_researcher_declined_reads_as_declined() -> None:
     shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
 
     assert _lines(shown) == [("Declined: removed a step", "to drop it", "declined")]
+
+
+def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> None:
+    log = WorkLog()
+    log.saw(
+        _wire(
+            ToolInputErrorChunk(
+                tool_call_id="c1",
+                tool_name="build_strategy",
+                input="{not json",
+                error_text="Invalid JSON",
+            )
+        )
+    )
+    _called(log, "c2", "build_strategy", {"root": {}, "reason": "to answer"})
+
+    shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="s")))
+
+    [part] = shown
+    [line] = WorkLines.model_validate(part["data"]).lines
+    assert (line.facts, line.status, line.call_ids) == (
+        "Built the strategy",
+        "ok",
+        ["c1", "c2"],
+    )

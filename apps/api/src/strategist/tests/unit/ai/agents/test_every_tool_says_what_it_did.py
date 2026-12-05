@@ -9,9 +9,11 @@ from strategist.ai.agents.tool_declarations import (
     TOOL_WORDS,
     joined,
 )
+from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.ai.agents.tool_reads import READ_TOOLS
-from strategist.domain.work_lines import WorkCall, WorkLines
-from strategist.tests._support.tool_names import tool_parameters
+from strategist.ai.agents.tool_searches import SEARCH_TOOLS
+from strategist.domain.work_lines import ToolWords, WorkCall, WorkLines
+from strategist.tests._support.tool_names import served_tool_names, tool_parameters
 
 
 def _calls(tool: str, *args: dict[str, JsonValue]) -> list[WorkCall]:
@@ -135,9 +137,34 @@ def test_every_lookup_names_the_arguments_that_pick_its_target() -> None:
 
 
 def test_a_tool_is_declared_once() -> None:
-    assert set(READ_TOOLS) & set(ACTION_TOOLS) == set()
+    tables = [set(READ_TOOLS), set(SEARCH_TOOLS), set(ACTION_TOOLS)]
+
+    assert sum(len(table) for table in tables) == len(set().union(*tables))
 
 
 def test_the_join_refuses_a_tool_declared_twice() -> None:
     with pytest.raises(ValueError, match="Declared twice: get_strategy"):
         joined(READ_TOOLS, {"get_strategy": READ_TOOLS["get_strategy"]})
+
+
+def test_every_action_says_what_it_is_doing() -> None:
+    assert [
+        name
+        for name, declared in TOOL_DECLARATIONS.items()
+        if declared.effect.role == "action" and not declared.words.doing
+    ] == []
+
+
+def test_an_action_without_its_doing_words_is_refused() -> None:
+    with pytest.raises(ValueError, match="says what it is doing"):
+        ToolDeclaration(
+            effect=ToolEffect.WRITES,
+            words=ToolWords(verb="Saved", one="a set", noun="set", many="sets"),
+        )
+
+
+def test_research_searches_are_targeted_by_their_query() -> None:
+    assert {name: TOOL_WORDS[name].by for name in served_tool_names()} == {
+        "research_web_search": ("query",),
+        "research_literature_search": ("query",),
+    }

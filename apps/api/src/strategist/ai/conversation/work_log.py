@@ -43,6 +43,14 @@ class _Called(CamelModel):
     input: dict[str, JsonValue] = Field(default_factory=dict)
 
 
+class _Refused(CamelModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["tool-input-error"]
+    tool_call_id: str
+    tool_name: str
+
+
 class _Settled(CamelModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -57,10 +65,12 @@ class _Said(CamelModel):
     data: ToolSummaryPayload
 
 
-_SEEN: Final = TypeAdapter[_Called | _Settled | _Said](
-    Annotated[_Called | _Settled | _Said, Discriminator("type")]
+type _Seen = _Called | _Refused | _Settled | _Said
+
+_SEEN: Final = TypeAdapter[_Seen](Annotated[_Seen, Discriminator("type")])
+_KINDS: Final = frozenset(
+    {"tool-input-available", "tool-input-error", "data-tool-summary", *_STATUS_OF}
 )
-_KINDS: Final = frozenset({"tool-input-available", "data-tool-summary", *_STATUS_OF})
 
 
 @dataclass
@@ -77,7 +87,7 @@ class WorkLog:
             case _:
                 return []
 
-    def _seen(self, seen: _Called | _Settled | _Said) -> None:
+    def _seen(self, seen: _Seen) -> None:
         match seen:
             case _Called(tool_call_id=call_id, tool_name=name) if name in TOOL_EFFECTS:
                 words = TOOL_WORDS[name]
@@ -87,6 +97,13 @@ class WorkLog:
                     words=words,
                     target=words.target_of(seen.input),
                     reason=reason_of(seen.input),
+                )
+            case _Refused(tool_call_id=call_id, tool_name=name) if name in TOOL_EFFECTS:
+                self.calls[call_id] = WorkCall(
+                    call_id=call_id,
+                    role=TOOL_EFFECTS[name].role,
+                    words=TOOL_WORDS[name],
+                    status="corrected",
                 )
             case _Settled(type=kind, tool_call_id=call_id):
                 self._settle(call_id, _STATUS_OF[kind])

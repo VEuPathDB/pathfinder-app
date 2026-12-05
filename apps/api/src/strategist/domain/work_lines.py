@@ -29,6 +29,7 @@ class ToolWords(CamelModel):
     noun: str
     many: str
     by: tuple[str, ...] | None = None
+    doing: str = ""
 
     def counted(self, count: int) -> str:
         return (
@@ -43,6 +44,12 @@ class ToolWords(CamelModel):
     def told(self, targets: int, calls: int) -> str:
         repeated = targets < calls and self.by != ()
         return self.tallied(targets) if repeated else self.counted(targets)
+
+    def underway(self, status: CallStatus) -> str:
+        doing = f"{self.doing} {self.one}"
+        if status == "waiting":
+            return f"Waiting for your answer before {_lowered(doing)}"
+        return doing
 
     def missed(self, status: CallStatus, count: int = 1) -> str:
         opening = "Declined" if status == "declined" else "Did not finish"
@@ -75,6 +82,8 @@ class WorkCall(CamelModel):
 
     @property
     def stated(self) -> str:
+        if self.role == "action" and self.status in _OPEN:
+            return self.words.underway(self.status)
         if self.summary:
             return self.summary
         if self.counts:
@@ -82,12 +91,13 @@ class WorkCall(CamelModel):
         return self.words.missed(self.status)
 
     def settled_as(self, status: CallStatus) -> Self:
-        if self.status not in _OPEN:
+        if self.status not in _OPEN and status != "waiting":
             return self
         return self.model_copy(update={"status": status})
 
     def said(self, summary: str, status: CallStatus) -> Self:
-        return self.model_copy(update={"summary": summary, "status": status})
+        kept = self.status if self.status == "waiting" else status
+        return self.model_copy(update={"summary": summary, "status": kept})
 
 
 class WorkLine(CamelModel):
