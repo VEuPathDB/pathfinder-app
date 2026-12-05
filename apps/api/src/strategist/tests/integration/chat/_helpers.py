@@ -55,6 +55,7 @@ _VOLATILE_KEYS: frozenset[str] = frozenset(
         "taskId",
         "tool_call_id",
         "toolCallId",
+        "callIds",
         "trace_id",
         "traceId",
         "created_at",

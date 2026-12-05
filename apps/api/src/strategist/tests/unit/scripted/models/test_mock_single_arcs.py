@@ -1,21 +1,28 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
+import pytest
 from pydantic import TypeAdapter
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    TextPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
 )
 
+from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.single.rows import FollowUpRowIn
 from strategist_scripted.models.single_arcs import (
     LOOPED_READ,
+    single_build,
     single_echo,
     single_read_loop,
     single_remember,
+    single_row,
 )
 
 _ROWS = TypeAdapter(list[FollowUpRowIn])
@@ -84,3 +91,34 @@ def test_the_read_loop_sends_the_same_read_after_its_answer() -> None:
         (LOOPED_READ, {}),
         (LOOPED_READ, {}),
     ]
+
+
+def _played_calls(
+    arc: Callable[[list[ModelMessage]], ToolCallPart | TextPart],
+) -> list[str]:
+    bind_scripted_scope("plasmodb", "go")
+    messages: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart("go")])]
+    called: list[str] = []
+    for _ in range(6):
+        part = arc(messages)
+        if isinstance(part, TextPart):
+            return called
+        called.append(part.tool_name)
+        returned = ToolReturnPart(
+            tool_name=part.tool_name, content="done", tool_call_id=part.tool_call_id
+        )
+        messages = [
+            *messages,
+            ModelResponse(parts=[part]),
+            ModelRequest(parts=[returned]),
+        ]
+    pytest.fail("the arc never wrote its reply")
+
+
+@pytest.mark.parametrize(
+    "arc", [single_echo, single_build, single_row, single_remember]
+)
+def test_an_arc_offers_rows_and_checks_the_strategy_before_its_reply(
+    arc: Callable[[list[ModelMessage]], ToolCallPart | TextPart],
+) -> None:
+    assert _played_calls(arc)[-2:] == ["suggest_next_steps", "check_strategy"]

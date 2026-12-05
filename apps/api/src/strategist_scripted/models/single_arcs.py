@@ -60,6 +60,10 @@ def _echo_rows() -> ToolCallPart:
     return _offered([{"label": label, "kind": "other"} for label in ECHO_ROWS])
 
 
+def _checked() -> ToolCallPart:
+    return scripted_call("check_strategy", {"asked_values": []})
+
+
 def _build() -> ToolCallPart:
     root: dict[str, Any] = {
         "searchName": TAXON,
@@ -89,23 +93,23 @@ def _played(
 
 
 def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_echo_rows()], SINGLE_ECHO, messages)
+    return _played([_echo_rows(), _checked()], SINGLE_ECHO, messages)
 
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_build(), _rows()], BUILT_REPLY, messages)
+    return _played([_build(), _rows(), _checked()], BUILT_REPLY, messages)
 
 
 def single_row(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_rows()], ROW_REPLY, messages)
+    return _played([_rows(), _checked()], ROW_REPLY, messages)
 
 
 def single_replace(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_build(), _rows()], REPLACED_REPLY, messages)
+    return _played([_build(), _rows(), _checked()], REPLACED_REPLY, messages)
 
 
 def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return _played([_remember(), _echo_rows()], REMEMBERED_REPLY, messages)
+    return _played([_remember(), _echo_rows(), _checked()], REMEMBERED_REPLY, messages)
 
 
 def single_read_loop(messages: list[ModelMessage]) -> ToolCallPart:

@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+* **The scripted single agent checks the strategy before it answers.** Each scripted Build arc
+  (`strategist_scripted/models/single_arcs.py`) offers its rows and then calls `check_strategy`,
+  as the instructions ask, so a mock turn's reply streams in its own step.
+
 * **A reply a check may send back is not shown.** The reply gate holds the model's text while an
   output check could still send it back: the single agent's while the turn owes rows or a
   strategy check (`TurnMarkers.owes_rows`, `owes_a_check`), and both agents' while the turn is

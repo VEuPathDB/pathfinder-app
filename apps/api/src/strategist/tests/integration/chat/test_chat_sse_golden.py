@@ -48,6 +48,7 @@ _ALLOWED_CHUNK_TYPES: frozenset[str] = frozenset(
         "tool-input-available",
         "tool-output-available",
         "data-tool-summary",
+        "data-work-lines",
         "data-follow-ups",
         "data-turn-usage",
         "data-lead-usage",

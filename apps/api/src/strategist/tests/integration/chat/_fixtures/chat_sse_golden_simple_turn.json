@@ -162,6 +162,105 @@
     "type": "start-step"
   },
   {
+    "toolCallId": "<REDACTED>",
+    "toolName": "check_strategy",
+    "type": "tool-input-start"
+  },
+  {
+    "inputTextDelta": "{\"asked_values\":",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "inputTextDelta": "[]}",
+    "toolCallId": "<REDACTED>",
+    "type": "tool-input-delta"
+  },
+  {
+    "input": {
+      "asked_values": []
+    },
+    "toolCallId": "<REDACTED>",
+    "toolName": "check_strategy",
+    "type": "tool-input-available"
+  },
+  {
+    "data": {
+      "lines": [
+        {
+          "action": "Checking the strategy",
+          "callIds": "<REDACTED>",
+          "lookups": null,
+          "reason": null,
+          "result": null,
+          "status": "running"
+        }
+      ]
+    },
+    "id": "<REDACTED>",
+    "type": "data-work-lines"
+  },
+  {
+    "output": {
+      "mismatches": [
+        {
+          "detail": "The site holds no strategy.",
+          "kind": "no_strategy"
+        }
+      ],
+      "strategy": []
+    },
+    "toolCallId": "<REDACTED>",
+    "type": "tool-output-available"
+  },
+  {
+    "data": {
+      "lines": [
+        {
+          "action": "Checked the strategy",
+          "callIds": "<REDACTED>",
+          "lookups": null,
+          "reason": null,
+          "result": null,
+          "status": "ok"
+        }
+      ]
+    },
+    "id": "<REDACTED>",
+    "type": "data-work-lines"
+  },
+  {
+    "data": {
+      "action": "Checked the strategy against the request",
+      "result": "No strategy to check",
+      "status": "empty",
+      "toolCallId": "<REDACTED>"
+    },
+    "type": "data-tool-summary"
+  },
+  {
+    "data": {
+      "lines": [
+        {
+          "action": "Checked the strategy against the request",
+          "callIds": "<REDACTED>",
+          "lookups": null,
+          "reason": null,
+          "result": "No strategy to check",
+          "status": "empty"
+        }
+      ]
+    },
+    "id": "<REDACTED>",
+    "type": "data-work-lines"
+  },
+  {
+    "type": "finish-step"
+  },
+  {
+    "type": "start-step"
+  },
+  {
     "id": "<REDACTED>",
     "type": "text-start"
   },
@@ -188,7 +287,7 @@
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 213
+      "totalTokens": 267
     },
     "transient": true,
     "type": "data-turn-usage"
@@ -200,7 +299,7 @@
       "costUsd": "0",
       "modelId": "mock:explore",
       "reasoningEffort": null,
-      "tokens": 213
+      "tokens": 267
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"

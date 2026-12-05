@@ -47,6 +47,9 @@ async def test_a_card_waiting_on_the_researcher_says_what_it_waits_on(
     ]
 
 
+_DECLINED = ("Keep a note", "Declined", "declined")
+
+
 async def test_a_declined_card_reads_as_declined_in_the_resumed_turn(
     app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
@@ -76,4 +79,17 @@ async def test_a_declined_card_reads_as_declined_in_the_resumed_turn(
         ),
         (group, [("Keeping a note", None, "running")]),
         (group, [("Keep a note", "Declined", "declined")]),
+        (group, [_DECLINED, ("Checking the strategy", None, "running")]),
+        (group, [_DECLINED, ("Checked the strategy", None, "ok")]),
+        (
+            group,
+            [
+                _DECLINED,
+                (
+                    "Checked the strategy against the request",
+                    "No strategy to check",
+                    "empty",
+                ),
+            ],
+        ),
     ]
