@@ -41,8 +41,8 @@ def test_a_callable_instruction_is_its_function_name() -> None:
 
 def test_a_named_part_is_its_declared_name() -> None:
     """A part that declares a name reads back as that name."""
-    part = InstructionPart(content="tools 0/6", name="pinned_run_budget")
-    assert instruction_name(part) == "pinned_run_budget"
+    part = InstructionPart(content="tools 0/6", name="pinned_user_memories")
+    assert instruction_name(part) == "pinned_user_memories"
 
 
 def test_an_unnamed_part_is_its_content() -> None:
@@ -62,13 +62,13 @@ def test_every_pinned_shape_reads_back_in_the_order_it_is_pinned() -> None:
         TestModel(),
         instructions=[
             "answer about plasmodb only",
-            InstructionPart(content="tools 0/6", name="pinned_run_budget"),
+            InstructionPart(content="tools 0/6", name="pinned_user_memories"),
         ],
     )
     agent.instructions(a_named_renderer)
 
     assert pinned_instructions(agent) == [
         "answer about plasmodb only",
-        "pinned_run_budget",
+        "pinned_user_memories",
         "a_named_renderer",
     ]

@@ -4,6 +4,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
+import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
 import { http } from "msw";
 import type { ReactNode } from "react";
 
@@ -79,6 +80,16 @@ describe("ChatThread", () => {
 
     expect(screen.getByPlaceholderText(/ask about strategies/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /send/i })).toBeInTheDocument();
+  });
+
+  it("puts the messages and the composer in one centered column", () => {
+    renderSignedInThread("c1");
+
+    const column = THREAD_COLUMN.split(" ");
+    expect([
+      screen.getByTestId("thread-messages").className.split(" "),
+      screen.getByTestId("message-composer").className.split(" "),
+    ]).toEqual([expect.arrayContaining(column), expect.arrayContaining(column)]);
   });
 
   it("pins the scroll control above the composer, outside the scrolling thread", () => {

@@ -10,7 +10,7 @@ from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset, AgentToolset, FunctionToolset
 
-from strategist.ai.agents._instructions import pinned_run_budget, pinned_user_memories
+from strategist.ai.agents._instructions import pinned_user_memories
 from strategist.ai.agents.research_reads import research_reads, research_served
 from strategist.ai.agents.site_map import with_site_map
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
@@ -223,7 +223,6 @@ def build_explore_agent() -> ExploreAgent:
         pinned_conversation,
         pinned_user_prompt,
         pinned_linked_pages,
-        pinned_run_budget,
         pinned_eda_sheet,
         pinned_research_reads,
         pinned_gene_record_rule,

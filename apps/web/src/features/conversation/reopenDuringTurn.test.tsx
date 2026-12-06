@@ -68,7 +68,6 @@ const TURN = [
           result: "c1",
           reason: "to answer the request",
           status: "ok",
-          lookups: null,
           callIds: ["call_1"],
         },
       ],

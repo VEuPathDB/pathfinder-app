@@ -60,24 +60,27 @@ def test_a_search_is_read_only_and_an_action() -> None:
     assert (
         {name: TOOL_EFFECTS[name] for name in _SEARCHES},
         _SEARCHES <= READ_ONLY_TOOLS,
-        {TOOL_EFFECTS[name].role for name in _SEARCHES},
-    ) == (dict.fromkeys(_SEARCHES, ToolEffect.SEARCHES), True, {"action"})
+        {
+            (TOOL_EFFECTS[name].reads, TOOL_EFFECTS[name].draws_a_line)
+            for name in _SEARCHES
+        },
+    ) == (dict.fromkeys(_SEARCHES, ToolEffect.SEARCHES), True, {(False, True)})
 
 
 def test_a_question_to_the_researcher_asks_and_counts_as_a_write() -> None:
     assert (
         {name: TOOL_EFFECTS[name] for name in _ASKS},
         _ASKS & READ_ONLY_TOOLS,
-        {TOOL_EFFECTS[name].role for name in _ASKS},
-    ) == (dict.fromkeys(_ASKS, ToolEffect.ASKS), frozenset(), {"ask"})
+        {TOOL_EFFECTS[name].draws_a_line for name in _ASKS},
+    ) == (dict.fromkeys(_ASKS, ToolEffect.ASKS), frozenset(), {False})
 
 
-def test_each_effect_plays_one_role_in_a_work_line() -> None:
-    assert {effect: effect.role for effect in ToolEffect} == {
-        ToolEffect.READS: "lookup",
-        ToolEffect.WATCHES: "lookup",
-        ToolEffect.SEARCHES: "action",
-        ToolEffect.WRITES: "action",
-        ToolEffect.BUILDS: "action",
-        ToolEffect.ASKS: "ask",
+def test_only_a_question_draws_no_work_line_and_only_reads_read() -> None:
+    assert {effect: (effect.reads, effect.draws_a_line) for effect in ToolEffect} == {
+        ToolEffect.READS: (True, True),
+        ToolEffect.WATCHES: (True, True),
+        ToolEffect.SEARCHES: (False, True),
+        ToolEffect.WRITES: (False, True),
+        ToolEffect.BUILDS: (False, True),
+        ToolEffect.ASKS: (False, False),
     }

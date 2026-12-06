@@ -8,6 +8,8 @@ import { ParamStepper } from "@/features/conversation/slash/ParamStepper";
 import { SlashPopover } from "@/features/conversation/slash/SlashPopover";
 import { commands } from "@/features/conversation/slash/registry";
 import { useSlashCommands } from "@/features/conversation/slash/useSlashCommands";
+import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
+import { cn } from "@/lib/utils/cn";
 import { stopTurn } from "@/lib/api/conversations";
 import { DEFAULT_ASSISTANT_ID } from "@/lib/assistants";
 import {
@@ -97,7 +99,10 @@ export function Composer({
       onSubmit={(event) => {
         if (docked.answerTyped()) event.preventDefault();
       }}
-      className="relative mx-auto flex w-full max-w-3xl flex-col gap-1 border-t bg-card px-4 pb-2 pt-3"
+      className={cn(
+        THREAD_COLUMN,
+        "relative flex flex-col gap-1 border-t bg-card pb-2 pt-3",
+      )}
     >
       <SlashPopover
         open={slash.menuOpen}

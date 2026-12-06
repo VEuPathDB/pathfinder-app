@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A run's prompt only grows
-description: Within one agent run each request extends the one before it, so the provider's prompt cache reuses it; the instructions name ceilings, not spend, a section a tool call changes follows the call as a system note, old results are digested in blocks, and every tool stays listed. A live spend meter, a digest per request, re-rendered state sections and a tool list cut by state were rejected.
+description: Within one agent run each request extends the one before it, so the provider's prompt cache reuses it; the instructions name no budget, the open rows are the ones offered before the turn, a section a tool call changes follows the call as a system note, old results are digested in blocks, and every tool stays listed. A live spend meter, a ceilings section, rows re-announced mid-turn, a digest per request, re-rendered state sections and a tool list cut by state were rejected.
 tags: [models, caching, cost, instructions]
 generated: { by: claude-code/opus-5, at: 2026-10-04T00:00:00Z }
 status: stable
@@ -9,17 +9,19 @@ status: stable
 
 # What was decided
 
-A run's instructions name its ceilings, not what it has spent
-(`ai/agents/_instructions.pinned_run_budget`), so they read the same for every
-request of the run. The runtime digests old tool results in whole blocks
+A run's instructions name no budget, neither what it has spent nor its ceilings, so they
+read the same for every request of the run. The hard stop in `ai/lead/turn_budget.py` ends a
+run that reaches its limit. The runtime digests old tool results in whole blocks
 (`assistant_core/conversation/history/elision.py`, `ELIDE_BLOCK`), so the requests
 between two blocks extend each other exactly.
 
 The single agent and Explore register every pinned section with pydantic-ai's
 `agent.instructions(name=..., on_change="append")` (`ai/single/agent.py`,
 `ai/explore/explore_agent.py`): a run sends the prefix its first request read, and a section a
-tool call changes, such as the rows `suggest_next_steps` stores or the EDA sheet a study opens,
-follows as a system note in the history. Every tool stays on every
+tool call changes, such as the EDA sheet a study opens, follows as a system note in the
+history. The open-rows pin of the single agent reads the rows offered before the turn began
+(`LeadDeps.rows_at_start`), so a `suggest_next_steps` call never changes it within the turn;
+the next turn's instructions list the new rows. Explore has no rows pin. Every tool stays on every
 request: a tool that cannot run now refuses the call. The sweep's step
 id is checked in `sweep_can_run` rather than narrowed in its schema.
 
@@ -36,6 +38,10 @@ cost about $1.59.
 
 # What was rejected
 
+- **A section naming the run's ceilings.** It told the model to count its calls, which it
+  cannot steer by, and the hard stop holds the limit without it.
+- **Rows re-announced after `suggest_next_steps`.** The model read the appended rows note as
+  new input and wrote a second reply after the rows.
 - **A spend meter that moves on every request.** The model can count its own
   calls, the token ceiling is not the one that binds, and a line that changes
   before the history leaves no request a prefix to reuse.

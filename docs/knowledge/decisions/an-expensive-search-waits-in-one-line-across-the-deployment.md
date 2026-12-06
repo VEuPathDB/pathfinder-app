@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An expensive search waits in one line across the deployment
-description: A High Speed SNP search, or the count of a search this process marked slow, holds the tool server's Postgres advisory lock per site for as long as its request runs, so the api, the worker and the served tool server send one of them to a site at a time; a turn, a durable body and a served tool call each send one search per site at a time; a wait says "Waiting for <site>" on the turn or on the task; a tool's read budget bounds each request from its send. A per-process line, a refusal at the limit, a budget over a whole read and Redis were rejected.
+description: A High Speed SNP search, or the count of a search this process marked slow, holds the tool server's Postgres advisory lock per site for as long as its request runs, so the api, the worker and the served tool server send one of them to a site at a time; a turn, a durable body and a served tool call each send one search per site at a time; a wait says "Waiting for <site>" on the call that waits, on the turn or on the task; a tool's read budget bounds each request from its send. A per-process line, a refusal at the limit, a budget over a whole read and Redis were rejected.
 tags: [wdk, load, searches, postgres]
 generated: { by: claude-code/opus-5.5, at: 2026-10-09T00:00:00Z }
 verified: { by: claude-code/opus-5.5, at: 2026-12-01T00:00:00Z }
@@ -54,10 +54,14 @@ for the turn end's rename of the WDK strategy (`WDK_RENAME_SECONDS`) and for a r
 check against the site (`CHECK_BUDGET_SECONDS`); a write's retry backoff falls outside
 the bound.
 
-**What the researcher sees.** A turn that waits five seconds writes a
-`data-turn-status` part, "Waiting for <site name>" (the site list's `name`, such as
-PlasmoDB), and an empty one when the search starts; the status line shows the notice in
-place of the phase name while it stands. A durable body writes the same words on its own
+**What the researcher sees.** A search that waits five seconds says "Waiting for <site
+name>" (the site list's `name`, such as PlasmoDB) until it starts. Inside a tool call the
+words ride that call's work line (`WorkLine.waiting`), found by the call id the tool runs
+for (`platform/running_call.py`, set around every tool's execution), and the web draws them
+on that line in place of its seconds (`ai/conversation/line_waits.py`). Outside any call,
+as when a clicked row is applied, the turn writes a `data-turn-status` part with the words
+and an empty one when the search starts, and the status line shows the notice in place of
+the phase name while it stands. A durable body writes the same words on its own
 task progress, at the percent it last reported, and its last message again when the search
 starts. `strategist_wdk_search_wait_seconds{site,kind}` counts every wait by line
 (`turn`, `site`, `expensive`), with a site outside the loaded list counted as `other`.

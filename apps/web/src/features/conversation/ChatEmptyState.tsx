@@ -122,7 +122,7 @@ export function ChatEmptyState({ assistantId }: { assistantId: string }) {
           <div
             data-testid="chat-suggestions"
             className={cn(
-              "mt-8 w-full max-w-3xl",
+              "mt-8 w-full",
               "flex flex-col gap-2.5 pb-1",
               "@xl:grid @xl:grid-cols-2",
             )}

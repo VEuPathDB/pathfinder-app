@@ -1,6 +1,50 @@
 # Log
 
+## 2026-12-07
+
+* **One live status line, one clock.** `content/liveLine.ts` decides the live line from one
+  predicate: a status other than thinking stays; a reasoning part that streams last draws
+  "Thinking..."; a running work line or streaming reply text draws nothing more; otherwise
+  the status line says "Thinking...", so a held reply after a finished thought still moves.
+  Both live lines read the seconds from `content/liveClock.tsx`. A thought whose first line
+  is markdown symbols takes its next sentence as its title, or "Reasoning". The open-rows pin
+  reads "The rows offered before this turn". `ToolEffect.role` gave way to `draws_a_line`
+  and `reads`, and declarations build `ToolWords` directly. A search that waits inside a
+  tool call says so on that call's own line (`WorkLine.waiting`, keyed by the call id
+  `platform/running_call.py` holds while the tool runs), a wait outside any call stays on
+  the status line, one lock in `TrackingWriter` writes a group's newest lines last, each
+  running call keeps its own seconds, the clock restarts when the last part changes status,
+  and a streaming thought that is no longer last draws as a finished one
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),
+  [a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
+
 ## 2026-12-06
+
+* **The thread and the composer share one column.** The message list, the composer, its
+  banners and a shared thread draw in `THREAD_COLUMN` (`components/ai-elements/rhythm.ts`),
+  so replies and the composer align on a wide screen.
+
+* **No run budget in the instructions.** `pinned_run_budget` is gone from both agents; the hard
+  stop in `ai/lead/turn_budget.py` holds the limit
+  ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
+
+* **The open rows are the rows offered before the turn.** `pinned_open_rows` reads
+  `LeadDeps.rows_at_start`, so `suggest_next_steps` never re-announces the pin mid-turn and the
+  model writes no second reply after its rows; a row line no longer carries its search name
+  ([a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
+
+* **A thought reads by its title and its model.** A thought with no bold heading is named by its
+  first sentence, cut to 80 characters; the live line and a finished thought carry the icon of
+  the turn's model, and a turn shows one live line: a status other than thinking, or the
+  streaming thought's "Thinking..."
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+
+* **Every tool call is its own work line.** A turn draws one line per call, in stream order,
+  with its action, reason and result; a read no longer folds into the write after it and reads
+  no longer group by kind, so no line disappears when a write lands and every call shows what
+  it returned. `WorkLine.lookups`, the grouping in `domain/work_lines.py` and the target and
+  plural words of `ToolWords` are gone, and a thought draws between the lines around it
+  ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
 
 * **Every reply ends on questions.** A Build reply ends on up to two counted changes and one or
   two research questions, stored as `ask` rows that open an Explore answer; with no strategy it

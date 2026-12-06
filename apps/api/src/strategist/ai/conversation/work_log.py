@@ -75,7 +75,7 @@ _KINDS: Final = frozenset(
 
 
 def _shown(name: str) -> bool:
-    return name in TOOL_EFFECTS and TOOL_EFFECTS[name].role != "ask"
+    return name in TOOL_EFFECTS and TOOL_EFFECTS[name].draws_a_line
 
 
 def _named(name: str, args: Mapping[str, JsonValue]) -> str | None:
@@ -83,36 +83,10 @@ def _named(name: str, args: Mapping[str, JsonValue]) -> str | None:
     return None if named is None else truncate_summary(named) or None
 
 
-@dataclass(frozen=True)
-class _Segment:
-    span: int
-    calls: list[str] = field(default_factory=list)
-
-
-def _homed(
-    segments: list[_Segment], held: list[list[WorkCall]]
-) -> list[list[WorkCall]]:
-    homes: list[list[WorkCall]] = [[] for _ in segments]
-    lead: tuple[int, int] | None = None
-    placed: list[tuple[int, WorkCall]] = []
-    for index in reversed(range(len(segments))):
-        span = segments[index].span
-        if lead is not None and lead[0] != span:
-            lead = None
-        for call in reversed(held[index]):
-            if call.leads:
-                lead = (span, index)
-            placed.append((index if lead is None else lead[1], call))
-    for home, call in reversed(placed):
-        homes[home].append(call)
-    return homes
-
-
 @dataclass
 class WorkLog:
     calls: dict[str, WorkCall] = field(default_factory=dict)
-    segments: list[_Segment] = field(default_factory=list)
-    spans: int = 0
+    segments: list[list[str]] = field(default_factory=list)
     talked: bool = True
     thought: bool = False
     parked: bool = False
@@ -139,13 +113,10 @@ class WorkLog:
     def _seen(self, seen: _Seen) -> None:
         match seen:
             case _Called(tool_call_id=call_id, tool_name=name) if _shown(name):
-                words = TOOL_WORDS[name]
                 self._record(
                     WorkCall(
                         call_id=call_id,
-                        role=TOOL_EFFECTS[name].role,
-                        words=words,
-                        target=words.target_of(seen.input),
+                        words=TOOL_WORDS[name],
                         named=_named(name, seen.input),
                         reason=reason_of(seen.input),
                     )
@@ -154,7 +125,6 @@ class WorkLog:
                 self._record(
                     WorkCall(
                         call_id=call_id,
-                        role=TOOL_EFFECTS[name].role,
                         words=TOOL_WORDS[name],
                         status="corrected",
                     )
@@ -168,13 +138,19 @@ class WorkLog:
             case _:
                 return
 
+    def holds(self, call_id: str) -> bool:
+        return call_id in self.calls
+
+    def waits(self, call_id: str, wait: str | None) -> list[dict[str, Any]]:
+        self.calls[call_id] = self.calls[call_id].waiting_on(wait)
+        return self._lines()
+
     def _record(self, call: WorkCall) -> None:
         if call.call_id not in self.calls:
-            self.spans += self.talked
             if self.talked or self.thought:
-                self.segments.append(_Segment(span=self.spans))
+                self.segments.append([])
                 self.talked = self.thought = False
-            self.segments[-1].calls.append(call.call_id)
+            self.segments[-1].append(call.call_id)
         self.calls[call.call_id] = call
 
     def _settle(self, call_id: str, status: CallStatus) -> None:
@@ -182,18 +158,13 @@ class WorkLog:
             self.calls[call_id] = self.calls[call_id].settled_as(status)
 
     def _grouped(self) -> list[tuple[str, list[WorkCall]]]:
-        held = [[self.calls[call_id] for call_id in seg.calls] for seg in self.segments]
+        held = [[self.calls[call_id] for call_id in seg] for seg in self.segments]
         waiting = [call for calls in held for call in calls if not call.settled]
         if self.parked:
             held = [[call for call in calls if call.settled] for calls in held]
-        groups = [
-            (next(call.call_id for call in own if call in homed), homed)
-            for own, homed in zip(held, _homed(self.segments, held), strict=True)
-            if homed
-        ]
         if self.parked and waiting:
-            groups.append((waiting[0].call_id, waiting))
-        return groups
+            held.append(waiting)
+        return [(calls[0].call_id, calls) for calls in held if calls]
 
     def _lines(self) -> list[dict[str, Any]]:
         current = {

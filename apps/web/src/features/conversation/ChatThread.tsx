@@ -8,8 +8,10 @@ import {
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
 import { withBasePath } from "@/lib/basePath";
 import { chatUrl } from "@/lib/routes";
+import { cn } from "@/lib/utils/cn";
 import { useSessionStore } from "@/state/useSessionStore";
 
 import { ChatEmptyState } from "./ChatEmptyState";
@@ -68,7 +70,10 @@ function ThreadBody({ assistantId }: { assistantId: string }) {
   return (
     <>
       <Conversation>
-        <ConversationContent className="pt-14 max-sm:pt-4">
+        <ConversationContent
+          data-testid="thread-messages"
+          className={cn(THREAD_COLUMN, "pt-14 max-sm:pt-4")}
+        >
           <ChatEmptyState assistantId={assistantId} />
           <ThreadPrimitive.Messages
             components={{

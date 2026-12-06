@@ -63,7 +63,6 @@
         {
           "action": "Checking the strategy",
           "callIds": "<REDACTED>",
-          "lookups": null,
           "reason": null,
           "result": null,
           "status": "running"
@@ -92,7 +91,6 @@
         {
           "action": "Checked the strategy",
           "callIds": "<REDACTED>",
-          "lookups": null,
           "reason": null,
           "result": null,
           "status": "ok"
@@ -117,7 +115,6 @@
         {
           "action": "Checked the strategy against the request",
           "callIds": "<REDACTED>",
-          "lookups": null,
           "reason": null,
           "result": "No strategy to check",
           "status": "empty"

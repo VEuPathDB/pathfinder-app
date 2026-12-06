@@ -7,8 +7,8 @@ from strategist.ai.agents.tool_effect import (
     ToolDeclaration,
     ToolEffect,
     audited,
-    words,
 )
+from strategist.domain.work_lines import ToolWords
 
 AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "audit_gene_evidence": ToolDeclaration(
@@ -18,16 +18,13 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.READS, words=audited("gene")
     ),
     "audit_gene_split": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("gene_a", "gene_b")
+        effect=ToolEffect.READS, words=audited("gene_a")
     ),
     "audit_genome_provenance": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words(
-            "Checked",
-            "a genome",
-            "genome",
-            "genomes",
-            by=("organism",),
+        words=ToolWords(
+            verb="Checked",
+            one="a genome",
             doing="Checking",
             base="Check",
             named_by="organism",
@@ -37,37 +34,31 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.READS, words=audited("gene")
     ),
     "audit_pseudogene_anatomy": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("strain_gene", "reference_gene")
+        effect=ToolEffect.READS, words=audited("strain_gene")
     ),
     "audit_pseudogene_call": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("strain_gene", "reference_gene")
+        effect=ToolEffect.READS, words=audited("strain_gene")
     ),
     "audit_selenoprotein_end": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("gene", "reference_gene")
+        effect=ToolEffect.READS, words=audited("gene")
     ),
     "audit_strain_model": ToolDeclaration(
-        effect=ToolEffect.READS, words=audited("strain_gene", "reference_gene")
+        effect=ToolEffect.READS, words=audited("strain_gene")
     ),
     "rate_with_interval": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words(
-            "Rated",
-            "a finding",
-            "finding",
-            "findings",
-            by=("checked", "confirmed", "unresolved"),
+        words=ToolWords(
+            verb="Rated",
+            one="a finding",
             doing="Rating",
             base="Rate",
         ),
     ),
     "list_audit_runs": ToolDeclaration(
         effect=ToolEffect.WATCHES,
-        words=words(
-            "Listed",
-            "your audits",
-            "audit list",
-            "audit lists",
-            by=(),
+        words=ToolWords(
+            verb="Listed",
+            one="your audits",
             doing="Listing",
             base="List",
         ),
@@ -75,36 +66,27 @@ AUDIT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "read_audit_run": ToolDeclaration(effect=ToolEffect.WATCHES, words=AUDIT_READ),
     "list_audit_findings": ToolDeclaration(
         effect=ToolEffect.WATCHES,
-        words=words(
-            "Read the findings of",
-            "an audit",
-            "audit",
-            "audits",
-            by=("run_id",),
+        words=ToolWords(
+            verb="Read the findings of",
+            one="an audit",
             doing="Reading the findings of",
             base="Read the findings of",
         ),
     ),
     "read_audit_findings": ToolDeclaration(
         effect=ToolEffect.WATCHES,
-        words=words(
-            "Read the findings of",
-            "an audit",
-            "audit",
-            "audits",
-            by=("run_id",),
+        words=ToolWords(
+            verb="Read the findings of",
+            one="an audit",
             doing="Reading the findings of",
             base="Read the findings of",
         ),
     ),
     "plan_gene_model_audit": ToolDeclaration(
         effect=ToolEffect.READS,
-        words=words(
-            "Planned",
-            "an audit",
-            "audit",
-            "audits",
-            by=("genomes", "targets", "checks", "confirmLimit"),
+        words=ToolWords(
+            verb="Planned",
+            one="an audit",
             doing="Planning",
             base="Plan",
         ),

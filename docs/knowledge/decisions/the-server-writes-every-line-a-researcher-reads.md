@@ -23,8 +23,8 @@ line once, on the server:
 - A variant comparison carries `VariantResult.differs_lines` (each parameter by its display
   name), `PairwiseOverlap.text` (a Jaccard index to two decimals) and `VariantComparison.caption`;
   `DataVariantComparison.tsx` draws them.
-- A work line's lookups say what each lookup read, from the tool's own words in
-  `ai/agents/tool_reads.py` ("ran 3 search lookups", "read the details of 3 searches"), and
+- A work line says what its one call did, from the tool's own words in
+  `ai/agents/tool_reads.py` ("Ran a search lookup", "Read the details of a search"), and
   `check_strategy` names what differs (`StrategyCheck.result`), not how many mismatches.
 - A count's noun comes from the record type through `count_words.counted_noun`.
 - A strategy's step count is the site's: its searches and transforms, never its combines

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   AssistantRuntimeProvider,
@@ -37,8 +37,7 @@ const SEARCHED: WorkLine = {
   result: "479 genes",
   reason: null,
   status: "ok",
-  lookups: "looked up 4 searches",
-  callIds: ["call_find", "call_search"],
+  callIds: ["call_search"],
 };
 
 const NARROWED: WorkLine = {
@@ -46,7 +45,6 @@ const NARROWED: WorkLine = {
   result: "212 genes",
   reason: null,
   status: "ok",
-  lookups: null,
   callIds: ["call_add"],
 };
 
@@ -260,14 +258,11 @@ function said(toolCallId: string) {
   };
 }
 
-const EXPORTED: WorkLine = {
-  action: "Exported step 227479970 as CSV",
-  result: null,
-  reason: null,
-  status: "ok",
-  lookups: "checked the strategy, read the strategy",
-  callIds: ["call_check", "call_read", "call_export"],
-};
+function readLine(action: string, toolCallId: string): WorkLine {
+  return { action, result: null, reason: null, status: "ok", callIds: [toolCallId] };
+}
+
+const EXPORTED = readLine("Exported step 227479970 as CSV", "call_export");
 
 const PLANNED = "**Building a strategy for records**\n\nI need the record types first.";
 const SEARCHED_FOR =
@@ -278,10 +273,10 @@ const LUNA_BUILD_TURN = [
   thought(PLANNED),
   lookup("call_types", "get_record_types"),
   said("call_types"),
-  group("work-lines-call_types", []),
+  group("work-lines-call_types", [readLine("Read the record types", "call_types")]),
   thought(SEARCHED_FOR),
   lookup("call_find", "search_for_searches"),
-  group("work-lines-call_find", []),
+  group("work-lines-call_find", [readLine("Ran a search lookup", "call_find")]),
   thought(""),
   thought(ORTHOLOGS),
   lookup("call_build", "build_strategy"),
@@ -289,27 +284,45 @@ const LUNA_BUILD_TURN = [
   thought("**Evaluating strategy parameters**\n\nThe check should name the organism."),
   lookup("call_check", "check_strategy"),
   lookup("call_export", "export_result"),
-  group("work-lines-call_check", [EXPORTED]),
+  group("work-lines-call_check", [
+    readLine("Checked the strategy", "call_check"),
+    EXPORTED,
+  ]),
   thought("**Considering user options**\n\nTwo rows will do."),
   text("Here are the 375 genes"),
 ];
 
 describe("a turn's thoughts", () => {
-  it("draws thoughts with no line between them as one thought, in stream order", () => {
+  it("draws every thought where it ran, between the lines around it", () => {
     render(<Thread content={LUNA_BUILD_TURN} />);
 
     expect(order()).toEqual([
-      "thought: ✻Building a strategy for records",
+      "thought: Building a strategy for records",
+      "group: Read the record types",
+      "thought: Searching for gene patterns",
+      "group: Ran a search lookup",
+      "thought: Looking into ortholog patterns",
       "group: Added a step: Genes with a transmembrane domain",
-      "thought: ✻Evaluating strategy parameters",
-      "group: Exported step 227479970 as CSV",
-      "thought: ✻Considering user options",
+      "thought: Evaluating strategy parameters",
+      "group: Checked the strategy",
+      "thought: Considering user options",
       "Here are the 375 genes",
     ]);
   });
 
-  it("opens a merged thought to every summary, each title once", async () => {
-    render(<Thread content={LUNA_BUILD_TURN} />);
+  it("opens thoughts with no line between them to every summary, each title once", async () => {
+    render(
+      <Thread
+        content={[
+          thought(PLANNED),
+          thought(SEARCHED_FOR),
+          thought(""),
+          thought(ORTHOLOGS),
+          lookup("call_build", "build_strategy"),
+          group("work-lines-call_build", [NARROWED]),
+        ]}
+      />,
+    );
 
     await userEvent.click(
       screen.getByRole("button", { name: /Building a strategy for records/ }),
@@ -333,13 +346,13 @@ describe("a turn's thoughts", () => {
     );
   });
 
-  it("merges interleaved thinking with no title into one Thought", async () => {
+  it("keeps interleaved thinking apart when a line sits between them", () => {
     render(
       <Thread
         content={[
           thought("I should read the record types before I search."),
           lookup("toolu_1", "get_record_types"),
-          group("work-lines-toolu_1", []),
+          group("work-lines-toolu_1", [readLine("Read the record types", "toolu_1")]),
           thought("The signal peptide search takes the organism."),
           lookup("toolu_2", "build_strategy"),
           group("work-lines-toolu_2", [NARROWED]),
@@ -347,13 +360,11 @@ describe("a turn's thoughts", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Thought" }));
-
-    expect([order(), screen.getByTestId("thinking-body").textContent]).toEqual([
-      ["thought: ✻Thought", "group: Added a step: Genes with a transmembrane domain"],
-      expect.stringMatching(
-        /^I should read the record types before I search\.\s*The signal peptide search takes the organism\.$/,
-      ),
+    expect(order()).toEqual([
+      "thought: I should read the record types before I search.",
+      "group: Read the record types",
+      "thought: The signal peptide search takes the organism.",
+      "group: Added a step: Genes with a transmembrane domain",
     ]);
   });
 
@@ -363,18 +374,22 @@ describe("a turn's thoughts", () => {
     );
 
     expect(order()).toEqual([
-      "thought: ✻Building a strategy for records",
+      "thought: Building a strategy for records",
       "Looking",
-      "thought: ✻Searching for gene patterns",
+      "thought: Searching for gene patterns",
     ]);
   });
 
-  it("keeps a thought that still streams apart until it ends", () => {
+  it("draws one thinking line, with the model's icon, while a thought streams", () => {
     render(
       <Thread
         content={[
           thought(PLANNED),
           lookup("call_types", "get_record_types"),
+          {
+            type: "data-turn-status" as const,
+            data: { label: "Thinking...", model: "openai:gpt-6-luna" },
+          },
           thought("I am reading"),
         ]}
         running
@@ -382,10 +397,148 @@ describe("a turn's thoughts", () => {
       />,
     );
 
-    expect([order(), screen.getByTestId("thinking-line")]).toEqual([
-      ["thought: ✻Building a strategy for records"],
-      expect.anything(),
+    expect([
+      order(),
+      screen.getAllByText(/^Thinking\.\.\./).length,
+      screen.getByTestId("thinking-line").textContent,
+      screen
+        .getAllByTestId("model-icon")
+        .map((node) => node.getAttribute("data-provider")),
+    ]).toEqual([
+      ["thought: Building a strategy for records"],
+      1,
+      "Thinking...",
+      ["openai", "openai"],
     ]);
+  });
+
+  it("keeps a turn status other than thinking as the one live line", () => {
+    render(
+      <Thread
+        content={[
+          {
+            type: "data-turn-status" as const,
+            data: { label: "Waiting for PlasmoDB", model: "openai:gpt-6-luna" },
+          },
+          thought("I am reading"),
+        ]}
+        running
+        status="streaming"
+      />,
+    );
+
+    expect([
+      screen.getByTestId("assistant-status").textContent,
+      screen.queryAllByTestId("thinking-line"),
+      screen.queryAllByText(/^Thinking\.\.\./),
+    ]).toEqual(["Waiting for PlasmoDB", [], []]);
+  });
+
+  it("draws a site wait on the line of the call that waits, and on no other", () => {
+    const waits: WorkLine = {
+      ...SEARCHED,
+      status: "running",
+      result: null,
+      waiting: "Waiting for PlasmoDB",
+    };
+    const reads: WorkLine = { ...NARROWED, status: "running", result: null };
+    render(
+      <Thread
+        content={[
+          lookup("call_count", "count_search"),
+          lookup("call_add", "apply_operations"),
+          group("work-lines-call_count", [waits, reads]),
+        ]}
+        running
+        status="streaming"
+      />,
+    );
+
+    expect([
+      screen.queryAllByTestId("assistant-status").length,
+      screen
+        .getAllByTestId("work-line")
+        .map((line) => [
+          within(line).queryByTestId("work-line-waiting")?.textContent ?? null,
+          within(line).queryAllByTestId("work-line-elapsed").length,
+        ]),
+    ]).toEqual([
+      0,
+      [
+        ["⎿ Waiting for PlasmoDB", 0],
+        [null, 1],
+      ],
+    ]);
+  });
+
+  it("draws a streaming thought that is no longer last as a finished thought", () => {
+    render(
+      <Thread
+        content={[
+          {
+            ...thought("**Weighing the filter**\n\nIt keeps blood stages."),
+            status: { type: "running" },
+          },
+          text("Here"),
+        ]}
+        running
+        status="streaming"
+      />,
+    );
+
+    expect([order(), screen.queryAllByTestId("thinking-line")]).toEqual([
+      ["thought: Weighing the filter"],
+      [],
+    ]);
+  });
+
+  it("counts the quiet from the moment a streamed reply ends", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    const reply = (state: "running" | "complete") => ({
+      ...text("Here"),
+      status: { type: state },
+    });
+    const view = render(
+      <Thread content={[reply("running")]} running status="streaming" />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+
+    view.rerender(<Thread content={[reply("complete")]} running status="streaming" />);
+    const rightAfter = screen.getByTestId("assistant-status").textContent;
+    act(() => {
+      vi.advanceTimersByTime(12_000);
+    });
+
+    expect([rightAfter, screen.getByTestId("assistant-status").textContent]).toEqual([
+      "Thinking...",
+      "Thinking, 12s",
+    ]);
+    vi.useRealTimers();
+  });
+
+  it("shows no Thinking... line while a work line runs or the reply streams", () => {
+    const running: WorkLine = { ...NARROWED, status: "running", result: null };
+    const turns = [
+      [lookup("call_add", "apply_operations"), group("work-lines-call_add", [running])],
+      [text("Here are the genes")],
+    ];
+
+    const shown = turns.map((content) => {
+      const view = render(<Thread content={content} running status="streaming" />);
+      const status = screen.queryAllByTestId("assistant-status").length;
+      view.unmount();
+      return status;
+    });
+
+    expect(shown).toEqual([0, 0]);
+  });
+
+  it("shows Thinking... in the gap before any part arrives", () => {
+    render(<Thread content={[]} running status="streaming" />);
+
+    expect(screen.getByTestId("assistant-status").textContent).toBe("Thinking...");
   });
 
   it("draws nothing for a finished thought with no text", () => {

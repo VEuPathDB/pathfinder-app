@@ -16824,16 +16824,16 @@ components:
           title: Reason
         status:
           $ref: '#/components/schemas/CallStatus'
-        lookups:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Lookups
         callIds:
           items:
             type: string
           title: Callids
           type: array
+        waiting:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Waiting
       required:
       - action
       - status

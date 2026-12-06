@@ -153,7 +153,7 @@ def _called(log: WorkLog, call_id: str, tool: str, args: dict[str, Any]) -> None
     )
 
 
-def test_two_reads_of_the_strategy_make_one_read() -> None:
+def test_each_read_of_the_strategy_keeps_its_own_line() -> None:
     log = WorkLog()
     _called(log, "c1", "get_strategy", {})
     log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="s")))
@@ -161,7 +161,10 @@ def test_two_reads_of_the_strategy_make_one_read() -> None:
 
     shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="s")))
 
-    assert _lines(shown) == [("Read the strategy", None, None, "ok")]
+    assert _lines(shown) == [
+        ("Read the strategy", None, None, "ok"),
+        ("Read the strategy", None, None, "ok"),
+    ]
 
 
 def test_a_call_the_researcher_declined_reads_as_declined() -> None:
@@ -173,7 +176,7 @@ def test_a_call_the_researcher_declined_reads_as_declined() -> None:
     assert _lines(shown) == [("Remove a step", "Declined", "to drop it", "declined")]
 
 
-def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> None:
+def test_a_call_refused_at_its_arguments_keeps_its_own_line() -> None:
     log = WorkLog()
     log.saw(
         _wire(
@@ -190,12 +193,13 @@ def test_a_call_refused_at_its_arguments_folds_into_the_action_after_it() -> Non
     shown = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="s")))
 
     [part] = shown
-    [line] = WorkLines.model_validate(part["data"]).lines
-    assert (line.action, line.status, line.call_ids) == (
-        "Built the strategy",
-        "ok",
-        ["c1", "c2"],
-    )
+    assert [
+        (line.action, line.status, line.call_ids)
+        for line in WorkLines.model_validate(part["data"]).lines
+    ] == [
+        ("Build the strategy", "corrected", ["c1"]),
+        ("Built the strategy", "ok", ["c2"]),
+    ]
 
 
 def _ran(log: WorkLog, call_id: str, tool: str) -> list[dict[str, Any]]:
@@ -230,19 +234,16 @@ def test_talk_between_calls_opens_a_new_group() -> None:
     }
 
 
-def test_a_lookup_does_not_fold_across_talk() -> None:
+def test_a_read_before_talk_stays_above_the_talk() -> None:
     log = WorkLog()
     first = _ran(log, "c1", "get_strategy")
     _talked(log)
     _called(log, "c2", "delete_step", {"step_id": "s2"})
     second = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="")))
 
-    [part] = second
-    [line] = WorkLines.model_validate(part["data"]).lines
-    assert (_groups(first), line.lookups, line.call_ids) == (
+    assert (_groups(first), _groups(second)) == (
         {"work-lines-c1": [("Read the strategy", "ok")]},
-        None,
-        ["c2"],
+        {"work-lines-c2": [("Removed a step", "ok")]},
     )
 
 

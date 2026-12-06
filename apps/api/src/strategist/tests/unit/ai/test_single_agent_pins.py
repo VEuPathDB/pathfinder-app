@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from pydantic_ai import RunContext
 from veupathdb.domain.strategy import CombineOp
 
@@ -13,7 +15,7 @@ from strategist.domain.follow_ups import (
     FollowUpRows,
     RowOutcome,
 )
-from strategist.tests._support.run_context import lead_run_context
+from strategist.tests._support.run_context import lead_run_context, run_context_for
 
 _ROW = FollowUpRow(
     id="r2",
@@ -28,7 +30,7 @@ _ROW = FollowUpRow(
 def _with_rows(*rows: FollowUpRow) -> RunContext[LeadDeps]:
     ctx = lead_run_context()
     ctx.deps.state.domain.follow_ups = FollowUpRows().replaced_by(rows)
-    return ctx
+    return run_context_for(replace(ctx.deps), None)
 
 
 def _clicked(outcome: RowOutcome) -> RunContext[LeadDeps]:
@@ -43,12 +45,27 @@ def test_the_open_rows_are_named_with_their_measured_counts() -> None:
 
     assert (pinned_open_rows(ctx), pinned_open_rows(lead_run_context())) == (
         (
-            "The rows offered most recently, which the researcher may click:\n"
-            "- Keep those expressed in blood stages (410 genes) "
-            "[searchName: GenesByRNASeqEvidence]\n"
+            "The rows offered before this turn, which the researcher may click:\n"
+            "- Keep those expressed in blood stages (410 genes)\n"
             f"- {FINISH_LABEL}"
         ),
         None,
+    )
+
+
+def test_rows_offered_during_the_turn_leave_the_pin_as_the_turn_began() -> None:
+    ctx = _with_rows(_ROW)
+    before = pinned_open_rows(ctx)
+    finish = FollowUpRow(id="r3", label=FINISH_LABEL, kind="finish")
+
+    ctx.deps.state.domain.follow_ups = FollowUpRows().replaced_by([finish])
+
+    assert (before, pinned_open_rows(ctx)) == (
+        (
+            "The rows offered before this turn, which the researcher may click:\n"
+            "- Keep those expressed in blood stages"
+        ),
+        before,
     )
 
 

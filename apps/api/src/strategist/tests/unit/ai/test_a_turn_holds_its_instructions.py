@@ -42,6 +42,7 @@ from strategist.tests._support.explore_turns import (
     install_explore_doubles,
     update_of,
 )
+from strategist.tests._support.instructions import pinned_instructions
 from strategist.tests._support.run_context import lead_run_context, turn_runtime
 from strategist.tests._support.strategy_judge_reply import judge_reply
 from strategist.tests.unit.ai._single_turns import held_strategy
@@ -63,7 +64,7 @@ _CLOSING: dict[str, tuple[str, dict[str, Any]]] = {
     ),
 }
 _Call = tuple[str, dict[str, Any]]
-_ROWS_HEADING = "The rows offered most recently, which the researcher may click:"
+_ROWS_HEADING = "The rows offered before this turn, which the researcher may click:"
 _CHANGE = "<pyai:context"
 _SHEET_HEADING = "# Open EDA filter sheet"
 
@@ -151,7 +152,7 @@ def _section(instructions: str, heading: str) -> str:
     return instructions[instructions.index(heading) :]
 
 
-async def test_rows_offered_mid_turn_follow_the_call_and_reach_the_next_turn(
+async def test_rows_offered_mid_turn_leave_the_pin_and_reach_the_next_turn(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     install_explore_doubles(monkeypatch)
@@ -167,9 +168,7 @@ async def test_rows_offered_mid_turn_follow_the_call_and_reach_the_next_turn(
     assert _section(first.instructions[0], _ROWS_HEADING).startswith(
         f"{_ROWS_HEADING}\n- {FINISH_LABEL}"
     )
-    assert first.updates[0] == []
-    [update] = first.updates[1]
-    assert f"{_ROWS_HEADING}\n- Drop step a\n- Drop step b" in update
+    assert first.updates == [[], []]
     assert _section(second.instructions[0], _ROWS_HEADING).startswith(
         f"{_ROWS_HEADING}\n- Drop step a\n- Drop step b"
     )
@@ -207,3 +206,35 @@ async def test_a_sheet_opened_mid_turn_follows_the_call(
     [update] = seen.updates[1]
     assert f"{_SHEET_HEADING}\n" in update
     assert "DS_held" in update
+
+
+_SHARED_PINS = [
+    "pinned_user_memories",
+    "pinned_memory_index",
+    "pinned_conversation",
+    "pinned_user_prompt",
+    "pinned_linked_pages",
+    "pinned_eda_sheet",
+    "pinned_research_reads",
+    "pinned_gene_record_rule",
+    "pinned_unreadable_strategy",
+    "pinned_off_topic_redirect",
+]
+_PINS: dict[str, list[str]] = {
+    "build_explore_agent": _SHARED_PINS,
+    "build_single_agent": [
+        *_SHARED_PINS,
+        "pinned_open_rows",
+        "pinned_row_outcome",
+        "pinned_picked_reading",
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
+)
+def test_no_agent_pins_a_run_budget(build: Callable[[], ExploreAgent]) -> None:
+    pins = [name for name in pinned_instructions(build()) if name.startswith("pinned_")]
+
+    assert pins == _PINS[build.__name__]

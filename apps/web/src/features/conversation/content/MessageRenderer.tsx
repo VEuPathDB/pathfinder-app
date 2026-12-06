@@ -38,6 +38,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 import { AssistantThinkingPlaceholder } from "./AssistantThinkingPlaceholder";
+import { LiveClockProvider } from "./liveClock";
 import { FailureNotice } from "./FailureNotice";
 import { ExploreMark } from "./ExploreMark";
 import { ThinkingLine } from "./ThinkingLine";
@@ -298,9 +299,11 @@ export function AssistantMessage() {
     <motion.div {...entrance} animate={MESSAGE_SETTLED}>
       <Message from="assistant" id={messageAnchorId(messageId)}>
         <MessageContent>
-          <ExploreMark />
-          <MessagePrimitive.Content components={assistantContentComponents} />
-          <AssistantThinkingPlaceholder />
+          <LiveClockProvider>
+            <ExploreMark />
+            <MessagePrimitive.Content components={assistantContentComponents} />
+            <AssistantThinkingPlaceholder />
+          </LiveClockProvider>
           <UnderReply />
           <TurnSummary />
           <AssistantErrorCard />

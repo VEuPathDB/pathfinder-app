@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type ReactElement, type ReactNode } from "react";
 import type { WorkLine } from "@strategist/shared";
 
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { cn } from "@/lib/utils/cn";
 import { humanizeToolName } from "@/features/conversation/toolNames";
 
@@ -77,6 +78,26 @@ function Elapsed({ since }: { since: number }): ReactElement {
   );
 }
 
+function Waiting({ wait }: { wait: string }): ReactElement {
+  return (
+    <Tucked testId="work-line-waiting" className="text-muted-foreground">
+      <Shimmer as="span" duration={1.2}>
+        {wait}
+      </Shimmer>
+    </Tucked>
+  );
+}
+
+function Running({
+  since,
+  wait,
+}: {
+  since: number;
+  wait: string | null;
+}): ReactElement {
+  return wait === null ? <Elapsed since={since} /> : <Waiting wait={wait} />;
+}
+
 function callCount(count: number): string {
   return count === 1 ? "1 call" : `${String(count)} calls`;
 }
@@ -99,7 +120,6 @@ export function WorkLineRow({
     rows.map((row) => row.toolName),
   );
   const tone = LINE_TONES[status];
-  const lookups = line.lookups ?? "";
   const reason = line.reason ?? "";
   const result = line.result ?? "";
   const rawCalls = showRaw && rows.length > 0;
@@ -135,9 +155,9 @@ export function WorkLineRow({
               onToggle={() => setRelatedOpen(!relatedOpen)}
             />
           )}
-          {(lookups !== "" || rawCalls) && (
+          {rawCalls && (
             <Toggle label="Details" open={open} onToggle={() => setOpen(!open)}>
-              {rawCalls ? callCount(rows.length) : null}
+              {callCount(rows.length)}
             </Toggle>
           )}
         </span>
@@ -151,21 +171,13 @@ export function WorkLineRow({
         </p>
       )}
       {status === "running" ? (
-        <Elapsed since={since} />
+        <Running since={since} wait={line.waiting ?? null} />
       ) : (
         result !== "" && (
           <Tucked testId="work-line-result" className={tone.result}>
             {result}
           </Tucked>
         )
-      )}
-      {open && lookups !== "" && (
-        <p
-          data-testid="work-line-lookups"
-          className="pl-5 text-xs text-muted-foreground"
-        >
-          {lookups}
-        </p>
       )}
       {relatedOpen && <RelatedExperiments experiments={related} />}
       {open && rawCalls && (

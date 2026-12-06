@@ -25425,7 +25425,14 @@
           "status": {
             "$ref": "#/components/schemas/CallStatus"
           },
-          "lookups": {
+          "callIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Callids",
+            "type": "array"
+          },
+          "waiting": {
             "anyOf": [
               {
                 "type": "string"
@@ -25434,14 +25441,7 @@
                 "type": "null"
               }
             ],
-            "title": "Lookups"
-          },
-          "callIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Callids",
-            "type": "array"
+            "title": "Waiting"
           }
         },
         "required": [

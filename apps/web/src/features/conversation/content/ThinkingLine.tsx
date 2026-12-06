@@ -7,42 +7,49 @@ import {
 } from "@assistant-ui/react";
 import { useState, type ReactElement } from "react";
 import { z } from "zod";
+import type { ModelProvider } from "@strategist/shared";
 
 import { MessageResponse } from "@/components/ai-elements/message";
 import { textOnlyRemarkPlugins } from "@/lib/markdown/htmlAsText";
 import { cn } from "@/lib/utils/cn";
 
-import { currentSeconds, formatElapsed, useNowSeconds } from "./statusClock";
+import { selectThoughtLive, THINKING_LABEL } from "./liveLine";
+import { useLiveSince } from "./liveClock";
+import { ModelLine } from "./ModelLine";
+import { statusLineWith, useNowSeconds } from "./statusClock";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { thoughtHeading } from "./thoughtHeading";
+import { shownProvider, turnModelOf } from "./turnModel";
 import { drawsNothing, thoughtRun } from "./thoughtRun";
 
 const LINE = "flex min-h-6 items-baseline gap-2 text-sm text-muted-foreground";
 
-function Mark({ moving }: { moving: boolean }): ReactElement {
-  return (
-    <span
-      data-testid="thinking-mark"
-      aria-hidden
-      className={cn("w-3 shrink-0 text-xs", moving && "animate-pulse")}
-    >
-      ✻
-    </span>
-  );
-}
-
-export function Thinking({ since }: { since: number }): ReactElement {
+export function Thinking({
+  since,
+  provider,
+}: {
+  since: number;
+  provider: ModelProvider | null;
+}): ReactElement {
   const now = useNowSeconds();
   return (
     <div data-testid="thinking-line" className={LINE}>
-      <Mark moving />
-      <span>Thinking...</span>
-      <span className="text-xs tabular-nums">{formatElapsed(now - since)}</span>
+      <ModelLine
+        provider={provider}
+        moving
+        text={statusLineWith(THINKING_LABEL, now - since)}
+      />
     </div>
   );
 }
 
-export function Thought({ texts }: { texts: readonly string[] }): ReactElement {
+export function Thought({
+  texts,
+  provider,
+}: {
+  texts: readonly string[];
+  provider: ModelProvider | null;
+}): ReactElement {
   const [open, setOpen] = useState(false);
   const { title, body } = thoughtHeading(texts);
   return (
@@ -53,8 +60,7 @@ export function Thought({ texts }: { texts: readonly string[] }): ReactElement {
         onClick={() => setOpen(!open)}
         className={cn(LINE, "w-full text-left hover:text-foreground")}
       >
-        <Mark moving={false} />
-        <span>{title ?? "Thought"}</span>
+        <ModelLine provider={provider} moving={false} text={title} />
       </button>
       {open && body !== "" && (
         <div data-testid="thinking-body" className="pl-5 text-xs text-muted-foreground">
@@ -81,8 +87,12 @@ function useThoughtRun(): string[] | null {
 }
 
 export const ThinkingLine: ReasoningMessagePartComponent = ({ status }) => {
-  const [since] = useState(currentSeconds);
+  const since = useLiveSince();
   const run = useThoughtRun();
-  if (status.type === "running") return <Thinking since={since} />;
-  return run === null ? null : <Thought texts={run} />;
+  const provider = useAuiState((s) => shownProvider(turnModelOf(s.message.content)));
+  const thoughtLive = useAuiState((s) => selectThoughtLive(s.message));
+  if (status.type === "running" && thoughtLive) {
+    return <Thinking since={since} provider={provider} />;
+  }
+  return run === null ? null : <Thought texts={run} provider={provider} />;
 };

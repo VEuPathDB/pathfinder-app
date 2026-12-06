@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Self, TypedDict, Unpack
+from typing import Final, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from strategist.domain.work_lines import CallRole, ToolWords
+from strategist.domain.work_lines import ToolWords
 
 
 class ToolEffect(StrEnum):
@@ -17,14 +17,12 @@ class ToolEffect(StrEnum):
     ASKS = "asks"
 
     @property
-    def role(self) -> CallRole:
-        match self:
-            case ToolEffect.READS | ToolEffect.WATCHES:
-                return "lookup"
-            case ToolEffect.ASKS:
-                return "ask"
-            case _:
-                return "action"
+    def reads(self) -> bool:
+        return self in (ToolEffect.READS, ToolEffect.WATCHES)
+
+    @property
+    def draws_a_line(self) -> bool:
+        return self != ToolEffect.ASKS
 
 
 class ToolDeclaration(BaseModel):
@@ -35,7 +33,7 @@ class ToolDeclaration(BaseModel):
 
     @model_validator(mode="after")
     def _an_action_says_what_it_is_doing(self) -> Self:
-        if self.effect.role != "ask" and not self.words.doing:
+        if self.effect.draws_a_line and not self.words.doing:
             msg = f"an action says what it is doing, as {self.words.verb!r} says it did"
             raise ValueError(msg)
         return self
@@ -48,39 +46,17 @@ class ToolDeclaration(BaseModel):
         return self
 
 
-class _Forms(TypedDict, total=False):
-    doing: str
-    base: str
-    named_by: str
-
-
-def words(
-    verb: str,
-    one: str,
-    noun: str,
-    many: str,
-    by: tuple[str, ...] | None = None,
-    **forms: Unpack[_Forms],
-) -> ToolWords:
-    return ToolWords(verb=verb, one=one, noun=noun, many=many, by=by, **forms)
-
-
-def audited(*by: str) -> ToolWords:
-    return words(
-        "Checked",
-        "a gene model",
-        "gene model",
-        "gene models",
-        by=by,
+def audited(named_by: str) -> ToolWords:
+    return ToolWords(
+        verb="Checked",
+        one="a gene model",
         doing="Checking",
         base="Check",
-        named_by=by[0],
+        named_by=named_by,
     )
 
 
-AUDIT_READ: Final = words(
-    "Read", "an audit", "audit", "audits", by=("run_id",), doing="Reading", base="Read"
-)
+AUDIT_READ: Final = ToolWords(verb="Read", one="an audit", doing="Reading", base="Read")
 
 
-__all__ = ["AUDIT_READ", "ToolDeclaration", "ToolEffect", "audited", "words"]
+__all__ = ["AUDIT_READ", "ToolDeclaration", "ToolEffect", "audited"]

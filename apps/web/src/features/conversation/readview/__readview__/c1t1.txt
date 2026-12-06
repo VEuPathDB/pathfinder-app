@@ -2,10 +2,24 @@ Find Plasmodium falciparum 3D7 genes with a predicted signal peptide and no orth
 [Copy] | [Edit]
 [Searching for peptide patterns]
 I need to explore how to build and search for signal peptides while excluding fungal genomes. I wonder if I should look into PlasmoDB since it's relevant, though it might not be the clearest option for conversation. It seems like I need to identify the tools for conducting these searches and find the appropriate record types. Overall, there's a lot to uncover in this process!
-Built the strategy | [Details]
+Read the record types
+Identify the site's gene record type
+24 record types
+Looked up searches on PlasmoDB for genes with predicted signal peptide
+Find signal peptide gene search
+10 searches
+Looked up searches on PlasmoDB for genes with no ortholog in fungal genomes
+Find ortholog pattern search to exclude fungi
+10 searches
+Read the search Predicted Signal Peptide
+Read signal peptide search parameters
+2 parameters
+Read the search Orthology Phylogenetic Profile
+Read ortholog profile parameters
+3 parameters
+Built the strategy
 Find 3D7 signal-peptide genes lacking fungal orthologs
 2 steps, 375 genes
-read the record types, ran 2 search lookups, read the details of 2 searches
 Checked the strategy against the request
 Verify organism, prediction version, fungal exclusion, and intersection
 Matches the request

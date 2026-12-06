@@ -78,6 +78,21 @@ describe("ChatEmptyState", () => {
     expect(suggestions).toHaveClass("flex-col", "@xl:grid", "@xl:grid-cols-2");
     expect(suggestions.parentElement).toHaveClass("@container");
   });
+
+  it("takes the thread column's width and sets no width of its own", () => {
+    render(
+      <EmptyThread>
+        <ChatEmptyState assistantId="strategist" />
+      </EmptyThread>,
+    );
+
+    expect(
+      screen
+        .getByTestId("chat-suggestions")
+        .className.split(" ")
+        .filter((name) => name.startsWith("max-w-")),
+    ).toEqual([]);
+  });
 });
 
 describe("ChatEmptyState first-run hint", () => {

@@ -34,6 +34,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     FinishChunk,
     StartChunk,
 )
+from veupathdb_mcp.search_line import told_while_waiting
 
 from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.ai.capabilities.screened_sources import screened_sources
@@ -43,8 +44,10 @@ from strategist.ai.conversation._turn_helpers import (
     clicked_row_input,
     resolve_site_id,
 )
+from strategist.ai.conversation.line_waits import LineWaits
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.ai.conversation.title_generator import charged_conversation_title
+from strategist.ai.conversation.tracking_writer import TrackingWriter
 from strategist.ai.conversation.turn_failure import (
     TurnEnding,
     turn_closed_on_failure,
@@ -52,7 +55,6 @@ from strategist.ai.conversation.turn_failure import (
 )
 from strategist.ai.conversation.turn_stop import watch_for_cancel
 from strategist.ai.conversation.turn_title import write_turn_name
-from strategist.ai.conversation.work_log import WorkLog
 from strategist.domain.turn_writes import TurnWrites
 from strategist.platform.log_ids import LogIds, log_ids_scope
 from strategist.services.conversations.turns import load_conversation, writes_named_by
@@ -72,24 +74,6 @@ class _DriveResult:
     encountered_error: bool = False
     cancelled: bool = False
     withdrawn: bool = False
-
-
-@dataclass
-class _TrackingWriter:
-    """Writes through and remembers which parts are still open."""
-
-    inner: ChatWriter
-    conversation_id: UUID
-    turn_id: UUID
-    open_parts: OpenParts
-    work: WorkLog = field(default_factory=WorkLog)
-
-    async def write(self, chunk: dict[str, Any]) -> int:
-        self.open_parts.observe(chunk)
-        written = await self.inner.write(chunk)
-        for line in self.work.saw(chunk):
-            written = await self.inner.write(line)
-        return written
 
 
 @dataclass
@@ -352,7 +336,7 @@ async def _drive_graph(
 ) -> _DriveResult:
     result = _DriveResult()
     open_parts = OpenParts()
-    tracked = _TrackingWriter(
+    tracked = TrackingWriter(
         inner=writer,
         conversation_id=writer.conversation_id,
         turn_id=writer.turn_id,
@@ -368,18 +352,19 @@ async def _drive_graph(
     }
     cancel_event: asyncio.Event = runtime_context.cancel_event
 
-    consume_task = asyncio.create_task(
-        _consume_graph_stream(
-            _StreamConsumerCtx(
-                compiled_graph=compiled_graph,
-                graph_input=graph_input,
-                thread_config=thread_config,
-                runtime_context=runtime_context,
-                writer=tracked,
-                result=result,
+    with told_while_waiting(LineWaits(writer=tracked)):
+        consume_task = asyncio.create_task(
+            _consume_graph_stream(
+                _StreamConsumerCtx(
+                    compiled_graph=compiled_graph,
+                    graph_input=graph_input,
+                    thread_config=thread_config,
+                    runtime_context=runtime_context,
+                    writer=tracked,
+                    result=result,
+                ),
             ),
-        ),
-    )
+        )
 
     async def _kill_on_cancel() -> None:
         await cancel_event.wait()

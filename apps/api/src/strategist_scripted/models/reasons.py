@@ -17,7 +17,10 @@ def _states_reason(info: AgentInfo, tool_name: str) -> bool:
         for tool in info.function_tools
         if tool.name == tool_name
     )
-    return offered and TOOL_EFFECTS[tool_name].role == "action"
+    if not offered:
+        return False
+    effect = TOOL_EFFECTS[tool_name]
+    return effect.draws_a_line and not effect.reads
 
 
 def with_reason[P: ModelResponsePart](part: P, info: AgentInfo) -> P | ToolCallPart:

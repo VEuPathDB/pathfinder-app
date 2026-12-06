@@ -6,104 +6,86 @@ from strategist.ai.agents.tool_effect import (
     AUDIT_READ,
     ToolDeclaration,
     ToolEffect,
-    words,
 )
+from strategist.domain.work_lines import ToolWords
 
 ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "build_strategy": ToolDeclaration(
         effect=ToolEffect.BUILDS,
-        words=words(
-            "Built",
-            "the strategy",
-            "strategy",
-            "strategies",
+        words=ToolWords(
+            verb="Built",
+            one="the strategy",
             doing="Building",
             base="Build",
         ),
     ),
     "open_eda_analysis": ToolDeclaration(
         effect=ToolEffect.BUILDS,
-        words=words(
-            "Opened", "a study", "study", "studies", doing="Opening", base="Open"
-        ),
+        words=ToolWords(verb="Opened", one="a study", doing="Opening", base="Open"),
     ),
     "set_eda_filters": ToolDeclaration(
         effect=ToolEffect.BUILDS,
-        words=words(
-            "Filtered",
-            "samples",
-            "sample set",
-            "sample sets",
+        words=ToolWords(
+            verb="Filtered",
+            one="samples",
             doing="Filtering",
             base="Filter",
         ),
     ),
     "run_eda_compute": ToolDeclaration(
         effect=ToolEffect.BUILDS,
-        words=words(
-            "Ran",
-            "a comparison",
-            "comparison",
-            "comparisons",
+        words=ToolWords(
+            verb="Ran",
+            one="a comparison",
             doing="Running",
             base="Run",
         ),
     ),
     "run_eda_dimensionality_reduction": ToolDeclaration(
         effect=ToolEffect.BUILDS,
-        words=words("Ran", "a PCA", "PCA", "PCAs", doing="Running", base="Run"),
+        words=ToolWords(verb="Ran", one="a PCA", doing="Running", base="Run"),
     ),
     "create_eda_step": ToolDeclaration(
         effect=ToolEffect.BUILDS,
-        words=words(
-            "Added",
-            "a study step",
-            "study step",
-            "study steps",
+        words=ToolWords(
+            verb="Added",
+            one="a study step",
             doing="Adding",
             base="Add",
         ),
     ),
     "apply_operations": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Changed",
-            "the strategy",
-            "change",
-            "changes",
+        words=ToolWords(
+            verb="Changed",
+            one="the strategy",
             doing="Changing",
             base="Change",
         ),
     ),
     "update_leaf_params": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Changed",
-            "a step's values",
-            "step",
-            "steps",
+        words=ToolWords(
+            verb="Changed",
+            one="a step's values",
             doing="Changing",
             base="Change",
         ),
     ),
     "update_combine_operator": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Changed",
-            "a combine",
-            "combine",
-            "combines",
+        words=ToolWords(
+            verb="Changed",
+            one="a combine",
             doing="Changing",
             base="Change",
         ),
     ),
     "update_step_metadata": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Renamed",
-            "a step",
-            "step",
-            "steps",
+        words=ToolWords(
+            verb="Renamed",
+            one="a step",
             doing="Renaming",
             base="Rename",
             named_by="display_name",
@@ -111,67 +93,55 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "add_step_filter": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Filtered", "a step", "step", "steps", doing="Filtering", base="Filter"
+        words=ToolWords(
+            verb="Filtered", one="a step", doing="Filtering", base="Filter"
         ),
     ),
     "insert_saved_strategy": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Inserted",
-            "a saved strategy",
-            "saved strategy",
-            "saved strategies",
+        words=ToolWords(
+            verb="Inserted",
+            one="a saved strategy",
             doing="Inserting",
             base="Insert",
         ),
     ),
     "undo_last_change": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Undid",
-            "the last change",
-            "change",
-            "changes",
+        words=ToolWords(
+            verb="Undid",
+            one="the last change",
             doing="Undoing",
             base="Undo",
         ),
     ),
     "replace_subtree": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Replaced",
-            "part of the strategy",
-            "part",
-            "parts",
+        words=ToolWords(
+            verb="Replaced",
+            one="part of the strategy",
             doing="Replacing",
             base="Replace",
         ),
     ),
     "delete_step": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Removed", "a step", "step", "steps", doing="Removing", base="Remove"
-        ),
+        words=ToolWords(verb="Removed", one="a step", doing="Removing", base="Remove"),
     ),
     "clear_strategy": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Cleared",
-            "the strategy",
-            "strategy",
-            "strategies",
+        words=ToolWords(
+            verb="Cleared",
+            one="the strategy",
             doing="Clearing",
             base="Clear",
         ),
     ),
     "rename_strategy": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Renamed",
-            "the strategy",
-            "strategy",
-            "strategies",
+        words=ToolWords(
+            verb="Renamed",
+            one="the strategy",
             doing="Renaming",
             base="Rename",
             named_by="name",
@@ -179,43 +149,37 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "suggest_next_steps": ToolDeclaration(
         effect=ToolEffect.ASKS,
-        words=words(
-            "Offered",
-            "next steps",
-            "set of next steps",
-            "sets of next steps",
+        words=ToolWords(
+            verb="Offered",
+            one="next steps",
             base="Offer",
         ),
     ),
     "suggest_questions": ToolDeclaration(
         effect=ToolEffect.ASKS,
-        words=words(
-            "Offered",
-            "questions",
-            "set of questions",
-            "sets of questions",
+        words=ToolWords(
+            verb="Offered",
+            one="questions",
             base="Offer",
         ),
     ),
     "consult_user": ToolDeclaration(
         effect=ToolEffect.ASKS,
-        words=words("Asked", "you", "question", "questions", base="Ask"),
+        words=ToolWords(verb="Asked", one="you", base="Ask"),
     ),
     "ask_eda_cut": ToolDeclaration(
         effect=ToolEffect.ASKS,
-        words=words("Asked", "for a cut", "cut", "cuts", base="Ask"),
+        words=ToolWords(verb="Asked", one="for a cut", base="Ask"),
     ),
     "ask_to_read_the_account": ToolDeclaration(
         effect=ToolEffect.ASKS,
-        words=words("Asked", "to read your account", "request", "requests", base="Ask"),
+        words=ToolWords(verb="Asked", one="to read your account", base="Ask"),
     ),
     "save_gene_set": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Saved",
-            "a gene set",
-            "gene set",
-            "gene sets",
+        words=ToolWords(
+            verb="Saved",
+            one="a gene set",
             doing="Saving",
             base="Save",
             named_by="name",
@@ -223,22 +187,18 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "export_result": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Exported",
-            "a file",
-            "file",
-            "files",
+        words=ToolWords(
+            verb="Exported",
+            one="a file",
             doing="Exporting",
             base="Export",
         ),
     ),
     "build_control_set": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Built",
-            "a control set",
-            "control set",
-            "control sets",
+        words=ToolWords(
+            verb="Built",
+            one="a control set",
             doing="Building",
             base="Build",
             named_by="name",
@@ -246,79 +206,63 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "use_control_set": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Used",
-            "a control set",
-            "control set",
-            "control sets",
+        words=ToolWords(
+            verb="Used",
+            one="a control set",
             doing="Using",
             base="Use",
         ),
     ),
     "compare_variants_scored": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Compared",
-            "scored variants",
-            "set of scored variants",
-            "sets of scored variants",
+        words=ToolWords(
+            verb="Compared",
+            one="scored variants",
             doing="Comparing",
             base="Compare",
         ),
     ),
     "optimize_search_parameters": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Tuned", "a search", "search", "searches", doing="Tuning", base="Tune"
-        ),
+        words=ToolWords(verb="Tuned", one="a search", doing="Tuning", base="Tune"),
     ),
     "separate_controls": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Separated",
-            "the controls",
-            "control run",
-            "control runs",
+        words=ToolWords(
+            verb="Separated",
+            one="the controls",
             doing="Separating",
             base="Separate",
         ),
     ),
     "adopt_separating_strategy": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Adopted",
-            "a separating strategy",
-            "separating strategy",
-            "separating strategies",
+        words=ToolWords(
+            verb="Adopted",
+            one="a separating strategy",
             doing="Adopting",
             base="Adopt",
         ),
     ),
     "remember": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Kept",
-            "a note",
-            "note",
-            "notes",
+        words=ToolWords(
+            verb="Kept",
+            one="a note",
             doing="Keeping",
             base="Keep",
         ),
     ),
     "start_gene_model_audit": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Started", "an audit", "audit", "audits", doing="Starting", base="Start"
-        ),
+        words=ToolWords(verb="Started", one="an audit", doing="Starting", base="Start"),
     ),
     "review_audit_run": ToolDeclaration(effect=ToolEffect.WRITES, words=AUDIT_READ),
     "record_gene_model_verdicts": ToolDeclaration(
         effect=ToolEffect.WRITES,
-        words=words(
-            "Recorded",
-            "verdicts",
-            "set of verdicts",
-            "sets of verdicts",
+        words=ToolWords(
+            verb="Recorded",
+            one="verdicts",
             doing="Recording",
             base="Record",
         ),

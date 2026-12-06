@@ -1,11 +1,20 @@
 Compare SignalP-5.0 with SignalP-6.0
 [Copy] | [Edit]
+Read the strategy
+Read the current strategy and SignalP step settings for the comparison
+2 steps, 498 genes
 [Comparing configurations]
 I need to compare two configurations with a focus on strategy. The compare_search_variants function gives me the total result in strategy with the variant applied and highlights the differences. To ensure I'm accurate, I think I should read valid version values from an overview instead of guessing. I'll get the overview and options, and I wonder if I can manage those steps in parallel and pay attention to organism context. I'll have to be careful to read them systematically.
-Compared the search variants | [Details]
+Read the details of a search
+search_name: Field required. Nothing was recorded
+Read the details of a search
+search_name: Field required. Nothing was recorded
+Read the search Predicted Signal Peptide
+Check valid SignalP prediction settings
+2 parameters
+Compared the search variants
 Compare SignalP versions within the current fungal-ortholog-filtered strategy
 2 variants: SignalP-5.0 649 genes, SignalP-6.0 479 genes
-read the strategy, read the details of a search
 Variants | [Copy link to Table 1]
 Variant | Genes | Unique to it
 SignalP-5.0

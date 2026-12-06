@@ -45,8 +45,8 @@ needs a refresh in the same run.
 A turn's tool calls draw as work-line groups in the stream, between the turn's talk
 ([a turn shows its work as lines](../decisions/a-turn-shows-its-work-as-lines.md)). Each group
 is a `work-group` with `work-line`, `work-line-status`, `work-line-text` (the action),
-`work-line-reason`, `work-line-result` and, on a running line, `work-line-elapsed`; the
-`Details` toggle opens `work-line-lookups` and the call rows. There is no `turn-trace`, `turn-trace-toggle` or
+`work-line-reason`, `work-line-result` and, on a running line, `work-line-elapsed`; every
+call has its own line, and with raw tool calls on the `Details` toggle opens the line's call row. There is no `turn-trace`, `turn-trace-toggle` or
 `turn-trace-summary` any more, and the usage line (`trace-usage`) draws under the reply once the
 turn ends. A call row (`trace-row`, `trace-row-summary`, `trace-row-status`, `trace-row-raw`,
 `tool-call-part`) draws only inside a line opened with raw tool calls on. The appendix is now

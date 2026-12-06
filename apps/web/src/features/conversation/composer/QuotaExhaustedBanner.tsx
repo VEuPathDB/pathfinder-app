@@ -7,6 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { getMyQuotaQueryOptions } from "@strategist/shared/generated/hooks/useGetMyQuota";
 import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useListModels";
 import { listTiersQueryOptions } from "@strategist/shared/generated/hooks/useListTiers";
+import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
+import { cn } from "@/lib/utils/cn";
 import { resolveAssistantId } from "@/lib/assistants";
 import { useProviderPayers } from "@/lib/hooks/useProviderPayers";
 import {
@@ -96,7 +98,10 @@ export function QuotaExhaustedBanner({ conversationId }: { conversationId: strin
     <div
       role="alert"
       data-testid="quota-exhausted-banner"
-      className="mx-auto flex w-full max-w-3xl items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+      className={cn(
+        THREAD_COLUMN,
+        "flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 py-2.5 text-sm text-destructive",
+      )}
     >
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
@@ -121,7 +126,10 @@ export function RefusedKeyBanner({ conversationId }: { conversationId: string })
     <div
       role="alert"
       data-testid="refused-key-banner"
-      className="mx-auto flex w-full max-w-3xl items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+      className={cn(
+        THREAD_COLUMN,
+        "flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 py-2.5 text-sm text-destructive",
+      )}
     >
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p className="min-w-0 flex-1 text-xs">

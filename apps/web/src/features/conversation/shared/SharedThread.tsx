@@ -10,6 +10,8 @@ import {
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
+import { cn } from "@/lib/utils/cn";
 
 import { AssistantMessage, UserMessage } from "../content/MessageRenderer";
 import { RailToggle } from "../rail/RailToggle";
@@ -37,7 +39,7 @@ export function SharedThread({
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
               <ThreadPrimitive.Root className="flex h-full min-h-0 flex-col">
                 <Conversation>
-                  <ConversationContent className="pt-4">
+                  <ConversationContent className={cn(THREAD_COLUMN, "pt-4")}>
                     <ThreadPrimitive.Messages
                       components={{ UserMessage, AssistantMessage }}
                     />

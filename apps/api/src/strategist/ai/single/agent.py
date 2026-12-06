@@ -8,7 +8,7 @@ from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
 from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.toolsets import AgentToolset
 
-from strategist.ai.agents._instructions import pinned_run_budget, pinned_user_memories
+from strategist.ai.agents._instructions import pinned_user_memories
 from strategist.ai.agents.site_map import with_site_map
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.read_once import ReadOnce
@@ -45,16 +45,17 @@ from strategist.platform.refusals import agent_capabilities
 
 def _row_line(row: FollowUpRow) -> str:
     counted = "" if row.count is None else f" ({count_noun(row.count, 'gene')})"
-    named = "" if row.search_name is None else f" [searchName: {row.search_name}]"
-    return f"- {row.label}{counted}{named}"
+    return f"- {row.label}{counted}"
 
 
 def pinned_open_rows(ctx: RunContext[LeadDeps]) -> str | None:
-    rows = ctx.deps.state.domain.follow_ups.rows
+    rows = ctx.deps.rows_at_start
     if not rows:
         return None
     lines = "\n".join(_row_line(row) for row in rows)
-    return f"The rows offered most recently, which the researcher may click:\n{lines}"
+    return (
+        f"The rows offered before this turn, which the researcher may click:\n{lines}"
+    )
 
 
 def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
@@ -147,7 +148,6 @@ def build_single_agent() -> ExploreAgent:
         pinned_conversation,
         pinned_user_prompt,
         pinned_linked_pages,
-        pinned_run_budget,
         pinned_eda_sheet,
         pinned_research_reads,
         pinned_gene_record_rule,

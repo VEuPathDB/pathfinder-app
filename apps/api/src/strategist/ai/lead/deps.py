@@ -14,6 +14,7 @@ from strategist.ai.agents.tool_vocabulary import build_tool_repetition_guard
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
+from strategist.domain.follow_ups import FollowUpRow
 from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import RefusalBook
@@ -32,6 +33,10 @@ class LeadDeps:
     refused_tally_columns: dict[int, set[str]] = field(default_factory=dict)
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
+    rows_at_start: tuple[FollowUpRow, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.rows_at_start = self.state.domain.follow_ups.rows
 
     @property
     def conversation_id(self) -> UUID | None:

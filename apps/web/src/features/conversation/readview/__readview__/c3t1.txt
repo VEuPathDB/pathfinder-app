@@ -2,34 +2,68 @@ Genes in Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 and 
 [Copy] | [Edit]
 [Constructing strategy for ToxoDB]
 I need to identify the site, specifically if it's ToxoDB, but it's currently unspecified. I should record the types of records and searches involved. It might be worthwhile to check the current strategy first before moving forward. The user is asking to build a strategy based on specific criteria. I'll also need to search for names on the current site to determine if it's possibly the ToxoDB site and gather the relevant record types.
-Searching ToxoDB for genes
+Read the record types
+Identify gene record type on this site
+24 record types
+[Searching ToxoDB for genes]
 I think I’m looking into ToxoDB since I'm focused on the target Toxo genes. I should explore my search options further. I need to check for an organism search and see if there’s a way to find SignalP and ortholog information. This could definitely help me narrow down my search and get more targeted results for what I'm studying! Let's dig into those resources and see what I can find.
-Evaluating organism constraints
+Looked up searches on ToxoDB for genes from Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 | [Related experiments]
+Find organism filter and ortholog gene searches
+10 searches; related experiments on 1 other site (for reference)
+Plasmodium berghei ANKA and 11 more | Genomes and Annotation | Gene ID Mapping File (VEuPathDB) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_ec4e781af7> | PlasmoDB (Plasmodium)
+Looked up searches on ToxoDB for signal peptide prediction | [Related experiments]
+Find signal peptide gene search
+10 searches; related experiments on 1 other site (for reference)
+Plasmodium falciparum 3D7 | Protein targeting and localization | HT motif for protein export to the erythrocyte membrane. (Kasturi Haldar) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_619dc832de> | PlasmoDB (Plasmodium)
+[Evaluating organism constraints]
 I need to consider that each search might require an organism parameter. Should I include an ortholog requirement when cross-referencing sites? The GenesByOrthologPattern allows for profile clade codes, but I suspect I need specificity for the P. falciparum 3D7 genome profile. The Toxo site can help query for orthology presence in organisms as well. I want to inspect the overviews of the signal peptide and ortholog pattern, including organism parameters in any generic searches.
-Constructing phyletic profiles
+Read the search Predicted Signal Peptide
+Read signal peptide search parameters
+2 parameters
+Read the search Orthology Phylogenetic Profile
+Read ortholog-profile search parameters
+3 parameters
+Read the search Transform by Orthology
+Read orthology transform settings
+2 parameters
+[Constructing phyletic profiles]
 I need to ensure the profile pattern includes both species documents and actual computations. I’ll code the explicit two in the included_species string for organism ME49. The phyletic profile should cover Toxo ME49 and Plasmodium falciparum 3D7. Also, I need to search for the signal peptide in ME49, and then identify the intersection. The next step is to build a tree based on this intersection to answer the question about the genes in Toxo gondii ME49 with orthologs in Plasmodium falciparum 3D7.
-Building a strategy
+Read the strategy
+Check whether a strategy already exists
+No strategy yet
+[Building a strategy]
 I need to ensure that I'm building the input with the correct species codes, using explicit values like "tgon,pfal." I’ll focus on the tree intersection, which involves the orth profile and signal peptide. Next, I have to check the strategy to meet all criteria, ensuring it fulfills both conditions: AND, ME49 context, and pfal orth. I should confirm the values for the organism parameters. Let's get started on this!
-Built the strategy | [Related experiments] | [Details]
+Built the strategy
 Build ME49 genes with falciparum orthology and signal peptide
 2 steps, 170 genes
-read the record types, ran 2 search lookups, read the details of 3 searches, read the strategy
-Plasmodium berghei ANKA and 11 more | Genomes and Annotation | Gene ID Mapping File (VEuPathDB) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_ec4e781af7> | PlasmoDB (Plasmodium)
-Plasmodium falciparum 3D7 | Protein targeting and localization | HT motif for protein export to the erythrocyte membrane. (Kasturi Haldar) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_619dc832de> | PlasmoDB (Plasmodium)
 [Suggesting concrete next steps]
 I need to check the current suggestions for refining searches and offer some concrete next steps. Even if the question feels fully answered, I still need to suggest 2-4 actionable modifications. Maybe I can suggest changes to the SignalP version or apply syntenic filters. It could also help to refine the search to P. falciparum specific aspects. Perhaps I should incorporate an additional step for search signal peptides, like changing to SignalP-5.0 or a previous version. More options might clarify things!
 Proposing SignalP options
 I could suggest SignalP version changes by offering change_value rows while filtering to the ortholog profile, although I don’t need to change any current steps just yet. I need to know the step IDs and graph IDs from the build response to plan my next steps effectively. I could provide two options, adjusting the version from 6.0 to 5.0 and 4.1, even if the user didn’t specifically ask for it. Additionally, refining syntenic might be helpful!
-Rechecking options
+Checked the strategy against the request
+Verify organism, ortholog, signal peptide, and intersection criteria
+Differs from the request: a value differs
+[Rechecking options]
 I’m noticing a mismatch due to normalized spaces. I need to recheck the value "tgon, pfal" to see if it’s being excluded. It says excluded is n/a. I’ll look only at stated values and the operator. I should consider using included as a normalized exact match. Maybe I should also check if the excluded values were not asked. Then I can suggest options based on these findings.
-Considering SignalP options
+Checked the strategy against the request
+Recheck normalized orthology-profile value
+Matches the request
+[Considering SignalP options]
 I need to suggest two options for changing the SignalP versions, which seems sensible. Each row should show a concrete change. I must check the current step ID for the graph, which is step_ac7ccbaa. I'll use the change_value parameters for versions 5.0 and 4.1, targeting that step. The user didn't ask for optional next actions, so I'll stick to what's required. I wonder if I should update the row label to "Compare prediction with SignalP-5.0" along with the code action.
 Evaluating code lookup
 I should have called the lookup for phyletic codes! I need to determine the code values that match the species. We guessed some codes, but the policy says never to guess. I must use lookup_phyletic_codes for Toxoplasma ME49 and P. falciparum 3D7 to get the correct options. Next, I'll verify the values and update them if needed. I also have no cost constraints yet, so let's check out parallel lookup options.
-Changed the values of Orthology Phylogenetic Profile | [Details]
+Looked up phyletic codes for Toxoplasma gondii ME49; Plasmodium falciparum 3D7
+Confirm exact ME49 and 3D7 orthology codes
+20 codes
+Read the options of Version
+Confirm available signal peptide prediction versions
+3 options
+Read the strategy
+Read current strategy before narrowing orthology to 3D7
+2 steps, 170 genes
+Changed the values of Orthology Phylogenetic Profile
 Require the requested 3D7 ortholog without an extra ME49 orthology criterion
 1 parameter changed
-checked the strategy, looked up species codes for a taxon, read the parameters of a search, read the strategy
 Checked the strategy against the request
 Verify corrected 3D7-only orthology criterion and intersection
 Matches the request

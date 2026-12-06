@@ -26,16 +26,46 @@ describe("thoughtHeading", () => {
     });
   });
 
-  it("keeps thinking with no leading title whole and untitled", () => {
+  it("titles thinking with no leading title by its first sentence and keeps it whole", () => {
     const claude = "I should read the record types.\n\n**Note** the organism is fixed.";
 
-    expect(thoughtHeading([claude])).toEqual({ title: null, body: claude });
+    expect(thoughtHeading([claude])).toEqual({
+      title: "I should read the record types.",
+      body: claude,
+    });
+  });
+
+  it("ends the first sentence at a question or an exclamation mark", () => {
+    expect([
+      thoughtHeading(["Which organism? The site holds two."]).title,
+      thoughtHeading(["Found it! The search takes a stage."]).title,
+    ]).toEqual(["Which organism?", "Found it!"]);
+  });
+
+  it("cuts a long first sentence to at most 80 characters with an ellipsis", () => {
+    const long = `I need ${"to read every parameter of the search ".repeat(4)}first.\nThen I build.`;
+    const { title } = thoughtHeading([long]);
+
+    expect([
+      title.length <= 80,
+      title.endsWith("..."),
+      title.startsWith("I need to read every parameter"),
+    ]).toEqual([true, true, true]);
+  });
+
+  it("keeps the title to the first line when no sentence ends on it", () => {
+    expect(thoughtHeading(["Reading the record types\nThen the searches."]).title).toBe(
+      "Reading the record types",
+    );
   });
 
   it("reads a line that only starts with bold words as text", () => {
     const summary = "**Note:** the site counts transcripts.";
 
-    expect(thoughtHeading([summary])).toEqual({ title: null, body: summary });
+    expect(thoughtHeading([summary])).toEqual({
+      title: "Note: the site counts transcripts.",
+      body: summary,
+    });
   });
 
   it("keeps the title of every later summary in the body, once each", () => {
@@ -47,7 +77,16 @@ describe("thoughtHeading", () => {
     ]);
   });
 
-  it("finds nothing in empty text", () => {
-    expect(thoughtHeading([""])).toEqual({ title: null, body: "" });
+  it("takes the next sentence when the first line is only markdown symbols", () => {
+    expect(
+      thoughtHeading(["---\n\nThe site counts transcripts. Then genes."]).title,
+    ).toBe("The site counts transcripts.");
+  });
+
+  it("names a thought with no sentence Reasoning", () => {
+    expect([thoughtHeading(["***\n---\n`"]).title, thoughtHeading([""])]).toEqual([
+      "Reasoning",
+      { title: "Reasoning", body: "" },
+    ]);
   });
 });

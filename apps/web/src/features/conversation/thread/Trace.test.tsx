@@ -31,8 +31,7 @@ const SEARCHED: WorkLine = {
   result: "479 genes",
   reason: "to find secreted candidates",
   status: "ok",
-  lookups: "looked up 4 searches",
-  callIds: ["call_find", "call_count"],
+  callIds: ["call_count"],
 };
 
 const BUILT: WorkLine = {
@@ -40,7 +39,6 @@ const BUILT: WorkLine = {
   result: null,
   reason: null,
   status: "ok",
-  lookups: null,
   callIds: ["call_build"],
 };
 
@@ -181,34 +179,38 @@ describe("a group of a turn's work", () => {
     ).toEqual(["●", "●"]);
   });
 
-  it("keeps the lookups folded until the line opens", async () => {
-    show([SEARCHED, BUILT]);
-    expect(screen.queryAllByTestId("work-line-lookups")).toHaveLength(0);
+  it("draws one line for every call in stream order, with nothing folded", () => {
+    const found: WorkLine = {
+      ...BUILT,
+      action: "Ran a search lookup",
+      callIds: ["call_find"],
+    };
+    show([found, SEARCHED, BUILT]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
-
-    expect(screen.getByTestId("work-line-lookups")).toHaveTextContent(
-      "looked up 4 searches",
-    );
+    expect([
+      screen.getAllByTestId("work-line-text").map((node) => node.textContent),
+      screen.queryAllByRole("button", { name: "Details" }),
+    ]).toEqual([
+      [
+        "Ran a search lookup",
+        "Searched PlasmoDB: Genes with a signal peptide",
+        "Built the strategy",
+      ],
+      [],
+    ]);
   });
 
-  it("offers no way to open a line with nothing folded while raw tool calls are off", () => {
-    const view = show([BUILT]);
-
-    expect(screen.queryAllByRole("button", { name: "Details" })).toHaveLength(0);
-    expect(view.container.textContent).not.toContain("wdkStepId");
-  });
-
-  it("shows no tool call and no JSON while raw tool calls are off", async () => {
+  it("offers no way to open a line and shows no JSON while raw tool calls are off", () => {
     const view = show([SEARCHED, BUILT]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
-
-    expect(screen.queryAllByTestId("trace-row")).toHaveLength(0);
+    expect([
+      screen.queryAllByRole("button", { name: "Details" }),
+      screen.queryAllByTestId("trace-row"),
+    ]).toEqual([[], []]);
     expect(view.container.textContent).not.toContain("wdkStepId");
   });
 
-  it("opens a line into its lookups and its own tool calls when raw tool calls are on", async () => {
+  it("opens a line into its own tool call when raw tool calls are on", async () => {
     show([SEARCHED, BUILT], CALLS, { raw: true });
     const [first] = screen.getAllByTestId("work-line");
 
@@ -216,14 +218,36 @@ describe("a group of a turn's work", () => {
       within(first ?? document.body).getByRole("button", { name: "Details" }),
     );
 
-    const calls = within(first ?? document.body).getAllByTestId("trace-row");
-    expect([
-      within(first ?? document.body).getByTestId("work-line-lookups").textContent,
-      calls.map((node) => node.textContent),
-    ]).toEqual(["looked up 4 searches", ["Find searches", "Count a search"]]);
+    expect(
+      within(first ?? document.body)
+        .getAllByTestId("trace-row")
+        .map((node) => node.textContent),
+    ).toEqual(["Count a search"]);
     expect(
       within(first ?? document.body).getAllByTestId("trace-row-raw")[0],
     ).toHaveTextContent("wdkStepId");
+  });
+
+  it("draws a stored line of an earlier build, with its folded calls, and drops its lookups text", async () => {
+    const stored = {
+      ...SEARCHED,
+      lookups: "looked up 4 searches",
+      callIds: ["call_find", "call_count"],
+    };
+    show([stored], CALLS, { raw: true });
+
+    const toggle = screen.getByRole("button", { name: "Details" });
+    const before = [screen.getByTestId("work-line").textContent, toggle.textContent];
+    await userEvent.click(toggle);
+
+    expect([
+      ...before,
+      screen.getAllByTestId("trace-row").map((node) => node.textContent),
+    ]).toEqual([
+      "●Searched PlasmoDB: Genes with a signal peptide2 callsto find secreted candidates⎿ 479 genes",
+      "2 calls",
+      ["Find searches", "Count a search"],
+    ]);
   });
 
   it("hints how many calls a line opens to when raw tool calls are on", () => {
@@ -233,7 +257,7 @@ describe("a group of a turn's work", () => {
       screen
         .getAllByRole("button", { name: "Details" })
         .map((node) => node.textContent),
-    ).toEqual(["2 calls", "1 call"]);
+    ).toEqual(["1 call", "1 call"]);
   });
 
   it("shows a line the ended turn left running as stopped", () => {

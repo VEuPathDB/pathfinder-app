@@ -49,6 +49,7 @@ from strategist.platform.refusal_keys import (
     call_key,
     sent_arguments,
 )
+from strategist.platform.running_call import RunningCall
 
 TOOL_REFUSALS_PER_KEY = 3
 TOOL_REFUSALS_PER_TURN = 20
@@ -411,7 +412,8 @@ def agent_capabilities(
     refuses as sent reads as corrected, never as a failure. An agent whose
     toolsets count refusals per key charges its shape errors to the same keys.
     A model request that fails before any of it is shown is sent again, and a
-    stream cut off before its end fails the run.
+    stream cut off before its end fails the run. A tool reads the call it runs
+    for.
     """
     charged: list[AgentCapability[Any]] = (
         [ChargedArgumentRefusals[Any]()] if _holds_keyed(toolsets) else []
@@ -424,6 +426,7 @@ def agent_capabilities(
         model_retries(),
         WholeResponsesOnly(),
         MarkRefusedCalls[AgentDepsT](),
+        RunningCall[AgentDepsT](),
         *charged,
         *carried,
     ]
