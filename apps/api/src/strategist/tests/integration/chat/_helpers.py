@@ -288,9 +288,12 @@ def answer_card(
 
 
 async def checkpointed(conversation_id: UUID) -> PipelineState:
-    spec = get_assistant_registry().resolve(STRATEGIST_ASSISTANT_ID)
+    registry = get_assistant_registry()
+    spec = registry.resolve(STRATEGIST_ASSISTANT_ID)
     config: RunnableConfig = {"configurable": {"thread_id": str(conversation_id)}}
-    async with lifespan_checkpointer(get_settings().database_url) as saver:
+    async with lifespan_checkpointer(
+        get_settings().database_url, checkpoint_types=registry.checkpoint_types()
+    ) as saver:
         snapshot = await spec.build_graph(saver).aget_state(config)
     return PipelineState.model_validate(snapshot.values)
 

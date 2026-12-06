@@ -16,7 +16,8 @@ from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.single.row_writes import apply_the_row
 from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
 from strategist.ai.tools.toolsets._strategy_writes import record_writes_since
-from strategist.domain.follow_ups import SITE_NOT_READ, FollowUpRow, RowOutcome
+from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow, RowOutcome
+from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.thread_site_read import (
     read_the_site_into_the_thread,
@@ -24,9 +25,9 @@ from strategist.services.strategies.thread_site_read import (
 from strategist.services.strategies.written import written_strategy
 
 
-async def _outcome(
+async def _read_graph(
     row: FollowUpRow, state: PipelineState, context: Context, markers: TurnMarkers
-) -> RowOutcome:
+) -> StrategyGraph | RowOutcome:
     session = context.strategy_session
     read = await read_the_site_into_the_thread(
         session=session,
@@ -39,6 +40,33 @@ async def _outcome(
     graph = session.get_graph(None)
     if graph is None:
         return RowOutcome.refused(row, "the conversation holds no strategy")
+    return graph
+
+
+async def _picked(
+    row: FollowUpRow, state: PipelineState, context: Context, markers: TurnMarkers
+) -> None:
+    if row.operator is None:
+        markers.picked_reading = row.reading
+        return
+    match await _read_graph(row, state, context, markers):
+        case RowOutcome() as refused:
+            markers.row_outcome = refused
+        case graph if row.stale_onto(graph.steps, graph.primary_root_id()):
+            markers.row_outcome = RowOutcome.refused(row, STALE)
+        case _:
+            markers.picked_reading = row.reading
+
+
+async def _outcome(
+    row: FollowUpRow, state: PipelineState, context: Context, markers: TurnMarkers
+) -> RowOutcome:
+    session = context.strategy_session
+    match await _read_graph(row, state, context, markers):
+        case RowOutcome() as refused:
+            return refused
+        case graph:
+            pass
     deps = StrategyMutationContext(
         site_id=session.site_id,
         strategy_session=session,
@@ -71,7 +99,7 @@ async def apply_row_node(
             update["user_prompt"] = row.label
             update["user_parts"] = [TextUIPart(text=row.label)]
         case "build":
-            markers.picked_reading = row.reading
+            await _picked(row, state, runtime.context, markers)
         case _:
             markers.row_outcome = await _outcome(row, state, runtime.context, markers)
     return Command(goto="single", update=update)

@@ -18,7 +18,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyStep
 from strategist.domain.modes import TurnRoute
 from strategist.domain.named_value import named_value
 from strategist.domain.strategy.operational_spec import BoundValue
-from strategist.domain.strategy.reading_plan import OfferedReading
+from strategist.domain.strategy.reading_plan import OfferedReading, OntoStrategy
 from strategist.domain.strategy.revision import step_revision
 from strategist.domain.strategy.value_binding import plain_value
 
@@ -34,6 +34,7 @@ type RowKind = Literal[
 
 FINISH_LABEL: Final = "Finish the rest with your best guesses"
 BUILD_OPENING: Final = "Build a strategy from this: "
+BUILD_ONTO_OPENING: Final = "Build onto this strategy: "
 FOLLOW_UPS_PART: Final = "data-follow-ups"
 STALE: Final = "stale"
 SITE_NOT_READ: Final = "site_not_read"
@@ -55,6 +56,10 @@ _VERB_OF: Final[dict[str, str]] = {
     "remove_step": "Drop ",
     "change_value": "Set ",
 }
+
+
+def _build_opening(operator: CombineOp | None) -> str:
+    return BUILD_OPENING if operator is None else BUILD_ONTO_OPENING
 
 
 def _refuse(message: str) -> None:
@@ -142,8 +147,8 @@ class FollowUpRow(CamelModel):
                 _refuse("a change_value row names a value")
             case "finish" if self.label != FINISH_LABEL:
                 _refuse(f"a finish row says {FINISH_LABEL!r}")
-            case "build" if self.reading is None:
-                _refuse("a build row names the reading it builds")
+            case "build":
+                self._builds_a_reading()
             case "ask" if self.count is not None:
                 _refuse("a question row carries no count")
             case _:
@@ -164,6 +169,17 @@ class FollowUpRow(CamelModel):
                 f"a {self.kind} row's action words open with {_VERB_OF[self.kind]!r}"
             )
 
+    def _builds_a_reading(self) -> None:
+        if self.reading is None:
+            _refuse("a build row names the reading it builds")
+        elif self.operator not in (None, *_OPENING_OF):
+            _refuse("a build row joins the strategy by INTERSECT, UNION or MINUS")
+        elif self.operator is not None and None in (
+            self.target_step_id,
+            self.target_revision,
+        ):
+            _refuse("a build row onto the strategy names the root step and revision")
+
     def _joins_by_a_set_operator(self) -> None:
         if self.search_name is None or self.operator is None:
             _refuse("an add_step row names its search and its operator")
@@ -178,7 +194,7 @@ class FollowUpRow(CamelModel):
             case "finish":
                 return FINISH_LABEL
             case "build":
-                return BUILD_OPENING
+                return _build_opening(operator)
             case _:
                 return ""
 
@@ -190,6 +206,24 @@ class FollowUpRow(CamelModel):
         if self.target_step_id is None:
             return False
         return self.target_revision != step_revision(steps, self.target_step_id)
+
+    def stale_onto(self, steps: dict[str, StrategyStep], root_id: str | None) -> bool:
+        return root_id != self.target_step_id or self.stale_against(steps)
+
+
+def _build_row(row_id: str, reading: OfferedReading) -> FollowUpRow:
+    onto: OntoStrategy | None = reading.onto
+    operator = None if onto is None else onto.operator
+    return FollowUpRow(
+        id=row_id,
+        label=f"{_build_opening(operator)}{reading.label}",
+        kind="build",
+        reading=reading.label,
+        count=reading.gene_count,
+        operator=operator,
+        target_step_id=None if onto is None else onto.root_step_id,
+        target_revision=None if onto is None else onto.root_revision,
+    )
 
 
 class FollowUpRows(CamelModel):
@@ -218,13 +252,7 @@ class FollowUpRows(CamelModel):
         self, readings: Sequence[OfferedReading], questions: Sequence[str]
     ) -> RowOffer:
         built = tuple(
-            FollowUpRow(
-                id=row_id,
-                label=f"{BUILD_OPENING}{reading.label}",
-                kind="build",
-                reading=reading.label,
-                count=reading.gene_count,
-            )
+            _build_row(row_id, reading)
             for row_id, reading in zip(
                 self.ids_for(len(readings)), readings, strict=True
             )

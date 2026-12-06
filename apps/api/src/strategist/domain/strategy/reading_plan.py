@@ -5,10 +5,11 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import reduce
 from typing import Any, Final
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 
+from strategist.domain.root_genes import STEP_IDS_CAP, RootGenes
 from strategist.domain.strategy.operational_spec import (
     Criterion,
     CriterionRole,
@@ -17,6 +18,18 @@ from strategist.domain.strategy.operational_spec import (
 )
 from strategist.domain.strategy.step_naming import cut_on_a_word
 from strategist.domain.strategy.step_settings_text import criterion_settings
+from strategist.domain.unread import Unread
+
+_STRATEGY_NAMED: Final = "The current strategy"
+_STRATEGY_IN_LINES: Final = "the current strategy"
+
+
+class OntoStrategy(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    operator: CombineOp
+    root_step_id: str
+    root_revision: str
 
 
 class OfferedReading(CamelModel):
@@ -27,15 +40,34 @@ class OfferedReading(CamelModel):
     not_counted: str = ""
     also: str = Field(default="")
     scores: dict[int, int] = Field(default_factory=dict)
+    onto: OntoStrategy | None = None
 
 
-def picked_plan_text(offered: OfferedReading) -> str:
-    lines = [
-        (
+def _picked_opening(onto: CombineOp | None, root_step_id: str | None) -> str:
+    if onto is None:
+        return (
             "The researcher picked this plan, which Explore proposed. Build it as "
             "stated, and change it only where the site disagrees:"
-        ),
-        *plan_lines(offered.spec),
+        )
+    return (
+        "The researcher picked this plan, which Explore proposed. Build it onto "
+        "the strategy the thread holds and keep every step it has: build the "
+        "plan's searches, then combine them with the root step "
+        f"{root_step_id} by {onto.value}, the root as the primary input. Change "
+        "it only where the site disagrees:"
+    )
+
+
+def picked_plan_text(offered: OfferedReading, root_step_id: str | None) -> str:
+    onto = None if offered.onto is None else offered.onto.operator
+    if onto is not None and root_step_id is None:
+        return (
+            "The researcher picked a plan that builds onto the thread's strategy, "
+            "and the thread holds no strategy now. Say so, and build nothing."
+        )
+    lines = [
+        _picked_opening(onto, root_step_id),
+        *plan_lines(offered.spec, onto),
     ]
     if offered.also:
         lines.append(f"Explore also suggested: {offered.also}")
@@ -68,7 +100,14 @@ def _nodes(node: StructureNode) -> Iterator[StructureNode]:
         yield from _nodes(child)
 
 
-def reading_shape_refusal(root: StructureNode, names: Sequence[str]) -> str | None:
+def reading_shape_refusal(
+    root: StructureNode, names: Sequence[str], *, onto: CombineOp | None
+) -> str | None:
+    if onto is not None and onto not in _COUNTED:
+        return (
+            "onto_strategy joins the plan to the strategy by INTERSECT, UNION or "
+            f"MINUS, not {onto.value}."
+        )
     for node in _nodes(root):
         if node.kind == "combine" and node.combine_operator not in _COUNTED:
             return (
@@ -98,6 +137,29 @@ def combined_ids[K](
         return ids[node.named_criterion]
     held = [combined_ids(child, ids) for child in node.inputs]
     return reduce(_COUNTED[node.combine_operator], held)
+
+
+def joined_to_the_strategy(
+    onto: CombineOp, strategy: frozenset[str], plan: frozenset[str]
+) -> frozenset[str]:
+    return _COUNTED[onto](strategy, plan)
+
+
+def strategy_ids(genes: RootGenes | Unread) -> frozenset[str] | Unread:
+    match genes:
+        case RootGenes(ids=tuple() as ids):
+            return frozenset(ids)
+        case RootGenes(total=total):
+            return Unread(
+                reason=(
+                    f"The current strategy holds {total:,} genes, more than a "
+                    f"reading's count reads in one read of {STEP_IDS_CAP:,} records."
+                )
+            )
+        case Unread(reason=reason):
+            return Unread(
+                reason=f"The current strategy's genes were not read: {reason}."
+            )
 
 
 def reading_roles(
@@ -144,7 +206,18 @@ def _ids(node: StructureNode) -> dict[str, str]:
     return {name: name for name in _leaves(node)}
 
 
-def plan_lines(spec: OperationalSpec) -> list[str]:
+def _onto_words(
+    node: StructureNode,
+    names: Mapping[str, str],
+    onto: CombineOp | None,
+    strategy: str,
+) -> str:
+    if onto is None:
+        return _worded(node, names, top=True)
+    return f"{strategy} {onto.value} {_worded(node, names, top=False)}"
+
+
+def plan_lines(spec: OperationalSpec, onto: CombineOp | None) -> list[str]:
     if spec.structure is None:
         msg = "A reading's spec states its structure."
         raise ValueError(msg)
@@ -162,23 +235,29 @@ def plan_lines(spec: OperationalSpec) -> list[str]:
         for c in spec.criteria
     ]
     root = spec.structure.root
-    return [*searches, f"- structure: {_worded(root, _ids(root), top=True)}"]
+    return [
+        *searches,
+        f"- structure: {_onto_words(root, _ids(root), onto, _STRATEGY_IN_LINES)}",
+    ]
 
 
-def reading_label(spec: OperationalSpec) -> str:
+def reading_label(spec: OperationalSpec, onto: CombineOp | None) -> str:
     names = {criterion.id: _named(criterion) for criterion in spec.criteria}
     if spec.structure is None:
         msg = "A reading's spec states its structure."
         raise ValueError(msg)
-    return _worded(spec.structure.root, names, top=True)
+    return _onto_words(spec.structure.root, names, onto, _STRATEGY_NAMED)
 
 
 __all__ = [
     "OfferedReading",
+    "OntoStrategy",
     "combined_ids",
+    "joined_to_the_strategy",
     "picked_plan_text",
     "plan_lines",
     "reading_label",
     "reading_roles",
     "reading_shape_refusal",
+    "strategy_ids",
 ]

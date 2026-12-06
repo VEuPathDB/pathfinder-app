@@ -26,6 +26,9 @@ from strategist_scripted.models.explore_arc import (
     NO_READING,
     ONE_READING,
     ONE_READING_ARC,
+    ONTO_ARC,
+    ONTO_LABEL,
+    ONTO_READING,
     READINGS_REPLY,
     SECOND_LABEL,
 )
@@ -75,7 +78,7 @@ def _explore(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
 
 
 def test_the_explore_arc_is_registered_under_its_name() -> None:
-    assert {EXPLORE_ARC, ONE_READING_ARC, "explore-no-reading"} <= set(ARCS)
+    assert {EXPLORE_ARC, ONE_READING_ARC, ONTO_ARC, "explore-no-reading"} <= set(ARCS)
 
 
 @pytest.mark.parametrize(
@@ -159,3 +162,22 @@ def test_an_arc_with_no_explore_script_answers_with_the_echo(prompt: str) -> Non
     reply = _TEXT.validate_python(_explore(_after(_asked(prompt), asked)))
 
     assert (asked.tool_name, reply.content) == ("suggest_questions", EXPLORE_ECHO)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    ["Which genes of my strategy carry a signal peptide? [[arc:explore-onto]]"],
+    indirect=True,
+)
+def test_the_onto_arc_proposes_a_plan_onto_the_strategy(prompt: str) -> None:
+    messages = _asked(prompt)
+
+    counted = _CALL.validate_python(_explore(messages))
+    after_count = _after(messages, counted)
+    asked = _CALL.validate_python(_explore(after_count))
+    reply = _TEXT.validate_python(_explore(_after(after_count, asked)))
+
+    [reading] = counted.args_as_dict()["readings"]
+    assert (reading["title"], reading["onto_strategy"]) == (ONTO_LABEL, "INTERSECT")
+    assert [s["search_name"] for s in reading["searches"]] == [SIGNAL_PEPTIDE]
+    assert (asked.tool_name, reply.content) == ("suggest_questions", ONTO_READING)

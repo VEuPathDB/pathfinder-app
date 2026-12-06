@@ -21,6 +21,7 @@ from strategist_scripted.models.played import (
     asked_questions,
     played,
 )
+from strategist_scripted.models.reads import instructions_of
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import TAXON
 
@@ -44,6 +45,8 @@ REPLACED_REPLY: Final = (
 EXPORTED_REPLY: Final = "[mock] The file of the result is under this reply."
 REMEMBERED_REPLY: Final = "[mock] The preference is kept for your later conversations."
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
+PICKED_REPLY: Final = "[mock] The picked plan is built as pinned:"
+_PINNED_STRUCTURE: Final = "- structure: "
 KEEP_ROW: Final = "Keep those of the same organism"
 ADD_ROW: Final = "Add the genes of the same organism"
 ROWS: Final = (KEEP_ROW, ADD_ROW)
@@ -113,7 +116,18 @@ def _sent_back_for_rows(messages: list[ModelMessage]) -> bool:
 
 def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     offered = [_offered([])] if _sent_back_for_rows(messages) else [_checked()]
-    return played(offered, SINGLE_ECHO, messages)
+    structure = _pinned_structure(messages)
+    reply = SINGLE_ECHO if structure is None else f"{PICKED_REPLY} {structure}"
+    return played(offered, reply, messages)
+
+
+def _pinned_structure(messages: list[ModelMessage]) -> str | None:
+    pinned = [
+        line
+        for line in instructions_of(messages).splitlines()
+        if line.startswith(_PINNED_STRUCTURE)
+    ]
+    return pinned[-1] if pinned else None
 
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:

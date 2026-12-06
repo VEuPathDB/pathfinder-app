@@ -73,6 +73,21 @@ def test_explore_proposes_a_whole_plan_and_only_when_it_helps() -> None:
     assert _missing(*named) == []
 
 
+def test_explore_may_propose_a_plan_onto_the_strategy_the_thread_holds() -> None:
+    named = (
+        (
+            "A plan may start from the thread's current strategy, combining a new "
+            "search with it."
+        ),
+        (
+            "A click on it switches to Build, which builds that plan, onto the "
+            "current strategy when the plan says so, and checks it."
+        ),
+    )
+
+    assert _missing(*named) == []
+
+
 def test_explore_marks_a_hypothesis() -> None:
     assert _missing("hypothesis", "cite") == []
 

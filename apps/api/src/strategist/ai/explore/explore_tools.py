@@ -25,7 +25,12 @@ from strategist.domain.comparison_facts import ComparedVariant, ComparisonFact
 from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.ranking import score_rows
-from strategist.domain.strategy.reading_plan import OfferedReading
+from strategist.domain.strategy.reading_plan import (
+    OfferedReading,
+    OntoStrategy,
+    strategy_ids,
+)
+from strategist.domain.strategy.revision import step_revision, strategy_revision
 from strategist.platform.refusals import problems_of_retry, refuse_problems
 from strategist.services.evidence.comparisons import (
     run_reading_count,
@@ -34,9 +39,11 @@ from strategist.services.evidence.comparisons import (
 from strategist.services.experiment.reading_count import (
     ProposedReading,
     ProposedReadingDraft,
+    StrategyJoin,
     drafted,
 )
 from strategist.services.experiment.variant_comparison import VariantSpec
+from strategist.services.strategies.turn_genes import genes_of_the_strategy
 
 _GENES = "transcript"
 
@@ -73,6 +80,25 @@ async def _resolved(
     return searches, found
 
 
+def _onto_problem(ctx: RunContext[LeadDeps], draft: ProposedReadingDraft) -> Problems:
+    if draft.onto_strategy is None:
+        return Problems()
+    graph = ctx.deps.strategy_session.get_graph(None)
+    key = RefusalKey(check=Check.PROPOSAL_SHAPE, criterion=draft.title)
+    if graph is None or graph.primary_root_id() is None:
+        return Problems.one(
+            key,
+            "The thread holds no strategy to build onto. Leave onto_strategy out.",
+        )
+    if graph.record_type != _GENES:
+        return Problems.one(
+            key,
+            f"The thread's strategy returns {graph.record_type} records, not genes, "
+            "so no gene plan builds onto it. Leave onto_strategy out.",
+        )
+    return Problems()
+
+
 def _repeated(check: Check, named: list[str], what: str, fix: str) -> Problems:
     if len(set(named)) == len(named):
         return Problems()
@@ -88,6 +114,7 @@ async def checked_proposals(
     checked: list[CheckedProposal] = []
     for draft in drafts:
         searches, refused = await _resolved(ctx, draft)
+        refused = refused.plus(_onto_problem(ctx, draft))
         match drafted(draft):
             case Problems() as shape:
                 found = found.plus(shape).plus(refused)
@@ -115,12 +142,44 @@ async def checked_proposals(
     return checked
 
 
+def _onto(ctx: RunContext[LeadDeps], proposal: ProposedReading) -> OntoStrategy | None:
+    graph = ctx.deps.strategy_session.get_graph(None)
+    root = None if graph is None else graph.primary_root_id()
+    if proposal.onto_strategy is None or graph is None or root is None:
+        return None
+    return OntoStrategy(
+        operator=proposal.onto_strategy,
+        root_step_id=root,
+        root_revision=step_revision(graph.steps, root),
+    )
+
+
+async def _join(
+    ctx: RunContext[LeadDeps], onto: OntoStrategy | None
+) -> StrategyJoin | None:
+    graph = ctx.deps.strategy_session.get_graph(None)
+    if onto is None or graph is None:
+        return None
+    genes = await genes_of_the_strategy(
+        ctx.deps.runtime.db_session_factory,
+        conversation_id=ctx.deps.state.conversation_id,
+        site_id=ctx.deps.site_id,
+        revision=strategy_revision(graph.to_strategy_ast()),
+    )
+    return StrategyJoin(operator=onto.operator, genes=strategy_ids(genes))
+
+
 async def _offered(
     ctx: RunContext[LeadDeps], checked: CheckedProposal
 ) -> OfferedReading:
     proposal = checked.proposal
+    onto = _onto(ctx, proposal)
     counted = await run_reading_count(
-        ctx.deps.site_id, proposal, checked.searches, checked.spec
+        ctx.deps.site_id,
+        proposal,
+        checked.searches,
+        checked.spec,
+        await _join(ctx, onto),
     )
     return OfferedReading(
         label=proposal.title,
@@ -130,6 +189,7 @@ async def _offered(
         not_counted=counted.not_counted,
         also=proposal.also,
         scores=counted.scores,
+        onto=onto,
     )
 
 
@@ -154,8 +214,10 @@ async def propose_readings(
     search's gene ids, and no step is added. A ranking plan gives each search
     a weight, 1 each unless the researcher says one kind of evidence matters
     more. It keeps every gene any search finds, scores each gene by the
-    weights of the searches that find it, and is counted by score. A plan it
-    cannot count is proposed as not counted yet. A later call replaces this turn's proposals,
+    weights of the searches that find it, and is counted by score. A plan may
+    start from the thread's current strategy: onto_strategy joins the plan's
+    result to the strategy's, the strategy on the left, and Build adds the plan
+    to that strategy. A plan it cannot count is proposed as not counted yet. A later call replaces this turn's proposals,
     so propose alternatives together. Each proposal shows as a row under the
     reply that builds it.
 

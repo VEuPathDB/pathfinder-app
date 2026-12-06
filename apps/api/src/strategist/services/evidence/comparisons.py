@@ -27,7 +27,7 @@ async def run_reading_spec(
     specs: list[variant_comparison.VariantSpec],
 ) -> OperationalSpec:
     return await reading_count.reading_spec(
-        site_id, specs, proposal.root, proposal.weights
+        site_id, specs, proposal.root, proposal.weights, proposal.onto_strategy
     )
 
 
@@ -36,9 +36,10 @@ async def run_reading_count(
     proposal: reading_count.ProposedReading,
     specs: list[variant_comparison.VariantSpec],
     spec: OperationalSpec,
+    join: reading_count.StrategyJoin | None,
 ) -> reading_count.CountedReading:
     return await reading_count.count_reading(
-        site_id, specs, proposal.root, proposal.weights, spec
+        site_id, specs, proposal.root, proposal.weights, spec, join
     )
 
 

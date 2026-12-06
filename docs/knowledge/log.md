@@ -45,6 +45,12 @@
   it returned. `WorkLine.lookups`, the grouping in `domain/work_lines.py` and the target and
   plural words of `ToolWords` are gone, and a thought draws between the lines around it
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md)).
+* **Explore proposes a plan onto the thread's strategy.** A proposal's `onto_strategy` joins the
+  plan's result to the strategy the thread holds by INTERSECT, UNION or MINUS. It is counted from
+  the newest revision's recorded root genes, offered as "Build onto this strategy: <label>" with the
+  root step and its revision, refused as stale when the root moved before the click, and a click
+  pins the plan to the single agent with the root step to combine it with
+  ([a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md)).
 
 * **Every reply ends on questions.** A Build reply ends on up to two counted changes and one or
   two research questions, stored as `ask` rows that open an Explore answer; with no strategy it

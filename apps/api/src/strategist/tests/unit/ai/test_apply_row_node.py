@@ -13,9 +13,11 @@ from strategist.ai.graph.apply_row_node import apply_row_node as apply_row
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import (
+    BUILD_ONTO_OPENING,
     BUILD_OPENING,
     FINISH_LABEL,
     SITE_NOT_READ,
+    STALE,
     ClickedRow,
     FollowUpRow,
     FollowUpRows,
@@ -368,6 +370,58 @@ async def test_a_build_row_click_picks_its_reading_and_writes_nothing(
         None,
     )
     assert (site_reads, stub_api.step_writes(), written) == ([], [], [])
+
+
+def _onto_row(revision: str, root: str = "a") -> FollowUpRow:
+    return FollowUpRow(
+        id="r1",
+        label=f"{BUILD_ONTO_OPENING}Essential",
+        kind="build",
+        reading="Essential",
+        operator=CombineOp.INTERSECT,
+        target_step_id=root,
+        target_revision=revision,
+    )
+
+
+async def test_a_build_onto_row_click_picks_its_reading_and_leaves_the_strategy(
+    stub_api: StubAPI, site_reads: list[UUID], written: list[object]
+) -> None:
+    session = session_with(leaf("a", params=_PF), {"a": 100})
+    graph = session.get_graph(None)
+    assert graph is not None
+    row = _onto_row(step_revision(graph.steps, "a"))
+    state = _state(row)
+
+    command = await apply_row(state, runtime=_runtime(session))
+
+    markers = _domain(update_of(command)).markers_for(MESSAGE)
+    assert (command.goto, markers.picked_reading, markers.row_outcome) == (
+        "single",
+        "Essential",
+        None,
+    )
+    assert (list(graph.steps), site_reads) == (["a"], [state.conversation_id])
+    assert (stub_api.step_writes(), written) == ([], [])
+
+
+async def test_a_build_onto_row_whose_root_moved_is_refused_as_stale(
+    stub_api: StubAPI, site_reads: list[UUID]
+) -> None:
+    del site_reads
+    session = session_with(leaf("a", params=_PV), {"a": 100})
+    held = session_with(leaf("a", params=_PF), {"a": 100}).get_graph(None)
+    assert held is not None
+    row = _onto_row(step_revision(held.steps, "a"))
+
+    command = await apply_row(_state(row), runtime=_runtime(session))
+
+    markers = _domain(update_of(command)).markers_for(MESSAGE)
+    assert (markers.picked_reading, markers.row_outcome) == (
+        None,
+        RowOutcome.refused(row, STALE),
+    )
+    assert stub_api.step_writes() == []
 
 
 async def test_a_change_value_on_a_combine_is_refused_by_the_stated_op_reader(

@@ -4,6 +4,7 @@ import pytest
 from veupathdb.domain.parameters import MultiPickValue, StringValue
 from veupathdb.domain.strategy import CombineOp
 
+from strategist.domain.root_genes import STEP_IDS_CAP, RootGenes
 from strategist.domain.strategy.operational_spec import (
     BoundValue,
     Criterion,
@@ -12,12 +13,18 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
 )
 from strategist.domain.strategy.reading_plan import (
+    OfferedReading,
+    OntoStrategy,
     combined_ids,
+    joined_to_the_strategy,
+    picked_plan_text,
     plan_lines,
     reading_label,
     reading_roles,
     reading_shape_refusal,
+    strategy_ids,
 )
+from strategist.domain.unread import Unread
 
 from ._builders import spec_joined, spec_leaf
 
@@ -84,7 +91,7 @@ def test_a_union_holds_both_sides() -> None:
 
 
 def test_one_search_is_named_by_its_search_values_and_organism() -> None:
-    label = reading_label(_spec(spec_leaf("tm"), _TM))
+    label = reading_label(_spec(spec_leaf("tm"), _TM), None)
 
     assert label == "Transmembrane Domain Count: 7, 7 (Anopheles gambiae PEST)"
 
@@ -92,7 +99,7 @@ def test_one_search_is_named_by_its_search_values_and_organism() -> None:
 def test_a_combination_is_named_by_its_steps_and_operator() -> None:
     root = spec_joined(CombineOp.MINUS, spec_leaf("tm"), spec_leaf("ortho"))
 
-    label = reading_label(_spec(root, _TM, _ORTHO))
+    label = reading_label(_spec(root, _TM, _ORTHO), None)
 
     assert label == (
         "Transmembrane Domain Count: 7, 7 (Anopheles gambiae PEST) MINUS "
@@ -107,7 +114,7 @@ def test_a_nested_combination_is_bracketed() -> None:
         spec_leaf("ortho"),
     )
 
-    label = reading_label(_spec(root, _TM, _ORTHO))
+    label = reading_label(_spec(root, _TM, _ORTHO), None)
 
     assert label.startswith("(Transmembrane Domain Count")
     assert label.endswith(
@@ -139,7 +146,7 @@ def test_a_nested_combination_is_bracketed() -> None:
 def test_a_reading_states_only_what_it_can_count(
     root: StructureNode, refusal: str
 ) -> None:
-    assert reading_shape_refusal(root, ["a", "b"]) == refusal
+    assert reading_shape_refusal(root, ["a", "b"], onto=None) == refusal
 
 
 def test_each_counted_operator_over_two_searches_is_a_plan() -> None:
@@ -148,7 +155,7 @@ def test_each_counted_operator_over_two_searches_is_a_plan() -> None:
         for operator in (CombineOp.INTERSECT, CombineOp.UNION, CombineOp.MINUS)
     ]
 
-    assert [reading_shape_refusal(root, ["a", "b"]) for root in roots] == [
+    assert [reading_shape_refusal(root, ["a", "b"], onto=None) for root in roots] == [
         None,
         None,
         None,
@@ -174,7 +181,7 @@ def test_an_intersect_filters_its_right() -> None:
 def test_a_plan_is_written_out_with_its_wire_values_and_structure() -> None:
     root = spec_joined(CombineOp.MINUS, spec_leaf("tm"), spec_leaf("ortho"))
 
-    lines = plan_lines(_spec(root, _TM, _ORTHO))
+    lines = plan_lines(_spec(root, _TM, _ORTHO), None)
 
     assert lines == [
         (
@@ -204,6 +211,102 @@ def test_a_value_at_the_site_default_is_named_too() -> None:
         }
     )
 
-    label = reading_label(_spec(spec_leaf("tm"), at_default))
+    label = reading_label(_spec(spec_leaf("tm"), at_default), None)
 
     assert label == "Transmembrane Domain Count: 7, 7 (Anopheles gambiae PEST)"
+
+
+def test_a_plan_onto_the_strategy_is_named_by_the_strategy_first() -> None:
+    root = spec_joined(CombineOp.MINUS, spec_leaf("tm"), spec_leaf("ortho"))
+
+    one = reading_label(_spec(spec_leaf("tm"), _TM), CombineOp.INTERSECT)
+    two = reading_label(_spec(root, _TM, _ORTHO), CombineOp.UNION)
+
+    assert one == (
+        "The current strategy INTERSECT "
+        "Transmembrane Domain Count: 7, 7 (Anopheles gambiae PEST)"
+    )
+    assert two.startswith("The current strategy UNION (Transmembrane Domain Count")
+    assert two.endswith("Drosophila melanogaster)")
+
+
+def test_a_plan_onto_the_strategy_writes_the_strategy_into_its_structure() -> None:
+    root = spec_joined(CombineOp.MINUS, spec_leaf("tm"), spec_leaf("ortho"))
+
+    lines = plan_lines(_spec(root, _TM, _ORTHO), CombineOp.INTERSECT)
+
+    assert lines[-1] == "- structure: the current strategy INTERSECT (tm MINUS ortho)"
+
+
+def test_a_plan_joins_the_strategy_by_any_counted_operator_only() -> None:
+    names = ["a"]
+
+    assert [
+        reading_shape_refusal(spec_leaf("a"), names, onto=operator)
+        for operator in (CombineOp.INTERSECT, CombineOp.UNION, CombineOp.MINUS)
+    ] == [None, None, None]
+    assert reading_shape_refusal(spec_leaf("a"), names, onto=CombineOp.RMINUS) == (
+        "onto_strategy joins the plan to the strategy by INTERSECT, UNION or "
+        "MINUS, not RMINUS."
+    )
+
+
+def test_the_strategy_is_the_left_input_of_the_join() -> None:
+    strategy, plan = frozenset("abc"), frozenset("bz")
+
+    assert [
+        joined_to_the_strategy(operator, strategy, plan)
+        for operator in (CombineOp.INTERSECT, CombineOp.UNION, CombineOp.MINUS)
+    ] == [frozenset("b"), frozenset("abcz"), frozenset("ac")]
+
+
+def test_the_strategy_counts_only_from_its_listed_gene_ids() -> None:
+    above = STEP_IDS_CAP + 1
+
+    assert [
+        strategy_ids(RootGenes(total=2, ids=("g1", "g2"))),
+        strategy_ids(RootGenes(total=above)),
+        strategy_ids(Unread(reason="the strategy's root is not on the site")),
+    ] == [
+        frozenset({"g1", "g2"}),
+        Unread(
+            reason=(
+                f"The current strategy holds {above:,} genes, more than a "
+                f"reading's count reads in one read of {STEP_IDS_CAP:,} records."
+            )
+        ),
+        Unread(
+            reason=(
+                "The current strategy's genes were not read: the strategy's root "
+                "is not on the site."
+            )
+        ),
+    ]
+
+
+def test_a_picked_plan_onto_the_strategy_is_built_onto_its_root() -> None:
+    offered = OfferedReading(
+        label="Essential transmembrane genes",
+        plan="p",
+        gene_count=3,
+        spec=_spec(spec_leaf("tm"), _TM),
+        onto=OntoStrategy(
+            operator=CombineOp.INTERSECT, root_step_id="step_7", root_revision="r7"
+        ),
+    )
+
+    text = picked_plan_text(offered, "step_7")
+    gone = picked_plan_text(offered, None)
+
+    assert text.splitlines()[0] == (
+        "The researcher picked this plan, which Explore proposed. Build it onto "
+        "the strategy the thread holds and keep every step it has: build the "
+        "plan's searches, then combine them with the root step step_7 by "
+        "INTERSECT, the root as the primary input. Change it only where the "
+        "site disagrees:"
+    )
+    assert text.splitlines()[-1] == "- structure: the current strategy INTERSECT tm"
+    assert gone.splitlines()[0] == (
+        "The researcher picked a plan that builds onto the thread's strategy, "
+        "and the thread holds no strategy now. Say so, and build nothing."
+    )

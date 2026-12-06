@@ -18,6 +18,8 @@ from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.single.rows import FollowUpRowIn
 from strategist_scripted.models.single_arcs import (
     LOOPED_READ,
+    PICKED_REPLY,
+    SINGLE_ECHO,
     single_build,
     single_echo,
     single_read_loop,
@@ -122,3 +124,57 @@ def test_the_remember_arc_ends_on_its_question() -> None:
         "check_strategy",
         "suggest_next_steps",
     ]
+
+
+def test_the_echo_replies_with_the_plan_its_instructions_pin() -> None:
+    pinned = (
+        "The researcher picked this plan.\n- structure: the current strategy MINUS p"
+    )
+    asked: list[ModelMessage] = [
+        ModelRequest(parts=[UserPromptPart("Build onto this strategy: p")])
+    ]
+    first = single_echo(asked)
+    assert isinstance(first, ToolCallPart)
+    checked: list[ModelMessage] = [
+        *asked,
+        ModelResponse(parts=[first]),
+        ModelRequest(
+            parts=[
+                ToolReturnPart(
+                    tool_name=first.tool_name,
+                    content="matches",
+                    tool_call_id=first.tool_call_id,
+                )
+            ],
+            instructions=pinned,
+        ),
+    ]
+
+    reply = single_echo(checked)
+
+    assert first.tool_name == "check_strategy"
+    assert reply == TextPart(
+        content=f"{PICKED_REPLY} - structure: the current strategy MINUS p"
+    )
+
+
+def test_the_echo_with_no_pinned_plan_builds_nothing() -> None:
+    asked: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart("hello")])]
+    first = single_echo(asked)
+    assert isinstance(first, ToolCallPart)
+    checked: list[ModelMessage] = [
+        *asked,
+        ModelResponse(parts=[first]),
+        ModelRequest(
+            parts=[
+                ToolReturnPart(
+                    tool_name=first.tool_name,
+                    content="matches",
+                    tool_call_id=first.tool_call_id,
+                )
+            ],
+            instructions="No plan is pinned.",
+        ),
+    ]
+
+    assert single_echo(checked) == TextPart(content=SINGLE_ECHO)
