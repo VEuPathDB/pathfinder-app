@@ -5,10 +5,16 @@ from typing import Any
 import pytest
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import ModelRetry
+from veupathdb.domain.strategy import CombineOp
 
+from strategist.ai.explore import explore_tools
 from strategist.ai.explore.explore_tools import ProposedCount, propose_readings
 from strategist.domain.comparison_facts import ComparedVariant
 from strategist.domain.refusal import Problem, Problems, RefusalKey
+from strategist.domain.root_genes import RootGenes
+from strategist.domain.strategy.reading_plan import OntoStrategy
+from strategist.domain.strategy.revision import step_revision, strategy_revision
+from strategist.domain.unread import Unread
 from strategist.services.experiment.reading_count import (
     ProposedReading,
     ProposedReadingDraft,
@@ -23,6 +29,7 @@ from strategist.tests._support.explore_turns import (
 )
 from strategist.tests._support.recorded_counts import recorded_count
 from strategist.tests._support.run_context import lead_run_context
+from strategist.tests.unit.ai.tools._strategy_edit_stubs import leaf, session_with
 from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
@@ -259,3 +266,134 @@ async def test_one_refusal_names_every_search_a_plan_gets_wrong(
         line.split(":", 1)[0].removeprefix("1. ").removeprefix("2. ")
         for line in refused.value.message.splitlines()[1:]
     ] == ["coding", "peptide"]
+
+
+_HELD = ("PF3D7_0000000", "PF3D7_0000001", "PF3D7_9999999")
+
+
+def _held_by_the_thread(
+    monkeypatch: pytest.MonkeyPatch, genes: RootGenes | Unread
+) -> list[str]:
+    asked: list[str] = []
+
+    async def _genes(
+        db_session_factory: object,
+        *,
+        conversation_id: object,
+        site_id: str,
+        revision: str,
+    ) -> RootGenes | Unread:
+        del db_session_factory, conversation_id, site_id
+        asked.append(revision)
+        return genes
+
+    monkeypatch.setattr(explore_tools, "genes_of_the_strategy", _genes)
+    return asked
+
+
+def _onto(operator: str, **fields: Any) -> ProposedReadingDraft:
+    return _proposal(
+        title="Signal peptides of the strategy",
+        searches=[_PEPTIDE],
+        ontoStrategy=operator,
+        **fields,
+    )
+
+
+async def test_a_plan_onto_the_strategy_counts_from_the_strategys_genes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served = serve_recorded_readings(monkeypatch)
+    asked = _held_by_the_thread(monkeypatch, RootGenes(total=3, ids=_HELD))
+    session = session_with(leaf("taxon"), {"taxon": 100})
+    ctx = lead_run_context(site_id=SITE, strategy_session=session)
+    graph = session.get_graph(None)
+    assert graph is not None
+
+    result = await propose_readings(ctx, [_onto("INTERSECT")])
+
+    [proposed] = _PROPOSED.validate_python(result.return_value)
+    offered = ctx.deps.state.domain.offered_readings[proposed.label]
+    assert proposed.gene_count == 2
+    assert offered.onto == OntoStrategy(
+        operator=CombineOp.INTERSECT,
+        root_step_id="taxon",
+        root_revision=step_revision(graph.steps, "taxon"),
+    )
+    assert proposed.plan.startswith("The current strategy INTERSECT Predicted Signal")
+    assert asked == [strategy_revision(graph.to_strategy_ast())]
+    assert [name for name, _ in served.ran] == [_PEPTIDE["searchName"]]
+
+
+async def test_a_plan_onto_a_strategy_whose_genes_are_unread_is_not_counted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served = serve_recorded_readings(monkeypatch)
+    _held_by_the_thread(
+        monkeypatch, Unread(reason="the strategy's root is not on the site")
+    )
+    session = session_with(leaf("taxon"), {"taxon": 100})
+    ctx = lead_run_context(site_id=SITE, strategy_session=session)
+
+    result = await propose_readings(ctx, [_onto("MINUS")])
+
+    [proposed] = _PROPOSED.validate_python(result.return_value)
+    assert (proposed.gene_count, proposed.not_counted) == (
+        None,
+        (
+            "The current strategy's genes were not read: the strategy's root is "
+            "not on the site."
+        ),
+    )
+    assert served.ran == []
+
+
+async def test_a_plan_onto_the_strategy_is_refused_when_the_thread_holds_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    serve_recorded_readings(monkeypatch)
+    ctx = lead_run_context(site_id=SITE)
+
+    with pytest.raises(ModelRetry, match="holds no strategy to build onto"):
+        await propose_readings(ctx, [_onto("UNION")])
+
+    assert ctx.deps.state.domain.offered_readings == {}
+
+
+def test_a_plan_joins_the_strategy_only_by_a_counted_operator() -> None:
+    said = _shape_of(_proposal(searches=[_PEPTIDE], ontoStrategy="RMINUS"))
+
+    assert said == (
+        "onto_strategy joins the plan to the strategy by INTERSECT, UNION or "
+        "MINUS, not RMINUS."
+    )
+
+
+def test_a_ranking_plan_is_not_built_onto_the_strategy() -> None:
+    ranked = [{**_CODING, "weight": 1}, {**_PEPTIDE, "weight": 2}]
+
+    said = _shape_of(_proposal(searches=ranked, ontoStrategy="UNION"))
+
+    assert said == (
+        "A ranking plan scores each gene by the weights of its own searches, and "
+        "the strategy's genes carry no weight, so a ranking plan does not build "
+        "onto the strategy. Leave out the weights or onto_strategy."
+    )
+
+
+async def test_one_plan_alone_and_onto_the_strategy_is_two_plans(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    serve_recorded_readings(monkeypatch)
+    _held_by_the_thread(monkeypatch, RootGenes(total=3, ids=_HELD))
+    session = session_with(leaf("taxon"), {"taxon": 100})
+    ctx = lead_run_context(site_id=SITE, strategy_session=session)
+
+    result = await propose_readings(
+        ctx, [_proposal(title="alone", searches=[_PEPTIDE]), _onto("INTERSECT")]
+    )
+
+    assert [p.gene_count for p in _PROPOSED.validate_python(result.return_value)] == [
+        recorded_count(SIGNAL_PEPTIDE_REPORT),
+        2,
+    ]

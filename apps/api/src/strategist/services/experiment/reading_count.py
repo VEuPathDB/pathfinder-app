@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated, Self
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 from veupathdb.wdk import WDKSearch
@@ -25,11 +25,13 @@ from strategist.domain.strategy.operational_spec import (
 from strategist.domain.strategy.ranking import gene_scores
 from strategist.domain.strategy.reading_plan import (
     combined_ids,
+    joined_to_the_strategy,
     reading_label,
     reading_roles,
     reading_shape_refusal,
 )
 from strategist.domain.strategy.value_binding import bind_values
+from strategist.domain.unread import Unread
 from strategist.services.experiment import variant_comparison
 from strategist.services.experiment.variant_comparison import (
     VariantInput,
@@ -98,6 +100,15 @@ class ProposedReadingDraft(CamelModel):
             "the searches alone."
         ),
     )
+    onto_strategy: CombineOp | None = Field(
+        default=None,
+        description=(
+            "INTERSECT, UNION or MINUS to build the plan onto the thread's current "
+            "strategy: the strategy's result is the left input and the plan's "
+            "searches, combined by structure, the right. Leave it out for a plan "
+            "that stands alone."
+        ),
+    )
 
 
 def _root(
@@ -116,9 +127,17 @@ def _shape_problem(draft: ProposedReadingDraft) -> str | None:
     if len(set(names)) < len(names):
         return f"Each search of a proposal has its own label; these repeat: {names}."
     weighted = any(search.weight is not None for search in draft.searches)
+    if weighted and draft.onto_strategy is not None:
+        return (
+            "A ranking plan scores each gene by the weights of its own searches, and "
+            "the strategy's genes carry no weight, so a ranking plan does not build "
+            "onto the strategy. Leave out the weights or onto_strategy."
+        )
     if draft.structure is None and len(names) > 1 and not weighted:
         return f"A proposal states how its {len(names)} searches combine in structure."
-    return reading_shape_refusal(_root(draft.searches, draft.structure), names)
+    return reading_shape_refusal(
+        _root(draft.searches, draft.structure), names, onto=draft.onto_strategy
+    )
 
 
 class ProposedReading(ProposedReadingDraft):
@@ -201,17 +220,47 @@ def _criterion(
     )
 
 
+class StrategyJoin(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    operator: CombineOp
+    genes: frozenset[str] | Unread
+
+    @property
+    def unread(self) -> str | None:
+        match self.genes:
+            case Unread(reason=reason):
+                return reason
+            case _:
+                return None
+
+    def joined(self, plan: set[str]) -> set[str]:
+        match self.genes:
+            case Unread(reason=reason):
+                raise ValueError(reason)
+            case strategy:
+                return set(
+                    joined_to_the_strategy(self.operator, strategy, frozenset(plan))
+                )
+
+
 async def _count(
     site_id: str,
     searches: list[VariantSpec],
     root: StructureNode,
     weights: Mapping[str, int],
+    join: StrategyJoin | None,
 ) -> tuple[int | None, dict[int, int], str]:
+    unread = None if join is None else join.unread
+    if unread is not None:
+        return None, {}, unread
     try:
         ids = {spec.label: await _ids(site_id, spec) for spec in searches}
     except ReadingTooLargeError as too_large:
         return None, {}, str(too_large)
     kept = _genes(combined_ids(root, ids))
+    if join is not None:
+        kept = join.joined(kept)
     held = {label: _genes(keys) for label, keys in ids.items()}
     scores = gene_scores(held, weights, kept) if weights else {}
     return len(kept), scores, ""
@@ -222,6 +271,7 @@ async def reading_spec(
     searches: list[VariantSpec],
     root: StructureNode,
     weights: Mapping[str, int],
+    onto: CombineOp | None,
 ) -> OperationalSpec:
     roles = reading_roles(root)
     criteria = []
@@ -240,7 +290,7 @@ async def reading_spec(
             )
         )
     spec = OperationalSpec(criteria=criteria, structure=SpecStructure(root=root))
-    return spec.model_copy(update={"goal": reading_label(spec)})
+    return spec.model_copy(update={"goal": reading_label(spec, onto)})
 
 
 async def count_reading(
@@ -249,8 +299,11 @@ async def count_reading(
     root: StructureNode,
     weights: Mapping[str, int],
     spec: OperationalSpec,
+    join: StrategyJoin | None,
 ) -> CountedReading:
-    gene_count, scores, not_counted = await _count(site_id, searches, root, weights)
+    gene_count, scores, not_counted = await _count(
+        site_id, searches, root, weights, join
+    )
     return CountedReading(
         label=spec.goal,
         gene_count=gene_count,
@@ -265,6 +318,7 @@ __all__ = [
     "ProposedReading",
     "ProposedReadingDraft",
     "ProposedSearch",
+    "StrategyJoin",
     "count_reading",
     "drafted",
     "reading_spec",

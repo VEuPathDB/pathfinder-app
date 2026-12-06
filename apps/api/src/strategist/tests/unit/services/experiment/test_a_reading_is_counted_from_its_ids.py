@@ -6,11 +6,13 @@ from veupathdb.domain.strategy import CombineOp
 from veupathdb.wdk import WDKAnswer
 
 from strategist.domain.strategy.operational_spec import StructureNode
+from strategist.domain.unread import Unread
 from strategist.services.experiment import reading_count, variant_comparison
 from strategist.services.experiment.reading_count import (
     CountedReading,
     ProposedReading,
     ProposedSearch,
+    StrategyJoin,
     count_reading,
     reading_spec,
 )
@@ -49,8 +51,8 @@ async def _counted(
     root: StructureNode,
     weights: dict[str, int],
 ) -> CountedReading:
-    spec = await reading_spec(site_id, searches, root, weights)
-    return await count_reading(site_id, searches, root, weights, spec)
+    spec = await reading_spec(site_id, searches, root, weights, None)
+    return await count_reading(site_id, searches, root, weights, spec, None)
 
 
 _CODING_IDS = [f"PF3D7_00{n:02d}00" for n in range(10)]
@@ -191,3 +193,17 @@ def test_a_ranking_proposal_unions_its_searches() -> None:
         spec_joined(CombineOp.UNION, spec_leaf("a"), spec_leaf("b")),
         {"a": 1, "b": 2},
     )
+
+
+def test_a_join_keeps_the_strategy_on_its_left() -> None:
+    join = StrategyJoin(operator=CombineOp.MINUS, genes=frozenset({"a", "b"}))
+
+    assert (join.unread, join.joined({"b", "c"})) == (None, {"a"})
+
+
+def test_a_join_on_unread_genes_names_why_and_joins_nothing() -> None:
+    join = StrategyJoin(operator=CombineOp.UNION, genes=Unread(reason="not read"))
+
+    assert join.unread == "not read"
+    with pytest.raises(ValueError, match="not read"):
+        join.joined({"a"})

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A thread answers in Explore or Build
-description: Each Strategist turn runs one of two agents in one graph, Explore or the single agent (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers each as a build row under its reply beside the question rows it writes, a clicked build row pins its plan to the single agent as the plan to build, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
+description: Each Strategist turn runs one of two agents in one graph, Explore or the single agent (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers each as a build row under its reply beside the question rows it writes, a plan may start from the thread's strategy by one operator, a clicked build row pins its plan to the single agent as the plan to build, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
 tags: [modes, explore, router, decisions, single-agent, graph, persistence]
 generated: { by: claude-code/opus-5.5, at: 2026-11-06T00:00:00Z }
 status: stable
@@ -154,10 +154,24 @@ the site. A search with more ids than the read holds leaves the plan not counted
 proposal is counted before any is recorded, so a failed call records none. Each proposal is kept
 in `StrategyDomainState.offered_readings`, which a new Build request does not set aside.
 
+A plan may start from the thread's current strategy. Its draft names one operator,
+`onto_strategy` (INTERSECT, UNION or MINUS), that joins the plan's result to the strategy's, the
+strategy as the left input, as a WDK add-step makes the root the primary input. The model never
+names a step: the strategy is the one the thread holds, and a plan onto a thread with no strategy,
+or with one that returns no genes, is refused. The row keeps the model's title; the
+plan line under it and the spec's goal start "The current strategy INTERSECT ...". A ranking plan
+is refused onto the strategy, since the strategy's genes carry no weight. It is counted from the strategy's gene ids the thread already records
+(`strategy_revisions.root_genes` of the newest revision, when it is the session graph's revision,
+read through `services/strategies/turn_genes.py::genes_of_the_strategy`); above the listed cap,
+on another revision or with the root unread it is not counted, and no plan search runs.
+
 An Explore turn that parks nothing ends on the same `data-follow-ups` part Build uses
 (`domain/follow_ups.py::FollowUpRows.explore_offer` and `offered`, written by the Explore node).
 Each proposal of the turn is one `build` row, "Build a strategy from this: <label>", with the
-count `propose_readings` measured. The questions the model passed to `suggest_questions`
+count `propose_readings` measured; a plan onto the strategy is "Build onto this strategy: <label>"
+and its row carries the operator, the root step it joins and that step's revision. A click on it
+reads the site into the thread first, and when the root is another step or its tree moved since
+the row was counted, `FollowUpRow.stale_onto` refuses it as `STALE`, as a step row is refused. The questions the model passed to `suggest_questions`
 (`ai/explore/follow_up_questions.py`, one to three) follow as `ask` rows with no count. The
 questions are owed: an Explore reply that is not off topic and parks no card is sent back until
 the turn has offered them (`ai/explore/explore_agent.py::end_on_questions`, on the one fact
@@ -166,12 +180,15 @@ streamed. Proposals and questions together make at most four rows (`RowOffer`), 
 sent back naming the bound. In the web (`content/parts/DataFollowUps.tsx`) a click on a build
 row switches the thread to Build and sends the row.
 
-Build is not bypassed. A clicked build row goes through `apply_row`, which writes nothing and
-records the row's reading on the message's turn markers (`TurnMarkers.picked_reading`). That
+Build is not bypassed. A clicked build row goes through `apply_row`. A plain build row writes
+nothing; a row onto the strategy first reads the site into the thread, as a step row does, and
+is refused as stale when the strategy moved. `apply_row` then records the row's reading on the message's turn markers (`TurnMarkers.picked_reading`). That
 plan (`picked_offer`) is pinned to the single agent as the plan to build
 (`ai/single/agent.py::pinned_picked_reading`, `reading_plan.picked_plan_text`): each search with
-its wire values and the structure, with Explore's words after it. The single agent builds it
-and checks it with `check_strategy` as any request. Explore writes its exchange and the
+its wire values and the structure, with Explore's words after it. A plan onto the strategy is
+pinned with the root step the thread holds now, to combine the plan with by its operator and to
+keep every step; when the thread holds no strategy any more, the pin says so and builds nothing.
+The single agent builds it and checks it with `check_strategy` as any request. Explore writes its exchange and the
 researcher's words into the shared state.
 
 # Why
@@ -202,6 +219,11 @@ other agent, the answer finds no call to resume.
 **A build row that builds the plan with no model.** It skips what Build does around a
 build: the organism and vocabulary refusals the write tools return, the questions a plan leaves
 open, and the `check_strategy` review. Explore runs on the faster tier and does none of them.
+
+**A strategy leaf in the plan's structure.** A leaf kind that names the strategy would let the
+strategy sit anywhere in the plan, but `StructureNode` is the build spec's tree too, so every
+reader of that tree would meet a leaf that is no criterion. The one operator onto the root is the
+shape WDK's add-step has.
 
 **A reading of one search.** Asked for 7-TM proteins with no ortholog in other Diptera on
 2026-11-07, Explore handed one search to Build in five of six runs, and Build built that half

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from assistant_core.platform.db import async_session_factory
+from uuid import UUID
+
+from assistant_core.platform.db import DBSessionFactory, async_session_factory
 from assistant_core.platform.logging import get_logger
 from veupathdb.domain.strategy import StrategyAst
 from veupathdb.errors import VEuPathDBError
@@ -62,6 +64,23 @@ async def kept_genes(
     return genes
 
 
+async def genes_of_the_strategy(
+    db_session_factory: DBSessionFactory,
+    *,
+    conversation_id: UUID,
+    site_id: str,
+    revision: str,
+) -> RootGenes | Unread:
+    async with db_session_factory() as session:
+        revisions = StrategyRevisionRepository(session)
+        latest = await revisions.latest(conversation_id)
+        if latest is None or latest.revision != revision:
+            return Unread(reason="the thread holds no record of its current revision")
+        genes = await kept_genes(revisions, site_id, latest)
+        await session.commit()
+        return genes
+
+
 def _held_genes(revision: StrategyRevisionView | None) -> RootGenes | None:
     if revision is None or parse_strategy_ast(revision.strategy_ast) is None:
         return NO_GENES
@@ -112,4 +131,9 @@ async def moved_genes(
             return None
 
 
-__all__ = ["keep_the_genes_before_the_turn", "kept_genes", "moved_genes"]
+__all__ = [
+    "genes_of_the_strategy",
+    "keep_the_genes_before_the_turn",
+    "kept_genes",
+    "moved_genes",
+]

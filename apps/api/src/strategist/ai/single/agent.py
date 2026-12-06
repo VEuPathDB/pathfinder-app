@@ -94,7 +94,11 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
 def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
     state = ctx.deps.state
     offered = state.domain.picked_offer(state.turn_markers.picked_reading)
-    return None if offered is None else picked_plan_text(offered)
+    if offered is None:
+        return None
+    graph = ctx.deps.strategy_session.get_graph(None)
+    root = None if graph is None else graph.primary_root_id()
+    return picked_plan_text(offered, root)
 
 
 ROWS_OWED: Final = (

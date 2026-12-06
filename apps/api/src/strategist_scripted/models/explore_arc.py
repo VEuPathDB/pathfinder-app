@@ -19,6 +19,12 @@ from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
 
 EXPLORE_ARC: Final = "explore"
 ONE_READING_ARC: Final = "explore-one-reading"
+ONTO_ARC: Final = "explore-onto"
+ONTO_LABEL: Final = "Signal peptides of the strategy"
+ONTO_READING: Final = (
+    "[mock] The site's signal peptide search narrows the strategy this thread "
+    "holds, and the row under this reply counts the genes both keep."
+)
 FIRST_LABEL = "Genes with a predicted signal peptide"
 SECOND_LABEL = "Every protein-coding gene"
 READINGS_REPLY = (
@@ -93,6 +99,14 @@ def one_reading(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     [first, _] = _readings(organism)["readings"]
     proposed = scripted_call("propose_readings", {"readings": [first]})
     return played([proposed, asked_questions()], ONE_READING, messages)
+
+
+def explore_onto(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    organism = SiteValues.for_site(current_scope_id.get()).organism
+    [peptide, _] = _searches(organism)
+    reading = {"title": ONTO_LABEL, "searches": [peptide], "onto_strategy": "INTERSECT"}
+    proposed = scripted_call("propose_readings", {"readings": [reading]})
+    return played([proposed, asked_questions()], ONTO_READING, messages)
 
 
 def explore_readings(messages: list[ModelMessage]) -> ToolCallPart | TextPart:

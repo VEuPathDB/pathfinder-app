@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from pydantic import ValidationError
+from veupathdb.domain.strategy import CombineOp, StepKind, StrategyStep
 
 from strategist.domain.follow_ups import (
+    BUILD_ONTO_OPENING,
     BUILD_OPENING,
     FINISH_LABEL,
     ROWS_AT_MOST,
@@ -16,7 +20,8 @@ from strategist.domain.strategy.operational_spec import (
     SpecStructure,
     StructureNode,
 )
-from strategist.domain.strategy.reading_plan import OfferedReading
+from strategist.domain.strategy.reading_plan import OfferedReading, OntoStrategy
+from strategist.domain.strategy.revision import step_revision
 
 _SPEC = OperationalSpec(
     goal="g",
@@ -25,8 +30,12 @@ _SPEC = OperationalSpec(
 )
 
 
-def _reading(label: str, gene_count: int | None) -> OfferedReading:
-    return OfferedReading(label=label, plan=label, gene_count=gene_count, spec=_SPEC)
+def _reading(
+    label: str, gene_count: int | None, onto: OntoStrategy | None = None
+) -> OfferedReading:
+    return OfferedReading(
+        label=label, plan=label, gene_count=gene_count, spec=_SPEC, onto=onto
+    )
 
 
 def test_a_build_row_names_the_reading_it_builds() -> None:
@@ -88,3 +97,62 @@ def test_built_rows_come_before_the_questions_they_are_offered_with() -> None:
     rows = store.offered(RowOffer(built=built, questions=("Why these genes?",)))
 
     assert [(r.id, r.kind) for r in rows.rows] == [(first, "finish"), (second, "ask")]
+
+
+def _onto_row(**fields: Any) -> FollowUpRow:
+    return FollowUpRow.model_validate(
+        {
+            "id": "r1",
+            "label": f"{BUILD_ONTO_OPENING}Essential",
+            "kind": "build",
+            "reading": "Essential",
+            "operator": CombineOp.INTERSECT,
+            "target_step_id": "a",
+            "target_revision": "rev-a",
+            **fields,
+        }
+    )
+
+
+def test_a_reading_onto_the_strategy_offers_a_row_that_builds_onto_its_root() -> None:
+    onto = OntoStrategy(
+        operator=CombineOp.INTERSECT, root_step_id="a", root_revision="rev-a"
+    )
+    store = FollowUpRows()
+    rows = store.offered(store.explore_offer([_reading("Essential", 41, onto)], []))
+
+    assert [
+        (r.kind, r.label, r.operator, r.count, r.target_step_id, r.target_revision)
+        for r in rows.rows
+    ] == [
+        (
+            "build",
+            f"{BUILD_ONTO_OPENING}Essential",
+            CombineOp.INTERSECT,
+            41,
+            "a",
+            "rev-a",
+        )
+    ]
+
+
+def test_a_build_row_onto_the_strategy_joins_its_root_by_a_counted_operator() -> None:
+    with pytest.raises(ValidationError, match="starts with"):
+        _onto_row(label=f"{BUILD_OPENING}Essential")
+    with pytest.raises(ValidationError, match="INTERSECT, UNION or MINUS"):
+        _onto_row(operator=CombineOp.RMINUS)
+    with pytest.raises(ValidationError, match="names the root step"):
+        _onto_row(target_revision=None)
+
+
+def test_an_onto_row_is_stale_once_the_root_or_its_tree_moves() -> None:
+    a = StrategyStep(id="a", search_name="GenesByTaxon", kind=StepKind.SEARCH)
+    b = StrategyStep(id="b", search_name="GenesByText", kind=StepKind.SEARCH)
+    held = {"a": a}
+    current = _onto_row(target_revision=step_revision(held, "a"))
+
+    assert [
+        current.stale_onto(held, "a"),
+        current.stale_onto({"a": a, "b": b}, "b"),
+        _onto_row().stale_onto(held, "a"),
+    ] == [False, True, True]

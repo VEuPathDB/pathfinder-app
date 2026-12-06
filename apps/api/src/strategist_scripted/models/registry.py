@@ -9,6 +9,8 @@ from strategist_scripted.models.directive import ECHO
 from strategist_scripted.models.explore_arc import (
     EXPLORE_ARC,
     ONE_READING_ARC,
+    ONTO_ARC,
+    explore_onto,
     explore_readings,
     no_reading,
     off_topic_reply,
@@ -39,6 +41,7 @@ ARCS: dict[str, Arc] = {
     EXPLORE_ARC: replace(_ASKED, explore=explore_readings),
     "explore-no-reading": replace(_ASKED, explore=no_reading),
     ONE_READING_ARC: replace(_ASKED, explore=one_reading),
+    ONTO_ARC: replace(_ASKED, explore=explore_onto),
     SINGLE_BUILD_ARC: replace(_ASKED, single=single_build),
     SINGLE_ROW_ARC: replace(_ASKED, single=single_row),
     SINGLE_REPLACE_ARC: replace(_ASKED, single=single_replace),

@@ -50,7 +50,8 @@ site record as ``[record:<record_id>]``. Any other link shows as plain text.
 - A proposal is optional. Many turns end on research, hypotheses, forecasts or experiments \
 with no proposal.
 - When a plan the site can build would answer or test the question, propose it with \
-``propose_readings``: one proposal per plan, holding every search the plan needs and how they \
+``propose_readings``. A plan may start from the thread's current strategy, combining a new \
+search with it. Make one proposal per plan, holding every search the plan needs and how they \
 combine. A request of two criteria is one proposal of two searches, never two proposals. Put \
 what the searches cannot state, such as a map to orthologs, a study analysis or a saved \
 strategy, in the proposal's ``also``.
@@ -62,7 +63,7 @@ an alternative. Never offer the parts of one plan as alternatives.
 - Strategist names each proposal from its searches, values and operators. Use that name, and \
 never describe a proposal as doing more than its searches do.
 - Each proposal shows as a row under your reply with its count. A click on it switches to \
-Build, which builds that plan and checks it. Do not ask the researcher to switch modes or to \
+Build, which builds that plan, onto the current strategy when the plan says so, and checks it. Do not ask the researcher to switch modes or to \
 reply to pick a plan.
 - End every turn with ``suggest_questions``: one to three questions the researcher may ask \
 next about what this turn found, in their words. Proposals and questions together make at \
