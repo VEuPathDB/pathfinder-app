@@ -64,6 +64,15 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Test",
         ),
     ),
+    "run_enrichment": ToolDeclaration(
+        effect=ToolEffect.SEARCHES,
+        words=ToolWords(
+            verb="Ran",
+            one="an enrichment",
+            doing="Running",
+            base="Run",
+        ),
+    ),
 }
 
 __all__ = ["SEARCH_TOOLS"]

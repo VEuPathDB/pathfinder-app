@@ -28,6 +28,7 @@ from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone import (
     eda_compute,
     eda_statistics,
+    enrichment,
     experiment,
     memory_tools,
     optimization,
@@ -52,7 +53,7 @@ _SHARED_BODIES: dict[str, Callable[..., Any]] = {
     "search_memory": memory_tools.recalled_return,
 }
 
-# The five durable tools never run their own body: the summary is built from
+# The six durable tools never run their own body: the summary is built from
 # the resumed payload instead, so it is driven rather than read.
 _DURABLE_BUILDERS: dict[str, Callable[[Any, UUID, str | None], list[BaseChunk]]] = {
     "run_control_tests_on_step": experiment._control_test_chunks_from_result,
@@ -60,6 +61,7 @@ _DURABLE_BUILDERS: dict[str, Callable[[Any, UUID, str | None], list[BaseChunk]]]
     "run_eda_compute": eda_compute._compute_chunks_from_result,
     "run_eda_dimensionality_reduction": eda_statistics._pca_chunks_from_result,
     "separate_controls": separation._separation_chunks_from_result,
+    "run_enrichment": enrichment.enrichment_chunks_from_result,
 }
 
 
@@ -322,6 +324,14 @@ _RESUMED: dict[str, dict[str, Any]] = {
         "retainedUp": 900,
         "retainedDown": 643,
         "comparison": {"groupA": ["normal"], "groupB": ["febrile"]},
+    },
+    "run_enrichment": {
+        "wdkStepId": 227274500,
+        "stepName": "the result",
+        "analyses": [
+            {"analysisType": "go_process", "genesAnalyzed": 80, "termsFound": 51},
+            {"analysisType": "pathway", "genesAnalyzed": 80, "termsFound": 2},
+        ],
     },
     "run_eda_dimensionality_reduction": {
         "statistic": {

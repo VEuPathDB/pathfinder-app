@@ -54,6 +54,7 @@ from strategist.ai.lead.turn_contract import (
     correction_for,
     off_topic_essay,
 )
+from strategist.ai.tools.standalone.enrichment import run_enrichment
 from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene_record import (
     genes_are_held,
@@ -64,6 +65,7 @@ from strategist.ai.tools.standalone.record_reads import (
     list_record_columns,
     read_search_table,
 )
+from strategist.ai.tools.standalone.result_table import read_result_table
 from strategist.ai.tools.toolsets import eda
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
 from strategist.platform.model_catalog import EXPLORE_MODELS
@@ -91,6 +93,8 @@ def build_explore_toolset() -> AbstractToolset[LeadDeps]:
             Tool(read_my_thread),
             Tool(read_gene_set),
             Tool(export_result),
+            Tool(read_result_table),
+            Tool(run_enrichment, sequential=True),
             Tool(search_memory),
             Tool(remember),
         ],

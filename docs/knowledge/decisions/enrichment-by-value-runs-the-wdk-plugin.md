@@ -8,11 +8,10 @@ verified: { by: claude-code/opus-5, at: 2026-08-24T00:00:00Z }
 status: superseded
 ---
 
-> Superseded in v0.2.0a15: Strategist runs no enrichment. GO, pathway and word
-> enrichment are analyses the site runs on a step, from the link on the evidence card
-> ([VERIFY shows its evidence](verify-shows-its-evidence.md)). The by-value path stays
-> in `veupathdb-mcp` (`veupathdb_mcp/wdk/enrichment/`), and
-> `services/enrichment/stats.py` now serves the card's hypergeometric row only.
+> Superseded in v0.2.0a15 ([VERIFY shows its evidence](verify-shows-its-evidence.md)). The
+> by-value path stays in `veupathdb-mcp` (`veupathdb_mcp/wdk/enrichment/`). Strategist runs the
+> same plugins on the strategy's own step, never by value
+> ([an agent reads what a result's genes do](an-agent-reads-what-a-results-genes-do-in-the-conversation.md)).
 
 # What was decided
 

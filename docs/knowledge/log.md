@@ -18,6 +18,12 @@
   ([a turn shows its work as lines](decisions/a-turn-shows-its-work-as-lines.md),
   [a run's prompt only grows](decisions/a-runs-prompt-only-grows.md)).
 
+* **An agent says what a result's genes do.** Both agents hold `run_enrichment`, the site's GO,
+  pathway and word enrichment on the thread's result step, durable on the worker, which answers
+  each analysis's ten best terms with their statistics, and `read_result_table`, one report of
+  the result's first 300 rows in the site's columns. The hand-editing screens stay removed
+  ([an agent reads what a result's genes do](decisions/an-agent-reads-what-a-results-genes-do-in-the-conversation.md)).
+
 ## 2026-12-06
 
 * **The thread and the composer share one column.** The message list, the composer, its

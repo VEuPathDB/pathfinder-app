@@ -65,7 +65,8 @@
           "callIds": "<REDACTED>",
           "reason": null,
           "result": null,
-          "status": "running"
+          "status": "running",
+          "waiting": null
         }
       ]
     },
@@ -93,7 +94,8 @@
           "callIds": "<REDACTED>",
           "reason": null,
           "result": null,
-          "status": "ok"
+          "status": "ok",
+          "waiting": null
         }
       ]
     },
@@ -117,7 +119,8 @@
           "callIds": "<REDACTED>",
           "reason": null,
           "result": "No strategy to check",
-          "status": "empty"
+          "status": "empty",
+          "waiting": null
         }
       ]
     },

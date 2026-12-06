@@ -146,7 +146,7 @@ Display in stdout is clipped; `tools/*.json` keeps full args and results.
 ## Gotchas
 
 - Durable tools (`run_control_tests_on_step`, `optimize_search_parameters`,
-  `separate_controls`, the EDA computes) need `--via-worker`; an in-process run
+  `separate_controls`, `run_enrichment`, the EDA computes) need `--via-worker`; an in-process run
   declines each call in writing and the turn finishes.
 - After editing the devtool, rebuild:
   `docker compose --env-file .env.dev up -d --build --force-recreate api worker`

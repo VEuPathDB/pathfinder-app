@@ -88,12 +88,12 @@ def _onto_problem(ctx: RunContext[LeadDeps], draft: ProposedReadingDraft) -> Pro
     if graph is None or graph.primary_root_id() is None:
         return Problems.one(
             key,
-            "The thread holds no strategy to build onto. Leave onto_strategy out.",
+            "The conversation holds no strategy to build onto. Leave onto_strategy out.",
         )
     if graph.record_type != _GENES:
         return Problems.one(
             key,
-            f"The thread's strategy returns {graph.record_type} records, not genes, "
+            f"The conversation's strategy returns {graph.record_type} records, not genes, "
             "so no gene plan builds onto it. Leave onto_strategy out.",
         )
     return Problems()
@@ -215,7 +215,7 @@ async def propose_readings(
     a weight, 1 each unless the researcher says one kind of evidence matters
     more. It keeps every gene any search finds, scores each gene by the
     weights of the searches that find it, and is counted by score. A plan may
-    start from the thread's current strategy: onto_strategy joins the plan's
+    start from the conversation's current strategy: onto_strategy joins the plan's
     result to the strategy's, the strategy on the left, and Build adds the plan
     to that strategy. A plan it cannot count is proposed as not counted yet. A later call replaces this turn's proposals,
     so propose alternatives together. Each proposal shows as a row under the

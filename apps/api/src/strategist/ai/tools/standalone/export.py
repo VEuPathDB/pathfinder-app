@@ -4,14 +4,16 @@ from assistant_core.graph.tool_summary import with_summary
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
-from veupathdb_mcp.records import UnknownNameError
 
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone._result_step import (
+    columns_named_or_retried,
+    held_result_step,
+    result_named,
+)
 from strategist.ai.tools.standalone.export_models import ExportedFile
 from strategist.domain.count_words import counted_records
 from strategist.domain.result_line import TurnFile
-from strategist.domain.strategy.combine_naming import step_label
-from strategist.domain.strategy.session import NoResultStep, StrategySession
 from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.export.links import (
     FileAsk,
@@ -29,10 +31,8 @@ from strategist.services.export.step_report import (
 
 
 async def _planned(site_id: str, wdk_step_id: int, ask: FileAsk) -> ReportPlan:
-    try:
+    with columns_named_or_retried():
         return await plan_step_report(site_id, wdk_step_id, ask.columns)
-    except UnknownNameError as refused:
-        raise ModelRetry(str(refused)) from refused
 
 
 async def _gene_set_file(
@@ -50,14 +50,6 @@ async def _gene_set_file(
     return f"the gene set {gene_set.name}", gene_set_link(gene_set_id, ask), plan
 
 
-def _step_named(session: StrategySession, step: int) -> str:
-    held = session.held_wdk_step(step)
-    sync = session.sync_state
-    if held is None or (sync is not None and sync.wdk_root_step_id == step):
-        return "the result"
-    return step_label(held)
-
-
 async def _named_columns(
     site_id: str, step: int, ask: FileAsk, plan: ReportPlan
 ) -> list[str]:
@@ -70,15 +62,12 @@ async def _named_columns(
 async def _step_file(
     ctx: RunContext[LeadDeps], wdk_step_id: int | None, ask: FileAsk
 ) -> tuple[str, str, ReportPlan]:
-    step = ctx.deps.strategy_session.result_step(wdk_step_id)
-    match step:
-        case NoResultStep(detail=detail):
-            raise ModelRetry(detail)
+    step = held_result_step(ctx, wdk_step_id)
     plan = await _planned(ctx.deps.site_id, step, ask)
     columns = await _named_columns(ctx.deps.site_id, step, ask, plan)
     asked = ResultAsk(format=ask.format, columns=columns, step=step)
     link = result_link(ctx.deps.state.conversation_id, asked)
-    return _step_named(ctx.deps.strategy_session, step), link, plan
+    return result_named(ctx.deps.strategy_session, step), link, plan
 
 
 async def export_result(

@@ -56,6 +56,7 @@ Never answer it from memory or the web.
 question about what a step does, why, or which genes dropped out changes nothing either: \
 read and answer.
 - A question the gene record, the literature or an explanation answers builds nothing.
+- What a result's genes do is read with run_enrichment and read_result_table, not with a file.
 - A message that names a topic but no criterion the site can search builds nothing: say in \
 a few lines what the site can find for it and offer rows.
 - Do the change that was asked and nothing else. When the site cannot do it as asked, say why \

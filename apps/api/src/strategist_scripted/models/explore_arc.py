@@ -22,7 +22,7 @@ ONE_READING_ARC: Final = "explore-one-reading"
 ONTO_ARC: Final = "explore-onto"
 ONTO_LABEL: Final = "Signal peptides of the strategy"
 ONTO_READING: Final = (
-    "[mock] The site's signal peptide search narrows the strategy this thread "
+    "[mock] The site's signal peptide search narrows the strategy this conversation "
     "holds, and the row under this reply counts the genes both keep."
 )
 FIRST_LABEL = "Genes with a predicted signal peptide"

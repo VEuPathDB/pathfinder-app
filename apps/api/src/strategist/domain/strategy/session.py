@@ -282,7 +282,7 @@ class StrategySession:
                 title="conversation has no built result",
                 detail=(
                     "The strategy of this conversation has no step on the site "
-                    "yet, so it has no result to export."
+                    "yet, so it has no result to read or export."
                 ),
             )
         if self.held_wdk_step(named) is None:

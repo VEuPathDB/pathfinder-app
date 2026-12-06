@@ -12,6 +12,7 @@ _READS = frozenset(
         "preview_eda_subset",
         *CHECK_TOOL_NAMES,
         "plan_gene_model_audit",
+        "read_result_table",
     }
 )
 _AUDIT_STATE_READS = frozenset(
@@ -26,6 +27,7 @@ _SEARCHES = frozenset(
         "count_by_column",
         "count_step_by_column",
         "run_control_tests_on_step",
+        "run_enrichment",
     }
 )
 _ASKS = frozenset(

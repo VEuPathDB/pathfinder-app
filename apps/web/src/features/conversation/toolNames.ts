@@ -64,12 +64,14 @@ export const TOOL_LABELS: Record<string, string> = {
   save_gene_set: "Save gene set",
   list_gene_sets: "List gene sets",
   export_result: "Export a file",
+  read_result_table: "Read the result table",
   lookup_gene_records: "Look up genes",
   read_gene_record: "Read a gene record",
   get_ai_expression_summary: "Read expression summary",
   // Durable jobs
   run_control_tests_on_step: "Run control tests",
   optimize_search_parameters: "Optimize parameters",
+  run_enrichment: "Run enrichment",
   // Memory
   search_memory: "Search memory",
   remember: "Remember",

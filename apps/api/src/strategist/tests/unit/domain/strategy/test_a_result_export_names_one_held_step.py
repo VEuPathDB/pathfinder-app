@@ -45,6 +45,6 @@ def test_a_strategy_with_no_step_on_the_site_has_no_result_step() -> None:
         title="conversation has no built result",
         detail=(
             "The strategy of this conversation has no step on the site yet, "
-            "so it has no result to export."
+            "so it has no result to read or export."
         ),
     )

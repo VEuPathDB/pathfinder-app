@@ -1,0 +1,2013 @@
+{
+  "provenance": {
+    "site": "plasmodb",
+    "host": "qa.plasmodb.org",
+    "recorded_at": "2026-10-18",
+    "source": "ai-wdk-mcp tests/unit/separation/fixtures/one_run_requests.json, stage enrich",
+    "reads": "the GO and pathway enrichment forms, the step count, the four analyses created on step 227274500 and their results",
+    "edits": "the account id is 1000001; each result is cut to resultData and pvalueCutoff, which drops the download access tokens; each analysis drops its HTML description",
+    "unrecorded": "no word enrichment, which the run did not make; a word term is read from word and pathwayName, the field names WDK-ANS-007 states as verified live on two sites"
+  },
+  "stepId": 227274500,
+  "userId": 1000001,
+  "forms": {
+    "go-enrichment": {
+      "searchData": {
+        "paramNames": [
+          "organism",
+          "goAssociationsOntologies",
+          "goEvidenceCodes",
+          "goSubset",
+          "pValueCutoff"
+        ],
+        "isCacheable": false,
+        "displayName": "Gene Ontology Enrichment",
+        "releaseVersion": "22",
+        "name": "go-enrichment",
+        "description": "<p>The Gene Ontology (GO) is a public resource that develops organism \n            independent ontologies (structured controlled vocabularies) that describe \n            a gene&rsquo;s molecular function, cellular component or biological processes. \n            GO Terms are associated with genes as a form of annotation. \n            This tool looks for enriched GO terms &#8212; GO terms that appear in the genes of \n            your search result (subset) more frequently than they do in the set of all genes \n            for that organism (background).\n           </p>\n           <p>For statistical reasons, this analysis can only be performed on a set of genes \n             from a single organism. If your gene result contains genes from several organisms, \n             use the Filter Table to limit your gene result. Then choose an Ontology, a GO Association \n             Source, and a P-Value Cutoff and click Submit.\n           </p>\n           <p> By selecting GOSlim_generic_only for the GO subset parameter the background dataset\n             and the gene list will be limited to GO terms from the GO Slim generic subset. \n           </p>\n           <p>Hover over the help icon <div class=\"HelpTrigger\"><i class=\"fa fa-question-circle\"></i></div>\n             next to each parameter for more information about that parameter.\n           </p>",
+        "groups": [
+          {
+            "displayType": "hidden",
+            "displayName": "",
+            "name": "_hidden",
+            "description": "",
+            "isVisible": false,
+            "parameters": []
+          },
+          {
+            "displayType": "empty",
+            "displayName": "",
+            "name": "empty",
+            "description": "",
+            "isVisible": true,
+            "parameters": [
+              "organism",
+              "goAssociationsOntologies",
+              "goEvidenceCodes",
+              "goSubset",
+              "pValueCutoff"
+            ]
+          }
+        ],
+        "customThumbnail": "wdkCustomization/images/go-analysis-logo.png",
+        "shortDescription": "Find Gene Ontology terms that are enriched in your gene result.",
+        "parameters": [
+          {
+            "displayName": "Organism",
+            "minSelectedCount": 1,
+            "maxSelectedCount": 1,
+            "isVisible": true,
+            "type": "single-pick-vocabulary",
+            "help": "Choose an organism to run the enrichment analysis on.   To see all organisms, select 'All results' filter above. \n  (Only organisms with enrichment results are shown here).",
+            "dependentParams": [],
+            "displayType": "select",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "Plasmodium falciparum 3D7",
+                "Plasmodium falciparum 3D7",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "organism",
+            "initialDisplayValue": "Plasmodium falciparum 3D7",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "displayName": "Ontology",
+            "minSelectedCount": 1,
+            "maxSelectedCount": 1,
+            "isVisible": true,
+            "type": "single-pick-vocabulary",
+            "help": "Choose the Ontology that you are interested in analyzing. Only terms from this ontology will be considered during the enrichment analysis.\nThe ontologies are three structured, controlled vocabularies that describe gene products in terms of their related biological processes, cellular components and molecular functions. For statistical reasons, only one ontology may be analyzed at once. If you are interested in more than one, run separate GO enrichment analyses.",
+            "dependentParams": [],
+            "displayType": "checkBox",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "Cellular Component",
+                "Cellular Component",
+                null
+              ],
+              [
+                "Molecular Function",
+                "Molecular Function",
+                null
+              ],
+              [
+                "Biological Process",
+                "Biological Process",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "goAssociationsOntologies",
+            "initialDisplayValue": "Cellular Component",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "displayName": "Evidence",
+            "minSelectedCount": 1,
+            "maxSelectedCount": -1,
+            "isVisible": true,
+            "type": "multi-pick-vocabulary",
+            "help": "A GO Evidence Code of IEA is assigned to a computationally assigned association.All others have some degree of curation",
+            "dependentParams": [],
+            "displayType": "checkBox",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "Computed",
+                "Computed",
+                null
+              ],
+              [
+                "Curated",
+                "Curated",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "goEvidenceCodes",
+            "initialDisplayValue": "[\"Computed\",\"Curated\"]",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "displayName": "Limit to GO Slim terms",
+            "minSelectedCount": 1,
+            "maxSelectedCount": 1,
+            "isVisible": true,
+            "type": "single-pick-vocabulary",
+            "help": "Choose Yes to limit enrichment analysis based on terms that are in the GO Slim generic subset. This will limit both the background and the gene list of interest.",
+            "dependentParams": [],
+            "displayType": "checkBox",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "No",
+                "No",
+                null
+              ],
+              [
+                "Yes",
+                "Yes",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "goSubset",
+            "initialDisplayValue": "No",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "max": 1.0,
+            "displayName": "P-Value cutoff",
+            "increment": 0.01,
+            "isVisible": true,
+            "type": "number",
+            "help": "Choose the P-Value Cutoff that a GO term must meet before it is considered enriched in your gene result. The P-value is a statistical measure of the likelihood that a certain GO term appears among the genes in your results more often than it appears in the set of all genes for that organism (background).",
+            "dependentParams": [],
+            "isReadOnly": false,
+            "min": 0.0,
+            "allowEmptyValue": false,
+            "name": "pValueCutoff",
+            "initialDisplayValue": "0.05",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          }
+        ]
+      },
+      "validation": {
+        "level": "DISPLAYABLE",
+        "isValid": true
+      }
+    },
+    "pathway-enrichment": {
+      "searchData": {
+        "paramNames": [
+          "organism",
+          "pathwaysSources",
+          "pValueCutoff",
+          "exact_match_only",
+          "exclude_incomplete_ec"
+        ],
+        "isCacheable": false,
+        "displayName": "Metabolic Pathway Enrichment",
+        "releaseVersion": "22",
+        "name": "pathway-enrichment",
+        "description": "",
+        "groups": [
+          {
+            "displayType": "hidden",
+            "displayName": "",
+            "name": "_hidden",
+            "description": "",
+            "isVisible": false,
+            "parameters": []
+          },
+          {
+            "displayType": "empty",
+            "displayName": "",
+            "name": "empty",
+            "description": "",
+            "isVisible": true,
+            "parameters": [
+              "organism",
+              "pathwaysSources",
+              "pValueCutoff",
+              "exact_match_only",
+              "exclude_incomplete_ec"
+            ]
+          }
+        ],
+        "customThumbnail": "wdkCustomization/images/pathway-analysis-logo2.png",
+        "shortDescription": "Find Metabolic Pathways that are enriched in your Genes result.",
+        "parameters": [
+          {
+            "displayName": "Organism",
+            "minSelectedCount": 1,
+            "maxSelectedCount": 1,
+            "isVisible": true,
+            "type": "single-pick-vocabulary",
+            "help": "Choose an organism to run the enrichment analysis on.   To see all organisms, select 'All results' filter above. \n  (Only organisms with enrichment results are shown here).",
+            "dependentParams": [],
+            "displayType": "select",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "Plasmodium falciparum 3D7",
+                "Plasmodium falciparum 3D7",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "organism",
+            "initialDisplayValue": "Plasmodium falciparum 3D7",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "displayName": "Pathway Sources",
+            "minSelectedCount": 1,
+            "maxSelectedCount": -1,
+            "isVisible": true,
+            "type": "multi-pick-vocabulary",
+            "help": "Pathway Sources",
+            "dependentParams": [],
+            "displayType": "checkBox",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "KEGG",
+                "KEGG",
+                null
+              ],
+              [
+                "MetaCyc",
+                "MetaCyc",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "pathwaysSources",
+            "initialDisplayValue": "[\"KEGG\",\"MetaCyc\"]",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "max": 1.0,
+            "displayName": "P-Value cutoff",
+            "increment": 0.01,
+            "isVisible": true,
+            "type": "number",
+            "help": "P-Value cutoff",
+            "dependentParams": [],
+            "isReadOnly": false,
+            "min": 0.0,
+            "allowEmptyValue": false,
+            "name": "pValueCutoff",
+            "initialDisplayValue": "0.05",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "displayName": "EC Exact Match Only",
+            "minSelectedCount": 1,
+            "maxSelectedCount": 1,
+            "isVisible": true,
+            "type": "single-pick-vocabulary",
+            "help": "Choose whether or not to only use exact EC Number matches in this query. Choosing No will match 2.7.1.1 with incomplete partial matches such as 2.7.-.-.  Yes will ONLY match 2.7.1.1 with itself.",
+            "dependentParams": [],
+            "displayType": "select",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "Yes",
+                "Yes",
+                null
+              ],
+              [
+                "No",
+                "No",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "exact_match_only",
+            "initialDisplayValue": "Yes",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          },
+          {
+            "displayName": "Exclude Incomplete EC Numbers",
+            "minSelectedCount": 1,
+            "maxSelectedCount": 1,
+            "isVisible": true,
+            "type": "single-pick-vocabulary",
+            "help": "Choose whether to exclude incomplete EC numbers from this query. Choosing yes will exclude incomplete EC numbers such as 1.-.-.-",
+            "dependentParams": [],
+            "displayType": "select",
+            "isReadOnly": false,
+            "vocabulary": [
+              [
+                "No",
+                "No",
+                null
+              ],
+              [
+                "Yes",
+                "Yes",
+                null
+              ]
+            ],
+            "allowEmptyValue": false,
+            "name": "exclude_incomplete_ec",
+            "initialDisplayValue": "No",
+            "properties": {
+              "organisms": [
+                "P. falciparum",
+                "P. vivax",
+                "P. yoelii",
+                "P. berghei",
+                "P. chabaudi",
+                "P. knowlesi"
+              ],
+              "specificAttribution": []
+            },
+            "group": "empty"
+          }
+        ]
+      },
+      "validation": {
+        "level": "DISPLAYABLE",
+        "isValid": true
+      }
+    }
+  },
+  "stepCount": {
+    "records": [],
+    "meta": {
+      "displayViewTotalCount": 80,
+      "tables": [],
+      "pagination": {
+        "offset": 0,
+        "numRecords": 0
+      },
+      "cachePreviouslyExisted": true,
+      "viewTotalCount": 81,
+      "sorting": [],
+      "recordClassName": "transcript",
+      "responseCount": 0,
+      "attributes": [],
+      "totalCount": 81,
+      "displayTotalCount": 80
+    }
+  },
+  "analyses": [
+    {
+      "analysisName": "go-enrichment",
+      "ontology": "Molecular Function",
+      "created": {
+        "displayName": "Gene Ontology Enrichment",
+        "stepId": 227274500,
+        "analysisId": 200111380,
+        "shortDescription": "Find Gene Ontology terms that are enriched in your gene result.",
+        "parameters": {
+          "goAssociationsOntologies": "Molecular Function",
+          "organism": "Plasmodium falciparum 3D7",
+          "goSubset": "No",
+          "pValueCutoff": "0.05",
+          "goEvidenceCodes": "[\"Computed\",\"Curated\"]"
+        },
+        "validation": {
+          "level": "RUNNABLE",
+          "isValid": true
+        },
+        "analysisName": "go-enrichment",
+        "status": "CREATED"
+      },
+      "result": {
+        "resultData": [
+          {
+            "bonferroni": "1.8968193536698056e-05",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0004197",
+            "goTerm": "cysteine-type endopeptidase activity",
+            "oddsRatio": "23.74",
+            "foldEnrich": "16.09",
+            "pValue": "1.41553683109687e-07",
+            "percentInResult": "26.0",
+            "benjamini": "1.8968193536698056e-05",
+            "bgdGenes": "26"
+          },
+          {
+            "bonferroni": "0.0015813775668610279",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0008234",
+            "goTerm": "cysteine-type peptidase activity",
+            "oddsRatio": "10.95",
+            "foldEnrich": "8.72",
+            "pValue": "1.1801325125828565e-05",
+            "percentInResult": "14.0",
+            "benjamini": "0.0007906887834305139",
+            "bgdGenes": "48"
+          },
+          {
+            "bonferroni": "0.006030843897072965",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,PF3D7_0311700,&autoRun=1'>9</a>",
+            "goId": "GO:0004175",
+            "goTerm": "endopeptidase activity",
+            "oddsRatio": "6.25",
+            "foldEnrich": "5.22",
+            "pValue": "4.5006297739350484e-05",
+            "percentInResult": "8.0",
+            "benjamini": "0.002010281299024322",
+            "bgdGenes": "103"
+          },
+          {
+            "bonferroni": "0.1529584252218119",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0031956",
+            "goTerm": "medium-chain fatty acid-CoA ligase activity",
+            "oddsRatio": "18.31",
+            "foldEnrich": "13.79",
+            "pValue": "0.0011414807852374023",
+            "percentInResult": "23.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "0.1529584252218119",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0120515",
+            "goTerm": "fatty acid-CoA ligase activity",
+            "oddsRatio": "18.31",
+            "foldEnrich": "13.79",
+            "pValue": "0.0011414807852374023",
+            "percentInResult": "23.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "0.11908838543483188",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0004467",
+            "goTerm": "long-chain fatty acid-CoA ligase activity",
+            "oddsRatio": "20.35",
+            "foldEnrich": "14.94",
+            "pValue": "0.0008887192942897902",
+            "percentInResult": "25.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "12"
+          },
+          {
+            "bonferroni": "0.11908838543483188",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0102391",
+            "goTerm": "decanoate-CoA ligase activity",
+            "oddsRatio": "20.35",
+            "foldEnrich": "14.94",
+            "pValue": "0.0008887192942897902",
+            "percentInResult": "25.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "12"
+          },
+          {
+            "bonferroni": "0.10988976472357688",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0302200,PF3D7_0302500,&autoRun=1'>2</a>",
+            "goId": "GO:0005253",
+            "goTerm": "monoatomic anion channel activity",
+            "oddsRatio": "120.68",
+            "foldEnrich": "39.84",
+            "pValue": "0.0008200728710714692",
+            "percentInResult": "66.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "0.12799523865269516",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,PF3D7_0311700,&autoRun=1'>9</a>",
+            "goId": "GO:0008233",
+            "goTerm": "peptidase activity",
+            "oddsRatio": "4.0",
+            "foldEnrich": "3.49",
+            "pValue": "0.0009551883481544414",
+            "percentInResult": "5.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "154"
+          },
+          {
+            "bonferroni": "0.1529584252218119",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0015645",
+            "goTerm": "fatty acid ligase activity",
+            "oddsRatio": "18.31",
+            "foldEnrich": "13.79",
+            "pValue": "0.0011414807852374023",
+            "percentInResult": "23.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "0.10988976472357688",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0302200,PF3D7_0302500,&autoRun=1'>2</a>",
+            "goId": "GO:0008509",
+            "goTerm": "monoatomic anion transmembrane transporter activity",
+            "oddsRatio": "120.68",
+            "foldEnrich": "39.84",
+            "pValue": "0.0008200728710714692",
+            "percentInResult": "66.0",
+            "benjamini": "0.013905311383801083",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "0.23754759362902406",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0016405",
+            "goTerm": "CoA-ligase activity",
+            "oddsRatio": "15.25",
+            "foldEnrich": "11.95",
+            "pValue": "0.001772743236037493",
+            "percentInResult": "20.0",
+            "benjamini": "0.019795632802418674",
+            "bgdGenes": "15"
+          },
+          {
+            "bonferroni": "0.34657260276950425",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0016878",
+            "goTerm": "acid-thiol ligase activity",
+            "oddsRatio": "13.07",
+            "foldEnrich": "10.55",
+            "pValue": "0.0025863627072351065",
+            "percentInResult": "17.0",
+            "benjamini": "0.02665943098226956",
+            "bgdGenes": "17"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "goId": "GO:0016877",
+            "goTerm": "ligase activity, forming carbon-sulfur bonds",
+            "oddsRatio": "7.94",
+            "foldEnrich": "6.9",
+            "pValue": "0.008877492804281763",
+            "percentInResult": "11.0",
+            "benjamini": "0.08497028826955402",
+            "bgdGenes": "26"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0016263",
+            "goTerm": "glycoprotein-N-acetylgalactosamine 3-beta-galactosyltransferase activity",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.11210920299427565",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0140103",
+            "goTerm": "catalytic activity, acting on a glycoprotein",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.11210920299427565",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0008378",
+            "goTerm": "galactosyltransferase activity",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.11210920299427565",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0103900,&autoRun=1'>1</a>",
+            "goId": "GO:0005537",
+            "goTerm": "D-mannose binding",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.11210920299427565",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0048531",
+            "goTerm": "beta-1,3-galactosyltransferase activity",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.11210920299427565",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0209300,&autoRun=1'>1</a>",
+            "goId": "GO:0008685",
+            "goTerm": "2-C-methyl-D-erythritol 2,4-cyclodiphosphate synthase activity",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.11210920299427565",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0203900,PF3D7_0204600,&autoRun=1'>2</a>",
+            "goId": "GO:0008409",
+            "goTerm": "5'-3' exonuclease activity",
+            "oddsRatio": "10.95",
+            "foldEnrich": "9.19",
+            "pValue": "0.01912915602800561",
+            "percentInResult": "15.0",
+            "benjamini": "0.12206223370251199",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,&autoRun=1'>1</a>",
+            "goId": "GO:0044620",
+            "goTerm": "ACP phosphopantetheine attachment site binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0102500,&autoRun=1'>1</a>",
+            "goId": "GO:0033691",
+            "goTerm": "sialic acid binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0203900,&autoRun=1'>1</a>",
+            "goId": "GO:0045145",
+            "goTerm": "single-stranded DNA 5'-3' DNA exonuclease activity",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,&autoRun=1'>1</a>",
+            "goId": "GO:0051192",
+            "goTerm": "prosthetic group binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0304600,&autoRun=1'>1</a>",
+            "goId": "GO:0043395",
+            "goTerm": "heparan sulfate proteoglycan binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,&autoRun=1'>1</a>",
+            "goId": "GO:0000035",
+            "goTerm": "acyl binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,&autoRun=1'>1</a>",
+            "goId": "GO:0140414",
+            "goTerm": "phosphopantetheine-dependent carrier activity",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0113900,&autoRun=1'>1</a>",
+            "goId": "GO:0019955",
+            "goTerm": "cytokine binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,&autoRun=1'>1</a>",
+            "goId": "GO:0008897",
+            "goTerm": "holo-[acyl-carrier-protein] synthase activity",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0311200,&autoRun=1'>1</a>",
+            "goId": "GO:0004832",
+            "goTerm": "valine-tRNA ligase activity",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,&autoRun=1'>1</a>",
+            "goId": "GO:0000036",
+            "goTerm": "acyl carrier activity",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0113900,&autoRun=1'>1</a>",
+            "goId": "GO:0019956",
+            "goTerm": "chemokine binding",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.13476775124547932",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0302200,PF3D7_0302500,&autoRun=1'>2</a>",
+            "goId": "GO:0005216",
+            "goTerm": "monoatomic ion channel activity",
+            "oddsRatio": "7.07",
+            "foldEnrich": "6.29",
+            "pValue": "0.03931914052865963",
+            "percentInResult": "10.0",
+            "benjamini": "0.1549636714953056",
+            "bgdGenes": "19"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0304600,&autoRun=1'>1</a>",
+            "goId": "GO:0043394",
+            "goTerm": "proteoglycan binding",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.16540147010723596",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0203900,&autoRun=1'>1</a>",
+            "goId": "GO:0008310",
+            "goTerm": "single-stranded DNA 3'-5' DNA exonuclease activity",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.16540147010723596",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0307400,&autoRun=1'>1</a>",
+            "goId": "GO:0051117",
+            "goTerm": "ATPase binding",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.16540147010723596",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0216600,&autoRun=1'>1</a>",
+            "goId": "GO:0051119",
+            "goTerm": "sugar transmembrane transporter activity",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.16540147010723596",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0204600,&autoRun=1'>1</a>",
+            "goId": "GO:0004534",
+            "goTerm": "5'-3' RNA exonuclease activity",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.16540147010723596",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0301000,&autoRun=1'>1</a>",
+            "goId": "GO:0016208",
+            "goTerm": "AMP binding",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.16540147010723596",
+            "bgdGenes": "3"
+          }
+        ],
+        "pvalueCutoff": "0.05"
+      }
+    },
+    {
+      "analysisName": "go-enrichment",
+      "ontology": "Biological Process",
+      "created": {
+        "displayName": "Gene Ontology Enrichment (1)",
+        "stepId": 227274500,
+        "analysisId": 200111390,
+        "shortDescription": "Find Gene Ontology terms that are enriched in your gene result.",
+        "parameters": {
+          "goAssociationsOntologies": "Biological Process",
+          "organism": "Plasmodium falciparum 3D7",
+          "goSubset": "No",
+          "pValueCutoff": "0.05",
+          "goEvidenceCodes": "[\"Computed\",\"Curated\"]"
+        },
+        "validation": {
+          "level": "RUNNABLE",
+          "isValid": true
+        },
+        "analysisName": "go-enrichment",
+        "status": "CREATED"
+      },
+      "result": {
+        "resultData": [
+          {
+            "bonferroni": "4.313587167394928e-18",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102500,PF3D7_0113000,PF3D7_0113900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0207500,PF3D7_0207600,PF3D7_0209000,PF3D7_0214900,PF3D7_0220800,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,&autoRun=1'>38</a>",
+            "goId": "GO:0044419",
+            "goTerm": "biological process involved in interspecies interaction between organisms",
+            "oddsRatio": "10.72",
+            "foldEnrich": "5.42",
+            "pValue": "2.5078995159272837e-20",
+            "percentInResult": "9.0",
+            "benjamini": "1.4378623891316426e-18",
+            "bgdGenes": "419"
+          },
+          {
+            "bonferroni": "3.630365607450006e-18",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102500,PF3D7_0113000,PF3D7_0113900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0207500,PF3D7_0207600,PF3D7_0209000,PF3D7_0214900,PF3D7_0220800,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,&autoRun=1'>38</a>",
+            "goId": "GO:0051701",
+            "goTerm": "biological process involved in interaction with host",
+            "oddsRatio": "10.78",
+            "foldEnrich": "5.45",
+            "pValue": "2.1106776787500034e-20",
+            "percentInResult": "9.0",
+            "benjamini": "1.4378623891316426e-18",
+            "bgdGenes": "417"
+          },
+          {
+            "bonferroni": "3.630365607450006e-18",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102500,PF3D7_0113000,PF3D7_0113900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0207500,PF3D7_0207600,PF3D7_0209000,PF3D7_0214900,PF3D7_0220800,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,&autoRun=1'>38</a>",
+            "goId": "GO:0044403",
+            "goTerm": "biological process involved in symbiotic interaction",
+            "oddsRatio": "10.78",
+            "foldEnrich": "5.45",
+            "pValue": "2.1106776787500034e-20",
+            "percentInResult": "9.0",
+            "benjamini": "1.4378623891316426e-18",
+            "bgdGenes": "417"
+          },
+          {
+            "bonferroni": "1.1355485975940246e-14",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0113000,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>28</a>",
+            "goId": "GO:0035821",
+            "goTerm": "modulation of process of another organism",
+            "oddsRatio": "11.1",
+            "foldEnrich": "6.67",
+            "pValue": "6.602026730197818e-17",
+            "percentInResult": "11.0",
+            "benjamini": "2.2710971951880493e-15",
+            "bgdGenes": "251"
+          },
+          {
+            "bonferroni": "1.1355485975940246e-14",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0113000,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>28</a>",
+            "goId": "GO:0044003",
+            "goTerm": "symbiont-mediated perturbation of host process",
+            "oddsRatio": "11.1",
+            "foldEnrich": "6.67",
+            "pValue": "6.602026730197818e-17",
+            "percentInResult": "11.0",
+            "benjamini": "2.2710971951880493e-15",
+            "bgdGenes": "251"
+          },
+          {
+            "bonferroni": "3.7687308597785586e-10",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0002377",
+            "goTerm": "immunoglobulin production",
+            "oddsRatio": "452.97",
+            "foldEnrich": "52.29",
+            "pValue": "2.191122592894511e-12",
+            "percentInResult": "87.0",
+            "benjamini": "5.383901228255083e-11",
+            "bgdGenes": "8"
+          },
+          {
+            "bonferroni": "3.7687308597785586e-10",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0002440",
+            "goTerm": "production of molecular mediator of immune response",
+            "oddsRatio": "452.97",
+            "foldEnrich": "52.29",
+            "pValue": "2.191122592894511e-12",
+            "percentInResult": "87.0",
+            "benjamini": "5.383901228255083e-11",
+            "bgdGenes": "8"
+          },
+          {
+            "bonferroni": "1.3682998816064708e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0113000,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>21</a>",
+            "goId": "GO:0052553",
+            "goTerm": "symbiont-mediated perturbation of host immune response",
+            "oddsRatio": "8.79",
+            "foldEnrich": "6.06",
+            "pValue": "7.955231869805062e-12",
+            "percentInResult": "10.0",
+            "benjamini": "1.5203332017849673e-10",
+            "bgdGenes": "207"
+          },
+          {
+            "bonferroni": "1.3682998816064708e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0113000,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>21</a>",
+            "goId": "GO:0052031",
+            "goTerm": "symbiont-mediated perturbation of host defense response",
+            "oddsRatio": "8.79",
+            "foldEnrich": "6.06",
+            "pValue": "7.955231869805062e-12",
+            "percentInResult": "10.0",
+            "benjamini": "1.5203332017849673e-10",
+            "bgdGenes": "207"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0042783",
+            "goTerm": "symbiont-mediated evasion of host immune response",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0009607",
+            "goTerm": "response to biotic stimulus",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0043207",
+            "goTerm": "response to external biotic stimulus",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0075136",
+            "goTerm": "response to host",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0051707",
+            "goTerm": "response to other organism",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0052200",
+            "goTerm": "symbiont-mediated response to host defenses",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "9.903198655704129e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0052572",
+            "goTerm": "response to host immune response",
+            "oddsRatio": "8.26",
+            "foldEnrich": "5.83",
+            "pValue": "5.757673637037284e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "205"
+          },
+          {
+            "bonferroni": "7.539165911537822e-09",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0020033",
+            "goTerm": "antigenic variation",
+            "oddsRatio": "8.41",
+            "foldEnrich": "5.92",
+            "pValue": "4.383235995080129e-11",
+            "percentInResult": "9.0",
+            "benjamini": "5.825410973943605e-10",
+            "bgdGenes": "202"
+          },
+          {
+            "bonferroni": "1.0834247289207383e-08",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0009605",
+            "goTerm": "response to external stimulus",
+            "oddsRatio": "8.22",
+            "foldEnrich": "5.8",
+            "pValue": "6.298980982097316e-11",
+            "percentInResult": "9.0",
+            "benjamini": "6.019026271781879e-10",
+            "bgdGenes": "206"
+          },
+          {
+            "bonferroni": "3.536297985951358e-08",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0050776",
+            "goTerm": "regulation of immune response",
+            "oddsRatio": "90.51",
+            "foldEnrich": "34.86",
+            "pValue": "2.0559872011345106e-10",
+            "percentInResult": "58.0",
+            "benjamini": "1.8612094662901886e-09",
+            "bgdGenes": "12"
+          },
+          {
+            "bonferroni": "7.559984218324523e-08",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0002376",
+            "goTerm": "immune system process",
+            "oddsRatio": "75.41",
+            "foldEnrich": "32.18",
+            "pValue": "4.3953396618165833e-10",
+            "percentInResult": "53.0",
+            "benjamini": "3.5999924849164398e-09",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "7.559984218324523e-08",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0002682",
+            "goTerm": "regulation of immune system process",
+            "oddsRatio": "75.41",
+            "foldEnrich": "32.18",
+            "pValue": "4.3953396618165833e-10",
+            "percentInResult": "53.0",
+            "benjamini": "3.5999924849164398e-09",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "1.9279842533306745e-07",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>18</a>",
+            "goId": "GO:0020013",
+            "goTerm": "symbiont-mediated perturbation of host erythrocyte aggregation",
+            "oddsRatio": "7.7",
+            "foldEnrich": "5.63",
+            "pValue": "1.120921077517834e-09",
+            "percentInResult": "9.0",
+            "benjamini": "8.763564787866702e-09",
+            "bgdGenes": "191"
+          },
+          {
+            "bonferroni": "2.287888065728779e-07",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>18</a>",
+            "goId": "GO:0044068",
+            "goTerm": "symbiont-mediated perturbation of host cellular process",
+            "oddsRatio": "7.61",
+            "foldEnrich": "5.57",
+            "pValue": "1.3301674800748715e-09",
+            "percentInResult": "9.0",
+            "benjamini": "9.947339416212084e-09",
+            "bgdGenes": "193"
+          },
+          {
+            "bonferroni": "2.2723181799022087e-05",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0113900,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0220800,PF3D7_0223400,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,&autoRun=1'>15</a>",
+            "goId": "GO:0020035",
+            "goTerm": "adhesion of symbiont to microvasculature",
+            "oddsRatio": "6.58",
+            "foldEnrich": "5.09",
+            "pValue": "1.3211152208733772e-07",
+            "percentInResult": "8.0",
+            "benjamini": "9.425315701869599e-07",
+            "bgdGenes": "176"
+          },
+          {
+            "bonferroni": "2.4505820824860955e-05",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0113900,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0220800,PF3D7_0223400,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,&autoRun=1'>15</a>",
+            "goId": "GO:0044650",
+            "goTerm": "adhesion of symbiont to host cell",
+            "oddsRatio": "6.53",
+            "foldEnrich": "5.06",
+            "pValue": "1.4247570247012183e-07",
+            "percentInResult": "8.0",
+            "benjamini": "9.425315701869599e-07",
+            "bgdGenes": "177"
+          },
+          {
+            "bonferroni": "2.4505820824860955e-05",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0113900,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0220800,PF3D7_0223400,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,&autoRun=1'>15</a>",
+            "goId": "GO:0044406",
+            "goTerm": "adhesion of symbiont to host",
+            "oddsRatio": "6.53",
+            "foldEnrich": "5.06",
+            "pValue": "1.4247570247012183e-07",
+            "percentInResult": "8.0",
+            "benjamini": "9.425315701869599e-07",
+            "bgdGenes": "177"
+          },
+          {
+            "bonferroni": "5.5493767998937746e-05",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0048583",
+            "goTerm": "regulation of response to stimulus",
+            "oddsRatio": "20.49",
+            "foldEnrich": "14.43",
+            "pValue": "3.2263818604033573e-07",
+            "percentInResult": "24.0",
+            "benjamini": "2.055324740701398e-06",
+            "bgdGenes": "29"
+          },
+          {
+            "bonferroni": "0.04753403381549057",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0015909",
+            "goTerm": "long-chain fatty acid transport",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.0002763606617179684",
+            "percentInResult": "100.0",
+            "benjamini": "0.0016976440648389488",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "0.1410525338242927",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0015908",
+            "goTerm": "fatty acid transport",
+            "oddsRatio": "120.68",
+            "foldEnrich": "39.84",
+            "pValue": "0.0008200728710714692",
+            "percentInResult": "66.0",
+            "benjamini": "0.004863880476699748",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "0.3133855531258161",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0204100,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0307400,&autoRun=1'>22</a>",
+            "goId": "GO:0050896",
+            "goTerm": "response to stimulus",
+            "oddsRatio": "2.28",
+            "foldEnrich": "1.88",
+            "pValue": "0.0018220090298012564",
+            "percentInResult": "3.0",
+            "benjamini": "0.010446185104193869",
+            "bgdGenes": "700"
+          },
+          {
+            "bonferroni": "0.42132860513559317",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,&autoRun=1'>8</a>",
+            "goId": "GO:0051603",
+            "goTerm": "proteolysis involved in protein catabolic process",
+            "oddsRatio": "3.77",
+            "foldEnrich": "3.34",
+            "pValue": "0.00244958491357903",
+            "percentInResult": "5.0",
+            "benjamini": "0.01359124532695462",
+            "bgdGenes": "143"
+          },
+          {
+            "bonferroni": "0.5675716724085231",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,&autoRun=1'>8</a>",
+            "goId": "GO:0030163",
+            "goTerm": "protein catabolic process",
+            "oddsRatio": "3.58",
+            "foldEnrich": "3.19",
+            "pValue": "0.0032998353047007157",
+            "percentInResult": "5.0",
+            "benjamini": "0.017736614762766348",
+            "bgdGenes": "150"
+          },
+          {
+            "bonferroni": "0.7211780549672863",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>4</a>",
+            "goId": "GO:0006631",
+            "goTerm": "fatty acid metabolic process",
+            "oddsRatio": "6.84",
+            "foldEnrich": "5.98",
+            "pValue": "0.004192895668414455",
+            "percentInResult": "10.0",
+            "benjamini": "0.021853880453554127",
+            "bgdGenes": "40"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0204600,PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,&autoRun=1'>9</a>",
+            "goId": "GO:0009057",
+            "goTerm": "macromolecule catabolic process",
+            "oddsRatio": "2.91",
+            "foldEnrich": "2.61",
+            "pValue": "0.006915594271595659",
+            "percentInResult": "4.0",
+            "benjamini": "0.034984771021013335",
+            "bgdGenes": "206"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102500,PF3D7_0103900,PF3D7_0113000,PF3D7_0113900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0203900,PF3D7_0204100,PF3D7_0204600,PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0208500,PF3D7_0209000,PF3D7_0209300,PF3D7_0212600,PF3D7_0214900,PF3D7_0215000,PF3D7_0215300,PF3D7_0216600,PF3D7_0220800,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0301000,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,PF3D7_0305000,PF3D7_0307400,PF3D7_0309100,PF3D7_0311200,PF3D7_0311600,PF3D7_0311700,&autoRun=1'>60</a>",
+            "goId": "GO:0008150",
+            "goTerm": "biological process",
+            "oddsRatio": "1.97",
+            "foldEnrich": "1.2",
+            "pValue": "0.008249646659748604",
+            "percentInResult": "2.0",
+            "benjamini": "0.04054112072790743",
+            "bgdGenes": "2986"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,PF3D7_0311700,&autoRun=1'>9</a>",
+            "goId": "GO:0006508",
+            "goTerm": "proteolysis",
+            "oddsRatio": "2.78",
+            "foldEnrich": "2.5",
+            "pValue": "0.009071596879101092",
+            "percentInResult": "4.0",
+            "benjamini": "0.043342073977927435",
+            "bgdGenes": "215"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0015718",
+            "goTerm": "monocarboxylic acid transport",
+            "oddsRatio": "13.38",
+            "foldEnrich": "10.87",
+            "pValue": "0.013782971028441646",
+            "percentInResult": "18.0",
+            "benjamini": "0.06407218964572874",
+            "bgdGenes": "11"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207500,PF3D7_0207600,PF3D7_0304600,&autoRun=1'>3</a>",
+            "goId": "GO:0035891",
+            "goTerm": "exit from host cell",
+            "oddsRatio": "6.29",
+            "foldEnrich": "5.6",
+            "pValue": "0.01576605610482399",
+            "percentInResult": "9.0",
+            "benjamini": "0.0713621486849928",
+            "bgdGenes": "32"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0016267",
+            "goTerm": "obsolete core 1 and core 2 O-glycan biosynthetic process",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.07195068251871423",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0203900,&autoRun=1'>1</a>",
+            "goId": "GO:0033567",
+            "goTerm": "DNA replication, Okazaki fragment processing",
+            "oddsRatio": "inf",
+            "foldEnrich": "59.76",
+            "pValue": "0.01673271686481726",
+            "percentInResult": "100.0",
+            "benjamini": "0.07195068251871423",
+            "bgdGenes": "1"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0015849",
+            "goTerm": "organic acid transport",
+            "oddsRatio": "10.95",
+            "foldEnrich": "9.19",
+            "pValue": "0.01912915602800561",
+            "percentInResult": "15.0",
+            "benjamini": "0.07833844849564202",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0046942",
+            "goTerm": "carboxylic acid transport",
+            "oddsRatio": "10.95",
+            "foldEnrich": "9.19",
+            "pValue": "0.01912915602800561",
+            "percentInResult": "15.0",
+            "benjamini": "0.07833844849564202",
+            "bgdGenes": "13"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0208500,PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>4</a>",
+            "goId": "GO:0032787",
+            "goTerm": "monocarboxylic acid metabolic process",
+            "oddsRatio": "4.01",
+            "foldEnrich": "3.68",
+            "pValue": "0.022710132564588217",
+            "percentInResult": "6.0",
+            "benjamini": "0.09084053025835287",
+            "bgdGenes": "65"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0015711",
+            "goTerm": "organic anion transport",
+            "oddsRatio": "8.02",
+            "foldEnrich": "7.03",
+            "pValue": "0.03194874796095557",
+            "percentInResult": "11.0",
+            "benjamini": "0.12489056021100814",
+            "bgdGenes": "17"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0311200,&autoRun=1'>1</a>",
+            "goId": "GO:0006438",
+            "goTerm": "valyl-tRNA aminoacylation",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.12685601261514767",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0311600,&autoRun=1'>1</a>",
+            "goId": "GO:0018279",
+            "goTerm": "protein N-linked glycosylation via asparagine",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.166514795776673",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0006869",
+            "goTerm": "lipid transport",
+            "oddsRatio": "6.33",
+            "foldEnrich": "5.69",
+            "pValue": "0.04726551976181037",
+            "percentInResult": "9.0",
+            "benjamini": "0.166514795776673",
+            "bgdGenes": "21"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0204600,PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0307400,&autoRun=1'>9</a>",
+            "goId": "GO:0009056",
+            "goTerm": "catabolic process",
+            "oddsRatio": "2.03",
+            "foldEnrich": "1.88",
+            "pValue": "0.047627477811175725",
+            "percentInResult": "3.0",
+            "benjamini": "0.166514795776673",
+            "bgdGenes": "286"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0307400,&autoRun=1'>1</a>",
+            "goId": "GO:0006515",
+            "goTerm": "protein quality control for misfolded or incompletely synthesized proteins",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.166514795776673",
+            "bgdGenes": "3"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,&autoRun=1'>2</a>",
+            "goId": "GO:0010876",
+            "goTerm": "lipid localization",
+            "oddsRatio": "6.33",
+            "foldEnrich": "5.69",
+            "pValue": "0.04726551976181037",
+            "percentInResult": "9.0",
+            "benjamini": "0.166514795776673",
+            "bgdGenes": "21"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0203900,&autoRun=1'>1</a>",
+            "goId": "GO:0006273",
+            "goTerm": "lagging strand elongation",
+            "oddsRatio": "29.76",
+            "foldEnrich": "19.92",
+            "pValue": "0.04937357316633909",
+            "percentInResult": "33.0",
+            "benjamini": "0.166514795776673",
+            "bgdGenes": "3"
+          }
+        ],
+        "pvalueCutoff": "0.05"
+      }
+    },
+    {
+      "analysisName": "go-enrichment",
+      "ontology": "Cellular Component",
+      "created": {
+        "displayName": "Gene Ontology Enrichment (1)",
+        "stepId": 227274500,
+        "analysisId": 200111400,
+        "shortDescription": "Find Gene Ontology terms that are enriched in your gene result.",
+        "parameters": {
+          "goAssociationsOntologies": "Cellular Component",
+          "organism": "Plasmodium falciparum 3D7",
+          "goSubset": "No",
+          "pValueCutoff": "0.05",
+          "goEvidenceCodes": "[\"Computed\",\"Curated\"]"
+        },
+        "validation": {
+          "level": "RUNNABLE",
+          "isValid": true
+        },
+        "analysisName": "go-enrichment",
+        "status": "CREATED"
+      },
+      "result": {
+        "resultData": [
+          {
+            "bonferroni": "1.538675529691244e-15",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102300,PF3D7_0106600,PF3D7_0113000,PF3D7_0113900,PF3D7_0114200,PF3D7_0114500,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0201400,PF3D7_0220300,PF3D7_0220500,PF3D7_0221000,PF3D7_0221200,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,PF3D7_0310400,&autoRun=1'>42</a>",
+            "goId": "GO:0044217",
+            "goTerm": "other organism part",
+            "oddsRatio": "8.04",
+            "foldEnrich": "3.94",
+            "pValue": "1.8317565829657665e-17",
+            "percentInResult": "6.0",
+            "benjamini": "7.69337764845622e-16",
+            "bgdGenes": "637"
+          },
+          {
+            "bonferroni": "1.538675529691244e-15",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102300,PF3D7_0106600,PF3D7_0113000,PF3D7_0113900,PF3D7_0114200,PF3D7_0114500,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0201400,PF3D7_0220300,PF3D7_0220500,PF3D7_0221000,PF3D7_0221200,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,PF3D7_0310400,&autoRun=1'>42</a>",
+            "goId": "GO:0018995",
+            "goTerm": "host cellular component",
+            "oddsRatio": "8.04",
+            "foldEnrich": "3.94",
+            "pValue": "1.8317565829657665e-17",
+            "percentInResult": "6.0",
+            "benjamini": "7.69337764845622e-16",
+            "bgdGenes": "637"
+          },
+          {
+            "bonferroni": "1.6351006997647004e-11",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0106600,PF3D7_0113000,PF3D7_0113900,PF3D7_0114200,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,PF3D7_0310400,&autoRun=1'>35</a>",
+            "goId": "GO:0033643",
+            "goTerm": "host cell part",
+            "oddsRatio": "6.45",
+            "foldEnrich": "3.76",
+            "pValue": "1.946548452100834e-13",
+            "percentInResult": "6.0",
+            "benjamini": "5.450335665882335e-12",
+            "bgdGenes": "557"
+          },
+          {
+            "bonferroni": "2.4750973530721137e-11",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0310400,&autoRun=1'>23</a>",
+            "goId": "GO:0020002",
+            "goTerm": "host cell plasma membrane",
+            "oddsRatio": "9.45",
+            "foldEnrich": "6.28",
+            "pValue": "2.9465444679429926e-13",
+            "percentInResult": "10.0",
+            "benjamini": "5.7361336364723216e-12",
+            "bgdGenes": "219"
+          },
+          {
+            "bonferroni": "2.8680668182361607e-11",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101900,PF3D7_0114700,PF3D7_0115300,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0222500,PF3D7_0222700,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0302200,PF3D7_0302500,PF3D7_0310400,&autoRun=1'>24</a>",
+            "goId": "GO:0033644",
+            "goTerm": "host cell membrane",
+            "oddsRatio": "8.91",
+            "foldEnrich": "5.88",
+            "pValue": "3.414365259804953e-13",
+            "percentInResult": "9.0",
+            "benjamini": "5.7361336364723216e-12",
+            "bgdGenes": "244"
+          },
+          {
+            "bonferroni": "0.00012870287104609383",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0113900,PF3D7_0114200,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>20</a>",
+            "goId": "GO:0020036",
+            "goTerm": "Maurer's cleft",
+            "oddsRatio": "4.2",
+            "foldEnrich": "3.23",
+            "pValue": "1.5321770362630218e-06",
+            "percentInResult": "5.0",
+            "benjamini": "1.3357771910376692e-05",
+            "bgdGenes": "370"
+          },
+          {
+            "bonferroni": "0.00011847820481855957",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0113900,PF3D7_0114200,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,PF3D7_0302500,PF3D7_0304600,PF3D7_0310400,&autoRun=1'>23</a>",
+            "goId": "GO:0043656",
+            "goTerm": "host intracellular region",
+            "oddsRatio": "3.85",
+            "foldEnrich": "2.89",
+            "pValue": "1.4104548192685664e-06",
+            "percentInResult": "4.0",
+            "benjamini": "1.3357771910376692e-05",
+            "bgdGenes": "475"
+          },
+          {
+            "bonferroni": "0.00013357771910376692",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0115600,PF3D7_0200200,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0214900,PF3D7_0223400,PF3D7_0300700,PF3D7_0300800,&autoRun=1'>15</a>",
+            "goId": "GO:0020003",
+            "goTerm": "symbiont-containing vacuole",
+            "oddsRatio": "5.3",
+            "foldEnrich": "4.21",
+            "pValue": "1.5902109417115109e-06",
+            "percentInResult": "7.0",
+            "benjamini": "1.3357771910376692e-05",
+            "bgdGenes": "213"
+          },
+          {
+            "bonferroni": "0.00011414102477644543",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0113900,PF3D7_0114200,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,PF3D7_0302500,PF3D7_0304600,PF3D7_0310400,&autoRun=1'>23</a>",
+            "goId": "GO:0033646",
+            "goTerm": "host intracellular part",
+            "oddsRatio": "3.86",
+            "foldEnrich": "2.9",
+            "pValue": "1.3588217235291122e-06",
+            "percentInResult": "4.0",
+            "benjamini": "1.3357771910376692e-05",
+            "bgdGenes": "474"
+          },
+          {
+            "bonferroni": "0.00011414102477644543",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0113900,PF3D7_0114200,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,PF3D7_0302500,PF3D7_0304600,PF3D7_0310400,&autoRun=1'>23</a>",
+            "goId": "GO:0030430",
+            "goTerm": "host cell cytoplasm",
+            "oddsRatio": "3.86",
+            "foldEnrich": "2.9",
+            "pValue": "1.3588217235291122e-06",
+            "percentInResult": "4.0",
+            "benjamini": "1.3357771910376692e-05",
+            "bgdGenes": "474"
+          },
+          {
+            "bonferroni": "0.00023359941423278064",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0005615",
+            "goTerm": "extracellular space",
+            "oddsRatio": "14.06",
+            "foldEnrich": "10.73",
+            "pValue": "2.780945407533103e-06",
+            "percentInResult": "17.0",
+            "benjamini": "2.123631038479824e-05",
+            "bgdGenes": "39"
+          },
+          {
+            "bonferroni": "0.0007103765921691261",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0113900,PF3D7_0114200,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201200,PF3D7_0201300,PF3D7_0221400,PF3D7_0222800,PF3D7_0223400,PF3D7_0300400,PF3D7_0300700,PF3D7_0300800,PF3D7_0310400,&autoRun=1'>21</a>",
+            "goId": "GO:0033655",
+            "goTerm": "host cell cytoplasm part",
+            "oddsRatio": "3.59",
+            "foldEnrich": "2.79",
+            "pValue": "8.456864192489596e-06",
+            "percentInResult": "4.0",
+            "benjamini": "5.919804934742718e-05",
+            "bgdGenes": "450"
+          },
+          {
+            "bonferroni": "0.005806211430135347",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0102500,PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0302500,PF3D7_0310400,&autoRun=1'>10</a>",
+            "goId": "GO:0005576",
+            "goTerm": "extracellular region",
+            "oddsRatio": "5.26",
+            "foldEnrich": "4.43",
+            "pValue": "6.912156464446842e-05",
+            "percentInResult": "7.0",
+            "benjamini": "0.00044663164847194976",
+            "bgdGenes": "135"
+          },
+          {
+            "bonferroni": "0.07853161022685633",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102300,PF3D7_0102500,PF3D7_0102700,PF3D7_0103900,PF3D7_0106600,PF3D7_0107900,PF3D7_0108700,PF3D7_0109100,PF3D7_0112100,PF3D7_0113000,PF3D7_0113900,PF3D7_0114200,PF3D7_0114500,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0201400,PF3D7_0203900,PF3D7_0204100,PF3D7_0204600,PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0208500,PF3D7_0209000,PF3D7_0209300,PF3D7_0212600,PF3D7_0214900,PF3D7_0215000,PF3D7_0215300,PF3D7_0216600,PF3D7_0220300,PF3D7_0220500,PF3D7_0220800,PF3D7_0221000,PF3D7_0221200,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0301000,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,PF3D7_0305000,PF3D7_0307400,PF3D7_0309100,PF3D7_0310400,PF3D7_0311200,PF3D7_0311600,PF3D7_0311700,&autoRun=1'>75</a>",
+            "goId": "GO:0110165",
+            "goTerm": "cellular anatomical structure",
+            "oddsRatio": "9.93",
+            "foldEnrich": "1.12",
+            "pValue": "0.0009349001217482896",
+            "percentInResult": "1.0",
+            "benjamini": "0.005609400730489738",
+            "bgdGenes": "4019"
+          },
+          {
+            "bonferroni": "0.10494161510899079",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0100600,PF3D7_0100800,PF3D7_0100900,PF3D7_0101000,PF3D7_0101800,PF3D7_0101900,PF3D7_0102300,PF3D7_0102500,PF3D7_0102700,PF3D7_0103900,PF3D7_0106600,PF3D7_0107900,PF3D7_0108700,PF3D7_0109100,PF3D7_0112100,PF3D7_0113000,PF3D7_0113900,PF3D7_0114200,PF3D7_0114500,PF3D7_0114700,PF3D7_0115300,PF3D7_0115400,PF3D7_0115600,PF3D7_0200200,PF3D7_0200400,PF3D7_0200500,PF3D7_0200600,PF3D7_0201000,PF3D7_0201200,PF3D7_0201300,PF3D7_0201400,PF3D7_0203900,PF3D7_0204100,PF3D7_0204600,PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,PF3D7_0208500,PF3D7_0209000,PF3D7_0209300,PF3D7_0212600,PF3D7_0214900,PF3D7_0215000,PF3D7_0215300,PF3D7_0216600,PF3D7_0220300,PF3D7_0220500,PF3D7_0220800,PF3D7_0221000,PF3D7_0221200,PF3D7_0221400,PF3D7_0222500,PF3D7_0222700,PF3D7_0222800,PF3D7_0223200,PF3D7_0223400,PF3D7_0300400,PF3D7_0300500,PF3D7_0300700,PF3D7_0300800,PF3D7_0301000,PF3D7_0302200,PF3D7_0302500,PF3D7_0304600,PF3D7_0305000,PF3D7_0307400,PF3D7_0309100,PF3D7_0310400,PF3D7_0311200,PF3D7_0311600,PF3D7_0311700,&autoRun=1'>75</a>",
+            "goId": "GO:0005575",
+            "goTerm": "cellular component",
+            "oddsRatio": "9.56",
+            "foldEnrich": "1.11",
+            "pValue": "0.0012493049417737",
+            "percentInResult": "1.0",
+            "benjamini": "0.006996107673932719",
+            "bgdGenes": "4036"
+          },
+          {
+            "bonferroni": "0.14801736664270254",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0212600,PF3D7_0214900,PF3D7_0220800,PF3D7_0302200,PF3D7_0302500,&autoRun=1'>5</a>",
+            "goId": "GO:0020008",
+            "goTerm": "rhoptry",
+            "oddsRatio": "6.48",
+            "foldEnrich": "5.64",
+            "pValue": "0.0017621115076512208",
+            "percentInResult": "9.0",
+            "benjamini": "0.009251085415168909",
+            "bgdGenes": "53"
+          },
+          {
+            "bonferroni": "0.25315213529349173",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0102300,PF3D7_0114500,PF3D7_0201400,PF3D7_0220300,PF3D7_0220500,PF3D7_0221000,PF3D7_0221200,&autoRun=1'>7</a>",
+            "goId": "GO:0043657",
+            "goTerm": "host cell",
+            "oddsRatio": "4.06",
+            "foldEnrich": "3.61",
+            "pValue": "0.003013715896351092",
+            "percentInResult": "6.0",
+            "benjamini": "0.01489130207608775",
+            "bgdGenes": "116"
+          },
+          {
+            "bonferroni": "0.3062212840606445",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0005764",
+            "goTerm": "lysosome",
+            "oddsRatio": "3.91",
+            "foldEnrich": "3.49",
+            "pValue": "0.003645491476912435",
+            "percentInResult": "5.0",
+            "benjamini": "0.016116909687402346",
+            "bgdGenes": "120"
+          },
+          {
+            "bonferroni": "0.3062212840606445",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0000323",
+            "goTerm": "lytic vacuole",
+            "oddsRatio": "3.91",
+            "foldEnrich": "3.49",
+            "pValue": "0.003645491476912435",
+            "percentInResult": "5.0",
+            "benjamini": "0.016116909687402346",
+            "bgdGenes": "120"
+          },
+          {
+            "bonferroni": "0.5837154407800745",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0207400,PF3D7_0207500,PF3D7_0207600,PF3D7_0207700,PF3D7_0207800,PF3D7_0207900,PF3D7_0208000,&autoRun=1'>7</a>",
+            "goId": "GO:0005773",
+            "goTerm": "vacuole",
+            "oddsRatio": "3.44",
+            "foldEnrich": "3.1",
+            "pValue": "0.006948993342619935",
+            "percentInResult": "5.0",
+            "benjamini": "0.029185772039003726",
+            "bgdGenes": "135"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0102500,PF3D7_0212600,PF3D7_0214900,PF3D7_0220800,PF3D7_0302200,PF3D7_0302500,&autoRun=1'>6</a>",
+            "goId": "GO:0020007",
+            "goTerm": "apical complex",
+            "oddsRatio": "3.24",
+            "foldEnrich": "2.96",
+            "pValue": "0.015114169870444354",
+            "percentInResult": "4.0",
+            "benjamini": "0.060456679481777416",
+            "bgdGenes": "121"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0304600,&autoRun=1'>1</a>",
+            "goId": "GO:0042025",
+            "goTerm": "host cell nucleus",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.11616175573770791",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0043264",
+            "goTerm": "extracellular membraneless organelle",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.11616175573770791",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0310400,&autoRun=1'>1</a>",
+            "goId": "GO:0085026",
+            "goTerm": "tubovesicular membrane network",
+            "oddsRatio": "59.53",
+            "foldEnrich": "29.88",
+            "pValue": "0.03318907306791655",
+            "percentInResult": "50.0",
+            "benjamini": "0.11616175573770791",
+            "bgdGenes": "2"
+          },
+          {
+            "bonferroni": "1.0",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0102300,PF3D7_0107900,PF3D7_0108700,PF3D7_0203900,PF3D7_0204600,PF3D7_0208500,PF3D7_0209300,PF3D7_0305000,PF3D7_0307400,PF3D7_0311200,PF3D7_0311600,&autoRun=1'>11</a>",
+            "goId": "GO:0020011",
+            "goTerm": "apicoplast",
+            "oddsRatio": "1.91",
+            "foldEnrich": "1.76",
+            "pValue": "0.045106199114999426",
+            "percentInResult": "2.0",
+            "benjamini": "0.15155682902639808",
+            "bgdGenes": "374"
+          }
+        ],
+        "pvalueCutoff": "0.05"
+      }
+    },
+    {
+      "analysisName": "pathway-enrichment",
+      "ontology": null,
+      "created": {
+        "displayName": "Metabolic Pathway Enrichment",
+        "stepId": 227274500,
+        "analysisId": 200111410,
+        "shortDescription": "Find Metabolic Pathways that are enriched in your Genes result.",
+        "parameters": {
+          "organism": "Plasmodium falciparum 3D7",
+          "exact_match_only": "Yes",
+          "exclude_incomplete_ec": "No",
+          "pathwaysSources": "[\"KEGG\",\"MetaCyc\"]",
+          "pValueCutoff": "0.05"
+        },
+        "validation": {
+          "level": "RUNNABLE",
+          "isValid": true
+        },
+        "analysisName": "pathway-enrichment",
+        "status": "CREATED"
+      },
+      "result": {
+        "resultData": [
+          {
+            "bonferroni": "0.004349900212363219",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "pathwaySource": "KEGG",
+            "oddsRatio": "26.77",
+            "foldEnrich": "14.8",
+            "pValue": "0.0007249833687272032",
+            "percentInResult": "14.0",
+            "benjamini": "0.004349900212363219",
+            "pathwayId": "ec00071",
+            "pathwayName": "Fatty acid degradation",
+            "bgdGenes": "21"
+          },
+          {
+            "bonferroni": "0.03644812684537655",
+            "resultGenes": "<a href='/a/app/search/transcript/GeneByLocusTag?param.ds_gene_ids.idList=PF3D7_0215000,PF3D7_0215300,PF3D7_0301000,&autoRun=1'>3</a>",
+            "pathwaySource": "KEGG",
+            "oddsRatio": "11.71",
+            "foldEnrich": "7.23",
+            "pValue": "0.0060746878075627585",
+            "percentInResult": "6.0",
+            "benjamini": "0.018224063422688275",
+            "pathwayId": "ec00061",
+            "pathwayName": "Fatty acid biosynthesis",
+            "bgdGenes": "43"
+          }
+        ],
+        "pvalueCutoff": "0.05"
+      }
+    }
+  ]
+}

@@ -74,6 +74,7 @@ from strategist.ai.tools.standalone.control_sets import (
     use_control_set,
 )
 from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
+from strategist.ai.tools.standalone.enrichment import run_enrichment
 from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene_record import (
     offered_where_genes_are_held,
@@ -90,6 +91,7 @@ from strategist.ai.tools.standalone.record_reads import (
     list_record_columns,
     read_search_table,
 )
+from strategist.ai.tools.standalone.result_table import read_result_table
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
 from strategist.ai.tools.standalone.separation import separation_tool
@@ -344,6 +346,8 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(save_gene_set),
             Tool(export_result),
             Tool(read_step_ids),
+            Tool(read_result_table),
+            Tool(run_enrichment, sequential=True),
             Tool(build_control_set),
             Tool(list_control_sets),
             Tool(read_control_set),

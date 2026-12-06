@@ -69,6 +69,8 @@ def test_explore_holds_no_tool_that_writes_the_strategy() -> None:
         "read_my_thread",
         "read_gene_set",
         "export_result",
+        "read_result_table",
+        "run_enrichment",
         "search_memory",
         "remember",
         "search_eda_studies",

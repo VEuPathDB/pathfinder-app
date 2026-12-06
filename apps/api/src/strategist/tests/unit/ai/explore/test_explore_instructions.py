@@ -73,10 +73,10 @@ def test_explore_proposes_a_whole_plan_and_only_when_it_helps() -> None:
     assert _missing(*named) == []
 
 
-def test_explore_may_propose_a_plan_onto_the_strategy_the_thread_holds() -> None:
+def test_explore_may_propose_a_plan_onto_the_strategy_the_conversation_holds() -> None:
     named = (
         (
-            "A plan may start from the thread's current strategy, combining a new "
+            "A plan may start from the conversation's current strategy, combining a new "
             "search with it."
         ),
         (

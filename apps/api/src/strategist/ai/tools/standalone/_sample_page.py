@@ -5,17 +5,16 @@ from enum import StrEnum
 from itertools import pairwise
 
 from pydantic import Field
-from veupathdb import JSONObject, strip_html_tags
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import (
     StrategyAPI,
     WDKAnswer,
     WDKFilterValue,
-    WDKRecordInstance,
     get_strategy_api,
 )
 from veupathdb_mcp.wdk import SampleRecordsResult, view_filters_for
 
+from strategist.services.export.step_report import report_row
 from strategist.services.gene_sets.step_genes import extract_gene_id
 
 SAMPLE_REPORTS = 4
@@ -33,16 +32,6 @@ class SampledRecords:
 
     result: StepSample
     gene_ids: list[str]
-
-
-def _row(record: WDKRecordInstance, attributes: list[str]) -> JSONObject:
-    texts: JSONObject = {
-        name: None
-        if (text := record.attribute_text(name)) is None
-        else strip_html_tags(text)
-        for name in attributes
-    }
-    return {"id": record.display_name, **texts}
 
 
 def spread_offsets(total: int, limit: int, *, seed: str) -> list[int]:
@@ -150,7 +139,7 @@ async def sample_page(
         result=StepSample(
             step_id=step_id,
             total_count=total,
-            records=[_row(record, shown) for record in records],
+            records=[report_row(record, shown) for record in records],
             attributes=shown,
             dropped_attributes=dropped,
         ),

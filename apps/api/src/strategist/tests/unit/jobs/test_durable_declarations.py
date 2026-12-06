@@ -1,4 +1,4 @@
-"""The five durable tools this application declares, and the seam they ride.
+"""The six durable tools this application declares, and the seam they ride.
 
 One declaration binds the decorator, the procrastinate job and the worker body
 to one name, so a registration that names another tool is refused.
@@ -32,6 +32,7 @@ from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.eda_compute import EDA_COMPUTE
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
+from strategist.ai.tools.standalone.enrichment import ENRICHMENT
 from strategist.ai.tools.standalone.experiment import CONTROL_TESTS
 from strategist.ai.tools.standalone.optimization import PARAMETER_SWEEP
 from strategist.ai.tools.standalone.separation import SEPARATION
@@ -100,7 +101,7 @@ def dispatch(monkeypatch: pytest.MonkeyPatch) -> Iterator[_App]:
         reset_durable_job_context()
 
 
-def test_the_five_tools_are_declared_with_their_budgets() -> None:
+def test_the_six_tools_are_declared_with_their_budgets() -> None:
     """The declared name, queue and budget are what the worker consumes."""
     declared = {tool.tool_name: tool for tool in declared_durable_tools()}
 
@@ -109,6 +110,7 @@ def test_the_five_tools_are_declared_with_their_budgets() -> None:
         "run_control_tests_on_step",
         "run_eda_compute",
         "run_eda_dimensionality_reduction",
+        "run_enrichment",
         "separate_controls",
     ]
     assert declared["run_control_tests_on_step"] is CONTROL_TESTS
@@ -116,10 +118,12 @@ def test_the_five_tools_are_declared_with_their_budgets() -> None:
     assert declared["run_eda_compute"] is EDA_COMPUTE
     assert declared["run_eda_dimensionality_reduction"] is EDA_PCA
     assert declared["separate_controls"] is SEPARATION
+    assert declared["run_enrichment"] is ENRICHMENT
     assert CONTROL_TESTS.estimated_duration_seconds == 180
     assert PARAMETER_SWEEP.estimated_duration_seconds == 900
     assert SEPARATION.estimated_duration_seconds == 300
     assert EDA_PCA.estimated_duration_seconds == 120
+    assert ENRICHMENT.estimated_duration_seconds == 180
     assert CONTROL_TESTS.job_name == "durable:run_control_tests_on_step"
 
 

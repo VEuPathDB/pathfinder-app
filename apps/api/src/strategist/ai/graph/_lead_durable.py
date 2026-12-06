@@ -21,6 +21,7 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import ControlTestRun, TurnMarkers
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA, pca_statistic
+from strategist.ai.tools.standalone.enrichment import ENRICHMENT
 from strategist.ai.tools.standalone.experiment import CONTROL_TESTS, control_test_run
 from strategist.ai.tools.standalone.optimization import (
     PARAMETER_SWEEP,
@@ -30,9 +31,11 @@ from strategist.ai.tools.standalone.separation import SEPARATION, separation_chu
 from strategist.domain.separation import SeparationReport
 from strategist.domain.separation_brief import brief_of
 from strategist.domain.statistic_facts import StatisticFact
+from strategist.services.enrichment import StepEnrichment
 
 __all__ = [
     "control_results_answered",
+    "enrichments_answered",
     "pending_durable_call",
     "record_durable_answers",
     "separations_answered",
@@ -71,6 +74,18 @@ def statistics_answered(
         pca_statistic(answers[call.task_id].result)
         for call in parked.durable_calls
         if call.durable_tool_name == EDA_PCA.tool_name
+        and answers[call.task_id].status == "success"
+    ]
+
+
+def enrichments_answered(
+    parked: PendingDurableCall,
+    answers: Mapping[UUID, DurableTaskResult],
+) -> list[StepEnrichment]:
+    return [
+        StepEnrichment.model_validate(answers[call.task_id].result)
+        for call in parked.durable_calls
+        if call.durable_tool_name == ENRICHMENT.tool_name
         and answers[call.task_id].status == "success"
     ]
 
@@ -144,6 +159,10 @@ def record_durable_answers(
     answers = with_reports(state.durable_answers, reports)
     state.turn_markers.record_control_tests(control_results_answered(parked, answers))
     state.domain.record_statistics(statistics_answered(parked, answers))
+    for enriched in enrichments_answered(parked, answers):
+        state.turn_markers.record_listed_genes(
+            enriched.wdk_step_id, enriched.term_genes()
+        )
     return with_briefs(parked, durable_tool_results(parked, answers), reports)
 
 

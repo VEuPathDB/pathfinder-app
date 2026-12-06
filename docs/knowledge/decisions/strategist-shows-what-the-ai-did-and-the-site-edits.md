@@ -27,8 +27,11 @@ the expand toggle of a plot) stays, because it writes nothing.
   per-variable distribution), the compute configuration form and its progress poll, and the
   volcano threshold controls, which changed the cut an export wrote;
 - the upload form, already a link ([a private dataset is uploaded on the site](a-private-dataset-is-uploaded-on-the-site-and-analysed-here.md));
-- enrichment and the other result-page analyses, and the workbench, already removed in
-  v0.2.0a15 ([the decision that removed them](verify-shows-its-evidence.md)).
+- the enrichment screens and the other result-page analyses, and the workbench, already removed
+  in v0.2.0a15 ([the decision that removed them](verify-shows-its-evidence.md)). The reads an
+  agent makes to answer what a result's genes do stay in the conversation: the site's
+  enrichment run on the step and the result's table, in text
+  ([an agent reads what a result's genes do](an-agent-reads-what-a-results-genes-do-in-the-conversation.md)).
 
 ## The EDA tab under the line
 

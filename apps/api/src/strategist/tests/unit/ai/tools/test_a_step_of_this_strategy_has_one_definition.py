@@ -61,6 +61,8 @@ _WDK_ID_ARGUMENTS: dict[str, dict[str, Any]] = {
     "step_columns": {"wdk_step_id": 99},
     "count_step_by_column": {"wdk_step_id": 99, "column": "organism"},
     "export_result": {"wdk_step_id": 99},
+    "read_result_table": {"wdk_step_id": 99},
+    "run_enrichment": {"wdk_step_id": 99},
 }
 
 

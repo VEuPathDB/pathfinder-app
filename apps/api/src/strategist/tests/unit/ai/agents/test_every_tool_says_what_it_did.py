@@ -90,6 +90,13 @@ def test_each_check_of_a_gene_model_is_its_own_line() -> None:
     ]
 
 
+def test_each_result_read_is_its_own_line() -> None:
+    assert [
+        *_facts(_calls("read_result_table", 2)),
+        *_facts(_calls("run_enrichment")),
+    ] == ["Read a result table", "Read a result table", "Ran an enrichment"]
+
+
 def test_the_join_refuses_a_tool_declared_twice() -> None:
     with pytest.raises(ValueError, match="Declared twice: read_gene_record"):
         joined(READ_TOOLS, {"read_gene_record": READ_TOOLS["read_gene_record"]})

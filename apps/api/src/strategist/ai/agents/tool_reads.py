@@ -131,6 +131,15 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Read the columns of",
         ),
     ),
+    "read_result_table": ToolDeclaration(
+        effect=ToolEffect.READS,
+        words=ToolWords(
+            verb="Read",
+            one="a result table",
+            doing="Reading",
+            base="Read",
+        ),
+    ),
     "read_search_table": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(

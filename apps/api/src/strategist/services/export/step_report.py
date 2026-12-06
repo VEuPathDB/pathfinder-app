@@ -4,10 +4,12 @@ from collections.abc import Sequence
 from typing import Final, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field, JsonValue, computed_field
+from veupathdb import JSONObject, strip_html_tags
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import (
     DownloadFormat,
+    WDKRecordInstance,
     WDKRecordType,
     WDKSearch,
     WDKStep,
@@ -17,6 +19,7 @@ from veupathdb.wdk import (
 from veupathdb_mcp.records import NameKind, UnknownNameError
 from veupathdb_mcp.wdk import frozen_step_id, view_filters_for
 
+from strategist.services.gene_sets.step_genes import extract_gene_id
 from strategist.services.gene_sets.types import GeneSet
 
 ReportFormat = Literal["csv", "tsv"]
@@ -26,6 +29,8 @@ MEDIA_TYPES: Final[dict[ReportFormat, str]] = {
     "tsv": "text/tab-separated-values",
 }
 _DOWNLOADS: Final[dict[ReportFormat, DownloadFormat]] = {"csv": "csv", "tsv": "tab"}
+RESULT_ROWS_CAP: Final = 300
+CELL_CHARS: Final = 200
 
 
 class ReportPlan(CamelModel):
@@ -44,6 +49,31 @@ class StepReport(CamelModel):
     output_format: ReportFormat
     columns: tuple[str, ...]
     record_count: int | None
+
+
+class StepRows(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    wdk_step_id: int
+    record_class: str | None
+    columns: tuple[str, ...]
+    rows: list[JSONObject]
+    gene_ids: list[str] = Field(exclude=True)
+    total: int
+
+    @computed_field
+    def complete(self) -> bool:
+        return len(self.rows) >= self.total
+
+
+def report_row(record: WDKRecordInstance, attributes: Sequence[str]) -> JSONObject:
+    texts: JSONObject = {
+        name: None
+        if (text := record.attribute_text(name)) is None
+        else strip_html_tags(text)
+        for name in attributes
+    }
+    return {"id": record.display_name, **texts}
 
 
 def _report_columns(record_type: WDKRecordType, search: WDKSearch) -> list[str]:
@@ -109,6 +139,39 @@ async def export_step_report(
     )
 
 
+def _cut(cell: JsonValue) -> JsonValue:
+    match cell:
+        case str() if len(cell) > CELL_CHARS:
+            return (
+                f"{cell[:CELL_CHARS]} [cut at {CELL_CHARS} of {len(cell)} characters]"
+            )
+        case _:
+            return cell
+
+
+async def read_step_rows(
+    site_id: str, wdk_step_id: int, columns: Sequence[str] = ()
+) -> StepRows:
+    plan = await plan_step_report(site_id, wdk_step_id, columns)
+    answer = await get_strategy_api(site_id).get_step_records(
+        wdk_step_id,
+        attributes=list(plan.columns),
+        pagination={"offset": 0, "numRecords": RESULT_ROWS_CAP},
+        view_filters=view_filters_for(plan.record_class),
+    )
+    return StepRows(
+        wdk_step_id=wdk_step_id,
+        record_class=plan.record_class,
+        columns=plan.columns[1:],
+        rows=[
+            {name: _cut(cell) for name, cell in report_row(r, plan.columns[1:]).items()}
+            for r in answer.records
+        ],
+        gene_ids=[g for r in answer.records if (g := extract_gene_id(r))],
+        total=answer.meta.records_returned(),
+    )
+
+
 async def gene_set_step(gene_set: GeneSet) -> int:
     step = await frozen_step_id(gene_set.site_id, gene_set.gene_ids)
     if step is None:
@@ -131,12 +194,17 @@ async def export_gene_set_report(
 
 
 __all__ = [
+    "CELL_CHARS",
     "MEDIA_TYPES",
+    "RESULT_ROWS_CAP",
     "ReportFormat",
     "ReportPlan",
     "StepReport",
+    "StepRows",
     "export_gene_set_report",
     "export_step_report",
     "gene_set_step",
     "plan_step_report",
+    "read_step_rows",
+    "report_row",
 ]

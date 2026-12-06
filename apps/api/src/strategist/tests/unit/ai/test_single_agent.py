@@ -87,6 +87,8 @@ _TOOLS = frozenset(
         "save_gene_set",
         "export_result",
         "read_step_ids",
+        "read_result_table",
+        "run_enrichment",
         "build_control_set",
         "list_control_sets",
         "read_control_set",
