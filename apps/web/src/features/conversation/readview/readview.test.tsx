@@ -3,8 +3,13 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+
+import type { SiteResponse } from "@strategist/shared";
+
+import { server } from "../../../../vitest.msw-setup";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
@@ -20,6 +25,44 @@ vi.mock("next/navigation", () => ({
 import { createTestWrapper } from "@/lib/query/testing";
 
 import { ReadViewThread, openEverySection, readView } from "./readviewThread";
+
+function qaSite(
+  id: string,
+  name: string,
+  displayName: string,
+  host: string,
+  path: string,
+): SiteResponse {
+  return {
+    id,
+    name,
+    displayName,
+    baseUrl: `https://${host}/${path}/service`,
+    projectId: name,
+    isPortal: false,
+    siteOrigin: `https://${host}`,
+    signInUrl: `https://${host}/${path}/app/user/login`,
+    pageUrl: `https://${host}/${path}/app/strategist`,
+    available: true,
+    unavailableReason: null,
+    offersAudits: false,
+  };
+}
+
+const SITES: SiteResponse[] = [
+  qaSite(
+    "plasmodb",
+    "PlasmoDB",
+    "PlasmoDB (Plasmodium)",
+    "qa.plasmodb.org",
+    "plasmo.qa",
+  ),
+  qaSite("toxodb", "ToxoDB", "ToxoDB (Toxoplasma)", "qa.toxodb.org", "toxo.qa"),
+];
+
+beforeEach(() => {
+  server.use(http.get("*/api/v1/sites", () => HttpResponse.json(SITES)));
+});
 
 function chunksOf(turn: string): unknown[] {
   return readFileSync(resolve(__dirname, `fixtures/${turn}.jsonl`), "utf8")
