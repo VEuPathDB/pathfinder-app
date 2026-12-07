@@ -8,7 +8,7 @@ verified: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME and VERIFY phases this measurement read are deleted; the elision rule it led to stands in the runtime.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME and VERIFY phases this measurement read are deleted; the elision rule it led to is replaced by the runtime's compaction, which clears an old result whole and keeps the reference reads.
 
 # The question that started it
 
@@ -57,4 +57,4 @@ And never from one run.
 
 # Anchor
 
-`assistant-platform: packages/assistant-core/src/assistant_core/conversation/history/elision.py`. Guarded by `assistant-platform: packages/assistant-core/tests/unit/conversation/history/test_elision.py`.
+`assistant-platform: packages/assistant-core/src/assistant_core/conversation/history/context.py`, the compaction that replaced elision. Guarded by `assistant-platform: packages/assistant-core/tests/unit/conversation/history/test_context.py`.

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A read answers once per run
-description: A capability on every agent of a turn holds the answer of each read until any write of the turn, and the same read again runs nothing, costs no tool call of the budget, and names the call that answered it while the model still sees that answer or carries the answer again once the history elided it; every agent holds every read. A read the site breaks off is one failed call that names the site's status, is not held, and never ends the turn.
+description: A capability on every agent of a turn holds the answer of each read until any write of the turn, and the same read again runs nothing, costs no tool call of the budget, and names the call that answered it and always carries that answer again; every agent holds every read. A read the site breaks off is one failed call that names the site's status, is not held, and never ends the turn.
 tags: [lead, verification, tools, cost]
 status: stable
 ---
@@ -19,11 +19,11 @@ note releases every held read but the `lasting` ones, `RECORD_READS`, whose answ
 the run changes. A read taken while a write of the same batch
 ran is held under the count it started with, so it runs again after that write. The same read again fails as a refused call before the run's repetition guard counts it, so it spends no call cap; it joins the guard's identical-arguments streak (`ToolRepetitionGuard.check_repeat`), which warns on the third identical call and stops the run on the next request's repeat, the one loop rule of a turn. It runs nothing,
 spends no retry, and is not counted in the run's `tool_calls_limit` (pydantic-ai counts a
-call only when it succeeds). When the history the next request shows (the elision and the compaction run over the history that holds this response's calls) still holds the first answer whole,
-the refusal names that call; when the runtime's elision digested it
-(`assistant_core.conversation.history.is_elided`) or compaction folded it, the refusal
-carries the answer again, so a model whose context lost the data is never starved. The
-elision digest itself does not forbid a second read. A read that failed is not held. A
+call only when it succeeds). The refusal names the call that answered and always carries
+its answer again. Compaction (`assistant_core.conversation.history.context_compaction`)
+rewrites the history before each request, so an answer still whole when the repeat is
+refused can be cleared by the next request; a refusal that only pointed back at the answer
+could send the model to a result it no longer has. A read that failed is not held.
 This wrapper is the one repeat mechanism: no tool keeps an "already read" notice of its own.
 
 # A read the site does not answer

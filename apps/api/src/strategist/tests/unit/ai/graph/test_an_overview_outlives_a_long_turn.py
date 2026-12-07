@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any
 
 import pytest
-from assistant_core.conversation.history import CLEARED_RESULT
+from assistant_core.conversation.history import CLEARED_RESULT, history_tokens
 from assistant_core.graph import approvals
 from pydantic_ai.messages import (
     ModelMessage,
@@ -17,17 +15,10 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models import ModelRequestParameters, StreamedResponse
-from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
-from pydantic_ai.settings import ModelSettings
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets.function import FunctionToolset
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
-from pydantic_ai.usage import RequestUsage
-from pydantic_ai_harness.compaction import (
-    estimate_context_tokens,
-    estimate_token_count,
-)
 
 from strategist.ai.explore.explore_agent import ExploreAgent
 from strategist.ai.explore.explore_model import LeadModelContext
@@ -39,6 +30,7 @@ from strategist.tests._support.explore_turns import (
     install_explore_doubles,
     run_explore,
 )
+from strategist_scripted.models.measured import MeasuredModel
 
 pytestmark = pytest.mark.foreign_tool_names(
     "the Explore agent runs on a toolset of one reference read and one other read"
@@ -80,10 +72,6 @@ def _call(step: int) -> ToolCallPart:
     return ToolCallPart(_PAPER, {"paper_id": f"p{step}"}, f"c{step}")
 
 
-def _is_summary(info: AgentInfo) -> bool:
-    return info.instructions is not None and "summarization" in info.instructions
-
-
 @dataclass
 class _Recorder:
     sent: list[list[ModelMessage]] = field(default_factory=list)
@@ -94,37 +82,17 @@ class _Recorder:
         return [_call(step)] if step < _CALLS else [TextPart("done")]
 
 
-class _Measured(FunctionModel):
-    @asynccontextmanager
-    async def request_stream(
-        self,
-        messages: list[ModelMessage],
-        model_settings: ModelSettings | None,
-        model_request_parameters: ModelRequestParameters,
-        run_context: Any = None,
-    ) -> AsyncIterator[StreamedResponse]:
-        async with super().request_stream(
-            messages, model_settings, model_request_parameters, run_context
-        ) as streamed:
-            sent = RequestUsage(input_tokens=estimate_token_count(messages))
-            streamed.usage.incr(sent)
-            yield streamed
-
-
 def _scripted(monkeypatch: pytest.MonkeyPatch) -> _Recorder:
     recorder = _Recorder()
 
     def _respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        if _is_summary(info):
-            return ModelResponse(parts=[TextPart("SUMMARY")])
+        del info
         return ModelResponse(parts=recorder.parts(messages))
 
     async def _stream(
         messages: list[ModelMessage], info: AgentInfo
     ) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
-        if _is_summary(info):
-            yield "SUMMARY"
-            return
+        del info
         for index, part in enumerate(recorder.parts(messages)):
             match part:
                 case TextPart(content=text):
@@ -138,7 +106,7 @@ def _scripted(monkeypatch: pytest.MonkeyPatch) -> _Recorder:
                         )
                     }
 
-    model = _Measured(_respond, stream_function=_stream, model_name="scripted")
+    model = MeasuredModel(_respond, _stream, model_name="scripted")
 
     def _context(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
         return LeadModelContext(
@@ -221,5 +189,5 @@ async def test_a_stored_history_over_the_target_is_compacted_first(
 
     await run_explore(state)
 
-    assert estimate_context_tokens(history) >= 60_000
-    assert estimate_context_tokens(recorder.sent[0]) <= _TARGET
+    assert history_tokens(history) >= 60_000
+    assert history_tokens(recorder.sent[0]) <= _TARGET

@@ -137,7 +137,7 @@ async def test_a_cycle_over_five_ids_reads_each_record_once() -> None:
 
 
 @pytest.mark.asyncio
-async def test_the_repeat_names_the_call_that_answered_it() -> None:
+async def test_the_repeat_names_the_call_and_carries_its_answer() -> None:
     _, parts = await _run(_reads(_SAMPLE[0], _SAMPLE[0]))
 
     repeat = parts[1]
@@ -146,7 +146,7 @@ async def test_the_repeat_names_the_call_that_answered_it() -> None:
     assert repeat.content == (
         'read_gene_record answered these arguments in call call_0 ({"gene_id": '
         '"LdBPK_010310.1"}), and nothing has changed since, so it did not run '
-        "again and cost nothing. Read that answer above."
+        'again and cost nothing. Its answer: "LdBPK_010310.1: Polyphosphatase"'
     )
 
 
@@ -173,18 +173,18 @@ async def test_a_cleared_answer_is_carried_again() -> None:
     assert repeat.content == (
         'get_search_overview answered these arguments in call call_0 ({"search_name": '
         '"GenesBySearch0"}), and nothing has changed since, so it did not run again '
-        "and cost nothing. That answer is no longer shown above; it is: " + _ANSWER_ZERO
+        "and cost nothing. Its answer: " + _ANSWER_ZERO
     )
 
 
 @pytest.mark.asyncio
-async def test_a_shown_answer_is_named() -> None:
+async def test_a_shown_answer_is_carried_too() -> None:
     _, parts = await _run(_overviews(*_SEARCHES, _SEARCHES[0]), target_tokens=_ROOMY)
 
     first, repeat = parts[0], parts[-1]
     assert first.content == "GenesBySearch0: " + "parameter " * 60
     assert str(repeat.content).endswith(
-        "so it did not run again and cost nothing. Read that answer above."
+        "so it did not run again and cost nothing. Its answer: " + _ANSWER_ZERO
     )
 
 

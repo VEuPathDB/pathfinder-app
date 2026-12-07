@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 
 import pytest
+from assistant_core.conversation.history import is_summary_request
 from pydantic_ai._instrumentation import get_instructions
 from pydantic_ai.messages import (
     ModelMessage,
@@ -68,8 +69,11 @@ def foreign_in_request(
     messages: list[ModelMessage],
     parameters: ModelRequestParameters,
 ) -> list[str]:
+    instructions = get_instructions(messages, parameters)
+    if is_summary_request(instructions):
+        return []
     offered = {tool.name for tool in parameters.function_tools}
-    texts = [("instructions", get_instructions(messages, parameters) or "")]
+    texts = [("instructions", instructions or "")]
     texts.extend(_descriptions(parameters))
     texts.extend(_since_last_response(messages))
     found: list[str] = []

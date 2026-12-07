@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from assistant_core.conversation.history import context_compaction
 from pydantic_ai import Agent
 from pydantic_ai.messages import (
     ModelMessage,
@@ -142,3 +143,42 @@ def test_the_guard_reads_a_retry_that_answers_a_call() -> None:
     assert foreign_in_request(history, _offering("set_eda_filters")) == [
         "retry of set_eda_filters names ['create_eda_step']"
     ]
+
+
+@pytest.mark.foreign_tool_names("the test drives the guard itself")
+async def test_the_guard_passes_a_summary_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    refused = guard_the_model_boundary(monkeypatch)
+    agent: Agent[None, str] = Agent(
+        FunctionModel(_answer),
+        capabilities=[
+            context_compaction(
+                target_tokens=500, reference_tools=frozenset({"get_search_overview"})
+            )
+        ],
+    )
+    history = _overviews(6)
+
+    await agent.run("continue", message_history=history)
+
+    assert refused == []
+
+
+def _overviews(count: int) -> list[ModelMessage]:
+    history: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart("rank them")])]
+    for n in range(count):
+        call = ToolCallPart("get_search_overview", {"search_name": f"S{n}"}, f"c{n}")
+        history += [
+            ModelResponse(parts=[call]),
+            ModelRequest(
+                parts=[
+                    ToolReturnPart(
+                        tool_name="get_search_overview",
+                        content="parameter " * 400,
+                        tool_call_id=call.tool_call_id,
+                    )
+                ]
+            ),
+        ]
+    return [*history, ModelResponse(parts=[TextPart("read them")])]

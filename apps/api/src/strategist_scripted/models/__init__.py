@@ -18,12 +18,13 @@ from assistant_core.models.scripted import (
     user_texts,
 )
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
-from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 from pydantic_ai.profiles import ModelProfile
 
 from strategist.ai.single.check_strategy import JUDGE_VERDICT
 from strategist_scripted.models.compaction import compaction, compacts_the_notes
 from strategist_scripted.models.directive import ArcDirective
+from strategist_scripted.models.measured import MeasuredModel
 from strategist_scripted.models.reads import instructions_of
 from strategist_scripted.models.reasons import with_reason
 from strategist_scripted.models.registry import arc_named
@@ -101,10 +102,10 @@ async def _stream(
                 yield {0: DeltaToolCall(json_args=piece)}
 
 
-def get_mock_model() -> FunctionModel:
-    return FunctionModel(
+def get_mock_model() -> MeasuredModel:
+    return MeasuredModel(
         _respond,
-        stream_function=_stream,
+        _stream,
         model_name=STRATEGIST_SCRIPT.model_name,
         profile=ModelProfile(
             supports_inline_system_prompts=True, supports_json_schema_output=True

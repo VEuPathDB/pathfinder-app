@@ -3,20 +3,16 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol, Self
 
 from assistant_core.capabilities.refused_calls import CallRefused
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
-from assistant_core.conversation.history import CLEARED_RESULT
 from assistant_core.graph.tool_summary import summary_chunks
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities.abstract import AbstractCapability, WrapToolExecuteHandler
 from pydantic_ai.exceptions import ToolFailedError
 from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
     ToolCallPart,
     ToolReturn,
     ToolReturnPart,
@@ -59,17 +55,6 @@ class _Answer:
         return json.dumps(to_jsonable_python(shown, fallback=str))
 
 
-def _shown(history: Sequence[ModelMessage], call_id: str) -> bool:
-    return any(
-        type(part) is ToolReturnPart
-        and part.tool_call_id == call_id
-        and part.content != CLEARED_RESULT
-        for message in history
-        if isinstance(message, ModelRequest)
-        for part in message.parts
-    )
-
-
 def _refused(call: ToolCallPart, said: str) -> ToolFailedError:
     """The failed call the model reads, marked corrected as a refusal is."""
     refused = ToolFailedError(
@@ -98,8 +83,7 @@ class ReadOnce[DepsT: HoldsTurnMarkers](AbstractCapability[DepsT]):
     A read in ``reads`` is held until the turn counts a write, by this agent or
     any other; one in ``lasting`` is held for the run. The same read sent again
     runs nothing and fails, so it spends no tool call of the budget and no site
-    request: it names the call that answered while the model still sees that
-    answer, and carries the answer again once the history cleared it. A held
+    request: it names the call that answered and carries that answer again. A held
     repeat is the guard's identical-arguments streak, and a call outside the
     listed reads counts one write. A read that failed is not held.
     """
@@ -145,16 +129,11 @@ class ReadOnce[DepsT: HoldsTurnMarkers](AbstractCapability[DepsT]):
                 f"({key[1]}), and nothing has changed since, so it did not run "
                 "again and cost nothing."
             )
-            again = (
-                "Read that answer above."
-                if _shown(ctx.messages, first.call_id)
-                else f"That answer is no longer shown above; it is: {first.text}"
-            )
             loop = ctx.deps.tool_repetition_guard.check_repeat(
                 name, args, tool_call_id=call.tool_call_id, run_step=ctx.run_step
             )
             warned = "" if loop is None else f"{loop.message} "
-            raise _refused(call, f"{warned}{said} {again}")
+            raise _refused(call, f"{warned}{said} Its answer: {first.text}")
         writes = markers.writes
         result = await handler(args)
         self.answered[key] = _Answer(
