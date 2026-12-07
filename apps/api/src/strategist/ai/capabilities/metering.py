@@ -15,7 +15,9 @@ from collections.abc import (
 )
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from copy import copy
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from decimal import Decimal
 from functools import partial
 from typing import Any
@@ -29,18 +31,24 @@ from assistant_core.platform.logging import get_logger
 from assistant_core.platform.types import PaidBy
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability, WrapRunHandler
-from pydantic_ai.models import AbstractModel
+from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.messages import ModelResponse
+from pydantic_ai.models import AbstractModel, ModelRequestContext
 from pydantic_ai.run import AgentRunResult
 from pydantic_ai.usage import RunUsage
 from sqlalchemy.exc import SQLAlchemyError
 from veupathdb_mcp import embeddings
 
+from strategist.platform.model_catalog import get_model_entry
 from strategist.platform.model_keys import turn_paid_by
+from strategist.services.turn_payment import turn_payment
 
 logger = get_logger(__name__)
 
 __all__ = [
+    "AllowanceRead",
     "ModelSpend",
+    "MonthlyAllowanceSpent",
     "RunPricing",
     "SpendMeter",
     "SpendSink",
@@ -51,6 +59,7 @@ __all__ = [
     "spend_charged_on_exit",
     "spend_charged_to",
     "spend_to",
+    "spent_allowance",
 ]
 
 _EMBEDDING_PROVIDER = "openai"
@@ -99,21 +108,48 @@ class ModelSpend:
     paid_by: PaidBy
 
 
+class MonthlyAllowanceSpent(UsageLimitExceeded):
+    def __init__(self, resets_at: datetime) -> None:
+        super().__init__(f"the monthly allowance is spent until {resets_at:%Y-%m-%d}")
+        self.resets_at = resets_at
+
+
+type AllowanceRead = Callable[[str], Awaitable[datetime | None]]
+type SpendCharge = Callable[[Sequence[ModelSpend]], Awaitable[object]]
+
+
 @dataclass
 class SpendMeter:
-    """The runs one caller metered, in the order they ended."""
+    """The spend one caller metered, in the order it was recorded."""
 
     spent: list[ModelSpend] = field(default_factory=list)
+    on_charge: SpendCharge | None = None
+    allowance: AllowanceRead | None = None
+    _charged: int = field(default=0, init=False, repr=False)
 
     def on(self, model_id: str) -> AbstractCapability[Any]:
-        """The capability that meters each run of an agent on ``model_id``."""
-        return _MeteredRuns(payer=partial(turn_paid_by, model_id), record=self.record)
+        """The capability that meters each request of an agent on ``model_id``."""
+        priced = get_model_entry(model_id) is not None
+        allowance = self.allowance if priced else None
+        return _MeteredRuns(
+            payer=partial(turn_paid_by, model_id),
+            record=self.record,
+            allowance=None if allowance is None else partial(allowance, model_id),
+        )
 
-    def record(self, spend: ModelSpend) -> None:
+    async def record(self, spend: ModelSpend) -> None:
         self.spent.append(spend)
+        await self.charge()
 
     def absorb(self, tokens: int, cost_usd: Decimal, paid_by: PaidBy) -> None:
         self.spent.append(ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=paid_by))
+
+    async def charge(self) -> None:
+        unpaid = self.spent[self._charged :]
+        if self.on_charge is None or not unpaid:
+            return
+        self._charged = len(self.spent)
+        await self.on_charge(unpaid)
 
     @property
     def tokens(self) -> int:
@@ -124,12 +160,55 @@ class SpendMeter:
         return sum((spend.cost_usd for spend in self.spent), Decimal(0))
 
 
+def _spent(usage: RunUsage) -> bool:
+    return usage.total_tokens > 0 or bool(usage.cost)
+
+
 @dataclass
 class _MeteredRuns(AbstractCapability[Any]):
-    """Records the usage of every run, a run that fails included."""
+    """Records the usage of every model request, a failed run's included, and
+    refuses a request the deployment would pay for past a spent allowance."""
 
     payer: Callable[[], PaidBy]
-    record: Callable[[ModelSpend], None]
+    record: Callable[[ModelSpend], Awaitable[None]]
+    allowance: Callable[[], Awaitable[datetime | None]] | None = None
+    _seen: RunUsage = field(default_factory=RunUsage)
+
+    async def _record_since(self, ctx: RunContext[Any]) -> None:
+        usage = ctx.usage - self._seen
+        self._seen = copy(ctx.usage)
+        if not _spent(usage):
+            return
+        await self.record(
+            ModelSpend(
+                tokens=usage.total_tokens,
+                cost_usd=RunPricing.of(ctx.model).cost(usage),
+                paid_by=self.payer(),
+            )
+        )
+
+    async def for_run(self, ctx: RunContext[Any]) -> AbstractCapability[Any]:
+        return replace(self, _seen=copy(ctx.usage))
+
+    async def before_model_request(
+        self, ctx: RunContext[Any], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        if self.allowance is None or self.payer() is not PaidBy.DEPLOYMENT:
+            return request_context
+        resets_at = await self.allowance()
+        if resets_at is not None:
+            raise MonthlyAllowanceSpent(resets_at)
+        return request_context
+
+    async def after_model_request(
+        self,
+        ctx: RunContext[Any],
+        *,
+        request_context: ModelRequestContext,
+        response: ModelResponse,
+    ) -> ModelResponse:
+        await self._record_since(ctx)
+        return response
 
     async def wrap_run(
         self,
@@ -140,21 +219,19 @@ class _MeteredRuns(AbstractCapability[Any]):
         try:
             return await handler()
         finally:
-            self.record(
-                ModelSpend(
-                    tokens=ctx.usage.total_tokens,
-                    cost_usd=RunPricing.of(ctx.model).cost(ctx.usage),
-                    paid_by=self.payer(),
-                )
-            )
+            await self._record_since(ctx)
 
 
 def _the_deployment() -> PaidBy:
     return PaidBy.DEPLOYMENT
 
 
+async def _reported(spend: ModelSpend) -> None:
+    report_spend(spend)
+
+
 def deployment_runs_metered() -> AbstractCapability[Any]:
-    return _MeteredRuns(payer=_the_deployment, record=report_spend)
+    return _MeteredRuns(payer=_the_deployment, record=_reported)
 
 
 type SpendSink = Callable[[int, Decimal, PaidBy], None]
@@ -203,6 +280,20 @@ async def spend_charged_to(
     charge = partial(charge_spend, session_factory, user_id=user_id, spent=meter.spent)
     async with spend_charged_on_exit(meter.absorb, charge):
         yield meter
+
+
+async def _allowance_resets(
+    session_factory: DBSessionFactory, user_id: UUID, model_id: str
+) -> datetime | None:
+    async with session_factory() as session:
+        budget = (await turn_payment(session, user_id, [model_id])).budget
+    return None if budget is None else budget.resets_at
+
+
+def spent_allowance(
+    session_factory: DBSessionFactory, *, user_id: UUID
+) -> AllowanceRead:
+    return partial(_allowance_resets, session_factory, user_id)
 
 
 def _report_embedding(model: str, input_tokens: int) -> None:

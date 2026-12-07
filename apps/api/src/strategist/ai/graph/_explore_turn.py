@@ -128,11 +128,12 @@ def explore_exchange(
 
 
 def history_delta(
-    messages: list[ModelMessage] | None, *, stopped: bool
+    messages: list[ModelMessage] | None, *, stopped: bool, note: str | None = None
 ) -> dict[str, str]:
     if messages is None:
         return {}
-    return {"thread_messages_json": dump_thread_history(messages, stopped=stopped)}
+    kept = dump_thread_history(messages, stopped=stopped, note=note)
+    return {"thread_messages_json": kept}
 
 
 def explore_state_delta(

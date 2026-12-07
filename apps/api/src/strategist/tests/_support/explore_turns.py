@@ -21,7 +21,7 @@ from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.capabilities.metering import ModelSpend
 from strategist.ai.conversation._turn_helpers import _extract_chunk
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import _explore_run, explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.modes import EXPLORE_PHASE
@@ -156,7 +156,7 @@ def install_explore_doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
         del session_factory
         doubles.charges.append((user_id, sum(spend.tokens for spend in spent)))
 
-    monkeypatch.setattr(explore_node, "charge_spend", _charge)
+    monkeypatch.setattr(_explore_run, "charge_spend", _charge)
     serve_no_last_change(monkeypatch)
     monkeypatch.setattr(
         explore_node, "get_stream_writer", lambda: doubles.payloads.append

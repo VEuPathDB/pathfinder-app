@@ -71,10 +71,14 @@ async def test_an_explore_turn_charges_its_spend(doubles: ExploreDoubles) -> Non
     command = await run_explore(state)
 
     update = update_of(command)
-    [usage] = [c["data"] for c in doubles.of_type("data-turn-usage")]
-    assert doubles.charges == [(state.user_id, update["turn_total_tokens"] - 10)]
+    usage = [c["data"]["totalTokens"] for c in doubles.of_type("data-turn-usage")]
+    assert {user for user, _ in doubles.charges} == {state.user_id}
+    assert (
+        sum(tokens for _, tokens in doubles.charges) == update["turn_total_tokens"] - 10
+    )
     assert update["turn_total_tokens"] > 10
-    assert usage["totalTokens"] == update["turn_total_tokens"]
+    assert usage == sorted(usage)
+    assert usage[-1] == update["turn_total_tokens"]
 
 
 async def test_an_explore_turn_shows_its_model_usage_card(

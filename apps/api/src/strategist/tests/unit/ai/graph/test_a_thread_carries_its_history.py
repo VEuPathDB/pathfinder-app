@@ -304,9 +304,30 @@ async def test_a_turn_stopped_at_its_limit_before_anything_settled_keeps_its_pro
     )
     played.play(_overview_call("t1-c1"))
 
-    [asked] = _stored(await run_explore(explore_state("Rank the candidates")))
+    [asked, stopped] = _stored(await run_explore(explore_state("Rank the candidates")))
 
     assert (reads.calls, _texts([asked])) == (0, "Rank the candidates")
+    assert isinstance(stopped, ModelResponse)
+    assert _texts([stopped]).startswith("I reached this turn's limit of 0 tool calls")
+
+
+@pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
+async def test_the_next_turn_reads_where_the_limit_stopped_it(
+    played: _Played, reads: _Reads, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        explore_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=1)
+    )
+    played.play(*(_overview_call(f"t1-c{n}") for n in (1, 2)))
+    first = await run_explore(explore_state("Rank the vaccine candidates"))
+    played.play(_ASKED)
+
+    await run_explore(_next_turn("continue", first))
+
+    opened = played.opened(1)
+    stop = next(m for m in reversed(opened) if isinstance(m, ModelResponse))
+    assert (reads.calls, _called([stop])) == (1, [])
+    assert "Say continue and I will go on from where I stopped." in _texts([stop])
 
 
 async def test_a_failed_turn_keeps_no_prompt(

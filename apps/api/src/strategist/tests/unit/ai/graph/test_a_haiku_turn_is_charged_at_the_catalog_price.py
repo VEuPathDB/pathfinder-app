@@ -30,5 +30,7 @@ async def test_each_haiku_request_is_charged_at_the_tier_its_own_prompt_reaches(
         Decimal("0.0775"),
     ]
     assert await charged(monkeypatch, meter) == [
-        (313_000, Decimal("0.0945"), PaidBy.DEPLOYMENT)
+        (81_000, Decimal("0.0085"), PaidBy.DEPLOYMENT),
+        (81_000, Decimal("0.0085"), PaidBy.DEPLOYMENT),
+        (151_000, Decimal("0.0775"), PaidBy.DEPLOYMENT),
     ]

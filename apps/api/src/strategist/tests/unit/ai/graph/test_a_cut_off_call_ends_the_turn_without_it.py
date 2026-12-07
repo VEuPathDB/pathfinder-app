@@ -18,7 +18,7 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 from strategist.ai.explore.explore_agent import ExploreAgent
 from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.ai.graph._lead_stops import CUT_OFF, run_stop_reply
+from strategist.ai.graph._lead_stops import CUT_OFF, RunStop, run_stop_reply
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     ExploreDoubles,
@@ -102,7 +102,7 @@ def test_a_cut_off_call_ends_the_turn_on_a_plain_sentence() -> None:
         explore=True,
     )
 
-    assert stop == _CUT_OFF_STOP
+    assert stop == RunStop(_CUT_OFF_STOP, resumable=False)
 
 
 async def test_a_cut_off_call_is_never_drawn_as_a_call(

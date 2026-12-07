@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
@@ -17,6 +18,7 @@ from pydantic_ai.messages import AgentStreamEvent, FunctionToolResultEvent
 from pydantic_ai.run import AgentRunResultEvent
 from pydantic_ai.usage import RunUsage, UsageLimits
 
+from strategist.ai.capabilities.metering import MonthlyAllowanceSpent
 from strategist.ai.graph._lead_capture import GuardStop, LeadRunCapture
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
@@ -27,13 +29,23 @@ from strategist.ai.lead.run_stops import (
     exhausted_its_retries,
     spent_its_output_retries,
 )
-from strategist.ai.lead.turn_budget import budget_stop_report
+from strategist.ai.lead.turn_budget import allowance_stop_reply, budget_stop_report
 from strategist.domain.provider_keys import PROVIDER_NAMES
 from strategist.platform.errors import DeploymentKeyRefusedError
 from strategist.platform.model_catalog import get_model_entry
 from strategist.platform.model_keys import turn_deployment_refusals, turn_refusals
 
 logger = get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class RunStop:
+    reply: str
+    resumable: bool
+
+    @property
+    def note(self) -> str | None:
+        return self.reply if self.resumable else None
 
 
 async def noting_a_provider_failure[EventT](
@@ -227,26 +239,35 @@ def run_stop_reply(
     refusals: Mapping[str, ToolRefusal],
     *,
     explore: bool,
-) -> str:
+) -> RunStop:
     state = deps.state
     conversation_id = str(state.conversation_id)
     match exc:
+        case MonthlyAllowanceSpent(resets_at=resets_at):
+            logger.info(
+                "the monthly allowance ran out during a turn",
+                conversation_id=conversation_id,
+            )
+            return RunStop(allowance_stop_reply(resets_at), resumable=True)
         case UsageLimitExceeded():
             logger.warning(
                 "lead reached its turn budget",
                 conversation_id=conversation_id,
                 error=str(exc),
             )
-            return budget_stop_report(
+            report = budget_stop_report(
                 deps.runtime.strategy_session, state, spent, limits, explore=explore
             )
+            return RunStop(report, resumable=True)
         case OutputTokenLimitExceeded():
             logger.warning(
                 "the model reached its output limit before its answer was complete",
                 conversation_id=conversation_id,
                 error=str(exc),
             )
-            return f"{CUT_OFF} {_NEXT[strategy_change(state)]}"
+            return RunStop(
+                f"{CUT_OFF} {_NEXT[strategy_change(state)]}", resumable=False
+            )
         case UnexpectedModelBehavior() if spent_its_output_retries(exc):
             logger.warning(
                 "lead exhausted its output retries",
@@ -254,7 +275,7 @@ def run_stop_reply(
                 error=str(exc),
                 cause=str(exc.__cause__),
             )
-            return unwritten_reply(state, answer_refusal(exc))
+            return RunStop(unwritten_reply(state, answer_refusal(exc)), resumable=False)
         case UnexpectedModelBehavior():
             exhausted = exhausted_its_retries(exc, refusals)
             if exhausted is None:
@@ -264,7 +285,7 @@ def run_stop_reply(
                 conversation_id=conversation_id,
                 tool=exhausted.tool_name,
             )
-            return tool_stop_reply(state, exhausted)
+            return RunStop(tool_stop_reply(state, exhausted), resumable=False)
 
 
 def fallback_prose(capture: LeadRunCapture, *, change: StrategyChange) -> str:

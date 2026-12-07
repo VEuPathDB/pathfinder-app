@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Final
 
 from assistant_core.graph.tool_summary import count_noun
@@ -79,6 +80,14 @@ def lead_turn_budget_message(
     )
 
 
+def allowance_stop_reply(resets_at: datetime) -> str:
+    resets = f"{resets_at:%B} {resets_at.day}, {resets_at.year}"
+    return (
+        "I stopped this turn because your monthly allowance is spent. Say "
+        f"continue after it resets on {resets} and I will go on from where I stopped."
+    )
+
+
 def _with_link(line: str, url: str | None) -> str:
     return line if url is None else f"{line} It is on VEuPathDB at {url}."
 
@@ -124,9 +133,13 @@ def _this_turn(turn: TurnMarkers, session: StrategySession) -> str:
     return "This turn changed nothing."
 
 
-def _checked(turn: TurnMarkers, session: StrategySession) -> list[str]:
+def _holds_steps(session: StrategySession) -> bool:
     graph = session.graph
-    if graph is None or not graph.steps:
+    return graph is not None and bool(graph.steps)
+
+
+def _checked(turn: TurnMarkers, session: StrategySession) -> list[str]:
+    if not _holds_steps(session):
         return []
     if turn.strategy_checked:
         return ["The strategy was checked against your request."]
@@ -150,10 +163,7 @@ def _proposed(offered: Sequence[OfferedReading]) -> list[str]:
 
 
 def _held(session: StrategySession) -> list[str]:
-    graph = session.graph
-    if graph is None or not graph.steps:
-        return []
-    return [_strategy_state(session)]
+    return [_strategy_state(session)] if _holds_steps(session) else []
 
 
 def _explore_stop(

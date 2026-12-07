@@ -71,7 +71,9 @@ def _warning(*, tool_calls: int, requests: int) -> str | None:
 
 
 def test_no_warning_before_72() -> None:
-    assert _warning(tool_calls=71, requests=30) is None
+    below = [(71, 30), (30, 71), (0, 0)]
+
+    assert [_warning(tool_calls=t, requests=r) for t, r in below] == [None] * 3
 
 
 @pytest.mark.parametrize(("tool_calls", "requests"), [(72, 30), (10, 72), (79, 79)])

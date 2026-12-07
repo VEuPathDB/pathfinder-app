@@ -39,6 +39,11 @@ async def test_cache_tokens_inside_the_input_are_not_charged_again(
 ) -> None:
     meter = await metered_run(_LUNA, [_request(*call) for call in _CALLS])
 
-    assert await charged(monkeypatch, meter) == [
-        (133_878, Decimal("0.009205805"), PaidBy.DEPLOYMENT)
-    ]
+    rows = await charged(monkeypatch, meter)
+
+    assert len(rows) == len(_CALLS)
+    assert (
+        sum(tokens for tokens, _, _ in rows),
+        sum((cost for _, cost, _ in rows), Decimal(0)),
+        {payer for _, _, payer in rows},
+    ) == (133_878, Decimal("0.009205805"), {PaidBy.DEPLOYMENT})
