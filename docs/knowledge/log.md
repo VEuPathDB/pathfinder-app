@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+* **A question row names a record as the researcher types it.** `Question`
+  (`domain/follow_ups.py`) turns a `[record:<id>]` reference into the bare id
+  (`domain/reply_note.py::as_typed`), since a row is sent as the researcher's own message and
+  only a reply links a reference.
+
 * **The conversation's spend rises live.** Every charge of the turn's meter also sends the
   run's `data-lead-usage`, which the ring's `This conversation` row sums, so it rises after each
   model request and a stopped turn keeps what it spent; the part was sent once, at the node's end.

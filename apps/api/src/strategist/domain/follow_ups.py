@@ -6,6 +6,7 @@ from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import (
+    AfterValidator,
     ConfigDict,
     Field,
     JsonValue,
@@ -17,6 +18,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyStep
 
 from strategist.domain.modes import TurnRoute
 from strategist.domain.named_value import named_value
+from strategist.domain.reply_note import as_typed
 from strategist.domain.strategy.operational_spec import BoundValue
 from strategist.domain.strategy.reading_plan import OfferedReading, OntoStrategy
 from strategist.domain.strategy.revision import step_revision
@@ -41,7 +43,9 @@ SITE_NOT_READ: Final = "site_not_read"
 ROWS_AT_MOST: Final = 4
 
 type Question = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=160),
+    AfterValidator(as_typed),
 ]
 
 _OPENING_OF: Final[dict[CombineOp, str]] = {

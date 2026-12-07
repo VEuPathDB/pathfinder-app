@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from veupathdb.domain.parameters import (
     FilterFacet,
     FilterValue,
@@ -22,6 +22,7 @@ from strategist.domain.follow_ups import (
     FINISH_LABEL,
     FollowUpRow,
     FollowUpRows,
+    Question,
     ValueWords,
     change_words,
     joined_count,
@@ -344,3 +345,11 @@ def test_a_change_row_is_stale_once_its_step_moved() -> None:
 
 def test_an_add_step_row_is_never_stale() -> None:
     assert _row().stale_against({}) is False
+
+
+def test_a_question_names_a_record_as_the_researcher_types_it() -> None:
+    question = TypeAdapter(Question).validate_python(
+        "What is known about the FIKK-family kinase [record:PF3D7_0902100]?"
+    )
+
+    assert question == "What is known about the FIKK-family kinase PF3D7_0902100?"

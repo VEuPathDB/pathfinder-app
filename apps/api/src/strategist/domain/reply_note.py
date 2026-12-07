@@ -16,6 +16,10 @@ def is_record_id(text: str) -> bool:
     return _A_RECORD_ID.fullmatch(text) is not None
 
 
+def as_typed(text: str) -> str:
+    return A_RECORD.sub(r"\g<gap>\g<record_id>", text)
+
+
 def render_note(note: str, facts: TurnFacts) -> str:
     links = {s.record_id: s.url for s in reversed(facts.citable_records())}
 
@@ -60,6 +64,7 @@ def linked_records(rendered: str) -> list[str]:
 __all__ = [
     "A_RECORD",
     "NoteStream",
+    "as_typed",
     "is_record_id",
     "linked_records",
     "render_note",
