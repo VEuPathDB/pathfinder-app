@@ -14,7 +14,10 @@ from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.agents.state import SearchOverview
 from strategist.ai.audit.stream_parts import register_audit_stream_parts
-from strategist.ai.conversation.turn_stop import restore_pre_turn_strategy
+from strategist.ai.conversation.turn_stop import (
+    STOPPED_TURN_NOTE,
+    restore_pre_turn_strategy,
+)
 from strategist.ai.eda_stream_parts import register_eda_stream_parts
 from strategist.ai.graph.builder import build_strategist_graph
 from strategist.ai.graph.runtime import Context
@@ -107,11 +110,12 @@ def _mock_model() -> Model:
 
 async def _discard_turn_strategy_writes(
     conversation_id: UUID, pre_turn_revision_id: Any
-) -> None:
+) -> str | None:
     """Undo the strategy a stopped turn half wrote, back to the prologue's revision."""
-    await restore_pre_turn_strategy(
+    restored = await restore_pre_turn_strategy(
         conversation_id, pre_turn_revision_id=pre_turn_revision_id
     )
+    return STOPPED_TURN_NOTE if restored else None
 
 
 def build_strategist_spec() -> AssistantSpec:

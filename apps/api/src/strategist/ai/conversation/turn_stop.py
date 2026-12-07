@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 from uuid import UUID
 
 from assistant_core.conversation.cancellation import turn_is_cancelled
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
-from langgraph.graph.state import CompiledStateGraph
-from pydantic import BaseModel, ConfigDict
 
 from strategist.services.strategies.abandoned_mint import delete_released_mint
 from strategist.services.strategies.revision_ops import discard_turn_strategy_writes
@@ -46,11 +43,17 @@ async def watch_for_cancel(
             return
 
 
+STOPPED_TURN_NOTE = (
+    "This turn was stopped before it finished. Its changes to the strategy were "
+    "undone, so the strategy is as it was before this turn."
+)
+
+
 async def restore_pre_turn_strategy(
     conversation_id: UUID,
     *,
     pre_turn_revision_id: int | None,
-) -> None:
+) -> bool:
     """Undo a stopped turn's half-written strategy.
 
     The epilogue that follows reports the revision the thread is back on.
@@ -68,23 +71,4 @@ async def restore_pre_turn_strategy(
         conversation_id=str(conversation_id),
         restored=discarded.undone,
     )
-
-
-class _StoppedWrites(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    thread_messages_json: str | None = None
-
-
-async def keep_the_stopped_history(
-    graph: CompiledStateGraph[Any, Any, Any, Any], config: Any
-) -> None:
-    stopped = await graph.aget_state(config)
-    for task in stopped.tasks:
-        if task.result is None:
-            continue
-        kept = _StoppedWrites.model_validate(task.result).thread_messages_json
-        if kept is not None:
-            await graph.aupdate_state(
-                config, {"thread_messages_json": kept}, as_node=task.name
-            )
+    return discarded.undone

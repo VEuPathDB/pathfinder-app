@@ -17,6 +17,7 @@ from assistant_core.graph.stream_events import (
     turn_status_event,
     turn_stopped_event,
 )
+from assistant_core.graph.thread_history import keep_the_stopped_history
 from assistant_core.graph.turn_state import DurableTaskResult
 from assistant_core.platform.context import PhaseOverrides, attach_phase_overrides
 from assistant_core.platform.db import async_session_factory
@@ -28,6 +29,7 @@ from assistant_core.spec import (
     TurnStart,
     turn_input,
 )
+from langchain_core.runnables import RunnableConfig
 from pydantic_ai.ui.vercel_ai.response_types import (
     DoneChunk,
     ErrorChunk,
@@ -53,10 +55,7 @@ from strategist.ai.conversation.turn_failure import (
     turn_closed_on_failure,
     turn_failure_text,
 )
-from strategist.ai.conversation.turn_stop import (
-    keep_the_stopped_history,
-    watch_for_cancel,
-)
+from strategist.ai.conversation.turn_stop import watch_for_cancel
 from strategist.ai.conversation.turn_title import write_turn_name
 from strategist.domain.turn_writes import TurnWrites
 from strategist.platform.log_ids import LogIds, log_ids_scope
@@ -83,7 +82,7 @@ class _DriveResult:
 class _StreamConsumerCtx:
     compiled_graph: Any
     graph_input: dict[str, Any]
-    thread_config: dict[str, Any]
+    thread_config: RunnableConfig
     runtime_context: Any
     writer: ChatWriter
     result: _DriveResult
@@ -258,7 +257,10 @@ async def _run_turn_with_context(
         else "stop"
     )
     if result.cancelled:
-        await spec.turn_cancel(body.conversation_id, turn_token)
+        note = await spec.turn_cancel(body.conversation_id, turn_token)
+        await keep_the_stopped_history(
+            compiled_graph, _thread_config(body, turn_message_id), note
+        )
         await writer.write(
             turn_stopped_event().model_dump(
                 by_alias=True,
@@ -329,6 +331,16 @@ def _turn_start(
     )
 
 
+def _thread_config(body: ChatRequestBody, turn_message_id: UUID) -> RunnableConfig:
+    return {
+        "configurable": {"thread_id": str(body.conversation_id)},
+        "metadata": {
+            "turn_id": str(turn_message_id),
+            "user_prompt_preview": body.last_user_text[:120],
+        },
+    }
+
+
 async def _drive_graph(
     *,
     body: ChatRequestBody,
@@ -346,13 +358,7 @@ async def _drive_graph(
         open_parts=open_parts,
     )
     turn_message_id: UUID = graph_input["turn_message_id"]
-    thread_config = {
-        "configurable": {"thread_id": str(body.conversation_id)},
-        "metadata": {
-            "turn_id": str(turn_message_id),
-            "user_prompt_preview": body.last_user_text[:120],
-        },
-    }
+    thread_config = _thread_config(body, turn_message_id)
     cancel_event: asyncio.Event = runtime_context.cancel_event
 
     with told_while_waiting(LineWaits(writer=tracked)):
@@ -387,7 +393,6 @@ async def _drive_graph(
         if cancel_event.is_set():
             result.cancelled = True
             await close_open_parts(tracked, open_parts, "Stopped by the user.")
-            await keep_the_stopped_history(compiled_graph, thread_config)
         else:
             raise
     except Exception as exc:

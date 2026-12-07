@@ -12,7 +12,7 @@ from assistant_core.conversation.history import context_compaction
 from assistant_core.conversation.vercel_adapter import PhaseStreamEmitter
 from assistant_core.graph.emit import emit_chunk, emit_turn_usage
 from assistant_core.graph.stream_events import turn_status_event
-from assistant_core.graph.thread_history import RunMessagesTap
+from assistant_core.graph.thread_history import ForeignCallsAsText, RunMessagesTap
 from assistant_core.graph.turn_state import (
     PendingApproval,
     PendingDurableCall,
@@ -35,7 +35,6 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 from pydantic_ai.usage import RunUsage
 
 from strategist.ai.agents.tool_declarations import REFERENCE_READS
-from strategist.ai.capabilities.foreign_calls import ForeignCallsAsText
 from strategist.ai.capabilities.metering import (
     SpendMeter,
     charge_spend,

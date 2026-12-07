@@ -368,3 +368,25 @@ async def test_the_instructions_hold_no_conversation_section(
         )
 
     assert [seen.count(_CONVERSATION) for seen in played.instructions] == [0, 0]
+
+
+@pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
+async def test_the_latest_message_reaches_every_request_past_compaction(
+    played: _Played, reads: _Reads, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 4_000)
+    played.play(_ASKED)
+    first = await run_explore(explore_state("Find kinases in falciparum"))
+    played.play(
+        *(ToolCallPart(_PAPER, {"paper_id": f"p{n}"}, f"t2-p{n}") for n in range(8)),
+        _ASKED,
+    )
+
+    await run_explore(_next_turn("Narrow them to blood stage", first))
+
+    second = range(played.starts[1], len(played.sent))
+    assert [
+        "Narrow them to blood stage" in _texts(played.sent[n]) + played.instructions[n]
+        for n in second
+    ] == [True] * len(second)
+    assert SCRIPTED_SUMMARY in str(played.sent[-1])
