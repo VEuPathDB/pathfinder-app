@@ -13,9 +13,8 @@ from veupathdb.eda import EdaFilter
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_step
-from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
-from strategist.domain.eda_parts import EdaEffectDirection
+from strategist.domain.eda_parts import EdaEffectDirection, VolcanoCut
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.commit import CommitResult
 from strategist.tests._support.eda_doubles import no_gene_study
@@ -64,7 +63,7 @@ def _wire(
     study: StudyReader = de_study,
 ) -> list[CountedSubset]:
     detail = de_analysis(filters=filters, with_computation=with_computation)
-    wire_analysis(monkeypatch, eda_step, detail)
+    wire_analysis(monkeypatch, detail)
     monkeypatch.setattr(eda_step, "apply_operations_and_commit", commit)
     return wire_gene_count(monkeypatch, study=study, genes=DE_GENES)
 

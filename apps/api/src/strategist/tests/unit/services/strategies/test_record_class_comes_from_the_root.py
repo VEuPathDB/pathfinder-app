@@ -30,7 +30,7 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.services.strategies import commit_tree, record_classes
-from strategist.services.strategies.commit_tree import CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.recording_wdk import RecordingWDK
 
@@ -152,7 +152,7 @@ async def _commit(steps: dict[str, StrategyStep]) -> CommittedTree:
         root_id="root",
         old=None,
         sync_state=WDKSyncState(),
-        target=commit_tree.CommitTarget(name="crossing", description=""),
+        target=CommitTarget(name="crossing", description=""),
     )
 
 

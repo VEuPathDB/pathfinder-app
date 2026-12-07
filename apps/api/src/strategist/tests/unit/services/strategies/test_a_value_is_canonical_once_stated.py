@@ -33,7 +33,7 @@ from strategist.services.strategies import (
     canonical_ops,
     commit_tree,
 )
-from strategist.services.strategies.commit_tree import CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.save_substrategy import save_subtree_as_strategy
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import list_every_search_under
@@ -174,7 +174,7 @@ async def _commit(
         root_id="s",
         old=before,
         sync_state=sync_state,
-        target=commit_tree.CommitTarget(name="g", description=""),
+        target=CommitTarget(name="g", description=""),
     )
 
 

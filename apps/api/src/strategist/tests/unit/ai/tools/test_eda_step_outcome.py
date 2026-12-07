@@ -12,8 +12,8 @@ from veupathdb_mcp import ToolErrorPayload
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_step
-from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
+from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.strategy.build_outcome import StepPushFailure
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.platform.errors import ErrorCode
@@ -46,7 +46,7 @@ def lead_ctx() -> RunContext[LeadDeps]:
 def _wire(
     monkeypatch: pytest.MonkeyPatch, *, detail: EdaAnalysisDetail, commit: object
 ) -> None:
-    wire_analysis(monkeypatch, eda_step, detail)
+    wire_analysis(monkeypatch, detail)
     wire_gene_count(monkeypatch)
     monkeypatch.setattr(eda_step, "apply_operations_and_commit", commit)
 

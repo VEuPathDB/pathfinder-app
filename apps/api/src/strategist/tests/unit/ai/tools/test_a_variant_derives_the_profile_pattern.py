@@ -14,6 +14,7 @@ from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.experiment import variant_comparison
 from strategist.services.experiment.variant_comparison import VariantInput
+from strategist.tests._support.catalog_builders import derive_phyletic_values_with
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.record_classes import (
     list_searches_under,
@@ -21,6 +22,7 @@ from strategist.tests._support.record_classes import (
 )
 from strategist.tests._support.recorded_searches import (
     serve_stated_reads,
+    serve_variant_judgement,
     suite_search,
 )
 
@@ -45,6 +47,7 @@ async def _profile_definition(
 def _recorded_profile_search(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(variant_comparison, "search_parameters", _profile_parameters)
     serve_stated_reads(monkeypatch, [_PROFILE])
+    serve_variant_judgement(monkeypatch, [_PROFILE])
     monkeypatch.setattr(
         variant_comparison, "read_search_definition", _profile_definition
     )
@@ -135,9 +138,11 @@ async def test_the_variant_runs_the_pattern_the_write_path_derives(
     ) -> dict[str, ParamValue]:
         del declarations, about
         assert stated["excluded_species"] == StringValue(value="hsap")
+        assert stated["included_species"] == StringValue(value="pfal")
         return {"profile_pattern": StringValue(value="%hsap:N%pber:Y%")}
 
     monkeypatch.setattr(variant_comparison, "phyletic_values_required", _write_path)
+    derive_phyletic_values_with(monkeypatch, _write_path)
 
     (spec,) = await resolved_variants(
         StrategySession(site_id="plasmodb"),

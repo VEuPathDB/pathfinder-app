@@ -82,8 +82,8 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
             )
         case str() as reason if reason == SITE_NOT_READ:
             return (
-                f"{clicked}. Nothing was applied: the strategy on the site could not "
-                "be read. Say so and offer what can be done."
+                f"{clicked}. Nothing was applied: the site did not answer the read "
+                "the row needs. Say so and offer what can be done."
             )
         case str() as reason:
             return (

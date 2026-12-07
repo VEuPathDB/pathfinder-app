@@ -31,7 +31,8 @@ from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.jobs.auth_context import attach_wdk_auth
 from strategist.platform.config import get_settings
 from strategist.services.experiment.controls_search import controls_search
-from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.strategies.commit_shapes import CommitTarget
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.services.wdk_build import site_build
 from strategist_scripted.seeds.catalog import (

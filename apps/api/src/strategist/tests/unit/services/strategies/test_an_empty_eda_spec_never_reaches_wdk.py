@@ -9,6 +9,7 @@ from veupathdb.domain.strategy import (
 )
 from veupathdb_mcp.catalog import EDA_ANALYSIS_SPEC_PARAM, EDA_DATASET_ID_PARAM
 
+from strategist.services.eda.analysis_document import analysis_documents
 from strategist.services.strategies.step_push_planner import PatchAction
 from strategist.tests._support.recording_wdk import RecordingWDK
 from strategist.tests._support.wdk_write_stubs import commit_against
@@ -64,7 +65,12 @@ class TestTheCreateCall:
         self, api: RecordingAPI, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         committed, sync_state = await commit_against(
-            monkeypatch, api, _step(_ANALYSIS), before=None, held={}
+            monkeypatch,
+            api,
+            _step(_ANALYSIS),
+            before=None,
+            held={},
+            vouched=analysis_documents([_step(_ANALYSIS)]),
         )
 
         assert sync_state.wdk_step_ids == {"step_eda": _WDK_STEP_ID}
@@ -98,6 +104,7 @@ class TestThePatchCall:
             _step(_ANALYSIS),
             before=_step(""),
             held={"step_eda": _WDK_STEP_ID},
+            vouched=analysis_documents([_step(_ANALYSIS)]),
         )
 
         assert committed.failures == []

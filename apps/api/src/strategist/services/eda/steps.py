@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, replace
 
 from veupathdb.domain.parameters import ParameterCanonicalizer, StringValue, wire_map
@@ -21,8 +23,10 @@ from strategist.services.eda.dataset_searches import dataset_subset_search
 from strategist.services.eda.direction import direction_sentence
 from strategist.services.eda.export import (
     ExportReading,
+    GeneBasis,
     analysis_binding,
     eda_step_request,
+    gene_basis,
 )
 from strategist.services.strategies.user_dataset_searches import (
     user_dataset_export_search,
@@ -42,6 +46,13 @@ class EdaStepPlan:
     node: StrategyStepNode
     is_compute_backed: bool
     binding: AnalysisBinding
+    basis: GeneBasis
+
+    @property
+    def gene_digest(self) -> str:
+        decided = [self.node.search_name, self.basis.model_dump(mode="json")]
+        written = json.dumps(decided, sort_keys=True).encode()
+        return hashlib.sha256(written).hexdigest()
 
     @property
     def stamped(self) -> StampedKind:
@@ -102,7 +113,12 @@ def eda_step_node(
         reads_a_volcano=is_compute_backed,
         reading=reading,
     )
-    return EdaStepPlan(node=node, is_compute_backed=is_compute_backed, binding=binding)
+    return EdaStepPlan(
+        node=node,
+        is_compute_backed=is_compute_backed,
+        binding=binding,
+        basis=gene_basis(analysis, dataset_id=dataset_id, thresholds=thresholds),
+    )
 
 
 async def _own_search(site_id: str, plan: EdaStepPlan) -> WDKSearch | None:

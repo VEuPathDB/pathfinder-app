@@ -19,7 +19,7 @@ from veupathdb.wdk import (
 
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.strategies import commit_tree
-from strategist.services.strategies.commit_tree import CommittedTree
+from strategist.services.strategies.commit_shapes import CommittedTree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.wdk_write_stubs import put_the_graph
 

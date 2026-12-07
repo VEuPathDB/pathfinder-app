@@ -40,6 +40,10 @@ BUILD_ONTO_OPENING: Final = "Build onto this strategy: "
 FOLLOW_UPS_PART: Final = "data-follow-ups"
 STALE: Final = "stale"
 SITE_NOT_READ: Final = "site_not_read"
+ANALYSIS_CHANGED: Final = "the open analysis changed after the row was offered"
+ANALYSIS_UNREADABLE: Final = (
+    "the analysis the row was offered from can no longer be read"
+)
 ROWS_AT_MOST: Final = 4
 
 type Question = Annotated[

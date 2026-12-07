@@ -3,11 +3,8 @@ from __future__ import annotations
 import pytest
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 
-from strategist.services.strategies.commit_tree import (
-    CommitTarget,
-    CommittedTree,
-    commit_tree,
-)
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests.unit.services.strategies.test_one_commit_path_writes_a_strategy import (
     Env,

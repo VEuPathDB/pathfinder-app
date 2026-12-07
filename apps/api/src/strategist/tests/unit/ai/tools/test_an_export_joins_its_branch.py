@@ -13,13 +13,14 @@ from veupathdb.eda import (
 )
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone import _eda_step_cut, eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import BesideRoot
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.domain.strategy.analysis_binding import AnalysisBinding
 from strategist.domain.strategy.session import StrategyGraph
+from strategist.services.eda.export import GeneBasis
 from strategist.services.eda.steps import EdaStepPlan
 from strategist.tests._support.eda_wire import PHENOTYPE_DATASET
 from strategist.tests._support.run_context import lead_run_context
@@ -60,6 +61,7 @@ async def _the_whole_subset(
         binding=AnalysisBinding(
             dataset_id=binding.dataset_id, words="The genes of the analysis"
         ),
+        basis=GeneBasis(dataset_id=binding.dataset_id, filters=[]),
     )
     return None, plan
 
@@ -73,9 +75,9 @@ def _thread(
         tool_call_id="c1",
     )
     install_stub_api(monkeypatch)
-    monkeypatch.setattr(eda_step, "open_analysis", _bound)
-    monkeypatch.setattr(eda_step, "read_analysis", _read)
-    monkeypatch.setattr(eda_step, "the_cut", _the_whole_subset)
+    monkeypatch.setattr(_eda_step_cut, "open_analysis_of", _bound)
+    monkeypatch.setattr(_eda_step_cut, "read_analysis", _read)
+    monkeypatch.setattr(_eda_step_cut, "the_cut", _the_whole_subset)
     return ctx
 
 

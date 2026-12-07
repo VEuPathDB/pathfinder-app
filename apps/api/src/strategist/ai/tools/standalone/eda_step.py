@@ -13,13 +13,11 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone._eda_open import open_analysis
 from strategist.ai.tools.standalone._eda_step_arguments import (
     StrategyPlacement,
-    VolcanoCut,
     replaced_step,
 )
-from strategist.ai.tools.standalone._eda_step_cut import the_cut
+from strategist.ai.tools.standalone._eda_step_cut import export_cut
 from strategist.ai.tools.standalone._eda_step_export import (
     EdaStepCreated,
     ExportCut,
@@ -28,7 +26,6 @@ from strategist.ai.tools.standalone._eda_step_export import (
     the_graph,
 )
 from strategist.ai.tools.standalone._eda_step_guard import (
-    compared_groups,
     refuse_a_recut_of_another_dataset,
 )
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin, export_write
@@ -37,10 +34,10 @@ from strategist.ai.tools.standalone.strategy_refusals import (
     departures_refused,
     operation_refused_message,
 )
+from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.strategy.operations import GraphOperation
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.services.eda.binding import read_analysis
 from strategist.services.eda.steps import EdaStepPlan
 from strategist.services.strategies.commit import (
     CommitResult,
@@ -112,7 +109,7 @@ async def _open_the_export(
     volcano: VolcanoCut | None,
     placement: StrategyPlacement | None,
 ) -> _OpenedExport:
-    cut = await _cut(ctx, volcano)
+    cut = await export_cut(ctx, volcano)
     graph = the_graph(ctx.deps.runtime.strategy_session)
     replace_step_id = replaced_step(placement)
     if replace_step_id is not None:
@@ -122,24 +119,12 @@ async def _open_the_export(
     return _OpenedExport(cut=cut, graph=graph, replace_step_id=replace_step_id)
 
 
-async def _cut(ctx: RunContext[LeadDeps], volcano: VolcanoCut | None) -> ExportCut:
-    binding = await open_analysis(ctx)
-    analysis = await read_analysis(binding.site_id, analysis_id=binding.analysis_id)
-    thresholds, plan = await the_cut(binding, analysis, volcano, ctx.deps.state.domain)
-    return ExportCut(
-        binding=binding,
-        plan=plan,
-        thresholds=thresholds,
-        comparison=compared_groups(analysis, thresholds),
-    )
-
-
 async def _commit_the_export(
     ctx: RunContext[LeadDeps],
     plan: EdaStepPlan,
     ops: Sequence[GraphOperation],
 ) -> CommitResult:
-    deps = export_context(ctx, {plan.node.id: plan.stamped})
+    deps = export_context(ctx, plan)
     try:
         with departures_refused():
             return await apply_operations_and_commit(deps=deps, ops=ops)

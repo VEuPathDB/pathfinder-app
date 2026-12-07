@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Protocol
 
 from assistant_core.platform.logging import get_logger
 from veupathdb.domain.parameters import InputDatasetValue
@@ -20,6 +20,7 @@ from strategist.domain.strategy.validate import validate_strategy
 from strategist.domain.unread import Unread
 from strategist.platform.errors import StrategyCompilationError
 from strategist.services.site_errors import site_words
+from strategist.services.strategies.commit_shapes import StrategyRole
 from strategist.services.strategies.organism_params import (
     marked_tree_organisms,
     tree_organism_parameters,
@@ -34,8 +35,6 @@ from strategist.services.strategies.sync import (
 from strategist.services.strategies.sync_state import WDKSyncState
 
 logger = get_logger(__name__)
-
-type StrategyRole = Literal["thread", "saved", "internal"]
 
 
 @dataclass(frozen=True)

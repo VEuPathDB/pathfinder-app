@@ -34,8 +34,8 @@ from strategist.tests._support.eda_step_doubles import (
     COUNTS_ENTITY,
     DE_DATASET,
     DE_GENES,
+    SAMPLE_ONLY_FACTS,
     SAMPLE_ONLY_REFUSAL,
-    SAMPLE_ONLY_RETRY,
     de_analysis,
     de_study,
     gene_filter,
@@ -238,7 +238,7 @@ async def test_a_sample_subset_tells_each_reader_the_same_facts(
 
     assert refusal.status == 422
     assert refusal.detail == SAMPLE_ONLY_REFUSAL
-    assert refusal.retry == SAMPLE_ONLY_RETRY
+    assert (refusal.retry, refusal.cut_unstated) == (SAMPLE_ONLY_FACTS, True)
     assert counted == []
 
 
@@ -264,6 +264,7 @@ async def test_a_sample_subset_beside_a_computation_names_the_volcano_cut(
         "that pass them, or call set_eda_filters with a filter on pfal3D7 "
         "htseq counts."
     )
+    assert not refusal.cut_unstated
 
 
 async def test_a_gene_subset_that_selects_no_gene_is_counted_in_genes(

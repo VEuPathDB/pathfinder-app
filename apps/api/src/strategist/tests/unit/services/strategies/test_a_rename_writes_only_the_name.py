@@ -25,6 +25,7 @@ from strategist.domain.strategy.operations import (
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.strategies import commit_tree
 from strategist.services.strategies.commit import apply_and_commit
+from strategist.services.strategies.commit_shapes import CommitTarget
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.step_push_planner import (
     PatchAction,
@@ -221,7 +222,7 @@ class TestTheCommitSendsWhatThePlanNames:
             root_id=_LEAF,
             old=StrategyAst(record_type="transcript", root=before),
             sync_state=sync_state,
-            target=commit_tree.CommitTarget(name="test", description=""),
+            target=CommitTarget(name="test", description=""),
         )
 
     async def test_a_rename_is_one_properties_patch(

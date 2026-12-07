@@ -17,7 +17,7 @@ from strategist.services.strategies import (
     canonical_ops,
     commit_tree,
 )
-from strategist.services.strategies.commit_tree import CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.save_substrategy import save_subtree_as_strategy
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.orthomcl_record_classes import (
@@ -71,7 +71,7 @@ async def _commit_new(graph: StrategyGraph, sync_state: WDKSyncState) -> Committ
         root_id=root_id,
         old=None,
         sync_state=sync_state,
-        target=commit_tree.CommitTarget(name="groups", description=""),
+        target=CommitTarget(name="groups", description=""),
     )
 
 

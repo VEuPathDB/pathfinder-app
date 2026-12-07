@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Self
+from typing import Self
 
 from pydantic import ConfigDict, Field, model_validator
 from veupathdb.domain.strategy import CombineOp
@@ -13,9 +13,11 @@ from veupathdb_mcp.catalog import (
     read_search_definition,
 )
 
+from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.search_names import search_display_name
 from strategist.domain.strategy.operational_spec import (
+    AnalysisCut,
     Criterion,
     CriterionRole,
     OperationalSpec,
@@ -62,6 +64,20 @@ class ProposedSearch(VariantInput):
     )
 
 
+class ProposedAnalysisCut(CamelModel):
+    label: str = Field(
+        min_length=1,
+        description="A short id the structure names the open analysis's genes by.",
+    )
+    volcano: VolcanoCut | None = Field(
+        default=None,
+        description=(
+            "The cut of the completed run_eda_compute whose genes the plan keeps. "
+            "Leave it out for the genes of the analysis's subset."
+        ),
+    )
+
+
 class ProposedReadingDraft(CamelModel):
     title: str = Field(
         min_length=3,
@@ -71,18 +87,24 @@ class ProposedReadingDraft(CamelModel):
             "Build button show it, and Strategist writes the plan's steps under it."
         ),
     )
-    searches: Annotated[
-        list[ProposedSearch],
-        Field(
-            min_length=1,
-            description=(
-                "Each catalog search of the plan with its parameter values. Its "
-                "label is a short id the structure names it by. In a ranking "
-                "plan each search carries a weight, and a gene scores the sum of "
-                "the weights of the searches that find it."
-            ),
+    searches: list[ProposedSearch] = Field(
+        default_factory=list,
+        description=(
+            "Each catalog search of the plan with its parameter values. Its "
+            "label is a short id the structure names it by. In a ranking "
+            "plan each search carries a weight, and a gene scores the sum of "
+            "the weights of the searches that find it. A search that reads a "
+            "study analysis document is never named here."
         ),
-    ]
+    )
+    analysis_cut: ProposedAnalysisCut | None = Field(
+        default=None,
+        description=(
+            "The genes of the conversation's open study analysis as one search of the "
+            "plan. Strategist writes that search from the analysis. Name it in "
+            "structure by its label."
+        ),
+    )
     structure: StructureNode | None = Field(
         default=None,
         description=(
@@ -96,8 +118,8 @@ class ProposedReadingDraft(CamelModel):
         default="",
         description=(
             "What Build adds that these searches cannot state, in words: a map to "
-            "orthologs, a study analysis, a saved strategy. Empty when the plan is "
-            "the searches alone."
+            "orthologs, a saved strategy. Empty when the plan is the searches "
+            "alone."
         ),
     )
     onto_strategy: CombineOp | None = Field(
@@ -111,22 +133,35 @@ class ProposedReadingDraft(CamelModel):
     )
 
 
-def _root(
-    searches: list[ProposedSearch], structure: StructureNode | None
-) -> StructureNode:
+def _labels(draft: ProposedReadingDraft) -> list[str]:
+    cut = draft.analysis_cut
+    return [search.label for search in draft.searches] + (
+        [] if cut is None else [cut.label]
+    )
+
+
+def _root(names: list[str], structure: StructureNode | None) -> StructureNode:
     if structure is not None:
         return structure
-    leaves = [StructureNode(kind="leaf", criterion_id=s.label) for s in searches]
+    leaves = [StructureNode(kind="leaf", criterion_id=name) for name in names]
     if len(leaves) == 1:
         return leaves[0]
     return StructureNode(kind="combine", operator=CombineOp.UNION, inputs=leaves)
 
 
 def _shape_problem(draft: ProposedReadingDraft) -> str | None:
-    names = [search.label for search in draft.searches]
+    names = _labels(draft)
+    if not names:
+        return "A proposal names one search or the analysis cut at least."
     if len(set(names)) < len(names):
         return f"Each search of a proposal has its own label; these repeat: {names}."
     weighted = any(search.weight is not None for search in draft.searches)
+    if weighted and draft.analysis_cut is not None:
+        return (
+            "A ranking plan scores each gene by the weights of its searches, and "
+            "the analysis cut carries no weight. Leave out the weights or the "
+            "analysis cut."
+        )
     if weighted and draft.onto_strategy is not None:
         return (
             "A ranking plan scores each gene by the weights of its own searches, and "
@@ -136,7 +171,10 @@ def _shape_problem(draft: ProposedReadingDraft) -> str | None:
     if draft.structure is None and len(names) > 1 and not weighted:
         return f"A proposal states how its {len(names)} searches combine in structure."
     return reading_shape_refusal(
-        _root(draft.searches, draft.structure), names, onto=draft.onto_strategy
+        _root(names, draft.structure),
+        names,
+        onto=draft.onto_strategy,
+        cut=None if draft.analysis_cut is None else draft.analysis_cut.label,
     )
 
 
@@ -154,7 +192,11 @@ class ProposedReading(ProposedReadingDraft):
 
     @property
     def root(self) -> StructureNode:
-        return _root(self.searches, self.structure)
+        return _root(_labels(self), self.structure)
+
+    @property
+    def cut_alone(self) -> bool:
+        return self.analysis_cut is not None and not self.searches
 
 
 def drafted(draft: ProposedReadingDraft) -> ProposedReading | Problems:
@@ -163,6 +205,12 @@ def drafted(draft: ProposedReadingDraft) -> ProposedReading | Problems:
         key = RefusalKey(check=Check.PROPOSAL_SHAPE, criterion=draft.title)
         return Problems.one(key, said)
     return ProposedReading.model_validate(draft.model_dump(by_alias=True))
+
+
+class MintedCut(CamelModel):
+    search: VariantSpec
+    cut: AnalysisCut
+    shown: str
 
 
 class CountedReading(CamelModel):
@@ -272,23 +320,27 @@ async def reading_spec(
     root: StructureNode,
     weights: Mapping[str, int],
     onto: CombineOp | None,
+    minted: MintedCut | None,
 ) -> OperationalSpec:
     roles = reading_roles(root)
     criteria = []
-    for search in searches:
+    for search in [*searches, *([] if minted is None else [minted.search])]:
         definition = await read_search_definition(
             site_id, search.record_type, search.search_name
         )
         organism = await organism_parameter_of(site_id, definition.parameters or [])
-        criteria.append(
-            _criterion(
-                search,
-                definition,
-                roles[search.label],
-                weights.get(search.label),
-                organism=organism,
-            )
+        criterion = _criterion(
+            search,
+            definition,
+            roles[search.label],
+            weights.get(search.label),
+            organism=organism,
         )
+        if minted is not None and search.label == minted.search.label:
+            criterion = criterion.model_copy(
+                update={"text": minted.shown, "analysis_cut": minted.cut}
+            )
+        criteria.append(criterion)
     spec = OperationalSpec(criteria=criteria, structure=SpecStructure(root=root))
     return spec.model_copy(update={"goal": reading_label(spec, onto)})
 
@@ -315,6 +367,8 @@ async def count_reading(
 
 __all__ = [
     "CountedReading",
+    "MintedCut",
+    "ProposedAnalysisCut",
     "ProposedReading",
     "ProposedReadingDraft",
     "ProposedSearch",

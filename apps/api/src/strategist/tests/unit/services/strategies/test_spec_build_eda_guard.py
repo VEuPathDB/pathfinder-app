@@ -1,4 +1,4 @@
-"""A declarative build stops at validation when the EDA spec was proposed."""
+"""A declarative build writes only an EDA spec Strategist wrote."""
 
 from __future__ import annotations
 
@@ -25,9 +25,11 @@ from veupathdb_mcp.catalog import (
     ValidationCallbacks,
 )
 
+from strategist.services.eda.analysis_document import analysis_documents
+from strategist.services.eda.analysis_kinds import AnalysisDocumentError
 from strategist.services.eda.authoring import new_analysis, serialize_spec
 from strategist.services.strategies import commit_tree
-from strategist.services.strategies.commit_tree import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.catalog_builders import serve_search_details
 from strategist.tests._support.record_classes import list_every_search_under
@@ -132,7 +134,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch) -> CountingStrategyAPI:
     return api
 
 
-async def _build(spec: str) -> CommittedTree:
+async def _build(spec: str, *, vouched: bool = False) -> CommittedTree:
     root = StrategyStepNode(
         search_name=_DESEQ_SEARCH,
         parameters={
@@ -146,7 +148,11 @@ async def _build(spec: str) -> CommittedTree:
         root_id=root.id,
         old=None,
         sync_state=WDKSyncState(),
-        target=CommitTarget(name="DESeq", description=""),
+        target=CommitTarget(
+            name="DESeq",
+            description="",
+            vouched=analysis_documents([root] if vouched else []),
+        ),
     )
 
 
@@ -155,17 +161,18 @@ class TestTheInventedSpecNeverReachesCreateStep:
     async def test_no_step_is_pushed(self, monkeypatch: pytest.MonkeyPatch) -> None:
         api = _serve(monkeypatch)
 
-        await _build(_INVENTED_SPEC)
+        with pytest.raises(AnalysisDocumentError) as refused:
+            await _build(_INVENTED_SPEC)
 
-        assert api.calls == []
+        assert (refused.value.placed.searches, api.calls) == ((_DESEQ_SEARCH,), [])
 
     @pytest.mark.asyncio
-    async def test_the_node_fails_with_the_eda_guidance(
+    async def test_the_library_refuses_a_written_spec_that_is_no_analysis(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _serve(monkeypatch)
 
-        committed = await _build(_INVENTED_SPEC)
+        committed = await _build(_INVENTED_SPEC, vouched=True)
 
         (refusal,) = committed.failures
         assert committed.drafts == []
@@ -177,8 +184,9 @@ class TestTheInventedSpecNeverReachesCreateStep:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         api = _serve(monkeypatch)
+        authored = _authored_spec()
 
-        committed = await _build(_authored_spec())
+        committed = await _build(authored, vouched=True)
 
         assert (committed.failures, committed.drafts) == ([], [])
         assert [c.kwargs["search_name"] for c in api.named("create_step")] == [

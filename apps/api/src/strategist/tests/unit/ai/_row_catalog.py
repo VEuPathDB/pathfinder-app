@@ -12,8 +12,14 @@ from veupathdb_mcp.catalog import ResolveContext
 
 from strategist.ai.single import rows
 from strategist.domain.unread import Unread
+from strategist.services.eda import analysis_kinds
 from strategist.services.strategies.sheet_params import SearchSheet
+from strategist.tests._support.eda_subset_search_doubles import (
+    PHENOTYPE_SUBSET_SEARCH,
+    recorded_eda_definition,
+)
 from strategist.tests._support.param_infos import sheet_of
+from strategist.tests._support.record_classes import list_searches_under
 from strategist.tests._support.recorded_searches import suite_search
 
 _SHEETS: dict[str, WDKSearch] = {
@@ -96,6 +102,15 @@ def install_row_catalog(monkeypatch: pytest.MonkeyPatch) -> RowCatalog:
             radio_pairs={},
         )
 
+    async def _definition(
+        site_id: str, record_type: str, search_name: str
+    ) -> WDKSearch:
+        if search_name == PHENOTYPE_SUBSET_SEARCH:
+            return await recorded_eda_definition(site_id, record_type, search_name)
+        return _SHEETS.get(search_name, WDKSearch(url_segment=search_name))
+
+    list_searches_under(monkeypatch, "transcript", [PHENOTYPE_SUBSET_SEARCH])
+    monkeypatch.setattr(analysis_kinds, "read_search_definition", _definition)
     monkeypatch.setattr(rows, "typed_values", _typed)
     monkeypatch.setattr(rows, "search_sheet", _sheet)
     return catalog

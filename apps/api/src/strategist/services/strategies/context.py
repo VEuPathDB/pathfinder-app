@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy.step_words import StepWords
+from strategist.services.eda.analysis_document import AnalysisDocument
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,7 @@ class StrategyMutationContext:
     """What the batch notes on each step it writes, keyed by step id: the
     researcher's words and the search choice the spec states, and which plugin
     reads the analysis document of an EDA step."""
+    vouched_documents: frozenset[AnalysisDocument] = frozenset()
     user_prompt: str = ""
     """The request the thread answers. A strategy with no name yet takes it."""
     locked_session: AsyncSession | None = None

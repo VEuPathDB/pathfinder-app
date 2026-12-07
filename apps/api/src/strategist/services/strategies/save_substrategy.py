@@ -31,7 +31,9 @@ from veupathdb.errors import ValidationError
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.errors import ErrorCode, NotFoundError
-from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.eda.analysis_document import analysis_documents
+from strategist.services.strategies.commit_shapes import CommitTarget
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 
 logger = get_logger(__name__)
@@ -108,6 +110,7 @@ async def save_subtree_as_strategy(
                 description=description or "",
                 role="saved",
                 copies={clone.id: settings_of(original) for original, clone in pairs},
+                vouched=analysis_documents(walk(cloned_root)),
             ),
         )
     except ApplyError as exc:

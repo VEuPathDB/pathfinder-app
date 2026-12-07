@@ -10,7 +10,7 @@ from veupathdb.domain.strategy import (
 )
 
 from strategist.services.strategies import commit_tree
-from strategist.services.strategies.commit_tree import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import list_every_search_under
 from strategist.tests._support.wdk_write_stubs import (

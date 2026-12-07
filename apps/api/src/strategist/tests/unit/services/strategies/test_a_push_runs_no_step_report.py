@@ -8,7 +8,8 @@ from veupathdb.domain.strategy import (
     flatten_tree,
 )
 
-from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.strategies.commit_shapes import CommitTarget
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests.unit.services.strategies.test_one_commit_path_writes_a_strategy import (
     Env,

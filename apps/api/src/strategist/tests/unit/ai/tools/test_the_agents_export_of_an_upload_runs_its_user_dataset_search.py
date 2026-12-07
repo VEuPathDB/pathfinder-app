@@ -10,7 +10,7 @@ from veupathdb.eda import EdaVolcanoConfiguration
 from veupathdb_mcp.catalog import COMPUTE_QUERY
 
 from strategist.ai.tools.standalone import eda_step
-from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
+from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.strategy.operations.types import AddLeafOp
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.eda_step_doubles import (
@@ -40,7 +40,7 @@ async def _exported_search(monkeypatch: pytest.MonkeyPatch, dataset_id: str) -> 
             effect_size_label="log2(Fold Change)",
         ),
     ).model_copy(update={"study_id": dataset_id})
-    wire_analysis(monkeypatch, eda_step, analysis)
+    wire_analysis(monkeypatch, analysis)
     wire_plasmodb_uploads(monkeypatch)
     monkeypatch.setattr(
         eda_step,

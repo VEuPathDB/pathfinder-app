@@ -22,7 +22,9 @@ from strategist.domain.strategy.revision import (
 )
 from strategist.domain.strategy.strategy_description import strategy_description
 from strategist.persistence.models import PersistedStrategyGraph
-from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.eda.analysis_document import analysis_documents
+from strategist.services.strategies.commit_shapes import CommitTarget
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.naming import name_wdk_carries
 from strategist.services.strategies.session_factory import build_strategy_session
 from strategist.services.strategies.step_names import name_the_steps, step_titles
@@ -142,6 +144,7 @@ async def materialize_strategy_snapshot(
             target=CommitTarget(
                 name=name_wdk_carries(graph.name, "", graph.steps[fresh.root.id]),
                 description=strategy_description(graph, fresh.root.id),
+                vouched=analysis_documents(walk(fresh.root)),
             ),
         )
     except PlanDeparturesError as exc:

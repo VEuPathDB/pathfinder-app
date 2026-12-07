@@ -75,7 +75,7 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> _Ran:
         return _SPEC
 
     fake = _Ran()
-    monkeypatch.setattr(column_tally, "resolved_search", resolved)
+    monkeypatch.setattr(column_tally, "build_search", resolved)
     monkeypatch.setattr(column_tally, "run_column_tally", fake)
     return fake
 

@@ -10,6 +10,7 @@ from veupathdb_mcp.catalog import EdaBackedSearch, eda_backed_search
 
 from strategist.services.eda import dataset_searches
 from strategist.tests._support.qa_recording import qa_recording
+from strategist.tests._support.user_dataset_doubles import user_dataset_sheets
 
 _FIXTURES = Path(__file__).parents[1] / "fixtures" / "wdk"
 
@@ -51,3 +52,21 @@ def serve_plasmodb_subset_searches(monkeypatch: pytest.MonkeyPatch) -> list[str]
     monkeypatch.setattr(dataset_searches, "list_eda_backed", listed)
     monkeypatch.setattr(dataset_searches, "get_discovery_service", lambda: definitions)
     return definitions.asked
+
+
+def _eda_searches() -> dict[str, WDKSearch]:
+    raw = json.loads(
+        qa_recording(_FIXTURES / "eda_subset_searches_plasmodb.json").read_text()
+    )
+    subsets = {e["urlSegment"]: WDKSearch.model_validate(e) for e in raw}
+    return {**subsets, **user_dataset_sheets()}
+
+
+_EDA_SEARCHES = _eda_searches()
+
+
+async def recorded_eda_definition(
+    site_id: str, record_type: str, search_name: str
+) -> WDKSearch:
+    del site_id, record_type
+    return _EDA_SEARCHES[search_name]

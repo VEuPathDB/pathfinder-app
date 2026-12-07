@@ -18,7 +18,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from veupathdb.errors import WDKError
-from veupathdb.wdk import WDKStepTree
+from veupathdb.wdk import WDKSearch, WDKStepTree
 
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.site_reads import (
@@ -31,6 +31,7 @@ from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone import step_ids
 from strategist.ai.tools.standalone._sample_page import SampledRecords
 from strategist.domain.strategy.session import StrategySession
+from strategist.services.eda import analysis_kinds
 from strategist.services.experiment import variant_comparison
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.classed_strategy import classed_strategy
@@ -204,7 +205,16 @@ async def test_a_site_refusal_in_a_comparison_is_one_failed_call(
         del site_id, record_type, search_name, context
         raise WDKError(_NOT_ON_RECORD_TYPE, status=404)
 
+    async def _refuse_the_definition(
+        site_id: str, record_type: str, search_name: str
+    ) -> WDKSearch:
+        del site_id, record_type, search_name
+        raise WDKError(_NOT_ON_RECORD_TYPE, status=404)
+
     monkeypatch.setattr(variant_comparison, "search_parameters", _refuse)
+    monkeypatch.setattr(
+        analysis_kinds, "read_search_definition", _refuse_the_definition
+    )
     bind_scripted_scope("plasmodb", _COMPARE_PROMPT)
     state = pipeline_state("plasmodb", user_prompt=_COMPARE_PROMPT)
     deps = _rows_offered(

@@ -24,6 +24,7 @@ from strategist.services.strategies import (
     organism_params,
     record_classes,
 )
+from strategist.services.strategies.commit_shapes import CommitTarget
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.orthomcl_record_classes import (
     serve_orthomcl_record_classes,
@@ -65,7 +66,7 @@ async def _commit(site_id: str, root: StrategyStepNode) -> WDKSyncState:
         root_id=root.id,
         old=None,
         sync_state=sync_state,
-        target=commit_tree.CommitTarget(name="seed", description="", role="internal"),
+        target=CommitTarget(name="seed", description="", role="internal"),
     )
     return sync_state
 

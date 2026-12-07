@@ -42,6 +42,7 @@ what left.
 28. [Why a DESeq job with replicates failed](why-a-deseq-job-with-replicates-failed.md) - a hostdb DESeq job with 4 and 31 samples failed and the job's files hold no R message; nothing waits on this. Reproduce it from the subset, or ask the team that owns the service.
 29. [Gemini 4 Argon's price changes on 2026-12-01](gemini-4-argons-price-changes-on-2026-12-01.md) - the catalog shows Argon's introductory 2.00 / 0.10 / 10.00 per MTok; from 2026-12-01 Google charges 4.00 / 0.20 / 20.00, which the price snapshot already meters, so edit the entry and `PRICES_AS_OF` on that day.
 30. [A past call to an undeclared tool is checked on each provider](check-foreign-tool-calls-per-provider.md) - every past call to a tool the request does not offer is sent as text on every provider; once a working key is available, run one live request per provider with such a history and keep the call form where the provider accepts it.
+31. [A clade name resolves to the organisms the site holds](a-clade-name-resolves-to-the-organisms-the-site-holds.md) - a request that names a clade for an orthology question should become that clade's organisms in the site's tree; trace one on a built strategy, measure which clade names the OrthoMCL tree lacks, and load NCBI lineages only if that gap is real.
 
 ## Known and accepted
 

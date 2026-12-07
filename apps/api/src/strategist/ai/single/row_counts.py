@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pydantic_ai import RunContext
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone.search_reads import resolved_search
+from strategist.ai.tools.standalone.search_reads import build_search
 from strategist.domain.follow_ups import FollowUpRow, joined_count
 from strategist.domain.root_genes import STEP_IDS_CAP
 from strategist.domain.strategy.session import StrategyGraph
@@ -35,7 +35,7 @@ async def _joined(
     search = VariantInput(
         label=row.label, search_name=search_name, parameters=row.parameters
     )
-    spec = await resolved_search(ctx, search, record_type=record_type)
+    spec = await build_search(ctx, search, record_type=record_type)
     site_id = ctx.deps.runtime.strategy_session.site_id
     membership = await timed(
         site_id, search_name, run_search_membership(site_id, spec, listed.gene_ids)

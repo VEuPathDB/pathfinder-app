@@ -11,7 +11,7 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKStepTree
 
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.services.strategies.commit_tree import CommittedTree
+from strategist.services.strategies.commit_shapes import CommittedTree
 from strategist.services.strategies.sync import SyncResult
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.recording_wdk import RecordingWDK

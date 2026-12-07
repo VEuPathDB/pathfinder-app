@@ -20,7 +20,6 @@ from veupathdb.eda import (
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.tools.standalone._eda_sheet import sheet_entries
-from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone.eda_cut import (
     ask_sentence,
     cut_card,
@@ -31,6 +30,7 @@ from strategist.domain.eda_parts import (
     EdaComparison,
     EdaEffectDirection,
     EdaFilterSheetEntry,
+    VolcanoCut,
 )
 from strategist.domain.strategy.analysis_binding import SubsetBasis
 from strategist.domain.strategy.questions import OpenQuestion

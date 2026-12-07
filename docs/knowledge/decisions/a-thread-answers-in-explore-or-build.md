@@ -145,8 +145,36 @@ When Explore's model never answers, its stop reply names the Exploring stage
 many turns end on research, hypotheses, forecasts or experiments alone. A proposal
 (`ProposedReading`, `services/experiment/reading_count.py`) is the catalog searches of one plan
 and how they combine, plus words (`also`) for what the searches cannot state, such as a map to
-orthologs, a study analysis or a saved strategy. The model sends drafts; a proposal is built
-from a draft only when its shape holds (`drafted`). `propose_readings` resolves each search, builds
+orthologs or a saved strategy. The genes of the thread's open study analysis are one search of
+the plan (`analysis_cut`: a label, and the volcano cut of a completed compute or none for the
+subset's genes). Code writes that search from the analysis through the export `create_eda_step`
+makes (`ai/tools/standalone/analysis_offer.py::offered_step`, without the check of what the subset
+rests on, which the export makes when the row is clicked), and it is counted like any search; no
+analysis open, or a cut that keeps no gene, is refused. The cut is the plan's only search, or the
+right input of the plan's top combine in a plan without `onto_strategy`; any other place is
+refused with the plans that work, and so is a cut alone with no `onto_strategy` while the thread
+holds a strategy, since the export joins a strategy and never takes its place. The offer keeps the
+analysis id and a digest of what decides the step's genes (`AnalysisCut`, from
+`services/eda/steps.py::EdaStepPlan.gene_digest`: the search, the dataset, the subset filters, and
+for a compute export the comparison and the cut), so a rename, a starred variable, another
+computation or the same filters and values in another order keep the row (`GeneBasis` orders
+them). A click mints the step again (`ai/graph/apply_row_node.py`): a changed digest or another
+analysis refuses the row with "the open analysis changed after the row was offered"
+(`OfferedReading.changed_cut`), a mint the export refuses (no analysis open, no comparison, a cut
+that keeps no gene) refuses it with the export's own reason, an analysis the study service answers
+for with a 4xx (deleted, or not this account's) refuses it as "the analysis the row was offered from
+can no longer be read", and a service that does not answer or answers with a 5xx refuses it as not
+read. The picked plan names the call: `create_eda_step` with no
+placement for a cut alone, or `beside_root` with the onto operator, whose opening then asks for no
+second combine, or, once the other searches are built, `beside_root` with the top combine's
+operator; never the document. Every search a count or
+a comparison states passes the catalog check a step write runs (`validate_parameters`), and the
+values it returns are the values the report sends. A stated search whose query reads an analysis
+document is refused on the shared path (`services/eda/analysis_kinds.py::refuse_an_analysis_search`,
+from the search's definition, never passed when the definition does not read); Explore's refusal
+points at `analysis_cut` and Build's at `create_eda_step`, or its `replace` placement to recut an
+export. The model sends drafts; a proposal is built from a draft only when its shape holds
+(`drafted`), and the analysis is read only for a draft nothing else refused. `propose_readings` resolves each search, builds
 the plan's `OperationalSpec`, writes the plan from its searches, values and operators
 (`domain/strategy/reading_plan.py::reading_label`) under the short title the model gives it,
 refuses every problem of every proposal at once, a plan stated twice included, and only then counts each

@@ -7,21 +7,27 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from pydantic import ValidationError
+from pydantic import ConfigDict, ValidationError, field_validator
 from veupathdb.domain.parameters import ParamValue, to_wire
 from veupathdb.eda import (
     EdaAnalysisDescriptor,
     EdaAnalysisDetail,
     EdaComputation,
+    EdaDateSetFilter,
     EdaDifferentialExpressionComputation,
+    EdaDifferentialExpressionDescriptor,
     EdaFilter,
+    EdaMultiFilter,
     EdaNewAnalysis,
+    EdaNumberSetFilter,
+    EdaStringSetFilter,
     EdaVisualization,
     EdaVisualizationDescriptor,
     EdaVolcanoConfiguration,
     EdaVolcanoDescriptor,
     differential_expression_computations,
 )
+from veupathdb.model import CamelModel
 from veupathdb_mcp.catalog import EdaStepRequest
 
 from strategist.domain.eda_parts import EdaEffectDirection
@@ -43,6 +49,60 @@ from strategist.services.eda.description import display_names, filter_summaries
 from strategist.services.eda.direction import direction_sentence
 
 type VariableNames = Mapping[tuple[str, str], str]
+
+
+class GeneBasis(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    dataset_id: str
+    filters: list[EdaFilter]
+    comparison: EdaDifferentialExpressionDescriptor | None = None
+    thresholds: VolcanoThresholds | None = None
+
+    @field_validator("filters")
+    @classmethod
+    def _ordered(cls, filters: list[EdaFilter]) -> list[EdaFilter]:
+        return sorted(
+            (_values_ordered(f) for f in filters),
+            key=lambda f: (f.entity_id, f.variable_id, f.type),
+        )
+
+
+def _values_ordered(stated: EdaFilter) -> EdaFilter:
+    match stated:
+        case EdaStringSetFilter(string_set=values):
+            return stated.model_copy(update={"string_set": sorted(values)})
+        case EdaNumberSetFilter(number_set=values):
+            return stated.model_copy(update={"number_set": sorted(values)})
+        case EdaDateSetFilter(date_set=values):
+            return stated.model_copy(update={"date_set": sorted(values)})
+        case EdaMultiFilter(sub_filters=subs):
+            ordered = sorted(
+                (
+                    s.model_copy(update={"string_set": sorted(s.string_set)})
+                    for s in subs
+                ),
+                key=lambda s: s.variable_id,
+            )
+            return stated.model_copy(update={"sub_filters": ordered})
+        case _:
+            return stated
+
+
+def gene_basis(
+    analysis: EdaAnalysisDetail,
+    *,
+    dataset_id: str,
+    thresholds: VolcanoThresholds | None,
+) -> GeneBasis:
+    return GeneBasis(
+        dataset_id=dataset_id,
+        filters=list(analysis.descriptor.subset.descriptor),
+        comparison=(
+            None if thresholds is None else analysis_computation(analysis).descriptor
+        ),
+        thresholds=thresholds,
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -27,6 +27,10 @@ from veupathdb_mcp.catalog import (
     is_phyletic_sheet,
 )
 
+from strategist.ai.tools.standalone._analysis_searches import (
+    analysis_searches_placed,
+)
+from strategist.ai.tools.standalone._variant_judgement import judged_variant
 from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.refusal import Check, Problem, Problems, RefusalKey
 from strategist.domain.strategy.build_outcome import built_counts
@@ -34,6 +38,9 @@ from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.library_refusals import library_problems
 from strategist.platform.refusals import ProblemsRefusal, refuse_problems
+from strategist.services.eda.analysis_kinds import (
+    refuse_an_analysis_search,
+)
 from strategist.services.evidence.comparisons import (
     variant_phyletic_values,
     variant_search_parameters,
@@ -290,6 +297,7 @@ async def _variant_spec(
     every: set[str],
     published: list[ParameterInfo],
     infos_at: _InfosAt,
+    held: Mapping[str, ParamValue],
 ) -> VariantSpec | Problems:
     values = {n: v for n, v in read.items() if n in variant.parameters}
     parents = {
@@ -312,13 +320,15 @@ async def _variant_spec(
     )
     required = required_problems(variant, infos, every)
     if not is_phyletic_sheet(list(infos.values())):
-        return spec if required.empty else required
+        return await judged_variant(about, spec, held) if required.empty else required
     match await _derived_phyletic(about, search, values):
         case Problems() as refused:
             return required.plus(refused)
         case derived if required.empty:
-            return spec.model_copy(
-                update={"parameters": {**spec.parameters, **derived}}
+            return await judged_variant(
+                about,
+                spec.model_copy(update={"parameters": {**spec.parameters, **derived}}),
+                held,
             )
         case _:
             return required
@@ -331,12 +341,24 @@ async def checked_variants(
     search no step of the strategy runs, since each one is counted in place."""
     _refuse_a_search_no_step_runs(stated, session)
     try:
-        return await resolved_variants(session, stated, about)
+        return await build_variants(session, stated, about)
     except ProblemsRefusal as refused:
         checks = {problem.key.check for problem in refused.problems.found}
         if "variant_parameters" not in checks:
             raise
         raise ProblemsRefusal(refused.problems.plus(_IN_PLACE)) from refused
+
+
+type VariantResolver = Callable[
+    [StrategySession, list[VariantInput], StatedContext], Awaitable[list[VariantSpec]]
+]
+
+
+async def build_variants(
+    session: StrategySession, stated: list[VariantInput], about: StatedContext
+) -> list[VariantSpec]:
+    with analysis_searches_placed():
+        return await resolved_variants(session, stated, about)
 
 
 async def resolved_variants(
@@ -352,6 +374,10 @@ async def resolved_variants(
     variant's parents lacks; a value a step holds passes as it is."""
     site_id = session.site_id
     listed = await _listed_under(site_id, stated)
+    searches = list(
+        dict.fromkeys((listed[v.search_name], v.search_name) for v in stated)
+    )
+    await refuse_an_analysis_search(site_id, searches)
     read: dict[tuple[_Search, tuple[tuple[str, str], ...]], list[ParameterInfo]] = {}
 
     async def infos_at(search: _Search, context: dict[str, str]) -> list[ParameterInfo]:
@@ -360,9 +386,6 @@ async def resolved_variants(
             read[key] = await variant_search_parameters(site_id, *search, context)
         return read[key]
 
-    searches = list(
-        dict.fromkeys((listed[v.search_name], v.search_name) for v in stated)
-    )
     published = {search: await infos_at(search, {}) for search in searches}
     refuse_problems(
         Problems(
@@ -392,6 +415,7 @@ async def resolved_variants(
         if not not_multi.empty:
             found = found.plus(_of_variant(not_multi, variant))
             continue
+        held = _held_values(session, variant.search_name)
         try:
             stated_read = await typed_values(
                 about,
@@ -402,7 +426,7 @@ async def resolved_variants(
                     if name not in every
                 },
                 record_type=search[0],
-                bound=_held_values(session, variant.search_name),
+                bound=held,
             )
         except ProblemsRefusal as refused:
             unparented = {
@@ -422,6 +446,7 @@ async def resolved_variants(
                 every=every,
                 published=published[search],
                 infos_at=infos_at,
+                held=held,
             ):
                 case Problems() as refused_spec:
                     problems = refused_spec

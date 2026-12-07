@@ -21,6 +21,7 @@ from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.strategy_description import strategy_description
+from strategist.services.eda.analysis_document import AnalysisDocument
 from strategist.services.strategies import (
     commit_tree,
     live_counts,
@@ -31,7 +32,7 @@ from strategist.services.strategies._tree_write import (
     WrittenTree,
     put_the_tree,
 )
-from strategist.services.strategies.commit_tree import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.naming import name_the_push
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -72,6 +73,7 @@ async def commit_against(
     *,
     before: StrategyStepNode | None,
     held: Mapping[str, int],
+    vouched: frozenset[AnalysisDocument] = frozenset(),
 ) -> tuple[CommittedTree, WDKSyncState]:
     serve_the_site(monkeypatch, api)
     sync_state = WDKSyncState(wdk_step_ids=dict(held))
@@ -85,7 +87,7 @@ async def commit_against(
         if before is None
         else StrategyAst(record_type="transcript", root=before),
         sync_state=sync_state,
-        target=CommitTarget(name="test", description=""),
+        target=CommitTarget(name="test", description="", vouched=vouched),
     )
     return committed, sync_state
 

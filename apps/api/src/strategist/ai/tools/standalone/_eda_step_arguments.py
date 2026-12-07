@@ -1,4 +1,4 @@
-"""The place and the volcano cut an export call names, as its argument types."""
+"""The place an export call names, as its argument types."""
 
 from __future__ import annotations
 
@@ -6,8 +6,6 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from veupathdb.domain.strategy import CombineOp
-
-from strategist.domain.eda_parts import EdaEffectDirection
 
 
 class _Argument(BaseModel):
@@ -39,23 +37,6 @@ StrategyPlacement = Annotated[
 ]
 
 
-class VolcanoCut(_Argument):
-    effect_size_threshold: float = Field(
-        ge=0,
-        description=(
-            "Minimum absolute effect size to keep, on the scale the compute's "
-            "effectSizeLabel names."
-        ),
-    )
-    significance_threshold: float = Field(
-        gt=0, le=1, description="Maximum p-value to keep."
-    )
-    effect_direction: EdaEffectDirection | None = Field(
-        default=None,
-        description="upOnly keeps group B's side, downOnly group A's.",
-    )
-
-
 def replaced_step(placement: StrategyPlacement | None) -> str | None:
     match placement:
         case InPlaceOf(replace_step_id=step_id):
@@ -69,6 +50,5 @@ __all__ = [
     "InPlaceOf",
     "IntoSlot",
     "StrategyPlacement",
-    "VolcanoCut",
     "replaced_step",
 ]

@@ -8,7 +8,7 @@ from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ValidatedParams
 
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone import _eda_step_cut, eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import BesideRoot
 from strategist.ai.tools.standalone.stated_typing import (
     StatedAddLeafOp,
@@ -61,8 +61,8 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
 async def test_an_export_the_commit_refuses_answers_with_the_reason(
     monkeypatch: pytest.MonkeyPatch, stub_api: StubAPI
 ) -> None:
-    monkeypatch.setattr(eda_step, "open_analysis", bound)
-    monkeypatch.setattr(eda_step, "read_analysis", read_detail)
+    monkeypatch.setattr(_eda_step_cut, "open_analysis_of", bound)
+    monkeypatch.setattr(_eda_step_cut, "read_analysis", read_detail)
     wire_gene_count(monkeypatch)
     lead_ctx = lead_run_context(
         user_prompt="export the febrile subset",

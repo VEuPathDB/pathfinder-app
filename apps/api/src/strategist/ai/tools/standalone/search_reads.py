@@ -15,9 +15,12 @@ from veupathdb_mcp.catalog import SearchNarrowing, VagueSearchQueryError
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.ai.tools.standalone._variant_targets import (
+    VariantResolver,
+    build_variants,
     reject_combine_variants,
     resolved_variants,
 )
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.membership_facts import MembershipFact
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.refusal import Check, Problems, RefusalKey
@@ -35,7 +38,6 @@ from strategist.services.record_pages import record_page_url
 from strategist.services.strategies.record_classes import search_record_types
 
 _LOOKUP_LIMIT = 5
-_GENES = "transcript"
 _WORD_START = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
@@ -88,22 +90,31 @@ async def resolved_search(
     search: VariantInput,
     *,
     record_type: str,
+    resolve: VariantResolver = resolved_variants,
 ) -> VariantSpec:
     """The search under the record type the catalog lists it under, with each
     value as the entry its vocabulary names. A name the catalog does not list is
     looked up among the searches of ``record_type``."""
     reject_combine_variants([search])
     await _refuse_an_unlisted_search(ctx, search, record_type)
-    [spec] = await resolved_variants(
+    [spec] = await resolve(
         ctx.deps.runtime.strategy_session, [search], ctx.deps.resolving()
     )
     return spec
 
 
+async def build_search(
+    ctx: RunContext[LeadDeps], search: VariantInput, *, record_type: str
+) -> VariantSpec:
+    return await resolved_search(
+        ctx, search, record_type=record_type, resolve=build_variants
+    )
+
+
 async def search_count_of(
     ctx: RunContext[LeadDeps], search: VariantInput
 ) -> SearchCount:
-    spec = await resolved_search(ctx, search, record_type=_GENES)
+    spec = await build_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
     return await run_search_count(ctx.deps.site_id, spec)
 
 
@@ -170,7 +181,7 @@ async def genes_in_search(
         raise ProblemsRefusal(
             Problems.one(RefusalKey(check=Check.GENE_IDS, criterion=search.label), msg)
         )
-    spec = await resolved_search(ctx, search, record_type=_GENES)
+    spec = await build_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
     site_id = ctx.deps.site_id
     membership = await run_search_membership(site_id, spec, asked)
     markers = ctx.deps.state.turn_markers

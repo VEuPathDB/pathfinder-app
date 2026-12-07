@@ -184,7 +184,7 @@ async def test_create_eda_step_writes_no_unstated_cut(
     session = StrategySession(site_id="plasmodb")
     session.add_graph(StrategyGraph("g1", "Essential genes", "plasmodb"))
     ctx = lead_run_context(user_prompt=_ESSENTIAL_ANYWHERE, strategy_session=session)
-    wire_analysis(monkeypatch, eda_step, _analysis([_rank_top_100()]))
+    wire_analysis(monkeypatch, _analysis([_rank_top_100()]))
     counted = wire_gene_count(monkeypatch, study=_a1h1_reader)
     monkeypatch.setattr(eda_step, "apply_operations_and_commit", _no_commit)
     monkeypatch.setattr(cut_offer, "preview_subset", _a1h1_preview)

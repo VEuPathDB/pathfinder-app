@@ -16,6 +16,7 @@ from veupathdb_mcp.catalog import ExperimentMatch, UnknownExperimentError
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.ai.graph.runtime import AgentDeps
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.unread import INDEX_DOWN, Unread
 from strategist.services.site_routes import site_route_sentence
 from strategist.services.strategies.organism_elsewhere import transform_reach
@@ -24,7 +25,6 @@ from strategist.services.strategies.record_classes import input_classes
 logger = get_logger(__name__)
 
 # The gene record type, and the parameter a gene search names its organism in.
-_GENES = "transcript"
 _ORGANISM = "organism"
 # A card lists this many of the searches it feeds on its own site.
 _SEARCHES_SHOWN = 6
@@ -98,10 +98,13 @@ async def rank_other_sites(
 
 
 async def _transform_reach(site_id: str) -> str:
-    for listed in await catalog.get_raw_searches(site_id, _GENES):
-        if _GENES in input_classes(listed) and _ORGANISM in listed.param_names:
+    for listed in await catalog.get_raw_searches(site_id, TRANSCRIPT_RECORD_CLASS):
+        if (
+            TRANSCRIPT_RECORD_CLASS in input_classes(listed)
+            and _ORGANISM in listed.param_names
+        ):
             definition = await catalog.read_search_definition(
-                site_id, _GENES, listed.url_segment
+                site_id, TRANSCRIPT_RECORD_CLASS, listed.url_segment
             )
             return transform_reach(definition, _ORGANISM, site_id)
     return f"No transform on {get_site(site_id).name} names an organism."

@@ -8,12 +8,12 @@ from veupathdb_mcp.catalog import (
     list_eda_backed,
 )
 
-_RECORD_TYPE = "transcript"
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 
 
 async def _definition(site_id: str, search_name: str) -> WDKSearch:
     details = await get_discovery_service().get_search_details(
-        SearchContext(site_id, _RECORD_TYPE, search_name)
+        SearchContext(site_id, TRANSCRIPT_RECORD_CLASS, search_name)
     )
     return details.search_data
 

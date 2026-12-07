@@ -97,7 +97,7 @@ def test_a_row_the_site_could_not_be_read_for_is_named_in_words() -> None:
 
     assert pinned_row_outcome(ctx) == (
         'The researcher clicked the row "Keep those expressed in blood stages". '
-        "Nothing was applied: the strategy on the site could not be read. "
+        "Nothing was applied: the site did not answer the read the row needs. "
         "Say so and offer what can be done."
     )
 

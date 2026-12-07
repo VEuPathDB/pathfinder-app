@@ -11,7 +11,7 @@ from veupathdb.domain.strategy import StrategyStepNode
 from veupathdb.errors import ValidationError
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone import _eda_step_cut, eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import InPlaceOf
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.domain.strategy.operations.apply import ApplyError
@@ -32,8 +32,8 @@ from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, *, commit: object | None = None) -> None:
-    monkeypatch.setattr(eda_step, "open_analysis", bound)
-    monkeypatch.setattr(eda_step, "read_analysis", read_detail)
+    monkeypatch.setattr(_eda_step_cut, "open_analysis_of", bound)
+    monkeypatch.setattr(_eda_step_cut, "read_analysis", read_detail)
     wire_gene_count(monkeypatch)
     if commit is not None:
         monkeypatch.setattr(eda_step, "apply_operations_and_commit", commit)

@@ -21,12 +21,12 @@ from strategist.domain.strategy.revision import answer_revision
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
 from strategist.domain.strategy.strategy_description import strategy_description
-from strategist.services.eda.analysis_kinds import read_the_unread_kinds
-from strategist.services.strategies.commit_tree import (
-    CommitTarget,
-    CommittedTree,
-    commit_tree,
+from strategist.services.eda.analysis_kinds import (
+    read_the_unread_kinds,
+    refuse_an_unwritten_document,
 )
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
 from strategist.services.strategies.graph_rollback import (
@@ -129,6 +129,7 @@ async def build_the_tree(
     sync_state = ensure_sync_state(session)
     before = graph.to_strategy_ast(sync_state=sync_state)
     old = None if before is None else before.model_copy(deep=True)
+    refuse_an_unwritten_document(root, held=old, vouched=deps.vouched_documents)
     entry = _Entry(
         graph_labels(graph), len(graph.history), dict(sync_state.step_counts)
     )
@@ -163,6 +164,7 @@ async def build_the_tree(
             target=CommitTarget(
                 name=await name_the_push(deps, graph, root.id),
                 description=strategy_description(graph, root.id),
+                vouched=deps.vouched_documents,
             ),
         )
     except PlanDeparturesError:

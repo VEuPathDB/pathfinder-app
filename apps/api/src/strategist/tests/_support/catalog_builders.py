@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 import pytest
@@ -84,6 +84,13 @@ class SearchDetailsResolver(Protocol):
         resolved_record_type: str,
         parameters: dict[str, ParamValue],
     ) -> ResolvedSearch: ...
+
+
+def derive_phyletic_values_with(
+    monkeypatch: pytest.MonkeyPatch,
+    derive: Callable[..., Awaitable[dict[str, ParamValue]]],
+) -> None:
+    monkeypatch.setattr(param_validation, "phyletic_values_required", derive)
 
 
 def serve_search_details(

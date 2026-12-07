@@ -51,7 +51,7 @@ async def _counted(
     root: StructureNode,
     weights: dict[str, int],
 ) -> CountedReading:
-    spec = await reading_spec(site_id, searches, root, weights, None)
+    spec = await reading_spec(site_id, searches, root, weights, None, None)
     return await count_reading(site_id, searches, root, weights, spec, None)
 
 

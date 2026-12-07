@@ -26,12 +26,16 @@ from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.domain.withdrawn_text import ShownText
+from strategist.services.eda import analysis_kinds
 from strategist.services.experiment import reading_count, variant_comparison
 from strategist.tests._support.arrival import serve_no_last_change
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.record_classes import recorded_searches
 from strategist.tests._support.recorded_columns import recorded_body
-from strategist.tests._support.recorded_searches import serve_stated_reads
+from strategist.tests._support.recorded_searches import (
+    serve_stated_reads,
+    serve_variant_judgement,
+)
 from strategist.tests._support.run_context import turn_runtime
 from strategist_scripted.models.strategy_specs import GENE_TYPE, SIGNAL_PEPTIDE
 
@@ -142,7 +146,9 @@ def serve_recorded_readings(monkeypatch: pytest.MonkeyPatch) -> RecordedReports:
     monkeypatch.setattr(variant_comparison, "get_wdk_client", lambda _site: served)
     monkeypatch.setattr(variant_comparison, "search_parameters", _recorded_parameters)
     monkeypatch.setattr(reading_count, "read_search_definition", _recorded_definition)
+    monkeypatch.setattr(analysis_kinds, "read_search_definition", _recorded_definition)
     serve_stated_reads(monkeypatch, list(recorded_searches().values()))
+    serve_variant_judgement(monkeypatch, list(recorded_searches().values()))
     return served
 
 

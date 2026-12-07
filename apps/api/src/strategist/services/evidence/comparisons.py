@@ -25,9 +25,10 @@ async def run_reading_spec(
     site_id: str,
     proposal: reading_count.ProposedReading,
     specs: list[variant_comparison.VariantSpec],
+    minted: reading_count.MintedCut | None,
 ) -> OperationalSpec:
     return await reading_count.reading_spec(
-        site_id, specs, proposal.root, proposal.weights, proposal.onto_strategy
+        site_id, specs, proposal.root, proposal.weights, proposal.onto_strategy, minted
     )
 
 

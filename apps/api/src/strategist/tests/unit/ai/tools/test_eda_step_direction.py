@@ -9,8 +9,8 @@ from pydantic_ai import RunContext
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_step
-from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
+from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.tests._support.eda_step_doubles import (
     DE_GENES,
@@ -64,7 +64,7 @@ def lead_ctx(
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch, commit: object) -> None:
-    wire_analysis(monkeypatch, eda_step, _PBM)
+    wire_analysis(monkeypatch, _PBM)
     monkeypatch.setattr(eda_step, "apply_operations_and_commit", commit)
     wire_gene_count(monkeypatch, study=de_study, genes=DE_GENES)
 

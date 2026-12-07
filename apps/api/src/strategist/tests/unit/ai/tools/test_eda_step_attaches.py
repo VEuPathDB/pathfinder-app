@@ -13,7 +13,7 @@ from veupathdb.domain.strategy import (
 )
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone import _eda_step_cut, eda_step
 from strategist.ai.tools.standalone._eda_step_arguments import BesideRoot, IntoSlot
 from strategist.ai.tools.standalone._eda_step_export import EdaStepCreated
 from strategist.ai.tools.standalone._eda_step_write import ExportJoin
@@ -35,8 +35,8 @@ from strategist.tests.unit.ai.tools.conftest import summary_of
 
 
 def _wire(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(eda_step, "open_analysis", bound)
-    monkeypatch.setattr(eda_step, "read_analysis", read_detail)
+    monkeypatch.setattr(_eda_step_cut, "open_analysis_of", bound)
+    monkeypatch.setattr(_eda_step_cut, "read_analysis", read_detail)
     wire_gene_count(monkeypatch)
 
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from strategist.ai.tools.standalone._eda_step_arguments import VolcanoCut
 from strategist.ai.tools.standalone.eda_step import EXPORT_DESCRIPTION
+from strategist.domain.eda_parts import VolcanoCut
 
 
 def test_the_export_says_its_cut_is_on_the_computes_effect_size_scale() -> None:

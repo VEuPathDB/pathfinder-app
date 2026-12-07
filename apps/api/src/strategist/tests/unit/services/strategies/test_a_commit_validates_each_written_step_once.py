@@ -22,12 +22,8 @@ from strategist.domain.strategy.operations.types import DeleteResolution
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies import commit, organism_params
 from strategist.services.strategies.commit import apply_operations_and_commit
-from strategist.services.strategies.commit_tree import (
-    NOT_READY,
-    CommitTarget,
-    CommittedTree,
-    commit_tree,
-)
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_tree import NOT_READY, commit_tree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 from strategist.tests._support.holding_wdk import (

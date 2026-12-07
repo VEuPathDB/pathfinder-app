@@ -30,12 +30,8 @@ from strategist.services.strategies.batch_refusal import (
     refusal_after_the_batch,
 )
 from strategist.services.strategies.canonical_ops import canonical_ops
-from strategist.services.strategies.commit_tree import (
-    CommitTarget,
-    CommittedTree,
-    commit_tree,
-    drop_the_tree,
-)
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_tree import commit_tree, drop_the_tree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
 from strategist.services.strategies.graph_rollback import (
@@ -339,6 +335,7 @@ async def _commit_the_tree(
                 name=await name_the_push(deps, graph, wdk_ast.root.id, renamed=renamed),
                 description=strategy_description(graph, wdk_ast.root.id),
                 stated=stated,
+                vouched=deps.vouched_documents,
             ),
         )
         if committed.record_type is not None:

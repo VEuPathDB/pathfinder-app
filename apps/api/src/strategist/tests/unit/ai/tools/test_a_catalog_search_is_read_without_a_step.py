@@ -46,6 +46,7 @@ from strategist.tests._support.record_classes import (
 from strategist.tests._support.recorded_searches import (
     declaring,
     serve_stated_reads,
+    serve_variant_judgement,
     suite_search,
 )
 from strategist.tests._support.run_context import lead_run_context
@@ -165,16 +166,15 @@ def reports(monkeypatch: pytest.MonkeyPatch) -> _Reports:
     )
     monkeypatch.setattr(variant_comparison, "get_wdk_client", lambda _site: served)
     monkeypatch.setattr(variant_comparison, "search_parameters", _recorded_parameters)
-    serve_stated_reads(
-        monkeypatch,
-        [
-            suite_search("search_giardiadb_genes_by_text"),
-            declaring(
-                recorded_searches()["GenesWithSignalPeptide"],
-                {"organism": [VocabOption(value=_IL3000, display=_IL3000)]},
-            ),
-        ],
-    )
+    definitions = [
+        suite_search("search_giardiadb_genes_by_text"),
+        declaring(
+            recorded_searches()["GenesWithSignalPeptide"],
+            {"organism": [VocabOption(value=_IL3000, display=_IL3000)]},
+        ),
+    ]
+    serve_stated_reads(monkeypatch, definitions)
+    serve_variant_judgement(monkeypatch, definitions)
     serve_record_classes(monkeypatch)
     return served
 
@@ -436,7 +436,7 @@ async def test_a_protein_search_links_each_asked_protein_to_its_sequence_page(
             label=spec.label, search_name=spec.search_name, gene_count=1, held=asked[:1]
         )
 
-    monkeypatch.setattr(search_reads, "resolved_variants", _under_sequence)
+    monkeypatch.setattr(search_reads, "build_variants", _under_sequence)
     monkeypatch.setattr(search_reads, "run_search_membership", _held)
     motif = VariantInput(label="Motif", search_name="ByMotif", parameters={})
     ctx = lead_run_context(

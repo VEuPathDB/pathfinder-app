@@ -49,6 +49,7 @@ from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
+from strategist.services.eda.analysis_document import AnalysisDocument
 from strategist.services.strategies.commit import apply_operations_and_commit
 from strategist.services.strategies.result_list import live_result_list_url
 from strategist.services.strategies.tree_build import build_the_tree
@@ -175,13 +176,14 @@ async def written_tree(
     description: str | None = None,
     graph_id: str | None = None,
     words: StepWords | None = None,
+    vouched: frozenset[AnalysisDocument] = frozenset(),
 ) -> WrittenTree | None:
     session = ctx.deps.strategy_session
     graph = get_graph(session, graph_id)
     if graph is None:
         return None
     with departures_refused():
-        deps = ctx.deps.to_strategy_context()
+        deps = replace(ctx.deps.to_strategy_context(), vouched_documents=vouched)
         outcome = await build_the_tree(
             deps=deps if words is None else replace(deps, step_words=words),
             root=root,

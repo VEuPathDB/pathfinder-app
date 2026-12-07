@@ -9,11 +9,8 @@ from strategist.domain.strategy.operations import (
     UpdateCombineOperatorOp,
 )
 from strategist.domain.strategy.session import StrategyGraph
-from strategist.services.strategies.commit_tree import (
-    CommitTarget,
-    CommittedTree,
-    commit_tree,
-)
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.sync_state import WDKSyncState, ensure_sync_state
 from strategist.tests._support.held_steps import (

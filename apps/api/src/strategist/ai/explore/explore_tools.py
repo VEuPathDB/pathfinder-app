@@ -11,6 +11,11 @@ from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from veupathdb_mcp.catalog import GetParameterOptionsResult, SearchOverviewResult
 
+from strategist.ai.explore.analysis_cut import (
+    cut_alone_over_a_strategy,
+    minted_cut,
+    named_with_analysis_cut,
+)
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.tools.standalone import (
@@ -22,6 +27,7 @@ from strategist.ai.tools.standalone._catalog_elsewhere import ExperimentRead
 from strategist.ai.tools.standalone.record_reads import record_columns_block
 from strategist.ai.tools.standalone.search_reads import resolved_search
 from strategist.domain.comparison_facts import ComparedVariant, ComparisonFact
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.domain.strategy.ranking import score_rows
@@ -32,6 +38,7 @@ from strategist.domain.strategy.reading_plan import (
 )
 from strategist.domain.strategy.revision import step_revision, strategy_revision
 from strategist.platform.refusals import problems_of_retry, refuse_problems
+from strategist.services.eda.analysis_kinds import AnalysisSearchError
 from strategist.services.evidence.comparisons import (
     run_reading_count,
     run_reading_spec,
@@ -44,8 +51,6 @@ from strategist.services.experiment.reading_count import (
 )
 from strategist.services.experiment.variant_comparison import VariantSpec
 from strategist.services.strategies.turn_genes import genes_of_the_strategy
-
-_GENES = "transcript"
 
 
 class ProposedCount(CamelModel):
@@ -74,7 +79,11 @@ async def _resolved(
             check=Check.PROPOSAL_SEARCH, criterion=draft.title, search=search.label
         )
         try:
-            searches.append(await resolved_search(ctx, search, record_type=_GENES))
+            searches.append(
+                await resolved_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
+            )
+        except AnalysisSearchError as refused:
+            found = found.plus(named_with_analysis_cut(draft, search, refused))
         except ModelRetry as refused:
             found = found.plus(problems_of_retry(refused, key))
     return searches, found
@@ -90,7 +99,7 @@ def _onto_problem(ctx: RunContext[LeadDeps], draft: ProposedReadingDraft) -> Pro
             key,
             "The conversation holds no strategy to build onto. Leave onto_strategy out.",
         )
-    if graph.record_type != _GENES:
+    if graph.record_type != TRANSCRIPT_RECORD_CLASS:
         return Problems.one(
             key,
             f"The conversation's strategy returns {graph.record_type} records, not genes, "
@@ -118,11 +127,21 @@ async def checked_proposals(
         match drafted(draft):
             case Problems() as shape:
                 found = found.plus(shape).plus(refused)
-            case proposal if refused.empty:
-                spec = await run_reading_spec(ctx.deps.site_id, proposal, searches)
-                checked.append(CheckedProposal(proposal, searches, spec))
-            case _:
-                found = found.plus(refused)
+                continue
+            case proposal:
+                refused = refused.plus(cut_alone_over_a_strategy(ctx, proposal))
+        if not refused.empty:
+            found = found.plus(refused)
+            continue
+        match await minted_cut(ctx, proposal):
+            case Problems() as unminted:
+                found = found.plus(unminted)
+                continue
+            case minted:
+                pass
+        spec = await run_reading_spec(ctx.deps.site_id, proposal, searches, minted)
+        counted = searches if minted is None else [*searches, minted.search]
+        checked.append(CheckedProposal(proposal, counted, spec))
     found = found.plus(
         _repeated(
             Check.PROPOSAL_TITLE,
@@ -217,8 +236,12 @@ async def propose_readings(
     weights of the searches that find it, and is counted by score. A plan may
     start from the conversation's current strategy: onto_strategy joins the plan's
     result to the strategy's, the strategy on the left, and Build adds the plan
-    to that strategy. A plan it cannot count is proposed as not counted yet. A later call replaces this turn's proposals,
-    so propose alternatives together. Each proposal shows as a row under the
+    to that strategy. A plan may hold the genes of the conversation's open study
+    analysis: analysis_cut names them, at the volcano cut of a completed
+    run_eda_compute or as the subset's genes, and Strategist writes that
+    search from the analysis. A plan it cannot count is proposed as not
+    counted yet. A later call replaces this turn's proposals, so propose
+    alternatives together. Each proposal shows as a row under the
     reply that builds it.
 
     Args:

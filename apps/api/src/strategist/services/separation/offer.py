@@ -25,6 +25,7 @@ from veupathdb_mcp.separation import (
 )
 
 from strategist.domain.evidence import ControlSetEvidence, ControlTestEvidence
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.separation import (
     SKIPPED_EXAMPLES,
     MeasuredCriterion,
@@ -50,7 +51,6 @@ from strategist.services.strategies.sheet_params import (
 )
 
 # The record type every separation run measures.
-RECORD_TYPE = "transcript"
 # A catalog or thread candidate's basis names where it came from, not what it finds.
 _NAMED_BY_ITS_SEARCH = frozenset({"catalog", "thread"})
 _SOURCE: TypeAdapter[ControlsSource] = TypeAdapter(ControlsSource)
@@ -109,7 +109,7 @@ def _criterion(
         text=text,
         search_name=candidate.search_name,
         search_display_name=candidate.display_name,
-        record_class=RECORD_TYPE,
+        record_class=TRANSCRIPT_RECORD_CLASS,
         role=role,
         radio_pairs=dict(reading.radio_pairs.get(candidate.search_name, {})),
         resolved_params=bind_values(
@@ -278,4 +278,4 @@ def too_few_controls_report(
     )
 
 
-__all__ = ["RECORD_TYPE", "separation_report", "too_few_controls_report"]
+__all__ = ["TRANSCRIPT_RECORD_CLASS", "separation_report", "too_few_controls_report"]

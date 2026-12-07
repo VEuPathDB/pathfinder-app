@@ -14,7 +14,7 @@ from veupathdb.domain.parameters import MultiPickValue
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ValidatedParams
 
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone import _eda_step_cut, eda_step
 from strategist.ai.tools.standalone.stated_typing import StatedUpdateStepParamsOp
 from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.domain.strategy.revision import strategy_revision
@@ -86,8 +86,8 @@ async def test_create_eda_step_answers_with_the_refusal(
     async def _refuse(**_kwargs: Any) -> None:
         raise _refusal()
 
-    monkeypatch.setattr(eda_step, "open_analysis", bound)
-    monkeypatch.setattr(eda_step, "read_analysis", read_detail)
+    monkeypatch.setattr(_eda_step_cut, "open_analysis_of", bound)
+    monkeypatch.setattr(_eda_step_cut, "read_analysis", read_detail)
     wire_gene_count(monkeypatch)
     monkeypatch.setattr(eda_step, "apply_operations_and_commit", _refuse)
     lead_ctx = lead_run_context(

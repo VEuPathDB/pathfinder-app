@@ -11,6 +11,7 @@ from veupathdb.model import CamelModel
 
 from strategist.domain.root_genes import STEP_IDS_CAP, RootGenes
 from strategist.domain.strategy.operational_spec import (
+    AnalysisCut,
     Criterion,
     CriterionRole,
     OperationalSpec,
@@ -42,12 +43,42 @@ class OfferedReading(CamelModel):
     scores: dict[int, int] = Field(default_factory=dict)
     onto: OntoStrategy | None = None
 
+    @property
+    def analysis_cut(self) -> AnalysisCut | None:
+        return next(
+            (c.analysis_cut for c in self.spec.criteria if c.analysis_cut is not None),
+            None,
+        )
 
-def _picked_opening(onto: CombineOp | None, root_step_id: str | None) -> str:
+    @property
+    def cut_alone(self) -> bool:
+        structure = self.spec.structure
+        return (
+            self.analysis_cut is not None
+            and structure is not None
+            and structure.root.kind == "leaf"
+        )
+
+    def changed_cut(self, now: AnalysisCut) -> bool:
+        return self.analysis_cut != now
+
+
+def _picked_opening(
+    onto: CombineOp | None, root_step_id: str | None, *, cut_alone: bool
+) -> str:
     if onto is None:
         return (
             "The researcher picked this plan, which Explore proposed. Build it as "
             "stated, and change it only where the site disagrees:"
+        )
+    if cut_alone:
+        return (
+            "The researcher picked this plan, which Explore proposed. Build it onto "
+            "the strategy the thread holds and keep every step it has: its one "
+            "search is the open study analysis, and the create_eda_step call below "
+            f"joins it to the root step {root_step_id} by {onto.value}, the root as "
+            "the primary input. Make no other combine. Change it only where the "
+            "site disagrees:"
         )
     return (
         "The researcher picked this plan, which Explore proposed. Build it onto "
@@ -66,7 +97,7 @@ def picked_plan_text(offered: OfferedReading, root_step_id: str | None) -> str:
             "and the thread holds no strategy now. Say so, and build nothing."
         )
     lines = [
-        _picked_opening(onto, root_step_id),
+        _picked_opening(onto, root_step_id, cut_alone=offered.cut_alone),
         *plan_lines(offered.spec, onto),
     ]
     if offered.also:
@@ -100,8 +131,36 @@ def _nodes(node: StructureNode) -> Iterator[StructureNode]:
         yield from _nodes(child)
 
 
+def _cut_placed(root: StructureNode, cut: str, onto: CombineOp | None) -> bool:
+    if root.kind == "leaf":
+        return True
+    *left, right = root.inputs
+    others = [name for node in left for name in _leaves(node)]
+    return (
+        onto is None
+        and right.kind == "leaf"
+        and right.named_criterion == cut
+        and cut not in others
+    )
+
+
+def _cut_refusal(cut: str) -> str:
+    return (
+        f"The analysis cut {cut} is the plan's only search, or the right input of "
+        "the plan's top combine in a plan without onto_strategy: its step joins the "
+        f"result of the other searches. Plans that work: {cut} alone, joined to "
+        "the thread's strategy with onto_strategy when the thread holds one; the "
+        f"other searches combined at the top with {cut} on the right by "
+        "INTERSECT, UNION or MINUS, without onto_strategy."
+    )
+
+
 def reading_shape_refusal(
-    root: StructureNode, names: Sequence[str], *, onto: CombineOp | None
+    root: StructureNode,
+    names: Sequence[str],
+    *,
+    onto: CombineOp | None,
+    cut: str | None = None,
 ) -> str | None:
     if onto is not None and onto not in _COUNTED:
         return (
@@ -127,6 +186,8 @@ def reading_shape_refusal(
             f"The structure leaves out {', '.join(missing)}. Every search of a "
             "reading is in its structure."
         )
+    if cut is not None and not _cut_placed(root, cut, onto):
+        return _cut_refusal(cut)
     return None
 
 
@@ -176,6 +237,8 @@ def reading_roles(
 
 
 def _named(criterion: Criterion) -> str:
+    if criterion.analysis_cut is not None:
+        return criterion.text
     head = criterion.search_display_name or criterion.search_name
     shown = ", ".join(
         bound.label or bound.value.to_wire()
@@ -217,24 +280,55 @@ def _onto_words(
     return f"{strategy} {onto.value} {_worded(node, names, top=False)}"
 
 
+def _cut_words(cut: AnalysisCut) -> str:
+    volcano = cut.volcano
+    if volcano is None:
+        return "no volcano, the subset's genes"
+    return (
+        f"volcano effect_size_threshold={volcano.effect_size_threshold}, "
+        f"significance_threshold={volcano.significance_threshold}, "
+        f"effect_direction={volcano.effect_direction or 'upAndDown'}"
+    )
+
+
+def _cut_call(root: StructureNode, onto: CombineOp | None) -> str:
+    if root.kind == "combine":
+        return (
+            "Once the plan's other searches are built, place it with "
+            "create_eda_step, placement beside_root with operator "
+            f"{root.combine_operator.value}"
+        )
+    if onto is None:
+        return "Place it with create_eda_step, no placement"
+    return (
+        "Place it with create_eda_step, placement beside_root with operator "
+        f"{onto.value}"
+    )
+
+
+def _search_line(c: Criterion, root: StructureNode, onto: CombineOp | None) -> str:
+    if c.analysis_cut is not None:
+        return (
+            f"- {c.id}: {c.text}, the open study analysis. {_cut_call(root, onto)}, "
+            f"and {_cut_words(c.analysis_cut)}."
+        )
+    return f"- {c.id}: {c.search_name} ({c.search_display_name}), " + ", ".join(
+        [
+            *(
+                f"{name}={bound.value.to_wire()}"
+                for name, bound in c.resolved_params.items()
+            ),
+            *([settings] if (settings := criterion_settings(c)) else []),
+        ]
+    )
+
+
 def plan_lines(spec: OperationalSpec, onto: CombineOp | None) -> list[str]:
     if spec.structure is None:
         msg = "A reading's spec states its structure."
         raise ValueError(msg)
-    searches = [
-        f"- {c.id}: {c.search_name} ({c.search_display_name}), "
-        + ", ".join(
-            [
-                *(
-                    f"{name}={bound.value.to_wire()}"
-                    for name, bound in c.resolved_params.items()
-                ),
-                *([settings] if (settings := criterion_settings(c)) else []),
-            ]
-        )
-        for c in spec.criteria
-    ]
     root = spec.structure.root
+    searches = [_search_line(c, root, onto) for c in spec.criteria]
     return [
         *searches,
         f"- structure: {_onto_words(root, _ids(root), onto, _STRATEGY_IN_LINES)}",

@@ -19,6 +19,7 @@ from veupathdb.domain.strategy import StrategyStep
 from veupathdb_mcp import ToolErrorPayload, tool_error
 
 from strategist.ai.graph.runtime import AgentDeps
+from strategist.ai.tools.standalone._analysis_searches import document_refused
 from strategist.ai.tools.standalone._validation_helpers import (
     StepOkResponse,
     graph_not_found,
@@ -27,6 +28,7 @@ from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.platform.errors import ErrorCode
 from strategist.platform.refusals import ProblemsRefusal
+from strategist.services.eda.analysis_kinds import AnalysisDocumentError
 from strategist.services.strategies.commit import CommitResult
 
 _NO_GRAPH: Final = "No such strategy in this conversation"
@@ -104,6 +106,8 @@ def operation_refused_message(detail: str, *, wrote: str) -> str:
 def departures_refused() -> Iterator[None]:
     try:
         yield
+    except AnalysisDocumentError as exc:
+        raise document_refused(exc) from exc
     except PlanDeparturesError as exc:
         raise ProblemsRefusal(exc.problems, closing="Nothing was written.") from exc
 

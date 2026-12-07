@@ -75,7 +75,7 @@ def site(monkeypatch: pytest.MonkeyPatch) -> _Site:
         )
 
     monkeypatch.setattr(row_counts, "ids_the_step_lists", _lists)
-    monkeypatch.setattr(row_counts, "resolved_search", _resolved)
+    monkeypatch.setattr(row_counts, "build_search", _resolved)
     monkeypatch.setattr(row_counts, "run_search_membership", _membership)
     return held
 

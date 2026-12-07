@@ -26,7 +26,7 @@ async def test_an_export_on_a_single_thread_adds_its_step(
 ) -> None:
     session = empty_strategy()
     applied: list[Any] = []
-    wire_analysis(monkeypatch, eda_step, phenotype_subset())
+    wire_analysis(monkeypatch, phenotype_subset())
     wire_gene_count(monkeypatch)
     serve_plasmodb_subset_searches(monkeypatch)
     monkeypatch.setattr(

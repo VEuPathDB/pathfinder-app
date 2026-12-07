@@ -15,7 +15,7 @@ from assistant_core.platform.logging import get_logger
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
+from veupathdb.domain.strategy import StrategyStepNode, flatten_tree, walk
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import (
     get_strategy_api,
@@ -24,11 +24,13 @@ from veupathdb.wdk import (
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.persistence.repositories.conversation import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
+from strategist.services.eda.analysis_document import analysis_documents
 from strategist.services.gene_sets.step_genes import (
     TooManyGenesError,
     fetch_all_gene_ids,
 )
-from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.strategies.commit_shapes import CommitTarget
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.services.strategies.wdk_sync import ChatOwner, sync_to_chat
 
@@ -86,6 +88,7 @@ async def build_gold_strategy(
                 description=f"Gold strategy: {gold_id}",
                 role="internal",
                 datasets=dataset_gene_ids or {},
+                vouched=analysis_documents(walk(tree_node)),
             ),
         )
     except ApplyError as exc:

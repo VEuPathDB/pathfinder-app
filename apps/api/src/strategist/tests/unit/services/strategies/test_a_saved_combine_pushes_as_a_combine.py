@@ -29,7 +29,7 @@ from veupathdb_mcp.catalog import ValidatedParams
 from veupathdb_mcp.wdk import build_snapshot_from_wdk
 
 from strategist.services.strategies import commit_tree
-from strategist.services.strategies.commit_tree import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.step_push_planner import PatchAction
 from strategist.services.strategies.step_search import (
     names_a_wdk_question,

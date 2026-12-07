@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from types import ModuleType
 from typing import Any
 
 import pytest
@@ -103,15 +102,19 @@ SAMPLE_ONLY_REFUSAL = (
     "filter on pfal3D7 htseq counts."
 )
 
-# The same facts as the model reads them, with the tools that change them.
-SAMPLE_ONLY_RETRY = (
+# The same facts as the model reads them, with the tools both agents hold.
+SAMPLE_ONLY_FACTS = (
     "The analysis holds 1 filter on Sample and 0 comparisons, and no filter "
     "on pfal3D7 htseq counts. A step holds genes, and a subset of another "
     "entity selects no genes, so nothing was written. The gene entity is "
     "pfal3D7 htseq counts (ENT_fd574cd6). Call run_eda_compute to run the "
     "comparison and export the genes that pass its thresholds, or call "
-    "set_eda_filters with a filter on pfal3D7 htseq counts. When no message "
-    "states where to cut it, call ask_eda_cut first."
+    "set_eda_filters with a filter on pfal3D7 htseq counts."
+)
+
+SAMPLE_ONLY_RETRY = (
+    f"{SAMPLE_ONLY_FACTS} When no message states where to cut it, call "
+    "ask_eda_cut first."
 )
 
 Commit = Callable[..., Awaitable[CommitResult]]
@@ -219,9 +222,7 @@ async def read_detail(_site: str, *, analysis_id: str) -> EdaAnalysisDetail:
     return phenotype_subset()
 
 
-def wire_analysis(
-    monkeypatch: pytest.MonkeyPatch, module: ModuleType, detail: EdaAnalysisDetail
-) -> None:
+def wire_analysis(monkeypatch: pytest.MonkeyPatch, detail: EdaAnalysisDetail) -> None:
     """Bind ``detail`` to the thread on its own dataset, read it back, and serve
     what its export reads beside it."""
 
@@ -232,8 +233,8 @@ def wire_analysis(
         assert analysis_id == detail.analysis_id
         return detail
 
-    monkeypatch.setattr(module, "open_analysis", bound_to)
-    monkeypatch.setattr(module, "read_analysis", read)
+    monkeypatch.setattr(_eda_step_cut, "open_analysis_of", bound_to)
+    monkeypatch.setattr(_eda_step_cut, "read_analysis", read)
     wire_export_reads(monkeypatch)
 
 

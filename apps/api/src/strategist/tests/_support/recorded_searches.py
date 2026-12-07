@@ -32,7 +32,8 @@ from veupathdb_mcp.catalog import (
 )
 from veupathdb_mcp.tool_payloads import SearchListing
 
-from strategist.ai.tools.standalone import stated_typing
+from strategist.ai.tools.standalone import _variant_judgement, stated_typing
+from strategist.services.eda import analysis_kinds
 from strategist.services.strategies import (
     canonical_ops,
     commit_tree,
@@ -95,7 +96,11 @@ def client_search(fixture: str) -> WDKSearch:
 
 def suite_search(fixture: str) -> WDKSearch:
     """A definition this suite recorded."""
-    return WDKSearchResponse.model_validate(_suite(fixture).json_body()).search_data
+    return suite_response(fixture).search_data
+
+
+def suite_response(fixture: str) -> WDKSearchResponse:
+    return WDKSearchResponse.model_validate(_suite(fixture).json_body())
 
 
 @cache
@@ -282,6 +287,64 @@ def serve_recorded_definitions(
 
     serve_search_details(monkeypatch, _resolve)
     monkeypatch.setattr(VEuPathDBClient, "get_search_details", _client_read)
+
+
+def serve_variant_judgement(
+    monkeypatch: pytest.MonkeyPatch, definitions: Sequence[WDKSearch]
+) -> None:
+    """Judge each variant's values with the catalog's check against these
+    recordings, under the record type the variant's search is listed under."""
+    _serve_judgement(
+        monkeypatch, {d.url_segment: _response(d) for d in definitions}, read=False
+    )
+
+
+def serve_variant_verdict(
+    monkeypatch: pytest.MonkeyPatch, recorded: WDKSearchResponse
+) -> None:
+    _serve_judgement(
+        monkeypatch, {recorded.search_data.url_segment: recorded}, read=True
+    )
+
+
+def _serve_judgement(
+    monkeypatch: pytest.MonkeyPatch,
+    responses: Mapping[str, WDKSearchResponse],
+    *,
+    read: bool,
+) -> None:
+    async def _resolve(
+        ctx: SearchContext,
+        /,
+        *,
+        resolved_record_type: str,
+        parameters: dict[str, ParamValue],
+    ) -> ResolvedSearch:
+        del resolved_record_type, parameters
+        return ResolvedSearch(
+            response=responses[ctx.search_name], values_were_read=read
+        )
+
+    async def _listed(record_type: str | None, _search_name: str | None) -> str | None:
+        return record_type
+
+    async def _hint(_search_name: str, _record_type: str | None) -> str | None:
+        return None
+
+    async def _definition(
+        _site_id: str, _record_type: str, search_name: str
+    ) -> WDKSearch:
+        return responses[search_name].search_data
+
+    serve_search_details(monkeypatch, _resolve)
+    monkeypatch.setattr(analysis_kinds, "read_search_definition", _definition)
+    monkeypatch.setattr(
+        _variant_judgement,
+        "make_validation_callbacks",
+        lambda _site_id: ValidationCallbacks(
+            resolve_record_type_for_search=_listed, find_record_type_hint=_hint
+        ),
+    )
 
 
 def serve_recorded_plasmodb(

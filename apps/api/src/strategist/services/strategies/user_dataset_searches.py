@@ -26,13 +26,13 @@ from veupathdb_mcp.catalog import (
     read_search_definition,
 )
 
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.search_names import search_display_name
 
 USER_DATASET_TYPE_PROPERTY = "userDatasetType"
 GENE_LIST_TYPE = "genelist"
 
 # Every user-dataset search is a gene search, listed under transcripts.
-_RECORD_TYPE = "transcript"
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,13 +159,15 @@ async def owned_uploads(site_id: str) -> list[OwnedUpload]:
 
 
 async def uploaded_gene_lists(site_id: str) -> list[UserDatasetOffer]:
-    listed = await get_raw_searches(site_id, _RECORD_TYPE)
+    listed = await get_raw_searches(site_id, TRANSCRIPT_RECORD_CLASS)
     readers = [s for s in listed if GENE_LIST_TYPE in user_dataset_types(s)]
     if not readers:
         return []
     uploads = await owned_uploads(site_id)
     definitions = [
-        await read_search_definition(site_id, _RECORD_TYPE, reader.url_segment)
+        await read_search_definition(
+            site_id, TRANSCRIPT_RECORD_CLASS, reader.url_segment
+        )
         for reader in readers
     ]
     return [offer for found in definitions for offer in offers_for(found, uploads)]
@@ -185,9 +187,11 @@ async def user_dataset_export_search(
     if not owned:
         return None
     types = {u.type_name for u in owned}
-    listed = await get_raw_searches(site_id, _RECORD_TYPE)
+    listed = await get_raw_searches(site_id, TRANSCRIPT_RECORD_CLASS)
     definitions = [
-        await read_search_definition(site_id, _RECORD_TYPE, search.url_segment)
+        await read_search_definition(
+            site_id, TRANSCRIPT_RECORD_CLASS, search.url_segment
+        )
         for search in listed
         if user_dataset_types(search) & types
     ]

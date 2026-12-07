@@ -23,12 +23,12 @@ from strategist.services.eda.catalog import get_study_detail_for_dataset
 class NoGeneSubsetError(ValidationError):
     """A subset export that selects no gene, so no step holds it.
 
-    ``detail`` is the researcher's sentence. ``retry`` states the same facts to
-    the model, with the tools that change them.
+    ``detail`` is the researcher's sentence and ``retry`` the model's.
     """
 
-    def __init__(self, *, detail: str, retry: str) -> None:
+    def __init__(self, *, detail: str, retry: str, cut_unstated: bool = False) -> None:
         self.retry = retry
+        self.cut_unstated = cut_unstated
         super().__init__(title="The subset selects no genes", detail=detail)
 
 
@@ -169,9 +169,9 @@ def _no_gene_filter(subset: GeneSubset, comparisons: int) -> NoGeneSubsetError:
         retry=(
             f"{held} {named} Call run_eda_compute to run the comparison and "
             f"export the genes that pass its thresholds, or call set_eda_filters "
-            f"with a filter on {gene}. When no message states where to cut it, "
-            f"call ask_eda_cut first."
+            f"with a filter on {gene}."
         ),
+        cut_unstated=True,
     )
 
 

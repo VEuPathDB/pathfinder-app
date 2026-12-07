@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from assistant_core.platform.logging import get_logger
-from pydantic import BaseModel, ConfigDict, Field
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import (
@@ -15,7 +14,6 @@ from veupathdb.domain.strategy import (
     wdk_search_name,
 )
 from veupathdb.errors import ValidationError, VEuPathDBError
-from veupathdb.model import CamelModel
 from veupathdb.wdk import StrategyAPI, get_site, get_strategy_api
 from veupathdb_mcp.catalog import make_validation_callbacks, validate_parameters
 
@@ -23,8 +21,8 @@ from strategist.domain.strategy.build_outcome import StepPushFailure
 from strategist.domain.strategy.operations.apply import PlanDeparturesError
 from strategist.domain.strategy.record_class_check import step_class_of
 from strategist.domain.strategy.step_status import step_status
+from strategist.services.eda.analysis_kinds import refuse_an_unwritten_document
 from strategist.services.strategies._tree_write import (
-    StrategyRole,
     delete_what_the_tree_dropped,
     provision_the_datasets,
     put_the_tree,
@@ -43,6 +41,7 @@ from strategist.services.strategies.commit_failures import (
     unsorted_failure,
 )
 from strategist.services.strategies.commit_read import what_wdk_holds
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.organism_elsewhere import refused_write_error
 from strategist.services.strategies.reconcile import (
     held_after_the_put,
@@ -79,39 +78,6 @@ from strategist.services.strategies.wdk_counts import invalidate_counts_for
 logger = get_logger(__name__)
 
 NOT_READY = "not ready to build: a combine takes two inputs and an operator"
-
-
-class CommitTarget(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
-    name: str
-    description: str
-    role: StrategyRole = "thread"
-    copies: dict[str, StepSettings] = Field(default_factory=dict)
-    datasets: dict[str, list[str]] = Field(default_factory=dict)
-    stated: dict[str, frozenset[str]] = Field(default_factory=dict)
-
-
-class CommittedTree(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    pushed: list[str] = Field(default_factory=list)
-    failures: list[StepPushFailure] = Field(default_factory=list)
-    drafts: list[StepPushFailure] = Field(default_factory=list)
-    skipped: list[str] = Field(default_factory=list)
-    sync: SyncResult | None = None
-    record_type: str | None = None
-    held: dict[str, StepSettings] = Field(default_factory=dict)
-    put: bool = False
-    not_read: bool = False
-
-    @property
-    def not_on_the_site(self) -> list[StepPushFailure]:
-        return [*self.drafts, *self.failures]
-
-    @property
-    def refused(self) -> dict[str, str]:
-        return {f.step_id: f.error for f in self.not_on_the_site}
 
 
 @dataclass
@@ -383,6 +349,9 @@ async def commit_tree(
     ):
         msg = f"a {target.role} strategy is committed from a fresh sync state"
         raise ValueError(msg)
+    refuse_an_unwritten_document(
+        rebuild_tree(root_id, steps), held=old, vouched=target.vouched
+    )
     refused = await what_the_site_cannot_run(site_id, steps, root_id)
     if not refused.empty:
         raise PlanDeparturesError(refused)

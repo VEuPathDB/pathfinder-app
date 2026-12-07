@@ -2,6 +2,26 @@
 
 ## 2026-12-07
 
+* **Explore offers the open analysis as a plan.** `propose_readings` takes an `analysis_cut`
+  (the open analysis's subset, or a volcano cut), mints its step through the function
+  `create_eda_step` uses, counts it and offers it as a build row; the picked plan names the
+  exact `create_eda_step` call, and the row is minted again on its click and refused when the
+  genes it would select changed (`EdaStepPlan.gene_digest`), the analysis cannot be read or the
+  site did not answer. A stated search that reads an analysis document is refused on every
+  count path (`refuse_an_analysis_search`), and a commit refuses such a document unless the
+  strategy held it or an export wrote it (`refuse_an_unwritten_document`), compared parsed. A
+  variant is judged by `validate_parameters` as a step is, and counted on the values it
+  returns. A cut that keeps no gene writes no step.
+* **A comparison figure states both sides.** The viz part carries the retained ids of each side
+  (`EdaRetainedSides`, from `services/eda/compute.py::retained_sides`), the figure and the tab
+  state the count per group and list each side's ids, and the compute's guidance says the
+  figure lists them. A volcano part stored before this shows the stale-part notice.
+* **A study a turn read is a record a reply links.** Describing or opening a study records its
+  dataset page on a site that publishes it (`services/eda/study_site.py::dataset_page_url`); a
+  researcher's own upload has no page.
+* **The golden chat stream carries the lead usage of each request.** The fixture was recorded
+  before the conversation's spend rose live.
+
 * **The summary under a reply starts folded.** `TurnSummary` opens on its toggle; no
   numbered exhibit sits in it, so no exhibit link needs it open.
 

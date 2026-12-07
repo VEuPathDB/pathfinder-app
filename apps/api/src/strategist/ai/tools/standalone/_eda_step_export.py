@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 
 from assistant_core.graph.tool_summary import with_summary
@@ -19,7 +18,8 @@ from strategist.ai.tools.standalone.stream_parts import graph_snapshot_chunk
 from strategist.domain.eda_parts import EdaComparison, EdaEffectDirection
 from strategist.domain.eda_thread import ConversationAnalysisView, EdaExport
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
-from strategist.domain.strategy.step_words import StampedKind, StepWords
+from strategist.domain.strategy.step_words import StepWords
+from strategist.services.eda.analysis_document import analysis_documents
 from strategist.services.eda.compute import VolcanoThresholds
 from strategist.services.eda.direction import selection_sentence
 from strategist.services.eda.steps import EdaStepPlan
@@ -56,8 +56,7 @@ class ExportCut:
 
 
 def export_context(
-    ctx: RunContext[LeadDeps],
-    stamped: Mapping[str, StampedKind],
+    ctx: RunContext[LeadDeps], plan: EdaStepPlan
 ) -> StrategyMutationContext:
     """The context a write runs under.
 
@@ -70,7 +69,8 @@ def export_context(
         strategy_session=runtime.strategy_session,
         conversation_id=ctx.deps.state.conversation_id,
         db_session_factory=runtime.db_session_factory,
-        step_words=StepWords(analysis_kinds=dict(stamped)),
+        step_words=StepWords(analysis_kinds={plan.node.id: plan.stamped}),
+        vouched_documents=analysis_documents([plan.node]),
         user_prompt=ctx.deps.state.request_the_thread_answers,
     )
 

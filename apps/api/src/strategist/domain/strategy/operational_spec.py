@@ -8,6 +8,7 @@ from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import CombineOp
 from veupathdb.model import CamelModel
 
+from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.shown_name import ShownName
 from strategist.domain.strategy.combine_words import combine_words
 from strategist.domain.strategy.ranking import Weight
@@ -108,6 +109,14 @@ class SpecStructure(CamelModel):
     root: StructureNode
 
 
+class AnalysisCut(CamelModel):
+    model_config = ConfigDict(frozen=True)
+
+    volcano: VolcanoCut | None = None
+    analysis_id: str
+    step_digest: str
+
+
 class Criterion(CamelModel):
     id: str
     text: str
@@ -124,6 +133,7 @@ class Criterion(CamelModel):
     # The controls a separation measured the criterion's search against.
     rationale: ControlsRationale | None = None
     weight: Weight = None
+    analysis_cut: AnalysisCut | None = None
 
     @property
     def bound(self) -> bool:

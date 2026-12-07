@@ -20,6 +20,7 @@ from strategist.tests._support.record_classes import (
 )
 from strategist.tests._support.recorded_searches import (
     serve_stated_reads,
+    serve_variant_judgement,
     suite_search,
 )
 
@@ -39,6 +40,7 @@ async def _parameters(
 def _recorded(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(variant_comparison, "search_parameters", _parameters)
     serve_stated_reads(monkeypatch, [_TEXT, _TAXON])
+    serve_variant_judgement(monkeypatch, [_TEXT, _TAXON])
     serve_record_classes(monkeypatch)
     list_searches_under(monkeypatch, "transcript", ["GenesByText", "GenesByTaxon"])
 

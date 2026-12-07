@@ -3,7 +3,7 @@ reuse of a saved strategy reads."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from assistant_core.platform.logging import get_logger
 from veupathdb.domain.strategy import (
@@ -15,6 +15,7 @@ from veupathdb.domain.strategy import (
     flatten_tree,
     generate_step_id,
     rebuild_tree,
+    walk,
 )
 from veupathdb.errors import ValidationError, VEuPathDBError
 from veupathdb.wdk import get_strategy_api
@@ -32,6 +33,7 @@ from strategist.persistence.repositories.conversation_update import (
     ConversationUpdate,
 )
 from strategist.platform.errors import ErrorCode, NotFoundError
+from strategist.services.eda.analysis_document import analysis_documents
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.graph_rollback import graph_labels, restore_graph
 from strategist.services.strategies.tree_build import (
@@ -177,7 +179,7 @@ async def insert_saved_into_conversation(
     saved_label = cloned.name
     try:
         outcome = await build_the_tree(
-            deps=deps,
+            deps=replace(deps, vouched_documents=analysis_documents(walk(cloned.root))),
             root=new_full_root,
             description=graph.description,
         )

@@ -16,7 +16,7 @@ from veupathdb.domain.strategy import (
 from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.services.strategies import commit_tree, record_classes
-from strategist.services.strategies.commit_tree import CommitTarget, CommittedTree
+from strategist.services.strategies.commit_shapes import CommitTarget, CommittedTree
 from strategist.services.strategies.sync_state import WDKSyncState
 
 from ._counting_strategy_api import CountingStrategyAPI

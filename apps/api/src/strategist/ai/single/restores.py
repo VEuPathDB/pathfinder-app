@@ -6,7 +6,7 @@ from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.domain.strategy import CombineOp
+from veupathdb.domain.strategy import CombineOp, walk
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
@@ -18,6 +18,7 @@ from strategist.ai.tools.standalone.strategy import WrittenTree, written_tree
 from strategist.ai.tools.standalone.strategy_refusals import no_graph
 from strategist.domain.strategy.minted_spec import minted_root
 from strategist.domain.strategy.step_words import step_words
+from strategist.services.eda.analysis_document import analysis_documents
 from strategist.services.strategies.insert_saved import clone_saved_strategy
 
 OFFER_NOT_BUILT: Final = (
@@ -70,7 +71,10 @@ async def undo_last_change(ctx: RunContext[LeadDeps]) -> ToolReturn[JSONObject]:
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     live = None if graph is None else graph.to_strategy_ast()
     pair = await strategy_to_undo_to(ctx.deps, live, NO_EARLIER_REVISION)
-    written = await written_tree(inner_context(ctx), pair.stored.root)
+    root = pair.stored.root
+    written = await written_tree(
+        inner_context(ctx), root, vouched=analysis_documents(walk(root))
+    )
     return _reported(ctx, written, "Undid the last change")
 
 
@@ -86,7 +90,9 @@ async def insert_saved_strategy(
         )
     ask_before_replacing(ctx)
     cloned = await clone_saved_strategy(ctx.deps.runtime.site_id, saved_wdk_strategy_id)
-    written = await written_tree(inner_context(ctx), cloned.root)
+    written = await written_tree(
+        inner_context(ctx), cloned.root, vouched=analysis_documents(walk(cloned.root))
+    )
     return _reported(ctx, written, "Used a saved strategy")
 
 

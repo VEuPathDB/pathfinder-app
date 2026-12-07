@@ -17,6 +17,7 @@ from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.services.strategies import commit_tree
+from strategist.services.strategies.commit_shapes import CommitTarget
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.record_classes import list_every_search_under
 from strategist.tests.unit.services.strategies._counting_strategy_api import (
@@ -63,7 +64,7 @@ async def test_a_seed_holding_a_branch_term_pushes_its_leaves(
         root_id=seed.id,
         old=None,
         sync_state=WDKSyncState(),
-        target=commit_tree.CommitTarget(name="seed", description="", role="internal"),
+        target=CommitTarget(name="seed", description="", role="internal"),
     )
 
     assert [c.kwargs["parameters"] for c in api.named("create_step")] == [

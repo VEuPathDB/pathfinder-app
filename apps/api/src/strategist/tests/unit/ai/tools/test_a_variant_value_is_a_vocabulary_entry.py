@@ -16,7 +16,7 @@ import json
 import pytest
 from pydantic_ai import Tool
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.parameters import MultiPickValue
+from veupathdb.domain.parameters import MultiPickValue, leaf_terms
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, flatten_tree
 from veupathdb_mcp.catalog import (
     ParameterInfo,
@@ -34,6 +34,7 @@ from strategist.services.experiment.variant_comparison import (
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.recorded_searches import (
     serve_stated_reads,
+    serve_variant_judgement,
     suite_search,
 )
 from strategist.tests._support.run_context import lead_run_context
@@ -84,6 +85,7 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[VariantSpec]:
     monkeypatch.setattr(variant_comparison, "search_parameters", _text_parameters)
 
     serve_stated_reads(monkeypatch, list(_RECORDED.values()))
+    serve_variant_judgement(monkeypatch, list(_RECORDED.values()))
     monkeypatch.setattr(variant_comparison, "run_variant_comparison", _run)
     return specs
 
@@ -187,7 +189,7 @@ async def test_an_empty_pick_the_parameter_does_not_allow_is_refused(
     )
 
 
-async def test_a_multi_pick_named_to_run_every_entry_runs_every_entry(
+async def test_a_tree_named_to_run_every_entry_runs_every_leaf_a_step_sends(
     ran: list[VariantSpec],
 ) -> None:
     every = _variant("Every organism", ["product"])
@@ -200,9 +202,10 @@ async def test_a_multi_pick_named_to_run_every_entry_runs_every_entry(
         p for p in _TEXT.parameters or [] if p.name == "text_search_organism"
     )
     every_entry = [o.value for o in sheet_of([organisms])[0].vocabulary()]
-    assert ran[1].parameters["text_search_organism"] == MultiPickValue(
-        values=every_entry
-    )
+    leaves = leaf_terms(organisms.vocabulary, every_entry)
+    assert leaves is not None
+    assert len(leaves) < len(every_entry)
+    assert ran[1].parameters["text_search_organism"] == MultiPickValue(values=leaves)
 
 
 async def test_a_word_for_every_entry_is_refused_as_no_entry(

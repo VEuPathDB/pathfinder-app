@@ -17,6 +17,9 @@ from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.row_counts import measured_counts
+from strategist.ai.tools.standalone._analysis_searches import (
+    analysis_searches_placed,
+)
 from strategist.ai.tools.standalone.search_reads import unlisted_search
 from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.domain.follow_ups import (
@@ -38,6 +41,8 @@ from strategist.domain.strategy.value_binding import bind_values
 from strategist.domain.strategy.value_label import term_labels
 from strategist.domain.unread import Unread
 from strategist.platform.errors import SiteUnavailableError
+from strategist.services.eda.analysis_kinds import refuse_an_analysis_search
+from strategist.services.strategies.record_classes import search_record_types
 from strategist.services.strategies.sheet_params import SearchSheet, search_sheet
 
 
@@ -87,6 +92,14 @@ def _target(
     return steps[target]
 
 
+async def _refuse_an_analysis_search(site_id: str, search_name: str) -> None:
+    listed = await search_record_types(site_id, [search_name])
+    with analysis_searches_placed():
+        await refuse_an_analysis_search(
+            site_id, [(record_type, name) for name, record_type in listed.items()]
+        )
+
+
 async def _bound(
     ctx: RunContext[LeadDeps],
     row: FollowUpRowIn,
@@ -109,6 +122,7 @@ async def _bound(
     )
     match sheet:
         case SearchSheet():
+            await _refuse_an_analysis_search(about.site_id, search_name)
             return sheet, bind_values(values, "chosen", sheet.parameters, row.label)
         case Unread(reason=reason):
             raise SiteUnavailableError(about.site_id, reason)

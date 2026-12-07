@@ -10,7 +10,7 @@ from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone.search_reads import resolved_search
+from strategist.ai.tools.standalone.search_reads import build_search
 from strategist.domain.count_words import counted_noun
 from strategist.services.experiment.column_tally import (
     ColumnTally,
@@ -57,7 +57,7 @@ async def count_by_column(
         column: The column whose values are counted.
         only: The column and its values that keep the rows counted.
     """
-    spec = await resolved_search(ctx, search, record_type=record_type)
+    spec = await build_search(ctx, search, record_type=record_type)
     try:
         tally = await run_column_tally(
             ctx.deps.site_id,

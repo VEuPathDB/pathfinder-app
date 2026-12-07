@@ -22,6 +22,10 @@ from strategist.domain.strategy.build_outcome import BuildOutcome
 from strategist.domain.strategy.operations import GraphOperation, UpdateStepMetaOp
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.domain.strategy.session import StrategyGraph
+from strategist.platform.refusals import ProblemsRefusal
+from strategist.services.eda.analysis_kinds import (
+    AnalysisDocumentError,
+)
 from strategist.services.strategies.commit import CommitResult
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.sync_state import WDKSyncState
@@ -378,3 +382,55 @@ class TestToolSchema:
 
     def test_the_single_agent_holds_the_tool(self) -> None:
         assert "apply_operations" in held_tool_names(build_single_agent())
+
+
+async def test_a_build_that_writes_an_analysis_document_is_routed_to_the_export(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    graph = StrategyGraph(graph_id="g1", name="g", site_id="plasmodb")
+    ctx, _commit = context_and_commit(graph, [])
+
+    async def _build(**kwargs: object) -> BuildOutcome:
+        del kwargs
+        raise AnalysisDocumentError(["GenesByEdaSubset"])
+
+    _pin_build(monkeypatch, _build)
+
+    with pytest.raises(ProblemsRefusal) as refused:
+        await build_strategy(
+            ctx, root=StatedStepNode(id="step_a", search_name="GenesByTaxon")
+        )
+
+    routed = (
+        "GenesByEdaSubset reads a study analysis document, and Strategist writes "
+        "that document from the conversation's open analysis. Place the analysis's "
+        "genes in the strategy with create_eda_step, or recut an export the "
+        "strategy holds with create_eda_step placement replace."
+    )
+    assert [p.sentence for p in refused.value.problems.found] == [routed]
+
+
+async def test_another_document_on_a_held_export_is_routed_to_keep_the_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    graph = StrategyGraph(graph_id="g1", name="g", site_id="plasmodb")
+    ctx, _commit = context_and_commit(graph, [])
+
+    async def _build(**kwargs: object) -> BuildOutcome:
+        del kwargs
+        raise AnalysisDocumentError(["GenesByEdaSubset"], held={"GenesByEdaSubset"})
+
+    _pin_build(monkeypatch, _build)
+
+    with pytest.raises(ProblemsRefusal) as refused:
+        await build_strategy(
+            ctx, root=StatedStepNode(id="step_a", search_name="GenesByTaxon")
+        )
+
+    kept = (
+        "GenesByEdaSubset reads a study analysis document, and Strategist writes "
+        "that document from the conversation's open analysis. The strategy holds "
+        "a step on this search that an export wrote: keep that step as it is, and "
+        "change the steps around it with apply_operations instead of restating it."
+    )
+    assert [p.sentence for p in refused.value.problems.found] == [kept]

@@ -25,9 +25,34 @@ sample.
   gene subset that selects 0 distinct gene ids. The error carries two
   sentences from the same facts: `detail` for the researcher, with no tool
   name and no id, and `retry` for the model, which names `run_eda_compute`,
-  `set_eda_filters` or the two thresholds and the gene entity's id.
-  `create_eda_step` raises the retry, and the agent answers the researcher with
-  the detail.
+  `set_eda_filters` or the two thresholds and the gene entity's id, the tools
+  both agents hold. `cut_unstated` marks the subset whose filters name no gene
+  entity and no comparison: `create_eda_step` adds that `ask_eda_cut` comes
+  first when no message states the cut, and `propose_readings` sends the retry
+  as it is, since Explore holds no cut card. The agent answers the researcher
+  with the detail.
+- A compute export whose cut keeps 0 of the genes the comparison tested is
+  refused before a step exists or a plan is counted, with the genes each side
+  keeps at the same thresholds.
+- A catalog search whose query reads an analysis document is never counted,
+  compared or offered with a document the model wrote: the shared variant path
+  refuses it with `AnalysisSearchError` from the search's definition, and the
+  agent that called it adds the tool that writes the document from the open
+  analysis (`create_eda_step` in Build, `analysis_cut` in Explore). A follow-up
+  row that names such a search is refused when it is offered.
+- No commit writes a document the model wrote. `commit_tree` refuses, before
+  any write, a step whose analysis document is neither one the strategy held
+  before the commit nor one its caller vouches for
+  (`services/eda/analysis_kinds.py::refuse_an_unwritten_document`). The export
+  vouches for the document it writes; an undo, a saved strategy, a snapshot,
+  a saved subtree and a gold tree vouch for the documents they read. Two
+  documents are compared as parsed analyses (`services/eda/analysis_document.py::AnalysisDocument`),
+  so a rebuild that restates a held export in another key order or layout
+  keeps it; a document that does not parse is compared as written. A refused
+  document on a search the strategy already holds an export of is sent back to
+  keep that step and edit around it with `apply_operations`; any other is sent
+  to `create_eda_step`. `build_the_tree` runs the same check before it changes
+  or stores the graph, so a refused build leaves no stored revision.
 - The tab offers the export for both kinds. "Export as step" sends one chat
   message that asks for the cut the analysis stores when its figure is drawn,
   or for the subset's genes when it holds a filter and no figure

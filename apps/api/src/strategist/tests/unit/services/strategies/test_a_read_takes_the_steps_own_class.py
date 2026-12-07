@@ -16,7 +16,8 @@ from veupathdb_mcp.wdk import WireStep
 
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.services.strategies import record_classes, site_changes
-from strategist.services.strategies.commit_tree import CommitTarget, commit_tree
+from strategist.services.strategies.commit_shapes import CommitTarget
+from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.record_classes import tree_record_class_refusal
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
