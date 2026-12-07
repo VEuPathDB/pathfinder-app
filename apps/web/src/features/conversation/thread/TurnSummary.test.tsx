@@ -175,6 +175,7 @@ function Thread({ content }: { content: Content }) {
 }
 
 function headings(): string[] {
+  fireEvent.click(screen.getByTestId("turn-summary-toggle"));
   return within(screen.getByTestId("turn-summary"))
     .getAllByRole("heading", { level: 3 })
     .map((heading) => heading.textContent);
@@ -199,13 +200,19 @@ describe("TurnSummary", () => {
     expect(within(summary).getByText("A paper")).toBeInTheDocument();
   });
 
-  it("starts open and closes from its toggle", () => {
+  it("starts folded and opens from its toggle", () => {
     render(<Thread content={[FACTS, REPLY]} />);
 
     const toggle = screen.getByTestId("turn-summary-toggle");
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("turn-summary-body").parentElement).toHaveStyle({
+      visibility: "hidden",
+    });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("turn-summary-body").parentElement).toHaveStyle({
+      visibility: "visible",
+    });
   });
 
   it("names the result and the caveats on its toggle", () => {

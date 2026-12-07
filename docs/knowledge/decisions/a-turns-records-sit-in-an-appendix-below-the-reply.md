@@ -40,8 +40,9 @@ summary draws the text the server wrote
 
 An exhibit a tool produced sits in the timeline right after the group that ran the tool
 ([a turn shows its work as lines](a-turn-shows-its-work-as-lines.md)), so a link to it
-(`#table-<n>`, `#figure-<n>`) reaches it without opening anything. The summary starts open;
-its toggle names the section count, the last facts' result and its caveats. From three
+(`#table-<n>`, `#figure-<n>`) reaches it without opening anything. The summary starts folded,
+since the reply and the change line carry what a reader needs first, and no numbered exhibit
+sits in it; its toggle names the section count, the last facts' result and its caveats. From three
 sections it reads in two columns on a wide screen, with the facts across both; on a phone it
 is one column. One unlayered rule in `styles/globals.css` gives every section one body size and
 one heading size, over the size classes each card carries. The facts list the records a turn

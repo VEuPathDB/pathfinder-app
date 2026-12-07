@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+* **The summary under a reply starts folded.** `TurnSummary` opens on its toggle; no
+  numbered exhibit sits in it, so no exhibit link needs it open.
+
 * **A question row names a record as the researcher types it.** `Question`
   (`domain/follow_ups.py`) turns a `[record:<id>]` reference into the bare id
   (`domain/reply_note.py::as_typed`), since a row is sent as the researcher's own message and

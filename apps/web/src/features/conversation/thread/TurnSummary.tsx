@@ -73,8 +73,8 @@ function labelOf(sections: readonly Section[]): string {
 
 export function TurnSummary(): ReactElement | null {
   const content = useAuiState((s) => s.message.content);
-  const [open, setOpen] = useState(true);
-  const [furled, setFurled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [furled, setFurled] = useState(true);
   const sections = sectionsOf(content);
   if (sections.length === 0) return null;
   const columns = sections.length >= TWO_COLUMNS_FROM ? 2 : 1;
