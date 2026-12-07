@@ -86,7 +86,7 @@ async def test_an_explore_turn_shows_its_model_usage_card(
 ) -> None:
     command = await run_explore(explore_state(EXPLORE_PROMPT, turn_total_tokens=10))
 
-    [card] = doubles.of_type("data-lead-usage")
+    *_, card = doubles.of_type("data-lead-usage")
     assert card["id"] == "lead-usage"
     assert card["data"]["modelId"] == "mock:explore"
     assert card["data"]["tokens"] == update_of(command)["turn_total_tokens"] - 10

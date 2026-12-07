@@ -53,7 +53,6 @@ from strategist.ai.graph._explore_turn import (
     explore_state_delta,
     record_explore_turn,
 )
-from strategist.ai.graph._lead_capture import emit_lead_usage
 from strategist.ai.graph._lead_card_hold import CardHold
 from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_memory import memory_index, retrieve_memories
@@ -334,10 +333,10 @@ async def _run_explore_turn(
         ),
     )
 
-    meter = turn_meter(state, context.db_session_factory, writer)
     run = ExploreRun(stored=state.thread_messages_json, resumed=turn.answered)
     run.capture.lead_model = model.model_id
     run.capture.lead_reasoning_effort = model.reasoning_effort
+    meter = turn_meter(state, context.db_session_factory, writer, run.capture)
     try:
         async with spend_charged_on_exit(meter.absorb, meter.charge):
             shown = await _stream(
@@ -380,7 +379,6 @@ async def _run_explore_turn(
         ),
         **run.history_delta(),
     }
-    emit_lead_usage(writer, run.capture, meter.tokens, str(meter.cost_usd))
     return Command(goto=_FINALIZE, update=delta)
 
 

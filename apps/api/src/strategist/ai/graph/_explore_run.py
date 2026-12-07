@@ -20,7 +20,11 @@ from strategist.ai.capabilities.metering import (
     charge_spend,
     spent_allowance,
 )
-from strategist.ai.graph._lead_capture import LeadRunCapture, show_turn_total
+from strategist.ai.graph._lead_capture import (
+    LeadRunCapture,
+    emit_lead_usage,
+    show_turn_total,
+)
 from strategist.ai.graph._lead_stops import RunStop
 from strategist.ai.graph.state import PipelineState
 
@@ -59,9 +63,13 @@ class ExploreRun:
 
 
 def turn_meter(
-    state: PipelineState, session_factory: DBSessionFactory, writer: Any
+    state: PipelineState,
+    session_factory: DBSessionFactory,
+    writer: Any,
+    capture: LeadRunCapture,
 ) -> SpendMeter:
     async def _charge(spent: Sequence[ModelSpend]) -> bool:
+        emit_lead_usage(writer, capture, meter.tokens, str(meter.cost_usd))
         held = await charge_spend(session_factory, user_id=state.user_id, spent=spent)
         if held:
             show_turn_total(state, meter, writer)

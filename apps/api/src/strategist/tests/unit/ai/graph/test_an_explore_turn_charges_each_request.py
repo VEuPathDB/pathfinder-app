@@ -66,6 +66,18 @@ async def test_the_total_rises_while_the_model_works(
 
 
 @pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
+async def test_the_thread_spend_rises_with_each_request(
+    played: PricedPlay, doubles: ExploreDoubles
+) -> None:
+    played.steps = [read_call("read-1"), ASKED]
+
+    await run_explore(explore_state("Find signal peptides"))
+
+    costs = [Decimal(c["data"]["costUsd"]) for c in doubles.of_type("data-lead-usage")]
+    assert costs == [REQUEST_COST, 2 * REQUEST_COST, 3 * REQUEST_COST]
+
+
+@pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
 async def test_a_parked_card_is_charged_for_each_request_once(
     played: PricedPlay, doubles: ExploreDoubles
 ) -> None:

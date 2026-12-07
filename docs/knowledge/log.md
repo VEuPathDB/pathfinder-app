@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+* **The conversation's spend rises live.** Every charge of the turn's meter also sends the
+  run's `data-lead-usage`, which the ring's `This conversation` row sums, so it rises after each
+  model request and a stopped turn keeps what it spent; the part was sent once, at the node's end.
+
 * **A thread carries its model history.** Explore and the single agent start every turn from
   the thread's own model messages (`TurnState.thread_messages_json`), and the pinned section of
   the last exchanges (`pinned_conversation`) is deleted; `pinned_user_prompt` stays, since
