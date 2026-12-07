@@ -1,6 +1,6 @@
 """What Explore and the single agent read before they act: the message they
-answer, the conversation before it, the memories they may recall and the EDA
-filter sheet the thread holds open."""
+answer, the memories they may recall and the EDA filter sheet the thread holds
+open."""
 
 from __future__ import annotations
 
@@ -11,10 +11,8 @@ from pydantic_ai import RunContext
 from strategist.ai.agents.pinned_sheets import blocks_within_budget
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.eda_parts import EdaFilterSheetEntry, OpenEdaSheet
-from strategist.domain.exchanges import exchanges_section
 
 __all__ = [
-    "pinned_conversation",
     "pinned_eda_sheet",
     "pinned_memory_index",
     "pinned_user_prompt",
@@ -86,10 +84,6 @@ def pinned_memory_index(ctx: RunContext[LeadDeps]) -> str | None:
         f"{counts}. Call search_memory(query, kind) when the request points at "
         "earlier work or what you know of this user would change the answer."
     )
-
-
-def pinned_conversation(ctx: RunContext[LeadDeps]) -> str | None:
-    return exchanges_section(ctx.deps.state.domain.exchanges)
 
 
 def pinned_user_prompt(ctx: RunContext[LeadDeps]) -> str | None:

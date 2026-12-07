@@ -17,6 +17,8 @@ from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelRequest,
+    ModelResponse,
+    TextPart,
     ToolCallPart,
     UserPromptPart,
 )
@@ -28,6 +30,7 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
+    history_delta,
     record_explore_turn,
 )
 from strategist.ai.graph.state import PipelineState
@@ -138,7 +141,7 @@ def durable_call() -> ToolCallPart:
     return ToolCallPart(EDA_PCA.tool_name, {}, tool_call_id="call-pca")
 
 
-def test_a_fresh_message_runs_on_its_prompt_and_no_history() -> None:
+def test_a_fresh_message_on_a_blank_thread_runs_on_no_history() -> None:
     turn = record_explore_turn(state(user_prompt="Which stages express these genes?"))
 
     assert turn.prompt == "Which stages express these genes?"
@@ -148,6 +151,34 @@ def test_a_fresh_message_runs_on_its_prompt_and_no_history() -> None:
         None,
         (),
     )
+
+
+def _answered_exchange() -> list[ModelMessage]:
+    return [
+        ModelRequest(parts=[UserPromptPart(content="Find kinases")]),
+        ModelResponse(parts=[TextPart(content="I found 40 kinases.")]),
+    ]
+
+
+def test_a_fresh_message_runs_on_the_threads_history() -> None:
+    stored = ModelMessagesTypeAdapter.dump_json(_answered_exchange()).decode()
+
+    turn = record_explore_turn(
+        state(user_prompt="Narrow them down", thread_messages_json=stored)
+    )
+
+    assert turn.history == ModelMessagesTypeAdapter.validate_json(stored)
+
+
+def test_the_history_is_written_only_when_the_run_kept_one() -> None:
+    exchange = _answered_exchange()
+
+    kept, parked = history_delta(exchange), history_delta(None)
+
+    assert ModelMessagesTypeAdapter.validate_json(kept["thread_messages_json"]) == (
+        exchange
+    )
+    assert parked == {}
 
 
 def test_a_fresh_message_names_its_message_on_the_stream() -> None:
@@ -344,7 +375,12 @@ def test_the_delta_clears_the_answered_card() -> None:
     held = state(pending_approval=card)
 
     delta = explore_state_delta(
-        held, deps_of(held), parked=None, answered=card, spent=SpendMeter(), memories=[]
+        held,
+        deps_of(held),
+        parked=None,
+        answered=card,
+        spent=SpendMeter(),
+        memories=[],
     )
 
     assert delta["pending_approval"] is None
@@ -356,7 +392,12 @@ def test_the_delta_clears_a_card_a_typed_message_superseded() -> None:
     held = state(pending_approval=card, user_prompt="What about orthologs?")
 
     delta = explore_state_delta(
-        held, deps_of(held), parked=None, answered=None, spent=SpendMeter(), memories=[]
+        held,
+        deps_of(held),
+        parked=None,
+        answered=None,
+        spent=SpendMeter(),
+        memories=[],
     )
 
     assert {key: delta[key] for key in delta if key.startswith("pending")} == {
@@ -369,7 +410,12 @@ def test_the_delta_parks_the_new_card() -> None:
     park = parked_approval(phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS)
 
     delta = explore_state_delta(
-        held, deps_of(held), parked=park, answered=None, spent=SpendMeter(), memories=[]
+        held,
+        deps_of(held),
+        parked=park,
+        answered=None,
+        spent=SpendMeter(),
+        memories=[],
     )
 
     assert delta["pending_approval"] == park
@@ -415,7 +461,12 @@ def test_the_delta_adds_the_spend_to_the_turn() -> None:
     )
 
     delta = explore_state_delta(
-        held, deps_of(held), parked=None, answered=None, spent=meter, memories=[]
+        held,
+        deps_of(held),
+        parked=None,
+        answered=None,
+        spent=meter,
+        memories=[],
     )
 
     assert (delta["turn_total_tokens"], delta["turn_total_cost_usd"]) == (

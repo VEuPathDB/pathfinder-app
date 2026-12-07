@@ -1,5 +1,5 @@
 """The last exchanges of a conversation as the researcher read them, which the
-Lead reads back on every turn."""
+turn router and the message reader read."""
 
 from __future__ import annotations
 
@@ -9,15 +9,7 @@ from typing import Literal
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
 
-# The exchanges the Lead reads back; the ledger holds what is older.
 EXCHANGE_WINDOW = 6
-
-_HEADING = "## The conversation so far"
-_NOTE = (
-    "The last exchanges of this conversation, oldest first, as the researcher "
-    "read them. A number or a record in them held when it was shown; the "
-    "ledger and the facts hold the strategy now."
-)
 
 type ExchangeKind = Literal["message", "card_answer", "task_result"]
 
@@ -64,19 +56,11 @@ def exchanges_text(exchanges: Sequence[Exchange]) -> str:
     return "\n\n".join("\n".join(exchange.lines()) for exchange in exchanges)
 
 
-def exchanges_section(exchanges: Sequence[Exchange]) -> str | None:
-    """The exchanges as the Lead reads them, or None when there is none."""
-    if not exchanges:
-        return None
-    return f"{_HEADING}\n{_NOTE}\n\n{exchanges_text(exchanges)}"
-
-
 __all__ = [
     "EXCHANGE_WINDOW",
     "Exchange",
     "ExchangeKind",
     "approval_card",
-    "exchanges_section",
     "exchanges_text",
     "kept_exchanges",
 ]

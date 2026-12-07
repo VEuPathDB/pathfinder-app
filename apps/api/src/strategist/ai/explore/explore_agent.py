@@ -40,7 +40,6 @@ from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_memory_tools import remember, search_memory
 from strategist.ai.lead.lead_pins import (
-    pinned_conversation,
     pinned_eda_sheet,
     pinned_memory_index,
     pinned_user_prompt,
@@ -224,7 +223,6 @@ def build_explore_agent() -> ExploreAgent:
     for fn in (
         pinned_user_memories,
         pinned_memory_index,
-        pinned_conversation,
         pinned_user_prompt,
         pinned_linked_pages,
         pinned_eda_sheet,

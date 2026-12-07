@@ -53,7 +53,10 @@ from strategist.ai.conversation.turn_failure import (
     turn_closed_on_failure,
     turn_failure_text,
 )
-from strategist.ai.conversation.turn_stop import watch_for_cancel
+from strategist.ai.conversation.turn_stop import (
+    keep_the_stopped_history,
+    watch_for_cancel,
+)
 from strategist.ai.conversation.turn_title import write_turn_name
 from strategist.domain.turn_writes import TurnWrites
 from strategist.platform.log_ids import LogIds, log_ids_scope
@@ -384,6 +387,7 @@ async def _drive_graph(
         if cancel_event.is_set():
             result.cancelled = True
             await close_open_parts(tracked, open_parts, "Stopped by the user.")
+            await keep_the_stopped_history(compiled_graph, thread_config)
         else:
             raise
     except Exception as exc:

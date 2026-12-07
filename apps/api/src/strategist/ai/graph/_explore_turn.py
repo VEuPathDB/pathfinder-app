@@ -6,6 +6,7 @@ from typing import Any
 
 from assistant_core.conversation.vercel_adapter import DeferredToolHint
 from assistant_core.graph import approvals
+from assistant_core.graph.thread_history import dump_thread_history, thread_history
 from assistant_core.graph.turn_state import (
     ParkedCall,
     PendingApproval,
@@ -68,7 +69,7 @@ def record_explore_turn(state: PipelineState) -> ExploreTurn:
     return ExploreTurn(
         prompt=state.user_content,
         prompt_message_id=None if message_id is None else str(message_id),
-        history=None,
+        history=thread_history(state.thread_messages_json),
         results=None,
         hints=(),
         answered=None,
@@ -126,6 +127,12 @@ def explore_exchange(
     )
 
 
+def history_delta(messages: list[ModelMessage] | None) -> dict[str, str]:
+    if messages is None:
+        return {}
+    return {"thread_messages_json": dump_thread_history(messages)}
+
+
 def explore_state_delta(
     state: PipelineState,
     deps: LeadDeps,
@@ -157,5 +164,6 @@ __all__ = [
     "explore_exchange",
     "explore_park",
     "explore_state_delta",
+    "history_delta",
     "record_explore_turn",
 ]

@@ -5,7 +5,13 @@ from __future__ import annotations
 import contextvars
 
 import pytest
-from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
+)
 
 from strategist_scripted.models import turn_directive
 from strategist_scripted.models.directive import (
@@ -85,3 +91,15 @@ def test_a_resumed_run_reads_the_token_of_its_newest_message() -> None:
     found = contextvars.Context().run(turn_directive, history)
 
     assert found == ArcDirective(arc="single-row")
+
+
+def test_an_earlier_turns_token_does_not_stand_for_a_new_turn() -> None:
+    history: list[ModelMessage] = [
+        ModelRequest(parts=[UserPromptPart(content="Build it [[arc:single-build]]")]),
+        ModelResponse(parts=[TextPart(content="Built.")]),
+        ModelRequest(parts=[UserPromptPart(content="Keep the first row")]),
+    ]
+
+    found = contextvars.Context().run(turn_directive, history)
+
+    assert found == ArcDirective()

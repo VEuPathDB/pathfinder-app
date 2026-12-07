@@ -254,19 +254,19 @@
   {
     "data": {
       "costUsd": "0",
-      "totalTokens": 8447
+      "totalTokens": "<COUNTED>"
     },
     "transient": true,
     "type": "data-turn-usage"
   },
   {
     "data": {
-      "contextTokens": 0,
+      "contextTokens": "<COUNTED>",
       "contextWindow": 0,
       "costUsd": "0",
       "modelId": "mock:explore",
       "reasoningEffort": null,
-      "tokens": 8447
+      "tokens": "<COUNTED>"
     },
     "id": "<REDACTED>",
     "type": "data-lead-usage"

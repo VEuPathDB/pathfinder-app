@@ -3,7 +3,7 @@
 Posts a fixed prompt to ``POST /api/v1/chat`` with the mock LLM provider,
 drains the in-memory procrastinate worker so the turn finishes, parses the
 streamed response into the ordered list of typed chunks, redacts volatile
-fields (ids/timestamps/UUIDs), and compares the result against a checked-in
+fields (ids/timestamps/UUIDs) and token counts, and compares the result against a checked-in
 fixture. Any reorder/drop/add/reshape in the LangGraph dispatcher pipeline
 fails this test loudly.
 
@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import pytest
 from fastapi import FastAPI
 from procrastinate.testing import InMemoryConnector
 
@@ -29,6 +30,8 @@ from strategist.tests.integration.chat._helpers import redact, run_one_chat_turn
 _FIXTURE_PATH = Path(__file__).parent / "_fixtures" / "chat_sse_golden_simple_turn.json"
 
 _PROMPT = "hi"
+_COUNTED = "<COUNTED>"
+_TOKEN_FIELDS = frozenset({"totalTokens", "tokens", "contextTokens"})
 
 # The full set of chunk ``type`` values the dispatcher is allowed to emit on
 # this turn. Any chunk type outside this set indicates new behavior the
@@ -58,6 +61,25 @@ _ALLOWED_CHUNK_TYPES: frozenset[str] = frozenset(
         "message-metadata",
     }
 )
+
+
+def _counted(field: str, value: Any) -> Any:
+    if field not in _TOKEN_FIELDS:
+        return value
+    match value:
+        case int() as count if count >= 0:
+            return _COUNTED
+        case _:
+            pytest.fail(f"{field} is not a token count: {value!r}")
+
+
+def _tokens_counted(chunk: dict[str, Any]) -> dict[str, Any]:
+    match chunk:
+        case {"data": dict() as data}:
+            counted = {field: _counted(field, value) for field, value in data.items()}
+            return {**chunk, "data": counted}
+        case _:
+            return chunk
 
 
 def _load_fixture() -> list[dict[str, Any]]:
@@ -107,7 +129,7 @@ async def test_chat_sse_golden_snapshot_simple_turn(
         connector=in_memory_jobs,
         prompt=_PROMPT,
     )
-    chunks = [redact(chunk) for chunk in raw_chunks]
+    chunks = [_tokens_counted(redact(chunk)) for chunk in raw_chunks]
 
     if os.environ.get("STRATEGIST_RECORD_GOLDEN") == "1":
         _save_fixture(chunks)

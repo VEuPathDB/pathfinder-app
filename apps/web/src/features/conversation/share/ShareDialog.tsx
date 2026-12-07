@@ -116,7 +116,7 @@ export function ShareDialog({
               />
               <Choice
                 label="Let people copy it into their own account"
-                hint="A signed-in viewer can make their own copy to continue."
+                hint="A signed-in viewer can make their own copy to continue. Its assistant reads what this conversation read."
                 checked={settings.allowCopy}
                 disabled={busy}
                 onChange={(value) => change({ ...settings, allowCopy: value })}

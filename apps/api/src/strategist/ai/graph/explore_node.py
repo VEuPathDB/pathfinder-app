@@ -12,6 +12,7 @@ from assistant_core.conversation.history import context_compaction
 from assistant_core.conversation.vercel_adapter import PhaseStreamEmitter
 from assistant_core.graph.emit import emit_chunk, emit_turn_usage
 from assistant_core.graph.stream_events import turn_status_event
+from assistant_core.graph.thread_history import RunMessagesTap
 from assistant_core.graph.turn_state import (
     PendingApproval,
     PendingDurableCall,
@@ -22,7 +23,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command
 from pydantic_ai import AgentRunResultEvent
 from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
-from pydantic_ai.messages import AgentStreamEvent
+from pydantic_ai.messages import AgentStreamEvent, ModelMessage
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.ui.vercel_ai.response_types import (
     BaseChunk,
@@ -34,6 +35,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 from pydantic_ai.usage import RunUsage
 
 from strategist.ai.agents.tool_declarations import REFERENCE_READS
+from strategist.ai.capabilities.foreign_calls import ForeignCallsAsText
 from strategist.ai.capabilities.metering import (
     SpendMeter,
     charge_spend,
@@ -53,6 +55,7 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
+    history_delta,
     record_explore_turn,
 )
 from strategist.ai.graph._lead_capture import LeadRunCapture, emit_lead_usage
@@ -120,9 +123,18 @@ class _ExploreRun:
     parked: PendingApproval | PendingDurableCall | None = None
     stop: str = ""
     capture: LeadRunCapture = field(default_factory=LeadRunCapture)
+    tap: RunMessagesTap = field(default_factory=RunMessagesTap)
+    result_messages: list[ModelMessage] | None = None
 
     def answered(self) -> str | None:
         return self.output if isinstance(self.output, str) and self.output else None
+
+    def history(self) -> list[ModelMessage] | None:
+        if self.parked is not None:
+            return None
+        if self.result_messages is not None:
+            return self.result_messages
+        return self.tap.messages or None
 
 
 async def _recalled(
@@ -146,12 +158,13 @@ def _absorb(
 ) -> None:
     output = event.result.output
     run.output = output
+    run.result_messages = list(event.result.all_messages())
     if isinstance(output, DeferredToolRequests):
         ask_about_the_preferences(output, writer)
         run.parked = explore_park(
             output,
             stream.deps,
-            list(event.result.all_messages()),
+            run.result_messages,
             phase=stream.phase,
         )
 
@@ -204,6 +217,8 @@ async def _stream(
                         target_tokens=compaction_target(stream.model.model_id),
                         reference_tools=REFERENCE_READS,
                     ),
+                    run.tap,
+                    ForeignCallsAsText(),
                 ],
                 usage_limits=limits,
                 usage=usage,
@@ -344,42 +359,48 @@ async def _run_explore_turn(
         user_id=state.user_id,
         spent=meter.spent,
     )
-    async with spend_charged_on_exit(meter.absorb, charge):
-        shown = await _stream(
-            _Stream(
-                agent=agent,
-                deps=deps,
-                turn=turn,
-                model=model,
-                meter=meter,
-                phase=seat.phase,
-                held=seat.held,
-            ),
-            run,
-            writer,
-        )
-        reply = _show_the_reply(writer, deps, run, shown)
-        show_a_changed_result(
-            writer,
-            context.strategy_session,
-            state.turn_markers,
-            state.conversation_id,
-        )
-        if seat.phase == EXPLORE_PHASE:
-            _offer_explore_rows(writer, deps, run.parked)
-        state.domain.record_exchange(
-            explore_exchange(
-                state, reply=reply, parked=run.parked, answered=turn.answered
+    try:
+        async with spend_charged_on_exit(meter.absorb, charge):
+            shown = await _stream(
+                _Stream(
+                    agent=agent,
+                    deps=deps,
+                    turn=turn,
+                    model=model,
+                    meter=meter,
+                    phase=seat.phase,
+                    held=seat.held,
+                ),
+                run,
+                writer,
             )
-        )
-    delta = explore_state_delta(
-        state,
-        deps,
-        parked=run.parked,
-        answered=turn.answered,
-        spent=meter,
-        memories=memories,
-    )
+            reply = _show_the_reply(writer, deps, run, shown)
+            show_a_changed_result(
+                writer,
+                context.strategy_session,
+                state.turn_markers,
+                state.conversation_id,
+            )
+            if seat.phase == EXPLORE_PHASE:
+                _offer_explore_rows(writer, deps, run.parked)
+            state.domain.record_exchange(
+                explore_exchange(
+                    state, reply=reply, parked=run.parked, answered=turn.answered
+                )
+            )
+    except asyncio.CancelledError:
+        return Command(goto=_FINALIZE, update=history_delta(run.history()))
+    delta = {
+        **explore_state_delta(
+            state,
+            deps,
+            parked=run.parked,
+            answered=turn.answered,
+            spent=meter,
+            memories=memories,
+        ),
+        **history_delta(run.history()),
+    }
     emit_turn_usage(
         writer, delta["turn_total_tokens"], str(delta["turn_total_cost_usd"])
     )

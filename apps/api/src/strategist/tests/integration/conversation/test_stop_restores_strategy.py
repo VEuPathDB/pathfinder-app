@@ -23,6 +23,7 @@ from strategist.persistence.repositories.conversation import ConversationReposit
 from strategist.persistence.repositories.conversation_update import ConversationUpdate
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.plan_validation import validate_plan_or_raise
+from strategist.tests._support.stopped_graphs import KeepsNoStoppedRun
 from strategist.tests.integration.persistence._strategy_shapes import (
     four_step_ast,
     three_step_ast,
@@ -36,7 +37,7 @@ class _RuntimeCtx:
     cancel_event: asyncio.Event
 
 
-class _HalfBuildThenHang:
+class _HalfBuildThenHang(KeepsNoStoppedRun):
     """Writes the local plan, then never reaches the WDK push."""
 
     def __init__(self, conversation_id: UUID, cancel_event: asyncio.Event) -> None:

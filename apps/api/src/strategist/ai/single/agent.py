@@ -28,7 +28,6 @@ from strategist.ai.explore.explore_agent import (
 from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
-    pinned_conversation,
     pinned_eda_sheet,
     pinned_memory_index,
     pinned_user_prompt,
@@ -149,7 +148,6 @@ def build_single_agent() -> ExploreAgent:
     for fn in (
         pinned_user_memories,
         pinned_memory_index,
-        pinned_conversation,
         pinned_user_prompt,
         pinned_linked_pages,
         pinned_eda_sheet,

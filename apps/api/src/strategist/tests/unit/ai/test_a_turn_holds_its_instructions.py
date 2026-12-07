@@ -211,7 +211,6 @@ async def test_a_sheet_opened_mid_turn_follows_the_call(
 _SHARED_PINS = [
     "pinned_user_memories",
     "pinned_memory_index",
-    "pinned_conversation",
     "pinned_user_prompt",
     "pinned_linked_pages",
     "pinned_eda_sheet",

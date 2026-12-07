@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 from strategist.ai.conversation import turn_runner
 from strategist.ai.conversation.request_body import ChatRequestBody
+from strategist.tests._support.stopped_graphs import KeepsNoStoppedRun
 
 ERROR_TEXT = (
     "The worker running this turn stopped before it finished. "
@@ -33,7 +34,7 @@ class RuntimeCtx:
     cancel_event: asyncio.Event
 
 
-class SlowGraph:
+class SlowGraph(KeepsNoStoppedRun):
     """Yields one custom chunk after a long sleep, long enough to cancel mid-flight."""
 
     def __init__(self, sleep_for: float = 5.0) -> None:
@@ -59,7 +60,7 @@ class SlowGraph:
         yield ("custom", {"type": "data-noop"})
 
 
-class ToolThenSleepGraph:
+class ToolThenSleepGraph(KeepsNoStoppedRun):
     """Emits one open tool call, then sleeps long enough to be stopped."""
 
     def __init__(self) -> None:
@@ -109,7 +110,7 @@ class RaisingGraph:
         raise RuntimeError(ERROR_TEXT)
 
 
-class HalfReplyGraph:
+class HalfReplyGraph(KeepsNoStoppedRun):
     """Writes the start of a reply, then sleeps or fails before the reply ends."""
 
     def __init__(self, *, fails: bool) -> None:

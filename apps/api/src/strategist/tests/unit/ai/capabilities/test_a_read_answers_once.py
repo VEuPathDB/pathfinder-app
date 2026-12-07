@@ -200,7 +200,7 @@ async def test_a_repeat_spends_no_tool_call_of_the_budget() -> None:
 
     result = await agent.run("read it", deps=deps)
 
-    assert (deps.reads, result.usage().tool_calls) == (["GenesByText"], 1)
+    assert (deps.reads, result.usage.tool_calls) == (["GenesByText"], 1)
 
 
 @pytest.mark.asyncio

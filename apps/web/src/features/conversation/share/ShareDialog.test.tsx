@@ -178,6 +178,20 @@ describe("ShareDialog", () => {
     );
   });
 
+  it("says a copy's assistant reads what this conversation read", async () => {
+    serve(null);
+    open();
+
+    await screen.findByRole("checkbox", {
+      name: "Let people copy it into their own account",
+    });
+    expect(
+      screen.getByText(
+        "A signed-in viewer can make their own copy to continue. Its assistant reads what this conversation read.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("offers no box that hides what it read from the account", async () => {
     serve(null);
     open();

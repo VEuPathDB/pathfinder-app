@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from assistant_core.models.scripted import (
     RoleMarkers,
     ScriptedModel,
+    current_turn,
     current_user_text,
     scripted_call,
     terminal_call,
@@ -37,7 +38,9 @@ _ROLES: tuple[RoleMarkers, ...] = (
 
 
 def turn_directive(messages: list[ModelMessage]) -> ArcDirective:
-    return standing_directive(current_user_text.get(), user_texts(messages))
+    return standing_directive(
+        current_user_text.get(), user_texts(current_turn(messages))
+    )
 
 
 _EXPLORE_MARK = "**Explore mode**"
