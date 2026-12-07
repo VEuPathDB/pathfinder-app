@@ -8,6 +8,7 @@ from typing import Any, Literal, Protocol
 from uuid import uuid4
 
 from assistant_core.capabilities.repetition_guard import RepetitionGuard
+from assistant_core.conversation.history import context_compaction
 from assistant_core.conversation.vercel_adapter import PhaseStreamEmitter
 from assistant_core.graph.emit import emit_chunk, emit_turn_usage
 from assistant_core.graph.stream_events import turn_status_event
@@ -32,6 +33,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
 )
 from pydantic_ai.usage import RunUsage
 
+from strategist.ai.agents.tool_declarations import REFERENCE_READS
 from strategist.ai.capabilities.metering import (
     SpendMeter,
     charge_spend,
@@ -92,6 +94,7 @@ from strategist.domain.modes import (
     route_of_parked_phase,
 )
 from strategist.domain.reply_note import render_note
+from strategist.platform.model_catalog import compaction_target
 from strategist.platform.tiers import EXPLORE_ROLE
 from strategist.services.strategies.session_factory import (
     refuse_a_build_on_an_unreadable_plan,
@@ -197,6 +200,10 @@ async def _stream(
                     RepetitionGuard(guard=guard),
                     lead_token_budget(),
                     stream.meter.on(stream.model.model_id),
+                    context_compaction(
+                        target_tokens=compaction_target(stream.model.model_id),
+                        reference_tools=REFERENCE_READS,
+                    ),
                 ],
                 usage_limits=limits,
                 usage=usage,

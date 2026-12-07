@@ -7,15 +7,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from assistant_core.conversation.history import elide_consumed
 from pydantic_ai import RunContext
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
-    ModelResponse,
-    ToolCallPart,
-    ToolReturnPart,
-)
 from veupathdb.eda import EdaPermissionEntry, EdaStudyDetail
 
 from strategist.ai.agents.pinned_sheets import PINNED_SHEETS_MAX_CHARS
@@ -109,30 +101,6 @@ def serve_phenotype_study(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
 
 
-def _pair(tool: str, call_id: str, content: object) -> list[ModelMessage]:
-    """One tool call and the return it got."""
-    return [
-        ModelResponse(
-            parts=[ToolCallPart(tool_name=tool, args={}, tool_call_id=call_id)]
-        ),
-        ModelRequest(
-            parts=[
-                ToolReturnPart(tool_name=tool, content=content, tool_call_id=call_id)
-            ]
-        ),
-    ]
-
-
-def _returns(messages: list[ModelMessage]) -> dict[str, object]:
-    return {
-        part.tool_call_id: part.content
-        for message in messages
-        if isinstance(message, ModelRequest)
-        for part in message.parts
-        if isinstance(part, ToolReturnPart)
-    }
-
-
 async def _open_the_sheet(
     ctx: RunContext[LeadDeps], dataset_id: str = PHENOTYPE_DATASET
 ) -> EdaFiltersResult:
@@ -164,19 +132,13 @@ def _pinned_values(ctx: RunContext[LeadDeps], dataset_id: str) -> list[str]:
 class TestAnOpenFilterSheetStaysReadable:
     """The sheet is copied from later, so it is pinned instead of returned."""
 
-    async def test_the_sheet_survives_four_other_calls(
+    async def test_the_pin_carries_every_value_of_the_sheet(
         self, monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
     ) -> None:
         serve_phenotype_study(monkeypatch)
 
-        opened = await _open_the_sheet(lead_ctx)
-        history = _pair("set_eda_filters", "c1", opened.model_dump(by_alias=True))
-        for index in range(4):
-            history += _pair("describe_eda_study", f"o{index}", "x" * 900)
+        await _open_the_sheet(lead_ctx)
 
-        assert _returns(elide_consumed(history))["c1"] == opened.model_dump(
-            by_alias=True
-        ), "the sheet-opening return is short enough to survive elision"
         pinned = _rendered(lead_ctx)
         values = _pinned_values(lead_ctx, PHENOTYPE_DATASET)
         assert len(values) == SHEET_VALUES

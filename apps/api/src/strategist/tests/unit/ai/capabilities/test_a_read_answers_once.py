@@ -10,9 +10,8 @@ from assistant_core.capabilities.repetition_guard import (
     RepetitionGuard,
     ToolRepetitionGuard,
 )
-from assistant_core.conversation.history import elide_consumed
+from assistant_core.conversation.history import CLEARED_RESULT, context_compaction
 from pydantic_ai import Agent, ModelRetry, RunContext
-from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.capabilities.abstract import AbstractCapability
 from pydantic_ai.messages import (
     ModelMessage,
@@ -85,6 +84,9 @@ def get_search_overview(ctx: RunContext[_Deps], search_name: str) -> str:
 _TOOLS = FunctionToolset([read_gene_record, get_search_overview, think], max_retries=3)
 
 
+_NONE: frozenset[str] = frozenset()
+
+
 def _reading() -> ReadOnce[_Deps]:
     return ReadOnce(
         reads=frozenset({"get_search_overview"}),
@@ -95,15 +97,19 @@ def _reading() -> ReadOnce[_Deps]:
 async def _run(
     calls: list[tuple[str, dict[str, str]]],
     *,
-    elided: bool = False,
+    target_tokens: int | None = None,
 ) -> tuple[_Deps, list[ToolReturnPart]]:
     deps = _Deps()
-    processed = [ProcessHistory[_Deps](elide_consumed)] if elided else []
+    compacted = (
+        []
+        if target_tokens is None
+        else [context_compaction(target_tokens=target_tokens, reference_tools=_NONE)]
+    )
     agent = Agent(
         _scripted(calls),
         deps_type=_Deps,
         toolsets=[_TOOLS],
-        capabilities=[_reading(), *processed],
+        capabilities=[_reading(), *compacted],
     )
     result = await agent.run("show me the five genes", deps=deps)
     parts: list[ToolReturnPart] = [
@@ -149,20 +155,36 @@ def _overviews(*names: str) -> list[tuple[str, dict[str, str]]]:
 
 
 _SEARCHES = [f"GenesBySearch{i}" for i in range(12)]
+_TIGHT = 800
+_ROOMY = 400_000
+
+
+_ANSWER_ZERO = '"GenesBySearch0: ' + "parameter " * 60 + '"'
 
 
 @pytest.mark.asyncio
-async def test_a_repeat_of_an_elided_answer_carries_the_answer_again() -> None:
-    deps, parts = await _run(_overviews(*_SEARCHES, _SEARCHES[0]), elided=True)
+async def test_a_cleared_answer_is_carried_again() -> None:
+    deps, parts = await _run(_overviews(*_SEARCHES, _SEARCHES[0]), target_tokens=_TIGHT)
 
-    repeat = parts[-1]
+    first, repeat = parts[0], parts[-1]
     assert deps.reads == _SEARCHES
+    assert first.content == CLEARED_RESULT
     assert repeat.outcome == "failed"
     assert repeat.content == (
         'get_search_overview answered these arguments in call call_0 ({"search_name": '
         '"GenesBySearch0"}), and nothing has changed since, so it did not run again '
-        "and cost nothing. That answer is no longer shown above; it is: "
-        '"GenesBySearch0: ' + "parameter " * 60 + '"'
+        "and cost nothing. That answer is no longer shown above; it is: " + _ANSWER_ZERO
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_shown_answer_is_named() -> None:
+    _, parts = await _run(_overviews(*_SEARCHES, _SEARCHES[0]), target_tokens=_ROOMY)
+
+    first, repeat = parts[0], parts[-1]
+    assert first.content == "GenesBySearch0: " + "parameter " * 60
+    assert str(repeat.content).endswith(
+        "so it did not run again and cost nothing. Read that answer above."
     )
 
 
@@ -248,18 +270,6 @@ def test_every_agent_of_a_turn_carries_the_holds() -> None:
         _lasting(build_explore_agent()),
         _lasting(build_single_agent()),
     ] == [[RECORD_READS], [RECORD_READS]]
-
-
-@pytest.mark.asyncio
-async def test_an_answer_the_next_request_elides_is_carried_again() -> None:
-    names = [f"GenesBySearch{i}" for i in range(10)]
-    _, parts = await _run(_overviews(*names, names[0]), elided=True)
-
-    assert str(parts[-1].content).endswith(
-        'That answer is no longer shown above; it is: "GenesBySearch0: '
-        + "parameter " * 60
-        + '"'
-    )
 
 
 async def _guarded(

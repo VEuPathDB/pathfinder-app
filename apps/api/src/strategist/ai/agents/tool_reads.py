@@ -48,6 +48,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "get_search_overview": ToolDeclaration(
         effect=ToolEffect.READS,
+        reference=True,
         words=ToolWords(
             verb="Read the details of",
             one="a search",
@@ -57,6 +58,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "get_parameter_options": ToolDeclaration(
         effect=ToolEffect.READS,
+        reference=True,
         words=ToolWords(
             verb="Read the parameters of",
             one="a search",
@@ -124,6 +126,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     ),
     "list_record_columns": ToolDeclaration(
         effect=ToolEffect.READS,
+        reference=True,
         words=ToolWords(
             verb="Read the columns of",
             one="a record type",

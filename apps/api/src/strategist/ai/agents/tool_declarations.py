@@ -28,8 +28,17 @@ TOOL_DECLARATIONS: Final[dict[str, ToolDeclaration]] = joined(
 TOOL_EFFECTS: Final[dict[str, ToolEffect]] = {
     name: declared.effect for name, declared in TOOL_DECLARATIONS.items()
 }
+REFERENCE_READS: Final[frozenset[str]] = frozenset(
+    name for name, declared in TOOL_DECLARATIONS.items() if declared.reference
+)
 TOOL_WORDS: Final[dict[str, ToolWords]] = {
     name: declared.words for name, declared in TOOL_DECLARATIONS.items()
 }
 
-__all__ = ["TOOL_DECLARATIONS", "TOOL_EFFECTS", "TOOL_WORDS", "joined"]
+__all__ = [
+    "REFERENCE_READS",
+    "TOOL_DECLARATIONS",
+    "TOOL_EFFECTS",
+    "TOOL_WORDS",
+    "joined",
+]

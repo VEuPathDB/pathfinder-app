@@ -19,7 +19,7 @@ from strategist.platform.connection_budget import (
 _OPENERS = re.compile(
     r"\bcreate_async_engine\(|\bcreate_engine\(|\bPsycopgConnector\(|"
     r"\.from_conn_string\(|\basyncpg\.connect\(|\bpsycopg\.connect\(|"
-    r"\bAsyncConnection\.connect\(|\bAsyncConnectionPool\(|\bConnectionPool\(|"
+    r"\bAsyncConnection(?:\[\w+\])?\.connect\(|\bAsyncConnectionPool\(|\bConnectionPool\(|"
     r"\bcreate_pool\(",
 )
 _NOT_SERVED = ("tests", "devtools", "alembic")

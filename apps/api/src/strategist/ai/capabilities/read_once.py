@@ -9,11 +9,7 @@ from typing import Any, Protocol, Self
 
 from assistant_core.capabilities.refused_calls import CallRefused
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
-from assistant_core.conversation.history import (
-    compact_history,
-    elide_consumed,
-    is_elided,
-)
+from assistant_core.conversation.history import CLEARED_RESULT
 from assistant_core.graph.tool_summary import summary_chunks
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities.abstract import AbstractCapability, WrapToolExecuteHandler
@@ -64,19 +60,11 @@ class _Answer:
 
 
 def _shown(history: Sequence[ModelMessage], call_id: str) -> bool:
-    """Whether the next request shows the answer of ``call_id`` whole.
-
-    The history processors run again before that request, over a history that
-    holds this response's calls too, so they decide what it shows.
-    """
-    messages = list(history)
-    for process in (elide_consumed, compact_history):
-        messages = process(messages)
     return any(
         type(part) is ToolReturnPart
         and part.tool_call_id == call_id
-        and not is_elided(part.content)
-        for message in messages
+        and part.content != CLEARED_RESULT
+        for message in history
         if isinstance(message, ModelRequest)
         for part in message.parts
     )
@@ -111,7 +99,7 @@ class ReadOnce[DepsT: HoldsTurnMarkers](AbstractCapability[DepsT]):
     any other; one in ``lasting`` is held for the run. The same read sent again
     runs nothing and fails, so it spends no tool call of the budget and no site
     request: it names the call that answered while the model still sees that
-    answer, and carries the answer again once the history elided it. A held
+    answer, and carries the answer again once the history cleared it. A held
     repeat is the guard's identical-arguments streak, and a call outside the
     listed reads counts one write. A read that failed is not held.
     """

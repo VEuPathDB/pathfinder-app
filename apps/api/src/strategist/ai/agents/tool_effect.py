@@ -30,6 +30,14 @@ class ToolDeclaration(BaseModel):
 
     effect: ToolEffect
     words: ToolWords
+    reference: bool = False
+
+    @model_validator(mode="after")
+    def _a_reference_is_a_read(self) -> Self:
+        if self.reference and not self.effect.reads:
+            msg = f"a reference is a read, as {self.words.verb!r} is not"
+            raise ValueError(msg)
+        return self
 
     @model_validator(mode="after")
     def _an_action_says_what_it_is_doing(self) -> Self:

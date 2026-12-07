@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import ModelProvider
@@ -13,6 +13,8 @@ from pydantic import ConfigDict, model_validator
 from strategist.domain.provider_keys import KEYABLE_PROVIDERS
 
 __all__ = [
+    "COMPACTION_CEILING",
+    "TIER_SHARE",
     "CatalogMeter",
     "LongPromptPrices",
     "ModelEntry",
@@ -26,6 +28,9 @@ __all__ = [
 # An unranked model holds no place and runs only when a role picks it.
 type TierRank = Literal["flagship", "standard", "small"]
 type ModelRank = Literal[TierRank, "unranked"]
+
+COMPACTION_CEILING: Final = 400_000
+TIER_SHARE: Final = 0.9
 
 
 def _mtok(price: float) -> Decimal:
@@ -117,6 +122,15 @@ class ModelEntry(CamelModel):
             msg = f"{self.id}: a cache write costs less than its uncached input"
             raise ValueError(msg)
         return self
+
+    @property
+    def compaction_target(self) -> int:
+        long = None if self.meter is None else self.meter.long_prompt
+        tier = 0 if long is None else long.above_tokens
+        shares = [
+            int(bound * TIER_SHARE) for bound in (tier, self.context_size) if bound
+        ]
+        return min([COMPACTION_CEILING, *shares])
 
     @classmethod
     def entry(cls, **kwargs: Any) -> "ModelEntry":

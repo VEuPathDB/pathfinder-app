@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from strategist.domain.provider_keys import KeyableProvider
 from strategist.platform.model_entry import (
+    COMPACTION_CEILING,
     CatalogMeter,
     LongPromptPrices,
     ModelEntry,
@@ -25,6 +26,7 @@ __all__ = [
     "DEFAULT_MODEL_ID",
     "EXPLORE_MODELS",
     "PRICES_AS_OF",
+    "compaction_target",
     "deployment_may_pay",
     "get_model_catalog",
     "get_model_entry",
@@ -368,6 +370,11 @@ def install_catalog_prices() -> None:
 def deployment_may_pay(model_id: str) -> bool:
     entry = _build_index().get(model_id)
     return entry is not None and entry.deployment_may_pay
+
+
+def compaction_target(model_id: str) -> int:
+    entry = _build_index().get(model_id)
+    return COMPACTION_CEILING if entry is None else entry.compaction_target
 
 
 def get_model_entry(model_id: str) -> ModelEntry | None:
