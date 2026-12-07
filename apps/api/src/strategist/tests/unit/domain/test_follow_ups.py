@@ -348,7 +348,7 @@ def test_an_add_step_row_is_never_stale() -> None:
 
 
 def test_a_question_names_a_record_as_the_researcher_types_it() -> None:
-    question = TypeAdapter(Question).validate_python(
+    question: str = TypeAdapter(Question).validate_python(
         "What is known about the FIKK-family kinase [record:PF3D7_0902100]?"
     )
 
