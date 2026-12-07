@@ -1,11 +1,12 @@
-"""The price of a model run, the scope that collects what a turn spends, and the
-one writer of the usage rows.
+"""The price of a model request, the scope that collects what a turn spends, and
+the one writer of the usage rows.
 
-Each run is charged on the row of the key that paid for it.
+Each spend is charged on the row of the key that paid for it.
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import (
     AsyncIterator,
     Awaitable,
@@ -41,7 +42,7 @@ from veupathdb_mcp import embeddings
 
 from strategist.platform.model_catalog import get_model_entry
 from strategist.platform.model_keys import turn_paid_by
-from strategist.services.turn_payment import turn_payment
+from strategist.services.turn_payment import spent_deployment_budget
 
 logger = get_logger(__name__)
 
@@ -101,7 +102,7 @@ class RunPricing:
 
 @dataclass(frozen=True)
 class ModelSpend:
-    """What one run spent, and who paid for it."""
+    """What one model request, or one call beside it, spent, and who paid."""
 
     tokens: int
     cost_usd: Decimal
@@ -114,8 +115,8 @@ class MonthlyAllowanceSpent(UsageLimitExceeded):
         self.resets_at = resets_at
 
 
-type AllowanceRead = Callable[[str], Awaitable[datetime | None]]
-type SpendCharge = Callable[[Sequence[ModelSpend]], Awaitable[object]]
+type AllowanceRead = Callable[[], Awaitable[datetime | None]]
+type SpendCharge = Callable[[Sequence[ModelSpend]], Awaitable[bool]]
 
 
 @dataclass
@@ -126,15 +127,15 @@ class SpendMeter:
     on_charge: SpendCharge | None = None
     allowance: AllowanceRead | None = None
     _charged: int = field(default=0, init=False, repr=False)
+    _charging: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
 
     def on(self, model_id: str) -> AbstractCapability[Any]:
         """The capability that meters each request of an agent on ``model_id``."""
         priced = get_model_entry(model_id) is not None
-        allowance = self.allowance if priced else None
         return _MeteredRuns(
             payer=partial(turn_paid_by, model_id),
             record=self.record,
-            allowance=None if allowance is None else partial(allowance, model_id),
+            allowance=self.allowance if priced else None,
         )
 
     async def record(self, spend: ModelSpend) -> None:
@@ -145,11 +146,16 @@ class SpendMeter:
         self.spent.append(ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=paid_by))
 
     async def charge(self) -> None:
-        unpaid = self.spent[self._charged :]
-        if self.on_charge is None or not unpaid:
-            return
-        self._charged = len(self.spent)
-        await self.on_charge(unpaid)
+        async with self._charging:
+            charging = self.spent[self._charged :]
+            if self.on_charge is None or not charging:
+                return
+            write = asyncio.ensure_future(self.on_charge(charging))
+            try:
+                await asyncio.shield(write)
+            finally:
+                if await write:
+                    self._charged += len(charging)
 
     @property
     def tokens(self) -> int:
@@ -171,11 +177,13 @@ class _MeteredRuns(AbstractCapability[Any]):
 
     payer: Callable[[], PaidBy]
     record: Callable[[ModelSpend], Awaitable[None]]
-    allowance: Callable[[], Awaitable[datetime | None]] | None = None
+    allowance: AllowanceRead | None = None
     _seen: RunUsage = field(default_factory=RunUsage)
 
     async def _record_since(self, ctx: RunContext[Any]) -> None:
         usage = ctx.usage - self._seen
+        if ctx.usage.cost is not None:
+            usage.cost = ctx.usage.cost - (self._seen.cost or 0)
         self._seen = copy(ctx.usage)
         if not _spent(usage):
             return
@@ -283,10 +291,10 @@ async def spend_charged_to(
 
 
 async def _allowance_resets(
-    session_factory: DBSessionFactory, user_id: UUID, model_id: str
+    session_factory: DBSessionFactory, user_id: UUID
 ) -> datetime | None:
     async with session_factory() as session:
-        budget = (await turn_payment(session, user_id, [model_id])).budget
+        budget = await spent_deployment_budget(session, user_id)
     return None if budget is None else budget.resets_at
 
 
@@ -322,7 +330,7 @@ async def charge_spend(
     user_id: UUID,
     spent: Sequence[ModelSpend],
 ) -> bool:
-    """Add each run to the row of its payer, and say whether the rows hold it.
+    """Add each spend to the row of its payer, and say whether the rows hold it.
 
     A database refusal is logged.
     """

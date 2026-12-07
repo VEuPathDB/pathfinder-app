@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -13,6 +14,7 @@ from pydantic_ai import Agent
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.usage import RequestUsage
 
 from strategist.ai.capabilities.metering import (
     ModelSpend,
@@ -84,8 +86,9 @@ async def test_each_request_is_recorded() -> None:
 async def test_each_request_is_charged_as_it_is_recorded() -> None:
     charged: list[list[int]] = []
 
-    async def charge(spent: Sequence[ModelSpend]) -> None:
+    async def charge(spent: Sequence[ModelSpend]) -> bool:
         charged.append([spend.tokens for spend in spent])
+        return True
 
     meter = SpendMeter(on_charge=charge)
     model = _ThreeRequests()
@@ -99,8 +102,9 @@ async def test_each_request_is_charged_as_it_is_recorded() -> None:
 async def test_spend_beside_the_requests_is_charged_once() -> None:
     charged: list[int] = []
 
-    async def charge(spent: Sequence[ModelSpend]) -> None:
+    async def charge(spent: Sequence[ModelSpend]) -> bool:
         charged.extend(spend.tokens for spend in spent)
+        return True
 
     meter = SpendMeter(on_charge=charge)
     meter.absorb(64, Decimal("0.001"), PaidBy.DEPLOYMENT)
@@ -112,10 +116,10 @@ async def test_spend_beside_the_requests_is_charged_once() -> None:
 
 
 async def test_a_spent_allowance_refuses_the_request_before_the_model() -> None:
-    asked: list[str] = []
+    asked: list[int] = []
 
-    async def spent(model_id: str) -> datetime | None:
-        asked.append(model_id)
+    async def spent() -> datetime | None:
+        asked.append(1)
         return _RESETS
 
     meter = SpendMeter(allowance=spent)
@@ -124,16 +128,12 @@ async def test_a_spent_allowance_refuses_the_request_before_the_model() -> None:
     with pytest.raises(MonthlyAllowanceSpent) as stopped:
         await model.agent(meter).run("go")
 
-    assert (model.requests, stopped.value.resets_at, asked) == (
-        0,
-        _RESETS,
-        [DEFAULT_MODEL],
-    )
+    assert (model.requests, stopped.value.resets_at, asked) == (0, _RESETS, [1])
 
 
 async def test_a_model_outside_the_catalog_never_reads_the_allowance() -> None:
-    async def spent(model_id: str) -> datetime | None:
-        raise AssertionError(model_id)
+    async def spent() -> datetime | None:
+        raise AssertionError
 
     meter = SpendMeter(allowance=spent)
     agent = Agent(
@@ -146,8 +146,8 @@ async def test_a_model_outside_the_catalog_never_reads_the_allowance() -> None:
 
 
 async def test_a_run_on_the_researchers_key_never_reads_the_allowance() -> None:
-    async def spent(model_id: str) -> datetime | None:
-        raise AssertionError(model_id)
+    async def spent() -> datetime | None:
+        raise AssertionError
 
     meter = SpendMeter(allowance=spent)
     model = _ThreeRequests()
@@ -157,3 +157,79 @@ async def test_a_run_on_the_researchers_key_never_reads_the_allowance() -> None:
         result = await model.agent(meter).run("go")
 
     assert (result.output, {s.paid_by for s in meter.spent}) == ("done", {PaidBy.USER})
+
+
+def _spend(tokens: int) -> ModelSpend:
+    return ModelSpend(
+        tokens=tokens, cost_usd=Decimal("0.001"), paid_by=PaidBy.DEPLOYMENT
+    )
+
+
+async def test_a_failed_charge_leaves_its_spend_for_the_next_one() -> None:
+    sent: list[list[int]] = []
+    answers = [False, True, True]
+
+    async def charge(spent: Sequence[ModelSpend]) -> bool:
+        sent.append([spend.tokens for spend in spent])
+        return answers.pop(0)
+
+    meter = SpendMeter(on_charge=charge)
+    await meter.record(_spend(10))
+    await meter.record(_spend(20))
+    await meter.charge()
+
+    assert sent == [[10], [10, 20]]
+
+
+async def test_a_charge_cancelled_while_it_writes_still_commits_once() -> None:
+    sent: list[list[int]] = []
+    writing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def charge(spent: Sequence[ModelSpend]) -> bool:
+        writing.set()
+        await release.wait()
+        sent.append([spend.tokens for spend in spent])
+        return True
+
+    meter = SpendMeter(on_charge=charge)
+    recording = asyncio.create_task(meter.record(_spend(10)))
+    await writing.wait()
+    recording.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await recording
+    await meter.charge()
+
+    assert sent == [[10]]
+
+
+class _PricedLuna(FunctionModel):
+    @property
+    def system(self) -> str:
+        return "openai"
+
+
+async def test_a_free_request_in_a_priced_run_costs_nothing() -> None:
+    costs = [Decimal("0.01"), Decimal(0)]
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        del messages, info
+        usage = RequestUsage(input_tokens=1_000, output_tokens=100, cost=costs.pop(0))
+        if costs:
+            return ModelResponse(parts=[ToolCallPart("noop", {})], usage=usage)
+        return ModelResponse(parts=[TextPart("done")], usage=usage)
+
+    meter = SpendMeter()
+    agent = Agent(
+        _PricedLuna(answer, model_name="gpt-6-luna"),
+        capabilities=[meter.on(DEFAULT_MODEL)],
+    )
+
+    @agent.tool_plain
+    def noop() -> str:
+        return "ok"
+
+    await agent.run("go")
+
+    assert [spend.cost_usd for spend in meter.spent] == [Decimal("0.01"), Decimal(0)]

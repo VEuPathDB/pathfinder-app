@@ -91,9 +91,12 @@ also join the turn's total, so the message row and the `data-turn-usage` chunk c
 the title runs beside the graph and after the message row is written, so it reaches the rows
 and not the turn's total. The single agent and Explore are charged per model request, as each
 answer returns, and each charge sends the turn's new total as `data-turn-usage`, so the spend
-ring rises while the model works. Before each request the deployment pays for, the meter reads
-the allowance through `services/turn_payment.py::turn_payment`; a spent allowance stops the run
-with its reset date, and the thread keeps the turn's history as it does at the call limit.
+ring rises while the model works. A charge the database refuses stays unpaid for the next one,
+and a cancel during the write still commits it. Before each request of the agents, the notes
+compaction and the title that the deployment pays for, the meter reads the allowance through
+`services/turn_payment.py::spent_deployment_budget` for the payer the turn already resolved; a
+spent allowance stops the run with its reset date, and the thread keeps the turn's history as it
+does at the call limit.
 
 # What was rejected
 

@@ -16,7 +16,11 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command
 
 from strategist.ai.agents.compactor import build_compactor_agent
-from strategist.ai.capabilities.metering import SpendMeter, charge_spend
+from strategist.ai.capabilities.metering import (
+    SpendMeter,
+    charge_spend,
+    spent_allowance,
+)
 from strategist.ai.graph._lead_capture import turn_with_spend
 from strategist.ai.graph.expression_store import held_by_handle
 from strategist.ai.graph.runtime import Context
@@ -41,7 +45,9 @@ async def _compact_the_notes(
 
     A failed compaction does not fail the turn; what its run spent is charged.
     """
-    meter = SpendMeter()
+    meter = SpendMeter(
+        allowance=spent_allowance(context.db_session_factory, user_id=state.user_id)
+    )
     try:
         compaction_run = await compact_scratchpad(
             conversation_id=state.conversation_id,

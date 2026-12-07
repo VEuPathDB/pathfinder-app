@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -17,12 +17,23 @@ import { ChatHelpersProvider } from "../runtime/chatHelpersContext";
 import type { ChatHelpers } from "../runtime/chatHelpersContext";
 import { SpendRing, ringTone } from "./SpendRing";
 
+const zone = vi.hoisted(() => {
+  const held = process.env["TZ"];
+  process.env["TZ"] = "America/New_York";
+  return held;
+});
+
+afterAll(() => {
+  if (zone === undefined) delete process.env["TZ"];
+  else process.env["TZ"] = zone;
+});
+
 const QUOTA: QuotaResponse = {
   usedUsd: "1.25",
   limitUsd: "10.00",
   totalTokens: 123456,
   percent: 12.5,
-  resetsAt: "2026-12-01T12:00:00Z",
+  resetsAt: "2026-12-01T00:00:00Z",
   ownKeyUsd: "0",
   ownKeyTokens: 0,
   ownKeyProviders: [],

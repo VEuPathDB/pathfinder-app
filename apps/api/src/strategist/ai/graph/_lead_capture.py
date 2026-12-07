@@ -80,11 +80,20 @@ def turn_with_spend(
     """The turn with the runs beside the Lead added to its totals, reported."""
     if meter.tokens == 0 and meter.cost_usd == 0:
         return state
-    tokens = state.turn_total_tokens + meter.tokens
-    cost_usd = state.turn_total_cost_usd + meter.cost_usd
-    emit_turn_usage(writer, tokens, str(cost_usd))
+    show_turn_total(state, meter, writer)
     return state.model_copy(
-        update={"turn_total_tokens": tokens, "turn_total_cost_usd": cost_usd}
+        update={
+            "turn_total_tokens": state.turn_total_tokens + meter.tokens,
+            "turn_total_cost_usd": state.turn_total_cost_usd + meter.cost_usd,
+        }
+    )
+
+
+def show_turn_total(state: PipelineState, meter: SpendMeter, writer: Any) -> None:
+    emit_turn_usage(
+        writer,
+        state.turn_total_tokens + meter.tokens,
+        str(state.turn_total_cost_usd + meter.cost_usd),
     )
 
 

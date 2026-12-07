@@ -152,9 +152,10 @@ def install_explore_doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
 
     async def _charge(
         session_factory: object, *, user_id: UUID, spent: Sequence[ModelSpend]
-    ) -> None:
+    ) -> bool:
         del session_factory
         doubles.charges.append((user_id, sum(spend.tokens for spend in spent)))
+        return True
 
     monkeypatch.setattr(_explore_run, "charge_spend", _charge)
     serve_no_last_change(monkeypatch)

@@ -19,7 +19,11 @@ from pydantic_ai import Agent
 from pydantic_ai.exceptions import AgentRunError, UserError
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.capabilities.metering import SpendMeter, charge_spend
+from strategist.ai.capabilities.metering import (
+    SpendMeter,
+    charge_spend,
+    spent_allowance,
+)
 from strategist.platform.config import get_settings
 from strategist.platform.errors import ProviderKeyError
 from strategist.platform.model_catalog import get_smallest_model
@@ -99,7 +103,9 @@ async def charged_conversation_title(
     user_id: UUID,
 ) -> str:
     """The thread's title, with what its model run spent charged to its payer."""
-    meter = SpendMeter()
+    meter = SpendMeter(
+        allowance=spent_allowance(async_session_factory, user_id=user_id)
+    )
     try:
         return await generate_conversation_title(first_user_message, mock_model, meter)
     finally:

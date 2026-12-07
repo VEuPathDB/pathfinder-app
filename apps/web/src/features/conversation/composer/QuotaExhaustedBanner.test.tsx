@@ -1,9 +1,15 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+
+const zone = vi.hoisted(() => {
+  const held = process.env["TZ"];
+  process.env["TZ"] = "America/New_York";
+  return held;
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/conversation",
@@ -79,6 +85,11 @@ afterEach(() => {
   keys = { enabled: true, keys: [], payers: {} };
 });
 
+afterAll(() => {
+  if (zone === undefined) delete process.env["TZ"];
+  else process.env["TZ"] = zone;
+});
+
 function Probe() {
   const block = useComposerBlock(CONVERSATION);
   return (
@@ -112,6 +123,15 @@ describe("the composer's payment block", () => {
     expect(await screen.findByTestId("quota-exhausted-banner")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByTestId("blocked")).toHaveTextContent("true"),
+    );
+  });
+
+  it("names the reset date of the UTC month in every time zone", async () => {
+    keys = { enabled: true, keys: [], payers: { openai: "deployment" } };
+    await renderProbe();
+
+    expect(await screen.findByTestId("quota-exhausted-banner")).toHaveTextContent(
+      "New messages are paused until October 1, 2026,",
     );
   });
 

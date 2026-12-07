@@ -33,7 +33,11 @@ function spendLine(tokens: number, costUsd: number): string {
 }
 
 function formatResetsAt(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function Row({
