@@ -96,7 +96,8 @@ and a cancel during the write still commits it. Before each request of the agent
 compaction and the title that the deployment pays for, the meter reads the allowance through
 `services/turn_payment.py::spent_deployment_budget` for the payer the turn already resolved; a
 spent allowance stops the run with its reset date, and the thread keeps the turn's history as it
-does at the call limit.
+does at the call limit. The reset date is a UTC date, and the stop reply, the spend ring and the
+quota banner all show it in UTC.
 
 # What was rejected
 

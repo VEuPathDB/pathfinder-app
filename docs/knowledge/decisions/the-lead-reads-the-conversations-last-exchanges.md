@@ -7,7 +7,7 @@ generated: { by: claude-code/opus-5, at: 2026-10-04T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the pipeline this decision governed is deleted.
+> Superseded by [a thread carries its model history](a-thread-carries-its-model-history.md): both agents start a turn from the thread's own model messages, which compaction bounds, and no section pins the last exchanges. The pipeline this decision governed is deleted ([the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md)).
 
 # What was decided
 

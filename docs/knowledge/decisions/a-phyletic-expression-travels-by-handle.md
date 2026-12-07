@@ -33,15 +33,15 @@ with the problem named. `build_strategy`, `apply_operations`, `update_leaf_param
 # Why
 
 The text of an expression for a comparison over many protein counts runs to thousands of
-characters. The model copied it into each build call, and the history elision that keeps
-the context small can replace an earlier tool return with a digest, which leaves nothing
+characters. The model copied it into each build call, and the compaction that keeps the
+context small can clear an earlier tool return or fold it into a summary, which leaves nothing
 whole to copy. A handle is twelve hex digits, and the expression it names does not depend on
 the model's context.
 
 # What was rejected
 
 **The text, for the model to copy.** The copy costs output tokens on every call, and the
-copy is lost when the elision cuts the return it came from.
+copy is lost when compaction clears the return it came from.
 
 **The handle on the agent state of the call.** Each call's agent state was a copy of the
 domain, so a handle written by one call was gone in the next; that was the reason the

@@ -8,7 +8,7 @@ verified: { by: claude-code/opus-5, at: 2026-09-11T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME histories this measurement read and the scripted FRAME are deleted.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME histories this measurement read and the scripted FRAME are deleted. The runtime's `compact_history`, its `COMPACT_AT_ESTIMATED_TOKENS` threshold and the size test named below are deleted too; compaction now acts at a target per model ([a thread carries its model history](a-thread-carries-its-model-history.md)).
 
 # What was decided
 

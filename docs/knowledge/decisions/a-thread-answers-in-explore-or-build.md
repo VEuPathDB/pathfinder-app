@@ -73,7 +73,8 @@ consequences:
 A researcher who wants Build then picks Build. A database error on that read fails the turn.
 
 **Explore.** `ai/explore/explore_agent.py` runs on `LeadDeps`, so Explore shares the thread's
-exchanges, the stated words, the memory store and the site with the single agent. None of its tools
+model history ([a thread carries its model history](a-thread-carries-its-model-history.md)),
+the stated words, the memory store and the site with the single agent. None of its tools
 writes the strategy. Its own toolset holds the catalog reads, gene records, the live strategy
 state, the gene set listing, the memories, `propose_readings` (counts readings without a step)
 and `consult_user`. The catalog reads are `search_for_searches`, `get_search_overview`,
@@ -239,7 +240,7 @@ and had to send a message of their own before anything was built.
 
 **A second assistant for Explore.** A thread belongs to one assistant
 (`conversations.assistant_id`), so a hand-over would cross threads and lose the checkpoint,
-the exchanges and the stated words that Build reads.
+the model history and the stated words that Build reads.
 
 **A structured Luna call as the router.** It scored 84.6 and 80.9 percent on the same set, at
 about 1 s a turn.

@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A run's prompt only grows
-description: Within one agent run each request extends the one before it, so the provider's prompt cache reuses it; the instructions name no budget, the open rows are the ones offered before the turn, a section a tool call changes follows the call as a system note, old results are digested in blocks, and every tool stays listed. A live spend meter, a ceilings section, rows re-announced mid-turn, a digest per request, re-rendered state sections and a tool list cut by state were rejected.
+description: Within one agent run each request extends the one before it, so the provider's prompt cache reuses it; the instructions name no budget, the open rows are the ones offered before the turn, a section a tool call changes follows the call as a system note, the history is compacted only when it passes the model's target, and every tool stays listed. A live spend meter, a ceilings section, rows re-announced mid-turn, a digest per request, re-rendered state sections and a tool list cut by state were rejected.
 tags: [models, caching, cost, instructions]
 generated: { by: claude-code/opus-5, at: 2026-10-04T00:00:00Z }
 status: stable
@@ -13,9 +13,11 @@ A run's instructions name no spend and no countdown, so they read the same for e
 of the run. The hard stop in `ai/lead/turn_budget.py` ends a run that reaches its limit. One
 section, `pinned_limit_warning`, is empty until the run reaches 72 requests or 72 tool calls,
 and from then on reads one fixed sentence (8 tool calls left, write the answer now), so it is
-appended once and every later request extends the one before it. The runtime digests old tool results in whole blocks
-(`assistant_core/conversation/history/elision.py`, `ELIDE_BLOCK`), so the requests
-between two blocks extend each other exactly.
+appended once and every later request extends the one before it. The runtime's compaction
+(`assistant_core.conversation.history.context_compaction`) rewrites the history only when it
+passes the model's target, so the requests between two compactions extend each other exactly
+([a thread carries its model history](a-thread-carries-its-model-history.md)). A past call to a
+tool the request does not offer is sent as text, the same way on every request.
 
 The single agent and Explore register every pinned section with pydantic-ai's
 `agent.instructions(name=..., on_change="append")` (`ai/single/agent.py`,
@@ -50,8 +52,8 @@ cost about $1.59.
   calls, the token ceiling is not the one that binds, and a line that changes
   before the history leaves no request a prefix to reuse.
 - **Digesting one more result on every request.** It rewrites an earlier message
-  each time. A block bounds the whole results kept to the recent pairs plus one
-  block.
+  each time. The elision that did this was replaced by compaction, which rewrites the history
+  once when it passes its target and then lets it grow again.
 - **State sections re-rendered on every request.** A section a tool call changes in the
   middle of a run changes the instructions before the history with it.
 - **A tool list cut by the turn's state.** Tools come first in a request, so a

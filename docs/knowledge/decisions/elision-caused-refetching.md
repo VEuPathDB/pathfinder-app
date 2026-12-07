@@ -8,7 +8,7 @@ verified: { by: claude-code/opus-5, at: 2026-08-09T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME and VERIFY phases this measurement read are deleted; the elision rule it led to is replaced by the runtime's compaction, which clears an old result whole and keeps the reference reads.
+> Superseded by [the single agent is the only Build agent](the-single-agent-is-the-only-build-agent.md): the FRAME and VERIFY phases this measurement read are deleted. The elision rule it led to is replaced by the runtime's compaction ([a thread carries its model history](a-thread-carries-its-model-history.md)), which acts only past the model's target, clears an old result whole and keeps the reference reads.
 
 # The question that started it
 
@@ -35,7 +35,7 @@ A third accident proved the most useful: a rebuild silently failed, so a "no-eli
 
 # The fix
 
-Elision now keeps a digest instead of a stub: results at or under 400 characters are left whole (a count costs ~10 tokens to keep and a whole round trip to re-fetch), larger ones keep a 220-character head so their facts stay answerable, and the wording no longer invites a re-call.
+Elision then kept a digest instead of a stub: results at or under 400 characters were left whole (a count costs ~10 tokens to keep and a whole round trip to re-fetch), larger ones kept a 220-character head so their facts stayed answerable, and the wording no longer invited a re-call. The 220-character head later cut a search's schema while the model still worked from it, which is why compaction by size replaced elision.
 
 | arm | tool calls | duplicate re-calls |
 |---|---|---|
@@ -43,7 +43,7 @@ Elision now keeps a digest instead of a stub: results at or under 400 characters
 | elision disabled | 18, 22 | 0, 0 |
 | **digest** | **22, 18** | **0, 0** |
 
-The digest matches disabling elision outright while keeping the context compression that elision exists for.
+The digest matched disabling elision outright while keeping the context compression that elision existed for.
 
 # What the bar should be
 

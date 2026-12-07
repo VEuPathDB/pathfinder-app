@@ -2,6 +2,26 @@
 
 ## 2026-12-07
 
+* **A thread carries its model history.** Explore and the single agent start every turn from
+  the thread's own model messages (`TurnState.thread_messages_json`), and the pinned section of
+  the last exchanges (`pinned_conversation`) is deleted; `pinned_user_prompt` stays, since
+  compaction keeps the first user message and not the latest. The runtime's elision is replaced
+  by `context_compaction` (assistant-core, pydantic-ai-harness `TieredCompaction`): old tool
+  results cleared except `REFERENCE_READS`, then a summary by the run's model, then a sliding
+  window, only past the target `ModelEntry.compaction_target` sets (0.9 of a long-prompt tier
+  or of the window, at most 400,000). A stopped turn keeps its settled history and its own
+  prompt; a cancel that undid writes adds `STOPPED_TURN_NOTE`, and a limit or allowance stop
+  adds its reply. A past call to a tool the request does not offer goes as text
+  (`ForeignCallsAsText`). A repeated read always carries its first answer. Spend is charged
+  per model request with a live `data-turn-usage`, and the allowance is read before every
+  request the deployment pays for: the agents, the notes compaction and the title; the reset
+  date shows in UTC. The scripted model reports measured input usage and answers summary
+  requests, so the mock runs the real compaction. A copy carries the history, and the share
+  dialog's copy box says so. Existing threads start blank. A live check per provider of a past
+  call to an undeclared tool is on the backlog
+  ([a thread carries its model history](decisions/a-thread-carries-its-model-history.md),
+  [check foreign tool calls per provider](backlog/check-foreign-tool-calls-per-provider.md)).
+
 * **A turn near its limit answers.** The 600000-token turn budget (`TurnTokenBudget`,
   `Settings.lead_turn_token_limit`, `LEAD_TURN_TOKEN_LIMIT`) is deleted: compaction bounds a
   run's context. Both agents register `pinned_limit_warning`, which from 72 requests or 72 tool

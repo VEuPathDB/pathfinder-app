@@ -78,8 +78,9 @@ earlier call would have starved it.
 
 # What was rejected
 
-**A short "you read this" answer for every repeat.** Each of the measured repeats was of an
-elided result; the model had no copy of the answer to read.
+**A short "you read this" answer for every repeat.** Each of the measured repeats was of a
+result the elision of that time had cut, and compaction can still clear a result before the
+next request; the model may have no copy of the answer to read.
 
 **A per-turn record on `TurnMarkers`.** A resumed run holds the earlier answer in its
 history as well, and the loop is a property of one run's context.

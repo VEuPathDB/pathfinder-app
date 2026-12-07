@@ -55,7 +55,7 @@ Needs personal keys on (A2). Expected: measure at UAT start.
 
 ## R5 - A very long conversation
 
-The agent's history is compacted at 100,000 estimated tokens (about 400,000 characters), keeping at least the last two exchanges; the notes are compacted at 50 notes or 10,000 tokens. None of the measured conversations came near it (the longest held 5 turns), so this flow is not measured. Expected: measure at UAT start.
+The thread carries the model history of every turn. A run compacts it when it passes the model's target (244,800 tokens on the OpenAI models, 90,000 on Claude Haiku 5.5): old tool results are cleared first, except the search and parameter reads, then the model summarizes the older messages, keeping the first message. The notes are compacted at 50 notes or 10,000 tokens. None of the measured conversations came near it (the longest held 5 turns), so this flow is not measured. Expected: measure at UAT start.
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
@@ -90,5 +90,7 @@ Not measured: an operator cannot slow the account read without also failing the 
 | 1 | Operator | Set account A's monthly limit below what it has spent | The spend ring beside Attach turns red, its ring is full and it reads `100%` |
 | 2 | Composer | Read | Banner `Monthly quota reached` with `You've used $<used> of your $<limit> monthly limit. New messages are paused until <Month D, YYYY>, unless every stage runs on a key you added in Settings, under Provider keys.`; placeholder `Monthly quota reached - try again after the reset date.`; `Send` disabled |
 | 3 | Operator | Restore the limit | Sending works again |
+| 4 | Operator, then app | Send the S2 prompt; while it runs, set the limit below what is spent | The turn stops at its next model request: `I stopped this turn because your monthly allowance is spent. Say continue after it resets on <Month D, YYYY> and I will go on from where I stopped.`, the date in UTC |
+| 5 | Operator, then composer | Restore the limit; send `continue` | The turn goes on from what the stopped turn read and wrote |
 
 Not measured. Expected: measure at UAT start.

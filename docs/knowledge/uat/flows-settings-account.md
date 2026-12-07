@@ -46,8 +46,8 @@ Needs a deployment with personal keys on (`PROVIDER_KEY_ENCRYPTION_KEY` set). Th
 |---|---|---|---|
 | 1 | After S1, the spend ring beside Attach | Hover | Row `This conversation` reads `<tokens> tokens, <cost>` |
 | 2 | The trace header | Read | `<model> (<effort>) - <tokens>, <cost>`, tooltip `This turn` |
-| 3 | The spend ring (`Monthly spend <n>% of allowance`) | Hover | Rows `This month` `$<used> of $<limit>` and `Resets` `<Mon D>`; the ring and its `<n>%` fill to the share of the allowance spent, amber from 80% and red at 100% |
-| 4 | Compare | The ring's monthly spend grows by the conversation's total after the turn | Within a cent. The title and compaction calls are not charged (the backlog item "The title and the compactor are metered") |
+| 3 | The spend ring (`Monthly spend <n>% of allowance`) | Hover | Rows `This month` `$<used> of $<limit>` and `Resets` `<Mon D>`, the date in UTC; the ring and its `<n>%` fill to the share of the allowance spent, amber from 80% and red at 100% |
+| 4 | Compare | The ring's monthly spend rises during the turn, after each model request, and grows by the conversation's total | Within a cent, plus the title's cost: the title and the notes compaction are charged to the month, and the title runs after the turn's total is written |
 
 Measured turn costs on `openai:gpt-5.6-luna`: a one-search build $0.074, a two-search build $0.05 to $0.14, an orthology edit $0.09 to $0.11, an off-topic reply $0.005.
 

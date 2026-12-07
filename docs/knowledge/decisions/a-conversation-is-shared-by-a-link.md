@@ -46,7 +46,10 @@ opens `/shared/<token>`, inside the website that frames Strategist.
   delete never reach the viewer's copy. The copy's saved state is rewritten for its new account
   (`assistants/copies.py`): `StrategyDomainState.for_another_account` drops the owner's control
   sets, attached controls, separation offers, gene sets and memory counts, and the
-  checkpoint's recalled memories are emptied, since a copy's turns run for the viewer. Only Strategist's own threads can be copied. A copy waits for a settled
+  checkpoint's recalled memories are emptied, since a copy's turns run for the viewer. The copy
+  keeps the thread's model history, account reads included, so its assistant reads what the
+  owner's turns read, and the dialog's copy box says so
+  ([a thread carries its model history](a-thread-carries-its-model-history.md)). Only Strategist's own threads can be copied. A copy waits for a settled
   thread, and its refusals speak to the viewer.
 - **Links made before the context box.** A link made before the box existed keeps the context
   out, since its owner never saw the box; the head (`GET /api/v1/shared/{token}`) says whether a

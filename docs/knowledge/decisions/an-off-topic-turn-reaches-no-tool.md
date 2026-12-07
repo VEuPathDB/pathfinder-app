@@ -49,8 +49,9 @@ budget sentence, which asks the researcher to say continue after a turn that bui
 the strategy and to narrow the request otherwise. An Explore turn's report keeps the strategy
 line when the thread holds one, says it reached the limit before it wrote its answer, names each
 plan it proposed with its gene count (the row under the reply builds it), and asks the
-researcher to say continue. A turn stopped at the limit keeps its own prompt in the thread's
-history even when nothing of it settled.
+researcher to say continue. A turn stopped at the limit keeps in the thread's history what of
+it settled, its own prompt when nothing settled, and its stop reply after them
+([a thread carries its model history](a-thread-carries-its-model-history.md)).
 
 **An out-of-scope turn has no ceiling of its own.** It reaches no tool and the
 essay rule refuses once, so its run ends after the classification, the reply and
