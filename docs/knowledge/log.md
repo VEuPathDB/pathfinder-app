@@ -11,7 +11,8 @@
   window, only past the target `ModelEntry.compaction_target` sets (0.9 of a long-prompt tier
   or of the window, at most 400,000). A stopped turn keeps its settled history and its own
   prompt; a cancel that undid writes adds `STOPPED_TURN_NOTE`, and a limit or allowance stop
-  adds its reply. A past call to a tool the request does not offer goes as text
+  adds its reply. A parked turn stores its settled part and prompt, and a resumed run is
+  appended to the history the thread holds then (`advanced_history`). A past call to a tool the request does not offer goes as text
   (`ForeignCallsAsText`). A repeated read always carries its first answer. Spend is charged
   per model request with a live `data-turn-usage`, and the allowance is read before every
   request the deployment pays for: the agents, the notes compaction and the title; the reset

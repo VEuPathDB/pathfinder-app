@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 from assistant_core.conversation.history import is_summary_request
-from pydantic_ai._instrumentation import get_instructions
 from pydantic_ai.messages import (
+    InstructionPart,
     ModelMessage,
     ModelRequest,
     ModelRequestPart,
@@ -52,11 +52,14 @@ def _since_last_response(messages: list[ModelMessage]) -> Iterator[tuple[str, st
         if isinstance(message, ModelResponse):
             break
         fresh.append(message)
-    for request in reversed(fresh):
-        for part in request.parts:
-            text = _part_text(part)
-            if text is not None:
-                yield text
+    parts = [part for request in reversed(fresh) for part in request.parts]
+    asked = [n for n, part in enumerate(parts) if isinstance(part, UserPromptPart)]
+    for n, part in enumerate(parts):
+        if isinstance(part, UserPromptPart) and n != asked[-1]:
+            continue
+        text = _part_text(part)
+        if text is not None:
+            yield text
 
 
 def _descriptions(parameters: ModelRequestParameters) -> Iterator[tuple[str, str]]:
@@ -69,7 +72,7 @@ def foreign_in_request(
     messages: list[ModelMessage],
     parameters: ModelRequestParameters,
 ) -> list[str]:
-    instructions = get_instructions(messages, parameters)
+    instructions = InstructionPart.join(parameters.instruction_parts or [])
     if is_summary_request(instructions):
         return []
     offered = {tool.name for tool in parameters.function_tools}

@@ -57,7 +57,7 @@ _AFTER_A_CHECK = (
     "The strategy above is built and checked against your request. Say continue "
     "and I will go on from there."
 )
-_NARROW = "Narrow the request and send it again, and I will start a fresh turn on it."
+_NARROW = "Narrow the request and send it again, and I will start a turn on it."
 
 
 def _advice(*, built: bool, checked: bool) -> str:

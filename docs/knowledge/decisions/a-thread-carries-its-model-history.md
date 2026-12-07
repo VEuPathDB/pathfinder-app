@@ -14,7 +14,12 @@ the thread's own pydantic-ai messages, `TurnState.thread_messages_json` in the c
 by `assistant_core.graph.thread_history.thread_history` (`ai/graph/_explore_turn.py`). Both
 agents read and write the same history. A clicked row, a card answer and a durable task's
 completion enter it as the messages their runs produce; a parked card still resumes through
-`resume_history`. The pinned section of the last exchanges (`pinned_conversation`) is gone;
+`resume_history`. A turn that parks a card or a task stores its settled part and its prompt,
+so a message typed over the card reads that turn. A resumed run's messages, from the response
+that made the parked call, are appended to the history the thread holds when it settles
+(`assistant_core.graph.thread_history.advanced_history`, through
+`ai/graph/_explore_run.py::ExploreRun.history_delta`), so a turn that ran while a task worked
+stays in it and every call stays beside its result. The pinned section of the last exchanges (`pinned_conversation`) is gone;
 `domain/exchanges.py` stays as the input of the turn router and the message reader only.
 `pinned_user_prompt` stays, because compaction keeps the first user message of the history and
 not the latest one.
@@ -55,7 +60,8 @@ them (`ai/graph/_explore_run.py::ExploreRun.history_delta`). A cancelled turn st
 through `assistant_core.graph.thread_history.keep_the_stopped_history`
 (`ai/conversation/turn_runner.py`); when the cancel undid strategy writes, the fixed
 `STOPPED_TURN_NOTE` (`ai/conversation/turn_stop.py`) follows, so the history does not show
-writes the site no longer holds. A run that failed keeps none, since its reply asks for the
+writes the site no longer holds. A turn stopped before any node wrote its history keeps its
+own prompt before the note. A run that failed keeps none, since its reply asks for the
 message again.
 
 **A past call to a tool the request does not offer goes as text.** `ForeignCallsAsText`

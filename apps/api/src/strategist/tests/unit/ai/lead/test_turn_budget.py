@@ -47,7 +47,7 @@ from strategist.tests.unit.ai.lead._budget_stop_turn import (
 from strategist.tests.unit.ai.lead.conftest import pipeline_state
 
 _SECOND_ROOT = "step_a1b2c3d4"
-_TAIL = "Narrow the request and send it again, and I will start a fresh turn on it."
+_TAIL = "Narrow the request and send it again, and I will start a turn on it."
 _AT_THE_TOOL_CALLS = RunUsage(requests=30, tool_calls=80)
 _LIMIT_LINE = "I reached this turn's limit of 80 tool calls before I wrote my answer."
 _CONTINUE = "Say continue and I will go on from where I stopped."

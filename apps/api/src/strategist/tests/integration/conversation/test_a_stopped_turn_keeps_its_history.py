@@ -85,6 +85,7 @@ def _texts(messages: list[ModelMessage]) -> list[str]:
 @dataclass
 class _StoppedThenRead:
     writes: bool
+    keeps: bool = True
     opened: list[list[ModelMessage]] = field(default_factory=list)
 
     def _first_request(
@@ -109,6 +110,8 @@ class _StoppedThenRead:
             runtime.context.cancel_event.set()
             await asyncio.Event().wait()
         except asyncio.CancelledError:
+            if not self.keeps:
+                raise
             return Command(goto=END, update={"thread_messages_json": _KEPT})
         return Command(goto=END)
 
@@ -180,3 +183,14 @@ async def test_a_stop_that_wrote_nothing_adds_no_note(
     opened = await _second_turn_opens_on(_StoppedThenRead(writes=False), saver)
 
     assert opened == [FIRST_LABEL, "Noted.", SECOND_LABEL]
+
+
+@pytest.mark.usefixtures("db_cleaner")
+async def test_a_stop_before_any_history_keeps_its_prompt_before_the_note(
+    saver: AsyncPostgresSaver,
+) -> None:
+    opened = await _second_turn_opens_on(
+        _StoppedThenRead(writes=True, keeps=False), saver
+    )
+
+    assert opened == [FIRST_LABEL, STOPPED_TURN_NOTE, SECOND_LABEL]

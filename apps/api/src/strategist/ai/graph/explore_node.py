@@ -51,7 +51,6 @@ from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    history_delta,
     record_explore_turn,
 )
 from strategist.ai.graph._lead_capture import emit_lead_usage
@@ -336,7 +335,7 @@ async def _run_explore_turn(
     )
 
     meter = turn_meter(state, context.db_session_factory, writer)
-    run = ExploreRun()
+    run = ExploreRun(stored=state.thread_messages_json, resumed=turn.answered)
     run.capture.lead_model = model.model_id
     run.capture.lead_reasoning_effort = model.reasoning_effort
     try:
@@ -369,9 +368,7 @@ async def _run_explore_turn(
                 )
             )
     except asyncio.CancelledError:
-        return Command(
-            goto=_FINALIZE, update=history_delta(run.history(), stopped=True)
-        )
+        return Command(goto=_FINALIZE, update=run.history_delta(cancelled=True))
     delta = {
         **explore_state_delta(
             state,

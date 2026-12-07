@@ -23,7 +23,7 @@ URL = f"{STRATEGY_PAGE}/{_WDK_STEP}/summary:_default"
 QUESTION = "Should the comparison use 18 h alone as the reference?"
 BUDGET = (
     "I stopped this turn at its budget of 80 model calls. "
-    "Narrow the request and send it again, and I will start a fresh turn on it."
+    "Narrow the request and send it again, and I will start a turn on it."
 )
 BUILT_BUDGET = (
     "I stopped this turn at its budget of 80 model calls. The strategy above is "

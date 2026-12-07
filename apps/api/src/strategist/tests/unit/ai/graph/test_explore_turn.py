@@ -26,11 +26,11 @@ from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
 from strategist.ai.capabilities.metering import ModelSpend, SpendMeter
+from strategist.ai.graph._explore_run import ExploreRun
 from strategist.ai.graph._explore_turn import (
     explore_exchange,
     explore_park,
     explore_state_delta,
-    history_delta,
     record_explore_turn,
 )
 from strategist.ai.graph.state import PipelineState
@@ -173,13 +173,13 @@ def test_a_fresh_message_runs_on_the_threads_history() -> None:
 def test_the_history_is_written_only_when_the_run_kept_one() -> None:
     exchange = _answered_exchange()
 
-    kept = history_delta(exchange, stopped=False)
-    parked = history_delta(None, stopped=False)
+    kept = ExploreRun(result_messages=exchange).history_delta()
+    unrun = ExploreRun().history_delta()
 
     assert ModelMessagesTypeAdapter.validate_json(kept["thread_messages_json"]) == (
         exchange
     )
-    assert parked == {}
+    assert unrun == {}
 
 
 def test_a_fresh_message_names_its_message_on_the_stream() -> None:
