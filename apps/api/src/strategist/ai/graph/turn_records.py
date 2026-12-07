@@ -183,8 +183,6 @@ class TurnMarkers(CamelModel):
     account_reads_allowed: bool = False
     # The labels of the readings this turn proposed, in the order it proposed them.
     proposed_readings: list[str] = Field(default_factory=list)
-    # The EDA datasets this turn opened an analysis on.
-    eda_datasets_opened: list[str] = Field(default_factory=list)
     # The EDA cut this turn exported, which the turn's case records.
     eda_export: EdaExport | None = None
     # Every control result this turn read, in the order each one answered.
@@ -264,11 +262,6 @@ class TurnMarkers(CamelModel):
     def take_files(self) -> list[TurnFile]:
         files, self.unshown_files = self.unshown_files, []
         return files
-
-    def record_eda_dataset_opened(self, dataset_id: str) -> None:
-        """Record the dataset this turn opened an analysis on, once."""
-        if dataset_id not in self.eda_datasets_opened:
-            self.eda_datasets_opened.append(dataset_id)
 
     def record_retrieved_source(self, reference: str) -> None:
         """Record one reference this turn retrieved, once."""

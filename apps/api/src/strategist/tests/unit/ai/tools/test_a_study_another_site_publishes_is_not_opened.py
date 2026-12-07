@@ -9,11 +9,10 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import eda_analysis, eda_catalog
+from strategist.ai.tools.standalone import _eda_open, eda_analysis, eda_catalog
 from strategist.ai.tools.standalone._eda_models import EdaStudySearchResult
 from strategist.services.eda import binding, study_site
 from strategist.services.eda.catalog import StudyCard, StudySearch
-from strategist.services.eda.description import EdaPermissionFacts
 from strategist.tests._support.eda_doubles import permission_entry, study_of
 from strategist.tests._support.recorded_vdi import no_own_datasets
 from strategist.tests._support.tool_returns import returned
@@ -33,9 +32,9 @@ async def test_opening_a_study_vectorbase_publishes_is_refused_with_the_site(
     study = study_of([], entity_id="ENT_g")
     opened = AsyncMock(return_value="an_1")
     monkeypatch.setattr(
-        eda_analysis,
-        "_study",
-        AsyncMock(return_value=(EdaPermissionFacts.model_validate(entry), study)),
+        _eda_open,
+        "get_study_detail_for_dataset",
+        AsyncMock(return_value=(entry, study)),
     )
     monkeypatch.setattr(
         binding, "get_study_detail_for_dataset", AsyncMock(return_value=(entry, study))
@@ -54,6 +53,7 @@ async def test_opening_a_study_vectorbase_publishes_is_refused_with_the_site(
 
     assert str(refused.value).startswith(_SENTENCE)
     opened.assert_not_awaited()
+    assert lead_ctx.deps.turn_markers.records_retrieved == []
 
 
 async def test_the_search_lists_a_study_another_site_publishes_as_not_openable(

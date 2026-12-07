@@ -11,18 +11,22 @@ from veupathdb.eda import EdaPermissionEntry, EdaStudyDetail
 from veupathdb.wdk.vdi.client import VdiServiceError
 
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.lead.facts_reads import read_sources
 from strategist.ai.tools.standalone import _eda_open, eda_catalog
 from strategist.ai.tools.standalone._eda_models import (
     EdaStudyDescription,
     EdaStudySearchResult,
 )
-from strategist.services.eda import private_datasets
+from strategist.domain.reply_note import render_note
+from strategist.domain.turn_facts import TurnFacts
+from strategist.services.eda import private_datasets, study_site
 from strategist.services.eda.catalog import (
     NAME_MATCH_GUIDANCE,
     StudyCard,
     StudySearch,
     UnknownEdaDatasetError,
 )
+from strategist.services.record_pages import record_page_url
 from strategist.tests._support.eda_doubles import (
     no_gene_study,
     permission_entry,
@@ -97,6 +101,18 @@ async def _hidden_everywhere_study(
 
 def _serve_study(monkeypatch: pytest.MonkeyPatch, resolver: StudyResolver) -> None:
     monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", resolver)
+
+
+def _published_on(monkeypatch: pytest.MonkeyPatch, *sites: str) -> None:
+    async def publishing(dataset_ids: list[str]) -> dict[str, list[str]]:
+        return {dataset_id: list(sites) for dataset_id in dataset_ids}
+
+    monkeypatch.setattr(study_site, "sites_publishing", publishing)
+
+
+@pytest.fixture(autouse=True)
+def published_on_plasmodb(monkeypatch: pytest.MonkeyPatch) -> None:
+    _published_on(monkeypatch, "plasmodb")
 
 
 async def test_search_eda_studies_returns_cards_the_model_can_act_on(
@@ -356,3 +372,56 @@ async def test_a_study_search_says_the_researchers_datasets_were_not_read(
         "No study matched; your own datasets were not read",
         "warn",
     )
+
+
+def _cited(lead_ctx: RunContext[LeadDeps], note: str) -> tuple[TurnFacts, str]:
+    facts = TurnFacts(sources=read_sources(lead_ctx.deps.turn_markers, [], None))
+    return facts, render_note(note, facts)
+
+
+async def test_a_study_the_turn_described_is_a_record_the_reply_links(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    _serve_study(monkeypatch, phenotype_study)
+    await eda_catalog.describe_eda_study(lead_ctx, dataset_id=PHENOTYPE_DATASET)
+
+    facts, rendered = _cited(lead_ctx, f"The study [record:{PHENOTYPE_DATASET}].")
+
+    page = record_page_url("plasmodb", "dataset", PHENOTYPE_DATASET)
+    assert [(s.record_id, s.url, s.product) for s in facts.citable_records()] == [
+        (PHENOTYPE_DATASET, page, "Rodent malaria phenotypes")
+    ]
+    assert page.endswith(f"/app/record/dataset/{PHENOTYPE_DATASET}")
+    assert rendered == f"The study [{PHENOTYPE_DATASET}]({page})."
+
+
+async def test_a_study_another_site_publishes_is_cited_on_that_site(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    _serve_study(monkeypatch, phenotype_study)
+    _published_on(monkeypatch, "vectorbase")
+    await eda_catalog.describe_eda_study(lead_ctx, dataset_id="DS_89c1f6f48a")
+
+    facts, _rendered = _cited(lead_ctx, "The study [record:DS_89c1f6f48a].")
+
+    assert [(s.record_id, s.url) for s in facts.citable_records()] == [
+        ("DS_89c1f6f48a", record_page_url("vectorbase", "dataset", "DS_89c1f6f48a"))
+    ]
+    assert "vectorbase" in facts.citable_records()[0].url
+
+
+async def test_a_researchers_own_study_has_no_dataset_page_to_cite(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    async def own_study(
+        site_id: str, dataset_id: str
+    ) -> tuple[EdaPermissionEntry, EdaStudyDetail]:
+        entry, study = await phenotype_study(site_id, dataset_id)
+        return entry.model_copy(update={"is_user_study": True}), study
+
+    _serve_study(monkeypatch, own_study)
+    await eda_catalog.describe_eda_study(lead_ctx, dataset_id="EDAUD_1")
+
+    facts, rendered = _cited(lead_ctx, "The study [record:EDAUD_1].")
+
+    assert (facts.citable_records(), rendered) == ([], "The study EDAUD_1.")

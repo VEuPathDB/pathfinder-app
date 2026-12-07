@@ -132,14 +132,10 @@ describe("DataEdaViz volcano", () => {
     expect(screen.queryByRole("link", { name: "Open in PlasmoDB" })).toBe(null);
   });
 
-  it("captions the figure with the compute's retained count", () => {
-    render(
-      <DataEdaViz
-        data={{ ...EDA_VOLCANO_VIZ_FIXTURE, totalPoints: 5511, retainedPoints: 1543 }}
-      />,
-    );
+  it("captions the figure with the compute's retained count on each side", () => {
+    render(<DataEdaViz data={{ ...EDA_VOLCANO_VIZ_FIXTURE, totalPoints: 5511 }} />);
     expect(screen.getByTestId("figure-caption").textContent).toBe(
-      "1,543 of 5,511 genes retained.",
+      "1 of 5,511 genes retained: 1 higher in group B; 0 higher in group A.",
     );
   });
 
@@ -151,27 +147,30 @@ describe("DataEdaViz volcano", () => {
     );
   });
 
-  it("reports the client selection and the compute's own retained count", () => {
+  it("reports the client selection on each side", () => {
     render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
-    const line = screen.getByTestId("eda-viz-volcano-selection");
-    expect(line).toHaveTextContent("1 gene selected");
-    expect(line).toHaveTextContent("1 of 3 retained by the comparison");
+    expect(screen.getByTestId("eda-viz-volcano-selection").textContent).toBe(
+      "1 gene selected at these thresholds: 1 higher in group B; 0 higher in group A",
+    );
   });
 
   it("lists the selected gene beside the plot", () => {
     render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
-    expect(screen.getByTestId("eda-viz-volcano-genes")).toHaveTextContent(
+    expect(screen.getByTestId("eda-viz-volcano-genes-up")).toHaveTextContent(
       "PF3D7_0100200",
     );
+    expect(screen.queryByTestId("eda-viz-volcano-genes-down")).toBe(null);
   });
 
   it("holds the gene ids in a closed disclosure that counts them", () => {
     render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
-    const summary = screen.getByText("Gene ids (1)").closest("summary");
+    const summary = screen
+      .getByText("Gene ids higher in group B (1)")
+      .closest("summary");
     expect(summary).not.toBeNull();
     const details = summary?.closest("details") ?? null;
     expect(details?.open).toBe(false);
-    expect(details).toContainElement(screen.getByTestId("eda-viz-volcano-genes"));
+    expect(details).toContainElement(screen.getByTestId("eda-viz-volcano-genes-up"));
   });
 
   it("keeps the selection readout outside the disclosure", () => {
@@ -195,13 +194,12 @@ describe("DataEdaViz volcano", () => {
         data={{
           ...EDA_VOLCANO_VIZ_FIXTURE,
           totalPoints: 5511,
-          retainedPoints: 1543,
           caption: "Genes higher in febrile samples than in normal samples",
         }}
       />,
     );
     expect(screen.getByTestId("figure-caption").textContent).toBe(
-      "Genes higher in febrile samples than in normal samples (1,543 of 5,511 genes retained).",
+      "Genes higher in febrile samples than in normal samples (1 of 5,511 genes retained: 1 higher in group B; 0 higher in group A).",
     );
   });
 
@@ -209,7 +207,7 @@ describe("DataEdaViz volcano", () => {
     const { container } = render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
     const caption = screen.getByTestId("figure-caption");
     const readout = screen.getByTestId("eda-viz-volcano-selection");
-    const genes = screen.getByTestId("eda-viz-volcano-genes");
+    const genes = screen.getByTestId("eda-viz-volcano-genes-up");
     expect(container.contains(caption)).toBe(true);
     expect(
       caption.compareDocumentPosition(readout) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -255,7 +253,7 @@ describe("DataEdaViz volcano", () => {
     expect(screen.getByTestId("eda-viz-volcano-selection")).toHaveTextContent(
       "0 genes selected",
     );
-    expect(screen.queryByTestId("eda-viz-volcano-genes")).toBe(null);
+    expect(screen.queryByTestId("eda-viz-volcano-genes-up")).toBe(null);
   });
 });
 
@@ -374,7 +372,8 @@ describe("DataEdaViz gene ids past the plot cap", () => {
     ...EDA_VOLCANO_VIZ_FIXTURE,
     totalPoints: 6603,
     retainedPoints: KEPT,
-    retainedPointIds: ids,
+    retainedUpIds: ids,
+    retainedDownIds: [],
     points: ids.slice(0, PLOTTED).map((pointId) => ({
       pointId,
       effectSize: 2,
@@ -389,11 +388,11 @@ describe("DataEdaViz gene ids past the plot cap", () => {
     Object.assign(navigator, { clipboard: { writeText } });
     render(<DataEdaViz data={capped} />);
 
-    expect(screen.getByText("Gene ids (4,402)")).toBeInTheDocument();
+    expect(screen.getByText("Gene ids higher in group B (4,402)")).toBeInTheDocument();
     expect(screen.getByTestId("eda-viz-volcano-selection")).toHaveTextContent(
-      "4,402 genes selected at these thresholds - 4,402 of 6,603 retained",
+      "4,402 genes selected at these thresholds: 4,402 higher in group B",
     );
-    fireEvent.click(screen.getByTestId("eda-viz-copy-gene-ids"));
+    fireEvent.click(screen.getByTestId("eda-viz-copy-gene-ids-up"));
     const copied = (writeText.mock.calls[0]?.[0] as string).split(", ");
     expect([copied.length, copied[KEPT - 1]]).toEqual([KEPT, "AAEL004401"]);
   });
@@ -406,24 +405,30 @@ describe("the gene-id copy control", () => {
     render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
 
     const details = screen
-      .getByTestId("eda-viz-copy-gene-ids")
+      .getByTestId("eda-viz-copy-gene-ids-up")
       .closest("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
-    fireEvent.click(screen.getByTestId("eda-viz-copy-gene-ids"));
+    fireEvent.click(screen.getByTestId("eda-viz-copy-gene-ids-up"));
 
     expect(writeText).toHaveBeenCalledTimes(1);
     const copied = writeText.mock.calls[0]?.[0] as string;
     expect(copied).toBe("PF3D7_0100200");
     expect(details.open).toBe(false);
-    expect(await screen.findByLabelText("Copy gene ids")).toBeVisible();
+    expect(
+      await screen.findByLabelText("Copy gene ids higher in group B"),
+    ).toBeVisible();
   });
 });
 
 describe("DataEdaViz on a part an earlier version wrote", () => {
-  const { retainedPointIds, ...withoutRetainedIds } = EDA_VOLCANO_VIZ_FIXTURE;
+  const { retainedUpIds, retainedDownIds, ...withoutSides } = EDA_VOLCANO_VIZ_FIXTURE;
+  const withoutRetainedIds = {
+    ...withoutSides,
+    retainedPointIds: [...retainedUpIds, ...retainedDownIds],
+  };
 
   it("shows the stale-part notice and draws no plot", () => {
-    expect(retainedPointIds).toEqual(["PF3D7_0100200"]);
+    expect(withoutRetainedIds.retainedPointIds).toEqual(["PF3D7_0100200"]);
     render(<DataEdaViz data={withoutRetainedIds} />);
     expect(screen.getByTestId("stale-part-notice")).toHaveTextContent(
       "A plot from an earlier version of Strategist can't be shown.",
@@ -437,5 +442,53 @@ describe("DataEdaViz on a part an earlier version wrote", () => {
       await Promise.resolve();
     });
     expect(useEdaStore.getState().viz).toEqual({});
+  });
+});
+
+describe("DataEdaViz both sides of a comparison", () => {
+  const up = Array.from({ length: 996 }, (_, i) => `UP${String(i).padStart(4, "0")}`);
+  const down = Array.from(
+    { length: 1138 },
+    (_, i) => `DN${String(i).padStart(4, "0")}`,
+  );
+  const stages: EdaViz = {
+    ...EDA_VOLCANO_VIZ_FIXTURE,
+    totalPoints: 5571,
+    retainedPoints: 2134,
+    retainedUpIds: up,
+    retainedDownIds: down,
+    comparison: {
+      groupA: ["Ring", "Early Trophozoite", "Late Trophozoite", "Schizont"],
+      groupB: ["Gametocyte II", "Gametocyte V"],
+    },
+  };
+  const SPLIT =
+    "996 higher in Gametocyte II, Gametocyte V; 1,138 higher in Ring, Early Trophozoite, Late Trophozoite, Schizont";
+
+  it("states the split by group label wherever it states the retained count", () => {
+    render(<DataEdaViz data={stages} />);
+    expect(screen.getByTestId("figure-caption").textContent).toBe(
+      `2,134 of 5,571 genes retained: ${SPLIT}.`,
+    );
+    expect(screen.getByTestId("eda-viz-volcano-selection").textContent).toBe(
+      `2,134 genes selected at these thresholds: ${SPLIT}`,
+    );
+  });
+
+  it("offers the gene ids of each side apart, each with its own copy", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<DataEdaViz data={stages} />);
+    expect(
+      screen.getByText("Gene ids higher in Gametocyte II, Gametocyte V (996)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Gene ids higher in Ring, Early Trophozoite, Late Trophozoite, Schizont (1,138)",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("eda-viz-copy-gene-ids-down"));
+    const copied = (writeText.mock.calls[0]?.[0] as string).split(", ");
+    expect([copied.length, copied[0]]).toEqual([1138, "DN0000"]);
   });
 });

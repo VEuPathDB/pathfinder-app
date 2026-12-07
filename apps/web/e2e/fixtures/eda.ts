@@ -59,7 +59,8 @@ interface EdaRecording {
     effectDirection: string;
     totalPoints: number;
     retainedPoints: number;
-    retainedPointIds: string[];
+    retainedUpIds: string[];
+    retainedDownIds: string[];
     points: VolcanoPoint[];
   };
 }
@@ -87,7 +88,8 @@ const ABSENT: EdaRecording = {
     effectDirection: "",
     totalPoints: 0,
     retainedPoints: 0,
-    retainedPointIds: [],
+    retainedUpIds: [],
+    retainedDownIds: [],
     points: [],
   },
 };
@@ -121,11 +123,14 @@ export const FEBRILE_VALUE = EDA.febrileFilter.stringSet[0] ?? "";
 export const SUBSET_FIRST_BIN = `${EDA.febrileDistribution.labels[0] ?? ""} ${String(EDA.febrileDistribution.values[0] ?? "")}`;
 export const SUBSET_COVERAGE = `${number(EDA.febrileDistribution.numVarValues)} of ${number(EDA.febrileDistribution.subsetSize)} records have a value`;
 
-const selected = EDA.volcano.retainedPointIds;
+const selected = [...EDA.volcano.retainedUpIds, ...EDA.volcano.retainedDownIds];
 const dropped = EDA.volcano.points.filter((point) => point.pValue === null).length;
+function sideCounts(groupB: string, groupA: string): string {
+  return `${number(EDA.volcano.retainedUpIds.length)} higher in ${groupB}; ${number(EDA.volcano.retainedDownIds.length)} higher in ${groupA}`;
+}
 export const VOLCANO_SELECTED = selected;
-export const VOLCANO_SELECTION = `${number(selected.length)} ${selected.length === 1 ? "gene" : "genes"} selected at these thresholds - ${number(EDA.volcano.retainedPoints)} of ${number(EDA.volcano.totalPoints)} retained by the comparison`;
-export const VOLCANO_TAB_SELECTION = `${String(selected.length)} ${selected.length === 1 ? "gene" : "genes"} selected, ${String(EDA.volcano.retainedPoints)} of ${String(EDA.volcano.totalPoints)} retained by the comparison`;
+export const VOLCANO_SELECTION = `${number(selected.length)} ${selected.length === 1 ? "gene" : "genes"} selected at these thresholds: ${sideCounts("group B", "group A")}`;
+export const VOLCANO_TAB_SELECTION = `${number(selected.length)} ${selected.length === 1 ? "gene" : "genes"} selected (${sideCounts(EDA.compute.groupB.join(", "), EDA.compute.groupA.join(", "))}), ${number(EDA.volcano.retainedPoints)} of ${number(EDA.volcano.totalPoints)} retained by the comparison`;
 export const VOLCANO_DROPPED =
   dropped === 1
     ? "1 point without a p-value was not plotted"

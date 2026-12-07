@@ -19,7 +19,7 @@ from strategist.services.eda.compute import (
     VolcanoThresholds,
     analysis_comparison,
     comparison_of,
-    retained_point_ids,
+    retained_sides,
     retained_summary,
     volcano_view,
 )
@@ -90,13 +90,13 @@ def test_up_only_keeps_the_positive_side() -> None:
         {"effectSize": "3.0", "pValue": "0.01", "pointID": "UP"},
         {"effectSize": "-3.0", "pValue": "0.01", "pointID": "DOWN"},
     ]
-    ids = retained_point_ids(
+    sides = retained_sides(
         _stats(rows),
         effect_size_threshold=1.0,
         significance_threshold=0.05,
         effect_direction="upOnly",
     )
-    assert ids == ["UP"]
+    assert (sides.up, sides.down) == (["UP"], [])
 
 
 def test_down_only_keeps_the_negative_side() -> None:
@@ -104,13 +104,13 @@ def test_down_only_keeps_the_negative_side() -> None:
         {"effectSize": "3.0", "pValue": "0.01", "pointID": "UP"},
         {"effectSize": "-3.0", "pValue": "0.01", "pointID": "DOWN"},
     ]
-    ids = retained_point_ids(
+    sides = retained_sides(
         _stats(rows),
         effect_size_threshold=1.0,
         significance_threshold=0.05,
         effect_direction="downOnly",
     )
-    assert ids == ["DOWN"]
+    assert (sides.up, sides.down) == ([], ["DOWN"])
 
 
 def test_the_default_direction_keeps_both_sides() -> None:
@@ -119,10 +119,10 @@ def test_the_default_direction_keeps_both_sides() -> None:
         {"effectSize": "3.0", "pValue": "0.01", "pointID": "UP"},
         {"effectSize": "-3.0", "pValue": "0.01", "pointID": "DOWN"},
     ]
-    ids = retained_point_ids(
+    sides = retained_sides(
         _stats(rows), effect_size_threshold=1.0, significance_threshold=0.05
     )
-    assert ids == ["UP", "DOWN"]
+    assert (sides.up, sides.down) == (["UP"], ["DOWN"])
 
 
 def test_a_row_with_no_p_value_is_counted_as_unparseable_and_never_retained() -> None:
@@ -153,7 +153,7 @@ def test_a_non_numeric_string_is_counted_as_unparseable() -> None:
 
 
 def test_an_unparseable_row_never_reaches_the_point_ids() -> None:
-    ids = retained_point_ids(
+    sides = retained_sides(
         _stats(
             [
                 {"effectSize": "-1.49447459261845", "pointID": "PF3D7_MIT04200"},
@@ -163,7 +163,7 @@ def test_an_unparseable_row_never_reaches_the_point_ids() -> None:
         effect_size_threshold=1.0,
         significance_threshold=0.05,
     )
-    assert ids == ["A"]
+    assert (sides.up, sides.down) == (["A"], [])
 
 
 def test_a_row_with_no_p_value_is_plotted_at_its_effect_size_and_never_kept() -> None:
@@ -184,8 +184,7 @@ def test_a_row_with_no_p_value_is_plotted_at_its_effect_size_and_never_kept() ->
     assert silent.adjusted_p_value is None
     assert silent.retained is False
     assert view.total_points == 2
-    assert view.retained_points == 1
-    assert view.retained_point_ids == ["A"]
+    assert (view.retained_up_ids, view.retained_down_ids) == (["A"], [])
 
 
 def test_a_row_with_an_unreadable_p_value_is_plotted_as_one_with_none() -> None:
@@ -218,8 +217,15 @@ def test_the_recorded_statistics_plot_every_row_that_has_an_effect_size() -> Non
     view = volcano_view(VolcanoStatsResponse.model_validate(raw), thresholds=_CUT)
     assert view.total_points == 201
     assert len(view.points) == 201
-    assert view.retained_points == 67
-    assert view.retained_point_ids == [p.point_id for p in view.points if p.retained]
+    kept = {p.point_id for p in view.points if p.retained}
+    assert len(view.retained_up_ids) + len(view.retained_down_ids) == 67
+    assert set(view.retained_up_ids) | set(view.retained_down_ids) == kept
+    assert all(
+        p.effect_size > 0 for p in view.points if p.point_id in view.retained_up_ids
+    )
+    assert all(
+        p.effect_size < 0 for p in view.points if p.point_id in view.retained_down_ids
+    )
     silent = [point for point in view.points if point.p_value is None]
     assert [point.point_id for point in silent] == ["PF3D7_MIT04200"]
     assert silent[0].retained is False
@@ -235,9 +241,9 @@ def test_the_recorded_statistics_reproduce_the_measured_gene_counts() -> None:
     assert summary.retained == summary.retained_up + summary.retained_down
     assert summary.total_rows == len(stats.statistics)
     assert summary.retained == len(
-        retained_point_ids(
+        retained_sides(
             stats, effect_size_threshold=1.0, significance_threshold=0.05
-        )
+        ).kept
     )
     assert summary.retained_up + summary.retained_down + summary.unparseable_rows > 0
 
@@ -249,11 +255,11 @@ def test_raising_the_effect_size_threshold_never_grows_the_retained_set() -> Non
     previous: set[str] | None = None
     for effect_size_threshold in (0.5, 1.0, 1.5, 2.0, 3.0, 4.5):
         current = set(
-            retained_point_ids(
+            retained_sides(
                 stats,
                 effect_size_threshold=effect_size_threshold,
                 significance_threshold=0.05,
-            )
+            ).kept
         )
         if previous is not None:
             assert current <= previous
@@ -266,25 +272,25 @@ def test_the_two_directions_partition_the_retained_set() -> None:
     raw = json.loads(qa_recording(FIXTURES / "volcano_statistics.json").read_text())
     stats = VolcanoStatsResponse.model_validate(raw)
     both = set(
-        retained_point_ids(
+        retained_sides(
             stats, effect_size_threshold=1.0, significance_threshold=0.05
-        )
+        ).kept
     )
     up = set(
-        retained_point_ids(
+        retained_sides(
             stats,
             effect_size_threshold=1.0,
             significance_threshold=0.05,
             effect_direction="upOnly",
-        )
+        ).kept
     )
     down = set(
-        retained_point_ids(
+        retained_sides(
             stats,
             effect_size_threshold=1.0,
             significance_threshold=0.05,
             effect_direction="downOnly",
-        )
+        ).kept
     )
     assert up | down == both
     assert up & down == set()

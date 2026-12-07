@@ -26,7 +26,7 @@ from strategist.domain.eda_parts import (
     OpenEdaSheet,
 )
 from strategist.domain.eda_thread import ConversationAnalysisView
-from strategist.services.eda import binding
+from strategist.services.eda import binding, study_site
 from strategist.tests._support.eda_doubles import (
     ANALYSIS_ID,
     RevisionCounter,
@@ -95,8 +95,13 @@ async def _applied(
     )
 
 
+async def _on_plasmodb(dataset_ids: list[str]) -> dict[str, list[str]]:
+    return {dataset_id: ["plasmodb"] for dataset_id in dataset_ids}
+
+
 def serve_phenotype_study(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", phenotype_study)
+    monkeypatch.setattr(study_site, "sites_publishing", _on_plasmodb)
     monkeypatch.setattr(eda_analysis, "study_description", no_description)
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
 

@@ -7,6 +7,8 @@ from typing import Literal
 
 from assistant_core.platform.pydantic_base import computed
 from pydantic import (
+    BaseModel,
+    ConfigDict,
     Field,
     FiniteFloat,
     JsonValue,
@@ -171,6 +173,25 @@ class EdaSubsetPreviewPart(CamelModel):
 EdaEffectDirection = Literal["upOnly", "downOnly", "upAndDown"]
 
 
+class VolcanoCut(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    effect_size_threshold: float = Field(
+        ge=0,
+        description=(
+            "Minimum absolute effect size to keep, on the scale the compute's "
+            "effectSizeLabel names."
+        ),
+    )
+    significance_threshold: float = Field(
+        gt=0, le=1, description="Maximum p-value to keep."
+    )
+    effect_direction: EdaEffectDirection | None = Field(
+        default=None,
+        description="upOnly keeps group B's side, downOnly group A's.",
+    )
+
+
 class EdaVolcanoPoint(CamelModel):
     """One gene on the volcano. A point may carry no p-value."""
 
@@ -192,7 +213,27 @@ class EdaComparison(CamelModel):
     group_b: list[str]
 
 
-class EdaVizPart(CamelModel):
+class EdaRetainedSides(CamelModel):
+    retained_up_ids: list[str] = Field(
+        description=(
+            "Every point id the cut retains with a positive effect size, "
+            "higher in group B, in the service's order. The points are "
+            "capped for the plot; this list is not."
+        ),
+    )
+    retained_down_ids: list[str] = Field(
+        description=(
+            "Every point id the cut retains with a negative effect size, "
+            "higher in group A, in the service's order."
+        ),
+    )
+
+    @computed
+    def retained_points(self) -> int:
+        return len(self.retained_up_ids) + len(self.retained_down_ids)
+
+
+class EdaVizPart(EdaRetainedSides):
     """Server-computed plot data, sized for one chart."""
 
     dataset_id: str
@@ -203,14 +244,7 @@ class EdaVizPart(CamelModel):
     significance_threshold: float | None
     effect_direction: EdaEffectDirection | None
     total_points: int = Field(ge=0)
-    retained_points: int = Field(ge=0)
     points: list[EdaVolcanoPoint]
-    retained_point_ids: list[str] = Field(
-        description=(
-            "Every point id the cut retains, in the service's order. The "
-            "points are capped for the plot; this list is not."
-        ),
-    )
     caption: str = Field(
         default="",
         description=(

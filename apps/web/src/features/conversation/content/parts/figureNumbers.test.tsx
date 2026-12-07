@@ -33,7 +33,8 @@ import {
 
 const STUDY = "Heat shock response in sensitive mutants (LRR5, DHC)";
 const PREVIEW = EDA_SUBSET_PREVIEW_FIXTURE;
-const VOLCANO = { ...EDA_VOLCANO_VIZ_FIXTURE, totalPoints: 5511, retainedPoints: 1543 };
+const VOLCANO = { ...EDA_VOLCANO_VIZ_FIXTURE, totalPoints: 5511 };
+const RETAINED = "1 of 5,511 genes retained: 1 higher in group B; 0 higher in group A";
 const FLAT_PREVIEW = { ...PREVIEW, distribution: null };
 
 type Part = UIMessage["parts"][number];
@@ -95,9 +96,9 @@ describe("figureNumberFor", () => {
   });
 
   it("gives no number to a plot an earlier version wrote", () => {
-    const { retainedPointIds, ...stale } = VOLCANO;
+    const { retainedUpIds, ...stale } = VOLCANO;
     const messages = messagesOf([vizPart(stale), vizPart(VOLCANO)]);
-    expect(retainedPointIds).toEqual(["PF3D7_0100200"]);
+    expect(retainedUpIds).toEqual(["PF3D7_0100200"]);
     expect(figureNumberFor(messages, VOLCANO)).toBe(1);
   });
 
@@ -146,7 +147,7 @@ describe("the thread's numbered figure captions", () => {
       screen.getAllByTestId("figure-caption").map((node) => node.textContent),
     ).toEqual([
       `Figure 1. ${STUDY} - 6 of 12 Sample, 6 values.`,
-      `Figure 2. ${STUDY} - 1,543 of 5,511 genes retained.`,
+      `Figure 2. ${STUDY} - ${RETAINED}.`,
     ]);
   });
 
@@ -164,14 +165,14 @@ describe("the thread's numbered figure captions", () => {
   it("leaves a plot the thread does not carry unnumbered and left-aligned", () => {
     inThread([statePart()], <DataEdaViz key="v" data={VOLCANO} />);
     const caption = screen.getByTestId("figure-caption");
-    expect(caption.textContent).toBe(`${STUDY} - 1,543 of 5,511 genes retained.`);
+    expect(caption.textContent).toBe(`${STUDY} - ${RETAINED}.`);
     expect(classesOf(caption)).toEqual(["mt-2", "text-xs", "text-muted-foreground"]);
   });
 
   it("leaves the caption unnumbered when the thread carries no parts", () => {
     inThread([], <DataEdaViz data={VOLCANO} />);
     const caption = screen.getByTestId("figure-caption");
-    expect(caption.textContent).toBe("1,543 of 5,511 genes retained.");
+    expect(caption.textContent).toBe(`${RETAINED}.`);
     expect(classesOf(caption)).toEqual(["mt-2", "text-xs", "text-muted-foreground"]);
   });
 

@@ -125,10 +125,13 @@ async function expectComparisonInThread(
   await expect(figure.getByTestId("eda-viz-comparison")).toHaveText(
     groupsLine(viz.comparison),
   );
-  await expect(figure.locator("summary")).toContainText(
-    `Gene ids (${printed(viz.retainedPoints)})`,
-  );
-  await expect(figure.getByRole("button", { name: "Copy gene ids" })).toHaveCount(1);
+  const higherInB = `higher in ${viz.comparison.groupB.join(", ")}`;
+  await expect(
+    figure.getByText(`Gene ids ${higherInB} (${printed(viz.retainedUpIds.length)})`),
+  ).toBeVisible();
+  await expect(
+    figure.getByRole("button", { name: `Copy gene ids ${higherInB}` }),
+  ).toHaveCount(1);
   return { analysis, viz };
 }
 
@@ -368,7 +371,7 @@ test.describe("Studies", () => {
       await expect(listed).toHaveCount(Math.min(viz.retainedPoints, READOUT_LIMIT));
       if (viz.retainedPoints > READOUT_LIMIT) {
         await expect(tab.getByTestId("eda-volcano-readout-cap")).toHaveText(
-          `The first ${String(READOUT_LIMIT)} of ${String(viz.retainedPoints)} selected genes are listed.`,
+          `The first ${printed(READOUT_LIMIT)} of ${printed(viz.retainedPoints)} selected genes are listed.`,
         );
       }
       await expect(tab.locator("input, select, textarea")).toHaveCount(0);

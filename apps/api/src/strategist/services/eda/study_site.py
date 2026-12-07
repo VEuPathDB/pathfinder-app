@@ -10,6 +10,7 @@ from veupathdb_mcp.catalog import sites_publishing
 from veupathdb_mcp.embeddings import SemanticIndexUnavailableError
 
 from strategist.platform.errors import AppError, ErrorCode
+from strategist.services.record_pages import record_page_url
 from strategist.services.site_routes import portal_site_id
 
 
@@ -67,12 +68,24 @@ async def refuse_a_study_another_site_publishes(
     """Refuse to open a study on a site that does not publish it."""
     if entry.is_user_study or get_site(site_id).is_portal:
         return
+    sentence = not_here(site_id, await _publishing(dataset_id), own=False)
+    if sentence is not None:
+        raise StudyOnAnotherSiteError(sentence)
+
+
+async def _publishing(dataset_id: str) -> list[str]:
     try:
         published = await sites_publishing([dataset_id])
     except SemanticIndexUnavailableError as exc:
         raise StudySitesUnreadableError from exc
-    sentence = not_here(
-        site_id, published.get(dataset_id, [portal_site_id()]), own=False
-    )
-    if sentence is not None:
-        raise StudyOnAnotherSiteError(sentence)
+    return published.get(dataset_id, [portal_site_id()])
+
+
+async def dataset_page_url(
+    site_id: str, dataset_id: str, *, entry: EdaPermissionEntry
+) -> str | None:
+    if entry.is_user_study:
+        return None
+    sites = await _publishing(dataset_id)
+    home = site_id if not_here(site_id, sites, own=False) is None else sites[0]
+    return record_page_url(home, "dataset", dataset_id)

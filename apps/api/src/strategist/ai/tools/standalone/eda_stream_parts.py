@@ -19,7 +19,7 @@ from strategist.domain.eda_parts import (
 )
 from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.services.eda.authoring import SubsetPreview, distribution_series
-from strategist.services.eda.compute import RetainedSummary
+from strategist.services.eda.compute import VolcanoView
 
 _MAX_VIZ_POINTS = 4000
 
@@ -98,13 +98,10 @@ def eda_viz_chunk(
     *,
     dataset_id: str,
     analysis_id: str,
-    effect_size_label: str,
     effect_size_threshold: float,
     significance_threshold: float,
     effect_direction: str,
-    summary: RetainedSummary,
-    points: list[EdaVolcanoPoint],
-    retained_point_ids: list[str],
+    view: VolcanoView,
     comparison: EdaComparison,
     caption: str = "",
 ) -> DataChunk:
@@ -112,19 +109,22 @@ def eda_viz_chunk(
 
     The retained ids are the export, so they are never capped.
     """
-    ordered = sorted(points, key=lambda point: not point.retained)
+    ordered = sorted(view.points, key=lambda point: not point.retained)
     payload = EdaVizPart(
         dataset_id=dataset_id,
         analysis_id=analysis_id,
         chart="volcano",
-        effect_size_label=effect_size_label,
+        effect_size_label=view.effect_size_label,
         effect_size_threshold=effect_size_threshold,
         significance_threshold=significance_threshold,
         effect_direction=_EFFECT_DIRECTION.validate_python(effect_direction),
-        total_points=summary.total_rows,
-        retained_points=summary.retained,
-        points=ordered[:_MAX_VIZ_POINTS],
-        retained_point_ids=retained_point_ids,
+        total_points=view.total_points,
+        points=[
+            EdaVolcanoPoint.model_validate(point, from_attributes=True)
+            for point in ordered[:_MAX_VIZ_POINTS]
+        ],
+        retained_up_ids=view.retained_up_ids,
+        retained_down_ids=view.retained_down_ids,
         caption=caption,
         comparison=comparison,
     )

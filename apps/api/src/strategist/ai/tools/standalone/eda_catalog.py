@@ -13,7 +13,10 @@ from strategist.ai.tools.standalone._eda_models import (
     EdaStudyDescription,
     EdaStudySearchResult,
 )
-from strategist.ai.tools.standalone._eda_open import dataset_study
+from strategist.ai.tools.standalone._eda_open import (
+    dataset_study,
+    record_study_read,
+)
 from strategist.domain.unread import Unread
 from strategist.services.eda.catalog import (
     StudyCard,
@@ -201,6 +204,7 @@ async def describe_eda_study(
         entity_id: The entity whose variables to read.
     """
     entry, study = await dataset_study(ctx.deps.runtime.site_id, dataset_id)
+    await record_study_read(ctx, dataset_id, entry)
     try:
         described = describe_study(
             permission_facts(entry),

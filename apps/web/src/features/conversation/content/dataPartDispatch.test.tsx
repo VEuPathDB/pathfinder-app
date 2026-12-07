@@ -324,8 +324,9 @@ describe("message dispatch", () => {
               significanceThreshold: 0.05,
               effectDirection: "upAndDown",
               totalPoints: 5511,
-              retainedPoints: 1543,
-              retainedPointIds: [],
+              retainedPoints: 0,
+              retainedUpIds: [],
+              retainedDownIds: [],
               points: [
                 {
                   pointId: "PF3D7_MIT04200",
@@ -343,8 +344,11 @@ describe("message dispatch", () => {
     expect(screen.getByTestId("data-eda-viz")).toBeInTheDocument();
     expect(screen.getByText("log2(Fold Change)").tagName).toBe("FIGCAPTION");
     expect(screen.getByTestId("eda-viz-volcano")).toHaveAttribute("role", "img");
+    expect(screen.getByTestId("figure-caption")).toHaveTextContent(
+      "0 of 5,511 genes retained: 0 higher in group B; 0 higher in group A.",
+    );
     expect(screen.getByTestId("eda-viz-volcano-selection")).toHaveTextContent(
-      "0 genes selected at these thresholds - 1,543 of 5,511 retained by the comparison",
+      "0 genes selected at these thresholds: 0 higher in group B; 0 higher in group A",
     );
     expect(screen.getByTestId("eda-viz-volcano-dropped")).toHaveTextContent(
       "1 point without a p-value was not plotted",

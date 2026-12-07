@@ -114,6 +114,35 @@ def _retained(
         yield row, effect
 
 
+@dataclass(frozen=True, slots=True)
+class RetainedSides:
+    up: list[str]
+    down: list[str]
+
+    @property
+    def kept(self) -> list[str]:
+        return [*self.up, *self.down]
+
+
+def retained_sides(
+    stats: VolcanoStatsResponse,
+    *,
+    effect_size_threshold: float,
+    significance_threshold: float,
+    effect_direction: str = "upAndDown",
+) -> RetainedSides:
+    up: list[str] = []
+    down: list[str] = []
+    for row, effect in _retained(
+        stats,
+        effect_size_threshold=effect_size_threshold,
+        significance_threshold=significance_threshold,
+        effect_direction=effect_direction,
+    ):
+        (up if effect > 0 else down).append(row.point_id)
+    return RetainedSides(up=up, down=down)
+
+
 def retained_summary(
     stats: VolcanoStatsResponse,
     *,
@@ -122,25 +151,18 @@ def retained_summary(
     effect_direction: str = "upAndDown",
 ) -> RetainedSummary:
     """Count the points the WDK step would deliver for these thresholds."""
-    unparseable = sum(1 for row in stats.statistics if _numbers(row) is None)
-    up = 0
-    down = 0
-    for _row, effect in _retained(
+    sides = retained_sides(
         stats,
         effect_size_threshold=effect_size_threshold,
         significance_threshold=significance_threshold,
         effect_direction=effect_direction,
-    ):
-        if effect > 0:
-            up += 1
-        else:
-            down += 1
+    )
     return RetainedSummary(
         total_rows=len(stats.statistics),
-        unparseable_rows=unparseable,
-        retained=up + down,
-        retained_up=up,
-        retained_down=down,
+        unparseable_rows=sum(1 for row in stats.statistics if _numbers(row) is None),
+        retained=len(sides.kept),
+        retained_up=len(sides.up),
+        retained_down=len(sides.down),
     )
 
 
@@ -165,25 +187,6 @@ def cut_tallies(stats: VolcanoStatsResponse, cut: VolcanoThresholds) -> CutTalli
     )
 
 
-def retained_point_ids(
-    stats: VolcanoStatsResponse,
-    *,
-    effect_size_threshold: float,
-    significance_threshold: float,
-    effect_direction: str = "upAndDown",
-) -> list[str]:
-    """The point ids that pass, in the order the service sent them."""
-    return [
-        row.point_id
-        for row, _effect in _retained(
-            stats,
-            effect_size_threshold=effect_size_threshold,
-            significance_threshold=significance_threshold,
-            effect_direction=effect_direction,
-        )
-    ]
-
-
 @dataclass(frozen=True, slots=True)
 class VolcanoPoint:
     """One gene on the volcano, and whether this cut keeps it."""
@@ -201,8 +204,8 @@ class VolcanoView:
 
     effect_size_label: str
     total_points: int
-    retained_points: int
-    retained_point_ids: list[str]
+    retained_up_ids: list[str]
+    retained_down_ids: list[str]
     points: list[VolcanoPoint]
 
 
@@ -216,13 +219,13 @@ def volcano_view(
     A row with no readable effect size has no x coordinate and is dropped. A
     row with no readable p-value keeps its place and never passes the cut.
     """
-    kept_ids = retained_point_ids(
+    sides = retained_sides(
         stats,
         effect_size_threshold=thresholds.effect_size_threshold,
         significance_threshold=thresholds.significance_threshold,
         effect_direction=thresholds.effect_direction,
     )
-    kept = set(kept_ids)
+    kept = set(sides.kept)
     points = [
         VolcanoPoint(
             point_id=row.point_id,
@@ -237,8 +240,8 @@ def volcano_view(
     return VolcanoView(
         effect_size_label=stats.effect_size_label,
         total_points=len(stats.statistics),
-        retained_points=len(kept),
-        retained_point_ids=kept_ids,
+        retained_up_ids=sides.up,
+        retained_down_ids=sides.down,
         points=points,
     )
 

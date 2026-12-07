@@ -16,6 +16,7 @@ from strategist.ai.tools.standalone import _eda_open, eda_analysis
 from strategist.ai.tools.standalone._eda_models import EdaAnalysisOpened
 from strategist.services.eda import authoring, binding, catalog, study_site
 from strategist.services.eda.catalog import UnknownEdaDatasetError
+from strategist.services.record_pages import record_page_url
 from strategist.tests._support.eda_doubles import (
     ANALYSIS_ID,
     RevisionCounter,
@@ -109,6 +110,12 @@ async def test_open_eda_analysis_creates_the_analysis_and_binds_the_conversation
     kinds = [chunk.type for chunk in answer.metadata]
     assert kinds == ["data-eda.analysis-state"]
     assert answer.metadata[0].data["revision"] == 1
+    assert [
+        (read.record_id, read.url)
+        for read in lead_ctx.deps.turn_markers.records_retrieved
+    ] == [
+        (PHENOTYPE_DATASET, record_page_url("plasmodb", "dataset", PHENOTYPE_DATASET))
+    ]
 
 
 async def test_open_eda_analysis_cuts_a_long_purpose_before_the_wire(

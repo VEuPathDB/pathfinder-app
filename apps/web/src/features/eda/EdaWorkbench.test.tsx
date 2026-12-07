@@ -110,7 +110,8 @@ const VOLCANO = {
   effectDirection: "upAndDown",
   totalPoints: 2,
   retainedPoints: 1,
-  retainedPointIds: ["PF3D7_0100200"],
+  retainedUpIds: ["PF3D7_0100200"],
+  retainedDownIds: [],
   points: [
     {
       pointId: "PF3D7_0100100",
@@ -245,7 +246,7 @@ describe("EdaWorkbench", () => {
     render(<EdaWorkbench siteId="plasmodb" conversationId="conv-1" />);
     expect(await screen.findByTestId("eda-viz-volcano")).toHaveAttribute("role", "img");
     expect(screen.getByTestId("eda-volcano-selection")).toHaveTextContent(
-      "1 gene selected, 1 of 2 retained by the comparison",
+      "1 gene selected (1 higher in febrile; 0 higher in normal), 1 of 2 retained by the comparison",
     );
   });
 

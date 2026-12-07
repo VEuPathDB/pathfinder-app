@@ -34,7 +34,8 @@ const CAPPED: EdaViz = {
   effectDirection: "upAndDown",
   totalPoints: 6603,
   retainedPoints: KEPT,
-  retainedPointIds: IDS,
+  retainedUpIds: IDS,
+  retainedDownIds: [],
   points: IDS.slice(0, PLOTTED).map((pointId) => ({
     pointId,
     effectSize: 2,
@@ -52,10 +53,10 @@ describe("VolcanoPanel past the plot cap", () => {
   it("counts every retained gene at the plot's own cut", () => {
     render(<VolcanoPanel payload={CAPPED} />);
     expect(screen.getByTestId("eda-volcano-selection").textContent).toBe(
-      "4402 genes selected, 4402 of 6603 retained by the comparison",
+      "4,402 genes selected (4,402 higher in group B; 0 higher in group A), 4,402 of 6,603 retained by the comparison",
     );
     expect(screen.getByTestId("eda-volcano-readout-cap").textContent).toMatch(
-      /of 4402 selected genes are listed\.$/,
+      /of 4,402 selected genes are listed\.$/,
     );
   });
 
@@ -69,7 +70,7 @@ describe("VolcanoPanel past the plot cap", () => {
     });
     render(<VolcanoPanel payload={CAPPED} />);
     expect(screen.getByTestId("eda-volcano-selection").textContent).toBe(
-      "0 genes selected, 4402 of 6603 retained by the comparison",
+      "0 genes selected (0 higher in group B; 0 higher in group A), 4,402 of 6,603 retained by the comparison",
     );
   });
 });

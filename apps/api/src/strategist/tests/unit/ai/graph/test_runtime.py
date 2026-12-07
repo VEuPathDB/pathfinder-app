@@ -94,10 +94,10 @@ def test_dispatch_deps_write_onto_the_turns_own_record() -> None:
     deps = _deps(state, _build_context())
 
     deps.turn_markers.edited = True
-    deps.turn_markers.record_eda_dataset_opened("DS_1")
+    deps.turn_markers.record_retrieved_source("https://example.org/a")
 
     assert state.turn_markers.edited is True
-    assert state.turn_markers.eda_datasets_opened == ["DS_1"]
+    assert state.turn_markers.retrieved_sources == ["https://example.org/a"]
 
 
 def test_dispatch_deps_copy_state_into_scratchpad() -> None:

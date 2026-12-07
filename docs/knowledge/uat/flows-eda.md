@@ -32,7 +32,7 @@ Expected numbers, measured on 2026-09-24: the comparison `wildtype` (group A) ag
 | 1 | New conversation | Send `Open the PlasmoDB study 'Heat shock response in sensitive mutants (LRR5, DHC)' and compare the wild type samples with the DHC mutant samples by differential expression on the sense counts.` | Trace rows `Find studies`, `Read study`, `Open study`, `Filter samples`, `Preview samples`, `Run differential expression`, `Add study step` |
 | 2 | Thread | Read the study card | Titled with the study; `8 of 12 Sample, 45,760 of 68,640 pfal3D7 htseq counts`; chip `genotype is one of wildtype, delta-DHC mutant`; `Open in PlasmoDB`; `Open study` |
 | 3 | Thread | Read the task row | `Run differential expression`, `~120 s`, progress `Checking for a cached result`, `Starting the compute`, `Reading the statistics`, `Compute complete` |
-| 4 | Thread | Read the figure | Volcano titled with the effect size (`log2(Fold Change)`); caption ends `201 of 5,490 genes retained).`; `Group A: wildtype - Group B: delta-DHC mutant`; `Gene ids (201)` with `Copy gene ids` |
+| 4 | Thread | Read the figure | Volcano titled with the effect size (`log2(Fold Change)`); caption ends `201 of 5,490 genes retained: 31 higher in delta-DHC mutant; 170 higher in wildtype).`; `Group A: wildtype - Group B: delta-DHC mutant`; selection `201 genes selected at these thresholds: 31 higher in delta-DHC mutant; 170 higher in wildtype`; `Gene ids higher in delta-DHC mutant (31)` and `Gene ids higher in wildtype (170)`, each with its own copy button |
 | 5 | Thread | Read the rest | `Strategy updated` `1 step, 201 genes`, step `Genes that differ between wildtype and delta-DHC mutant` (`GenesByEdaVizWithCompute`); an evidence card under the reply |
 | 6 | Reply | Read | DESeq, sense counts, 5,490 genes tested, 201 pass, 31 higher in delta-DHC mutant, 170 higher in wild type |
 | 7 | Right rail `Study` | Read | The study, the analysis name, `1 filter · 1 computation`, `Open study` |
@@ -44,7 +44,7 @@ Measured: exactly the numbers above, 146 s, $0.070 (through the worker). The evi
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | The E2 thread, study card | `Open study` | The tab opens on the same analysis |
-| 2 | Tab | Read | Chip `genotype is one of wildtype, delta-DHC mutant`; `8 of 12 Sample`; comparison sentence `DESeq compares wildtype (group A) with delta-DHC mutant (group B) on genotype, reading Sense Count per Gene.`; cut `Higher in either group, \|effect size\| >= 1, p <= 0.05`; selection `201 genes selected, 201 of 5490 retained by the comparison` (no thousands separator here, unlike the thread: a minor); the read-out table `Gene`, `Effect`, `p` and `The first 50 of 201 selected genes are listed.` |
+| 2 | Tab | Read | Chip `genotype is one of wildtype, delta-DHC mutant`; `8 of 12 Sample`; comparison sentence `DESeq compares wildtype (group A) with delta-DHC mutant (group B) on genotype, reading Sense Count per Gene.`; cut `Higher in either group, \|effect size\| >= 1, p <= 0.05`; selection `201 genes selected (31 higher in delta-DHC mutant; 170 higher in wildtype), 201 of 5,490 retained by the comparison`; the read-out table `Gene`, `Effect`, `p` and `The first 50 of 201 selected genes are listed.` |
 | 3 | Tab | Look for any input | None |
 | 4 | Volcano | Hover a point | A tooltip with the gene id, `effect`, `-log10(p)` |
 

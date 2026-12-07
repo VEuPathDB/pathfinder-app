@@ -14,8 +14,14 @@ import type {
   EdaScatterSeries,
   VolcanoThresholds,
 } from "@/lib/components/charts/types";
-import { comparisonLine } from "@/lib/eda/comparison";
-import { selectedGeneIds } from "@/lib/eda/volcanoSelection";
+import {
+  comparisonLine,
+  groupName,
+  sideCounts,
+  VOLCANO_SIDES,
+  type VolcanoSideKey,
+} from "@/lib/eda/comparison";
+import { selectedGenes } from "@/lib/eda/volcanoSelection";
 import { useEdaStore, useHydrateEdaPart } from "@/state/eda";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
@@ -47,7 +53,7 @@ function EdaVizFigure({ data }: { data: EdaViz }) {
   const height = expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT;
   const study = studyNameFor(chat.messages, data.analysisId);
   const siteLink = analysisSiteLinkFor(chat.messages, data.analysisId);
-  const retained = `${data.retainedPoints.toLocaleString()} of ${data.totalPoints.toLocaleString()} genes retained`;
+  const retained = `${data.retainedPoints.toLocaleString()} of ${data.totalPoints.toLocaleString()} genes retained: ${sideCounts(data.comparison, data.effectDirection ?? "upAndDown", { up: data.retainedUpIds.length, down: data.retainedDownIds.length })}`;
 
   return (
     <Figure
@@ -169,31 +175,56 @@ function VolcanoReadouts({
   data: EdaViz;
   thresholds: VolcanoThresholds;
 }) {
-  const selected = selectedGeneIds(data, thresholds);
-  const listed = selected.slice(0, GENE_LIST_LIMIT);
-  const hidden = selected.length - listed.length;
+  const genes = selectedGenes(data, thresholds);
+  const count = genes.selected.length;
 
   return (
     <>
       <p data-testid="eda-viz-volcano-selection" className={READOUT}>
-        {`${selected.length.toLocaleString()} ${selected.length === 1 ? "gene" : "genes"} selected at these thresholds - ${data.retainedPoints.toLocaleString()} of ${data.totalPoints.toLocaleString()} retained by the comparison`}
+        {`${count.toLocaleString()} ${count === 1 ? "gene" : "genes"} selected at these thresholds: ${sideCounts(data.comparison, thresholds.direction, { up: genes.up.length, down: genes.down.length })}`}
       </p>
-      {listed.length > 0 ? (
-        <details className="mt-1">
-          <summary className={`${SUMMARY} [&::marker]:content-none`}>
-            <span className="inline-flex items-center gap-1">
-              {`Gene ids (${selected.length.toLocaleString()})`}
-              <CopyGeneIds ids={selected} />
-            </span>
-          </summary>
-          <p data-testid="eda-viz-volcano-genes" className={READOUT}>
-            {hidden > 0
-              ? `${listed.join(", ")} and ${hidden.toLocaleString()} more`
-              : listed.join(", ")}
-          </p>
-        </details>
-      ) : null}
+      {VOLCANO_SIDES.map((side) => (
+        <GeneIds
+          key={side.key}
+          ids={genes[side.key]}
+          side={side.key}
+          name={groupName(data.comparison, side.group)}
+        />
+      ))}
     </>
+  );
+}
+
+function GeneIds({
+  ids,
+  side,
+  name,
+}: {
+  ids: readonly string[];
+  side: VolcanoSideKey;
+  name: string;
+}) {
+  if (ids.length === 0) return null;
+  const listed = ids.slice(0, GENE_LIST_LIMIT);
+  const hidden = ids.length - listed.length;
+  return (
+    <details className="mt-1">
+      <summary className={`${SUMMARY} [&::marker]:content-none`}>
+        <span className="inline-flex items-center gap-1">
+          {`Gene ids higher in ${name} (${ids.length.toLocaleString()})`}
+          <CopyGeneIds
+            ids={ids}
+            label={`Copy gene ids higher in ${name}`}
+            testId={`eda-viz-copy-gene-ids-${side}`}
+          />
+        </span>
+      </summary>
+      <p data-testid={`eda-viz-volcano-genes-${side}`} className={READOUT}>
+        {hidden > 0
+          ? `${listed.join(", ")} and ${hidden.toLocaleString()} more`
+          : listed.join(", ")}
+      </p>
+    </details>
   );
 }
 
@@ -215,7 +246,15 @@ function scatterSeries(data: EdaViz): EdaScatterSeries {
 
 /** Copies every selected gene id, comma separated. The label flips to a
  * check for a moment so the click answers itself. */
-function CopyGeneIds({ ids }: { ids: readonly string[] }) {
+function CopyGeneIds({
+  ids,
+  label,
+  testId,
+}: {
+  ids: readonly string[];
+  label: string;
+  testId: string;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = (event: React.MouseEvent) => {
     // A summary click toggles the disclosure; copying must not.
@@ -232,8 +271,8 @@ function CopyGeneIds({ ids }: { ids: readonly string[] }) {
       type="button"
       variant="ghost"
       size="icon-xs"
-      aria-label="Copy gene ids"
-      data-testid="eda-viz-copy-gene-ids"
+      aria-label={label}
+      data-testid={testId}
       onClick={copy}
     >
       {copied ? (

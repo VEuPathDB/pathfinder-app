@@ -137,7 +137,8 @@ describe("eda zod schemas", () => {
       effectDirection: "upAndDown",
       totalPoints: 5511,
       retainedPoints: 1543,
-      retainedPointIds: [],
+      retainedUpIds: [],
+      retainedDownIds: [],
       points: [
         {
           pointId: "PF3D7_MIT04200",
@@ -152,7 +153,7 @@ describe("eda zod schemas", () => {
     expect(parsed.data?.points[0]?.pValue).toBeNull();
   });
 
-  it("refuses a plot that carries no retained id list", () => {
+  it("refuses a plot that carries no retained id lists", () => {
     const parsed = edaVizPartSchema.safeParse({
       datasetId: "DS_e973eadd57",
       analysisId: "t4fszEJ",
@@ -166,7 +167,8 @@ describe("eda zod schemas", () => {
       points: [],
     });
     expect(parsed.error?.issues.map((issue) => issue.path)).toEqual([
-      ["retainedPointIds"],
+      ["retainedUpIds"],
+      ["retainedDownIds"],
     ]);
   });
 

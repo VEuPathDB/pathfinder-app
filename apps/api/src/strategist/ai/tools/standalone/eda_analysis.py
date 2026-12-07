@@ -26,7 +26,11 @@ from strategist.ai.tools.standalone._eda_models import (
     EdaFiltersResult,
     EdaSubsetPreviewResult,
 )
-from strategist.ai.tools.standalone._eda_open import dataset_study, open_analysis
+from strategist.ai.tools.standalone._eda_open import (
+    dataset_study,
+    open_analysis,
+    record_study_read,
+)
 from strategist.ai.tools.standalone._eda_sheet import open_sheet
 from strategist.ai.tools.standalone.eda_stream_parts import (
     analysis_state_chunks_if_changed,
@@ -95,7 +99,7 @@ async def open_eda_analysis(
         purpose: What this analysis is for, in the researcher's words.
     """
     site_id = ctx.deps.runtime.site_id
-    _entry, study = await _study(site_id, dataset_id)
+    entry, study = await dataset_study(site_id, dataset_id)
     gene = find_gene_entity(study, subject="strategy step")
     try:
         state = await bind_analysis(
@@ -110,8 +114,8 @@ async def open_eda_analysis(
             f"sentence, or open a study whose sites include {site_id}."
         )
         raise ModelRetry(msg) from exc
+    await record_study_read(ctx, dataset_id, entry)
     ctx.deps.state.domain.close_eda_sheet_of_another_study(dataset_id)
-    ctx.deps.state.turn_markers.record_eda_dataset_opened(dataset_id)
     opened = EdaAnalysisOpened(
         analysis_id=state.analysis_id,
         dataset_id=dataset_id,

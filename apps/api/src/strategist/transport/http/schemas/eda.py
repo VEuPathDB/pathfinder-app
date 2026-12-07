@@ -11,6 +11,7 @@ from strategist.domain.eda_parts import (
     EdaAnalysisState,
     EdaComparison,
     EdaEffectDirection,
+    EdaRetainedSides,
 )
 
 
@@ -57,15 +58,13 @@ class EdaVizPointResponse(CamelModel):
     retained: bool
 
 
-class EdaVizResponse(CamelModel):
+class EdaVizResponse(EdaRetainedSides):
     chart: Literal["volcano"]
     effect_size_label: str
     effect_size_threshold: float
     significance_threshold: float
     effect_direction: EdaEffectDirection
     total_points: int
-    retained_points: int
-    retained_point_ids: list[str]
     points: list[EdaVizPointResponse]
     comparison: EdaComparison
 

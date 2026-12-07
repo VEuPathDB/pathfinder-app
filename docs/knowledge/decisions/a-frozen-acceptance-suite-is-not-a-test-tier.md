@@ -23,7 +23,7 @@ Both programs are finished, and the four suites are deleted:
   and the `addopts = "-m 'not eda_acceptance'"` line that deselected it
 
 Four contracts were pinned only there and now live beside their code:
-`retained_point_ids` is monotone in the effect size and its two directions
+`retained_sides` is monotone in the effect size and its two directions
 partition the retained set
 (`tests/unit/services/eda/test_volcano_thresholds.py`); the same two
 properties of `selectVolcanoGenes` (`src/lib/eda/volcanoSelection.test.ts`);

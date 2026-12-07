@@ -61,7 +61,8 @@ const VOLCANO = {
   effectDirection: "upAndDown" as const,
   totalPoints: 5,
   retainedPoints: 3,
-  retainedPointIds: ["PF3D7_0100200", "PF3D7_0100300", "PF3D7_0100400"],
+  retainedUpIds: ["PF3D7_0100200", "PF3D7_0100400"],
+  retainedDownIds: ["PF3D7_0100300"],
   points: [
     {
       pointId: "PF3D7_0100100",
@@ -113,7 +114,8 @@ function vizResponse(totalPoints: number, overrides: Record<string, unknown> = {
     effectDirection: "upAndDown",
     totalPoints,
     retainedPoints: 3,
-    retainedPointIds: VOLCANO.retainedPointIds,
+    retainedUpIds: VOLCANO.retainedUpIds,
+    retainedDownIds: VOLCANO.retainedDownIds,
     points: VOLCANO.points,
     comparison: { groupA: ["normal"], groupB: ["febrile"] },
     ...overrides,
@@ -185,7 +187,8 @@ describe("VizCell reads the figure", () => {
             effectSizeThreshold: 2,
             significanceThreshold: 0.01,
             effectDirection: "upOnly",
-            retainedPointIds: ["PF3D7_0100200"],
+            retainedUpIds: ["PF3D7_0100200"],
+            retainedDownIds: [],
           }),
         ),
       ),
@@ -330,7 +333,7 @@ describe("VizCell draws the plot the store holds", () => {
     useEdaStore.getState().applyViz(VOLCANO);
     render(<VizCell siteId="plasmodb" conversationId="conv-1" />);
     expect(screen.getByTestId("eda-volcano-selection")).toHaveTextContent(
-      "3 genes selected, 3 of 5 retained by the comparison",
+      "3 genes selected (2 higher in group B; 1 higher in group A), 3 of 5 retained by the comparison",
     );
   });
 
@@ -342,14 +345,14 @@ describe("VizCell draws the plot the store holds", () => {
     );
   });
 
-  it("reads out every retained gene, in the service's order, with its effect size and p-value", () => {
+  it("reads out every retained gene, side by side in the service's order, with its effect size and p-value", () => {
     useEdaStore.getState().applyViz(VOLCANO);
     render(<VizCell siteId="plasmodb" conversationId="conv-1" />);
     const rows = screen.getAllByTestId(/^eda-volcano-gene-/);
     expect(rows.map((row) => row.textContent)).toEqual([
       "PF3D7_01002003.941.96e-5",
-      "PF3D7_0100300-2.501.00e-3",
       "PF3D7_01004002.202.00e-2",
+      "PF3D7_0100300-2.501.00e-3",
     ]);
   });
 
@@ -366,7 +369,8 @@ describe("VizCell draws the plot the store holds", () => {
       points,
       totalPoints: 60,
       retainedPoints: 60,
-      retainedPointIds: points.map((point) => point.pointId),
+      retainedUpIds: points.map((point) => point.pointId),
+      retainedDownIds: [],
     });
     render(<VizCell siteId="plasmodb" conversationId="conv-1" />);
     expect(screen.getAllByTestId(/^eda-volcano-gene-/)).toHaveLength(50);

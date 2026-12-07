@@ -114,7 +114,7 @@ test.describe("EDA data parts render in the thread", () => {
     await expect(page.getByTestId("eda-viz-volcano-selection")).toContainText(
       VOLCANO_SELECTION,
     );
-    await expect(page.getByTestId("eda-viz-volcano-genes")).toContainText(
+    await expect(page.getByTestId("eda-viz-volcano-genes-up")).toContainText(
       VOLCANO_SELECTED[0]!,
     );
     await expect(page.getByTestId("eda-viz-volcano-dropped")).toContainText(

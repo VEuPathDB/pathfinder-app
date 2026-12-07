@@ -27,10 +27,7 @@ from veupathdb.eda import (
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.tools.standalone.eda_stream_parts import eda_viz_chunk
-from strategist.domain.eda_parts import (
-    EdaComparison,
-    EdaVolcanoPoint,
-)
+from strategist.domain.eda_parts import EdaComparison
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.jobs.impls.eda_thread_io import (
     announce_analysis,
@@ -116,24 +113,16 @@ async def _announce_volcano(
     binding: ConversationAnalysisView,
     statistics: VolcanoStatsResponse,
     config: EdaDifferentialExpressionConfig,
-    summary: RetainedSummary,
     caption: str,
 ) -> None:
     """Put the plot of the default cut on the thread, beside the state."""
-    view = volcano_view(statistics, thresholds=DEFAULT_VOLCANO_CUT)
     chunk = eda_viz_chunk(
         dataset_id=binding.dataset_id,
         analysis_id=binding.analysis_id,
-        effect_size_label=statistics.effect_size_label,
         effect_size_threshold=DEFAULT_VOLCANO_CUT.effect_size_threshold,
         significance_threshold=DEFAULT_VOLCANO_CUT.significance_threshold,
         effect_direction=DEFAULT_VOLCANO_CUT.effect_direction,
-        summary=summary,
-        points=[
-            EdaVolcanoPoint.model_validate(point, from_attributes=True)
-            for point in view.points
-        ],
-        retained_point_ids=view.retained_point_ids,
+        view=volcano_view(statistics, thresholds=DEFAULT_VOLCANO_CUT),
         comparison=comparison_of(config),
         caption=caption,
     )
@@ -194,7 +183,8 @@ def compute_result(
             f"{cut.significance_threshold}: {summary.retained_up} higher in "
             f"{higher_in_b} and {summary.retained_down} higher in {higher_in_a}. "
             f"upOnly keeps the {summary.retained_up}, downOnly the "
-            f"{summary.retained_down}. A strategy step exports them under those "
+            f"{summary.retained_down}. The figure lists the gene ids of each side "
+            f"for the researcher to copy. A strategy step exports them under those "
             f"thresholds, or under different ones to change the cut; only Build "
             f"writes that step. Effect sizes are on the {effect_size_label} scale, "
             f"and a cut is written on that scale."
@@ -293,7 +283,6 @@ async def run_eda_compute_impl(
         binding=binding,
         statistics=statistics,
         config=config,
-        summary=summary,
         caption=caption,
     )
     await progress.update(percent=1.0, message="Compute complete")

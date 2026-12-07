@@ -1,7 +1,7 @@
 import type { EdaComparison } from "@strategist/shared/generated/types/EdaComparison";
 
 import type { ChartTokens } from "./chartTheme";
-import { higherIn } from "@/lib/eda/comparison";
+import { higherIn, VOLCANO_SIDES, type VolcanoSideKey } from "@/lib/eda/comparison";
 import { selectVolcanoGenes } from "@/lib/eda/volcanoSelection";
 import type { VolcanoPointInput, VolcanoThresholds } from "./types";
 
@@ -42,13 +42,15 @@ export function volcanoPointY(pValue: number | null | undefined): number | null 
 }
 
 export function buildVolcanoOption(args: BuildVolcanoOptionArgs): VolcanoOptionModel {
-  const selection = selectVolcanoGenes(args.points, args.thresholds);
-  const upIds = new Set(selection.up);
-  const downIds = new Set(selection.down);
+  const genes = selectVolcanoGenes(args.points, args.thresholds);
+  const sideOf = new Map<string, VolcanoSideKey>(
+    VOLCANO_SIDES.flatMap((side) =>
+      genes[side.key].map((id) => [id, side.key] as const),
+    ),
+  );
 
   const neutral: VolcanoPoint[] = [];
-  const up: VolcanoPoint[] = [];
-  const down: VolcanoPoint[] = [];
+  const plottedOn: Record<VolcanoSideKey, VolcanoPoint[]> = { up: [], down: [] };
   let droppedRowCount = 0;
 
   for (const point of args.points) {
@@ -58,13 +60,20 @@ export function buildVolcanoOption(args: BuildVolcanoOptionArgs): VolcanoOptionM
       continue;
     }
     const plotted: VolcanoPoint = [point.effectSize, y, point.pointId];
-    if (upIds.has(point.pointId)) up.push(plotted);
-    else if (downIds.has(point.pointId)) down.push(plotted);
-    else neutral.push(plotted);
+    const key = sideOf.get(point.pointId);
+    if (key === undefined) neutral.push(plotted);
+    else plottedOn[key].push(plotted);
   }
 
-  const higherInB = higherIn(args.comparison, "B");
-  const higherInA = higherIn(args.comparison, "A");
+  const color: Record<VolcanoSideKey, string> = {
+    up: args.tokens.positive,
+    down: args.tokens.negative,
+  };
+  const sides = VOLCANO_SIDES.map((side) => ({
+    name: higherIn(args.comparison, side.group),
+    data: plottedOn[side.key],
+    itemStyle: { color: color[side.key], opacity: 0.85 },
+  }));
   return {
     series: [
       {
@@ -72,16 +81,7 @@ export function buildVolcanoOption(args: BuildVolcanoOptionArgs): VolcanoOptionM
         data: neutral,
         itemStyle: { color: args.tokens.mutedForeground, opacity: 0.35 },
       },
-      {
-        name: higherInB,
-        data: up,
-        itemStyle: { color: args.tokens.positive, opacity: 0.85 },
-      },
-      {
-        name: higherInA,
-        data: down,
-        itemStyle: { color: args.tokens.negative, opacity: 0.85 },
-      },
+      ...sides,
     ],
     thresholdLines: [
       { axis: "x", value: -args.thresholds.effectSizeThreshold },
@@ -91,6 +91,6 @@ export function buildVolcanoOption(args: BuildVolcanoOptionArgs): VolcanoOptionM
     xAxis: { name: args.effectSizeLabel },
     yAxis: { name: "-log10(p-value)" },
     droppedRowCount,
-    ariaLabel: `Volcano plot, ${higherInB} (${up.length}) and ${higherInA} (${down.length})`,
+    ariaLabel: `Volcano plot, ${sides.map((side) => `${side.name} (${String(side.data.length)})`).join(" and ")}`,
   };
 }

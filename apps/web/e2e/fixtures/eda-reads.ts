@@ -130,15 +130,25 @@ export function cutSentence(viz: EdaVizResponse): string {
   return `${side}, |effect size| >= ${String(viz.effectSizeThreshold)}, p <= ${String(viz.significanceThreshold)}`;
 }
 
+function sideCounts(viz: EdaVizResponse): string {
+  const up = `${printed(viz.retainedUpIds.length)} higher in ${viz.comparison.groupB.join(", ")}`;
+  const down = `${printed(viz.retainedDownIds.length)} higher in ${viz.comparison.groupA.join(", ")}`;
+  return {
+    upAndDown: `${up}; ${down}`,
+    upOnly: up,
+    downOnly: down,
+  }[viz.effectDirection];
+}
+
 /** The tab's selection line when the cut selects every retained gene. */
 export function selectionSentence(viz: EdaVizResponse): string {
   const n = viz.retainedPoints;
-  return `${String(n)} ${n === 1 ? "gene" : "genes"} selected, ${String(n)} of ${String(viz.totalPoints)} retained by the comparison`;
+  return `${printed(n)} ${n === 1 ? "gene" : "genes"} selected (${sideCounts(viz)}), ${printed(n)} of ${printed(viz.totalPoints)} retained by the comparison`;
 }
 
 /** The genes the thread's volcano retains, as its caption states them. */
 export function retainedClause(viz: EdaVizResponse): string {
-  return `${printed(viz.retainedPoints)} of ${printed(viz.totalPoints)} genes retained`;
+  return `${printed(viz.retainedPoints)} of ${printed(viz.totalPoints)} genes retained: ${sideCounts(viz)}`;
 }
 
 /** The name a step exported from the volcano carries. */
