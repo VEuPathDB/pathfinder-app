@@ -140,8 +140,8 @@ wheels = [
 
 [[package]]
 name = "assistant-core"
-version = "0.9.0b19"
-source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b19#f6a9c345f54480a8ba47e6c3a231de9df87527a1" }
+version = "0.9.0b20"
+source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b20#85fc7b9bed3cd8d2118d1b334caeb321d64ed4c7" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -163,6 +163,7 @@ dependencies = [
     { name = "pydantic", version = "2.13.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "pydantic", version = "2.14.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "pydantic-ai" },
+    { name = "pydantic-ai-harness" },
     { name = "pydantic-settings" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "structlog" },
@@ -2868,6 +2869,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pydantic-ai-harness"
+version = "0.77.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "genai-prices" },
+    { name = "httpx2" },
+    { name = "pydantic-ai-slim" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/46/e2/915a2db15e8538e67ffc2ce1e35581fbf2c72208844d287fe36bc69694b5/pydantic_ai_harness-0.77.0.tar.gz", hash = "sha256:da7d0b85d3eee5f301e1e8fd1f6d5e10b7358ef98f11dccc75e9eb4c6ba350a3", size = 1974555, upload-time = "2026-11-28T00:01:39.577Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3c/d8/06f1b8990924aa0d6bfb96168a90db15804602cd04a258bafcca459ee79d/pydantic_ai_harness-0.77.0-py3-none-any.whl", hash = "sha256:3242b72e08ff454c4426ef0830e225246ab2c1141c36096516dc17f792239bc0", size = 2382378, upload-time = "2026-11-28T00:01:26.233Z" },
+]
+
+[[package]]
 name = "pydantic-ai-slim"
 version = "2.77.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3898,7 +3913,7 @@ wheels = [
 
 [[package]]
 name = "strategist-api"
-version = "0.9.1a31"
+version = "0.9.1a32"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -3969,7 +3984,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.18.0" },
-    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b19" },
+    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b20" },
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "cachetools", specifier = ">=7.0.5" },
     { name = "cryptography", specifier = ">=50.0.0" },
@@ -4020,7 +4035,7 @@ dev = [
     { name = "ruff", specifier = ">=0.16.6" },
     { name = "schemathesis", specifier = ">=4.16.1" },
     { name = "testcontainers", specifier = ">=4.14.0" },
-    { name = "veupathdb-mcp-conformance", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b19" },
+    { name = "veupathdb-mcp-conformance", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b20" },
     { name = "vulture", specifier = ">=2.16" },
 ]
 docs = [
@@ -4308,7 +4323,7 @@ dependencies = [
 [[package]]
 name = "veupathdb-mcp-conformance"
 version = "0.9.0b2"
-source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b19#f6a9c345f54480a8ba47e6c3a231de9df87527a1" }
+source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fmcp-conformance&tag=v0.9.0b20#85fc7b9bed3cd8d2118d1b334caeb321d64ed4c7" }
 dependencies = [
     { name = "httpx" },
     { name = "mcp" },

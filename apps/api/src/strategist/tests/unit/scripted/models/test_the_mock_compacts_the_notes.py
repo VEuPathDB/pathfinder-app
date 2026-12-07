@@ -23,7 +23,7 @@ async def test_a_mock_compaction_keeps_every_identifier_in_one_answer() -> None:
         )
 
     kept = "\n".join(note.body for note in result.output.notes)
-    assert (hard_facts(_NOTES) - hard_facts(kept), result.usage().requests) == (
+    assert (hard_facts(_NOTES) - hard_facts(kept), result.usage.requests) == (
         frozenset(),
         1,
     )

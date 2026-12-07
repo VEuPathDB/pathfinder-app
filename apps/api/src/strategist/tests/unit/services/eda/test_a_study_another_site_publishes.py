@@ -29,8 +29,6 @@ from strategist.services.eda.study_site import (
 from strategist.tests._support.eda_doubles import permission_entry, study_of
 from strategist.tests._support.qa_recording import qa_recording
 
-pytestmark = pytest.mark.asyncio
-
 _MOSQUITO = "DS_89c1f6f48a"
 
 
