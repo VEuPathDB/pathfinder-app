@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a35
+  version: 0.9.1a36
 paths:
   /health:
     get:
@@ -5942,6 +5942,19 @@ components:
       description: The volcano the bound analysis's compute already produced.
     EdaVizResponse:
       properties:
+        retainedUpIds:
+          items:
+            type: string
+          type: array
+          title: Retainedupids
+          description: Every point id the cut retains with a positive effect size, higher in group B, in the service's order.
+            The points are capped for the plot; this list is not.
+        retainedDownIds:
+          items:
+            type: string
+          type: array
+          title: Retaineddownids
+          description: Every point id the cut retains with a negative effect size, higher in group A, in the service's order.
         chart:
           type: string
           const: volcano
@@ -5965,14 +5978,6 @@ components:
         totalPoints:
           type: integer
           title: Totalpoints
-        retainedPoints:
-          type: integer
-          title: Retainedpoints
-        retainedPointIds:
-          items:
-            type: string
-          type: array
-          title: Retainedpointids
         points:
           items:
             $ref: '#/components/schemas/EdaVizPointResponse'
@@ -5980,18 +5985,23 @@ components:
           title: Points
         comparison:
           $ref: '#/components/schemas/EdaComparison'
+        retainedPoints:
+          type: integer
+          title: Retainedpoints
+          readOnly: true
       type: object
       required:
+      - retainedUpIds
+      - retainedDownIds
       - chart
       - effectSizeLabel
       - effectSizeThreshold
       - significanceThreshold
       - effectDirection
       - totalPoints
-      - retainedPoints
-      - retainedPointIds
       - points
       - comparison
+      - retainedPoints
       title: EdaVizResponse
     ErrorTypeSection:
       properties:
@@ -13451,6 +13461,23 @@ components:
       items:
         $ref: '#/components/schemas/JsonValue'
       type: array
+    AnalysisCut:
+      properties:
+        volcano:
+          anyOf:
+          - $ref: '#/components/schemas/VolcanoCut'
+          - type: 'null'
+        analysisId:
+          title: Analysisid
+          type: string
+        stepDigest:
+          title: Stepdigest
+          type: string
+      required:
+      - analysisId
+      - stepDigest
+      title: AnalysisCut
+      type: object
     AuditStartCard:
       properties:
         toolCallId:
@@ -14161,6 +14188,10 @@ components:
           - type: integer
           - type: 'null'
           title: Weight
+        analysisCut:
+          anyOf:
+          - $ref: '#/components/schemas/AnalysisCut'
+          - type: 'null'
       required:
       - id
       - text
@@ -14547,6 +14578,19 @@ components:
     EdaVizPart:
       description: Server-computed plot data, sized for one chart.
       properties:
+        retainedUpIds:
+          description: Every point id the cut retains with a positive effect size, higher in group B, in the service's order.
+            The points are capped for the plot; this list is not.
+          items:
+            type: string
+          title: Retainedupids
+          type: array
+        retainedDownIds:
+          description: Every point id the cut retains with a negative effect size, higher in group A, in the service's order.
+          items:
+            type: string
+          title: Retaineddownids
+          type: array
         datasetId:
           title: Datasetid
           type: string
@@ -14588,21 +14632,10 @@ components:
           minimum: 0
           title: Totalpoints
           type: integer
-        retainedPoints:
-          minimum: 0
-          title: Retainedpoints
-          type: integer
         points:
           items:
             $ref: '#/components/schemas/EdaVolcanoPoint'
           title: Points
-          type: array
-        retainedPointIds:
-          description: Every point id the cut retains, in the service's order. The points are capped for the plot; this list
-            is not.
-          items:
-            type: string
-          title: Retainedpointids
           type: array
         caption:
           default: ''
@@ -14615,7 +14648,13 @@ components:
           - $ref: '#/components/schemas/EdaComparison'
           - type: 'null'
           description: The two groups the plot compares. The thread log holds plots that carry none.
+        retainedPoints:
+          readOnly: true
+          title: Retainedpoints
+          type: integer
       required:
+      - retainedUpIds
+      - retainedDownIds
       - datasetId
       - analysisId
       - chart
@@ -14624,9 +14663,8 @@ components:
       - significanceThreshold
       - effectDirection
       - totalPoints
-      - retainedPoints
       - points
-      - retainedPointIds
+      - retainedPoints
       title: EdaVizPart
       type: object
     EdaVolcanoPoint:
@@ -16806,6 +16844,35 @@ components:
       - kind
       - mark
       title: VersionStep
+      type: object
+    VolcanoCut:
+      additionalProperties: false
+      properties:
+        effect_size_threshold:
+          description: Minimum absolute effect size to keep, on the scale the compute's effectSizeLabel names.
+          minimum: 0
+          title: Effect Size Threshold
+          type: number
+        significance_threshold:
+          description: Maximum p-value to keep.
+          exclusiveMinimum: 0
+          maximum: 1
+          title: Significance Threshold
+          type: number
+        effect_direction:
+          anyOf:
+          - enum:
+            - upOnly
+            - downOnly
+            - upAndDown
+            type: string
+          - type: 'null'
+          description: upOnly keeps group B's side, downOnly group A's.
+          title: Effect Direction
+      required:
+      - effect_size_threshold
+      - significance_threshold
+      title: VolcanoCut
       type: object
     WorkLine:
       properties:
