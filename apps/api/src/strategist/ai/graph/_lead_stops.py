@@ -225,6 +225,8 @@ def run_stop_reply(
     spent: RunUsage,
     limits: UsageLimits,
     refusals: Mapping[str, ToolRefusal],
+    *,
+    explore: bool,
 ) -> str:
     state = deps.state
     conversation_id = str(state.conversation_id)
@@ -236,11 +238,7 @@ def run_stop_reply(
                 error=str(exc),
             )
             return budget_stop_report(
-                deps.runtime.strategy_session,
-                state.turn_markers,
-                state.domain.open_questions,
-                spent,
-                limits,
+                deps.runtime.strategy_session, state, spent, limits, explore=explore
             )
         case OutputTokenLimitExceeded():
             logger.warning(

@@ -94,7 +94,12 @@ def test_a_cut_off_call_ends_the_turn_on_a_plain_sentence() -> None:
     )
 
     stop = run_stop_reply(
-        cut_off, lead_deps(pipeline_state()), RunUsage(), UsageLimits(), {}
+        cut_off,
+        lead_deps(pipeline_state()),
+        RunUsage(),
+        UsageLimits(),
+        {},
+        explore=True,
     )
 
     assert stop == _CUT_OFF_STOP

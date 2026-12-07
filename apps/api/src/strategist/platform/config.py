@@ -209,17 +209,6 @@ class Settings(RuntimeSettings, VEuPathDBSettings, McpSettings, EmbeddingSetting
     # Conversation provider. "mock" gives deterministic offline runs.
     strategist_chat_provider: str = ""
 
-    lead_turn_token_limit: int = Field(
-        default=600_000,
-        ge=1,
-        description=(
-            "Tokens the Lead's own run may count in one turn: fresh input and "
-            "output in full, a cache read at a tenth. A sub-agent pass the Lead "
-            "dispatches carries a ceiling of its own and is not counted here. A "
-            "run that reaches it ends with a reply that says so."
-        ),
-    )
-
     memory_on_by_default: bool = Field(
         default=False,
         description=(

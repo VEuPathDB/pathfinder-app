@@ -173,7 +173,8 @@ def test_a_fresh_message_runs_on_the_threads_history() -> None:
 def test_the_history_is_written_only_when_the_run_kept_one() -> None:
     exchange = _answered_exchange()
 
-    kept, parked = history_delta(exchange), history_delta(None)
+    kept = history_delta(exchange, stopped=False)
+    parked = history_delta(None, stopped=False)
 
     assert ModelMessagesTypeAdapter.validate_json(kept["thread_messages_json"]) == (
         exchange

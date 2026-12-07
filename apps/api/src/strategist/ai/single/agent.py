@@ -33,6 +33,7 @@ from strategist.ai.lead.lead_pins import (
     pinned_user_prompt,
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
+from strategist.ai.lead.turn_budget import pinned_limit_warning
 from strategist.ai.single.check_strategy import check_before_the_reply
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.tools import build_single_toolset
@@ -155,6 +156,7 @@ def build_single_agent() -> ExploreAgent:
         pinned_gene_record_rule,
         pinned_unreadable_strategy,
         pinned_off_topic_redirect,
+        pinned_limit_warning,
         pinned_open_rows,
         pinned_row_outcome,
         pinned_picked_reading,

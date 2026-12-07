@@ -400,13 +400,13 @@ def test_a_key_declared_with_no_value_reads_as_the_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An env file may name every key its example declares and leave one empty."""
-    monkeypatch.setenv("LEAD_TURN_TOKEN_LIMIT", "")
+    monkeypatch.setenv("STEP_GENES_CAP", "")
     monkeypatch.setenv("CORS_ORIGIN_REGEX", "")
 
     settings = make_settings()
 
-    assert (settings.lead_turn_token_limit, settings.cors_origin_regex) == (
-        Settings.model_fields["lead_turn_token_limit"].default,
+    assert (settings.step_genes_cap, settings.cors_origin_regex) == (
+        Settings.model_fields["step_genes_cap"].default,
         Settings.model_fields["cors_origin_regex"].default,
     )
 

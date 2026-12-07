@@ -9,9 +9,11 @@ status: stable
 
 # What was decided
 
-A run's instructions name no budget, neither what it has spent nor its ceilings, so they
-read the same for every request of the run. The hard stop in `ai/lead/turn_budget.py` ends a
-run that reaches its limit. The runtime digests old tool results in whole blocks
+A run's instructions name no spend and no countdown, so they read the same for every request
+of the run. The hard stop in `ai/lead/turn_budget.py` ends a run that reaches its limit. One
+section, `pinned_limit_warning`, is empty until the run reaches 72 requests or 72 tool calls,
+and from then on reads one fixed sentence (8 tool calls left, write the answer now), so it is
+appended once and every later request extends the one before it. The runtime digests old tool results in whole blocks
 (`assistant_core/conversation/history/elision.py`, `ELIDE_BLOCK`), so the requests
 between two blocks extend each other exactly.
 
@@ -38,8 +40,10 @@ cost about $1.59.
 
 # What was rejected
 
-- **A section naming the run's ceilings.** It told the model to count its calls, which it
-  cannot steer by, and the hard stop holds the limit without it.
+- **A section naming the run's ceilings from the first request.** It told the model to count
+  its calls, which it cannot steer by. A run near the limit still needs to be told to answer,
+  so the one warning arrives at 72 and does not count down. The harness's `WarnNearLimits`
+  counts model requests only, and a turn can make many tool calls in one request.
 - **Rows re-announced after `suggest_next_steps`.** The model read the appended rows note as
   new input and wrote a second reply after the rows.
 - **A spend meter that moves on every request.** The model can count its own

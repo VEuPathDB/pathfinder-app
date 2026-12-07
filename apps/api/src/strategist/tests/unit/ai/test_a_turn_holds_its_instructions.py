@@ -25,6 +25,7 @@ from pydantic_ai.models.function import (
     FunctionModel,
 )
 from pydantic_ai.toolsets import FunctionToolset
+from pydantic_ai.usage import UsageLimits
 
 from strategist.ai.explore.explore_agent import ExploreAgent, build_explore_agent
 from strategist.ai.explore.explore_model import LeadModelContext
@@ -67,6 +68,7 @@ _Call = tuple[str, dict[str, Any]]
 _ROWS_HEADING = "The rows offered before this turn, which the researcher may click:"
 _CHANGE = "<pyai:context"
 _SHEET_HEADING = "# Open EDA filter sheet"
+_WARNING = "8 tool calls left"
 
 
 def _answer(messages: list[ModelMessage], calls: list[_Call]) -> Any:
@@ -218,6 +220,7 @@ _SHARED_PINS = [
     "pinned_gene_record_rule",
     "pinned_unreadable_strategy",
     "pinned_off_topic_redirect",
+    "pinned_limit_warning",
 ]
 _PINS: dict[str, list[str]] = {
     "build_explore_agent": _SHARED_PINS,
@@ -233,7 +236,49 @@ _PINS: dict[str, list[str]] = {
 @pytest.mark.parametrize(
     "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
 )
-def test_no_agent_pins_a_run_budget(build: Callable[[], ExploreAgent]) -> None:
+def test_each_agent_pins_its_sections(build: Callable[[], ExploreAgent]) -> None:
     pins = [name for name in pinned_instructions(build()) if name.startswith("pinned_")]
 
     assert pins == _PINS[build.__name__]
+
+
+def _reads() -> FunctionToolset[LeadDeps]:
+    toolset = FunctionToolset[LeadDeps]()
+
+    @toolset.tool
+    def read_a_page(ctx: RunContext[LeadDeps]) -> str:
+        del ctx
+        return "Read."
+
+    return toolset
+
+
+@pytest.mark.parametrize(
+    "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
+)
+async def test_the_limit_warning_arrives_once_near_the_limit(
+    build: Callable[[], ExploreAgent], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rows, "get_stream_writer", lambda: lambda _chunk: None)
+    reads: list[_Call] = [("read_a_page", {})] * 74
+    seen = _Seen([*reads, _CLOSING[build.__name__]])
+    agent = build()
+
+    with agent.override(model=seen.model(), toolsets=[*agent.toolsets, _reads()]):
+        await agent.run(
+            "Read every page",
+            deps=lead_run_context().deps,
+            usage_limits=UsageLimits(request_limit=None),
+        )
+
+    warned = [
+        index
+        for index, updates in enumerate(seen.updates)
+        if any(_WARNING in update for update in updates)
+    ]
+    assert warned[0] == 72
+    assert all(
+        sum(_WARNING in update for update in seen.updates[index]) == 1
+        for index in warned
+    )
+    assert seen.instructions[-1] == seen.instructions[0]

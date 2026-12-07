@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 from assistant_core.graph import approvals
@@ -12,6 +12,7 @@ from assistant_core.graph.turn_state import PendingApproval
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 from pydantic_ai import Tool
+from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -21,7 +22,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models.function import AgentInfo, DeltaToolCall
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from pydantic_ai.usage import UsageLimits
@@ -57,6 +58,7 @@ _PAPER = "read_paper"
 _ASK = "ask_first"
 _PROPOSE = "propose_readings"
 _REPLY = "Here is what I found."
+_UNAVAILABLE = "function:unavailable"
 _CONVERSATION = "## The conversation so far"
 _QUESTIONS = ["Which of these genes are expressed in blood stages?"]
 _ASKED = ToolCallPart(
@@ -274,6 +276,66 @@ async def test_an_interrupted_turn_keeps_its_settled_work(
         [_OVERVIEW, _OVERVIEW],
     )
     assert isinstance(stored[-1], ModelRequest)
+
+
+@pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
+async def test_a_turn_interrupted_before_anything_settled_keeps_its_prompt(
+    played: _Played, reads: _Reads
+) -> None:
+    reads.hold_at = 1
+    played.play(_overview_call("t1-c1"))
+    turn = asyncio.create_task(run_explore(explore_state("Rank the candidates")))
+    await reads.held.wait()
+
+    turn.cancel()
+    [asked] = _stored(await turn)
+
+    assert isinstance(asked, ModelRequest)
+    assert [type(part) for part in asked.parts] == [UserPromptPart]
+    assert _texts([asked]) == "Rank the candidates"
+
+
+@pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
+async def test_a_turn_stopped_at_its_limit_before_anything_settled_keeps_its_prompt(
+    played: _Played, reads: _Reads, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        explore_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=0)
+    )
+    played.play(_overview_call("t1-c1"))
+
+    [asked] = _stored(await run_explore(explore_state("Rank the candidates")))
+
+    assert (reads.calls, _texts([asked])) == (0, "Rank the candidates")
+
+
+async def test_a_failed_turn_keeps_no_prompt(
+    played: _Played, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _failing)
+
+    assert _stored(await run_explore(explore_state("Rank the candidates"))) == []
+
+
+def _unavailable(messages: list[ModelMessage], info: AgentInfo) -> NoReturn:
+    del messages, info
+    raise ModelAPIError(_UNAVAILABLE, "the provider is unavailable")
+
+
+async def _unavailable_stream(
+    messages: list[ModelMessage], info: AgentInfo
+) -> AsyncIterator[str]:
+    _unavailable(messages, info)
+    yield ""
+
+
+def _failing(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+    model = FunctionModel(_unavailable, stream_function=_unavailable_stream)
+    return LeadModelContext(
+        override=agent.override(model=model),
+        model_id=_UNAVAILABLE,
+        reasoning_effort=None,
+    )
 
 
 async def test_a_mode_switch_renders_foreign_calls_as_text(

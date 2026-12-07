@@ -36,26 +36,21 @@ turn, a reply that carries a fenced code block or passes
 `OFF_TOPIC_REPLY_MAX_CHARS`. A gate cannot compel prose, so the cap is checked
 where the prose is.
 
-**The turn has a token ceiling.** `Settings.lead_turn_token_limit` (600000) is
-what the Lead's or Explore's own run may count in one turn: fresh input and
-output in full and a cache read at a tenth, as the providers price them.
-`TurnTokenBudget` (`ai/lead/turn_budget.py`) checks it before each model
-request, so a stop never discards an answer already returned; the 80 model
-calls and 80 tool calls stay in the `UsageLimits` each turn builds. It does not cover a sub-agent pass: FRAME,
-BUILD and VERIFY each run with a `RunUsage` of their own under
-`phase_usage_limits`, and their tokens reach the turn total through
-`_lead_capture`, not through this ceiling. A turn that reaches it ends with
-`budget_stop_report`: the strategy it holds, the final step's title, count and
-site link from the ledger, the verification verdict and any open question FRAME
-recorded, and then the budget sentence. After a turn that built or changed the
-strategy, the sentence asks the researcher to say continue rather than to
-narrow the request. A build the ledger marks stale cites
-no count and no link, and the report says the recorded count is out of date.
-The report also says what this turn wrote, from its markers: each search step
-it added that the strategy still holds, "This turn changed the strategy and
-added no search step.", or "This turn changed nothing." It prints a verdict only while the strategy holds the
-revision a check judged, and otherwise says "The strategy was not verified
-this turn."
+**The turn has a call ceiling.** The single agent's or Explore's own run makes at most 80
+model requests and 80 tool calls in one turn (`lead_usage_limits`,
+`ai/lead/turn_budget.py`); compaction bounds its context. From 72 requests or 72 tool calls on,
+the `pinned_limit_warning` section tells the model it has 8 tool calls left and must write its
+answer now; it reads the same until the limit, so it is appended once. A turn that reaches the
+limit ends with `budget_stop_report`. A Build turn's report names the strategy it holds, the
+final step's title, count and site link, what this turn wrote (each search step it added that
+the strategy still holds, "This turn changed the strategy and added no search step.", or "This
+turn changed nothing."), whether the strategy was checked, any open question, and then the
+budget sentence, which asks the researcher to say continue after a turn that built or changed
+the strategy and to narrow the request otherwise. An Explore turn's report keeps the strategy
+line when the thread holds one, says it reached the limit before it wrote its answer, names each
+plan it proposed with its gene count (the row under the reply builds it), and asks the
+researcher to say continue. A turn stopped at the limit keeps its own prompt in the thread's
+history even when nothing of it settled.
 
 **An out-of-scope turn has no ceiling of its own.** It reaches no tool and the
 essay rule refuses once, so its run ends after the classification, the reply and

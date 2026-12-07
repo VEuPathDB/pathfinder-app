@@ -3,30 +3,27 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Any
+from typing import Final
 
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai import RunContext
-from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.exceptions import UsageLimitExceeded
-from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.usage import RunUsage, UsageLimits
 
+from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
+from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.graph_helpers import serialize_step
 from strategist.domain.count_words import counted_records
 from strategist.domain.strategy.build_outcome import built_counts
-from strategist.domain.strategy.questions import OpenQuestion
+from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.domain.strategy.session import StrategySession, strategy_root_id
 from strategist.domain.strategy.step_words import AddedSearch
-from strategist.platform.config import get_settings
 from strategist.services.strategies.result_list import live_result_list_url
 
 # One turn's ceiling on the Lead's own model requests, and on the tool calls
 # they make. A sub-agent pass runs under a ceiling of its own.
 LEAD_TURN_CALL_LIMIT = 80
-CACHE_READ_WEIGHT = 0.1
+WARN_AT: Final = 72
 
 
 def lead_usage_limits() -> UsageLimits:
@@ -37,34 +34,15 @@ def lead_usage_limits() -> UsageLimits:
     )
 
 
-def counted_tokens(usage: RunUsage) -> int:
-    cached = usage.cache_read_tokens
-    fresh = usage.input_tokens - cached + usage.output_tokens
-    return fresh + round(cached * CACHE_READ_WEIGHT)
+def pinned_limit_warning(ctx: RunContext[LeadDeps]) -> str | None:
+    if max(ctx.usage.tool_calls, ctx.usage.requests) < WARN_AT:
+        return None
+    left = LEAD_TURN_CALL_LIMIT - WARN_AT
+    return f"You have {left} tool calls left in this turn: write your answer now."
 
 
-@dataclass
-class TurnTokenBudget(AbstractCapability[Any]):
-    limit: int
-
-    async def before_model_request(
-        self, ctx: RunContext[Any], request_context: ModelRequestContext
-    ) -> ModelRequestContext:
-        spent = counted_tokens(ctx.usage)
-        if spent > self.limit:
-            msg = f"The turn counted {spent} tokens, over its budget of {self.limit}."
-            raise UsageLimitExceeded(msg)
-        return request_context
-
-
-def lead_token_budget() -> TurnTokenBudget:
-    return TurnTokenBudget(limit=get_settings().lead_turn_token_limit)
-
-
-def _spent_limit(spent: RunUsage, limits: UsageLimits, token_limit: int) -> str:
+def _spent_limit(spent: RunUsage, limits: UsageLimits) -> str:
     calls = limits.request_limit
-    if counted_tokens(spent) > token_limit:
-        return f"{token_limit} tokens"
     if calls is not None and spent.requests >= calls:
         return count_noun(calls, "model call")
     return f"{limits.tool_calls_limit} tool calls"
@@ -91,15 +69,13 @@ def lead_turn_budget_message(
     spent: RunUsage,
     limits: UsageLimits,
     *,
-    token_limit: int,
     built: bool,
     checked: bool,
 ) -> str:
     """What the user reads when a turn spends a ceiling it runs under."""
     advice = _advice(built=built, checked=checked)
     return (
-        f"I stopped this turn at its budget of "
-        f"{_spent_limit(spent, limits, token_limit)}. {advice}"
+        f"I stopped this turn at its budget of {_spent_limit(spent, limits)}. {advice}"
     )
 
 
@@ -157,23 +133,68 @@ def _checked(turn: TurnMarkers, session: StrategySession) -> list[str]:
     return ["The strategy was not checked against your request this turn."]
 
 
-def budget_stop_report(
+def _plan(reading: OfferedReading) -> str:
+    title = f'"{reading.label}"'
+    if reading.gene_count is None:
+        return title
+    return f"{title}, {count_noun(reading.gene_count, 'gene')}"
+
+
+def _proposed(offered: Sequence[OfferedReading]) -> list[str]:
+    if not offered:
+        return []
+    if len(offered) == 1:
+        return [f"I proposed one plan: {_plan(offered[0])}. The row below builds it."]
+    plans = "; ".join(_plan(reading) for reading in offered)
+    return [f"I proposed {len(offered)} plans: {plans}. Each row below builds one."]
+
+
+def _held(session: StrategySession) -> list[str]:
+    graph = session.graph
+    if graph is None or not graph.steps:
+        return []
+    return [_strategy_state(session)]
+
+
+def _explore_stop(
     session: StrategySession,
-    turn: TurnMarkers,
-    questions: Sequence[OpenQuestion],
     spent: RunUsage,
     limits: UsageLimits,
+    offered: Sequence[OfferedReading],
+) -> list[str]:
+    reached = (
+        f"I reached this turn's limit of {_spent_limit(spent, limits)} before I "
+        "wrote my answer."
+    )
+    return [
+        *_held(session),
+        reached,
+        *_proposed(offered),
+        "Say continue and I will go on from where I stopped.",
+    ]
+
+
+def budget_stop_report(
+    session: StrategySession,
+    state: PipelineState,
+    spent: RunUsage,
+    limits: UsageLimits,
+    *,
+    explore: bool,
 ) -> str:
     """What a turn at its whole budget produced, then the stop itself."""
+    if explore:
+        offered = state.domain.proposed_readings()
+        return "\n\n".join(_explore_stop(session, spent, limits, offered))
+    turn = state.turn_markers
     parts = [
         _strategy_state(session),
         _this_turn(turn, session),
         *_checked(turn, session),
-        *(q.question for q in questions),
+        *(q.question for q in state.domain.open_questions),
         lead_turn_budget_message(
             spent,
             limits,
-            token_limit=get_settings().lead_turn_token_limit,
             built=turn.changed_strategy,
             checked=turn.strategy_checked,
         ),

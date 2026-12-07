@@ -2,6 +2,16 @@
 
 ## 2026-12-07
 
+* **A turn near its limit answers.** The 600000-token turn budget (`TurnTokenBudget`,
+  `Settings.lead_turn_token_limit`, `LEAD_TURN_TOKEN_LIMIT`) is deleted: compaction bounds a
+  run's context. Both agents register `pinned_limit_warning`, which from 72 requests or 72 tool
+  calls on tells the model it has 8 tool calls left and must write its answer now. An Explore
+  turn stopped at the limit names each plan it proposed with its gene count and asks to say
+  continue, with no "Nothing was built" line. A turn stopped at the limit or cancelled keeps its
+  own prompt in the thread's history when nothing of it settled (`settled_history(...,
+  stopped=True)` in assistant-core); a failed turn keeps none, since its reply asks for the
+  message again.
+
 * **One live status line, one clock.** `content/liveLine.ts` decides the live line from one
   predicate: a status other than thinking stays; a reasoning part that streams last draws
   "Thinking..."; a running work line or streaming reply text draws nothing more; otherwise

@@ -87,7 +87,7 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
-from strategist.ai.lead.turn_budget import lead_token_budget, lead_usage_limits
+from strategist.ai.lead.turn_budget import lead_usage_limits
 from strategist.ai.single.agent import a_check_may_send_back
 from strategist.ai.single.rows import follow_ups_event
 from strategist.domain.modes import (
@@ -121,6 +121,7 @@ class _ExploreRun:
     output: str | DeferredToolRequests | None = None
     parked: PendingApproval | PendingDurableCall | None = None
     stop: str = ""
+    stopped: bool = False
     capture: LeadRunCapture = field(default_factory=LeadRunCapture)
     tap: RunMessagesTap = field(default_factory=RunMessagesTap)
     result_messages: list[ModelMessage] | None = None
@@ -210,7 +211,6 @@ async def _stream(
                 deferred_tool_results=turn.results,
                 capabilities=[
                     RepetitionGuard(guard=guard),
-                    lead_token_budget(),
                     stream.meter.on(stream.model.model_id),
                     context_compaction(
                         target_tokens=compaction_target(stream.model.model_id),
@@ -232,7 +232,15 @@ async def _stream(
                         run.stop = loop_stop_prose(guard_stop)
                         return
         except (UsageLimitExceeded, UnexpectedModelBehavior) as exc:
-            run.stop = run_stop_reply(exc, deps, usage, limits, run.capture.refusals)
+            run.stop = run_stop_reply(
+                exc,
+                deps,
+                usage,
+                limits,
+                run.capture.refusals,
+                explore=stream.phase == EXPLORE_PHASE,
+            )
+            run.stopped = isinstance(exc, UsageLimitExceeded)
 
     with stream.model.override:
         async for chunk in emitter.chunks(
@@ -388,7 +396,9 @@ async def _run_explore_turn(
                 )
             )
     except asyncio.CancelledError:
-        return Command(goto=_FINALIZE, update=history_delta(run.history()))
+        return Command(
+            goto=_FINALIZE, update=history_delta(run.history(), stopped=True)
+        )
     delta = {
         **explore_state_delta(
             state,
@@ -398,7 +408,7 @@ async def _run_explore_turn(
             spent=meter,
             memories=memories,
         ),
-        **history_delta(run.history()),
+        **history_delta(run.history(), stopped=run.stopped),
     }
     emit_turn_usage(
         writer, delta["turn_total_tokens"], str(delta["turn_total_cost_usd"])

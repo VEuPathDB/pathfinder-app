@@ -47,6 +47,7 @@ from strategist.ai.lead.lead_pins import (
 from strategist.ai.lead.lead_reads import get_live_strategy_state
 from strategist.ai.lead.lead_tools import list_gene_sets
 from strategist.ai.lead.linked_pages import pinned_linked_pages
+from strategist.ai.lead.turn_budget import pinned_limit_warning
 from strategist.ai.lead.turn_contract import (
     Mismatch,
     correct_once,
@@ -230,6 +231,7 @@ def build_explore_agent() -> ExploreAgent:
         pinned_gene_record_rule,
         pinned_unreadable_strategy,
         pinned_off_topic_redirect,
+        pinned_limit_warning,
     ):
         agent.instructions(name=fn.__name__, on_change="append")(fn)
     agent.output_validator(hold_the_redirect_short)
