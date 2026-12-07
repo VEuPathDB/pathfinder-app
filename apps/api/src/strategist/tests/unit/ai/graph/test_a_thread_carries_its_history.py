@@ -56,7 +56,6 @@ from strategist.tests.unit.ai.graph._thread_turns import (
 from strategist_scripted.models.measured import SCRIPTED_SUMMARY
 
 _PROPOSE = "propose_readings"
-REPLY = "Here is what I found."
 _UNAVAILABLE = "function:unavailable"
 _CONVERSATION = "## The conversation so far"
 _ROWS: dict[str, Any] = {

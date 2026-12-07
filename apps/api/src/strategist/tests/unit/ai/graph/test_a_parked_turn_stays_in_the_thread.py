@@ -179,3 +179,4 @@ async def test_a_turn_between_a_task_and_its_answer_stays_in_the_thread(
     assert unpaired(stored) == []
     assert texts(stored).count("What does that search take?") == 1
     assert texts(stored).count("Compare the febrile samples") == 1
+    assert texts(stored).count("The task from an earlier message finished.") == 1

@@ -19,7 +19,8 @@ so a message typed over the card reads that turn. A resumed run's messages, from
 that made the parked call, are appended to the history the thread holds when it settles
 (`assistant_core.graph.thread_history.advanced_history`, through
 `ai/graph/_explore_run.py::ExploreRun.history_delta`), so a turn that ran while a task worked
-stays in it and every call stays beside its result. The pinned section of the last exchanges (`pinned_conversation`) is gone;
+stays in it and every call stays beside its result; after that turn's answer, the user message
+"The task from an earlier message finished." comes before the resumed call. The pinned section of the last exchanges (`pinned_conversation`) is gone;
 `domain/exchanges.py` stays as the input of the turn router and the message reader only.
 `pinned_user_prompt` stays, because compaction keeps the first user message of the history and
 not the latest one.
