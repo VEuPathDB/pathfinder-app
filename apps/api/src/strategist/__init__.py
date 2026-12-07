@@ -1,3 +1,3 @@
 """VEuPathDB Strategist API."""
 
-__version__ = "0.9.1a34"
+__version__ = "0.9.1a35"
