@@ -128,6 +128,7 @@ class SpendMeter:
     allowance: AllowanceRead | None = None
     _charged: int = field(default=0, init=False, repr=False)
     _charging: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
+    _writes: set[asyncio.Future[None]] = field(default_factory=set, init=False)
 
     def on(self, model_id: str) -> AbstractCapability[Any]:
         """The capability that meters each request of an agent on ``model_id``."""
@@ -146,16 +147,18 @@ class SpendMeter:
         self.spent.append(ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=paid_by))
 
     async def charge(self) -> None:
+        write = asyncio.ensure_future(self._charge_unpaid())
+        self._writes.add(write)
+        write.add_done_callback(self._writes.discard)
+        await asyncio.shield(write)
+
+    async def _charge_unpaid(self) -> None:
         async with self._charging:
             charging = self.spent[self._charged :]
             if self.on_charge is None or not charging:
                 return
-            write = asyncio.ensure_future(self.on_charge(charging))
-            try:
-                await asyncio.shield(write)
-            finally:
-                if await write:
-                    self._charged += len(charging)
+            if await self.on_charge(charging):
+                self._charged += len(charging)
 
     @property
     def tokens(self) -> int:

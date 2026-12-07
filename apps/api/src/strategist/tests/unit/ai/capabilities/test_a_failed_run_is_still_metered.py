@@ -233,3 +233,25 @@ async def test_a_free_request_in_a_priced_run_costs_nothing() -> None:
     await agent.run("go")
 
     assert [spend.cost_usd for spend in meter.spent] == [Decimal("0.01"), Decimal(0)]
+
+
+async def test_a_charge_cancelled_twice_while_it_writes_still_commits_once() -> None:
+    sent: list[list[int]] = []
+
+    async def charge(spent: Sequence[ModelSpend]) -> bool:
+        await asyncio.sleep(0.01)
+        sent.append([spend.tokens for spend in spent])
+        await asyncio.sleep(0.01)
+        return True
+
+    meter = SpendMeter(on_charge=charge)
+    recording = asyncio.create_task(meter.record(_spend(10)))
+    await asyncio.sleep(0.005)
+    recording.cancel()
+    await asyncio.sleep(0.01)
+    recording.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await recording
+    await meter.charge()
+
+    assert sent == [[10]]
