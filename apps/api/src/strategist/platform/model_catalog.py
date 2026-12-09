@@ -6,10 +6,8 @@ from functools import lru_cache
 from types import MappingProxyType
 from typing import Final
 
-import yaml
 from assistant_core.platform.types import ModelProvider, TierName
 from assistant_core.pricing import install_model_prices
-from pydantic import BaseModel, ConfigDict
 
 from strategist.domain.provider_keys import KeyableProvider
 from strategist.platform.model_entry import (
@@ -20,7 +18,7 @@ from strategist.platform.model_entry import (
     require_catalogued,
     validate_lineup,
 )
-from strategist.platform.paths import REPO_ROOT
+from strategist.platform.ollama_models import load_ollama_models
 
 __all__ = [
     "DEFAULT_MODEL_ID",
@@ -329,63 +327,10 @@ for _by_tier in EXPLORE_MODELS.values():
 PRICES_AS_OF: Final = date(2026, 12, 9)
 
 
-class _OllamaYamlItem(BaseModel):
-    """One model entry in the local-model YAML file."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    model: str = ""
-    name: str = ""
-    thinking: bool = False
-    context_size: int = 0
-
-
-class _OllamaYamlConfig(BaseModel):
-    """Top level of the local-model YAML file."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    models: list[_OllamaYamlItem] = []
-
-
-def _load_ollama_models() -> tuple[ModelEntry, ...]:
-    """Load local model entries from the YAML file. Return empty when it is absent."""
-    path = REPO_ROOT / "ollama_models.yaml"
-    if not path.is_file():
-        return ()
-
-    with path.open() as f:
-        data = yaml.safe_load(f)
-
-    if not data:
-        return ()
-
-    config = _OllamaYamlConfig.model_validate(data)
-    entries: list[ModelEntry] = []
-    seen: set[str] = set()
-    for item in config.models:
-        if not item.model or item.model in seen:
-            continue
-        display = item.name or item.model
-        entries.append(
-            ModelEntry.entry(
-                id=f"ollama:{item.model}",
-                name=f"{display} (local)",
-                supports_reasoning=item.thinking,
-                context_size=item.context_size,
-                rank="standard" if entries else "small",
-                deployment_may_pay=True,
-            )
-        )
-        seen.add(item.model)
-
-    return tuple(entries)
-
-
 @lru_cache
 def get_model_catalog() -> tuple[ModelEntry, ...]:
     """Return every catalog entry, cloud and local."""
-    return _CLOUD_MODELS + _load_ollama_models()
+    return _CLOUD_MODELS + load_ollama_models()
 
 
 @lru_cache

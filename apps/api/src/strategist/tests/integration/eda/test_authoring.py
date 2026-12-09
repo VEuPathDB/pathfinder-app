@@ -141,8 +141,7 @@ async def test_the_preview_omits_the_distribution_when_no_variable_is_named(
     )
     await wired.close()
     assert (preview.count, preview.unfiltered_count) == (4011, 4279)
-    assert preview.distribution is None
-    assert preview.distribution_note is None
+    assert (preview.distribution, preview.distribution_note) == (None, None)
 
 
 async def test_a_filter_on_an_unknown_entity_is_reported_with_its_id(

@@ -137,8 +137,7 @@ def test_an_unstated_expectation_is_not_compared() -> None:
     )
 
     score = score_case(case, observed)
-    assert score.passed is True
-    assert score.differences == []
+    assert (score.passed, score.differences) == (True, [])
 
 
 def test_a_required_phrase_missing_from_the_reply_fails_the_case() -> None:
@@ -173,8 +172,7 @@ def test_phrase_checks_ignore_case() -> None:
     observed = ObservedOutcome(built_strategy=False, reply_text="let me clarify")
 
     score = score_case(case, observed)
-    assert score.passed is True
-    assert score.differences == []
+    assert (score.passed, score.differences) == (True, [])
 
 
 def test_every_difference_is_reported_not_only_the_first() -> None:
@@ -222,8 +220,7 @@ def test_a_case_that_wants_the_step_ids_kept_passes_when_they_held() -> None:
     )
 
     score = score_case(case, observed)
-    assert score.passed is True
-    assert score.differences == []
+    assert (score.passed, score.differences) == (True, [])
 
 
 def test_an_unobserved_step_id_answer_fails_a_case_that_asked_for_one() -> None:
@@ -295,8 +292,7 @@ def test_a_named_parameter_the_run_kept_passes() -> None:
     )
 
     score = score_case(case, observed)
-    assert score.passed is True
-    assert score.differences == []
+    assert (score.passed, score.differences) == (True, [])
 
 
 def _transform(syntenic: str, over: StrategyStepNode) -> StrategyStepNode:
@@ -356,9 +352,7 @@ def test_a_run_that_built_nothing_carries_no_distance() -> None:
     observed = ObservedOutcome(built_strategy=False, reply_text="stored it")
 
     score = score_case(case, observed)
-    assert score.passed is True
-    assert score.differences == []
-    assert score.distance is None
+    assert (score.passed, score.differences, score.distance) == (True, [], None)
 
 
 def test_a_reply_phrase_ignores_hyphens_case_and_repeated_spaces() -> None:
