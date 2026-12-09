@@ -12,6 +12,7 @@ export const ARC_NAMES = [
   "explore-one-reading",
   "explore-onto",
   "single-build",
+  "single-signal",
   "single-row",
   "single-replace",
   "remember",

@@ -72,6 +72,7 @@ def test_the_registry_holds_every_named_arc() -> None:
             "explore-one-reading",
             "explore-onto",
             "single-build",
+            "single-signal",
             "single-row",
             "single-replace",
             "remember",

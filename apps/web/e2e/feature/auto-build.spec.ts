@@ -9,7 +9,7 @@ import type { GeneSet } from "@strategist/shared";
 import { test, expect } from "../fixtures/test";
 import { prompt } from "../fixtures/arcs";
 import type { ApiClient } from "../fixtures/api-client";
-import { LAYOUTS, TAXON } from "../fixtures/arc-layouts";
+import { LAYOUTS, SIGNAL_PEPTIDE } from "../fixtures/arc-layouts";
 import { expectBuild } from "../fixtures/build-checks";
 import {
   readAst,
@@ -53,15 +53,18 @@ test.describe("Auto-build", { tag: "@turn" }, () => {
     const id = await buildOn(
       chatPage,
       siteId,
-      prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`),
+      prompt(
+        "single-signal",
+        `Find ${siteOrganism(siteId)} genes with a predicted signal peptide.`,
+      ),
     );
-    const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleBuild);
+    const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleSignal);
 
     const built = await readConversation(apiClient, id);
     const wdkStrategyId = built.wdkStrategyId ?? 0;
     expect(wdkStrategyId).toBeGreaterThan(0);
     const steps = built.steps ?? [];
-    expect(steps.map((step) => step.searchName)).toEqual([TAXON]);
+    expect(steps.map((step) => step.searchName)).toEqual([SIGNAL_PEPTIDE]);
     expect(steps.map((step) => step.recordType)).toEqual([
       (await readAst(apiClient, id)).recordType,
     ]);
@@ -86,7 +89,7 @@ test.describe("Auto-build", { tag: "@turn" }, () => {
       apiClient,
       id,
       siteId,
-      LAYOUTS.singleBuild,
+      LAYOUTS.singleSignal,
     );
     expect(reloaded.root).toBe(counts.root);
     const after = await readConversation(apiClient, id);

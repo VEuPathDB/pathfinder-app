@@ -24,6 +24,7 @@ from strategist_scripted.models.single_arcs import (
     SINGLE_EXPORT_ARC,
     SINGLE_REPLACE_ARC,
     SINGLE_ROW_ARC,
+    SINGLE_SIGNAL_ARC,
     explore_export,
     single_build,
     single_export,
@@ -31,6 +32,7 @@ from strategist_scripted.models.single_arcs import (
     single_remember,
     single_replace,
     single_row,
+    single_signal,
 )
 
 _ASKED = Arc()
@@ -43,6 +45,7 @@ ARCS: dict[str, Arc] = {
     ONE_READING_ARC: replace(_ASKED, explore=one_reading),
     ONTO_ARC: replace(_ASKED, explore=explore_onto),
     SINGLE_BUILD_ARC: replace(_ASKED, single=single_build),
+    SINGLE_SIGNAL_ARC: replace(_ASKED, single=single_signal),
     SINGLE_ROW_ARC: replace(_ASKED, single=single_row),
     SINGLE_REPLACE_ARC: replace(_ASKED, single=single_replace),
     REMEMBER_ARC: replace(_ASKED, single=single_remember),

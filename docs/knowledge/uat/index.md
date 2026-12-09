@@ -110,7 +110,7 @@ Result: `pass`, `fail`, `blocked` or `re-measure`. Bug ids: the tracker's, comma
 ## Flows under test
 
 Browser end-to-end tests now run as the lean single-agent `apps/web/e2e/feature/` suite on
-the 13 active mock arcs (`apps/api/src/strategist_scripted/models/registry.py`), where `@turn`
+the 14 active mock arcs (`apps/api/src/strategist_scripted/models/registry.py`), where `@turn`
 tests run once per site in `E2E_SITES` (`plasmodb` and `vectorbase` in CI). The fourteen
 pipeline-era `apps/web/e2e/uat/` specs and four `apps/web/e2e/journey/` specs were retired
 after the move to Explore and Build (rewired and recorded for single-agent replay).

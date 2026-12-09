@@ -18,6 +18,7 @@ export interface Layout {
 
 export const LAYOUTS = {
   singleBuild: { steps: 1, searches: [TAXON], operators: [] },
+  singleSignal: { steps: 1, searches: [SIGNAL_PEPTIDE], operators: [] },
   singleUnion: { steps: 3, searches: [TAXON, TAXON], operators: ["UNION"] },
   singleIntersect: { steps: 3, searches: [TAXON, TAXON], operators: ["INTERSECT"] },
 } satisfies Record<string, Layout>;

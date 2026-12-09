@@ -65,10 +65,13 @@ test.describe("User data purge after a build", { tag: "@turn" }, () => {
   }) => {
     await chatPage.startOn(siteId);
     await chatPage.sendAndSettle(
-      prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`),
+      prompt(
+        "single-signal",
+        `Find ${siteOrganism(siteId)} genes with a predicted signal peptide.`,
+      ),
     );
     const strategyId = chatPage.lastStrategyId ?? "";
-    await expectBuild(page, apiClient, strategyId, siteId, LAYOUTS.singleBuild);
+    await expectBuild(page, apiClient, strategyId, siteId, LAYOUTS.singleSignal);
 
     const stratResp = await apiClient.get(`api/v1/conversations/${strategyId}`);
     const strategy = (await stratResp.json()) as ConversationResponse;

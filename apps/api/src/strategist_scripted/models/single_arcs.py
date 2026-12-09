@@ -16,6 +16,7 @@ from pydantic_ai.messages import (
 )
 
 from strategist.ai.single.agent import ROWS_OWED
+from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.played import (
     FOLLOW_UP_QUESTION,
     asked_questions,
@@ -23,9 +24,10 @@ from strategist_scripted.models.played import (
 )
 from strategist_scripted.models.reads import instructions_of
 from strategist_scripted.models.site_values import SiteValues
-from strategist_scripted.models.strategy_specs import TAXON
+from strategist_scripted.models.strategy_specs import SIGNAL_PEPTIDE, TAXON
 
 SINGLE_BUILD_ARC: Final = "single-build"
+SINGLE_SIGNAL_ARC: Final = "single-signal"
 SINGLE_ROW_ARC: Final = "single-row"
 SINGLE_REPLACE_ARC: Final = "single-replace"
 REMEMBER_ARC: Final = "remember"
@@ -89,6 +91,17 @@ def _build() -> ToolCallPart:
     return scripted_call("build_strategy", {"root": root})
 
 
+def _signal_build() -> ToolCallPart:
+    root: dict[str, Any] = {
+        "searchName": SIGNAL_PEPTIDE,
+        "parameters": {
+            "organism": _organism(),
+            "signalp_version": SIGNALP_VERSIONS[0],
+        },
+    }
+    return scripted_call("build_strategy", {"root": root})
+
+
 def _export() -> ToolCallPart:
     return scripted_call("export_result", {})
 
@@ -132,6 +145,10 @@ def _pinned_structure(messages: list[ModelMessage]) -> str | None:
 
 def single_build(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return played([_build(), _rows(), _checked()], BUILT_REPLY, messages)
+
+
+def single_signal(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return played([_signal_build(), _rows(), _checked()], BUILT_REPLY, messages)
 
 
 def single_row(messages: list[ModelMessage]) -> ToolCallPart | TextPart:

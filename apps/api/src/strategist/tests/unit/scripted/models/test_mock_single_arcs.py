@@ -25,6 +25,7 @@ from strategist_scripted.models.single_arcs import (
     single_read_loop,
     single_remember,
     single_row,
+    single_signal,
 )
 
 _ROWS = TypeAdapter(list[FollowUpRowIn])
@@ -107,11 +108,39 @@ def _played_calls(
     pytest.fail("the arc never wrote its reply")
 
 
-@pytest.mark.parametrize("arc", [single_build, single_row])
+@pytest.mark.parametrize("arc", [single_build, single_signal, single_row])
 def test_an_arc_offers_rows_and_checks_the_strategy_before_its_reply(
     arc: Callable[[list[ModelMessage]], ToolCallPart | TextPart],
 ) -> None:
     assert _played_calls(arc)[-2:] == ["suggest_next_steps", "check_strategy"]
+
+
+def test_single_signal_builds_signal_peptide_search_and_follows_up() -> None:
+    bind_scripted_scope("vectorbase", "find signal peptides [[arc:single-signal]]")
+    asked: list[ModelMessage] = [
+        ModelRequest(
+            parts=[UserPromptPart("find signal peptides [[arc:single-signal]]")]
+        )
+    ]
+    first = single_signal(asked)
+    assert isinstance(first, ToolCallPart)
+    assert (first.tool_name, first.args_as_dict()) == (
+        "build_strategy",
+        {
+            "root": {
+                "searchName": "GenesWithSignalPeptide",
+                "parameters": {
+                    "organism": ["Anopheles gambiae PEST"],
+                    "signalp_version": "SignalP-6.0",
+                },
+            }
+        },
+    )
+    assert _played_calls(single_signal) == [
+        "build_strategy",
+        "suggest_next_steps",
+        "check_strategy",
+    ]
 
 
 def test_the_echo_offers_no_rows_until_it_is_sent_back() -> None:
