@@ -9,16 +9,16 @@ status: draft
 
 # Settings and account (A)
 
-Settings opens from the nav rail (`Settings`, gear), on the `Model` tab until another tab is picked. The tabs run down the left side: `Model`, `Provider keys`, `Data`, `Memory`, `Privacy`, `Advanced`. The release the api reports, which a finding quotes, is the tooltip of the Strategist mark at the bottom of the right rail: `Strategist v<version>`. The OpenAI and Anthropic models are in UAT: the deployment pays for `Claude Haiku 5.5` and `Claude Sonnet 5.5`, and `Claude Opus 5.5`, `Claude Fable 5.1` and `GPT-6.2 Astra` run only on a tester's own key. The `Stages` section lists `Assistant`, `Planning`, `Checking` and `Exploring`. The Google models are not ([known limits](known-limits.md)).
+Settings opens from the nav rail (`Settings`, gear), on the `Model` tab until another tab is picked. The tabs run down the left side: `Model`, `Provider keys`, `Data`, `Memory`, `Privacy`, `Advanced`. The release the api reports, which a finding quotes, is the tooltip of the Strategist mark at the bottom of the right rail: `Strategist v<version>`. OpenAI (`GPT-6 Luna`, `GPT-6.1 Terra`, `GPT-6.2 Sol`; `GPT-6.2 Astra` BYOK-only), Anthropic (`Claude Haiku 5.5`, `Claude Sonnet 5.5`; `Claude Opus 5.5` and `Claude Fable 5.1` BYOK-only), and Google (`Gemini 3.5 Flash-Lite`, `Gemini 3.8 Flash`, `Gemini 4 Hydrogen`, `Gemini 4 Neon`; `Gemini 4 Carbon` BYOK-only) are configured with explicit catalog meters. The `Assistant` role (`explore`) talks with you, explores data, and builds strategies.
 
 ## A1 - The model a turn runs on - core, once
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | Settings, `Model` | Read | `Preset` slider with stops `Fast`, `Default`, `Balanced`, `Quality`; `Stages` rows `Assistant`, `Planning`, `Checking`, each with a model and a `Reasoning effort` slider from `Low` to `Max`; each unpinned row `Default: <model id>`: on the default preset `openai:gpt-6-luna` for every row. |
-| 2 | `Preset` | `Fast`; close Settings; send the S1 prompt in a new conversation | The trace header's usage reads `gpt-6-luna (low) - <tokens>, <cost>` |
+| 1 | Settings, `Model` | Read | `Preset` slider with stops `Fast`, `Default`, `Balanced`, `Quality`; `Assistant` row (`explore`) with a model picker and a `Reasoning effort` slider from `Low` to `Max`; on the default preset `openai:gpt-6-luna`. |
+| 2 | `Preset` | `Fast`; close Settings; send the S1 prompt in a new conversation | The usage line reads `gpt-6-luna (low) - <tokens>, <cost>` |
 | 3 | `Preset` | `Default`; send the S1 prompt again | `gpt-6-luna (medium) - <tokens>, <cost>` |
-| 4 | `Preset` | `Quality`; send the S1 prompt | `gpt-6.2-sol (high) - ...`; in Settings, `Assistant` and `Planning` run GPT-6.2 Sol at `High`, `Building` and `Checking` GPT-6.1 Terra at `Medium`; the S1 result is the same 479 genes |
+| 4 | `Preset` | `Quality`; send the S1 prompt | `gpt-6.2-sol (high) - ...`; in Settings, `Assistant` shows `GPT-6.2 Sol` at `High`; the S1 result is the same 479 genes |
 | 5 | `Provider` | `Anthropic`; send the S1 prompt | Every stage moves to `Claude Haiku 5.5` at `High` and the preset stays `Quality`; the slider has the stops `Fast`, `Default`, `Quality`, since `Balanced` runs the same models as `Default` on the deployment's key; the usage reads `claude-haiku-5-5 (high) - ...`. `OpenAI` brings back the models of step 4 |
 | 6 | `Assistant` row | `Select model: ...`, the Model Catalog, pick `GPT-6 Luna`, `Select`; set its effort to `High` | The preset reads `Custom` and the slider turns grey with its thumb on the last preset; pressing or dragging the thumb picks the preset it rests on and the slider takes its color again; the next turn's usage names `gpt-6-luna (high)` |
 | 7 | Model Catalog | Read | Columns `Model`, `Context`, `Input $/MTok`, `Output $/MTok`, `Cached $/MTok`, `Best For`; GPT-6 Luna `$0.10` input, `$0.50` output; tag `reads images and PDFs` on the OpenAI and Anthropic models |

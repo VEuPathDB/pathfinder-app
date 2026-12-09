@@ -83,7 +83,7 @@ Uses the conversation of `S4` then `S9` in [standard strategy flows](flows-strat
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | Thread, first assistant reply | Hover, `Branch to a new conversation from here` | A new conversation opens, nested under the source row with a branch icon. |
-| 2 | Branch | Read | It holds exactly the first user message and the first reply. The Strategy panel shows the first turn's tree, `3 steps`, 363 genes, under a strategy id of its own (the evidence card link differs from the source's). |
+| 2 | Branch | Read | It holds exactly the first user message and the first reply. The Strategy panel shows the first turn's tree, `3 steps`, 363 genes, under a strategy id of its own (the `Open results on PlasmoDB` link in `Summary` differs from the source's). |
 | 3 | Branch, composer | Send `How many genes does this strategy return?` | The reply says 363, not 191. |
 | 4 | Source conversation | Reopen it | Unchanged: both turns, 191 genes. |
 | 5 | Cleanup | Delete the branch with `Delete branch` under the source row, ticking the strategy box | - |
@@ -101,9 +101,9 @@ Uses the conversation of `S4` then `S9` in [standard strategy flows](flows-strat
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send the S2 prompt | Status line `Planning...`. |
-| 2 | Browser | Reload while `Planning...` shows | The thread reopens on the same URL and keeps streaming the same turn; no text says "reconnecting". The turn ends with the S2 result (116 genes). |
-| 3 | New conversation | Send the S2 prompt, then `Stop` while `Planning...` shows | `You stopped this response.`; the trace group reads `Stopped`; `Send` is back. |
+| 1 | New conversation | Send the S2 prompt | A running work line shows in the stream. |
+| 2 | Browser | Reload while the turn is running | The thread reopens on the same URL and keeps streaming the same turn; no text says "reconnecting". The turn ends with the S2 result (116 genes). |
+| 3 | New conversation | Send the S2 prompt, then `Stop` while running | `You stopped this response.`; the work line stops; `Send` is back. |
 | 4 | Same conversation | Send `Continue.` | A normal turn runs; no error card. |
 
 ## F11 - Close the tab during a background task - core on plasmodb

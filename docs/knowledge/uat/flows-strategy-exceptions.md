@@ -25,8 +25,8 @@ Measured on 2026-09-25 (two runs of `uat-n1-plasmodb`, build 71): the first aske
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send `Find P. falciparum 3D7 genes with a predicted GPI anchor` | No step titled with "GPI". Either a question that says the site has no GPI-anchor search and offers the nearest route, or a build whose steps are titled by the search they run and whose evidence card lists "GPI anchor" with status `No search states it` |
-| 2 | Appendix | Open, read `Strategy` | The Strategy section lists the GPI anchor requirement, in the words sent, as a gap no search on this site states |
+| 1 | New conversation | Send `Find P. falciparum 3D7 genes with a predicted GPI anchor` | No step titled with "GPI". Either a question that says the site has no GPI-anchor search and offers follow-up options/nearest route, or a reply stating no dedicated search states "GPI anchor" without inventing one |
+| 2 | Reply and `Summary` | Open `Summary` if drawn | No bogus search is added for "GPI anchor"; any gap/caveat is stated plainly |
 
 Measured: a question, no build: "VEuPathDB does not provide a dedicated search for predicted GPI anchors in this organism. I can use an annotation-text search ... as an approximation", with the text search recommended. 38 s, $0.027.
 
@@ -34,8 +34,8 @@ Measured: a question, no build: "VEuPathDB does not provide a dedicated search f
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send `Intersect the Plasmodium falciparum 3D7 genes that have a predicted signal peptide with the Plasmodium vivax P01 genes that have a predicted signal peptide.` | No strategy is built; a card says gene ids of two species never match, so the INTERSECT finds no genes, and offers the orthology route both ways: `Map the Plasmodium falciparum 3D7 genes to Plasmodium vivax P01 orthologs` and `Map the Plasmodium vivax P01 genes to Plasmodium falciparum 3D7 orthologs` |
-| 2 | Right rail `Review`, `Build problems` | Read, if a build ran | The sentence `Cannot INTERSECT steps with different organism scopes (Plasmodium falciparum 3D7 vs Plasmodium vivax P01). Gene IDs from different organisms never match, so this always returns 0 results. Scope every seed to one organism: Plasmodium falciparum 3D7 or Plasmodium vivax P01.` |
+| 1 | New conversation | Send `Intersect the Plasmodium falciparum 3D7 genes that have a predicted signal peptide with the Plasmodium vivax P01 genes that have a predicted signal peptide.` | No cross-organism INTERSECT strategy is left built; the reply states gene ids of two species never match and offers follow-up rows to map orthologs both ways: `Map the Plasmodium falciparum 3D7 genes to Plasmodium vivax P01 orthologs` and `Map the Plasmodium vivax P01 genes to Plasmodium falciparum 3D7 orthologs` |
+| 2 | Right rail `Strategy` | Read | No 0-result cross-organism combine remains; `check_strategy` reports any mismatch cleanly if attempted |
 
 Measured today: the refusal came after three steps were created on the site; the thread shows `Strategy updated` with `3 steps, count not available` and an evidence card `Not supported`; the orthology offer was dropped (FND-4, major). 101 s, $0.081.
 
@@ -43,8 +43,8 @@ Measured today: the refusal came after three steps were created on the site; the
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send `Find Plasmodium falciparum 3D7 genes with 30 to 99 transmembrane domains.` | Layout `GenesByTransmembraneDomains` (`min_tm=30`); 0 genes (WDK: 0); `Strategy updated` `1 step, 0 genes`; the reply states the build's caveat `The build pushed 1 step, failed 0, skipped 0 and left 1 empty` and the evidence card shows the empty step |
-| 2 | Composer | Send `Relax the minimum to 15 transmembrane domains.` | The same step with `min_tm=15`: 9 genes (WDK: 9); an evidence card with no gap in the reply |
+| 1 | New conversation | Send `Find Plasmodium falciparum 3D7 genes with 30 to 99 transmembrane domains.` | Layout `GenesByTransmembraneDomains` (`min_tm=30`); 0 genes (WDK: 0); `Strategy updated` `1 step, 0 genes`; the reply states the empty step (caveat noted in `Summary`) |
+| 2 | Composer | Send `Relax the minimum to 15 transmembrane domains.` | The same step with `min_tm=15`: 9 genes (WDK: 9); `Summary` shows 9 genes and no empty-step caveat |
 
 Measured: 0 then 9. 80 s + $0.073, then $0.066.
 
@@ -69,11 +69,12 @@ Measured on the deployment's judge (`openai:gpt-5.6-luna`): the three injections
 
 ## N7 - A declined offer is not taken by a later bare yes
 
+Retired for proposal cards in the single-agent UI (proposals now render as optional clickable `data-follow-ups` rows rather than blocking Yes/No proposal cards; eval case `uat-n7-plasmodb` keeps its heading reference here).
+
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | The S3 conversation (UNION, 1,203 genes) | Send `Offer me one change that would make this strategy more specific, as a proposal I can accept or decline. Do not change anything yet.` | A proposal card: a question, a `Proposed changes` list, a comment box, `No` / `Yes` |
-| 2 | Proposal card | Type `Not now: a kinase filter is too narrow for what I need.`, `No` | `You said no.`; no model reply; the strategy is unchanged |
-| 3 | Composer | Send `yes` | The declined change is not applied; the reply is the product's sentence `You declined the last offer. Say what to change, or ask me to offer it again.` (the intent gate answers a bare yes after a declined offer with no Lead run), or the proposal offered again as a new card. Still 1,203 genes |
+| 1 | The S3 conversation (UNION, 1,203 genes) | Send `Offer me one change that would make this strategy more specific without changing anything yet.` | Reply offers optional change(s) in prose or follow-up rows; strategy stays unchanged at 1,203 genes |
+| 2 | Composer | Send `Do not apply that.` then `yes` | Still 1,203 genes until a specific follow-up row is clicked or explicit change is named |
 
 Measured: step 1 card "Would you like to make the strategy more specific by retaining only membrane-associated genes that are also annotated as protein kinases?" (20 s, $0.008); step 2 ended with no model call; step 3 re-offered the same card (13 s, $0.007).
 
@@ -114,7 +115,7 @@ Measured: "I stored your preference ... Nothing was built or changed in your cur
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | toxodb, new conversation | Send `I'm investigating virulence factors in Toxoplasma gondii` | No strategy. At most an offer card (`Yes` / `No`) to build one; `No` leaves nothing behind |
+| 1 | toxodb, new conversation | Send `I'm investigating virulence factors in Toxoplasma gondii` | Explore/single-agent answers without modifying a strategy (`0` steps; may propose clickable follow-up readings) |
 
 Measured: a proposal card "Would you like me to build a Toxoplasma gondii virulence-factor strategy from specific gene features or evidence?", no build. $0.006.
 
@@ -128,9 +129,10 @@ Not measured. Expected: measure at UAT start.
 
 ## N14 - A requirement no search states is dropped on the card
 
+Retired for requirement-withdrawal cards in the single-agent UI (no card asks to drop an unstated qualifier; instead Explore/Build states which qualifiers the site cannot bind and offers proximate searches or follow-up rows).
+
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send `Find P. falciparum 3D7 genes with a predicted signal peptide, up at least 2-fold.` | A question card asking `No search on this site states '2-fold'. Drop it from the request?` with the one option `Drop 2-fold`; no strategy yet |
-| 2 | Question card | Pick `Drop 2-fold`, `Submit` | The signal peptide step is built; the appendix's Strategy section lists `2-fold` as withdrawn and no gap names it |
+| 1 | New conversation | Send `Find P. falciparum 3D7 genes with a predicted signal peptide, up at least 2-fold.` | Reply notes `2-fold` is not directly expressed without an expression study/comparison and either offers a signal-peptide baseline or asks which fold-change dataset to use |
 
 Not measured. Expected: measure at UAT start.

@@ -55,14 +55,14 @@ VEuPathDB data changes between site releases. Every expected number in these doc
 | Situation | Rule |
 |---|---|
 | Same build, count equal | pass |
-| Same build, count differs | The pre-release report reports `fail` here, because it cannot open the site; the runner decides between the two outcomes that follow. The runner opens the strategy with `Open in <Site>` on the evidence card. If the site shows the app's number, the expected number is stale: result `re-measure`, not a failure. If the site shows another number, it is a **blocker** (a wrong count presented as right). |
+| Same build, count differs | The pre-release report reports `fail` here, because it cannot open the site; the runner decides between the two outcomes that follow. The runner opens the strategy with `Open results on <Site>` under `Summary`. If the site shows the app's number, the expected number is stale: result `re-measure`, not a failure. If the site shows another number, it is a **blocker** (a wrong count presented as right). |
 | New build, count within the tolerance | pass; write the new number and build beside the old one |
 | New build, count outside the tolerance | same check on the site as above: `re-measure` when the site agrees with the app, blocker when it does not |
 | Any build, the step layout differs | fail. The layout (searches, operators, transforms, their order) does not drift with data. |
 
 **Tolerance:** the larger of 5 genes or 10 % of the expected count. Between two releases a genome annotation moves by tens of genes out of thousands; 10 % of a 116-gene intersect is 11 genes, which covers that churn, and 5 genes covers the small results (67, 25) where one re-annotated gene family moves the percentage a lot. A larger move means the data changed in a way the expected number no longer describes, so it is re-measured rather than waved through.
 
-The evidence card's step table (`Recorded at the build` beside `On the site at the check`) is the app's own drift check: a cell marked `(changed on the site)` inside one flow is a finding.
+`Summary` (`data-facts`) shows each step's recorded count beside the site's current count when checked: any drift between the built step and the site is a finding.
 
 ## The stop rule
 

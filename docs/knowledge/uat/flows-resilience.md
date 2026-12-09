@@ -50,7 +50,7 @@ Needs personal keys on (A2). Expected: measure at UAT start.
 | 2 | App | Read | Banner `The background service is not responding. New messages may take longer to answer.`; the app stays usable |
 | 3 | Composer | Send the S1 prompt | The message is stored and waits; no error yet |
 | 4 | Operator | Start the worker | The waiting turn runs and answers (479 genes); the banner goes |
-| 5 | Operator | Stop the worker in the middle of a turn (after `Planning...` shows) | After about 60 s of silence the turn ends: `Response failed` with `The worker running this turn stopped, which an out-of-memory kill can cause. Send the message again to retry.` (a turn past its age limit reads `The worker running this turn stopped before it finished. Send the message again to retry.`) |
+| 5 | Operator | Stop the worker in the middle of a turn (while a work line is running) | After about 60 s of silence the turn ends: `Response failed` with `The worker running this turn stopped, which an out-of-memory kill can cause. Send the message again to retry.` (a turn past its age limit reads `The worker running this turn stopped before it finished. Send the message again to retry.`) |
 | 6 | Operator, then app | Start the worker; `Try again` | The turn runs again |
 
 ## R5 - A very long conversation
@@ -66,7 +66,7 @@ The thread carries the model history of every turn. A run compacts it when it pa
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send the S2 prompt; at `Planning...` switch the browser offline (DevTools, Network, Offline) for 60 s | The turn keeps running on the server |
+| 1 | New conversation | Send the S2 prompt; while the turn is running switch the browser offline (DevTools, Network, Offline) for 60 s | The turn keeps running on the server |
 | 2 | Browser | Back online, reload | The thread shows the finished turn (116 genes), or keeps following it if it is still running |
 | 3 | Offline again | Click `Good response` on the reply | Toast `The rating was not saved.` |
 | 4 | If the page lost the running turn | Read | Toast `This conversation stopped following the work it has running; reload the page to read where that work got to.` |

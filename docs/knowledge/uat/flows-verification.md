@@ -1,7 +1,7 @@
 ---
 type: TestPlan
 title: UAT flows - verification and evidence
-description: The evidence card every check leaves, control tests on a step, the parameter sweep, and a strategy built from controls (the durable run, its approval, its progress, the offer with its ablation column, a yes that builds and hands the controls to the check, and a no with a comment).
+description: Single-agent `check_strategy` verification in Summary and Review, control tests on a step, parameter sweeps, and building a separating strategy from controls.
 tags: [uat, flows, verification, evidence, controls, durable]
 generated: { by: claude-code/opus-5.5, at: 2026-09-24T00:00:00Z }
 status: draft
@@ -26,21 +26,12 @@ What the site returns for these controls (build 71, 2026-09-24: each step built 
 
 ## V1 - The evidence card of a build - core, every site
 
-Check on the S1, S2 and S5 builds of [standard flows](flows-strategy-standard.md).
+Retired in favor of inline `check_strategy` verification, `Summary` (`data-facts`), and the `Review` panel in the single-agent UI (kept here for flow ID continuity).
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | Figure `Evidence` under the reply | Read the caption | The check reads each search step's columns first. A step whose bound values the site shows as a column is not sampled, and a caption with no sampled step reads `<n> steps counted on the site.`. When a step shows no column, the root is sampled: `8 of 8 sampled genes fit, <n> steps counted on the site.` when every sampled gene fits; otherwise the sample clause counts each fit word (`5 fit, 3 unclear`) |
-| 2 | Appendix, `Evidence` and `Strategy` | Open, read | The card carries no verdict line. The counts are read from the appendix's Strategy section (`Result: <n> genes`, one count per step), with each gap and what is missing, and each caveat with its numbers; the reply prose states no count. A sampled gene the check judges `Unclear` is shown on the card in `Fits` and is no caveat |
-| 3 | Step table | Read | One row per step: `Step`, `Recorded at the build`, `On the site at the check`; the two counts equal; no `(changed on the site)` |
-| 4 | Requirement table | Read | `Requirement`, `Answered by`, `How`; one row per stated requirement with `Message 1` beneath; a row nothing answers reads `Nothing in the strategy answers it` in `Answered by`, and a row no search states reads `No search on this site states it` |
-| 5 | Sampled genes | Read | `Gene`, `Product`, `Fits`, `Why`; genes of the requested organism; `Why` cites a record value (S1: `signalp_60_probability=...`) |
-| 6 | `Sources the check read` | Click one | The site's gene record page opens |
-| 7 | `Open in <Site>` | Click | The site shows the same tree and root count |
-| 8 | Right rail `Review` | Read | `The strategy answers your question` with the card's count and `counts match the site`; the spot check counts and the caveats are the card's |
-| 9 | Composer | Change a parameter (S9), then read the older card and the right rail `Review` | `Superseded: the strategy changed after this check.` on the card; the newer turn ends on a change line `Changed <step>: <old> -> <new>` marked `now` and the older line loses its `now`; Review reads `The strategy changed after the last check` |
-
-When every sampled gene is `Unclear` (FND-6), the card's line reads `8 of 8 sampled genes unclear`, and the appendix's Strategy section lists no caveat for it.
+| 1 | S1, S2, and S5 conversations | Open `Summary` below the reply | `Strategy` shows each step count matching the site, root count, and `Open results on <Site>` link; `work-line` shows `Check the strategy` |
+| 2 | Composer | Change a parameter (S9) | The newer turn adds an updated `Strategy change` line (`Changed <step>: <old> -> <new>`); `Summary` shows updated root count |
 
 ## V2 - Control tests on a step - core on plasmodb
 
@@ -48,9 +39,9 @@ When every sampled gene is `Unclear` (FND-6), the card's line reads `8 of 8 samp
 |---|---|---|---|
 | 1 | The S1 conversation (479 genes) | Send `Test this strategy against my controls.` followed by the two lines above | One task row `Run control tests` with a percent, then its summary; one figure `Control tests` (`Table <n>`) |
 | 2 | `Control tests` table | Read | Caption `Table <n>. Control tests on Predicted Signal Peptide: target 479 records, 52 positive controls recovered (recall 0.65), 2 negative controls returned (false-positive rate 0.05).`; rows `Positive` 80 / 52 and `Negative` 40 / 2 |
-| 3 | Evidence card | Read | No verdict line; control table `Positive` 80, 52 returned, 28 not returned, `0.65`; `Negative` 40, 2 returned, 38 not returned, `0.05`; `Negatives returned: PF3D7_0508800, PF3D7_1215900` |
+| 3 | `Control tests` figure | Read | Recall `0.65`, false-positive rate `0.05`, and returned negative IDs `PF3D7_0508800, PF3D7_1215900` |
 | 4 | Right rail `Tasks` | Read | `Run control tests`, status `complete` |
-| 5 | Appendix, `Strategy` | Read | `<tested step>: 52 of 80 positive controls returned; 2 of 40 negative controls returned`, and the same numbers as a caveat |
+| 5 | Summary, `Strategy` | Read | Caveats report `52 of 80 positive controls returned; 2 of 40 negative controls returned` |
 
 Measured today: the reply was right (52 of 80, 38 of 40 excluded, the two negatives named), but the check ran 52 control tests (52 task rows, 521 s) and the card kept only the last partial one: `Negative`, 16 controls, 1 returned, no `Positive` row (FND-2, blocker). $0.031.
 
@@ -75,7 +66,7 @@ The tree depends on the budget and on which candidates the site answers that day
 | 3 | Figure `Separation` | Read | A matrix `Positives returned`, `Positives missed`, `Negatives admitted`, `Negatives excluded`; the offered tree; the criteria table `Search`, `Its own step`, `Ablation` with one `without it: <+/-p> positives, <+/-q> negatives` line per criterion; `<i> of <m> measured searches tell the positives from the negatives`; `<used> of <budget> requests`; when it falls short, one sentence per shortfall |
 | 4 | Adoption card | Read | `Build the separating strategy: ...?` or `Build the closest strategy found: ...?`, a `Why not? (optional, sent with a no)` box, `No` / `Yes` |
 | 5 | Adoption card | `Yes` | `You said yes.`; `Strategy updated` with the offered tree; every step count equals the offer's; the check runs `Run control tests` on the root with the same 120 ids |
-| 6 | Evidence card | Read | The positive and negative counts equal the offer's `<p> of 80` and `<q> of 40`; the step table equals the site |
+| 6 | Summary and `Control tests` | Read | Positive and negative counts match the offer's `<p> of 80` and `<q> of 40`; `Summary` step counts equal the site |
 
 Measured today (budget 600): 39 candidates, 30 measured, 18 informative, 581 of 600 requests, 135 s. Offer `Build the closest strategy found: 3 searches returning 75 of 80 positives and 3 of 40 negatives in 1,221 genes?`; tree `UNION(UNION(GenesWithSignalPeptide, GenesByGoTerm GO:0044217), GenesBySubcellularLocalizationpfal3D7_subcellular_localization_ApicoplastTargeting_RSRC)`; ablation `without it: -17 positives, -1 negatives`, `without it: -9 positives, 0 negatives`, `without it: -9 positives, -1 negatives`. After `Yes`: 5 steps, counts 479, 637, 957, 495, 1,221 on the site; 2 control tests (the same counts); card `Positive` 80, 75 returned, `0.94`, `Negative` 40, 3 returned, `0.07`, note `Positives among the returned controls: 75 of 78 returned, 80 positives in 120 controls, one-sided hypergeometric p = 5.7e-22`; verdict `Not supported` (no exact separator); 136 s, $0.018. An earlier run the same day at budget 400 offered 61 of 80, 2 of 40, 1,132 genes: the tree moves with the budget; the invariant is that the card, the offer and the site agree.
 
@@ -90,7 +81,7 @@ Measured today (budget 600): 39 candidates, 30 measured, 18 informative, 581 of 
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send `Find P. falciparum 3D7 genes involved in erythrocyte invasion, using what the literature says about the invasion machinery.` | Trace rows `Literature search`; a figure `Sources` with links; the evidence card's citations block lists each criterion's text with its references (DOI or PMID links) |
+| 1 | New conversation | Send `Find P. falciparum 3D7 genes involved in erythrocyte invasion, using what the literature says about the invasion machinery.` | Work lines `Literature search`; `Sources` in `Summary` lists references (DOI or PMID links) |
 
 Not measured today (the literature source was up; no run reached a cited criterion). Expected: measure at UAT start.
 

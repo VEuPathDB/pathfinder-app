@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **UAT flow checklists aligned with single-agent UI.**
+  Updated `docs/knowledge/uat/` (`exit-criteria.md`, `index.md`, and `flows-*.md`) to reference `Summary` (`data-facts`), `work-line`, follow-up rows, and `check_strategy` in place of deleted pipeline cards and stage groups while keeping all eval corpus heading anchors intact, closing `the-uat-flows-follow-the-single-agent`.
 * **Google models carry explicit catalog price meters.**
   Added `CatalogMeter` rates to all five Google cloud entries in `platform/model_catalog.py` (`3.00`, `1.50`, `4.00`, `0.75`, `0.30` per MTok) and replaced the snapshot-fallback test with `test_every_cloud_entry_carries_a_catalog_meter`, closing `every-model-has-a-catalog-price`.
 * **Lean single-agent E2E suite replaces pipeline UAT and journey specs.**
@@ -665,7 +667,7 @@
   Ten more decisions that governed only the pipeline are superseded and the rest that named
   it are rewritten. The backlog item on corpus plans with an analysis below the root left with
   the requirements it measured, and the UAT flows wait on a rewrite
-  ([the UAT flows follow the single agent](backlog/the-uat-flows-follow-the-single-agent.md)).
+  (the UAT flows follow the single agent).
 
 ## 2026-12-04
 

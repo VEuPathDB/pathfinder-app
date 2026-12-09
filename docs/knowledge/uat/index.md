@@ -146,10 +146,9 @@ Where each rule, card, background tool, thread part, command, settings tab and r
 | Card | Flows |
 |---|---|
 | Question card (`consult_user`) | N1, N8, X4 |
-| Proposal card (`propose_changes`) | N7, N12, C9, V3 |
-| Adoption card (`adopt_separating_strategy`) | V4, V5 |
-| Approval of a background tool | V3 (`optimize_search_parameters`), V4 (`separate_controls`) |
-| Approval of an edit | S13 and C8 (`clear_strategy`), N5 (`delete_step`), S12 (`replace_subtree`) |
+| Approval of a background tool | V3 (`optimize_search_parameters`), V4 (`separate_controls`), V4 (`adopt_separating_strategy`) |
+| Approval of an edit | S13 and C8 (`clear_strategy`), N5 (`delete_step`), S12 (`replace_subtree`), S7 (`insert_saved_strategy`) |
+| Follow-up rows (`data-follow-ups`) | S1, N3, X2, Explore readings |
 
 ### Background tools
 
@@ -160,25 +159,23 @@ Where each rule, card, background tool, thread part, command, settings tab and r
 | `run_eda_compute` | E2, E4, E6, F11, UD1, UD2 |
 | `separate_controls` | V4, V5 |
 
-### Thread parts (`KnownDataPartKind`, 31)
+### Thread parts (`KnownDataPartKind`)
 
 | Part | Flows | Part | Flows |
 |---|---|---|---|
-| `data-sub-agent-call` | S1 | `data-memory-retrieved` | M3 |
-| `data-sub-agent-step` | S1 step 4 | `data-gene-set` | G1 |
-| `data-ledger-update` | V1 step 8 | `data-strategy-change` | V1 step 9 |
+| `data-work-lines` | S1, V6 | `data-memory-retrieved` | M3 |
+| `data-follow-ups` | S1, Explore readings | `data-gene-set` | G1 |
+| `data-turn-route` | Explore, Auto builds | `data-strategy-change` | S9 |
 | `data-background-task-started` | V2, E2 | `data-user-question-answers` | N1 step 3 |
 | `data-task-progress` | V2, E2, V4 | `data-conversation-title` | F4 |
-| `data-task-completed` | V2, E2, F11 | `data-scratchpad-updated` | M4 |
-| `data-control-test-results` | V2 | `data-turn-usage` | A3 |
-| `data-evidence-card` | V1 | `data-turn-status` | F10 |
-| `data-separation-result` | V4 | `data-turn-stopped` | F10 step 3 |
-| `data-turn-failed` | R4, N6 | `data-lead-usage` | A1 |
-| `data-graph-snapshot` | S1 | `data-tool-summary` | S1 step 4 |
-| `data-graph-cleared` | S13 | `data-eda.analysis-state` | E2 |
-| `data-variant-comparison` | V7 | `data-eda.subset-preview` | E2 |
-| `data-scored-comparison` | V3 | `data-eda.viz` | E2, E3 |
-| `data-research.sources` | S15, V6 | | |
+| `data-task-completed` | V2, E2, F11 | `data-facts` | S1, S9, V2 |
+| `data-control-test-results` | V2 | `data-turn-usage` | A1, A3 |
+| `data-separation-result` | V4 | `data-turn-status` | F10 |
+| `data-turn-failed` | R4, N6 | `data-turn-stopped` | F10 step 3 |
+| `data-graph-snapshot` | S1 | `data-graph-cleared` | S13 |
+| `data-variant-comparison` | V7 | `data-eda.analysis-state` | E2 |
+| `data-scored-comparison` | V3 | `data-eda.subset-preview` | E2 |
+| `data-eda.viz` | E2, E3 | `data-research.sources` | S15, V6 |
 
 ### Slash commands and settings tabs
 
@@ -210,9 +207,9 @@ Where each rule, card, background tool, thread part, command, settings tab and r
 | A qualifier no search states (`No search states it`) | N2 |
 | An empty step (the reply states `The build pushed ... left 1 empty`) | N4 |
 | A delete the tree cannot place | N5 |
-| An offer declined, then a bare yes | N7 |
+| An offer declined, then a bare yes (retired card; see N7) | N7 |
 | A second build on a built conversation | N13 |
-| A requirement no search states, dropped on the card | N14 |
+| A requirement no search states (retired card; see N14) | N14 |
 | A provider refusing the researcher's key; keys off | A2, R3 |
 | The monthly allowance spent | R8 |
 | The worker stopped | R4 |

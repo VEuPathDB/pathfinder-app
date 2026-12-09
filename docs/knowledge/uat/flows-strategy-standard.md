@@ -15,13 +15,13 @@ Every count below is genes (WDK `estimatedSize`), measured on build 71 on 2026-0
 
 | Where | Expect |
 |---|---|
-| Status line under the reply | `Planning...`, then `Checking...` |
-| Trace | Groups `PLANNING` and `CHECKING` (CSS); rows `Find searches`, `Read a search`, `Choose a search`, `Arrange the steps`, `Read the strategy`, `Count results`, `Read sample records` |
+| Work stream | Inline work lines (`work-line`, e.g., `Find searches`, `Build the strategy`, `Check the strategy`); when `Show raw tool calls` is enabled in Settings -> Advanced, `Details` reveals individual `trace-row` calls |
 | Figure `Strategy updated` | caption `<n> steps, <root count> genes` |
-| Figure `Evidence` | no verdict line; step table `Step`, `Recorded at the build`, `On the site at the check`, both columns equal; the requirement table; up to 8 sampled genes; link `Open in <Site>` |
+| Summary (`data-facts`) | Collapsible `Summary · <count> genes` section under the reply with step breakdown, root count, and `Open results on <Site>` link; `check_strategy` summary validates built steps and requirements |
+| Follow-up rows (`data-follow-ups`) | Up to a few clickable next-step buttons under the reply (`Suggest next steps` in Build or proposed readings in Explore) |
 | Reply | names each step by the search it runs (`Predicted Signal Peptide`, `Transmembrane Domain Count`, `Transform by Orthology`) with the reason, and states the root count |
 | Right rail `Strategy` | opens by itself; footer `<n> steps`; the tree shows each step with `<count> genes`; a combine reads `Intersect`, `Union`, `Minus`, `Right minus` or `Colocate` |
-| The site (`Open in <Site>`) | the same tree and counts |
+| The site (`Open results on <Site>`) | the same tree and counts |
 
 Cleanup for every S flow: F7 step 4 (delete with `Also delete strategy from <site name>` ticked).
 
@@ -45,15 +45,15 @@ Measured runs of these prompts: S1 plasmodb 479 (101 s, $0.074). S2 plasmodb 116
 |---|---|---|---|
 | 1 | Sidebar | `New conversation` | Empty thread |
 | 2 | Composer | Send `Find <X> genes whose proteins have a predicted signal peptide.` | The build pattern above |
-| 3 | Thread | Read | Layout `GenesWithSignalPeptide`; `Strategy updated` `1 step, <S1> genes`; evidence step row `Predicted Signal Peptide` with `signalp_version` `SignalP-6.0` in its parameters (a reply that names the version is welcome and not required) |
-| 4 | Trace, row `Choose a search` | Read the summary | It must count genes. Today it reads `479 transcripts` (FND-5, major) |
+| 3 | Thread | Read | Layout `GenesWithSignalPeptide`; `Strategy updated` `1 step, <S1> genes`; `Summary` lists `Predicted Signal Peptide` with `<S1>` genes |
+| 4 | Work lines (`Details` with raw calls on) | Read | Calls `Build the strategy` / `Check the strategy` show matching gene counts (`479 genes`, not `479 transcripts`; FND-5) |
 
 ## S2 - Two searches, INTERSECT - core
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | New conversation, composer | Send `Find <X> genes with a predicted signal peptide and 2 to 99 transmembrane domains.` | Layout `INTERSECT(GenesWithSignalPeptide, GenesByTransmembraneDomains)`; `Strategy updated` `3 steps, <S2> genes`; the two inputs as in the table |
-| 2 | Evidence card | Read | Checks on the site `Passed` for step validity, the bound values, the INTERSECT counts, the result count and the organism; a requirement no check reads is `Not checked` |
+| 2 | Summary and Review | Read | `check_strategy` validates the built steps, parameter values, INTERSECT counts, and root count against the site; `Summary` matches `Review` |
 | 3 | If the reply says a search was not added and asks to continue | Send `Yes, please finish the transmembrane-domain filter.` | The same layout and count (measured: 116, 130 s, $0.090). The first turn stopping is FND-10 (major) |
 
 Keep this conversation for S5, S6, S9, S10, S11 (branch it with F8 before each, or rebuild).
@@ -118,7 +118,7 @@ The app has no "import by signature" of a shared strategy link; this dialog is t
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | The S4 conversation (363 genes) | Send `Change the transmembrane range to 1 to 99.` | Layout unchanged, `min_tm=1`: MINUS 191 genes (479, 1,628); the signal-peptide step keeps its WDK step id (evidence card link path ends with the same root step id as before) |
+| 1 | The S4 conversation (363 genes) | Send `Change the transmembrane range to 1 to 99.` | Layout unchanged, `min_tm=1`: MINUS 191 genes (479, 1,628); the signal-peptide step keeps its WDK step id (`Summary` `Open results on PlasmoDB` link path ends with the same root step id as before) |
 | 2 | Reply | Read | Says the signal-peptide criterion was kept. Measured: 191, 128 s, $0.081 |
 | 3 | The site (`Open in <Site>`), the TM step, `Revise` | Change `Minimum Number of Transmembrane Domains` back to `2`, run it | The site's MINUS reads 363 |
 | 4 | Composer | Send `How many genes does this strategy return now?` | 363: the answer reads the edit made on the site |

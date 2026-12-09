@@ -33,7 +33,7 @@ Expected numbers, measured on 2026-09-24: the comparison `wildtype` (group A) ag
 | 2 | Thread | Read the study card | Titled with the study; `8 of 12 Sample, 45,760 of 68,640 pfal3D7 htseq counts`; chip `genotype is one of wildtype, delta-DHC mutant`; `Open in PlasmoDB`; `Open study` |
 | 3 | Thread | Read the task row | `Run differential expression`, `~120 s`, progress `Checking for a cached result`, `Starting the compute`, `Reading the statistics`, `Compute complete` |
 | 4 | Thread | Read the figure | Volcano titled with the effect size (`log2(Fold Change)`); caption ends `201 of 5,490 genes retained: 31 higher in delta-DHC mutant; 170 higher in wildtype).`; `Group A: wildtype - Group B: delta-DHC mutant`; selection `201 genes selected at these thresholds: 31 higher in delta-DHC mutant; 170 higher in wildtype`; `Gene ids higher in delta-DHC mutant (31)` and `Gene ids higher in wildtype (170)`, each with its own copy button |
-| 5 | Thread | Read the rest | `Strategy updated` `1 step, 201 genes`, step `Genes that differ between wildtype and delta-DHC mutant` (`GenesByEdaVizWithCompute`); an evidence card under the reply |
+| 5 | Thread | Read the rest | `Strategy updated` `1 step, 201 genes`, step `Genes that differ between wildtype and delta-DHC mutant` (`GenesByEdaVizWithCompute`); `Summary` shows the step and count |
 | 6 | Reply | Read | DESeq, sense counts, 5,490 genes tested, 201 pass, 31 higher in delta-DHC mutant, 170 higher in wild type |
 | 7 | Right rail `Study` | Read | The study, the analysis name, `1 filter · 1 computation`, `Open study` |
 

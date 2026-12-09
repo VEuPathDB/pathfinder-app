@@ -9,7 +9,7 @@ status: draft
 
 # Layout and access (L)
 
-Run once, on plasmodb, on a conversation that holds S2 and its evidence card. A side panel stays beside the conversation only while the conversation keeps 600 px; otherwise the one opened last floats over it as a drawer, and a floating panel closes on load, on navigation and on resize. The sidebar is 220 to 360 px.
+Run once, on plasmodb, on a conversation that holds S2 (`116` genes) and its `Summary` (`data-facts`). A side panel stays beside the conversation only while the conversation keeps 600 px; otherwise the one opened last floats over it as a drawer, and a floating panel closes on load, on navigation and on resize. The sidebar is 220 to 360 px.
 
 ## L1 - 1024 px wide - core, once
 
@@ -17,8 +17,8 @@ Run once, on plasmodb, on a conversation that holds S2 and its evidence card. A 
 |---|---|---|---|
 | 1 | Browser window 1024 x 768 | Open the S2 conversation | No horizontal scroll of the page; the composer, `Send` and the usage pill visible |
 | 2 | Panel toggle `Strategy` (top right of the conversation) | Open | The panel shows the root count and the 3 steps without clipping |
-| 3 | Evidence card | Open the appendix below the reply, read `Evidence` | Every column of the step and requirement tables readable (wrapping allowed, no cut text) |
-| 4 | Appendix | Read the closed line, then open it | The closed line reads `Appendix · <n> sections · <count> genes` and, with caveats, `<n> caveats`. Open, the sections read `A. Strategy`, `B. Evidence` and on, in two columns from three sections, one heading size and one text size in every section |
+| 3 | Summary and follow-up rows | Open `Summary` below the reply | Every step row and count in `Strategy` is readable without clipped text (wrapping allowed), and follow-up rows wrap cleanly |
+| 4 | Summary | Read the closed line, then open it | The closed line reads `Summary · <count> genes` (plus any caveats). Open, sections read `A. Strategy` and on, in two columns from three sections, one heading size and one text size in every section |
 
 ## L2 - Phone width - once
 
@@ -26,7 +26,7 @@ Run once, on plasmodb, on a conversation that holds S2 and its evidence card. A 
 |---|---|---|---|
 | 1 | Browser 390 x 844 | Open the app | The sidebar and the right rail are collapsed; `Open conversation sidebar` opens the list |
 | 2 | Conversation | Send `/help` | The slash menu fits the width |
-| 3 | Evidence card, question card, proposal card | Read and answer | Each fits; buttons reachable without zooming; the open appendix is one column |
+| 3 | Question card, approval card, follow-up rows | Read and answer | Each fits; buttons reachable without zooming; open `Summary` is one column |
 
 ## L3 - Keyboard only - core, once
 
@@ -37,7 +37,7 @@ Run once, on plasmodb, on a conversation that holds S2 and its evidence card. A 
 | 3 | Composer | `/`, ArrowDown twice, Enter | The third command opens; Escape clears the input |
 | 4 | N1 question card | Tab to an option, Space; Tab to `Next`, Enter; at the last question Tab to `Submit`, Enter | The answers are sent |
 | 5 | S13 approval card | Tab to `Approve`, Enter | `Approved` |
-| 6 | N7 proposal card | Tab into the comment box, type, Tab to `No`, Enter | `You said no.` |
+| 6 | Control tests and adoption cards | Tab to action buttons, Enter | Focus rings visible and keyboard operable (proposal cards retired with the pipeline) |
 | 7 | Settings | Open with the nav rail button; Tab through the tabs; Escape | Each tab is reachable and has a visible focus ring; Escape closes (the tabs are plain buttons, not a tab list) |
 
 ## L4 - Dark mode - once
@@ -48,7 +48,7 @@ Strategist has no dark-mode switch and does not follow the operating system; its
 |---|---|---|---|
 | 1 | The operating system in dark mode | Reload | The app stays light (by design; see [known limits](known-limits.md)) |
 | 2 | Browser console | Run `document.documentElement.dataset.theme = "dark"` | Thread, cards, the Strategy panel and Settings turn dark without a reload; text stays readable |
-| 3 | Same | Read the evidence card and the E3 volcano | `Nothing in the strategy answers it` and `No search on this site states it` readable in `Answered by`; volcano points and threshold lines visible |
+| 3 | Same | Read `Summary`, follow-up rows, and the E3 volcano | Step facts, follow-up rows, volcano points, and threshold lines remain legible in dark theme |
 | 4 | Sidebar, light | Read the active row | Readable (the e2e suite holds its contrast to 4.5:1 on four sites) |
 
 ## L5 - Screen-reader names - once
@@ -56,7 +56,7 @@ Strategist has no dark-mode switch and does not follow the operating system; its
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | A screen reader, the thread | Navigate | The thread is a `log`; buttons read `Send`, `Stop`, `Attach a gene-ID list, an image or a PDF`, `Good response`, `Bad response`, `Branch to a new conversation from here`, `Open Strategy`, `Open Review`, `Monthly spend <n>% of allowance` |
-| 2 | Evidence card counts | Focus a count | `<n> positive controls recovered, click to copy the ids` |
+| 2 | Control tests table and copy buttons | Focus interactive controls | Accessible names state positive/negative control copy actions cleanly |
 
 ## L6 - A shared conversation - once
 
