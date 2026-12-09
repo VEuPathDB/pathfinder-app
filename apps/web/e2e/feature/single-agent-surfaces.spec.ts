@@ -36,15 +36,30 @@ test.describe("Single-agent UI surfaces", { tag: "@turn" }, () => {
     const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleBuild);
 
     const reply = chatPage.replyCounting(counts.root);
-    await expect(reply.getByTestId("work-line")).toHaveCount(3);
-    await expect(reply.getByTestId("turn-summary")).toHaveCount(1);
-    await expect(reply.getByTestId("data-facts")).toHaveCount(1);
-    await expect(
-      reply.getByRole("button", { name: /Keep those of the same organism/ }),
-    ).toBeEnabled();
+    await expect(reply.getByTestId("work-line")).toHaveCount(2);
+    await expect(reply.getByTestId("strategy-change-line")).toHaveCount(1);
+    await expect(reply.getByRole("link", { name: "Download CSV" })).toHaveCount(1);
+    const keepRow = reply.getByRole("button", {
+      name: /Keep those of the same organism/,
+    });
+    await expect(keepRow).toBeEnabled();
     await expect(
       reply.getByRole("button", { name: /Add the genes of the same organism/ }),
     ).toBeEnabled();
+
+    const rowChatRequestPromise = page.waitForRequest(
+      (req) => /\/api\/v1\/chat$/.test(req.url()) && req.method() === "POST",
+    );
+    await chatPage.answerCard(() => keepRow.click());
+    const rowChatBody = (await rowChatRequestPromise).postDataJSON() as {
+      rowId?: unknown;
+    };
+    expect(typeof rowChatBody.rowId === "string" && rowChatBody.rowId.length > 0).toBe(
+      true,
+    );
+    await expect(chatPage.assistantMessages).toHaveCount(3);
+    await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleIntersect);
+    await expect(page.getByTestId("strategy-change-line")).toHaveCount(2);
   });
 
   test("Advanced settings toggle token usage and raw tool call rows on a build reply", async ({
@@ -62,10 +77,20 @@ test.describe("Single-agent UI surfaces", { tag: "@turn" }, () => {
     const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleBuild);
     const reply = chatPage.replyCounting(counts.root);
 
+    await expect(reply.getByTestId("trace-usage")).toHaveCount(0);
+    const footer = page.getByTestId("spend-ring");
+    await expect(footer).toBeVisible();
+
+    await settingsPage.open();
+    await settingsPage.openTab("Advanced");
+    await page
+      .getByRole("dialog", { name: "Settings", exact: true })
+      .getByRole("switch", { name: "Show token usage" })
+      .setChecked(true);
+    await settingsPage.close();
     await expect(reply.getByTestId("trace-usage")).toHaveCount(1, {
       timeout: replayBudget(20_000, 60_000),
     });
-    const footer = page.getByTestId("spend-ring");
     await expect(footer).toBeVisible();
 
     await settingsPage.open();
@@ -87,9 +112,9 @@ test.describe("Single-agent UI surfaces", { tag: "@turn" }, () => {
     await settingsPage.close();
 
     await openTrace(reply);
-    await expect(reply.getByTestId("trace-row")).toHaveCount(3);
+    await expect(reply.getByTestId("trace-row")).toHaveCount(2);
     await expect(reply.getByRole("button", { name: "Raw", exact: true })).toHaveCount(
-      3,
+      2,
     );
 
     const buildCall = reply.getByTestId("tool-call-part").filter({
@@ -116,22 +141,22 @@ test.describe("Single-agent UI surfaces", { tag: "@turn" }, () => {
       prompt("single-export", `Find all ${siteOrganism(siteId)} genes.`),
     );
     await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleBuild);
-    await expect(page.getByRole("link", { name: "Download the CSV file" })).toHaveCount(
-      1,
-      { timeout: replayBudget(20_000, 60_000) },
-    );
+    await expect(page.getByRole("link", { name: "Download CSV" })).toHaveCount(1, {
+      timeout: replayBudget(20_000, 60_000),
+    });
 
     await chatPage.sendAndSettle(
       prompt("remember", "Remember that I work with P. falciparum 3D7."),
     );
+    await chatPage.approveCard();
     await expect(
       chatPage.assistantReply(/preference is kept/i).getByTestId("work-line-text"),
-    ).toContainText(["Remember", "Check the strategy", "Suggest next steps"]);
+    ).toContainText([/a note/i, "Checked the strategy against the request"]);
 
     await expect
       .poll(
         async () => {
-          const resp = await apiClient.get(`api/v1/memory?siteId=${siteId}`);
+          const resp = await apiClient.get("api/v1/memories");
           expect(resp.status()).toBe(200);
           const body = (await resp.json()) as MemoryListResponse;
           return body.preferences.some(

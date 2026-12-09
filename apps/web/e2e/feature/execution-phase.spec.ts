@@ -31,7 +31,7 @@ test.describe("Execution phase", { tag: "@turn" }, () => {
       name: /Add the genes of the same organism/,
     });
     await expect(row).toBeEnabled({ timeout: replayBudget(15_000, 60_000) });
-    await row.click();
+    await chatPage.answerCard(() => row.click());
     await expect(chatPage.assistantMessages).toHaveCount(2, {
       timeout: replayBudget(45_000, 240_000),
     });

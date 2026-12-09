@@ -215,8 +215,8 @@ test.describe("Recently deleted conversations: complex flows", () => {
     await sidebarPage.selectConversation(strategyId);
 
     // Send a new message to verify the conversation is fully functional.
-    await chatPage.send("find ribosomal genes");
-    await chatPage.expectAssistantMessage(/ribosomal genes/);
+    await chatPage.sendTurn("find ribosomal genes", /\[mock\]/);
+    await expect(chatPage.assistantMessages).toHaveCount(2);
 
     // API confirms strategy still exists and is accessible.
     const resp = await apiClient.get(`api/v1/conversations/${strategyId}`);

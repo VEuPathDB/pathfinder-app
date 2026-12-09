@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **Single-agent E2E recordings verified (77/77 replay) and CI E2E enabled.**
+  Recorded the 7 updated/new `feature/` specs against QA via `cedar`, verified the follow-up row click round-trip in `single-agent-surfaces.spec.ts` and the live QA Explore-to-Build EDA comparison handoff (`DS_66f9e70b8a`, `GenesByRNASeqpfal3D7_Su_seven_stages_rnaSeq_RSRCDESeq`), passed all 77 E2E tests in offline replay, and enabled `E2E_ENABLED=true`, closing `the-e2e-specs-follow-the-single-agent`, `the-row-click-and-uat-n1-are-verified-on-qa`, and `the-e2e-tier-runs-on-replayed-recordings`.
 * **Dev-site benchmark harness, gold gene-set grading, and private split repo.**
   Added personal dev-site benchmark support (`muharram.yml` in the private benchmark repo), build-keyed gold gene-set materialization (`GoldCache`, `evals derive-golds`), Jaccard gene-set overlap grading and deterministic reply checks (`evals/geneset.py`, `evals/reply_checks.py`), paired cluster-bootstrap comparison (`evals/stats.py`, `evals compare`), offline corpus auditing (`evals/triage.py`, `evals triage`), WDK strategy sweep cleanup (`--sweep-wdk`), baseline policies (`--baseline`), multi-seed/concurrency/aggregate-only flags on `evals run`, and initialized private `VEuPathDB/ai-strategy-benchmark` for `judge` and `heldout` splits.
 * **UAT flow checklists aligned with single-agent UI.**
@@ -692,8 +694,7 @@
   case does. `conversation_analyses.subset_previewed` is dropped with the Lead's preview read,
   and the `build_agent` column never reached a release. Code the deletion left with no caller
   is deleted, its tests with it. The e2e specs that covered only pipeline cards are deleted and the
-  rest wait on a recording
-  ([the e2e specs follow the single agent](backlog/the-e2e-specs-follow-the-single-agent.md)).
+  rest wait on a recording (`the-e2e-specs-follow-the-single-agent`).
 * **A clicked row that wrote and then failed records the write.** `apply_row` reads the
   written strategy before and after the row, as the write wrapper does, through one function
   (`record_writes_since`), so the preview, the budget text and the snapshot see a partial

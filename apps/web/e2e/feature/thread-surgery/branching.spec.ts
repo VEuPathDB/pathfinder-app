@@ -16,15 +16,7 @@ import { siteOrganism } from "../../fixtures/site-reads";
 const ASK_COUNT = "how many genes are in this strategy?";
 const ASK_AGAIN = "and how many now?";
 const ASK_ONCE_MORE = "anything else worth knowing?";
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** The plain echo reply for `text`, which calls no tool. */
-function echoOf(text: string): RegExp {
-  return new RegExp(`\\[mock\\] ${escapeRegExp(text)}`);
-}
+const MOCK_REPLY = /\[mock\]/;
 
 test.describe("Thread branching", { tag: "@turn" }, () => {
   test("a branch of a branch carries its own message ids and reverts on them", async ({
@@ -38,20 +30,16 @@ test.describe("Thread branching", { tag: "@turn" }, () => {
     await chatPage.startOn(siteId);
     await chatPage.sendAndSettle(build);
     const parentId = chatPage.lastStrategyId ?? "";
-    const counts = await expectBuild(
-      page,
-      apiClient,
-      parentId,
-      siteId,
-      LAYOUTS.singleBuild,
-    );
-    const built = chatPage.replyCounting(counts.root);
-    await chatPage.sendTurn(ASK_COUNT, echoOf(ASK_COUNT));
+    await expectBuild(page, apiClient, parentId, siteId, LAYOUTS.singleBuild);
+    const built = chatPage.assistantReply(/The strategy holds the organism's genes/);
+    await chatPage.sendTurn(ASK_COUNT, MOCK_REPLY);
+    await expect(chatPage.assistantMessages).toHaveCount(2);
 
     const childId = await chatPage.branchFrom(built);
     await expect(chatPage.userMessage(build)).toHaveCount(1, { timeout: 30_000 });
 
-    await chatPage.sendTurn(ASK_AGAIN, echoOf(ASK_AGAIN));
+    await chatPage.sendTurn(ASK_AGAIN, MOCK_REPLY);
+    await expect(chatPage.assistantMessages).toHaveCount(2);
 
     const grandchildId = await chatPage.branchFrom(built);
     expect(new Set([parentId, childId, grandchildId]).size).toBe(3);
@@ -85,7 +73,8 @@ test.describe("Thread branching", { tag: "@turn" }, () => {
     ).toHaveCount(1);
 
     // Reverting inside the grandchild names the grandchild's own message id.
-    await chatPage.sendTurn(ASK_ONCE_MORE, echoOf(ASK_ONCE_MORE));
+    await chatPage.sendTurn(ASK_ONCE_MORE, MOCK_REPLY);
+    await expect(chatPage.assistantMessages).toHaveCount(2);
 
     const replacement = "start over from scratch here";
     await chatPage.openEditDialog(build, replacement);

@@ -1,0 +1,2 @@
+{"cassette":"feature@plasmodb/feature/single-agent-surfaces.spec.ts/workspace-layout-and-accessibility-fits-1024-px-without-horizontal-overflow-or-s-3cf62d07","recorded_at":"2026-12-09T21:31:33.571774Z","builds":{"qa.veupathdb.org":72}}
+{"seq":0,"host":"qa.veupathdb.org","method":"GET","path":"/veupathdb.qa/app","query":[],"body":null,"body_base64":false,"credential":"registered","epoch":0,"status":200,"content_type":"text/html;charset=ISO-8859-1","set_cookies":["JSESSIONID"],"response":"bbcff3e9abac96d20fc656ba245b94cfa404e46602f5965263b2c7113dd742f1","ms":144.2}

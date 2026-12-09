@@ -113,8 +113,7 @@ Browser end-to-end tests now run as the lean single-agent `apps/web/e2e/feature/
 the 13 active mock arcs (`apps/api/src/strategist_scripted/models/registry.py`), where `@turn`
 tests run once per site in `E2E_SITES` (`plasmodb` and `vectorbase` in CI). The fourteen
 pipeline-era `apps/web/e2e/uat/` specs and four `apps/web/e2e/journey/` specs were retired
-after the move to Explore and Build; see
-[The e2e specs follow the single agent](../backlog/the-e2e-specs-follow-the-single-agent.md).
+after the move to Explore and Build (rewired and recorded for single-agent replay).
 
 Live-model UAT checks still run against real models from the `flows-*.md` checklists above
 via `apps/api/src/strategist/evals/corpus/` (cases `uat-s1-*`, `uat-s2-*`, `uat-s3`..`s15`,

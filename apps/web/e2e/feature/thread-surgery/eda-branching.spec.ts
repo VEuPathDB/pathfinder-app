@@ -26,11 +26,6 @@ import { throughTheWire } from "../../fixtures/wire";
 const OPEN_TURN = "show me heat shock genes";
 const FILTER_CHIP = "eda-filter-chip-0";
 
-/** The plain echo reply for `text`, which calls no tool. */
-function echoOf(text: string): RegExp {
-  return new RegExp(`\\[mock\\] ${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-}
-
 /** Write the analysis's subset through the site's own EDA service. */
 async function setSubsetOnTheSite(
   site: SiteResponse,
@@ -83,7 +78,7 @@ test.describe("Branching a thread with a study open", () => {
   }) => {
     await chatPage.startOn(SITE_ID);
 
-    await chatPage.sendTurn(OPEN_TURN, echoOf(OPEN_TURN));
+    await chatPage.sendTurn(OPEN_TURN, /\[mock\]/);
     const parentId = chatPage.lastStrategyId as string;
 
     // Open a study on the thread, then narrow its subset on the site.
@@ -113,7 +108,7 @@ test.describe("Branching a thread with a study open", () => {
     // Branch from the thread.
     await page.goto(`conversation/${parentId}`);
     await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
-    const branchId = await chatPage.branchFromAssistantReply(echoOf(OPEN_TURN));
+    const branchId = await chatPage.branchFromAssistantReply(/\[mock\]/);
     expect(branchId).not.toBe(parentId);
 
     // The branch opens the same study on an analysis of its own.

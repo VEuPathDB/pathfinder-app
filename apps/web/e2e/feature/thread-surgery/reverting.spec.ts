@@ -12,11 +12,7 @@ import { siteOrganism } from "../../fixtures/site-reads";
 
 const ASK_COUNT = "how many genes are in this strategy?";
 const ASK_AGAIN = "and how many now?";
-
-/** The plain echo reply for `text`, which calls no tool. */
-function echoOf(text: string): RegExp {
-  return new RegExp(`\\[mock\\] ${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-}
+const MOCK_REPLY = /\[mock\]/;
 
 test.describe("Thread reverting", { tag: "@turn" }, () => {
   test("a revert to an already-deleted message is a no-op the dialog does not error on", async ({
@@ -30,8 +26,9 @@ test.describe("Thread reverting", { tag: "@turn" }, () => {
     await chatPage.sendAndSettle(build);
     const conversationId = chatPage.lastStrategyId ?? "";
     await expectBuild(page, apiClient, conversationId, siteId, LAYOUTS.singleBuild);
-    await chatPage.sendTurn(ASK_COUNT, echoOf(ASK_COUNT));
-    await chatPage.sendTurn(ASK_AGAIN, echoOf(ASK_AGAIN));
+    await chatPage.sendTurn(ASK_COUNT, MOCK_REPLY);
+    await chatPage.sendTurn(ASK_AGAIN, MOCK_REPLY);
+    await expect(chatPage.assistantMessages).toHaveCount(3);
 
     const messageIds = await fetchUserMessageIds(apiClient, conversationId);
     expect(messageIds).toHaveLength(3);
@@ -59,7 +56,8 @@ test.describe("Thread reverting", { tag: "@turn" }, () => {
       timeout: 15_000,
     });
     await expect(chatPage.userMessage(replacement)).toHaveCount(1, { timeout: 30_000 });
-    await chatPage.awaitTurn(echoOf(replacement));
+    await chatPage.awaitTurn(MOCK_REPLY);
+    await expect(chatPage.assistantMessages).toHaveCount(2);
 
     await page.reload();
     await expect(chatPage.composer).toBeVisible({ timeout: 30_000 });

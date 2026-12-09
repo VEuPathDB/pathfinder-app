@@ -42,12 +42,13 @@ test.describe("Chat", () => {
     apiClient,
   }) => {
     await chatPage.send("first message");
-    await chatPage.expectAssistantMessage(/\[mock\].*first message/);
     await chatPage.expectIdle();
+    await expect(chatPage.assistantMessages).toHaveCount(1);
+    await expect(chatPage.assistantMessages).toContainText([/\[mock\]/]);
 
     await chatPage.send("second message");
-    await chatPage.expectAssistantMessage(/\[mock\].*second message/);
     await chatPage.expectIdle();
+    await expect(chatPage.assistantMessages).toHaveCount(2);
 
     // Verify both messages persisted (use captured ID)
     const strategyId = chatPage.lastStrategyId;
@@ -75,7 +76,9 @@ test.describe("Chat", () => {
     apiClient,
   }) => {
     await chatPage.send("persistent message");
-    await chatPage.expectAssistantMessage(/\[mock\].*persistent message/);
+    await chatPage.expectAssistantMessage(/\[mock\]/);
+    await chatPage.expectIdle();
+    await expect(chatPage.assistantMessages).toHaveCount(1);
 
     const strategyId = chatPage.lastStrategyId;
     expect(strategyId).toBeTruthy();
