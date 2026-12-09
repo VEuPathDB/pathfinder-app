@@ -30,7 +30,7 @@ def _endpoints(*, include_dev_routes: bool) -> set[object]:
 
 
 def test_the_production_app_has_no_dev_login_route() -> None:
-    assert dev_routes.dev_login not in _endpoints(include_dev_routes=False)
+    assert _endpoints(include_dev_routes=False) & {dev_routes.dev_login} == set()
 
 
 def test_the_production_app_has_no_sample_audit_route() -> None:
@@ -41,7 +41,9 @@ def test_the_production_app_has_no_sample_audit_route() -> None:
 
 
 def test_the_overlay_app_does_have_it() -> None:
-    assert dev_routes.dev_login in _endpoints(include_dev_routes=True)
+    assert _endpoints(include_dev_routes=True) & {dev_routes.dev_login} == {
+        dev_routes.dev_login
+    }
 
 
 def test_no_production_module_mints_a_dev_login_token() -> None:

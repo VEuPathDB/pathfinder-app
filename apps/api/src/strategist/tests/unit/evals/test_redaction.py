@@ -44,7 +44,9 @@ def test_a_digit_run_survives() -> None:
 
 
 def test_assert_redacted_accepts_clean_text() -> None:
-    assert_redacted("kinases in P. falciparum 3D7")
+    text = "kinases in P. falciparum 3D7"
+    assert assert_redacted(text) is True
+    assert redact_text(text) == text
 
 
 def test_assert_redacted_refuses_a_surviving_address() -> None:

@@ -31,4 +31,8 @@ async def test_a_forged_bearer_verifies_as_nothing(require_wdk_creds: str) -> No
 
     forged = "eyJhbGciOiJFUzUxMiJ9.eyJzdWIiOiIxIiwiZXhwIjo0MTAyNDQ0ODAwfQ.bm90LWEtc2ln"
 
-    assert await VEuPathDBTokenVerifier().verify_token(forged) is None
+    verifier = VEuPathDBTokenVerifier()
+    assert [
+        await verifier.verify_token(forged),
+        await verifier.verify_token(""),
+    ] == [None, None]

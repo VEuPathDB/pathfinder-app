@@ -83,7 +83,9 @@ def test_summary_surfaces_the_saved_strategy_description() -> None:
 
 
 def test_summary_description_is_none_without_one() -> None:
-    assert build_conversation_summary(*_thread(_ast())).description is None
+    summary = build_conversation_summary(*_thread(_ast()))
+    assert summary.description is None
+    assert summary.strategy_revision == strategy_revision(_ast())
 
 
 def test_summary_survives_a_conversation_with_no_strategy() -> None:

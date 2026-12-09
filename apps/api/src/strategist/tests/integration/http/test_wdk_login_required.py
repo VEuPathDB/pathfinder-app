@@ -134,6 +134,7 @@ class TestARequestWithNoVEuPathDBSessionIsRefused:
             "/api/v1/chat", json=chat_body(owned.conversation_id)
         )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_login_required(response)
 
     async def test_a_gene_set_route_is_refused(
@@ -145,6 +146,7 @@ class TestARequestWithNoVEuPathDBSessionIsRefused:
             f"/api/v1/gene-sets/{owned.gene_set_ids[0]}/vdi-publication",
         )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_login_required(response)
 
     async def test_the_own_datasets_listing_is_refused(
@@ -182,6 +184,7 @@ class TestARequestWithNoVEuPathDBSessionIsRefused:
             },
         )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_login_required(response)
 
 
@@ -199,6 +202,7 @@ class TestAGuestVEuPathDBTokenIsNotALogin:
                 f"/api/v1/gene-sets/{owned.gene_set_ids[0]}/vdi-publication",
             )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_login_required(response)
 
     async def test_a_forged_token_is_refused(
@@ -214,6 +218,7 @@ class TestAGuestVEuPathDBTokenIsNotALogin:
                 f"/api/v1/gene-sets/{owned.gene_set_ids[0]}/vdi-publication",
             )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_login_required(response)
 
 

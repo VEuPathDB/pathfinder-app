@@ -185,9 +185,16 @@ async def test_an_unreachable_eda_service_does_not_raise(
 ) -> None:
     del sync_enabled, patch_app_db_engine, db_cleaner, embedding_vectors_cleaner
 
+    sites_tried: list[str] = []
+
     class _Failing:
+        def __init__(self, site_id: str) -> None:
+            self._site_id = site_id
+
         async def list_studies(self) -> list[EdaStudyOverview]:
+            sites_tried.append(self._site_id)
             raise _UNREACHABLE
 
-    monkeypatch.setattr(catalog, "get_eda_client", lambda _site: _Failing())
+    monkeypatch.setattr(catalog, "get_eda_client", _Failing)
     await preload_study_index()
+    assert sites_tried.count("plasmodb") == 1

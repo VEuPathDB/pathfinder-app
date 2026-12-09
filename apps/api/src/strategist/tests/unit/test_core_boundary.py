@@ -27,15 +27,21 @@ def test_the_runtime_ships_as_its_own_distribution() -> None:
 
 
 def test_the_science_depends_on_the_runtime() -> None:
-    assert any(
-        raw.startswith(CORE_DISTRIBUTION) for raw in _requires(SCIENCE_DISTRIBUTION)
-    )
+    core_deps = [
+        raw
+        for raw in _requires(SCIENCE_DISTRIBUTION)
+        if raw.startswith(CORE_DISTRIBUTION)
+    ]
+    assert len(core_deps) == 1
 
 
 def test_the_runtime_depends_on_no_part_of_the_science() -> None:
-    assert not any(
-        raw.startswith(SCIENCE_DISTRIBUTION) for raw in _requires(CORE_DISTRIBUTION)
-    )
+    science_deps = [
+        raw
+        for raw in _requires(CORE_DISTRIBUTION)
+        if raw.startswith(SCIENCE_DISTRIBUTION)
+    ]
+    assert science_deps == []
 
 
 def test_the_runtime_source_lives_outside_the_science() -> None:

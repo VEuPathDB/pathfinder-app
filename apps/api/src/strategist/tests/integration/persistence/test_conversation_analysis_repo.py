@@ -51,6 +51,7 @@ async def test_an_unbound_thread_reads_as_none(
 ) -> None:
     repo = ConversationAnalysesRepository(session_factory=session_maker)
     assert await repo.get(conversation_id=conversation.id) is None
+    assert await repo.increment(conversation_id=conversation.id) == 0
 
 
 async def test_binding_then_reading_returns_the_reference(
@@ -190,6 +191,9 @@ async def test_unbinding_removes_the_row(
         dataset_id="DS_a",
         analysis_id="A",
     )
+    bound = await repo.get(conversation_id=conversation.id)
+    assert bound is not None
+    assert bound.dataset_id == "DS_a"
     await repo.unbind(conversation_id=conversation.id)
     assert await repo.get(conversation_id=conversation.id) is None
 
@@ -206,6 +210,9 @@ async def test_deleting_the_thread_removes_the_binding(
         dataset_id="DS_a",
         analysis_id="A",
     )
+    bound = await repo.get(conversation_id=conversation.id)
+    assert bound is not None
+    assert bound.dataset_id == "DS_a"
     await db_session.delete(await db_session.get(Conversation, conversation.id))
     await db_session.commit()
     assert await repo.get(conversation_id=conversation.id) is None

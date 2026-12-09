@@ -88,6 +88,7 @@ async def test_a_mocked_run_without_credentials_does_not_log_in(
         ["hi", "--site", "plasmodb", "--mock", "--run-dir", str(tmp_path / "r")]
     )
 
+    assert (args.site, args.mock) == ("plasmodb", True)
     assert await _optional_wdk_token(args) is None
 
 

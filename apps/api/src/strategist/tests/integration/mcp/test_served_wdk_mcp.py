@@ -171,7 +171,7 @@ async def test_a_catalog_read_needs_no_user_token(service_bearer: str) -> None:
             "list_record_types", {"site_id": SITE}
         )
 
-    assert RECORD_TYPE in {entry["name"] for entry in record_types}
+    assert {entry["name"] for entry in record_types} >= {RECORD_TYPE}
 
 
 async def test_an_application_credential_cannot_read_a_step(

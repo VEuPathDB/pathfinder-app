@@ -57,6 +57,7 @@ class TestChatTurnPayload:
             assistant_id="strategist",
         )
         assert payload.veupathdb_auth_token is None
+        assert payload.assistant_id == "strategist"
 
     def test_forbids_unknown_keys(self) -> None:
         """The schema is strict, so an extra key fails validation."""
@@ -82,7 +83,7 @@ class TestChatTurnPayload:
             assistant_id="strategist",
         )
         dumped = payload.model_dump(mode="json", by_alias=True)
-        json.dumps(dumped)
+        assert json.loads(json.dumps(dumped)) == dumped
 
 
 class TestChatTurnPayloadFromContext:
@@ -116,6 +117,7 @@ class TestChatTurnPayloadFromContext:
             assistant_id="strategist",
         )
         assert payload.veupathdb_auth_token is None
+        assert payload.assistant_id == "strategist"
 
 
 class TestCaptureDirThreading:

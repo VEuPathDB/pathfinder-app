@@ -346,7 +346,12 @@ def test_a_viz_point_may_have_no_p_value() -> None:
         adjusted_p_value=None,
         retained=False,
     )
-    assert point.p_value is None
+    assert (point.point_id, point.p_value, point.adjusted_p_value, point.retained) == (
+        "PF3D7_MIT04200",
+        None,
+        None,
+        False,
+    )
 
 
 def test_the_labels_and_values_of_a_series_are_the_same_length() -> None:

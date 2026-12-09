@@ -128,7 +128,7 @@ async def test_the_same_content_stages_once_across_threads(
         extract=_extract(),
     )
 
-    assert again is None
+    assert (again, len(await repo.list_staged())) == (None, 1)
 
 
 async def test_promotion_removes_the_user_and_the_thread_and_the_extract(
@@ -191,7 +191,7 @@ async def test_a_promoted_thread_does_not_stage_again(
         extract=_extract(),
     )
 
-    assert again is None
+    assert (again, await repo.list_staged()) == (None, [])
 
 
 async def test_deleting_the_user_deletes_their_staged_rows(
@@ -213,7 +213,7 @@ async def test_deleting_the_user_deletes_their_staged_rows(
         await session.delete(user)
         await session.commit()
 
-    assert await repo.get(staged) is None
+    assert (await repo.get(staged), await repo.list_staged()) == (None, [])
 
 
 async def test_the_database_refuses_a_promoted_row_that_still_names_a_user(

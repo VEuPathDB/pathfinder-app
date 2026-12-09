@@ -38,6 +38,7 @@ def test_pushed_step_count_becomes_unknown() -> None:
     state = _state()
     invalidate_counts_for(state, ["a"], steps=_graph().steps)
     assert state.step_counts["a"] is None
+    assert state.step_counts["b"] == 100
 
 
 def test_the_combine_above_it_becomes_unknown_and_the_sibling_stands() -> None:

@@ -338,7 +338,7 @@ def test_every_agent_that_writes_for_a_reader_carries_the_rule(
     role: str,
     instructions: str,
 ) -> None:
-    assert USER_FACING_VOCABULARY in instructions, role
+    assert instructions.count(USER_FACING_VOCABULARY) == 1, role
 
 
 @pytest.mark.parametrize(

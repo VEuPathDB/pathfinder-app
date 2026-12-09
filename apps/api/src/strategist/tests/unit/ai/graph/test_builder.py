@@ -88,4 +88,4 @@ def test_compiled_graph_records_state_schema_with_checkpointer(
     ],
 ) -> None:
     assert compiled_graph.checkpointer is not None
-    assert getattr(compiled_graph, "context_schema", None) is not None
+    assert getattr(compiled_graph, "context_schema", None) is Context

@@ -315,9 +315,8 @@ async def test_the_resumed_turn_carries_the_compute_summary_into_the_prose(
     await wire.client.close()
 
     prose = _prose(await _rows(conversation_id))
-    assert (
-        f"{_eda_wire.FIXTURE_RETAINED} of {_eda_wire.FIXTURE_ROWS} genes pass." in prose
-    )
+    expected = f"{_eda_wire.FIXTURE_RETAINED} of {_eda_wire.FIXTURE_ROWS} genes pass."
+    assert prose.count(expected) == 1
 
 
 async def test_the_resumed_chunks_land_in_conversation_events(

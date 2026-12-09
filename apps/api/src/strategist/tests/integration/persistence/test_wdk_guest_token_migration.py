@@ -39,11 +39,11 @@ def database_with_guest_tokens(
 def test_the_upgrade_drops_the_stored_guest_token(
     database_with_guest_tokens: str,
 ) -> None:
-    assert COLUMN in columns(database_with_guest_tokens, "users")
+    assert columns(database_with_guest_tokens, "users") & {COLUMN} == {COLUMN}
 
     command.upgrade(alembic_config(database_with_guest_tokens), "head")
 
-    assert COLUMN not in columns(database_with_guest_tokens, "users")
+    assert columns(database_with_guest_tokens, "users") & {COLUMN} == set()
 
 
 def test_the_downgrade_puts_the_column_back(database_with_guest_tokens: str) -> None:
@@ -51,4 +51,4 @@ def test_the_downgrade_puts_the_column_back(database_with_guest_tokens: str) -> 
 
     command.downgrade(alembic_config(database_with_guest_tokens), PREVIOUS_REVISION)
 
-    assert COLUMN in columns(database_with_guest_tokens, "users")
+    assert columns(database_with_guest_tokens, "users") & {COLUMN} == {COLUMN}

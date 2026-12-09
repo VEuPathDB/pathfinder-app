@@ -152,6 +152,7 @@ class TestARouteRefusesTheSecondAccount:
             f"/api/v1/gene-sets/{uuid4()}/vdi-publication",
         )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_identity_mismatch(response)
 
 
@@ -166,6 +167,7 @@ class TestNoTurnIsDispatchedForTheSecondAccount:
             "/api/v1/chat", json=chat_body(conversation_id)
         )
 
+        assert response.status_code == _UNAUTHORIZED, response.text
         _assert_identity_mismatch(response)
         assert chat_jobs(in_memory_jobs) == []
 

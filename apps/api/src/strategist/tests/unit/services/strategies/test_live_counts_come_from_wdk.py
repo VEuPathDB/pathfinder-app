@@ -104,7 +104,7 @@ class TestUnknownStaysUnknown:
 
         counts = await read_wdk_step_counts(state, _SITE)
 
-        assert counts["root"] is None
+        assert counts == {"leaf": 897, "root": None}
 
     @pytest.mark.asyncio
     async def test_a_failed_read_yields_no_counts(

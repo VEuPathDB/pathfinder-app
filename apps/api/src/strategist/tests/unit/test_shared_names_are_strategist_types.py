@@ -37,13 +37,13 @@ def _declaration(name: str) -> str:
 
 @pytest.mark.parametrize("name", sorted(_STRATEGIST_SOURCE))
 def test_wdk_map_008_each_name_aliases_a_strategist_response(name: str) -> None:
-    assert _STRATEGIST_SOURCE[name] in _declaration(name)
+    assert _declaration(name).count(_STRATEGIST_SOURCE[name]) == 1
 
 
 @pytest.mark.parametrize("name", sorted(_WDK_MARKER))
 def test_wdk_map_008_no_name_carries_the_wdk_shape(name: str) -> None:
     # A reviewer reading `Step.id` must not reason about it as a WDK step id.
-    assert _WDK_MARKER[name] not in _declaration(name)
+    assert _declaration(name).count(_WDK_MARKER[name]) == 0
 
 
 def test_wdk_map_008_a_strategy_inlines_its_steps_instead_of_a_tree() -> None:

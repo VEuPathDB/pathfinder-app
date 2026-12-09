@@ -222,6 +222,7 @@ async def test_a_thread_that_held_no_step_before_the_last_turn_observes_nothing(
     observed = await eval_runner.run_one_case(_case("build it"), run_root=tmp_path)
 
     assert observed.step_ids_unchanged is None
+    assert observed.reply_text == "reply to build it"
 
 
 async def test_the_read_happens_before_the_last_turn_and_after_it(

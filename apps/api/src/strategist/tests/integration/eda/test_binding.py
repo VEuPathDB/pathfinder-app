@@ -52,6 +52,7 @@ async def test_an_unbound_thread_has_no_analysis(conversation_id: UUID) -> None:
         await binding.bound_conversation_analysis(conversation_id=conversation_id)
         is None
     )
+    assert await binding.bump_analysis_revision(conversation_id=conversation_id) == 0
 
 
 async def test_binding_then_reading_returns_the_reference(
@@ -97,6 +98,9 @@ async def test_unbinding_clears_the_thread(conversation_id: UUID) -> None:
         dataset_id=_DATASET,
         analysis_id=_ANALYSIS,
     )
+    before = await binding.bound_conversation_analysis(conversation_id=conversation_id)
+    assert before is not None
+    assert before.analysis_id == _ANALYSIS
     await binding.unbind_conversation_analysis(conversation_id=conversation_id)
     assert (
         await binding.bound_conversation_analysis(conversation_id=conversation_id)

@@ -242,17 +242,13 @@ async def test_fork_rejects_unknown_source(
 ) -> None:
     del patch_app_db_engine, db_cleaner
     async with db.async_session_factory() as session:
-        try:
+        with pytest.raises(ForkError):
             await fork_conversation(
                 session,
                 source_conversation_id=uuid4(),
                 from_message_id=uuid4(),
                 user_id=uuid4(),
             )
-        except ForkError:
-            return
-        msg = "expected ForkError for missing source"
-        raise AssertionError(msg)
 
 
 async def test_fork_rejects_wrong_owner(
@@ -281,17 +277,13 @@ async def test_fork_rejects_wrong_owner(
         await session.commit()
 
     async with db.async_session_factory() as session:
-        try:
+        with pytest.raises(ForkError):
             await fork_conversation(
                 session,
                 source_conversation_id=source_id,
                 from_message_id=anchor_id,
                 user_id=other_id,
             )
-        except ForkError:
-            return
-        msg = "expected ForkError when caller doesn't own source"
-        raise AssertionError(msg)
 
 
 async def test_delete_non_cascade_promotes_children(
@@ -453,8 +445,11 @@ async def test_delete_root_non_cascade_promotes_children_to_roots(
             select(Conversation).where(Conversation.id == child_id),
         )
         assert child is not None
-        assert child.parent_conversation_id is None
-        assert child.parent_message_id is None
+        assert (
+            child.name,
+            child.parent_conversation_id,
+            child.parent_message_id,
+        ) == ("child", None, None)
 
 
 # Checkpoint-chain fork tests.
@@ -972,7 +967,10 @@ async def test_fork_cascade_delete_removes_descendants(
         remaining = await session.scalar(
             select(Conversation).where(Conversation.id == fork_id),
         )
-        assert remaining is None
+        source_after = await session.scalar(
+            select(Conversation).where(Conversation.id == source_id),
+        )
+        assert (source_after, remaining) == (None, None)
 
 
 async def test_fork_survives_noncascade_delete_of_source(

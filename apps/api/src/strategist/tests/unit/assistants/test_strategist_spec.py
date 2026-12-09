@@ -148,6 +148,7 @@ def test_its_mock_factory_returns_the_scripted_function_model() -> None:
     model = build_strategist_spec().build_mock_model()
 
     assert isinstance(model, FunctionModel)
+    assert model.model_name == "mock:deterministic"
 
 
 def test_it_declares_the_product_memory_kinds() -> None:

@@ -140,6 +140,7 @@ def test_a_call_no_worker_holds_is_not_a_durable_park() -> None:
         pending_durable_call(output=output, deps=deps, messages=[], phase="single")
         is None
     )
+    assert deps.durable_deferrals == {}
 
 
 _COMPUTE_RESULT = {

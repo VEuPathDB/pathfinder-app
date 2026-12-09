@@ -19,6 +19,7 @@ def test_two_consecutive_identical_calls_proceed() -> None:
     guard = build_tool_repetition_guard()
     assert guard.check("get_strategy", {}, run_step=1) is None
     assert guard.check("get_strategy", {}, run_step=2) is None
+    assert guard.total_blocked == 0
 
 
 def test_third_consecutive_identical_call_blocks() -> None:
@@ -67,6 +68,7 @@ def test_changing_args_resets_counter() -> None:
     assert guard.check("get_strategy", {}, run_step=1) is None
     assert guard.check("get_strategy", {"graph_id": "g1"}, run_step=2) is None
     assert guard.check("get_strategy", {"graph_id": "g2"}, run_step=3) is None
+    assert guard.total_blocked == 0
 
 
 def test_interleaved_calls_do_not_block() -> None:
@@ -77,6 +79,7 @@ def test_interleaved_calls_do_not_block() -> None:
     assert guard.check("get_strategy", {}, run_step=3) is None
     assert guard.check("search_memory", {"q": "b"}, run_step=4) is None
     assert guard.check("get_strategy", {}, run_step=5) is None
+    assert guard.total_blocked == 0
 
 
 def test_a_state_changing_tool_resets_counter() -> None:
@@ -86,6 +89,7 @@ def test_a_state_changing_tool_resets_counter() -> None:
     assert guard.check("update_leaf_params", {"step_id": "s1"}, run_step=3) is None
     assert guard.check("get_strategy", {}, run_step=4) is None
     assert guard.check("get_strategy", {}, run_step=5) is None
+    assert guard.total_blocked == 0
 
 
 def test_changing_args_on_readonly_resets_counter() -> None:
@@ -95,7 +99,10 @@ def test_changing_args_on_readonly_resets_counter() -> None:
     one = {"wdk_step_id": 1}
     assert guard.check("get_strategy", one, run_step=3) is None
     assert guard.check("get_strategy", one, run_step=4) is None
-    assert guard.check("get_strategy", one, run_step=5) is not None
+    block = guard.check("get_strategy", one, run_step=5)
+    assert block is not None
+    assert block.escalated is False
+    assert guard.total_blocked == 1
 
 
 def test_unclassified_tool_resets_counter() -> None:
@@ -106,6 +113,7 @@ def test_unclassified_tool_resets_counter() -> None:
     assert guard.check("an_unlisted_tool", {"criterion_id": "c1"}, run_step=3) is None
     assert guard.check("get_strategy", {}, run_step=4) is None
     assert guard.check("get_strategy", {}, run_step=5) is None
+    assert guard.total_blocked == 0
 
 
 def test_identical_calls_of_one_batch_are_refused_and_leave_the_run_going() -> None:

@@ -136,7 +136,9 @@ def test_an_unstated_expectation_is_not_compared() -> None:
         reply_text="",
     )
 
-    assert score_case(case, observed).passed
+    score = score_case(case, observed)
+    assert score.passed is True
+    assert score.differences == []
 
 
 def test_a_required_phrase_missing_from_the_reply_fails_the_case() -> None:
@@ -170,7 +172,9 @@ def test_phrase_checks_ignore_case() -> None:
     case = _case(ExpectedOutcome(builds_strategy=False, reply_mentions=["CLARIFY"]))
     observed = ObservedOutcome(built_strategy=False, reply_text="let me clarify")
 
-    assert score_case(case, observed).passed
+    score = score_case(case, observed)
+    assert score.passed is True
+    assert score.differences == []
 
 
 def test_every_difference_is_reported_not_only_the_first() -> None:
@@ -217,7 +221,9 @@ def test_a_case_that_wants_the_step_ids_kept_passes_when_they_held() -> None:
         reply_text="patched one step",
     )
 
-    assert score_case(case, observed).passed
+    score = score_case(case, observed)
+    assert score.passed is True
+    assert score.differences == []
 
 
 def test_an_unobserved_step_id_answer_fails_a_case_that_asked_for_one() -> None:
@@ -288,7 +294,9 @@ def test_a_named_parameter_the_run_kept_passes() -> None:
         reply_text="",
     )
 
-    assert score_case(case, observed).passed
+    score = score_case(case, observed)
+    assert score.passed is True
+    assert score.differences == []
 
 
 def _transform(syntenic: str, over: StrategyStepNode) -> StrategyStepNode:
@@ -347,7 +355,10 @@ def test_a_run_that_built_nothing_carries_no_distance() -> None:
     case = _case(ExpectedOutcome(builds_strategy=False))
     observed = ObservedOutcome(built_strategy=False, reply_text="stored it")
 
-    assert score_case(case, observed).distance is None
+    score = score_case(case, observed)
+    assert score.passed is True
+    assert score.differences == []
+    assert score.distance is None
 
 
 def test_a_reply_phrase_ignores_hyphens_case_and_repeated_spaces() -> None:

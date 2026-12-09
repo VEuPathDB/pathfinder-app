@@ -28,7 +28,8 @@ def _install_existing(
 
 
 def test_the_flag_is_absent_by_default() -> None:
-    assert chat.parse_run_args(_RUN_ARGV).assistant is None
+    parsed = chat.parse_run_args(_RUN_ARGV)
+    assert (parsed.assistant, parsed.site, parsed.mock) == (None, "plasmodb", True)
 
 
 def test_the_flag_is_parsed_on_run_and_respond(tmp_path: Path) -> None:

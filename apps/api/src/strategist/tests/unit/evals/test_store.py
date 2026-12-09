@@ -48,7 +48,8 @@ def test_the_shipped_corpus_loads(tmp_path: Path) -> None:
 
     corpus = load_corpus()
 
-    assert corpus, f"no case files under {CORPUS_DIR}"
+    assert len(corpus) == len(list(CORPUS_DIR.glob("*.json")))
+    assert len(corpus) >= 50
 
 
 def test_every_shipped_case_is_de_identified() -> None:
@@ -108,9 +109,12 @@ def test_a_case_names_at_least_one_turn() -> None:
 
 
 def test_every_shipped_case_states_its_turns() -> None:
-    for case in load_corpus():
-        assert case.turns
-        assert all(turn.strip() for turn in case.turns)
+    blank = [
+        case.name
+        for case in load_corpus()
+        if not case.turns or any(not turn.strip() for turn in case.turns)
+    ]
+    assert blank == []
 
 
 _EMAIL = "someone@example.org"

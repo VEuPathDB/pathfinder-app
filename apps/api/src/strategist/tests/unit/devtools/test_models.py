@@ -41,18 +41,18 @@ def test_decode_pydantic_style_extracts_loc_and_type() -> None:
 
 def test_decode_app_missing_required_extracts_param_and_search() -> None:
     errs = decode_errors(APP_MISSING)
-    missing = [e for e in errs if e.kind == "missing_required"]
-    assert any(
-        e.param == "document_type" and e.search_name == "GenesByText" for e in missing
-    )
+    missing = [
+        (e.kind, e.search_name, e.param) for e in errs if e.kind == "missing_required"
+    ]
+    assert missing == [("missing_required", "GenesByText", "document_type")]
 
 
 def test_decode_unknown_keys_extracts_param_and_search() -> None:
     errs = decode_errors(UNKNOWN_KEYS)
-    unknown = [e for e in errs if e.kind == "unknown_param"]
-    assert any(
-        e.param == "document_type" and e.search_name == "GenesByText" for e in unknown
-    )
+    unknown = [
+        (e.kind, e.search_name, e.param) for e in errs if e.kind == "unknown_param"
+    ]
+    assert unknown == [("unknown_param", "GenesByText", "document_type")]
 
 
 def test_decode_garbage_never_raises() -> None:

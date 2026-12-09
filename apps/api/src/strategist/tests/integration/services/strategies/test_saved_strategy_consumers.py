@@ -122,8 +122,7 @@ async def test_list_consumers_excludes_self_and_other_users(
         )
 
     consumer_ids = {c.id for c in consumers}
-    assert other_conv in consumer_ids
-    assert self_conv not in consumer_ids
+    assert consumer_ids == {other_conv}
 
 
 async def test_imported_saved_strategy_ids_persists_via_update_conversation(

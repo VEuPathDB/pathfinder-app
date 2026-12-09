@@ -92,7 +92,10 @@ async def test_delete_is_visible_to_the_next_request(
     )
 
     async with session_maker() as fresh:
-        assert await ConversationRepository(fresh).get_by_id(conversation_id) is None
+        assert (
+            await fresh.get(Conversation, conversation_id),
+            await ConversationRepository(fresh).get_by_id(conversation_id),
+        ) == (None, None)
 
 
 async def test_dismiss_of_a_wdk_linked_chat_is_visible_to_the_next_request(
@@ -117,7 +120,7 @@ async def test_dismiss_of_a_wdk_linked_chat_is_visible_to_the_next_request(
     async with session_maker() as fresh:
         stored = await ConversationRepository(fresh).get_by_id(conversation_id)
     assert stored is not None
-    assert stored.dismissed_at is not None
+    assert (stored.id, stored.dismissed_at is not None) == (conversation_id, True)
 
 
 async def test_restore_is_visible_to_the_next_request(
@@ -137,7 +140,7 @@ async def test_restore_is_visible_to_the_next_request(
     async with session_maker() as fresh:
         stored = await ConversationRepository(fresh).get_by_id(conversation_id)
     assert stored is not None
-    assert stored.dismissed_at is None
+    assert (stored.id, stored.dismissed_at) == (conversation_id, None)
 
 
 _DOWN = WDKError("Service Unavailable", status=503)

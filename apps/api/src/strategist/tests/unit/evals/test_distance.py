@@ -140,13 +140,9 @@ def _ast(root: StrategyStepNode) -> StrategyAst:
 
 class TestParameterFidelity:
     def test_a_signature_alone_states_no_parameters(self) -> None:
-        assert (
-            parameter_fidelity(
-                tree_from_signature(_UNION_FIRST),
-                tree_from_signature(_UNION_FIRST),
-            )
-            is None
-        )
+        tree = tree_from_signature(_UNION_FIRST)
+        assert parameter_fidelity(tree, tree) is None
+        assert strategy_distance(tree, tree).topology == 0.0
 
     def test_matching_values_on_the_aligned_search_score_one(self) -> None:
         want = tree_from_ast(_ast(_leaf("GenesByText", text_expression="kinase")))

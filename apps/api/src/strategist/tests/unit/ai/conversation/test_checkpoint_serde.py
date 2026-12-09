@@ -144,9 +144,11 @@ def test_a_populated_state_rebuilds_from_its_round_tripped_channels() -> None:
 
 
 def test_a_populated_state_keeps_its_nested_types() -> None:
-    restored = _strict_roundtrip(populated_state().domain)
+    domain = populated_state().domain
+    restored = _strict_roundtrip(domain)
     assert isinstance(restored, StrategyDomainState)
     assert isinstance(restored.discovered_searches["GenesByTaxon"], SearchOverview)
+    assert restored == domain
 
 
 def test_nested_state_container_survives_strict_roundtrip() -> None:

@@ -208,6 +208,6 @@ def test_openapi_schema_exposes_every_registered_payload() -> None:
     schemas = spec["components"]["schemas"]
     index = schemas["StreamPartsSchemaIndex"]["properties"]
     registry = _full_registry()
-    for entry in registry.entries():
-        assert to_camel(entry.schema_name) in index, entry.schema_name
-        assert entry.model.__name__ in schemas, entry.model.__name__
+    entries = registry.entries()
+    assert {to_camel(entry.schema_name) for entry in entries} <= set(index)
+    assert {entry.model.__name__ for entry in entries} <= set(schemas)

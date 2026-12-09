@@ -60,6 +60,5 @@ def test_every_eda_kind_has_an_entry_in_the_payload_map() -> None:
     text = TYPES_TS.read_text()
     start = text.index("interface DataPartPayloadMap")
     end = text.index("}", start)
-    body = text[start:end]
-    for kind in _declared_kinds():
-        assert f'"{kind}"' in body, kind
+    mapped = set(re.findall(r'"(data-eda\.[^"]+)"\s*:', text[start:end]))
+    assert _declared_kinds() <= mapped

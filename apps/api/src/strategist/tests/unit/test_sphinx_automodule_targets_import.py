@@ -38,6 +38,7 @@ def test_the_docs_tree_still_carries_automodule_targets() -> None:
 )
 def test_every_automodule_target_imports(page: str, module: str) -> None:
     try:
-        importlib.import_module(module)
+        loaded = importlib.import_module(module)
     except ImportError as exc:
         pytest.fail(f"docs/{page} points autodoc at {module}, which fails: {exc}")
+    assert loaded.__name__ == module

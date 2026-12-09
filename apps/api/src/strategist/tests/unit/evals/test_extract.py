@@ -68,6 +68,7 @@ def test_an_extract_with_no_strategy_is_valid() -> None:
     extract = _extract(strategy=None)
 
     assert extract.strategy is None
+    assert len(extract.content_hash()) == 64
 
 
 def _chosen(reason: str) -> ControlsRationale:

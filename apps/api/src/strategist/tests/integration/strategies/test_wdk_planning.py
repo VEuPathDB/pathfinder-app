@@ -23,8 +23,7 @@ async def test_valid_params_canonicalize_against_real_spec(wdk_session: None) ->
         about=None,
     )
     organism = canonical.params["organism"]
-    assert isinstance(organism, MultiPickValue)
-    assert _ORGANISM in organism.values
+    assert organism == MultiPickValue(values=[_ORGANISM])
 
 
 async def test_unknown_search_raises(wdk_session: None) -> None:

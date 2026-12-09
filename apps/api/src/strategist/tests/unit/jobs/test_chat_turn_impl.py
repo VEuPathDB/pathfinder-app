@@ -245,6 +245,7 @@ async def test_run_chat_turn_resets_ctxvar_after_run(
         assistant_id="strategist",
     )
     await run_chat_turn(payload.model_dump(mode="json", by_alias=True))
+    assert observer.observed_token == "user-token-xyz"
     assert veupathdb_auth_token_ctx.get() is None
 
 
@@ -276,7 +277,7 @@ async def test_run_chat_turn_tolerates_missing_token(
     )
     await run_chat_turn(payload.model_dump(mode="json", by_alias=True))
 
-    assert observer.observed_token is None
+    assert (observer.observed_token, observer.call_count) == (None, 1)
 
 
 class _RecordingWriter:

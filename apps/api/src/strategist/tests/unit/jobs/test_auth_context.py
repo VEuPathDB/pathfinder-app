@@ -26,7 +26,7 @@ class TestAttachWdkAuth:
     async def test_resets_on_exit(self) -> None:
         assert veupathdb_auth_token_ctx.get() is None
         async with attach_wdk_auth("user-cookie"):
-            pass
+            assert veupathdb_auth_token_ctx.get() == "user-cookie"
         assert veupathdb_auth_token_ctx.get() is None
 
     @pytest.mark.asyncio
@@ -47,8 +47,10 @@ class TestAttachWdkAuth:
         try:
             async with attach_wdk_auth(None):
                 assert veupathdb_auth_token_ctx.get() is None
+            assert veupathdb_auth_token_ctx.get() == "pre-existing"
         finally:
             veupathdb_auth_token_ctx.reset(sentinel)
+        assert veupathdb_auth_token_ctx.get() is None
 
     @pytest.mark.asyncio
     async def test_concurrent_tasks_do_not_contaminate(self) -> None:

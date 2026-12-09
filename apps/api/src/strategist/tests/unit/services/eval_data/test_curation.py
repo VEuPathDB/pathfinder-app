@@ -79,9 +79,11 @@ def test_the_default_expectation_repeats_what_the_run_did() -> None:
 def test_a_run_that_built_nothing_defaults_to_forbidding_a_build() -> None:
     expectation = default_expectation(_row(built=False))
 
-    assert not expectation.builds_strategy
-    assert expectation.structure is None
-    assert expectation.step_count is None
+    assert (
+        expectation.builds_strategy,
+        expectation.structure,
+        expectation.step_count,
+    ) == (False, None, None)
 
 
 def test_the_case_takes_the_requests_of_the_staged_thread_in_order() -> None:
