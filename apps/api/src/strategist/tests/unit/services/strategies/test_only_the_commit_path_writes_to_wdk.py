@@ -57,6 +57,20 @@ _OFF_THE_TREE = {
         {"delete_strategy"},
         "deletes the strategy it measured",
     ),
+    "strategist/devtools/benchmark_golds.py": (
+        {
+            "create_step",
+            "create_combined_step",
+            "create_transform_step",
+            "create_strategy",
+            "delete_strategy",
+        },
+        "materializes temporary benchmark gold strategies and deletes them",
+    ),
+    "strategist/devtools/benchmark_sweep.py": (
+        {"delete_strategy"},
+        "sweeps temporary WDK strategies created by benchmark cases",
+    ),
 }
 
 

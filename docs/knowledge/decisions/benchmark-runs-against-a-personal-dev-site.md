@@ -16,9 +16,9 @@ Benchmarking AI strategy synthesis across multiple runs and seeds exercises real
 
 ## Decision
 
-Strategist benchmarks run against an isolated personal dev site (`deploy/sites/muharram.yml`) with WDK query caching enabled, and grade outcomes semantically using build-keyed gold gene-set Jaccard overlap:
+Strategist benchmarks run against an isolated personal dev site (`muharram.yml` stored outside `deploy/sites/` in the private benchmark repository) with WDK query caching enabled, and grade outcomes semantically using build-keyed gold gene-set Jaccard overlap:
 
-- `deploy/sites/muharram.yml` points to `muharram.{veupathdb,plasmodb,orthomcl}.org` without disturbing `deploy/sites/qa.yml` (so CI and standard dev runs stay on shared QA).
+- `muharram.yml` (passed via `--sites`) points to `muharram.{veupathdb,plasmodb,orthomcl}.org` while leaving `deploy/sites/qa.yml` as the only site config inside `pathfinder` (so CI and standard dev runs stay on shared QA).
 - `evals` defines explicit gold trees (`GoldReading`, `GoldStepSpec`) materialized via `evals derive-golds` into a local build-keyed `GoldCache` (`<siteId>/<build>/<case>.json`). Cases with cached golds grade full root gene ID overlap (`jaccard`, `precision`, `recall`, `f1`) alongside deterministic reply checks (`acknowledges_empty_result`, root-count match, exact answer count match).
 - `evals run` supports `--corpus`, `--gold-cache`, `--seeds`, `--concurrency`, `--sweep-wdk` (deleting temporary WDK strategies opened by each case in a `finally` block), `--baseline` (`do-nothing`, `single-search`, `no-tools`), and `--aggregate-only`.
 - `evals compare` performs paired cluster-bootstrap CIs and two-sided exact sign tests across multi-seed runs against a pre-committed `DecisionRule`.
