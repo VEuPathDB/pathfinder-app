@@ -44,9 +44,12 @@ def load_corpus(*, directory: Path | None = None) -> list[EvalCase]:
     return [load_case(name, directory=root) for name in case_names(directory=root)]
 
 
-def attachment_paths(case: EvalCase, turn: int) -> list[Path]:
+def attachment_paths(
+    case: EvalCase, turn: int, *, directory: Path | None = None
+) -> list[Path]:
     """The files *case* attaches to the turn at index *turn*, in order."""
-    return [ATTACHMENTS_DIR / name for name in case.attachments.get(turn, [])]
+    files_root = ATTACHMENTS_DIR if directory is None else directory / "files"
+    return [files_root / name for name in case.attachments.get(turn, [])]
 
 
 def write_case(case: EvalCase, *, directory: Path | None = None) -> Path:

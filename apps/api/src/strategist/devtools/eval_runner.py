@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime
 import re
 import shutil
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -32,10 +33,14 @@ from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext
 from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.domain.strategy import StrategyAst
+from veupathdb.wdk import get_strategy_api
 from veupathdb_mcp.catalog import ortho_taxonomy
 
 from strategist.ai.conversation.gene_list_marker import gene_list_marker
 from strategist.ai.tools.standalone.separation import ADOPT_TOOL
+from strategist.devtools.benchmark_baselines import BaselineKind, run_baseline_case
+from strategist.devtools.benchmark_golds import optional_wdk_token
+from strategist.devtools.benchmark_sweep import sweep_case_strategies
 from strategist.devtools.capture import RunCapture
 from strategist.devtools.chat import (
     EnvToken,
@@ -58,6 +63,8 @@ from strategist.evals.count_unit import counts_in_genes, with_read_unit
 from strategist.evals.difference import CaseDifference
 from strategist.evals.distance import tree_from_ast
 from strategist.evals.drift import DriftVerdict, classify, count_difference
+from strategist.evals.geneset import GoldGeneSet
+from strategist.evals.gold_cache import GoldCache
 from strategist.evals.scoring import (
     ObservedOutcome,
     ToolRead,
@@ -73,11 +80,12 @@ from strategist.evals.scoring import (
 from strategist.evals.store import attachment_paths, load_corpus
 from strategist.evals.summary import CaseResult, EvalRunSummary, judged
 from strategist.evals.verdict_scoring import ObservedVerdict, newest_verdicts
-from strategist.jobs.auth_context import attach_application
+from strategist.jobs.auth_context import attach_application, attach_wdk_auth
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.config import get_settings
 from strategist.services.audit.verdicts import conversation_verdicts
+from strategist.services.gene_sets.step_genes import fetch_all_gene_ids
 from strategist.services.user_data import purge_memories
 from strategist.services.wdk_build import site_build
 
@@ -210,9 +218,14 @@ def _gene_list_text(path: Path) -> str:
     return gene_list_marker(path.name, ids)
 
 
-def _turn_message(case: EvalCase, index: int) -> tuple[str, list[Path]]:
+def _turn_message(
+    case: EvalCase,
+    index: int,
+    *,
+    corpus_dir: Path | None = None,
+) -> tuple[str, list[Path]]:
     """The turn's text with its gene-id lists appended, and the files sent inline."""
-    paths = attachment_paths(case, index)
+    paths = attachment_paths(case, index, directory=corpus_dir)
     lists = [p for p in paths if p.suffix.lower() in _GENE_LIST_SUFFIXES]
     inline = [p for p in paths if p not in lists]
     text = "\n\n".join([case.turns[index], *map(_gene_list_text, lists)])
@@ -300,6 +313,34 @@ async def forget_user(user_id: UUID) -> None:
         await purge_memories(MemoryStore(store=raw), session, user_id)
 
 
+async def read_case_gene_ids(
+    site_id: str,
+    conversation_id: UUID,
+    *,
+    wdk_token: EnvToken | None,
+) -> list[str] | None:
+    """Fetch full root gene IDs from WDK for *conversation_id*, if pushed."""
+    strategy = await persisted_strategy(conversation_id)
+    if not strategy.strategy_ast:
+        return None
+    ast = StrategyAst.model_validate(strategy.strategy_ast)
+    root_wdk_id = (ast.wdk_step_ids or {}).get(ast.root.id)
+    if root_wdk_id is None:
+        return None
+    token = await optional_wdk_token(site_id, wdk_token)
+    async with attach_application(), attach_wdk_auth(token):
+        api = get_strategy_api(site_id)
+        return await fetch_all_gene_ids(api, root_wdk_id)
+
+
+async def _execute_case(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
+    shutil.rmtree(run.run_root / case.name, ignore_errors=True)
+    try:
+        return await _run_turns(case, run)
+    finally:
+        await forget_user(run.user_id)
+
+
 async def run_one_case(
     case: EvalCase,
     *,
@@ -312,22 +353,49 @@ async def run_one_case(
     """Drive one case as a user of its own, whose memories go when it ends, so
     no case reads what another case wrote, in a run directory no earlier run
     left events in, since a card answer replays the events its directory holds."""
-    shutil.rmtree(run_root / case.name, ignore_errors=True)
-    user_id = uuid4()
-    try:
-        return await _run_turns(
+    return await _execute_case(
+        case,
+        _CaseRun(
+            user_id=uuid4(),
+            run_root=run_root,
+            effort=effort,
+            via_worker=via_worker,
+            wdk_token=wdk_token,
+            mode=mode,
+        ),
+    )
+
+
+async def run_benchmark_case(
+    case: EvalCase,
+    *,
+    run_root: Path,
+    run: CorpusRun,
+) -> ObservedOutcome:
+    """Drive one case with optional custom attachments, gene fetch, and WDK sweep."""
+    if run.corpus_dir is None and run.gold_cache_dir is None and not run.sweep_wdk:
+        return await run_one_case(
             case,
-            _CaseRun(
-                user_id=user_id,
-                run_root=run_root,
-                effort=effort,
-                via_worker=via_worker,
-                wdk_token=wdk_token,
-                mode=mode,
-            ),
+            run_root=run_root,
+            effort=run.effort,
+            via_worker=run.via_worker,
+            wdk_token=run.wdk_token,
+            mode=run.mode,
         )
-    finally:
-        await forget_user(user_id)
+    return await _execute_case(
+        case,
+        _CaseRun(
+            user_id=uuid4(),
+            run_root=run_root,
+            effort=run.effort,
+            via_worker=run.via_worker,
+            wdk_token=run.wdk_token,
+            mode=run.mode,
+            corpus_dir=run.corpus_dir,
+            fetch_gene_ids=run.gold_cache_dir is not None,
+            sweep_wdk=run.sweep_wdk,
+        ),
+    )
 
 
 class _CaseRun(BaseModel):
@@ -339,6 +407,9 @@ class _CaseRun(BaseModel):
     via_worker: bool
     wdk_token: EnvToken | None
     mode: ThreadMode
+    corpus_dir: Path | None = None
+    fetch_gene_ids: bool = False
+    sweep_wdk: bool = False
 
 
 async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
@@ -362,67 +433,80 @@ async def _run_turns(case: EvalCase, run: _CaseRun) -> ObservedOutcome:
     refused: list[str] = []
     reads: list[ToolRead] = []
     cards = _CardAnswers(case.gates)
-    for index in range(len(case.turns)):
-        prompt, inline = _turn_message(case, index)
-        if index in case.new_conversation_before:
-            conversation_id = uuid4()
-            opened.append(conversation_id)
-        if index == last and last > 0:
-            before = await persisted_wdk_step_ids(conversation_id)
-        args = RunArgs(
-            prompt=prompt,
-            site=case.site_id,
-            mode=run.mode,
-            conversation_id=conversation_id,
-            run_dir=run.run_root / case.name / f"turn-{index + 1}",
-            approve="prompt",
-            via_worker=run.via_worker,
-            quiet=True,
-            wdk_token=run.wdk_token,
-            assistant=case.assistant_id,
-            effort=case.effort if run.effort is None else run.effort,
-            attachments=inline,
-            user_id=run.user_id,
-        )
-        capture, ended = await drive_run(args)
-        refused.extend(capture.refused_tools())
-        reads.extend(capture.tool_reads())
-        facts = capture.turn_facts()
-        for given in range(1, _MAX_ANSWERS + 1):
-            answer = cards.reply(ended, turn=index, final=index == last)
-            if answer is None:
-                break
-            answered = await _answer(
-                args, answer, ended, args.run_dir / f"answer-{given}"
+    try:
+        for index in range(len(case.turns)):
+            prompt, inline = _turn_message(case, index, corpus_dir=run.corpus_dir)
+            if index in case.new_conversation_before:
+                conversation_id = uuid4()
+                opened.append(conversation_id)
+            if index == last and last > 0:
+                before = await persisted_wdk_step_ids(conversation_id)
+            args = RunArgs(
+                prompt=prompt,
+                site=case.site_id,
+                mode=run.mode,
+                conversation_id=conversation_id,
+                run_dir=run.run_root / case.name / f"turn-{index + 1}",
+                approve="prompt",
+                via_worker=run.via_worker,
+                quiet=True,
+                wdk_token=run.wdk_token,
+                assistant=case.assistant_id,
+                effort=case.effort if run.effort is None else run.effort,
+                attachments=inline,
+                user_id=run.user_id,
             )
-            if answered is None:
-                ended = Gate(kind="none")
-                break
-            capture, ended = answered
+            capture, ended = await drive_run(args)
             refused.extend(capture.refused_tools())
             reads.extend(capture.tool_reads())
-            facts = capture.turn_facts() or facts
-        rows = capture.offered_rows()
-        rendered = capture.assistant_text()
-        replies.append(unescaped_markdown(rendered))
-        shown_facts.append(facts_text(facts))
-        record_ids.append(records_shown(facts, rendered))
-    after = await persisted_wdk_step_ids(conversation_id)
-    observed = await observe(
-        CaseThreads(conversation_ids=opened, user_id=run.user_id),
-        TurnsShown(
-            replies=replies,
-            facts=shown_facts,
-            record_ids=record_ids,
-            consult_options=consult_labels(ended),
-            offered_rows=rows,
-            tool_reads=reads,
-        ),
-        step_ids_unchanged=(before == after) if before else None,
-        ends_on=gate_end(ended),
-        refused_tools=refused,
-    )
-    return with_read_unit(case.expected, observed)
+            facts = capture.turn_facts()
+            for given in range(1, _MAX_ANSWERS + 1):
+                answer = cards.reply(ended, turn=index, final=index == last)
+                if answer is None:
+                    break
+                answered = await _answer(
+                    args, answer, ended, args.run_dir / f"answer-{given}"
+                )
+                if answered is None:
+                    ended = Gate(kind="none")
+                    break
+                capture, ended = answered
+                refused.extend(capture.refused_tools())
+                reads.extend(capture.tool_reads())
+                facts = capture.turn_facts() or facts
+            rows = capture.offered_rows()
+            rendered = capture.assistant_text()
+            replies.append(unescaped_markdown(rendered))
+            shown_facts.append(facts_text(facts))
+            record_ids.append(records_shown(facts, rendered))
+        after = await persisted_wdk_step_ids(conversation_id)
+        observed = await observe(
+            CaseThreads(conversation_ids=opened, user_id=run.user_id),
+            TurnsShown(
+                replies=replies,
+                facts=shown_facts,
+                record_ids=record_ids,
+                consult_options=consult_labels(ended),
+                offered_rows=rows,
+                tool_reads=reads,
+            ),
+            step_ids_unchanged=(before == after) if before else None,
+            ends_on=gate_end(ended),
+            refused_tools=refused,
+        )
+        if run.fetch_gene_ids and observed.built_strategy:
+            gene_ids = await read_case_gene_ids(
+                case.site_id,
+                opened[-1],
+                wdk_token=run.wdk_token,
+            )
+            if gene_ids is not None:
+                observed = observed.model_copy(update={"gene_ids": gene_ids})
+        return with_read_unit(case.expected, observed)
+    finally:
+        if run.sweep_wdk and opened:
+            token = await optional_wdk_token(case.site_id, run.wdk_token)
+            await sweep_case_strategies(case.site_id, opened, wdk_token=token)
 
 
 @dataclass
@@ -435,6 +519,8 @@ class CaseVerdict(Evaluator[EvalCase, ObservedOutcome, None]):
 
     builds: dict[str, str]
     taxonomies: dict[str, PhyleticTree]
+    gold_cache: GoldCache | None = None
+    quiet: bool = False
 
     def evaluate(
         self,
@@ -442,8 +528,20 @@ class CaseVerdict(Evaluator[EvalCase, ObservedOutcome, None]):
     ) -> DriftVerdict:
         build = self.builds[ctx.inputs.site_id]
         taxonomy = self.taxonomies.get(ctx.inputs.site_id)
-        verdict = classify(ctx.inputs, ctx.output, build, taxonomy=taxonomy)
-        print(_progress_line(ctx, verdict, build, taxonomy), flush=True)
+        gold_sets = (
+            self.gold_cache.load(ctx.inputs.name, ctx.inputs.site_id, build)
+            if self.gold_cache is not None
+            else []
+        )
+        verdict = classify(
+            ctx.inputs,
+            ctx.output,
+            build,
+            taxonomy=taxonomy,
+            gold_sets=gold_sets,
+        )
+        if not self.quiet:
+            print(_progress_line(ctx, verdict, build, taxonomy, gold_sets), flush=True)
         return verdict
 
 
@@ -467,11 +565,12 @@ def _progress_line(
     verdict: DriftVerdict,
     build: str,
     taxonomy: PhyleticTree | None,
+    gold_sets: Sequence[GoldGeneSet] = (),
 ) -> str:
     """One case's verdict, time, root count, refusals and first difference."""
     drift = count_difference(ctx.inputs, ctx.output, build)
     named = [
-        *score_case(ctx.inputs, ctx.output, taxonomy).differences,
+        *score_case(ctx.inputs, ctx.output, taxonomy, gold_sets=gold_sets).differences,
         *([] if drift is None else [drift]),
     ]
     answered = answered_count(ctx.inputs.expected, ctx.output)
@@ -488,12 +587,22 @@ def build_dataset(
     cases: list[EvalCase],
     builds: dict[str, str],
     taxonomies: dict[str, PhyleticTree],
+    *,
+    gold_cache: GoldCache | None = None,
+    quiet: bool = False,
 ) -> Dataset[EvalCase, ObservedOutcome, None]:
     """The corpus as a harness dataset, one row per case."""
     return Dataset[EvalCase, ObservedOutcome, None](
         name="strategist-logic",
         cases=[Case(name=case.name, inputs=case) for case in cases],
-        evaluators=[CaseVerdict(builds=builds, taxonomies=taxonomies)],
+        evaluators=[
+            CaseVerdict(
+                builds=builds,
+                taxonomies=taxonomies,
+                gold_cache=gold_cache,
+                quiet=quiet,
+            )
+        ],
     )
 
 
@@ -514,6 +623,14 @@ class CorpusRun(BaseModel):
     via_worker: bool = False
     wdk_token: EnvToken | None = None
     mode: ThreadMode = "build"
+    corpus_dir: Path | None = None
+    gold_cache_dir: Path | None = None
+    seeds: int = Field(default=1, ge=1)
+    concurrency: int = Field(default=1, ge=1)
+    sweep_wdk: bool = False
+    baseline: BaselineKind | None = None
+    aggregate_only: bool = False
+    model: str | None = None
 
 
 _DEFAULT_RUN = CorpusRun()
@@ -522,47 +639,72 @@ _DEFAULT_RUN = CorpusRun()
 async def run_corpus(
     *, run_root: Path, run: CorpusRun = _DEFAULT_RUN
 ) -> EvalRunSummary:
-    """Run the corpus and return the summary. Cases run one at a time.
+    """Run the corpus and return the summary.
 
-    Every case writes the same checkpoint store, so concurrency is one. Each
-    site's build, and the taxonomy of each site whose cases state expressions,
-    is read once, before the first case.
+    Each site's build, and the taxonomy of each site whose cases state
+    expressions, is read once before the first case unless running the offline
+    ``do-nothing`` baseline.
     """
-    if run.wdk_token is not None:
-        await registered_token(run.wdk_token)
-    cases = [case for case in load_corpus() if not run.only or case.name in run.only]
-    builds = {site: await site_build(site) for site in {c.site_id for c in cases}}
-    taxonomies = await read_taxonomies(cases)
-    dataset = build_dataset(cases, builds, taxonomies)
+    loaded = (
+        load_corpus()
+        if run.corpus_dir is None
+        else load_corpus(directory=run.corpus_dir)
+    )
+    cases = [case for case in loaded if not run.only or case.name in run.only]
+    if run.baseline == "do-nothing":
+        builds = {case.site_id: "offline" for case in cases}
+        taxonomies: dict[str, PhyleticTree] = {}
+    else:
+        if run.wdk_token is not None:
+            await registered_token(run.wdk_token)
+        builds = {site: await site_build(site) for site in {c.site_id for c in cases}}
+        taxonomies = await read_taxonomies(cases)
+    gold_cache = (
+        GoldCache(run.gold_cache_dir) if run.gold_cache_dir is not None else None
+    )
+    dataset = build_dataset(
+        cases,
+        builds,
+        taxonomies,
+        gold_cache=gold_cache,
+        quiet=run.aggregate_only,
+    )
     # Why each case whose site login did not answer was not run.
     not_run: dict[str, str] = {}
 
     async def task(case: EvalCase) -> ObservedOutcome:
         try:
-            observed = await run_one_case(
-                case,
-                run_root=run_root,
-                effort=run.effort,
-                via_worker=run.via_worker,
-                wdk_token=run.wdk_token,
-                mode=run.mode,
-            )
+            if run.baseline is not None:
+                return await run_baseline_case(
+                    case,
+                    run.baseline,
+                    wdk_token=run.wdk_token,
+                    model_id=run.model,
+                )
+            return await run_benchmark_case(case, run_root=run_root, run=run)
         except LoginUnansweredError as exc:
             not_run[case.name] = str(exc)
             raise
-        return observed
 
-    report = await dataset.evaluate(task, max_concurrency=1, progress=False)
+    report = await dataset.evaluate(
+        task, max_concurrency=run.concurrency, progress=False
+    )
 
     by_name = {case.name: case for case in cases}
     results: list[CaseResult] = []
     for reported in report.cases:
         case = by_name[reported.name]
+        gold_sets = (
+            gold_cache.load(case.name, case.site_id, builds[case.site_id])
+            if gold_cache is not None
+            else ()
+        )
         result = judged(
             case,
             reported.output,
             builds[case.site_id],
             taxonomies.get(case.site_id),
+            gold_sets=gold_sets,
         )
         results.append(
             result.model_copy(
@@ -584,6 +726,18 @@ async def run_corpus(
     )
 
 
+async def run_multi_seed(
+    *, run_root: Path, run: CorpusRun = _DEFAULT_RUN
+) -> list[EvalRunSummary]:
+    """Run ``run.seeds`` independent passes under isolated seed directories."""
+    if run.seeds == 1:
+        return [await run_corpus(run_root=run_root, run=run)]
+    return [
+        await run_corpus(run_root=run_root / f"seed-{seed_index}", run=run)
+        for seed_index in range(1, run.seeds + 1)
+    ]
+
+
 __all__ = [
     "HARNESS",
     "CaseThreads",
@@ -594,9 +748,12 @@ __all__ = [
     "observe",
     "persisted_strategy",
     "persisted_wdk_step_ids",
+    "read_case_gene_ids",
     "read_taxonomies",
     "refusals_label",
+    "run_benchmark_case",
     "run_corpus",
+    "run_multi_seed",
     "run_one_case",
     "stored_verdicts",
 ]

@@ -18,9 +18,12 @@ from veupathdb.errors import ValidationError
 
 from strategist.domain.audit.verdicts import VerdictKind
 from strategist.evals.counted_search import counted_search
+from strategist.evals.gold_tree import GoldReading
 from strategist.evals.redaction import assert_redacted
 
 CaseOrigin = Literal["promoted", "cataloged-failure", "uat-flow"]
+CaseSplit = Literal["dev", "judge", "heldout"]
+TaskType = Literal["build", "answer", "compare", "refine", "refuse"]
 # The card a turn ends on, as the researcher sees it: none, a question, an
 # approval of a tool call, or an offer of further work.
 GateEnd = Literal["none", "consult", "approval", "proposal"]
@@ -217,6 +220,10 @@ class ExpectedOutcome(CamelModel):
     consult_option_mentions: list[str] = Field(default_factory=list)
     verdicts: dict[str, VerdictKind] = Field(default_factory=dict)
     verdict_causes: dict[str, list[str]] = Field(default_factory=dict)
+    gold_readings: list[GoldReading] = Field(default_factory=list)
+    jaccard_threshold: float = Field(default=0.9, ge=0.0, le=1.0)
+    reply_states_root_count: bool = False
+    exact_answer_count: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def _causes_name_an_expected_gene(self) -> ExpectedOutcome:
@@ -276,6 +283,10 @@ class EvalCase(CamelModel):
     gates: GatePlan
     attachments: dict[int, list[str]] = Field(default_factory=dict)
     new_conversation_before: list[int] = Field(default_factory=list)
+    split: CaseSplit = "dev"
+    task_type: TaskType | None = None
+    tool_families: list[str] = Field(default_factory=list)
+    family: str = ""
 
     def _named_turns_exist(self, turns: Iterable[int], what: str) -> None:
         for turn in sorted(turns):
@@ -329,6 +340,7 @@ class EvalCase(CamelModel):
             *(w for writings in expected.expressions.values() for w in writings),
             *expected.consult_option_mentions,
             *(p for phrases in expected.verdict_causes.values() for p in phrases),
+            *(reading.label for reading in expected.gold_readings if reading.label),
             *(name for names in self.attachments.values() for name in names),
             *(answer.comment for answer in answers if answer.comment is not None),
             *(pick for answer in answers for pick in answer.picks or []),
@@ -345,6 +357,7 @@ __all__ = [
     "QUESTION_CARD",
     "CaseOrigin",
     "CaseProvenance",
+    "CaseSplit",
     "CountSource",
     "EvalCase",
     "ExpectedOutcome",
@@ -354,4 +367,5 @@ __all__ = [
     "GatePolicy",
     "RecordedCount",
     "ShownEnd",
+    "TaskType",
 ]

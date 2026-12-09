@@ -8,13 +8,14 @@ graded distance beside the verdict.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
 from veupathdb.domain.parameters import PhyleticTree
 from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, fold, walk
 
 from strategist.domain.follow_ups import FollowUpRows
-from strategist.domain.strategy.step_rationale import said_beside
 from strategist.domain.strategy.step_words import StepWords
 from strategist.evals.canonical_structure import NO_STRATEGY, canonical_structure
 from strategist.evals.case import EvalCase, ExpectedOutcome, GateEnd, ShownEnd
@@ -25,6 +26,12 @@ from strategist.evals.distance import (
     strategy_distance,
 )
 from strategist.evals.expressions import expression_differences
+from strategist.evals.geneset import (
+    GeneSetMetrics,
+    GeneSetObservation,
+    GoldGeneSet,
+    gene_set_differences,
+)
 from strategist.evals.parameter_scoring import expected_tree, parameter_differences
 from strategist.evals.phrases import (
     PhraseTexts,
@@ -35,6 +42,8 @@ from strategist.evals.phrases import (
     states_count,
 )
 from strategist.evals.record_scoring import record_differences
+from strategist.evals.reply_checks import reply_outcome_differences
+from strategist.evals.title_scoring import title_differences
 from strategist.evals.verdict_scoring import ObservedVerdict, verdict_differences
 
 
@@ -137,6 +146,7 @@ class ObservedOutcome(CamelModel):
     root_operator: str | None = None
     final_count_below_every_input: bool | None = None
     root_count: int | None = None
+    gene_ids: list[str] | None = None
     # None when the last turn stopped on a gate no card shows, such as a task.
     ends_on: GateEnd | None = None
     offered_rows: FollowUpRows = Field(default_factory=FollowUpRows)
@@ -172,6 +182,7 @@ class CaseScore(CamelModel):
     passed: bool
     differences: list[CaseDifference] = Field(default_factory=list)
     distance: StrategyDistance | None = None
+    gene_set: GeneSetMetrics | None = None
 
 
 def _build_difference(
@@ -191,24 +202,32 @@ def _build_difference(
 def _value_differences(
     case: EvalCase,
     observed: ObservedOutcome,
+    *,
+    skip_structure: bool = False,
 ) -> list[CaseDifference]:
     expected = case.expected
     compared: tuple[tuple[str, object | None, object | None], ...] = (
-        (
-            "structure",
-            None
-            if expected.structure is None
-            else canonical_structure(expected.structure),
-            canonical_structure(observed.structure or NO_STRATEGY),
+        *(
+            ()
+            if skip_structure
+            else (
+                (
+                    "structure",
+                    None
+                    if expected.structure is None
+                    else canonical_structure(expected.structure),
+                    canonical_structure(observed.structure or NO_STRATEGY),
+                ),
+                ("stepCount", expected.step_count, observed.step_count),
+                ("rootOperator", expected.root_operator, observed.root_operator),
+            )
         ),
         ("recordType", expected.record_type, observed.record_type),
-        ("stepCount", expected.step_count, observed.step_count),
         (
             "stepIdsUnchanged",
             expected.step_ids_unchanged,
             observed.step_ids_unchanged,
         ),
-        ("rootOperator", expected.root_operator, observed.root_operator),
         (
             "finalCountBelowEveryInput",
             expected.final_count_below_every_input,
@@ -324,55 +343,6 @@ def answered_count(expected: ExpectedOutcome, observed: ObservedOutcome) -> int 
     return min(sourced, key=lambda count: abs(count - recorded.count), default=None)
 
 
-def _title_differences(
-    case: EvalCase,
-    observed: ObservedOutcome,
-) -> list[CaseDifference]:
-    """What the turn showed names what runs, and no step is titled by the
-    forbidden words."""
-    text = shown(observed.facts_text, observed.reply_text)
-    reply = text.casefold()
-    differences: list[CaseDifference] = []
-    if case.expected.reply_names_its_searches:
-        unnamed = [t for t in observed.step_titles if t.casefold() not in reply]
-        if unnamed or (not observed.built_strategy and "?" not in reply):
-            differences.append(
-                CaseDifference(
-                    field="replyNamesItsSearches",
-                    expected=", ".join(unnamed) or "a question",
-                    actual=observed.reply_text[:200],
-                ),
-            )
-    unreasoned = [
-        title
-        for title, term in observed.step_reasons
-        if not said_beside(text, title, term)
-    ]
-    if case.expected.reply_gives_its_reasons and unreasoned:
-        differences.append(
-            CaseDifference(
-                field="replyGivesItsReasons",
-                expected=", ".join(unreasoned),
-                actual=observed.reply_text[:200],
-            ),
-        )
-    titled = [
-        title
-        for title in observed.step_titles
-        for phrase in case.expected.step_titles_omit
-        if phrase.casefold() in title.casefold()
-    ]
-    if titled:
-        differences.append(
-            CaseDifference(
-                field="stepTitlesOmit",
-                expected=", ".join(case.expected.step_titles_omit),
-                actual=", ".join(titled),
-            ),
-        )
-    return differences
-
-
 def _distance(case: EvalCase, observed: ObservedOutcome) -> StrategyDistance | None:
     wanted = expected_tree(case.expected)
     if wanted is None or observed.tree is None:
@@ -381,7 +351,11 @@ def _distance(case: EvalCase, observed: ObservedOutcome) -> StrategyDistance | N
 
 
 def score_case(
-    case: EvalCase, observed: ObservedOutcome, taxonomy: PhyleticTree | None = None
+    case: EvalCase,
+    observed: ObservedOutcome,
+    taxonomy: PhyleticTree | None = None,
+    *,
+    gold_sets: Sequence[GoldGeneSet] = (),
 ) -> CaseScore:
     """Compare one run against its case. Every difference is reported."""
     distance = _distance(case, observed)
@@ -393,13 +367,40 @@ def score_case(
             differences=[build],
             distance=distance,
         )
+    gene_set, gene_diffs = gene_set_differences(
+        GeneSetObservation(
+            built_strategy=observed.built_strategy,
+            record_type=observed.record_type,
+            gene_ids=observed.gene_ids,
+            reply_text=observed.reply_text,
+            facts_text=observed.facts_text,
+        ),
+        gold_sets,
+        threshold=case.expected.jaccard_threshold,
+    )
     differences = (
-        _value_differences(case, observed)
+        _value_differences(case, observed, skip_structure=bool(gold_sets))
+        + gene_diffs
+        + reply_outcome_differences(
+            reply_states_root_count=case.expected.reply_states_root_count,
+            exact_answer_count=case.expected.exact_answer_count,
+            reply_text=observed.reply_text,
+            facts_text=observed.facts_text,
+            root_count=observed.root_count,
+            built_strategy=observed.built_strategy,
+        )
         + parameter_differences(case.expected.parameters, observed.tree)
         + expression_differences(case.expected.expressions, observed.tree, taxonomy)
         + _phrase_differences(case, observed)
         + _count_source_differences(case, observed)
-        + _title_differences(case, observed)
+        + title_differences(
+            case,
+            built_strategy=observed.built_strategy,
+            facts_text=observed.facts_text,
+            reply_text=observed.reply_text,
+            step_titles=observed.step_titles,
+            step_reasons=observed.step_reasons,
+        )
         + record_differences(case.expected, observed.turn_record_ids)
         + verdict_differences(case.expected, observed.verdicts)
     )
@@ -408,6 +409,7 @@ def score_case(
         passed=not differences,
         differences=differences,
         distance=distance,
+        gene_set=gene_set,
     )
 
 

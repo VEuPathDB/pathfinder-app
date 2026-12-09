@@ -235,6 +235,28 @@ async def _wdk_token(args: RunArgs) -> str:
     return token
 
 
+async def login_wdk_token(site: str, wdk_token: EnvToken | None = None) -> str:
+    """Resolve a registered WDK token from *wdk_token* or ``WDK_DEV_*`` env vars."""
+    if wdk_token is not None:
+        return await registered_token(wdk_token)
+    email = os.environ.get("WDK_DEV_EMAIL")
+    password = os.environ.get("WDK_DEV_PASSWORD")
+    if not email or not password:
+        msg = (
+            "Login required for WDK runs. Set WDK_DEV_EMAIL and WDK_DEV_PASSWORD "
+            "or pass --wdk-token-env."
+        )
+        raise MissingCredentialsError(msg)
+    try:
+        token = await _login_twice(site, email, password)
+    except httpx.TransportError as exc:
+        raise LoginUnansweredError(site, exc) from exc
+    if not token:
+        msg = f"WDK login failed for {email} on site {site!r} (bad credentials?)."
+        raise MissingCredentialsError(msg)
+    return token
+
+
 async def _optional_wdk_token(args: RunArgs) -> str | None:
     """The WDK token for the run: the one its named variable holds, else a login.
     Only the LLM is mocked, so a mocked run still logs in when credentials are

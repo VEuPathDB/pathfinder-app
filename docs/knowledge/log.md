@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **Dev-site benchmark harness, gold gene-set grading, and private split repo.**
+  Added `deploy/sites/muharram.yml`, build-keyed gold gene-set materialization (`GoldCache`, `evals derive-golds`), Jaccard gene-set overlap grading and deterministic reply checks (`evals/geneset.py`, `evals/reply_checks.py`), paired cluster-bootstrap comparison (`evals/stats.py`, `evals compare`), offline corpus auditing (`evals/triage.py`, `evals triage`), WDK strategy sweep cleanup (`--sweep-wdk`), baseline policies (`--baseline`), multi-seed/concurrency/aggregate-only flags on `evals run`, and initialized private `VEuPathDB/ai-strategy-benchmark` for `judge` and `heldout` splits.
 * **UAT flow checklists aligned with single-agent UI.**
   Updated `docs/knowledge/uat/` (`exit-criteria.md`, `index.md`, and `flows-*.md`) to reference `Summary` (`data-facts`), `work-line`, follow-up rows, and `check_strategy` in place of deleted pipeline cards and stage groups while keeping all eval corpus heading anchors intact, closing `the-uat-flows-follow-the-single-agent`.
 * **Google models carry explicit catalog price meters.**
