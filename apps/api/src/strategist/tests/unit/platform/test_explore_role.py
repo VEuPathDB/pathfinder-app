@@ -38,7 +38,7 @@ _EXPLORES_ON = {
         "fast": "google:gemini-3.5-flash-lite",
         "default": "google:gemini-3.5-flash-lite",
         "balanced": "google:gemini-3.8-flash",
-        "quality": "google:gemini-4-argon",
+        "quality": "google:gemini-4-neon",
     },
 }
 

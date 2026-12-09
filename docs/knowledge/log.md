@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **Gemini 4 lineup wired (Neon, Hydrogen, Carbon) and Argon retired.**
+  Replaced `google:gemini-4-argon` with `google:gemini-4-neon` (flagship, deployment-paid, `3.00 / 0.15 / 15.00`), `google:gemini-4-hydrogen` (unranked, deployment-paid, `1.50 / 0.075 / 7.50`), and `google:gemini-4-carbon` (unranked, BYOK-only, `4.00 / 0.20 / 20.00`), and set `EXPLORE_MODELS["google"]["quality"]` to `google:gemini-4-neon`.
 * **Gemini 4 Argon catalog price updated and stale backlog/ADRs pruned.**
   Updated `google:gemini-4-argon` in `platform/model_catalog.py` to `4.00 / 0.20 / 20.00` per MTok (matching `genai-prices`) and bumped `PRICES_AS_OF` to `2026-12-09`, closing `gemini-4-argons-price-changes-on-2026-12-01`. Pruned 56 unreferenced superseded decision files, trimmed pre-`2026-11-15` log entries to git history, and updated `README.md` to the single-agent and Explore architecture.
 

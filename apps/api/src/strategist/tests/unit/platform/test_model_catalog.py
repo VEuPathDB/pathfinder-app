@@ -126,7 +126,9 @@ def test_the_lineup_names_the_decided_ids_and_ranks() -> None:
         "google:gemini-3.8-flash": "standard",
         "google:gemini-3.5-flash-lite": "small",
         "anthropic:claude-fable-5-1": "unranked",
-        "google:gemini-4-argon": "flagship",
+        "google:gemini-4-neon": "flagship",
+        "google:gemini-4-hydrogen": "unranked",
+        "google:gemini-4-carbon": "unranked",
     }
 
 
@@ -143,7 +145,9 @@ def test_the_lineup_names_the_decided_ids_and_ranks() -> None:
         ("google:gemini-3.8-flash", (0.75, 0.075, 3.75)),
         ("google:gemini-3.5-flash-lite", (0.30, 0.03, 2.50)),
         ("anthropic:claude-fable-5-1", (10.00, 0.25, 50.00)),
-        ("google:gemini-4-argon", (4.00, 0.20, 20.00)),
+        ("google:gemini-4-neon", (3.00, 0.15, 15.00)),
+        ("google:gemini-4-hydrogen", (1.50, 0.075, 7.50)),
+        ("google:gemini-4-carbon", (4.00, 0.20, 20.00)),
     ],
 )
 def test_an_entry_records_the_price_its_provider_publishes(
@@ -266,7 +270,9 @@ def test_only_a_researchers_key_pays_for_opus_fable_and_astra() -> None:
         "google:gemini-3.8-flash": True,
         "google:gemini-3.5-flash-lite": True,
         "anthropic:claude-fable-5-1": False,
-        "google:gemini-4-argon": True,
+        "google:gemini-4-neon": True,
+        "google:gemini-4-hydrogen": True,
+        "google:gemini-4-carbon": False,
     }
 
 
@@ -376,7 +382,9 @@ def test_a_luna_prompt_pays_the_long_prompt_prices_only_above_272k_tokens(
         ("openai:gpt-6.1-terra", 1_050_000),
         ("openai:gpt-6.2-sol", 1_050_000),
         ("openai:gpt-6.2-astra", 1_050_000),
-        ("google:gemini-4-argon", 1_048_576),
+        ("google:gemini-4-neon", 1_048_576),
+        ("google:gemini-4-hydrogen", 1_048_576),
+        ("google:gemini-4-carbon", 1_048_576),
     ],
 )
 def test_a_new_entry_holds_its_published_window(model_id: str, window: int) -> None:

@@ -47,7 +47,7 @@ _DECIDED: dict[ModelProvider, Table] = {
     },
     "google": {
         "quality": (
-            ("google:gemini-4-argon", "high"),
+            ("google:gemini-4-neon", "high"),
             ("google:gemini-3.8-flash", "medium"),
         ),
         "balanced": (

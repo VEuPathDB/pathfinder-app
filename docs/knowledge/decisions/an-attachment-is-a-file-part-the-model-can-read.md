@@ -63,11 +63,11 @@ for the Claude models:
 | `google:gemini-3.5-flash-lite` | accepted (200) | accepted (200) | yes |
 | `openai:gpt-6.1-terra` (2026-11-06) | accepted (200) | accepted (200) | yes |
 
-`anthropic:claude-fable-5-1`, `openai:gpt-6.2-sol`, `openai:gpt-6.2-astra` and
-`google:gemini-4-argon` are not measured yet. Their flags follow each provider's documentation: Anthropic
+`anthropic:claude-fable-5-1`, `openai:gpt-6.2-sol`, `openai:gpt-6.2-astra`, `google:gemini-4-neon`,
+`google:gemini-4-hydrogen`, and `google:gemini-4-carbon` are not measured yet. Their flags follow each provider's documentation: Anthropic
 lists image input and PDF support for Fable 5.1, OpenAI lists image input for
 GPT-6.2 Sol and GPT-6.2 Astra and PDF input for every model with vision, and Google lists image
-and PDF input for Gemini 4 Argon.
+and PDF input for the Gemini 4 models.
 
 The mock and every local model read no file.
 

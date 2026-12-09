@@ -99,8 +99,9 @@ Key entrypoints:
 
 Every role runs on OpenAI's GPT-6 Luna (`openai:gpt-6-luna`) unless a tier or a researcher's pick names another
 model. The deployment pays for GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, Claude Haiku 5.5, Claude Sonnet 5.5,
-and the Gemini models when it holds each provider's key. GPT-6.2 Astra, Claude Opus 5.5, and Claude Fable 5.1
-run only on a researcher's own key, which the researcher stores in Settings and the deployment seals.
+Gemini 3.5 Flash-Lite, Gemini 3.8 Flash, Gemini 4 Hydrogen, and Gemini 4 Neon when it holds each provider's key.
+GPT-6.2 Astra, Claude Opus 5.5, Claude Fable 5.1, and Gemini 4 Carbon run only on a researcher's own key,
+which the researcher stores in Settings and the deployment seals.
 The lineup, the prices and who may pay for each model are
 `apps/api/src/strategist/platform/model_catalog.py`.
 

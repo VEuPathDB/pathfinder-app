@@ -60,6 +60,7 @@ async def test_the_mock_deployment_offers_every_model_it_may_pay_for() -> None:
     assert {model_id for model_id, on in enabled.items() if not on} == {
         "anthropic:claude-fable-5-1",
         "anthropic:claude-opus-5-5",
+        "google:gemini-4-carbon",
         "openai:gpt-6.2-astra",
     }
 
