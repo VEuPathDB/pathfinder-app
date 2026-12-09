@@ -94,10 +94,7 @@ test.describe("Chat", () => {
 
 test.describe("Chat builds", { tag: "@turn" }, () => {
   const buildMessage = (siteId: string) =>
-    prompt(
-      "single",
-      `Find ${siteOrganism(siteId)} genes whose proteins have a predicted signal peptide.`,
-    );
+    prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`);
 
   test("artifact graph stores strategy plan with real WDK search names", async ({
     chatPage,
@@ -114,7 +111,7 @@ test.describe("Chat builds", { tag: "@turn" }, () => {
           (step) => step.searchName,
         ),
       )
-      .toEqual(LAYOUTS.single.searches);
+      .toEqual(LAYOUTS.singleBuild.searches);
   });
 
   test("building executes via the structured route without chat pollution", async ({
@@ -129,7 +126,7 @@ test.describe("Chat builds", { tag: "@turn" }, () => {
 
     const conversationId = chatPage.lastStrategyId ?? "";
     const full = await readConversation(apiClient, conversationId);
-    expect(full.steps ?? []).toHaveLength(LAYOUTS.single.steps);
+    expect(full.steps ?? []).toHaveLength(LAYOUTS.singleBuild.steps);
     const messages = await fetchConversationMessages(apiClient, conversationId);
     expect(
       messages.some(

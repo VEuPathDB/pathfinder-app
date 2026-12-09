@@ -6,11 +6,8 @@
 
 import { COMBINE_SEARCH_NAME, type AstNode } from "./ast";
 
+export const TAXON = "GenesByTaxon";
 export const SIGNAL_PEPTIDE = "GenesWithSignalPeptide";
-export const TRANSMEMBRANE = "GenesByTransmembraneDomains";
-export const ORTHOLOGS = "GenesByOrthologs";
-export const GENE_TYPE = "GenesByGeneType";
-export const GO_TERM = "GenesByGoTerm";
 
 /** A tree's shape: its step count, its searches and its combine operators, sorted. */
 export interface Layout {
@@ -20,42 +17,9 @@ export interface Layout {
 }
 
 export const LAYOUTS = {
-  single: { steps: 1, searches: [SIGNAL_PEPTIDE], operators: [] },
-  intersect: {
-    steps: 3,
-    searches: [TRANSMEMBRANE, SIGNAL_PEPTIDE].sort(),
-    operators: ["INTERSECT"],
-  },
-  union: {
-    steps: 3,
-    searches: [TRANSMEMBRANE, SIGNAL_PEPTIDE].sort(),
-    operators: ["UNION"],
-  },
-  minus: {
-    steps: 3,
-    searches: [TRANSMEMBRANE, SIGNAL_PEPTIDE].sort(),
-    operators: ["MINUS"],
-  },
-  orthologs: {
-    steps: 4,
-    searches: [ORTHOLOGS, TRANSMEMBRANE, SIGNAL_PEPTIDE].sort(),
-    operators: ["INTERSECT"],
-  },
-  "round-trip": {
-    steps: 9,
-    searches: [
-      ORTHOLOGS,
-      ORTHOLOGS,
-      TRANSMEMBRANE,
-      TRANSMEMBRANE,
-      SIGNAL_PEPTIDE,
-      SIGNAL_PEPTIDE,
-    ].sort(),
-    operators: ["INTERSECT", "INTERSECT", "INTERSECT"],
-  },
-  "count-question": { steps: 1, searches: [GENE_TYPE], operators: [] },
-  go: { steps: 1, searches: [GO_TERM], operators: [] },
-  "zero-then-relax": { steps: 1, searches: [TRANSMEMBRANE], operators: [] },
+  singleBuild: { steps: 1, searches: [TAXON], operators: [] },
+  singleUnion: { steps: 3, searches: [TAXON, TAXON], operators: ["UNION"] },
+  singleIntersect: { steps: 3, searches: [TAXON, TAXON], operators: ["INTERSECT"] },
 } satisfies Record<string, Layout>;
 
 /** The shape of a stored tree, in the form `LAYOUTS` states it. */

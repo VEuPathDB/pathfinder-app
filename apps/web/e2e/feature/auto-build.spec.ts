@@ -9,7 +9,7 @@ import type { GeneSet } from "@strategist/shared";
 import { test, expect } from "../fixtures/test";
 import { prompt } from "../fixtures/arcs";
 import type { ApiClient } from "../fixtures/api-client";
-import { LAYOUTS, SIGNAL_PEPTIDE } from "../fixtures/arc-layouts";
+import { LAYOUTS, TAXON } from "../fixtures/arc-layouts";
 import { expectBuild } from "../fixtures/build-checks";
 import {
   readAst,
@@ -18,6 +18,7 @@ import {
   siteOrganism,
 } from "../fixtures/site-reads";
 import { buildOn } from "../fixtures/strategy-builds";
+import { replayBudget } from "../fixtures/wire";
 
 /** The gene set the build of WDK strategy `wdkStrategyId` imported, once it is there. */
 async function builtGeneSet(
@@ -35,7 +36,7 @@ async function builtGeneSet(
         found = sets.find((set) => set.wdkStrategyId === wdkStrategyId);
         return found?.id ?? "";
       },
-      { timeout: 60_000 },
+      { timeout: replayBudget(20_000, 60_000) },
     )
     .not.toBe("");
   if (found === undefined) throw new Error("the build imported no gene set");
@@ -52,18 +53,15 @@ test.describe("Auto-build", { tag: "@turn" }, () => {
     const id = await buildOn(
       chatPage,
       siteId,
-      prompt(
-        "single",
-        `Find ${siteOrganism(siteId)} genes whose proteins have a predicted signal peptide.`,
-      ),
+      prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`),
     );
-    const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.single);
+    const counts = await expectBuild(page, apiClient, id, siteId, LAYOUTS.singleBuild);
 
     const built = await readConversation(apiClient, id);
     const wdkStrategyId = built.wdkStrategyId ?? 0;
     expect(wdkStrategyId).toBeGreaterThan(0);
     const steps = built.steps ?? [];
-    expect(steps.map((step) => step.searchName)).toEqual([SIGNAL_PEPTIDE]);
+    expect(steps.map((step) => step.searchName)).toEqual([TAXON]);
     expect(steps.map((step) => step.recordType)).toEqual([
       (await readAst(apiClient, id)).recordType,
     ]);
@@ -80,8 +78,16 @@ test.describe("Auto-build", { tag: "@turn" }, () => {
     expect((await readConversation(apiClient, id)).geneSetId).toBe(geneSet.id);
 
     await page.reload();
-    await expect(chatPage.composer).toBeVisible({ timeout: 60_000 });
-    const reloaded = await expectBuild(page, apiClient, id, siteId, LAYOUTS.single);
+    await expect(chatPage.composer).toBeVisible({
+      timeout: replayBudget(15_000, 60_000),
+    });
+    const reloaded = await expectBuild(
+      page,
+      apiClient,
+      id,
+      siteId,
+      LAYOUTS.singleBuild,
+    );
     expect(reloaded.root).toBe(counts.root);
     const after = await readConversation(apiClient, id);
     expect(after.wdkStrategyId).toBe(wdkStrategyId);

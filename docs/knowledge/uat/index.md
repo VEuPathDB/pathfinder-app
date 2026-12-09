@@ -109,153 +109,18 @@ Result: `pass`, `fail`, `blocked` or `re-measure`. Bug ids: the tracker's, comma
 
 ## Flows under test
 
-Where each flow runs without a runner. The e2e spec drives the flow on the mock stack (only the model is mocked; `@turn` tests run once per site in `E2E_SITES`, on the QA sites `e2e-sites.yaml` lists, plasmodb and vectorbase in CI). The model check runs the flow on the real model before a release, from a machine that holds the key, against the recorded expectation. The fault spec plays a wrong model and asserts the guard that corrects it. `none` names why a flow stays with the runner; `-` in the model-check column marks a flow whose expectation is not a model decision, and in the fault column a flow with no guard of its own; every fault test is in `apps/web/e2e/uat/faults.spec.ts`.
+Browser end-to-end tests now run as the lean single-agent `apps/web/e2e/feature/` suite on
+the 13 active mock arcs (`apps/api/src/strategist_scripted/models/registry.py`), where `@turn`
+tests run once per site in `E2E_SITES` (`plasmodb` and `vectorbase` in CI). The fourteen
+pipeline-era `apps/web/e2e/uat/` specs and four `apps/web/e2e/journey/` specs were retired
+after the move to Explore and Build; see
+[The e2e specs follow the single agent](../backlog/the-e2e-specs-follow-the-single-agent.md).
 
-| Flow | e2e spec | model check | fault spec |
-|---|---|---|---|
-| F1 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F2 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F3 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F4 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F5 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F6 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F7 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F8 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F9 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F10 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F11 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| F12 | `apps/web/e2e/uat/first-run.spec.ts`; step 8 needs a second VEuPathDB account | - | - |
-| S1 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s1-{plasmodb,vectorbase,toxodb,fungidb,veupathdb}` | `transcript-count`, `misstated-count`, `unlisted-search`, `value-as-term`, `off-vocabulary` |
-| S2 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s2-{plasmodb,vectorbase,toxodb,fungidb,veupathdb}` | `long-reason` |
-| S3 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s3-plasmodb` | - |
-| S4 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s4-plasmodb` | - |
-| S5 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s5-{plasmodb,vectorbase,toxodb,fungidb,veupathdb}` | - |
-| S6 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s6-plasmodb` | - |
-| S7 | `apps/web/e2e/uat/strategy-standard.spec.ts` | - | - |
-| S8 | `apps/web/e2e/uat/strategy-standard.spec.ts` | - | - |
-| S9 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s9-plasmodb` | - |
-| S10 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s10-plasmodb` | - |
-| S11 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s11-plasmodb` | - |
-| S12 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s12-plasmodb` | - |
-| S13 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s13-plasmodb` | - |
-| S14 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s14-plasmodb` | - |
-| S15 | `apps/web/e2e/uat/strategy-standard.spec.ts` | `uat-s15-plasmodb` | - |
-| S16 | `apps/web/e2e/uat/strategy-standard.spec.ts` | - | - |
-| N1 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n1-plasmodb` | `short-card-reply` |
-| N2 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n2-plasmodb` | - |
-| N3 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n3-plasmodb` | the `cross-organism` arc (FND-4) |
-| N4 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n4-plasmodb` | - |
-| N5 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n5-plasmodb` | `misnamed-deletion` |
-| N6 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | the `live_model` judge test in the same pre-release run | - |
-| N7 | - (the proposal card is gone) | `uat-n7-plasmodb` | - |
-| N8 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n8-plasmodb` | the `portal-only` arc (FND-12) |
-| N9 | `apps/web/e2e/uat/strategy-exceptions.spec.ts`; step 2 on the mock stack holds that every stored step runs a search plasmodb lists; that plasmodb builds nothing is the model check's | `uat-s2-toxodb` (step 1), `uat-n9-plasmodb` (step 2) | - |
-| N10 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n10-plasmodb` | - |
-| N11 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n11-plasmodb` | - |
-| N12 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n12-toxodb` | - |
-| N13 | `apps/web/e2e/uat/strategy-exceptions.spec.ts` | `uat-n13-plasmodb` | - |
-| N14 | - (the requirement card is gone) | - | - |
-| V1 | - (the evidence card is gone) | - | - |
-| V2 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v2-plasmodb` | `repeat-control-test`, `unbacked-controls` |
-| V3 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v3-plasmodb` | `sweep-without-controls` |
-| V4 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v4-plasmodb` | - |
-| V5 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v5-plasmodb` | - |
-| V6 | none: the research tool source is not on the e2e stack | `uat-v6-plasmodb` | - |
-| V7 | `apps/web/e2e/uat/verification.spec.ts` | `uat-v7-plasmodb` | - |
-| E1 | `apps/web/e2e/uat/eda.spec.ts` | - | - |
-| E2 | `apps/web/e2e/uat/eda.spec.ts` | `uat-e2-plasmodb` | `all-unclear` (FND-6, also seen here) |
-| E3 | `apps/web/e2e/uat/eda.spec.ts` | - | - |
-| E4 | `apps/web/e2e/uat/eda.spec.ts` | `uat-e4-plasmodb` | - |
-| E5 | none: step 2 is an edit on the site's own page; steps 3 and 4 are `apps/web/e2e/feature/eda-read-only-tab.spec.ts`, route-mocked | - | - |
-| E6 | none: a VDI upload installs on the site | - | - |
-| E7 | none: needs the E6 upload | - | - |
-| E8 | `apps/web/e2e/uat/eda.spec.ts` | `uat-e8-plasmodb` | the `eda-other-site` arc (FND-11) |
-| UD1 | `apps/web/e2e/uat/user-datasets.spec.ts` (the `user-dataset-deseq` arc, the stated cut in one message) | `uat-ud1-plasmodb`, `uat-ud1-vectorbase` | - |
-| UD2 | none: the export is a click in the study tab; `tests/integration/strategies/test_wdk_user_dataset_searches.py` holds that the export and the user-dataset search count the same genes | - | - |
-| UD3 | none on the mock stack | `uat-ud3-plasmodb` | - |
-| UD4 | none: the live test holds the count | - | - |
-| M1 | `apps/web/e2e/uat/memory-notes.spec.ts` | - | - |
-| M2 | `apps/web/e2e/uat/memory-notes.spec.ts` | - | - |
-| M3 | `apps/web/e2e/uat/memory-notes.spec.ts` | - | - |
-| M4 | `apps/web/e2e/uat/memory-notes.spec.ts` | - | - |
-| M5 | `apps/web/e2e/uat/memory-notes.spec.ts` | - | - |
-| M6 | `apps/web/e2e/uat/memory-notes.spec.ts` | `uat-m6-plasmodb` | - |
-| M7 | - | - | - |
-| M8 | - | - | - |
-| C1 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C2 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C3 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C4 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C5 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C6 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C7 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C8 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C9 | `apps/web/e2e/uat/composer.spec.ts` | `uat-c9-plasmodb` | `short-card-reply` (FND-14, also seen here) |
-| C10 | `apps/web/e2e/uat/composer.spec.ts` | `uat-c10-plasmodb` | - |
-| C11 | `apps/web/e2e/uat/composer.spec.ts` | `uat-c11-plasmodb` | - |
-| C12 | `apps/web/e2e/uat/composer.spec.ts` | `uat-c12-plasmodb` | - |
-| C13 | `apps/web/e2e/uat/composer.spec.ts` | `uat-c13-plasmodb` | - |
-| C14 | `apps/web/e2e/uat/composer.spec.ts` | `uat-c14-plasmodb` | - |
-| C15 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| C16 | `apps/web/e2e/uat/composer.spec.ts` | - | - |
-| A1 | `apps/web/e2e/uat/settings-account.spec.ts`; steps 2 to 4 need a real model | `uat-a1-plasmodb` (steps 2 to 4) | - |
-| A2 | `apps/web/e2e/uat/settings-account.spec.ts`; step 1 only; the e2e stack runs with personal keys off | - | - |
-| A3 | `apps/web/e2e/uat/settings-account.spec.ts` | - | - |
-| A4 | `apps/web/e2e/uat/settings-account.spec.ts` | - | - |
-| A5 | `apps/web/e2e/uat/settings-account.spec.ts` | - | - |
-| A6 | `apps/web/e2e/uat/settings-account.spec.ts` | - | - |
-| G1 | `apps/web/e2e/uat/gene-sets-exports.spec.ts` | `uat-g1-plasmodb` | - |
-| G2 | `apps/web/e2e/uat/gene-sets-exports.spec.ts` | - | - |
-| G3 | `apps/web/e2e/uat/gene-sets-exports.spec.ts` | - | - |
-| G4 | `apps/web/e2e/uat/gene-sets-exports.spec.ts` | - | - |
-| X1 | `apps/web/e2e/uat/cross-site.spec.ts`; the mock stack holds that every stored step runs a search the site lists and that other sites' experiments are labelled and never bound; which experiment ranks first and whether plasmodb builds nothing are the model check's (the fake embedder ranks by name) | `uat-x1-vectorbase`, `uat-e8-plasmodb` (the plasmodb half) | - |
-| X2 | `apps/web/e2e/uat/cross-site.spec.ts` | `uat-s2-{plasmodb,vectorbase,toxodb,fungidb}` | - |
-| X3 | `apps/web/e2e/uat/cross-site.spec.ts` | `uat-s5-vectorbase`, `uat-s5-toxodb` | `all-unclear` (FND-6, also seen here) |
-| X4 | `apps/web/e2e/uat/cross-site.spec.ts` | `uat-s5-fungidb` | - |
-| X5 | `apps/web/e2e/uat/cross-site.spec.ts` | `uat-s5-veupathdb` (step 1), `uat-x5-veupathdb` (step 2) | - |
-| X6 | `apps/web/e2e/uat/cross-site.spec.ts` | `uat-x6-vectorbase`, `uat-n8-plasmodb` (the plasmodb half) | - |
-| R1 | none: an operator takes a site down | - | - |
-| R2 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| R3 | none: needs a provider key | - | - |
-| R4 | none: an operator stops the worker | - | - |
-| R5 | none: thirty real edits | - | - |
-| R6 | `apps/web/e2e/uat/first-run.spec.ts` | - | - |
-| R7 | none: needs a slow site | - | - |
-| R8 | none: an operator spends the allowance | - | - |
-| D1 | none: a check against the deployment | - | - |
-| D2 | none: a check against the deployment | - | - |
-| D3 | none: a check against the deployment | - | - |
-| D4 | none: a check against the deployment | - | - |
-| D5 | none: a check against the deployment | - | - |
-| D6 | none: a check against the deployment | - | - |
-| D7 | none: a check against the deployment | - | - |
-| D8 | none: a check against the deployment | - | - |
-| D9 | none: a check against the deployment | - | - |
-| D10 | none: a check against the deployment | - | - |
-| D11 | none: a check against the deployment | - | - |
-| L1 | `apps/web/e2e/uat/layout-access.spec.ts` | - | - |
-| L2 | `apps/web/e2e/uat/layout-access.spec.ts` | - | - |
-| L3 | `apps/web/e2e/uat/layout-access.spec.ts` | - | - |
-| L4 | `apps/web/e2e/uat/layout-access.spec.ts` | - | - |
-| L5 | `apps/web/e2e/uat/layout-access.spec.ts` | - | - |
-| U1 | - | `uat-dry-a-toxodb` | - |
-| U2 | - | `uat-dry-a-cryptodb` | - |
-| U3 | - | `uat-dry-a-piroplasmadb` | - |
-| U4 | - | `uat-dry-b-tritrypdb` | - |
-| U5 | - | `uat-dry-b-giardiadb` | - |
-| U6 | - | `uat-dry-b-fungidb` | - |
-| U7 | - | `uat-dry-c-plasmodb` | - |
-| U8 | - | `uat-dry-d-vectorbase` | - |
-| U9 | - | `uat-dry-d-amoebadb` | - |
-| U10 | - | `uat-dry-d-veupathdb` | - |
-| UA-plasmodb | - | `uat-dry-a-plasmodb` | - |
-| UC-piroplasmadb | - | `uat-dry-c-piroplasmadb` | - |
-| UB4-giardiadb | - | `uat-core-b-giardiadb` | - |
-| UB4-tritrypdb | - | `uat-dry4-b-tritrypdb` | - |
-| UD4-microsporidiadb | - | `uat-dry4-d-microsporidiadb`, `uat-core-d-microsporidiadb` | - |
-| UCORE-A-cryptodb | - | `uat-core-a-cryptodb` | - |
-| UCORE-D-veupathdb | - | `uat-core-d-veupathdb` | - |
-| UCORE-A-plasmodb | - | `uat-core-a-plasmodb` | - |
+Live-model UAT checks still run against real models from the `flows-*.md` checklists above
+via `apps/api/src/strategist/evals/corpus/` (cases `uat-s1-*`, `uat-s2-*`, `uat-s3`..`s15`,
+`uat-n1`..`n13`, `uat-v2`..`v7`, `uat-e2`/`e4`/`e8`, `uat-ud1`/`ud3`, `uat-m6`, `uat-c9`..`c14`,
+`uat-a1`, `uat-g1`, `uat-x1`/`x5`/`x6`, and dry/core UAT runs), while UI route-mocked EDA flows
+live in `apps/web/e2e/feature/eda-read-only-tab.spec.ts`.
 
 ## Coverage
 

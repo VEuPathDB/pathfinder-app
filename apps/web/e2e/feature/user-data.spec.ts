@@ -12,6 +12,7 @@ import {
 import { LAYOUTS } from "../fixtures/arc-layouts";
 import { expectBuild } from "../fixtures/build-checks";
 import { siteOrganism } from "../fixtures/site-reads";
+import { replayBudget } from "../fixtures/wire";
 
 /**
  * Feature: `DELETE /api/v1/user/data` without a site clears the user's data on
@@ -64,28 +65,24 @@ test.describe("User data purge after a build", { tag: "@turn" }, () => {
   }) => {
     await chatPage.startOn(siteId);
     await chatPage.sendAndSettle(
-      prompt(
-        "single",
-        `Find ${siteOrganism(siteId)} genes whose proteins have a predicted signal peptide.`,
-      ),
+      prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`),
     );
     const strategyId = chatPage.lastStrategyId ?? "";
-    await expectBuild(page, apiClient, strategyId, siteId, LAYOUTS.single);
-    await chatPage.sendAndSettle(
-      prompt(
-        "save-gene-set",
-        "Save the genes of this strategy as a gene set named purge check.",
-      ),
-    );
-    await expect(
-      page.getByTestId("data-gene-set").filter({ hasText: "purge check" }),
-    ).toBeVisible({ timeout: 60_000 });
+    await expectBuild(page, apiClient, strategyId, siteId, LAYOUTS.singleBuild);
 
     const stratResp = await apiClient.get(`api/v1/conversations/${strategyId}`);
     const strategy = (await stratResp.json()) as ConversationResponse;
     expect(strategy.wdkStrategyId ?? 0).toBeGreaterThan(0);
-    // weak-ok(nonempty): a saved gene set is the behavior; the purge below removes it.
-    expect((await allGeneSets(apiClient)).length).toBeGreaterThan(0);
+
+    await expect
+      .poll(
+        async () => {
+          const sets = await allGeneSets(apiClient);
+          return sets.some((set) => set.wdkStrategyId === strategy.wdkStrategyId);
+        },
+        { timeout: replayBudget(20_000, 60_000) },
+      )
+      .toBe(true);
 
     const purgeResp = await apiClient.delete("api/v1/user/data?deleteWdk=true");
     expect(purgeResp.ok()).toBe(true);

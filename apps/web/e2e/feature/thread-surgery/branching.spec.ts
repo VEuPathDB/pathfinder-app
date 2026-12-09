@@ -11,7 +11,7 @@ import {
 } from "../../fixtures/api-client";
 import { LAYOUTS } from "../../fixtures/arc-layouts";
 import { expectBuild } from "../../fixtures/build-checks";
-import { printed, siteOrganism } from "../../fixtures/site-reads";
+import { siteOrganism } from "../../fixtures/site-reads";
 
 const ASK_COUNT = "how many genes are in this strategy?";
 const ASK_AGAIN = "and how many now?";
@@ -34,18 +34,18 @@ test.describe("Thread branching", { tag: "@turn" }, () => {
     page,
     siteId,
   }) => {
-    const build = prompt(
-      "single",
-      `Find ${siteOrganism(siteId)} genes whose proteins have a predicted signal peptide.`,
-    );
+    const build = prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`);
     await chatPage.startOn(siteId);
     await chatPage.sendAndSettle(build);
     const parentId = chatPage.lastStrategyId ?? "";
-    const counts = await expectBuild(page, apiClient, parentId, siteId, LAYOUTS.single);
-    const evidence = page.getByTestId("data-evidence-card").filter({
-      has: page.getByTestId("evidence-steps").filter({ hasText: printed(counts.root) }),
-    });
-    const built = chatPage.assistantMessages.filter({ has: evidence });
+    const counts = await expectBuild(
+      page,
+      apiClient,
+      parentId,
+      siteId,
+      LAYOUTS.singleBuild,
+    );
+    const built = chatPage.replyCounting(counts.root);
     await chatPage.sendTurn(ASK_COUNT, echoOf(ASK_COUNT));
 
     const childId = await chatPage.branchFrom(built);

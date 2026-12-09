@@ -1,20 +1,14 @@
 /**
  * Helpers the strategy feature specs share: a build on a fresh conversation,
- * a one-step strategy stored through the api, the stored step a search runs
- * and its parameters, the steps a delete card says go, and the count question
- * the recap arc answers.
+ * a one-step strategy stored through the api, and combine assertions.
  */
 
 import type { ConversationResponse } from "@strategist/shared";
-import { expect, type Locator } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { prompt } from "./arcs";
 import type { ApiClient } from "./api-client";
 import { type AstNode, COMBINE_SEARCH_NAME } from "./ast";
-import { siteCounts } from "./site-reads";
 import type { ChatPage } from "../pages/chat.page";
-
-export const COUNT_QUESTION = "How many genes does this strategy return?";
 
 interface SeededStrategy {
   conversationId: string;
@@ -117,40 +111,6 @@ export function combineWith(nodes: readonly AstNode[], operator: string): AstNod
   return matches[0] as AstNode;
 }
 
-const CARD_STEP = /^'(.+)' \(/;
-const ASKED_STEP = /^Delete step '(.+)' \(/;
-
-/** The title of every step a pending delete card says goes: its own, then the cascade's. */
-export async function cardRemovals(approval: Locator): Promise<string[]> {
-  const asked = ASKED_STEP.exec(
-    (await approval.getByTestId("approval-card-title").textContent()) ?? "",
-  );
-  const cascade = await approval
-    .getByTestId("approval-card-cascade-step")
-    .allTextContents();
-  return [asked?.[1] ?? "", ...cascade.map((line) => CARD_STEP.exec(line)?.[1] ?? "")];
-}
-
-/** The node with `id`. */
-export function nodeById(nodes: readonly AstNode[], id: string): AstNode {
-  const node = nodes.find((candidate) => candidate.id === id);
-  if (node === undefined) throw new Error(`the tree holds no node ${id}`);
-  return node;
-}
-
-/** A parameter's value as text, single or multi pick. */
-export function paramText(node: AstNode, name: string): string {
-  const param = node.parameters?.[name];
-  if (param === undefined) return "";
-  if (param.values !== undefined) return param.values.map(String).join(",");
-  return String(param.value ?? "");
-}
-
-/** The names of every parameter the node stores, sorted. */
-export function paramNames(node: AstNode): string[] {
-  return Object.keys(node.parameters ?? {}).sort();
-}
-
 /** Build one arc on a fresh conversation of the site, and return its id. */
 export async function buildOn(
   chatPage: ChatPage,
@@ -162,22 +122,4 @@ export async function buildOn(
   const id = chatPage.lastStrategyId;
   if (id === null) throw new Error("the conversation has no id");
   return id;
-}
-
-/** The words the recap arc's reply opens with. */
-export const RECAP_REPLY = /This conversation already carries/;
-
-/** Ask the strategy's count and assert the facts beside the reply show what the site answers. */
-export async function expectCountAnswered(
-  chatPage: ChatPage,
-  api: ApiClient,
-  conversationId: string,
-  siteId: string,
-): Promise<number> {
-  await chatPage.sendAndSettle(prompt("recap", COUNT_QUESTION));
-  const { root } = await siteCounts(api, conversationId, siteId);
-  await expect(
-    chatPage.assistantReply(RECAP_REPLY).and(chatPage.replyCounting(root)),
-  ).not.toHaveCount(0);
-  return root;
 }

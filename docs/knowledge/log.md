@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **Lean single-agent E2E suite replaces pipeline UAT and journey specs.**
+  Retired the 14 pipeline-era `apps/web/e2e/uat/` and 4 `apps/web/e2e/journey/` specs (along with 38 removed mock arcs and 42 dead testids), aligned `e2e/fixtures/arcs.ts` 1-to-1 with the 13 active arcs in `strategist_scripted`, added `e2e/feature/single-agent-surfaces.spec.ts`, rewired the remaining 6 `feature/` turn specs, and tightened offline replay fail-fast budgets and `--no-build` support.
 * **Gemini 4 lineup wired (Neon, Hydrogen, Carbon) and Argon retired.**
   Replaced `google:gemini-4-argon` with `google:gemini-4-neon` (flagship, deployment-paid, `3.00 / 0.15 / 15.00`), `google:gemini-4-hydrogen` (unranked, deployment-paid, `1.50 / 0.075 / 7.50`), and `google:gemini-4-carbon` (unranked, BYOK-only, `4.00 / 0.20 / 20.00`), and set `EXPLORE_MODELS["google"]["quality"]` to `google:gemini-4-neon`.
 * **Gemini 4 Argon catalog price updated and stale backlog/ADRs pruned.**

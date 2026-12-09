@@ -25,14 +25,11 @@ test.describe("Thread reverting", { tag: "@turn" }, () => {
     page,
     siteId,
   }) => {
-    const build = prompt(
-      "single",
-      `Find ${siteOrganism(siteId)} genes whose proteins have a predicted signal peptide.`,
-    );
+    const build = prompt("single-build", `Find all ${siteOrganism(siteId)} genes.`);
     await chatPage.startOn(siteId);
     await chatPage.sendAndSettle(build);
     const conversationId = chatPage.lastStrategyId ?? "";
-    await expectBuild(page, apiClient, conversationId, siteId, LAYOUTS.single);
+    await expectBuild(page, apiClient, conversationId, siteId, LAYOUTS.singleBuild);
     await chatPage.sendTurn(ASK_COUNT, echoOf(ASK_COUNT));
     await chatPage.sendTurn(ASK_AGAIN, echoOf(ASK_AGAIN));
 
