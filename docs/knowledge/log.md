@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **Google models carry explicit catalog price meters.**
+  Added `CatalogMeter` rates to all five Google cloud entries in `platform/model_catalog.py` (`3.00`, `1.50`, `4.00`, `0.75`, `0.30` per MTok) and replaced the snapshot-fallback test with `test_every_cloud_entry_carries_a_catalog_meter`, closing `every-model-has-a-catalog-price`.
 * **Lean single-agent E2E suite replaces pipeline UAT and journey specs.**
   Retired the 14 pipeline-era `apps/web/e2e/uat/` and 4 `apps/web/e2e/journey/` specs (along with 38 removed mock arcs and 42 dead testids), aligned `e2e/fixtures/arcs.ts` 1-to-1 with the 13 active arcs in `strategist_scripted`, added `e2e/feature/single-agent-surfaces.spec.ts`, rewired the remaining 6 `feature/` turn specs, and tightened offline replay fail-fast budgets and `--no-build` support.
 * **Gemini 4 lineup wired (Neon, Hydrogen, Carbon) and Argon retired.**

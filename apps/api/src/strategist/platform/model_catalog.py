@@ -204,6 +204,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             output_price=50.00,
             meter=CatalogMeter(cache_write_price=12.50),
         ),
+        # Google rates match Google's Gemini API pricing page at PRICES_AS_OF.
         ModelEntry.entry(
             id="google:gemini-3.8-flash",
             deployment_may_pay=True,
@@ -218,6 +219,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=0.75,
             cached_input_price=0.075,
             output_price=3.75,
+            meter=CatalogMeter(cache_write_price=0.75),
         ),
         ModelEntry.entry(
             id="google:gemini-3.5-flash-lite",
@@ -232,6 +234,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=0.30,
             cached_input_price=0.03,
             output_price=2.50,
+            meter=CatalogMeter(cache_write_price=0.30),
         ),
         ModelEntry.entry(
             id="google:gemini-4-neon",
@@ -246,6 +249,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=3.00,
             cached_input_price=0.15,
             output_price=15.00,
+            meter=CatalogMeter(cache_write_price=3.00),
         ),
         ModelEntry.entry(
             id="google:gemini-4-hydrogen",
@@ -260,6 +264,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=1.50,
             cached_input_price=0.075,
             output_price=7.50,
+            meter=CatalogMeter(cache_write_price=1.50),
         ),
         ModelEntry.entry(
             id="google:gemini-4-carbon",
@@ -274,6 +279,7 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             input_price=4.00,
             cached_input_price=0.20,
             output_price=20.00,
+            meter=CatalogMeter(cache_write_price=4.00),
         ),
         ModelEntry.entry(
             id="mock:deterministic",

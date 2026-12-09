@@ -4,7 +4,6 @@ flags and prices each entry records."""
 from __future__ import annotations
 
 from collections import Counter
-from datetime import UTC, datetime, time
 from decimal import Decimal
 from typing import cast
 
@@ -16,7 +15,6 @@ from pydantic_ai.usage import RunUsage
 
 from strategist.platform.model_catalog import (
     DEFAULT_MODEL_ID,
-    PRICES_AS_OF,
     deployment_may_pay,
     get_model_catalog,
     get_model_entry,
@@ -159,25 +157,11 @@ def test_an_entry_records_the_price_its_provider_publishes(
     assert (entry.input_price, entry.cached_input_price, entry.output_price) == prices
 
 
-@pytest.mark.parametrize(
-    "entry",
-    [e for e in get_model_catalog() if e.provider in _CLOUD and e.meter is None],
-    ids=lambda e: e.id,
-)
-def test_the_price_snapshot_meters_every_cloud_entry_the_catalog_does_not(
-    entry: ModelEntry,
-) -> None:
-    """A model the snapshot does not know costs nothing in the spend meter."""
-    snapshot = lookup_per_mtok_prices(
-        entry.provider,
-        entry.model_name,
-        at=datetime.combine(PRICES_AS_OF, time(12), UTC),
-    )
-
-    assert (snapshot.input_, snapshot.output) == (
-        entry.input_price,
-        entry.output_price,
-    )
+def test_every_cloud_entry_carries_a_catalog_meter() -> None:
+    unmetered = [
+        e.id for e in get_model_catalog() if e.provider in _CLOUD and e.meter is None
+    ]
+    assert unmetered == []
 
 
 @pytest.mark.parametrize(
