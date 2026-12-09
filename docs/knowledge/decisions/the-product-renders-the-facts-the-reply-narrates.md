@@ -146,7 +146,7 @@ and links (`note_facts`), the audit reply's copy of it and the audit synthesis's
 on 2026-10-31 ([a refusal rests on typed state](a-refusal-rests-on-typed-state.md)). A link the
 note writes never reaches the reader, because `render_note` escapes every markdown mark, and
 the facts part beside the note shows every true value. The turn contract's rules read what the
-turn did, not the note's wording ([one turn contract](one-turn-contract.md)).
+turn did, not the note's wording (one turn contract).
 
 Retired with their tests: the reference grammar (`[count:]`, `[before:]`, `[root]`,
 `[root_before]`, `[last_change:]`, `[diff:]`, `[value:]`, `[source:]`, `[compare:]`, `[stat:]`,

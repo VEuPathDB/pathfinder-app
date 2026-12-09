@@ -8,7 +8,7 @@ verified: { by: claude-code/opus-5, at: 2026-09-23T00:00:00Z }
 status: superseded
 ---
 
-> Superseded by [the tools a turn reaches follow its typed state](the-tools-a-turn-reaches-follow-its-typed-state.md): the classification no longer withholds a tool. The Lead, its classification and the gate below were deleted with the pipeline; the names below are the ones they had then. Only `TurnMarkers` (`ai/graph/turn_records.py`) and `StrategyDomainState.shown_records` are still in the code, and no gate reads them.
+> Superseded by the tools a turn reaches follow its typed state: the classification no longer withholds a tool. The Lead, its classification and the gate below were deleted with the pipeline; the names below are the ones they had then. Only `TurnMarkers` (`ai/graph/turn_records.py`) and `StrategyDomainState.shown_records` are still in the code, and no gate reads them.
 
 # The decision
 

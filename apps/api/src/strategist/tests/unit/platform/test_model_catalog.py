@@ -143,7 +143,7 @@ def test_the_lineup_names_the_decided_ids_and_ranks() -> None:
         ("google:gemini-3.8-flash", (0.75, 0.075, 3.75)),
         ("google:gemini-3.5-flash-lite", (0.30, 0.03, 2.50)),
         ("anthropic:claude-fable-5-1", (10.00, 0.25, 50.00)),
-        ("google:gemini-4-argon", (2.00, 0.10, 10.00)),
+        ("google:gemini-4-argon", (4.00, 0.20, 20.00)),
     ],
 )
 def test_an_entry_records_the_price_its_provider_publishes(

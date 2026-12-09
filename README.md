@@ -12,7 +12,6 @@
     VEuPathDB Strategist
   </h1>
   <p>An open-source tool-calling LLM agent for constructing VEuPathDB search strategies.</p>
-  <p><strong><em>How Underspecified Prompts Shape Tool-Calling LLM Agents in Scientific Workflows</em></strong></p>
   <p>
     <img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white" alt="Python 3.14+" />
     <img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+" />
@@ -32,7 +31,7 @@
 
 Strategist's goal is to make complex query/strategy construction **easier, faster, and more reliable** by combining:
 
-- **A Lead agent with specialist sub-agents** (the Lead is the only voice the user hears; it frames the problem, builds, and verifies through sub-agents it invokes as tools)
+- **Auto, Explore, and Build modes** (Explore answers read-only questions and proposes buildable plans; Build runs a single agent that constructs, edits, and checks VEuPathDB strategies)
 - **Execution with real tools** (build/edit a real strategy graph via validated tool calls)
 - **Catalog grounding** (live WDK catalog for discovery and examples)
 
@@ -67,14 +66,13 @@ The API also includes: gene set management, an experiment engine (metrics, cross
 
 ## How it works
 
-### The Lead and its sub-agents
+### Explore, Build, and Auto routing
 
-A turn runs a two-node LangGraph graph. The **Lead** agent is the only voice the user hears; it
-invokes the specialists as tools and reads a typed ledger they write:
+A turn runs a LangGraph `StateGraph` (`route -> apply_row | explore | single -> finalize_turn`):
 
-- **FRAME**: turn an underspecified request into a bound specification, using the live catalog and past cases
-- **BUILD**: create and edit **strategy graph steps** through validated tool calls, against real WDK searches
-- **VERIFY**: check what was built against what was asked, and report the difference
+- **Auto** (default): routes each turn via the OpenAI Decisions API between Explore and Build
+- **Explore** (`ai/explore/explore_agent.py`): answers read-only questions, explores data, and proposes buildable plans (`propose_readings`)
+- **Build** (`ai/single/agent.py`): single agent that builds and edits **strategy graph steps** through validated tool calls against real WDK searches, checks the result with `check_strategy`, and offers follow-up rows
 
 The registry can serve more than one assistant. Which one a thread uses is fixed when the
 thread is created.
@@ -93,16 +91,16 @@ Key entrypoints:
 - API app: `apps/api/src/strategist/main.py`
 - Chat route and dispatcher: `apps/api/src/strategist/transport/http/routers/chat.py`, `ai/conversation/dispatcher.py`
 - Turn runner (worker side): `apps/api/src/strategist/jobs/impls/chat_turn_impl.py`, `ai/conversation/turn_runner.py`
-- Graph and Lead: `apps/api/src/strategist/ai/graph/builder.py`, `ai/lead/lead_agent.py`
+- Graph, Explore, and Build: `apps/api/src/strategist/ai/graph/builder.py`, `ai/explore/explore_agent.py`, `ai/single/agent.py`
 - Tools: `apps/api/src/strategist/ai/tools/` (`standalone/` definitions, `toolsets/` per role)
 - Event log and SSE: `assistant_core.conversation.{event_writer,event_stream}` (ai-assistant-platform)
 
 ### Models
 
-Every role runs on OpenAI's GPT-5.6 Luna unless a tier or a researcher's pick names another
-model. The deployment pays for the OpenAI models, for Claude Haiku 5.5 and for the Gemini models
-when it holds each provider's key. Claude Sonnet 5.5 and Claude Opus 5.5 run only on a
-researcher's own Anthropic key, which the researcher stores in Settings and the deployment seals.
+Every role runs on OpenAI's GPT-6 Luna (`openai:gpt-6-luna`) unless a tier or a researcher's pick names another
+model. The deployment pays for GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, Claude Haiku 5.5, Claude Sonnet 5.5,
+and the Gemini models when it holds each provider's key. GPT-6.2 Astra, Claude Opus 5.5, and Claude Fable 5.1
+run only on a researcher's own key, which the researcher stores in Settings and the deployment seals.
 The lineup, the prices and who may pay for each model are
 `apps/api/src/strategist/platform/model_catalog.py`.
 
@@ -270,13 +268,13 @@ the repository outside `docs/`, and every recorded response a test reads was
 recorded on QA. Outside the VEuPathDB network the QA sites redirect every
 service call to a pre-release login, so these paths do not run from a laptop or
 a GitHub runner until that is solved
-([backlog](docs/knowledge/backlog/qa-sites-need-a-pass-for-automated-clients.md)).
+([backlog](docs/knowledge/backlog/index.md)).
 
 ### Observability
 
 One backend: Langfuse, fed over plain OTLP/HTTP. The api and the worker each
-install the runtime's tracer at start, so every turn is one trace (the Lead run,
-each sub-agent run, every model and tool call) on the conversation's session, with
+install the runtime's tracer at start, so every turn is one trace (every model and tool call
+of the turn) on the conversation's session, with
 the researcher as its user. Product events and rating scores go to the same
 project. What a trace holds and which view answers which question:
 [`docs/knowledge/conventions/observability.md`](docs/knowledge/conventions/observability.md).
@@ -415,15 +413,6 @@ Strategist is a research-driven prototype. These are the biggest gaps you should
 - **Contribution docs**: no `CONTRIBUTING.md`, no governance.
 - **Database migrations**: Alembic is the only path to the schema, and the API migrates to `head` at startup (`platform/migrations.py`). Migrations only go forward: a rollback across one restores the database dump taken before the release ([docs/OPERATIONS.md](docs/OPERATIONS.md)). There is no data-migration convention.
 - **Open work**: everything else known to be outstanding is ranked in [`docs/knowledge/backlog/index.md`](docs/knowledge/backlog/index.md).
-
-## Thesis context: "How Underspecified Prompts Shape Tool-Calling LLM Agents in Scientific Workflows"
-
-Strategist is built around the idea that ambiguous or underspecified requests are normal when humans describe complex strategies. The system therefore emphasizes:
-
-- **integrated framing** (the Lead binds an underspecified request to a real specification before anything is built, and says what it assumed)
-- **catalog grounding** (reduce hallucinated tool names/parameters)
-- **validation and error shaping** (turn tool failures into actionable, structured feedback)
-- **decomposition + delegation** (break complex goals into smaller strategy subproblems)
 
 ## Acknowledgements
 

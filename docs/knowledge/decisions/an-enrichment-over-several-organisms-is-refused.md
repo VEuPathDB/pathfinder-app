@@ -42,7 +42,7 @@ into the `EnrichmentResult.error` the panel already renders and into the batch's
 `errors` list, so the stored-set path, the durable job and the served
 `enrich_gene_ids` tool all report it the same way. A vocabulary of one, or a named
 background, runs as before. The background is still an organism, as
-[enrichment of a gene list runs WDK's plugin](enrichment-by-value-runs-the-wdk-plugin.md)
+enrichment of a gene list runs WDK's plugin
 decided; this decision adds that it must be unambiguous.
 
 The journey seed (`apps/web/e2e/fixtures/seed.ts`) narrows every site's gene

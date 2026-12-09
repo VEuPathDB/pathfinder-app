@@ -94,7 +94,7 @@ phrasing; a refusal that reads typed state holds whatever the phrasing.
   word pattern, and it fails on the next phrasing.
 - **Refusing a reply whose words claim an approval**. The fault was missing data:
   the Lead could not see who chose a reading. Each reading now says who chose it
-  ([a reading says who chose it](a-reading-says-who-chose-it.md)).
+  (a reading says who chose it).
 
 # What would prove this wrong
 

@@ -243,9 +243,9 @@ _CLOUD_MODELS: tuple[ModelEntry, ...] = validate_lineup(
             supports_images=True,
             supports_documents=True,
             context_size=1_048_576,
-            input_price=2.00,
-            cached_input_price=0.10,
-            output_price=10.00,
+            input_price=4.00,
+            cached_input_price=0.20,
+            output_price=20.00,
         ),
         ModelEntry.entry(
             id="mock:deterministic",
@@ -292,7 +292,7 @@ for _by_tier in EXPLORE_MODELS.values():
     require_catalogued(_by_tier, _CLOUD_MODELS)
 
 # The day the prices above were last checked against each provider's page.
-PRICES_AS_OF: Final = date(2026, 11, 30)
+PRICES_AS_OF: Final = date(2026, 12, 9)
 
 
 class _OllamaYamlItem(BaseModel):
