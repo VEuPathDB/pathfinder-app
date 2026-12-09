@@ -3,16 +3,17 @@ import { type Locator, type Page, expect } from "@playwright/test";
 import { BASE_PATH } from "@/lib/basePath";
 
 import { conversationReadsInFlight } from "../fixtures/turns-settled";
+import { replayBudget } from "../fixtures/wire";
 import { currentSiteId, gotoOnSite, waitForConversationRoute } from "./navigation";
 
 /**
  * Wall clock one mock turn needs end to end.
  *
- * A turn runs in the worker, so the budget covers the turn itself plus the
- * time it waits for a free worker slot behind other turns. Measured turns run
- * 4 s to 40 s; one queued behind a build waits minutes.
+ * Replay uses a tight budget to fail fast when a mock turn breaks; live QA
+ * recording uses the full budget for queued WDK builds.
  */
-const TURN_BUDGET_MS = 240_000;
+const TURN_BUDGET_MS = replayBudget(45_000, 240_000);
+const COMPOSER_BUDGET_MS = replayBudget(15_000, 60_000);
 
 export class ChatPage {
   readonly composer: Locator;
@@ -42,13 +43,13 @@ export class ChatPage {
     // The app holds a "Starting up..." gate until the readiness probe
     // answers, and that probe lags while the API serves long WDK calls from
     // concurrently running specs.
-    await expect(this.composer).toBeVisible({ timeout: 60_000 });
+    await expect(this.composer).toBeVisible({ timeout: COMPOSER_BUDGET_MS });
   }
 
   /** Open the draft chat route on the site's website and a fresh conversation on it. */
   async startOn(siteId: string) {
     await gotoOnSite(this.page, siteId, "conversation");
-    await expect(this.composer).toBeVisible({ timeout: 60_000 });
+    await expect(this.composer).toBeVisible({ timeout: COMPOSER_BUDGET_MS });
     await this.newChat(siteId);
   }
 
@@ -79,26 +80,19 @@ export class ChatPage {
 
   /** Start a fresh conversation so the test is isolated from prior state. */
   async newChat(siteId?: string) {
-    const baseUrl = `${new URL(this.page.url()).origin}${BASE_PATH}`;
-    // Default to the site the app works on now, so the new conversation lands
-    // on it rather than a hardcoded default.
-    const selectedSite = siteId ?? (await currentSiteId(this.page));
-
-    const strategyCreated = await this.page
+    const base = `${new URL(this.page.url()).origin}${BASE_PATH}`;
+    const selected = siteId ?? (await currentSiteId(this.page));
+    const created = await this.page
       .context()
-      .request.post(`${baseUrl}/api/v1/conversations/open`, {
-        data: { siteId: selectedSite },
+      .request.post(`${base}/api/v1/conversations/open`, {
+        data: { siteId: selected },
         headers: { "X-Requested-With": "XMLHttpRequest" },
       });
-
-    if (!strategyCreated.ok()) {
-      const failureBody = await strategyCreated.text().catch(() => "");
-      throw new Error(
-        `openStrategy failed: ${strategyCreated.status()} ${failureBody}`.trim(),
-      );
+    if (!created.ok()) {
+      const failure = await created.text().catch(() => "");
+      throw new Error(`openStrategy failed: ${created.status()} ${failure}`.trim());
     }
-
-    const body = (await strategyCreated.json()) as {
+    const body = (await created.json()) as {
       conversationId?: string;
       strategyId?: string;
       id?: string;
@@ -108,20 +102,18 @@ export class ChatPage {
       throw new Error("openStrategy returned no conversationId");
     }
     this.lastStrategyId = strategyId;
-
     await this.refreshConversationsButton.click();
     await this.openConversationRow(strategyId);
-
     await expect(this.composer).toBeVisible({ timeout: 10_000 });
     await expect(this.userMessages).toHaveCount(0, { timeout: 10_000 });
     await expect(this.assistantMessages).toHaveCount(0, { timeout: 10_000 });
   }
 
-  /** Send `message`, then wait until the reply matching `pattern` is on the
-   *  thread and the composer accepts input again. */
+  /** Send `message`, then wait until the turn settles and its reply matches `pattern`. */
   async sendTurn(message: string, pattern: RegExp) {
     await this.send(message);
-    await this.awaitTurn(pattern);
+    await this.expectIdle(TURN_BUDGET_MS);
+    await this.expectAssistantMessage(pattern, { timeout: 5_000 });
   }
 
   /** Send `message` and wait until its turn put a new reply on the thread and
@@ -221,7 +213,7 @@ export class ChatPage {
   }
 
   /** Assert a reply shows `count` as the strategy's result. */
-  async expectRootCount(count: number, timeout = 60_000) {
+  async expectRootCount(count: number, timeout = replayBudget(20_000, 60_000)) {
     await expect(this.replyCounting(count)).not.toHaveCount(0, { timeout });
   }
 
@@ -246,7 +238,7 @@ export class ChatPage {
       (r) =>
         /\/api\/v1\/conversations\/[^/]+\/fork$/.test(r.url()) &&
         r.request().method() === "POST",
-      { timeout: 120_000 },
+      { timeout: replayBudget(30_000, 120_000) },
     );
     await reply.hover();
     await reply
@@ -314,7 +306,7 @@ export class ChatPage {
    * Measured turns reach 43 s when two run at once, and a third waits for a
    * free worker slot on top of that.
    */
-  async expectIdle(timeout = 90_000) {
+  async expectIdle(timeout = TURN_BUDGET_MS) {
     const repliesBefore = this.repliesBeforeTurn;
     if (repliesBefore === null) {
       throw new Error("expectIdle needs a turn that send() or awaitTurn() started");
@@ -331,7 +323,7 @@ export class ChatPage {
 
   async openAppendices() {
     const furled = this.page
-      .getByTestId("turn-appendix-toggle")
+      .getByTestId("turn-summary-toggle")
       .and(this.page.locator('[aria-expanded="false"]'));
     for (const toggle of (await furled.all()).reverse()) await toggle.click();
     await expect(furled).toHaveCount(0);
@@ -350,7 +342,7 @@ export class ChatPage {
   async expectAssistantMessage(pattern: RegExp, options?: { timeout?: number }) {
     const matching = this.assistantMessages.filter({ hasText: pattern });
     await expect(matching).not.toHaveCount(0, {
-      timeout: options?.timeout ?? 90_000,
+      timeout: options?.timeout ?? TURN_BUDGET_MS,
     });
   }
 
@@ -363,7 +355,7 @@ export class ChatPage {
   }
 
   async expectVariantComparison() {
-    await expect(this.variantComparison).toBeVisible({ timeout: 60_000 });
+    await expect(this.variantComparison).toBeVisible({ timeout: COMPOSER_BUDGET_MS });
   }
 
   /**
@@ -393,7 +385,7 @@ export class ChatPage {
    *  advancing with Next, and submitting on the last slide. */
   async answerConsultCarousel() {
     const carousel = this.dockedCard.getByTestId("consult-carousel");
-    await expect(carousel).toBeVisible({ timeout: 60_000 });
+    await expect(carousel).toBeVisible({ timeout: COMPOSER_BUDGET_MS });
     const slide = carousel.getByTestId("consult-slide");
     const submit = carousel.getByTestId("consult-submit");
     // Loop until Submit appears (last slide), answering each question on the way.
@@ -421,27 +413,6 @@ export class ChatPage {
       buffer: Buffer.from(contents),
     });
     await expect(this.composer.getByText(name)).toBeVisible({ timeout: 10_000 });
-  }
-
-  /** Assert at least one user-blocking question (from a scoping AWAITING_USER outcome). */
-  async expectClarifyingQuestions(
-    pattern: RegExp = /clarify|which|what evidence|how strict/i,
-  ) {
-    await this.expectAssistantMessage(pattern, { timeout: 60_000 });
-  }
-
-  /** Assert a verification success digest is visible (typed by characteristic phrases). */
-  async expectVerificationSuccess(
-    pattern: RegExp = /verified end-to-end|verification passed|root size|candidate drug targets/i,
-  ) {
-    await this.expectAssistantMessage(pattern, { timeout: 90_000 });
-  }
-
-  /** Assert a verification failure digest is visible (any failed-leaf signal). */
-  async expectVerificationFeedback(
-    pattern: RegExp = /returned 0|root size is 0|too narrow|loosen/i,
-  ) {
-    await this.expectAssistantMessage(pattern, { timeout: 90_000 });
   }
 
   async expectSendDisabled() {

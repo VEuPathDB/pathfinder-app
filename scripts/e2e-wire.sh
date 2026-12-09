@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The e2e suite on recorded WDK answers.
-#   replay [playwright args]       the suite against apps/web/e2e/wire (Mac, CI)
+#   replay [--no-build] [playwright args]  the suite against apps/web/e2e/wire (Mac, CI)
 #   catalogs                       build the catalog snapshots from QA through wdk-wire
 #   record --test <spec:line> ...  record the named tests against QA
 #   record --all                   record the whole suite
@@ -20,7 +20,7 @@ REPLAY_FILES=(-f docker-compose.yml -f docker-compose.e2e.yml)
 RECORD_FILES=("${REPLAY_FILES[@]}" -f docker-compose.e2e-wire-record.yml)
 RECORD_LOGS="${RECORD_LOGS:-apps/web/test-results/record-stack.log}"
 SERVICES=(db wdk-wire api worker web)
-READY_TRIES=150
+READY_TRIES=300
 
 compose() {
   docker compose --env-file "$ENV_FILE" "$@"
@@ -33,14 +33,18 @@ need_account() {
   fi
 }
 
+stack_healthy() {
+  curl -fsS http://localhost:8000/health/ready > /dev/null 2>&1 \
+    && curl -fsS http://localhost:3000/strategist/ > /dev/null 2>&1 \
+    && curl -fsS http://localhost:8000/health/system | grep -q '"workerAlive":true'
+}
+
 wait_for_stack() {
   for _ in $(seq 1 "$READY_TRIES"); do
-    if curl -fsS http://localhost:8000/health/ready > /dev/null 2>&1 \
-      && curl -fsS http://localhost:3000/strategist/ > /dev/null 2>&1 \
-      && curl -fsS http://localhost:8000/health/system | grep -q '"workerAlive":true'; then
+    if stack_healthy; then
       return 0
     fi
-    sleep 4
+    sleep 1
   done
   echo "the stack did not become ready" >&2
   compose "${REPLAY_FILES[@]}" logs --no-color --tail 80 wdk-wire api worker >&2
@@ -57,7 +61,19 @@ suite() {
 }
 
 replay() {
-  start_replay "./$WIRE"
+  local no_build="${E2E_NO_BUILD:-0}"
+  if [ "${1:-}" = "--no-build" ]; then
+    no_build=1
+    shift
+  fi
+  if [ "$no_build" = "1" ] && stack_healthy; then
+    echo "reusing healthy replay stack" >&2
+  elif [ "$no_build" = "1" ]; then
+    WIRE_DIR="./$WIRE" compose "${REPLAY_FILES[@]}" up -d "${SERVICES[@]}"
+    wait_for_stack
+  else
+    start_replay "./$WIRE"
+  fi
   suite replay "$@"
 }
 

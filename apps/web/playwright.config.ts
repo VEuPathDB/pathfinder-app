@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import type { SiteOption } from "./e2e/fixtures/test";
-import { readManifest, wireMode } from "./e2e/fixtures/wire";
+import { readManifest, replayBudget, wireMode } from "./e2e/fixtures/wire";
 import { stalenessLines } from "./e2e/fixtures/wire-recordings";
 import { BASE_PATH } from "./src/lib/basePath";
 
@@ -55,8 +55,9 @@ export default defineConfig<SiteOption>({
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
   metadata: { wdkReplay: stalenessLines(readManifest(), new Date()).join("\n") },
-  timeout: wireMode() === "record" ? 900_000 : 180_000,
-  expect: { timeout: 15_000 },
+  timeout: replayBudget(45_000, 900_000),
+  expect: { timeout: replayBudget(10_000, 15_000) },
+  ...(wireMode() === "record" ? {} : { maxFailures: isCI ? 5 : 3 }),
   retries: isCI ? 1 : 0,
   forbidOnly: isCI,
   fullyParallel: true,

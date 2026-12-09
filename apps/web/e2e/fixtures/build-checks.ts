@@ -9,9 +9,10 @@ import { type Locator, type Page, expect } from "@playwright/test";
 import type { ApiClient } from "./api-client";
 import { type Layout, layoutOf } from "./arc-layouts";
 import { printed, siteCounts, type SiteCounts, storedNodes } from "./site-reads";
+import { replayBudget } from "./wire";
 import { RailPage } from "../pages/rail.page";
 
-const LAYOUT_BUDGET_MS = 60_000;
+const LAYOUT_BUDGET_MS = replayBudget(20_000, 60_000);
 
 /** The change lines that state `genes` as the strategy's result. */
 export function resultFigure(page: Page, genes: number): Locator {
@@ -19,25 +20,24 @@ export function resultFigure(page: Page, genes: number): Locator {
 }
 
 /**
- * Open every trace of one reply. A settled trace mounts collapsed, and its rows
- * leave the accessibility tree until it is opened; a reply that resumed after
- * a card holds one trace per run.
+ * Open any Details toggles under one reply's work lines. Work lines mount
+ * directly in the stream; raw tool call rows render only when raw tool calls
+ * are enabled and Details is expanded.
  */
 export async function openTrace(reply: Locator): Promise<void> {
-  const toggles = reply.getByTestId("turn-trace-toggle");
-  await expect(toggles).not.toHaveCount(0, { timeout: 30_000 });
-  const closed = reply.locator(
-    '[data-testid="turn-trace-toggle"][aria-expanded="false"]',
-  );
+  await expect(reply.getByTestId("work-line")).not.toHaveCount(0, {
+    timeout: replayBudget(20_000, 30_000),
+  });
+  const closed = reply.locator('button[aria-label="Details"][aria-expanded="false"]');
   await closed.evaluateAll((buttons) => {
     for (const button of buttons) (button as HTMLButtonElement).click();
   });
   await expect(closed).toHaveCount(0);
 }
 
-/** The trace rows of one reply whose label is `label`. */
+/** Work-line action labels in one reply whose text matches `label`. */
 export function traceRows(reply: Locator, label: string): Locator {
-  return reply.getByTestId("trace-row").filter({ hasText: label });
+  return reply.getByTestId("work-line-text").filter({ hasText: label });
 }
 
 /**
@@ -73,7 +73,7 @@ export async function expectEvidence(page: Page, rootCount: number): Promise<Loc
   const card = page.getByTestId("data-evidence-card").filter({
     has: page.getByTestId("evidence-steps").filter({ hasText: printed(rootCount) }),
   });
-  await expect(card).not.toHaveCount(0, { timeout: 60_000 });
+  await expect(card).not.toHaveCount(0, { timeout: replayBudget(20_000, 60_000) });
   await expect(card.getByTestId("evidence-verdict")).toHaveCount(0);
   return card;
 }

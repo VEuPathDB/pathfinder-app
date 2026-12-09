@@ -25,6 +25,11 @@ export function wireMode(): WireMode {
   return mode;
 }
 
+/** Pick the offline replay budget unless live QA recording is active. */
+export function replayBudget(replayMs: number, recordMs: number): number {
+  return wireMode() === "record" ? recordMs : replayMs;
+}
+
 async function wire(
   method: "GET" | "POST",
   route: string,
