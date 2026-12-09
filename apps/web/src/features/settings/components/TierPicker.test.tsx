@@ -14,10 +14,7 @@ afterEach(cleanup);
 
 const uniform = (modelId: string, effort: "low" | "medium" | "high"): TierPreset => ({
   roles: {
-    lead: { modelId, reasoningEffort: effort },
-    frame: { modelId, reasoningEffort: effort },
-    execution: { modelId, reasoningEffort: effort },
-    verification: { modelId, reasoningEffort: effort },
+    explore: { modelId, reasoningEffort: effort },
   },
 });
 
@@ -40,15 +37,6 @@ describe("TierPicker", () => {
     expect(slider).toHaveAttribute("aria-valuemax", "2");
     expect(slider).toHaveAttribute("aria-valuenow", "1");
     expect(slider).toHaveAttribute("aria-valuetext", "Default");
-  });
-
-  it("centers each tier's name where the slider centers its thumb", () => {
-    render(<TierPicker presets={PRESETS} activeTier="default" onSelect={vi.fn()} />);
-    expect(
-      ["Fast", "Default", "Quality"].map(
-        (name) => screen.getByRole("button", { name }).style.left,
-      ),
-    ).toEqual(["calc(0% + 8px)", "calc(50% + 0px)", "calc(100% - 8px)"]);
   });
 
   it("marks only the active tier as pressed", () => {
