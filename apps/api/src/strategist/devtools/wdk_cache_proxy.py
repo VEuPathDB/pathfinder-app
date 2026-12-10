@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Iterable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
+from http.cookiejar import Cookie, CookieJar
 from pathlib import Path
 from types import TracebackType
 from urllib.parse import parse_qsl, urlsplit
@@ -193,11 +194,24 @@ def _response_from_upstream(upstream: httpx.Response, upstream_origin: str) -> R
     return resp
 
 
+class _NoOpCookieJar(CookieJar):
+    """Stateless cookie jar preventing shared client cookies across proxied callers."""
+
+    def set_cookie(self, cookie: Cookie) -> None:
+        del cookie
+
+    def extract_cookies(self, response: object, request: object) -> None:
+        del response, request
+
+    def add_cookie_header(self, request: object) -> None:
+        del request
+
+
 def _build_site_routes(service_prefix: str) -> dict[str, re.Pattern[str]]:
     svc = re.escape(service_prefix.rstrip("/"))
     return {
         "wdk_stateless_get": re.compile(
-            rf"^{svc}/?(?:|record-types(?:/[^/]+/searches(?:/[^/]+)?)?)$"
+            rf"^{svc}/record-types(?:/[^/]+/searches(?:/[^/]+)?)?$"
         ),
         "wdk_stateless_post": re.compile(
             rf"^{svc}/record-types/[^/]+/(?:records|searches/[^/]+/(?:param-values|reports/[^/]+))$"
@@ -671,6 +685,7 @@ class WdkCacheProxy:
                 base_url=upstream_origin,
                 timeout=httpx.Timeout(120.0),
                 follow_redirects=False,
+                cookies=_NoOpCookieJar(),
             )
             self._upstreams.append(upstream_client)
             app = build_site_proxy_app(
