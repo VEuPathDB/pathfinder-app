@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import (
     CombinedStepSpec,
@@ -67,22 +68,31 @@ async def build_gold_tree(
     tree: GoldStepSpec,
 ) -> tuple[int, WDKStepTree]:
     """Recursively create WDK steps for *tree* and return ``(root_id, step_tree)``."""
+    node_rt = tree.record_type or record_type
     if tree.operator is not None:
         if tree.primary_input is None or tree.secondary_input is None:
             msg = f"combine node {tree.search_name} requires both inputs"
             raise ValueError(msg)
-        left_id, left_tree = await build_gold_tree(api, record_type, tree.primary_input)
-        right_id, right_tree = await build_gold_tree(
-            api, record_type, tree.secondary_input
-        )
-        created = await api.create_combined_step(
-            CombinedStepSpec(
-                primary_step_id=left_id,
-                secondary_step_id=right_id,
-                boolean_operator=tree.operator,
-            ),
-            record_type,
-        )
+        left_id, left_tree = await build_gold_tree(api, node_rt, tree.primary_input)
+        right_id, right_tree = await build_gold_tree(api, node_rt, tree.secondary_input)
+        if tree.operator == CombineOp.COLOCATE:
+            created = await api.create_transform_step(
+                NewStepSpec(
+                    search_name=tree.search_name,
+                    search_config=WDKSearchConfig(parameters=tree.parameters),
+                ),
+                left_id,
+                node_rt,
+            )
+        else:
+            created = await api.create_combined_step(
+                CombinedStepSpec(
+                    primary_step_id=left_id,
+                    secondary_step_id=right_id,
+                    boolean_operator=tree.operator,
+                ),
+                node_rt,
+            )
         return created.id, WDKStepTree(
             step_id=created.id,
             primary_input=left_tree,
@@ -91,19 +101,17 @@ async def build_gold_tree(
 
     config = WDKSearchConfig(parameters=tree.parameters)
     if tree.primary_input is not None:
-        input_id, input_tree = await build_gold_tree(
-            api, record_type, tree.primary_input
-        )
+        input_id, input_tree = await build_gold_tree(api, node_rt, tree.primary_input)
         created = await api.create_transform_step(
             NewStepSpec(search_name=tree.search_name, search_config=config),
             input_id,
-            record_type,
+            node_rt,
         )
         return created.id, WDKStepTree(step_id=created.id, primary_input=input_tree)
 
     created = await api.create_step(
         NewStepSpec(search_name=tree.search_name, search_config=config),
-        record_type,
+        node_rt,
     )
     return created.id, WDKStepTree(step_id=created.id)
 

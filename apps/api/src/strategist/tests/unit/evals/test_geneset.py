@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import datetime
+from typing import cast
 
 import pytest
 from pydantic import ValidationError
 from veupathdb.domain.strategy import CombineOp
+from veupathdb.wdk import NewStepSpec, StrategyAPI, WDKIdentifier
 
+from strategist.devtools.benchmark_golds import build_gold_tree
 from strategist.evals.geneset import (
     GeneSetObservation,
     GoldGeneSet,
@@ -181,3 +184,60 @@ def test_gene_set_differences_fails_on_record_type_mismatch() -> None:
     assert [(d.field, d.expected, d.actual) for d in diffs] == [
         ("recordType", "transcript", "gene")
     ]
+
+
+class _FakeBuildApi:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str, str]] = []
+        self._next_id = 0
+
+    async def create_step(self, spec: NewStepSpec, record_type: str) -> WDKIdentifier:
+        self._next_id += 1
+        self.calls.append(("create_step", spec.search_name, record_type))
+        return WDKIdentifier(id=self._next_id)
+
+    async def create_transform_step(
+        self, spec: NewStepSpec, input_step_id: int, record_type: str
+    ) -> WDKIdentifier:
+        del input_step_id
+        self._next_id += 1
+        self.calls.append(("create_transform_step", spec.search_name, record_type))
+        return WDKIdentifier(id=self._next_id)
+
+
+@pytest.mark.asyncio
+async def test_build_gold_tree_supports_colocate_and_cross_record_transforms() -> None:
+    pathway_leaf = GoldStepSpec(
+        search_name="PathwaysByText",
+        record_type="pathway",
+        parameters={"text_expression": "isoprenoid"},
+    )
+    transformed = GoldStepSpec(
+        search_name="GenesByPathwaysTransform",
+        primary_input=pathway_leaf,
+        parameters={"organism": '["Plasmodium falciparum 3D7"]'},
+    )
+    tm_leaf = GoldStepSpec(
+        search_name="GenesByTransmembraneDomains",
+        parameters={"min_tm": "1", "max_tm": "99"},
+    )
+    coloc = GoldStepSpec(
+        search_name="GenesBySpanLogic",
+        operator=CombineOp.COLOCATE,
+        primary_input=transformed,
+        secondary_input=tm_leaf,
+        parameters={"span_operation": "overlap", "span_output": "a"},
+    )
+    api = _FakeBuildApi()
+    root_id, step_tree = await build_gold_tree(
+        cast("StrategyAPI", api), "transcript", coloc
+    )
+    assert root_id == 4
+    assert api.calls == [
+        ("create_step", "PathwaysByText", "pathway"),
+        ("create_transform_step", "GenesByPathwaysTransform", "transcript"),
+        ("create_step", "GenesByTransmembraneDomains", "transcript"),
+        ("create_transform_step", "GenesBySpanLogic", "transcript"),
+    ]
+    assert step_tree.primary_input is not None
+    assert step_tree.secondary_input is not None

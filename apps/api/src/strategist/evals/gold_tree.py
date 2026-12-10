@@ -13,6 +13,7 @@ class GoldStepSpec(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     search_name: str = Field(min_length=1)
+    record_type: str | None = None
     parameters: dict[str, str] = Field(default_factory=dict)
     operator: CombineOp | None = None
     primary_input: "GoldStepSpec | None" = None
