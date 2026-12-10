@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from urllib.parse import urlparse
 
 from assistant_core.platform.pydantic_base import CamelModel
@@ -148,6 +148,7 @@ async def derive_golds(
     cache: GoldCache,
     *,
     wdk_token: EnvToken | None = None,
+    upstream_hosts: Mapping[str, str] | None = None,
 ) -> DeriveSummary:
     """Materialize every case's gold readings on its site and save to *cache*."""
     derived = 0
@@ -170,7 +171,9 @@ async def derive_golds(
                 if site_id not in builds:
                     builds[site_id] = await site_build(site_id)
                     hosts[site_id] = (
-                        urlparse(get_site(site_id).base_url).hostname or site_id
+                        (upstream_hosts or {}).get(site_id)
+                        or urlparse(get_site(site_id).base_url).hostname
+                        or site_id
                     )
                 build = builds[site_id]
                 host = hosts[site_id]

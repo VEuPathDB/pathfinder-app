@@ -20,8 +20,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import signal
 import sys
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from pathlib import Path
 from typing import overload
 from uuid import UUID
@@ -38,6 +39,7 @@ from strategist.devtools.eval_runner import (
     run_corpus,
     run_multi_seed,
 )
+from strategist.devtools.wdk_cache_proxy import WdkCacheProxy
 from strategist.evals.case import ExpectedOutcome, GatePlan
 from strategist.evals.gold_cache import GoldCache
 from strategist.evals.stats import (
@@ -50,6 +52,7 @@ from strategist.evals.stats import (
 from strategist.evals.store import CORPUS_DIR, load_corpus
 from strategist.evals.summary import EvalRunSummary, SliceMetrics, aggregate_summary
 from strategist.evals.triage import triage_corpus
+from strategist.evals.wdk_cache import CacheStats
 from strategist.persistence.repositories.eval_staging import EvalStagingRepository
 from strategist.platform.stage_sites import use_sites_file
 from strategist.services.eval_data.curation import (
@@ -190,6 +193,13 @@ def _run(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 2
+        if args.via_worker and args.wdk_cache:
+            print(
+                "x --via-worker cannot use in-process --wdk-cache; run "
+                "`cache-proxy --out-sites ...` and pass that file to the worker and --sites.",
+                file=sys.stderr,
+            )
+            return 2
         sites = (
             None
             if offline_do_nothing
@@ -291,6 +301,17 @@ def _print_single_summary(
         print(f"summary -> {out}")
 
 
+async def _run_coro_with_cache[T](
+    sites: Path,
+    cache_path: Path,
+    coro_fn: Callable[[WdkCacheProxy], Awaitable[T]],
+) -> tuple[T, CacheStats]:
+    async with WdkCacheProxy(sites, cache_path) as proxy:
+        use_sites_file(str(proxy.sites_file))
+        result = await coro_fn(proxy)
+    return result, proxy.stats
+
+
 def _run_and_print(
     args: argparse.Namespace,
     sites: Path | None,
@@ -316,8 +337,22 @@ def _run_and_print(
         aggregate_only=args.aggregate_only,
         model=args.model,
     )
+    cache_path = None if args.wdk_cache is None else Path(args.wdk_cache)
+
     if corpus_run.seeds == 1:
-        summary = asyncio.run(run_corpus(run_root=RUN_ROOT, run=corpus_run))
+        if cache_path is not None and sites is not None:
+            summary, stats = asyncio.run(
+                _run_coro_with_cache(
+                    sites,
+                    cache_path,
+                    lambda _proxy: run_corpus(run_root=RUN_ROOT, run=corpus_run),
+                )
+            )
+            print(
+                f"wdk-cache: hits={stats.hits} misses={stats.misses} bypassed={stats.bypassed}"
+            )
+        else:
+            summary = asyncio.run(run_corpus(run_root=RUN_ROOT, run=corpus_run))
         _print_single_summary(
             summary,
             aggregate_only=args.aggregate_only,
@@ -326,7 +361,19 @@ def _run_and_print(
         )
         return 0
 
-    summaries = asyncio.run(run_multi_seed(run_root=RUN_ROOT, run=corpus_run))
+    if cache_path is not None and sites is not None:
+        summaries, stats = asyncio.run(
+            _run_coro_with_cache(
+                sites,
+                cache_path,
+                lambda _proxy: run_multi_seed(run_root=RUN_ROOT, run=corpus_run),
+            )
+        )
+        print(
+            f"wdk-cache: hits={stats.hits} misses={stats.misses} bypassed={stats.bypassed}"
+        )
+    else:
+        summaries = asyncio.run(run_multi_seed(run_root=RUN_ROOT, run=corpus_run))
     for seed_idx, summary in enumerate(summaries, start=1):
         print(f"=== seed {seed_idx}/{len(summaries)} ===")
         _print_aggregate(summary)
@@ -361,9 +408,26 @@ def _derive_golds_cmd(args: argparse.Namespace) -> int:
     )
     only = set(args.only)
     cases = [case for case in loaded if not only or case.name in only]
-    summary = asyncio.run(
-        derive_golds(cases, GoldCache(Path(args.out)), wdk_token=token)
-    )
+    if args.wdk_cache is not None:
+        summary, stats = asyncio.run(
+            _run_coro_with_cache(
+                sites,
+                Path(args.wdk_cache),
+                lambda proxy: derive_golds(
+                    cases,
+                    GoldCache(Path(args.out)),
+                    wdk_token=token,
+                    upstream_hosts=proxy.upstream_hosts,
+                ),
+            )
+        )
+        print(
+            f"wdk-cache: hits={stats.hits} misses={stats.misses} bypassed={stats.bypassed}"
+        )
+    else:
+        summary = asyncio.run(
+            derive_golds(cases, GoldCache(Path(args.out)), wdk_token=token)
+        )
     print(
         f"golds derived={summary.derived} skipped={summary.skipped} "
         f"failed={summary.failed}"
@@ -467,6 +531,27 @@ def _triage_cmd(args: argparse.Namespace) -> int:
     )
     if args.out:
         _write_json(Path(args.out), report)
+    return 0
+
+
+async def _serve_cache_proxy(args: argparse.Namespace) -> int:
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+    async with WdkCacheProxy(
+        Path(args.sites),
+        Path(args.cache),
+        bind_host=args.bind_host,
+        advertise_host=args.advertise_host,
+        out_sites_path=Path(args.out_sites),
+    ) as proxy:
+        print(f"cache-proxy listening; sites -> {proxy.sites_file}", flush=True)
+        await stop.wait()
+        stats = proxy.stats
+    print(
+        f"wdk-cache: hits={stats.hits} misses={stats.misses} bypassed={stats.bypassed}"
+    )
     return 0
 
 
@@ -633,6 +718,12 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="read the WDK token from this environment variable, with no sign-in",
     )
+    run.add_argument(
+        "--wdk-cache",
+        default=None,
+        metavar="PATH",
+        help="run behind a semantic read-through WDK/EDA SQLite cache at PATH",
+    )
 
     derive = sub.add_parser(
         "derive-golds",
@@ -643,6 +734,22 @@ def _build_parser() -> argparse.ArgumentParser:
     derive.add_argument("--corpus", default=None, metavar="DIR")
     derive.add_argument("--only", nargs="*", default=[], metavar="NAME")
     derive.add_argument("--wdk-token-env", default=None, metavar="NAME")
+    derive.add_argument(
+        "--wdk-cache",
+        default=None,
+        metavar="PATH",
+        help="run behind a semantic read-through WDK/EDA SQLite cache at PATH",
+    )
+
+    cache_proxy = sub.add_parser(
+        "cache-proxy",
+        help="serve a standalone semantic read-through WDK/EDA cache proxy",
+    )
+    cache_proxy.add_argument("--sites", required=True, metavar="PATH")
+    cache_proxy.add_argument("--cache", required=True, metavar="PATH")
+    cache_proxy.add_argument("--out-sites", required=True, metavar="PATH")
+    cache_proxy.add_argument("--bind-host", default="127.0.0.1")
+    cache_proxy.add_argument("--advertise-host", default="127.0.0.1")
 
     compare = sub.add_parser(
         "compare",
@@ -690,6 +797,8 @@ def main(argv: list[str] | None = None) -> int:
         code = _compare_cmd(args)
     elif args.command == "triage":
         code = _triage_cmd(args)
+    elif args.command == "cache-proxy":
+        code = asyncio.run(_serve_cache_proxy(args))
     else:
         code = _run(args)
     return code
