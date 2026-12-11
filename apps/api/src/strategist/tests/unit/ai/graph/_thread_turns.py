@@ -10,7 +10,7 @@ import pytest
 from assistant_core.graph.thread_history import thread_history
 from assistant_core.graph.turn_state import DurableDeferral
 from langgraph.types import Command
-from pydantic_ai import CallDeferred, RunContext, Tool
+from pydantic_ai import CallDeferred, RunContext
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -23,16 +23,12 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
-from strategist.ai.explore.follow_up_questions import (
-    SUGGEST_QUESTIONS_DESCRIPTION,
-    suggest_questions,
-)
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single import rows
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.tests._support.explore_turns import (
     explore_state,
     install_explore_doubles,
@@ -48,7 +44,9 @@ CRUNCH = "crunch"
 REPLY = "Here is what I found."
 QUESTIONS = ["Which of these genes are expressed in blood stages?"]
 ASKED = ToolCallPart(
-    "suggest_questions", {"questions": QUESTIONS}, tool_call_id="asked"
+    "suggest_next_steps",
+    {"changes": [], "questions": QUESTIONS, "offer_finish": False},
+    tool_call_id="asked",
 )
 
 
@@ -85,13 +83,23 @@ class Reads:
         )
         raise CallDeferred
 
+    def suggest_next_steps(
+        self,
+        ctx: RunContext[LeadDeps],
+        changes: list[dict[str, Any]],
+        questions: list[str],
+        *,
+        offer_finish: bool,
+    ) -> str:
+        del changes, questions, offer_finish
+        ctx.deps.state.turn_markers.rows_offered = True
+        return "Stored."
+
     def toolset(self) -> FunctionToolset[LeadDeps]:
         tools = FunctionToolset[LeadDeps]([self.get_search_overview, self.read_paper])
         tools.add_function(self.ask_first, requires_approval=True)
         tools.add_function(self.crunch, takes_ctx=True)
-        tools.add_tool(
-            Tool(suggest_questions, description=SUGGEST_QUESTIONS_DESCRIPTION)
-        )
+        tools.add_function(self.suggest_next_steps, takes_ctx=True)
         return tools
 
 
@@ -220,5 +228,7 @@ def unpaired(messages: list[ModelMessage]) -> list[str]:
 
 def asked_by(call_id: str) -> ToolCallPart:
     return ToolCallPart(
-        "suggest_questions", {"questions": QUESTIONS}, tool_call_id=call_id
+        "suggest_next_steps",
+        {"changes": [], "questions": QUESTIONS, "offer_finish": False},
+        tool_call_id=call_id,
     )

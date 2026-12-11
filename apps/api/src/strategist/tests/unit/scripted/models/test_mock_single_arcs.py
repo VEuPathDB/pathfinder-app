@@ -13,10 +13,15 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models import ModelRequestParameters
+from pydantic_ai.models.function import AgentInfo
+from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.single.rows import FollowUpRowIn
+from strategist_scripted.models import STRATEGIST_SCRIPT
 from strategist_scripted.models.single_arcs import (
+    EXPLORE_EXPORT_ARC,
     LOOPED_READ,
     PICKED_REPLY,
     SINGLE_ECHO,
@@ -207,3 +212,43 @@ def test_the_echo_with_no_pinned_plan_builds_nothing() -> None:
     ]
 
     assert single_echo(checked) == TextPart(content=SINGLE_ECHO)
+
+
+@pytest.mark.parametrize(
+    "arc_name",
+    ["explore", "explore-no-reading", "explore-one-reading", "explore-onto"],
+)
+def test_explore_arcs_route_to_single_echo(arc_name: str) -> None:
+    bind_scripted_scope("plasmodb", f"Explain this [[arc:{arc_name}]]")
+    info = AgentInfo(
+        function_tools=[ToolDefinition(name="suggest_next_steps")],
+        allow_text_output=True,
+        output_tools=[],
+        model_settings=None,
+        model_request_parameters=ModelRequestParameters(),
+        instructions=None,
+    )
+    part = STRATEGIST_SCRIPT.response_part(
+        [ModelRequest(parts=[UserPromptPart(f"Explain this [[arc:{arc_name}]]")])],
+        info,
+    )
+    assert isinstance(part, ToolCallPart)
+    assert part.tool_name == "check_strategy"
+
+
+def test_explore_export_arc_exports_and_offers_rows_on_single() -> None:
+    bind_scripted_scope("plasmodb", f"Export [[arc:{EXPLORE_EXPORT_ARC}]]")
+    info = AgentInfo(
+        function_tools=[ToolDefinition(name="suggest_next_steps")],
+        allow_text_output=True,
+        output_tools=[],
+        model_settings=None,
+        model_request_parameters=ModelRequestParameters(),
+        instructions=None,
+    )
+    part = STRATEGIST_SCRIPT.response_part(
+        [ModelRequest(parts=[UserPromptPart(f"Export [[arc:{EXPLORE_EXPORT_ARC}]]")])],
+        info,
+    )
+    assert isinstance(part, ToolCallPart)
+    assert part.tool_name == "export_result"

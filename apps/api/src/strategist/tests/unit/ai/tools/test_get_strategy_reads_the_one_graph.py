@@ -38,7 +38,11 @@ def _built() -> StrategySession:
 
 def test_the_strategy_read_takes_no_graph_id() -> None:
     """Three names for one graph would be three reads of it."""
-    assert list(inspect.signature(get_strategy).parameters) == ["ctx", "summary_only"]
+    assert list(inspect.signature(get_strategy).parameters) == [
+        "ctx",
+        "summary_only",
+        "live",
+    ]
 
 
 async def test_the_read_answers_the_threads_graph() -> None:

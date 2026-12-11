@@ -28,8 +28,9 @@ test.describe("Single-agent UI surfaces", { tag: "@turn" }, () => {
     await chatPage.sendAndSettle(
       prompt("explore", `Which ${organism} genes have a predicted signal peptide?`),
     );
-    await expect(page.getByTestId("explore-mark")).toHaveCount(1);
-    await expect(page.getByTestId("follow-up-count")).toHaveCount(2);
+    await expect(page.getByTestId("explore-mark")).toHaveCount(0);
+    await expect(page.getByTestId("follow-up-count")).toHaveCount(0);
+    await expect(page.getByTestId("follow-up-arrow")).toHaveCount(1);
 
     await chatPage.sendAndSettle(prompt("single-build", `Find all ${organism} genes.`));
     const id = chatPage.lastStrategyId ?? "";

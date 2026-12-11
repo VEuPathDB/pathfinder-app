@@ -14,18 +14,6 @@ from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.read_once import ReadOnce
 from strategist.ai.capabilities.site_reads import SiteReadFailures
 from strategist.ai.capabilities.tool_reasons import ToolReasons
-from strategist.ai.explore.explore_agent import (
-    EXPLORE_MODEL,
-    ExploreAgent,
-    explore_may_call,
-    explore_may_send_back,
-    hold_the_redirect_short,
-    pinned_gene_record_rule,
-    pinned_off_topic_redirect,
-    pinned_research_reads,
-    pinned_unreadable_strategy,
-)
-from strategist.ai.explore.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
     pinned_eda_sheet,
@@ -36,6 +24,18 @@ from strategist.ai.lead.linked_pages import pinned_linked_pages
 from strategist.ai.lead.turn_budget import pinned_limit_warning
 from strategist.ai.single.check_strategy import check_before_the_reply
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
+from strategist.ai.single.shared_pins import (
+    EXPLORE_MODEL,
+    ExploreAgent,
+    explore_may_call,
+    explore_may_send_back,
+    hold_the_redirect_short,
+    pinned_gene_record_rule,
+    pinned_off_topic_redirect,
+    pinned_research_reads,
+    pinned_unreadable_strategy,
+)
+from strategist.ai.single.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow

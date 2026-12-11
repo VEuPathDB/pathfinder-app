@@ -15,6 +15,7 @@ from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.domain.follow_ups import FollowUpRow
+from strategist.domain.strategy.draft import DraftWorkspace
 from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import RefusalBook
@@ -33,6 +34,7 @@ class LeadDeps:
     refused_tally_columns: dict[int, set[str]] = field(default_factory=dict)
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
+    drafts: DraftWorkspace = field(default_factory=DraftWorkspace)
     rows_at_start: tuple[FollowUpRow, ...] = field(init=False)
 
     def __post_init__(self) -> None:

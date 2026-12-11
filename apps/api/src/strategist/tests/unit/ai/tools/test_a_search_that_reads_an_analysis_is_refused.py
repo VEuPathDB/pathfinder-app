@@ -8,7 +8,7 @@ from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKSearch
 from veupathdb_mcp.catalog import COMPUTE_QUERY, ParameterInfo
 
-from strategist.ai.tools.standalone.search_reads import count_search
+from strategist.ai.tools.standalone.draft_tools import probe_search
 from strategist.ai.tools.standalone.variant_comparison import compare_search_variants
 from strategist.domain.refusal import Check
 from strategist.platform.refusals import ProblemsRefusal
@@ -80,11 +80,11 @@ def _stated(label: str) -> VariantInput:
     )
 
 
-async def test_count_search_refuses_a_parseable_analysis_document(
+async def test_probe_search_refuses_a_parseable_analysis_document(
     served: RecordedReports,
 ) -> None:
     with pytest.raises(ProblemsRefusal) as refused:
-        await count_search(lead_run_context(), _stated("seven stages"))
+        await probe_search(lead_run_context(), _stated("seven stages"))
 
     [problem] = refused.value.problems.found
     assert (problem.key.check, problem.key.search) == (
@@ -118,6 +118,6 @@ async def test_a_definition_that_does_not_read_counts_nothing(
     monkeypatch.setattr(analysis_kinds, "read_search_definition", _unread)
 
     with pytest.raises(WDKError):
-        await count_search(lead_run_context(), _stated("seven stages"))
+        await probe_search(lead_run_context(), _stated("seven stages"))
 
     assert served.ran == []

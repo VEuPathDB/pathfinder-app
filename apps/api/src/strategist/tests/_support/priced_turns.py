@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from pydantic_ai import RunContext, Tool
+from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models import ModelRequestParameters, StreamedResponse
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
@@ -15,19 +15,19 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import RequestUsage
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
-from strategist.ai.explore.follow_up_questions import (
-    SUGGEST_QUESTIONS_DESCRIPTION,
-    suggest_questions,
-)
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.tests._support.strategy_judge_reply import judge_reply
 
 REQUEST_COST = Decimal("0.01")
 ASKED = ToolCallPart(
-    "suggest_questions",
-    {"questions": ["Which of these genes are expressed in blood stages?"]},
+    "suggest_next_steps",
+    {
+        "changes": [],
+        "questions": ["Which of these genes are expressed in blood stages?"],
+        "offer_finish": False,
+    },
     tool_call_id="asked",
 )
 ASK = ToolCallPart("ask_first", {"question": "Read the account?"}, "ask-1")
@@ -72,12 +72,22 @@ class PricedPlay:
     def ask_first(self, question: str) -> str:
         return question
 
+    def suggest_next_steps(
+        self,
+        ctx: RunContext[LeadDeps],
+        changes: list[dict[str, Any]],
+        questions: list[str],
+        *,
+        offer_finish: bool,
+    ) -> str:
+        del changes, questions, offer_finish
+        ctx.deps.state.turn_markers.rows_offered = True
+        return "Stored."
+
     def _toolset(self) -> FunctionToolset[LeadDeps]:
         tools = FunctionToolset[LeadDeps]([self.read_overview])
         tools.add_function(self.ask_first, requires_approval=True)
-        tools.add_tool(
-            Tool(suggest_questions, description=SUGGEST_QUESTIONS_DESCRIPTION)
-        )
+        tools.add_function(self.suggest_next_steps, takes_ctx=True)
         return tools
 
     def _next(self, messages: list[ModelMessage]) -> TextPart | ToolCallPart:

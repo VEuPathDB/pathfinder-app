@@ -6,6 +6,7 @@ from assistant_core.models.scripted import (
     current_scope_id,
     current_turn,
     scripted_call,
+    scripted_text,
 )
 from pydantic_ai.messages import (
     ModelMessage,
@@ -19,9 +20,9 @@ from strategist.ai.single.agent import ROWS_OWED
 from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.played import (
     FOLLOW_UP_QUESTION,
-    asked_questions,
     played,
 )
+from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
 from strategist_scripted.models.reads import instructions_of
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import SIGNAL_PEPTIDE, TAXON
@@ -164,7 +165,12 @@ def single_export(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
 
 
 def explore_export(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return played([_export(), asked_questions()], EXPORTED_REPLY, messages)
+    return played([_export(), _checked(), _offered([])], EXPORTED_REPLY, messages)
+
+
+def off_topic_reply(messages: list[ModelMessage]) -> TextPart:
+    del messages
+    return scripted_text(OFF_TOPIC_PROSE)
 
 
 def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:

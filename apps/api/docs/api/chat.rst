@@ -33,8 +33,8 @@ Overview
   agent.
 - **Turn Runner** — The worker side. Drives the assistant's graph and closes
   the turn.
-- **Turn Graph** — A ``StateGraph``: ``route``, then ``apply_row``, ``explore``
-  or ``single``, then ``finalize_turn``.
+- **Turn Graph** -- A ``StateGraph``: ``route``, then ``apply_row`` or
+  ``single``, then ``finalize_turn``.
 - **Stream Events** — The typed ``data-*`` chunks the turn emits.
 - **Event Log** — Every chunk is a row in ``conversation_events``, replayed
   for history and for reconnect.
@@ -104,9 +104,9 @@ provider's smallest model.
 Turn Graph
 ----------
 
-**Purpose:** Strategist's turn graph. ``route`` picks the agent, ``apply_row``
-applies a clicked row before the single agent runs, ``explore`` runs the
-Explore agent or the single agent, and ``finalize_turn`` closes the turn.
+**Purpose:** Strategist's turn graph. ``route`` prepares the turn,
+``apply_row`` applies a clicked row before the single agent runs, ``single``
+runs the single agent, and ``finalize_turn`` closes the turn.
 
 .. automodule:: strategist.ai.graph.builder
    :members:

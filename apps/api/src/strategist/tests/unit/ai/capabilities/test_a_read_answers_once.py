@@ -29,7 +29,6 @@ from strategist.ai.agents.tool_vocabulary import (
     build_tool_repetition_guard,
 )
 from strategist.ai.capabilities.read_once import ReadOnce
-from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.single.agent import build_single_agent
 
@@ -266,10 +265,7 @@ def _lasting(agent: Agent[Any, Any]) -> list[frozenset[str]]:
 
 
 def test_every_agent_of_a_turn_carries_the_holds() -> None:
-    assert [
-        _lasting(build_explore_agent()),
-        _lasting(build_single_agent()),
-    ] == [[RECORD_READS], [RECORD_READS]]
+    assert _lasting(build_single_agent()) == [RECORD_READS]
 
 
 async def _guarded(

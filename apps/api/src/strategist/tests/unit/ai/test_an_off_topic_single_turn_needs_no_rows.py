@@ -3,8 +3,8 @@ from __future__ import annotations
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo
 
-from strategist.ai.explore._explore_instructions import EXPLORE_OFF_TOPIC_REDIRECT
 from strategist.ai.single.agent import build_single_agent, end_on_rows
+from strategist.ai.single.shared_pins import EXPLORE_OFF_TOPIC_REDIRECT
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.streamed_model import streamed
 from strategist.tests.unit.ai.lead._turn_contract_cases import (

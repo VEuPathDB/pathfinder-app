@@ -13,6 +13,11 @@ import type {
   ControlSetSummary,
   ControlTestResults,
   CreateConversationRequest,
+  DraftFlag,
+  DraftFlagKind,
+  DraftSampleRecord,
+  DraftSnapshot,
+  DraftStepSummary,
   EdaAnalysisState,
   EdaDistributionSeries,
   EdaEntityCount,
@@ -58,6 +63,7 @@ import type {
   ModelProvider,
   OpenConversationRequest,
   OpenConversationResponse,
+  OrganismShare,
   DataNoticeContinue,
   DataStatementVersion,
   PrivacySettings,
@@ -92,7 +98,6 @@ import type {
   TurnStoppedPayload,
   TurnFailedPayload,
   TurnWithdrawnPayload,
-  TurnRoutePayload,
   ReplyLinks,
   FollowUpRow,
   FollowUpRows,
@@ -272,6 +277,12 @@ export type {
   ResultLine,
   GraphSnapshot,
   GraphCleared,
+  DraftFlag,
+  DraftFlagKind,
+  DraftSampleRecord,
+  DraftSnapshot,
+  DraftStepSummary,
+  OrganismShare,
   VariantComparison,
   ColumnTally,
   VariantResult,
@@ -355,6 +366,7 @@ export type KnownDataPartKind =
   | "data-separation-result"
   | "data-graph-snapshot"
   | "data-graph-cleared"
+  | "data-draft-snapshot"
   | "data-variant-comparison"
   | "data-column-tally"
   | "data-scored-comparison"
@@ -370,7 +382,6 @@ export type KnownDataPartKind =
   | "data-turn-stopped"
   | "data-turn-failed"
   | "data-turn-withdrawn"
-  | "data-turn-route"
   | "data-reply-links"
   | "data-follow-ups"
   | "data-work-lines"
@@ -401,6 +412,7 @@ export interface DataPartPayloadMap {
   "data-separation-result": SeparationReport;
   "data-graph-snapshot": GraphSnapshot;
   "data-graph-cleared": GraphCleared;
+  "data-draft-snapshot": DraftSnapshot;
   "data-variant-comparison": VariantComparison;
   "data-column-tally": ColumnTally;
   "data-scored-comparison": ScoredComparison;
@@ -416,7 +428,6 @@ export interface DataPartPayloadMap {
   "data-turn-stopped": TurnStoppedPayload;
   "data-turn-failed": TurnFailedPayload;
   "data-turn-withdrawn": TurnWithdrawnPayload;
-  "data-turn-route": TurnRoutePayload;
   "data-reply-links": ReplyLinks;
   "data-follow-ups": FollowUpRows;
   "data-work-lines": WorkLines;

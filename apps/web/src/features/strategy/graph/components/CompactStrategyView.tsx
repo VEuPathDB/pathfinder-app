@@ -9,6 +9,7 @@ import { buildStrategyTree } from "@/features/strategy/graph/utils/compactLayout
 
 interface CompactStrategyViewProps {
   strategy: Strategy | null;
+  showDetails?: boolean;
   /** Optional row-level actions surfaced via a kebab menu. */
   onSaveStep?: (stepId: string) => void;
   onInsertSavedAt?: (stepId: string) => void;
@@ -17,6 +18,7 @@ interface CompactStrategyViewProps {
 
 export function CompactStrategyView({
   strategy,
+  showDetails = false,
   onSaveStep,
   onInsertSavedAt,
   onRemoveOrphans,
@@ -61,6 +63,7 @@ export function CompactStrategyView({
               key={node.step.id}
               node={node}
               allSteps={strategy.steps}
+              showDetails={showDetails}
               {...(onSaveStep !== undefined && { onSaveStep })}
               {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
             />

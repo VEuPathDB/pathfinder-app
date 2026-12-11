@@ -1,22 +1,59 @@
 "use client";
 
+import type { DraftSnapshot, Strategy } from "@strategist/shared";
+import { draftSnapshotSchema } from "@strategist/shared/generated/zod/draftSnapshotSchema";
+import type { UIMessage } from "ai";
 import { Bookmark, RefreshCw, Workflow } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 
-import type { Strategy } from "@strategist/shared";
 import { Button } from "@/components/ui/button";
 import { CompactStrategyView } from "@/features/strategy/graph/components/CompactStrategyView";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
+import { useEntrance } from "@/lib/motion";
 import { countNoun } from "@/lib/utils/countNoun";
 
+import { DraftStrategySection } from "./DraftStrategySection";
+import { MemoryFold } from "./MemoryFold";
+import { NotesFold } from "./NotesFold";
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
+import { WorkingNow } from "./WorkingNow";
 
-export function StrategyPanel({ source }: { source: RailSource }) {
-  const { strategy, siteId, owner } = source;
+function latestDraftSnapshot(messages: readonly UIMessage[]): DraftSnapshot | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const parts = messages[i]?.parts ?? [];
+    for (let j = parts.length - 1; j >= 0; j -= 1) {
+      const part = parts[j];
+      if (part?.type !== "data-draft-snapshot" || !("data" in part)) continue;
+      const parsed = draftSnapshotSchema.safeParse(part.data);
+      if (parsed.success) return parsed.data;
+    }
+  }
+  return null;
+}
+
+export function StrategyPanel({
+  source,
+  messages = [],
+}: {
+  source: RailSource;
+  messages?: readonly UIMessage[];
+}) {
+  const { strategy, siteId, activeTasks, owner } = source;
   const actions = owner?.strategy ?? null;
   const hasSteps = strategy != null && strategy.steps.length > 0;
   const wdkUrl = strategy?.wdkUrl ?? null;
+  const draftSnapshot = latestDraftSnapshot(messages);
+  const hasDraftSteps =
+    draftSnapshot !== null &&
+    draftSnapshot.committed !== true &&
+    (draftSnapshot.steps?.length ?? 0) > 0;
+  const slide = useEntrance({
+    initial: { height: 0, opacity: 0 },
+    exit: { height: 0, opacity: 0 },
+    transition: { type: "spring", stiffness: 420, damping: 40 },
+  });
 
   return (
     <RailPanelShell
@@ -43,8 +80,21 @@ export function StrategyPanel({ source }: { source: RailSource }) {
         ) : null
       }
     >
+      <AnimatePresence initial={false}>
+        {activeTasks.length > 0 && (
+          <motion.div
+            key="working"
+            {...slide}
+            animate={{ height: "auto", opacity: 1 }}
+            className="overflow-hidden"
+          >
+            <WorkingNow tasks={activeTasks} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {hasDraftSteps && <DraftStrategySection snapshot={draftSnapshot} />}
       {hasSteps ? (
-        <div className="flex h-full flex-col" data-testid="rail-strategy-panel">
+        <div className="border-b border-border" data-testid="rail-strategy-panel">
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-4">
             <Headline strategy={strategy} />
             {actions !== null && wdkUrl != null && wdkUrl !== "" && (
@@ -53,42 +103,45 @@ export function StrategyPanel({ source }: { source: RailSource }) {
               </div>
             )}
           </div>
-          <div className="min-h-0 flex-1 overflow-auto">
-            <CompactStrategyView
-              strategy={strategy}
-              {...(actions !== null && {
-                onSaveStep: actions.saveStep,
-                onInsertSavedAt: actions.insertSavedAt,
-                onRemoveOrphans: actions.removeSteps,
-              })}
-            />
-          </div>
+          <CompactStrategyView
+            strategy={strategy}
+            showDetails
+            {...(actions !== null && {
+              onSaveStep: actions.saveStep,
+              onInsertSavedAt: actions.insertSavedAt,
+              onRemoveOrphans: actions.removeSteps,
+            })}
+          />
         </div>
-      ) : (
-        <RailEmptyState
-          icon={<Workflow className="h-8 w-8" aria-hidden />}
-          heading="No strategy built yet"
-          description={
-            actions === null
-              ? "The strategy is built here once the plan is approved."
-              : "The strategy is built here once the plan is approved, or start from one you saved."
-          }
-          {...(actions !== null && {
-            action: (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 px-2 text-xs"
-                onClick={actions.insertSavedAsRoot}
-                data-testid="rail-strategy-insert-saved"
-              >
-                <Bookmark className="size-3" aria-hidden />
-                Insert saved strategy
-              </Button>
-            ),
-          })}
-        />
-      )}
+      ) : !hasDraftSteps ? (
+        <div className="border-b border-border py-8">
+          <RailEmptyState
+            icon={<Workflow className="h-8 w-8" aria-hidden />}
+            heading="No strategy built yet"
+            description={
+              actions === null
+                ? "Ask a question to build and check a strategy here."
+                : "Ask a question to build and check a strategy here, or start from one you saved."
+            }
+            {...(actions !== null && {
+              action: (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1 px-2 text-xs"
+                  onClick={actions.insertSavedAsRoot}
+                  data-testid="rail-strategy-insert-saved"
+                >
+                  <Bookmark className="size-3" aria-hidden />
+                  Insert saved strategy
+                </Button>
+              ),
+            })}
+          />
+        </div>
+      ) : null}
+      {owner !== null && <NotesFold conversationId={owner.conversationId} />}
+      <MemoryFold messages={messages} manageable={owner !== null} />
       {actions?.dialogs}
     </RailPanelShell>
   );

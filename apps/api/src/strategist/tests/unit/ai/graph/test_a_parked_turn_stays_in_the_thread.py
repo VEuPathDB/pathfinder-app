@@ -63,7 +63,7 @@ def _parked(command: Command[Any]) -> PendingApproval:
 async def test_a_parked_card_resumes_from_its_own_history(
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 4_000)
+    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 5_500)
     papers = [ToolCallPart(PAPER, {"paper_id": f"p{n}"}, f"t1-p{n}") for n in range(6)]
     asked = ToolCallPart(ASK, {"question": "Read the account?"}, "t1-ask")
     played.play(*papers, asked)

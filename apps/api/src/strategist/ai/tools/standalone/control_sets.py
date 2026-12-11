@@ -5,7 +5,7 @@ The Lead validates the researcher's ids against WDK and saves a control set.
 
 from __future__ import annotations
 
-from assistant_core.graph.tool_summary import count_noun, with_summary
+from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
@@ -13,10 +13,7 @@ from pydantic_ai.messages import ToolReturn
 
 from strategist.ai.graph.turn_records import CreatedControlSet
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone._id_arguments import (
-    ControlSetId,
-    ConversationId,
-)
+from strategist.ai.tools.standalone._id_arguments import ControlSetId
 from strategist.ai.tools.standalone.saved_control_sets import (
     ControlSetSummary,
     control_set_summary,
@@ -26,8 +23,6 @@ from strategist.domain.evidence import NamedControlSet
 from strategist.domain.gene_homes import gene_record_class
 from strategist.services.evidence.control_sets import (
     UnknownControlSetError,
-    control_ids_from_saved_gene_set,
-    control_ids_from_strategy,
     create_control_set,
     get_control_set,
     new_control_set,
@@ -192,51 +187,4 @@ async def read_control_set(
         action="Read a control set",
         result=f"{len(held.positive_ids)} positive, {len(held.negative_ids)} negative",
         ctx=ctx,
-    )
-
-
-async def read_gene_ids_from_gene_set(
-    ctx: RunContext[LeadDeps],
-    gene_set_id: str,
-) -> ToolReturn[list[str]]:
-    """Return the gene IDs of a saved workbench gene set, to use as controls.
-
-    This saves nothing. Call build_control_set to save a control set.
-    """
-    ids = await control_ids_from_saved_gene_set(ctx.deps.runtime.user_id, gene_set_id)
-    return with_summary(
-        ids,
-        action="Read the genes of a gene set",
-        result=count_noun(len(ids), "gene id"),
-        ctx=ctx,
-        status="ok" if ids else "empty",
-    )
-
-
-async def read_gene_ids_from_strategy(
-    ctx: RunContext[LeadDeps],
-    strategy_id: ConversationId,
-) -> ToolReturn[list[str]]:
-    """Return the result gene IDs of another strategy (a conversation id), to
-    use as positive or negative controls.
-
-    This saves nothing. Call build_control_set to save a control set.
-    """
-    runtime = ctx.deps.runtime
-    async with runtime.db_session_factory() as session:
-        result = await control_ids_from_strategy(
-            session,
-            strategy_id,
-            runtime.site_id,
-            runtime.user_id,
-        )
-    if result.error:
-        msg = f"Could not import from strategy {strategy_id}: {result.error}"
-        raise ModelRetry(msg)
-    return with_summary(
-        result.gene_ids,
-        action="Read the genes of a strategy",
-        result=count_noun(len(result.gene_ids), "gene id"),
-        ctx=ctx,
-        status="ok" if result.gene_ids else "empty",
     )

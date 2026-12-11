@@ -23,7 +23,6 @@ from pydantic_ai.toolsets.wrapper import WrapperToolset
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 
 from strategist.ai.audit.auditor import build_auditor_agent
-from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone import (
     eda_compute,
@@ -67,7 +66,6 @@ _DURABLE_BUILDERS: dict[str, Callable[[Any, UUID, str | None], list[BaseChunk]]]
 
 _AGENT_BUILDERS: tuple[Callable[[], Agent[Any, Any]], ...] = (
     build_single_agent,
-    build_explore_agent,
     build_auditor_agent,
 )
 

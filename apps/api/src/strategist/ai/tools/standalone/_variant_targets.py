@@ -114,7 +114,7 @@ def _refuse_a_search_no_step_runs(
         f"{named} is no search a step of this strategy runs, and each variant is "
         f"counted in place in the strategy's result. The steps: {steps}. The count "
         "of a criterion's removal is the count of the step that stays. A search "
-        "no step runs is counted alone with count_search."
+        "no step runs is counted alone with probe_search."
     )
     raise ModelRetry(msg)
 

@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from assistant_core.graph.turn_state import DurableTaskResult
 
+from strategist.ai.single import rows
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
 from strategist.ai.tools.standalone.optimization import PARAMETER_SWEEP
 from strategist.tests._support.durable_answers import PCA_RESULT, SWEEP_RESULT
@@ -18,15 +19,17 @@ from strategist.tests._support.explore_turns import (
     run_explore,
     update_of,
 )
-from strategist_scripted.models.explore_arc import NO_READING
+from strategist_scripted.models.single_arcs import SINGLE_ECHO
 
 
 @pytest.fixture
 def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
-    return install_explore_doubles(monkeypatch)
+    installed = install_explore_doubles(monkeypatch)
+    monkeypatch.setattr(rows, "get_stream_writer", lambda: installed.payloads.append)
+    return installed
 
 
-async def test_a_finished_reduction_resumes_explore_and_keeps_its_statistic(
+async def test_a_finished_reduction_resumes_and_keeps_its_statistic(
     doubles: ExploreDoubles,
 ) -> None:
     del doubles
@@ -48,11 +51,11 @@ async def test_a_finished_reduction_resumes_explore_and_keeps_its_statistic(
     assert update_of(command)["pending_durable_call"] is None
     assert [statistic.id for statistic in domain.statistics] == ["stat_pca"]
     assert domain.exchanges[-1].kind == "task_result"
-    assert domain.exchanges[-1].reply == NO_READING
+    assert domain.exchanges[-1].reply == SINGLE_ECHO
     assert domain.request_messages == []
 
 
-async def test_a_finished_task_marks_its_reply_explore(
+async def test_a_finished_task_emits_no_turn_route(
     doubles: ExploreDoubles,
 ) -> None:
     task = uuid4()
@@ -69,9 +72,7 @@ async def test_a_finished_task_marks_its_reply_explore(
 
     await run_explore(state)
 
-    assert [c["data"]["route"] for c in doubles.of_type("data-turn-route")] == [
-        "explore"
-    ]
+    assert doubles.of_type("data-turn-route") == []
 
 
 async def test_a_finished_sweep_files_its_control_runs(

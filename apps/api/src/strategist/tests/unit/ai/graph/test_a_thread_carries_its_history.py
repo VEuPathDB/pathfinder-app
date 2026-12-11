@@ -21,19 +21,17 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.single.agent import build_single_agent
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.exchanges import Exchange
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import (
-    EXPLORE_PROMPT,
     explore_state,
     run_explore,
-    update_of,
 )
 from strategist.tests._support.run_context import turn_runtime
 from strategist.tests.unit.ai._single_turns import held_strategy
@@ -55,7 +53,6 @@ from strategist.tests.unit.ai.graph._thread_turns import (
 )
 from strategist_scripted.models.measured import SCRIPTED_SUMMARY
 
-_PROPOSE = "propose_readings"
 _UNAVAILABLE = "function:unavailable"
 _CONVERSATION = "## The conversation so far"
 _ROWS: dict[str, Any] = {
@@ -168,7 +165,7 @@ async def test_a_turn_stopped_at_its_limit_before_anything_settled_keeps_its_pro
 
     assert (reads.calls, texts([asked])) == (0, "Rank the candidates")
     assert isinstance(stopped, ModelResponse)
-    assert texts([stopped]).startswith("I reached this turn's limit of 0 tool calls")
+    assert "I stopped this turn at its budget of 0 tool calls" in texts([stopped])
 
 
 @pytest.mark.foreign_tool_names("the turn runs on a toolset of test reads")
@@ -187,7 +184,7 @@ async def test_the_next_turn_reads_where_the_limit_stopped_it(
     opened = played.opened(1)
     stop = next(m for m in reversed(opened) if isinstance(m, ModelResponse))
     assert (reads.calls, called([stop])) == (1, [])
-    assert "Say continue and I will go on from where I stopped." in texts([stop])
+    assert "I stopped this turn at its budget of 1 tool calls" in texts([stop])
 
 
 async def test_a_failed_turn_keeps_no_prompt(
@@ -230,62 +227,60 @@ _BUILT = ModelMessagesTypeAdapter.dump_json(
 ).decode()
 
 
-@pytest.mark.parametrize("switch", ["to build", "to explore"])
-async def test_a_mode_switch_renders_foreign_calls_as_text(
-    switch: str, played: Played, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    if switch == "to build":
-        explored = await run_explore(explore_state(EXPLORE_PROMPT))
-        stored, foreign = update_of(explored)["thread_messages_json"], _PROPOSE
-    else:
-        stored, foreign = _BUILT, _BUILD
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", played.seat())
-    state = explore_state("Go on with the first one", thread_messages_json=stored)
+_FOREIGN = "propose_readings"
+_FOREIGN_HISTORY = ModelMessagesTypeAdapter.dump_json(
+    [
+        ModelRequest(parts=[UserPromptPart("Compare the signal peptide counts")]),
+        ModelResponse(parts=[ToolCallPart(_FOREIGN, {"readings": []}, "p1")]),
+        ModelRequest(parts=[ToolReturnPart(_FOREIGN, "Counted 2 plans.", "p1")]),
+        ModelResponse(parts=[TextPart("Proposed.")]),
+    ]
+).decode()
 
-    if switch == "to build":
-        played.play(ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows"))
-        await make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
-            state.model_copy(update={"mode": "build"}),
-            runtime=Runtime(
-                context=turn_runtime(
-                    user_id=state.user_id, strategy_session=held_strategy()
-                )
-            ),
-        )
-    else:
-        played.play(ASKED)
-        await run_explore(state)
+
+async def test_foreign_calls_in_stored_history_render_as_text(
+    played: Played, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(explore_node, "resolve_explore_model_context", played.seat())
+    state = explore_state(
+        "Go on with the first one", thread_messages_json=_FOREIGN_HISTORY
+    )
+
+    played.play(ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows"))
+    await make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
+        state.model_copy(update={"mode": "build"}),
+        runtime=Runtime(
+            context=turn_runtime(
+                user_id=state.user_id, strategy_session=held_strategy()
+            )
+        ),
+    )
 
     sent = played.opened(0)
     assert (
-        called(thread_history(stored) or []).count(foreign),
-        called(sent).count(foreign),
-        texts(sent).count(f"Called {foreign} with"),
+        called(thread_history(_FOREIGN_HISTORY) or []).count(_FOREIGN),
+        called(sent).count(_FOREIGN),
+        texts(sent).count(f"Called {_FOREIGN} with"),
     ) == (1, 0, 1)
 
 
-@pytest.mark.parametrize("build", ["explore", "single"])
 async def test_the_instructions_hold_no_conversation_section(
-    build: str, played: Played, monkeypatch: pytest.MonkeyPatch
+    played: Played, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(explore_node, "resolve_explore_model_context", played.seat())
     said = StrategyDomainState(
         exchanges=[Exchange(said="Find kinases", reply="I found 40 kinases.")]
     )
     state = explore_state("Narrow it down", domain=said)
-    if build == "explore":
-        played.play(ASKED)
-        await run_explore(state)
-    else:
-        played.play(ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows"))
-        await make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
-            state.model_copy(update={"mode": "build"}),
-            runtime=Runtime(
-                context=turn_runtime(
-                    user_id=state.user_id, strategy_session=held_strategy()
-                )
-            ),
-        )
+    played.play(ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows"))
+    await make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
+        state.model_copy(update={"mode": "build"}),
+        runtime=Runtime(
+            context=turn_runtime(
+                user_id=state.user_id, strategy_session=held_strategy()
+            )
+        ),
+    )
 
     assert [seen.count(_CONVERSATION) for seen in played.instructions] == [0, 0]
 
@@ -294,7 +289,7 @@ async def test_the_instructions_hold_no_conversation_section(
 async def test_the_latest_message_reaches_every_request_past_compaction(
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 4_000)
+    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 5_500)
     played.play(ASKED)
     first = await run_explore(explore_state("Find kinases in falciparum"))
     played.play(

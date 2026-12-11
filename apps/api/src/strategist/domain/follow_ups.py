@@ -208,7 +208,7 @@ class FollowUpRow(CamelModel):
 
     @property
     def route(self) -> TurnRoute:
-        return "explore" if self.kind == "ask" else "build"
+        return "build"
 
     def stale_against(self, steps: dict[str, StrategyStep]) -> bool:
         if self.target_step_id is None:

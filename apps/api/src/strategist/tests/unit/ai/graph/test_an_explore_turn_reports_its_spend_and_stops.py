@@ -9,17 +9,12 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
-from strategist.domain.follow_ups import BUILD_OPENING
+from strategist.ai.single import rows
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
-    FIRST_READING,
-    GENE_TYPE_REPORT,
-    ONE_READING_PROMPT,
-    SECOND_READING,
-    SIGNAL_PEPTIDE_REPORT,
     ExploreDoubles,
     domain_of,
     explore_state,
@@ -27,10 +22,8 @@ from strategist.tests._support.explore_turns import (
     run_explore,
     update_of,
 )
-from strategist.tests._support.recorded_counts import recorded_count
 
 _ONE_CALL = UsageLimits(request_limit=1)
-_ONE_TOOL_CALL = UsageLimits(tool_calls_limit=1)
 _UNAVAILABLE = "function:unavailable"
 _UNAVAILABLE_MESSAGE = "the provider is unavailable"
 _ERROR_STOP = (
@@ -42,7 +35,9 @@ _ERROR_STOP = (
 
 @pytest.fixture
 def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
-    return install_explore_doubles(monkeypatch)
+    installed = install_explore_doubles(monkeypatch)
+    monkeypatch.setattr(rows, "get_stream_writer", lambda: installed.payloads.append)
+    return installed
 
 
 def _unavailable(messages: list[ModelMessage], info: AgentInfo) -> NoReturn:
@@ -66,7 +61,7 @@ def _failing_model(agent: ExploreAgent, **_settings: object) -> LeadModelContext
     )
 
 
-async def test_an_explore_turn_charges_its_spend(doubles: ExploreDoubles) -> None:
+async def test_a_turn_charges_its_spend(doubles: ExploreDoubles) -> None:
     state = explore_state(EXPLORE_PROMPT, turn_total_tokens=10)
     command = await run_explore(state)
 
@@ -81,7 +76,7 @@ async def test_an_explore_turn_charges_its_spend(doubles: ExploreDoubles) -> Non
     assert usage[-1] == update["turn_total_tokens"]
 
 
-async def test_an_explore_turn_shows_its_model_usage_card(
+async def test_a_turn_shows_its_model_usage_card(
     doubles: ExploreDoubles,
 ) -> None:
     command = await run_explore(explore_state(EXPLORE_PROMPT, turn_total_tokens=10))
@@ -100,39 +95,15 @@ async def test_a_turn_at_its_budget_says_it_stopped(
 
     command = await run_explore(explore_state(EXPLORE_PROMPT))
 
-    first = recorded_count(SIGNAL_PEPTIDE_REPORT)
-    second = recorded_count(GENE_TYPE_REPORT)
     [reply] = doubles.replies()
     assert reply == (
-        "I reached this turn's limit of 1 model call before I wrote my answer."
-        f'\n\nI proposed 2 plans: "{FIRST_READING}", {first:,} genes; '
-        f'"{SECOND_READING}", {second:,} genes. Each row below builds one.'
-        "\n\nSay continue and I will go on from where I stopped."
+        "Nothing was built.\n\n"
+        "This turn changed nothing.\n\n"
+        "I stopped this turn at its budget of 1 model call. "
+        "Narrow the request and send it again, and I will start a turn on it."
     )
     assert domain_of(command).exchanges[-1].reply == reply
     assert "pending_approval" not in update_of(command)
-
-
-async def test_a_stop_after_a_plan_names_it_and_offers_its_row(
-    doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(explore_node, "lead_usage_limits", lambda: _ONE_TOOL_CALL)
-
-    await run_explore(explore_state(ONE_READING_PROMPT))
-
-    count = recorded_count(SIGNAL_PEPTIDE_REPORT)
-    [reply] = doubles.replies()
-    assert reply.split("\n\n")[1] == (
-        f'I proposed one plan: "{FIRST_READING}", {count:,} genes. The row below '
-        "builds it."
-    )
-    [offer] = doubles.of_type("data-follow-ups")
-    assert [(r["kind"], r["label"], r["count"]) for r in offer["data"]["rows"]] == [
-        ("build", f"{BUILD_OPENING}{FIRST_READING}", count)
-    ]
-    assert doubles.types().index("text-delta") < doubles.types().index(
-        "data-follow-ups"
-    )
 
 
 async def test_a_run_error_says_the_turn_stopped_on_it(

@@ -75,7 +75,7 @@ describe("RightRail eda marker", () => {
   it("marks unseen EDA activity when the thread carries eda parts", () => {
     renderRail(EDA_MESSAGES);
     expect(screen.getByText("Study has updates")).toBeInTheDocument();
-    expect(screen.queryByText("Review has updates")).toBe(null);
+    expect(screen.queryByText("Strategy has updates")).toBe(null);
   });
 
   it("carries no marker on a thread with no eda part", () => {
@@ -87,7 +87,7 @@ describe("RightRail eda marker", () => {
       },
     ]);
     expect(screen.queryByText("Study has updates")).toBe(null);
-    expect(screen.getByText("Review has updates")).toBeInTheDocument();
+    expect(screen.getByText("Strategy has updates")).toBeInTheDocument();
   });
 
   it("clears the marker once the eda panel records what it saw", async () => {
@@ -130,7 +130,7 @@ describe("RightRail eda marker", () => {
       lastSeen: {
         "conv-1": {
           strategyStepCount: 0,
-          reviewCount: 0,
+          strategyActivityCount: 0,
           studyCount: 3,
         },
       },

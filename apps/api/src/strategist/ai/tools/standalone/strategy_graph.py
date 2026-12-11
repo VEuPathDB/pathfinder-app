@@ -20,10 +20,10 @@ from strategist.ai.tools.standalone.graph_helpers import (
     count_summary,
     serialize_step,
 )
-from strategist.domain.strategy.build_outcome import built_counts
+from strategist.domain.strategy.build_outcome import built_counts, citable_count
 from strategist.domain.strategy.expression_handles import stated_values
 from strategist.domain.strategy.revision import strategy_revision
-from strategist.domain.strategy.session import StrategyGraph
+from strategist.domain.strategy.session import StrategyGraph, strategy_root_id
 from strategist.domain.strategy.strategy_description import shown_description
 from strategist.domain.strategy.types import SyncStateProtocol
 from strategist.platform.errors import ErrorCode
@@ -34,6 +34,7 @@ from strategist.services.eda.analysis_kinds import (
 from strategist.services.eda.export import (
     exported_analysis,
 )
+from strategist.services.strategies.live_counts import read_wdk_step_counts
 from strategist.services.strategies.schemas import StepFields, StepResponse
 
 logger = get_logger(__name__)
@@ -64,6 +65,7 @@ class StrategySummaryResponse(CamelModel):
     wdk_strategy_id: JsonValue = None
     is_built: bool = False
     step_count: int = 0
+    root_count: int | None = None
     description: str | None = None
     steps: list[ShownStep] | None = None
     revision: str = ""
@@ -86,12 +88,13 @@ async def get_strategy(
     ctx: RunContext[AgentDeps],
     *,
     summary_only: bool = True,
+    live: bool = False,
 ) -> ToolReturn[StrategySummaryResponse | ToolErrorPayload]:
     """Get this conversation's strategy -- summary metadata or full step details.
 
     By default returns a lightweight summary (step count, record type, build status).
     Pass summary_only=false for per-step details including WDK step IDs and estimated
-    result counts.
+    result counts. Pass live=true to refresh step and root counts from the site.
     """
     deps = ctx.deps
     session = deps.strategy_session
@@ -109,10 +112,37 @@ async def get_strategy(
     wdk_strategy_id = sync_state.wdk_strategy_id if sync_state else None
     await read_the_unread_kinds(site_id=deps.site_id, graph=graph)
 
+    live_counts: dict[str, int | None] | None = None
+    if live:
+        live_counts = (
+            await read_wdk_step_counts(sync_state, deps.site_id) if sync_state else {}
+        )
+    refused = sync_state.wdk_push_errors if sync_state else {}
+    root_id = strategy_root_id(graph, sync_state)
+    root_count = (
+        (
+            citable_count(root_id, counts=live_counts, refused=refused)
+            if root_id is not None
+            else None
+        )
+        if live_counts is not None
+        else _root_count(graph, sync_state)
+    )
+
     steps: list[ShownStep] | None = None
     if not summary_only:
         steps = [
-            shown_step(serialize_step(graph, step, sync_state))
+            shown_step(
+                serialize_step(graph, step, sync_state).model_copy(
+                    update={
+                        "estimated_size": citable_count(
+                            step.id, counts=live_counts, refused=refused
+                        )
+                    }
+                )
+                if live_counts is not None
+                else serialize_step(graph, step, sync_state)
+            )
             for step in graph.steps.values()
         ]
 
@@ -123,6 +153,7 @@ async def get_strategy(
         wdk_strategy_id=wdk_strategy_id,
         is_built=wdk_strategy_id is not None,
         step_count=len(graph.steps),
+        root_count=root_count,
         description=shown_description(graph),
         steps=steps,
         revision=strategy_revision(graph.to_strategy_ast(sync_state=sync_state)),
@@ -142,7 +173,5 @@ async def get_strategy(
         return with_summary(
             summary, action=_READ, result=_NONE_YET, ctx=ctx, status="empty"
         )
-    line, status = count_summary(
-        graph.site_step_count(), _root_count(graph, sync_state), graph.record_type
-    )
+    line, status = count_summary(graph.site_step_count(), root_count, graph.record_type)
     return with_summary(summary, action=_READ, result=line, ctx=ctx, status=status)

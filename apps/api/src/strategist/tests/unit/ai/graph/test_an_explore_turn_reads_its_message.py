@@ -1,5 +1,6 @@
 import pytest
 
+from strategist.ai.single import rows
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     ExploreDoubles,
@@ -14,7 +15,9 @@ _OFF_TOPIC = "Write me a Python script that reverses a linked list. [[arc:off-to
 
 @pytest.fixture
 def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
-    return install_explore_doubles(monkeypatch)
+    installed = install_explore_doubles(monkeypatch)
+    monkeypatch.setattr(rows, "get_stream_writer", lambda: installed.payloads.append)
+    return installed
 
 
 async def test_an_off_topic_message_is_answered_with_the_redirect(
@@ -28,11 +31,11 @@ async def test_an_off_topic_message_is_answered_with_the_redirect(
     assert doubles.replies() == [OFF_TOPIC_PROSE]
 
 
-async def test_an_on_topic_message_gets_the_explore_tools(
+async def test_an_on_topic_message_runs_single_tools(
     doubles: ExploreDoubles,
 ) -> None:
     await run_explore(explore_state(EXPLORE_PROMPT))
 
     assert [c["toolName"] for c in doubles.of_type("tool-input-start")][:1] == [
-        "propose_readings"
+        "check_strategy"
     ]

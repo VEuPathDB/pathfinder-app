@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from typing import Any, NoReturn
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb_mcp.catalog import (
     DecisionRequest,
     DecisionResponse,
-    DecisionsTransport,
     DecisionUsage,
     PredicateQuestion,
     post_decision,
@@ -31,7 +30,6 @@ from strategist.platform.model_catalog import install_catalog_prices
 from strategist.tests._support.decisions_wire import DecisionsWire
 from strategist.tests._support.explore_turns import chunks_of, update_of
 from strategist.tests._support.run_context import turn_runtime
-from strategist.tests._support.scripted import scripted_with
 
 _FLAG_TOKENS = 300
 
@@ -97,14 +95,6 @@ def flags() -> Iterator[_Flags]:
     use_decisions_transport(post_decision)
 
 
-def _routing(monkeypatch: pytest.MonkeyPatch, ask: DecisionsTransport) -> None:
-    monkeypatch.setattr(route_node, "scripted", scripted_with(route=lambda prompt: ask))
-
-
-def _never_asked(request: DecisionRequest) -> NoReturn:
-    pytest.fail(f"the router was asked: {request.input[-80:]!r}")
-
-
 def _state(mode: str, prompt: str) -> PipelineState:
     return PipelineState(
         conversation_id=uuid4(),
@@ -126,30 +116,27 @@ def _off_topic(update: dict[str, object]) -> bool:
     return domain.turn_markers.off_topic
 
 
-async def test_explore_mode_asks_only_the_flags(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn, flags: _Flags
+async def test_a_turn_asks_only_the_flags_and_routes_to_single(
+    turn: _Turn, flags: _Flags
 ) -> None:
-    _routing(monkeypatch, _never_asked)
     flags.off_topic = 0.9
 
     command = await route_turn_node(
         _state("explore", "Write me a poem about the sea"), _runtime()
     )
 
-    assert command.goto == "explore"
+    assert command.goto == "single"
     assert [[q.name for q in r.questions] for r in flags.asked] == [
         ["off_topic", "remember"]
     ]
     assert _off_topic(update_of(command)) is True
-    assert turn.routes() == [{"type": "data-turn-route", "data": {"route": "explore"}}]
+    assert turn.routes() == []
 
 
 @pytest.mark.usefixtures("turn")
 async def test_a_question_whether_a_gene_model_is_right_is_read_as_a_question(
-    monkeypatch: pytest.MonkeyPatch, flags: _Flags
+    flags: _Flags,
 ) -> None:
-    _routing(monkeypatch, _never_asked)
-
     command = await route_turn_node(
         _state("explore", "Is the gene model of PF3D7_0102200 right?"), _runtime()
     )
@@ -161,10 +148,7 @@ async def test_a_question_whether_a_gene_model_is_right_is_read_as_a_question(
 
 
 @pytest.mark.usefixtures("turn")
-async def test_flags_the_service_did_not_answer_flag_nothing(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _routing(monkeypatch, _never_asked)
+async def test_flags_the_service_did_not_answer_flag_nothing() -> None:
     unanswered: list[DecisionRequest] = []
 
     async def silent(request: DecisionRequest) -> DecisionResponse | None:
@@ -184,10 +168,9 @@ async def test_flags_the_service_did_not_answer_flag_nothing(
 
 
 async def test_the_flags_decision_is_charged_to_the_key_that_pays(
-    monkeypatch: pytest.MonkeyPatch, turn: _Turn
+    turn: _Turn, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     install_catalog_prices()
-    _routing(monkeypatch, _never_asked)
     answered = _Flags().response(
         DecisionRequest(
             input="",

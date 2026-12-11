@@ -21,6 +21,7 @@ from strategist.ai.stream_part_payloads import (
     ListedGeneSets,
 )
 from strategist.domain.strategy.build_outcome import built_counts
+from strategist.domain.strategy.draft import DraftWorkspace
 from strategist.domain.strategy.session import (
     StrategyGraph,
     StrategySession,
@@ -180,4 +181,15 @@ def gene_set_list_chunk(listed: ListedGeneSets) -> DataChunk:
     return DataChunk(
         type="data-gene-set-list",
         data=listed.model_dump(by_alias=True, mode="json"),
+    )
+
+
+def draft_snapshot_chunk(
+    workspace: DraftWorkspace, *, active_handle: str | None = None
+) -> DataChunk:
+    """Build the draft snapshot chunk for the turn's draft workspace."""
+    payload = workspace.snapshot(active_handle=active_handle)
+    return DataChunk(
+        type="data-draft-snapshot",
+        data=payload.model_dump(by_alias=True, mode="json"),
     )

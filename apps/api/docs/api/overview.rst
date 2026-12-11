@@ -2,8 +2,8 @@ Architecture Overview
 =====================
 
 This page describes the Strategist backend as it is built: how one chat turn
-travels from the HTTP route to the worker, what the single agent and the
-Explore agent do, and which layer is allowed to call which.
+travels from the HTTP route to the worker, what the single agent does, and
+which layer is allowed to call which.
 
 Installed Assistants
 --------------------
@@ -21,8 +21,8 @@ none. This deployment installs one.
      - Graph
      - Scope
    * - **strategist**
-     - ``route``, then ``apply_row``, ``explore`` or ``single``, then ``finalize_turn``
-     - The default. Strategy construction, checks and EDA.
+     - ``route``, then ``apply_row`` or ``single``, then ``finalize_turn``
+     - The default. Strategy construction, exploration, checks and EDA.
 
 A conversation records its assistant. The request may name one only while the
 thread is being created; naming a different one on an existing thread is
@@ -64,9 +64,7 @@ How One Chat Turn Runs
        G --> R["apply_row"]
        R --> L["Single agent"]
        G --> L
-       G --> X["Explore agent"]
        L --> EV["conversation_events"]
-       X --> EV
        EV --> S
 
        style A fill:#2563eb,color:#fff
@@ -89,15 +87,13 @@ How One Chat Turn Runs
    Chat turns run in the worker container. A chat request that hangs with no
    chunks is a worker that is not consuming the ``chat_turn`` queue.
 
-The Two Agents
---------------
+The Single Agent
+----------------
 
-The route node picks the agent. A Build turn runs the single agent: it reads
-the catalog, writes the strategy, checks it with ``check_strategy`` and ends on
+The route node hands off to the single agent. It reads the catalog, answers
+questions, writes the strategy, checks it with ``check_strategy`` and ends on
 two to four follow-up rows whose counts code measures. A clicked row is applied
-by ``apply_row`` before the agent runs. An Explore turn runs the Explore agent,
-whose tools write no strategy; it may offer a reading to build. In Auto the
-router chooses between the two.
+by ``apply_row`` before the agent runs.
 
 A write that replaces the whole strategy asks first, and ``consult_user`` waits
 on the researcher's answer. A step edit runs at once, and ``undo_last_change``

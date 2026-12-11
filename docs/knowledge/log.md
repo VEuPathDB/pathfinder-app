@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-10
+
+* **Decision recorded: single agent with AnswerService draft probing (`one-agent-probes-before-it-builds`).**
+  Documented the retirement of the Explore/Build split and `gpt-6-luna` Decisions router in favor of a single agent graph (`route -> apply_row | single -> finalize_turn`) with persisted DB/checkpoint compatibility, the `probe_search -> combine_drafts -> inspect_draft -> commit_strategy` draft-probing workflow using stateless `AnswerService` reports, deterministic sanity flags (`empty_result`, `no_op_filter`, `disjoint_organisms`, `multi_organism_spread`, `near_whole_genome`, `read_cap_exceeded`, `count_drift`) and post-commit count reconciliation, tool consolidation on `single`, and retiring `ReviewPanel` and `ModeSwitch`/`ExploreMark` for a Strategy-default right rail with live `data-draft-snapshot` state. Marked [a thread answers in Explore or Build](decisions/a-thread-answers-in-explore-or-build.md) as `superseded` and logged the follow-up backlog item [move draft combines onto WDK stateless combine answer endpoints](backlog/wdk-stateless-combine-answer-endpoint.md).
+
 ## 2026-12-09
 
 * **Single-agent E2E recordings verified (77/77 replay) and CI E2E enabled.**

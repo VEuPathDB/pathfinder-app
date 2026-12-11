@@ -20,6 +20,7 @@ export type StrategyDataPartKind =
   | "data-separation-result"
   | "data-graph-snapshot"
   | "data-graph-cleared"
+  | "data-draft-snapshot"
   | "data-variant-comparison"
   | "data-column-tally"
   | "data-scored-comparison"
@@ -36,6 +37,7 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-separation-result": DataSeparationResult,
   "data-graph-snapshot": noRender,
   "data-graph-cleared": DataGraphCleared,
+  "data-draft-snapshot": noRender,
   "data-variant-comparison": DataVariantComparison,
   "data-column-tally": DataColumnTally,
   "data-scored-comparison": DataScoredComparison,

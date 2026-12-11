@@ -13,8 +13,8 @@ Single Agent
 ------------
 
 Built in :py:func:`strategist.ai.single.agent.build_single_agent` with
-:py:func:`strategist.ai.single.tools.build_single_toolset`. It runs every
-Build turn and ends on ``suggest_next_steps``.
+:py:func:`strategist.ai.single.tools.build_single_toolset`. It runs every turn
+and ends on ``suggest_next_steps``.
 
 **Catalog reads**
 
@@ -71,7 +71,7 @@ Build turn and ends on ``suggest_next_steps``.
 
 - ``save_gene_set``, ``list_gene_sets``, ``read_gene_set``.
 - ``export_result`` -- A CSV or TSV file of a step, through the site's own
-  tabular report, or of a gene set's ids. Both agents carry it.
+  tabular report, or of a gene set's ids.
 
 **The researcher's account**
 
@@ -79,22 +79,10 @@ Build turn and ends on ``suggest_next_steps``.
 - ``read_my_strategies``, ``list_my_threads``, ``read_my_thread`` -- Read it
   once leave is given.
 
-Explore Agent
--------------
-
-Built in :py:func:`strategist.ai.explore.explore_agent.build_explore_agent`.
-None of its tools writes the strategy. It carries the catalog reads, the
-record and table reads, the account reads and the EDA reads above, plus:
-
-- ``propose_readings`` -- Name and count whole plans the site can build.
-- ``export_result`` -- A file of a step or of a gene set.
-- ``consult_user`` -- Ask the researcher to pick between readings.
-
 EDA
 ---
 
-:py:func:`strategist.ai.tools.toolsets.eda.build_toolset`. Both agents carry
-the reads; only the single agent exports a step.
+:py:func:`strategist.ai.tools.toolsets.eda.build_toolset`.
 
 - ``search_eda_studies`` -- Find a study by what it measures.
 - ``describe_eda_study`` -- The study's entity tree and one entity's
@@ -109,10 +97,10 @@ the reads; only the single agent exports a step.
 - ``ask_eda_cut`` -- Ask the researcher where to cut a ranked result.
 - ``create_eda_step`` -- Export the analysis into the strategy as a WDK step.
 
-Shared
-------
+Memory and Research
+-------------------
 
-Both agents carry these.
+Cross-thread memory and external research tools.
 
 - ``search_memory`` -- Search the user's cross-thread memory semantically.
 - ``remember`` -- Store an explicit memory for this user.

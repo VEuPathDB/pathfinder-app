@@ -10,16 +10,12 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { countNoun } from "@/lib/utils/countNoun";
-import { useThreadModeStore } from "@/state/useThreadModeStore";
 
-import { useThreadMode } from "../../composer/threadMode";
 import { protocolPart, type StructuralPart } from "../../parts";
 import { useReadOnlyThread } from "../../readOnlyThread";
 import { clickedRowRequest } from "../../runtime/buildRequestBody";
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
-import { useConversationId } from "../../useConversationId";
 import { openCards } from "./cardAnswers";
-import { type RowSwitch, rowSwitch } from "./rowSwitch";
 
 const FOLLOW_UPS_KIND: KnownDataPartKind = "data-follow-ups";
 
@@ -54,12 +50,10 @@ function RowCount({ count }: { count: number }): ReactElement {
 
 function Row({
   row,
-  switched,
   clickable,
   onClick,
 }: {
   row: FollowUpRow;
-  switched: RowSwitch | null;
   clickable: boolean;
   onClick: () => void;
 }): ReactElement {
@@ -80,17 +74,6 @@ function Row({
         />
         <span className="min-w-0 flex-1">
           {row.label}
-          {switched?.note == null ? null : (
-            <>
-              {" "}
-              <span
-                data-testid="follow-up-switch"
-                className="text-xs text-muted-foreground"
-              >
-                ({switched.note})
-              </span>
-            </>
-          )}
           {row.actionWords == null || row.actionWords === row.label ? null : (
             <span
               data-testid="follow-up-action"
@@ -111,32 +94,22 @@ export function DataFollowUps({ data }: { data: FollowUpRows }): ReactElement | 
   const isRunning = useAuiState((s) => s.thread.isRunning);
   const chat = useChatHelpers();
   const readOnly = useReadOnlyThread();
-  const conversationId = useConversationId();
-  const setMode = useThreadModeStore((s) => s.setMode);
-  const mode = useThreadMode(conversationId);
   const rows = data.rows ?? [];
   if (rows.length === 0) return null;
   const clickable =
     isLast && !isRunning && !readOnly && openCards(chat.messages).length === 0;
   return (
     <ul data-testid="follow-ups" aria-label="Next steps" className="mt-3 space-y-0.5">
-      {rows.map((row) => {
-        const switched = rowSwitch(mode, row.kind);
-        return (
-          <Row
-            key={row.id}
-            row={row}
-            switched={switched}
-            clickable={clickable}
-            onClick={() => {
-              if (switched !== null && conversationId !== null) {
-                setMode(conversationId, switched.mode);
-              }
-              void chat.sendMessage({ text: row.label }, clickedRowRequest(row.id));
-            }}
-          />
-        );
-      })}
+      {rows.map((row) => (
+        <Row
+          key={row.id}
+          row={row}
+          clickable={clickable}
+          onClick={() => {
+            void chat.sendMessage({ text: row.label }, clickedRowRequest(row.id));
+          }}
+        />
+      ))}
     </ul>
   );
 }

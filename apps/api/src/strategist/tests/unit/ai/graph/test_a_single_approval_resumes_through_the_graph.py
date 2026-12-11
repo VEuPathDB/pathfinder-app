@@ -25,10 +25,10 @@ from pydantic_ai.models.function import (
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import builder, explore_node, nodes, route_node
 from strategist.ai.graph.state import PipelineState
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import install_explore_doubles
 from strategist.tests._support.run_context import turn_runtime

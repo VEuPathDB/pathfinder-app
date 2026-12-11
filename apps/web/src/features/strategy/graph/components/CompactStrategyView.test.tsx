@@ -310,3 +310,88 @@ describe("CompactStrategyView of an unreadable strategy", () => {
     );
   });
 });
+
+describe("CompactStrategyView step details", () => {
+  afterEach(() => cleanup());
+
+  const DETAILED: Strategy = {
+    ...SIMPLE_STRATEGY,
+    steps: [
+      {
+        id: "step_a",
+        kind: "search",
+        displayName: "Genes by fold change",
+        searchName: "GenesByFoldChange",
+        recordType: "gene",
+        parameters: {
+          maxPValue: { type: "number", value: 0.05 },
+          organism: { type: "single-pick-vocabulary", value: "P. falciparum 3D7" },
+          inputStep: { type: "input-step", stepId: "0" },
+        },
+        isFiltered: false,
+        estimatedSize: 128,
+        status: "draft",
+        wdkPushError: "Parameter out of range",
+      },
+      {
+        id: "step_b",
+        kind: "search",
+        displayName: "Genes by GO term",
+        searchName: "GenesByGoTerm",
+        recordType: "gene",
+        parameters: {},
+        isFiltered: false,
+        estimatedSize: 14,
+        validation: {
+          level: "step",
+          isValid: false,
+          errors: { general: ["Missing GO term"] },
+        },
+      },
+    ],
+    rootStepId: "step_a",
+  };
+
+  it("hides parameter and status details by default", () => {
+    render(<CompactStrategyView strategy={DETAILED} />);
+    expect(
+      within(screen.getByTestId("compact-step-row-step_a")).getByText(/^[\d,.]+$/),
+    ).toHaveTextContent("128");
+    expect(screen.queryByTestId("compact-step-params-step_a")).toBeNull();
+    expect(screen.queryByTestId("compact-step-status-step_a")).toBeNull();
+    expect(screen.queryByTestId("compact-step-error-step_a")).toBeNull();
+  });
+
+  it("renders parameter summary, status, and error details when showDetails is true", () => {
+    render(<CompactStrategyView strategy={DETAILED} showDetails />);
+
+    const rowA = screen.getByTestId("compact-step-row-step_a");
+    expect(within(rowA).getByTestId("compact-step-params-step_a")).toHaveTextContent(
+      "maxPValue: 0.05 · organism: P. falciparum 3D7",
+    );
+    expect(within(rowA).getByTestId("compact-step-status-step_a")).toHaveTextContent(
+      "Error",
+    );
+    expect(within(rowA).getByTestId("compact-step-error-step_a")).toHaveTextContent(
+      "Parameter out of range",
+    );
+    expect(within(rowA).getByText(/^[\d,.]+$/).textContent).toBe("128");
+  });
+
+  it("renders Invalid badge and validation errors for invalid steps", () => {
+    render(
+      <CompactStrategyView
+        strategy={{ ...DETAILED, rootStepId: "step_b" }}
+        showDetails
+      />,
+    );
+
+    const rowB = screen.getByTestId("compact-step-row-step_b");
+    expect(within(rowB).getByTestId("compact-step-status-step_b")).toHaveTextContent(
+      "Invalid",
+    );
+    expect(within(rowB).getByTestId("compact-step-error-step_b")).toHaveTextContent(
+      "Missing GO term",
+    );
+  });
+});

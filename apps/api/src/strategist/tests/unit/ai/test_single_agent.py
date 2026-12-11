@@ -18,13 +18,13 @@ from veupathdb.domain.parameters import PhyleticTree
 from veupathdb_mcp.catalog import PhyleticExpressionResult, PhyleticPattern
 
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.single import tools
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.ai.tools.standalone import orthomcl_expressions
 from strategist.ai.tools.standalone.orthomcl_expressions import WrittenExpression
 from strategist.domain.modes import SINGLE_PHASE
@@ -58,7 +58,6 @@ _TOOLS = frozenset(
         "list_record_columns",
         "read_search_table",
         "read_gene_record",
-        "get_live_strategy_state",
         "list_gene_sets",
         "ask_to_read_the_account",
         "read_my_strategies",
@@ -67,19 +66,18 @@ _TOOLS = frozenset(
         "read_gene_set",
         "search_memory",
         "remember",
-        "count_search",
-        "genes_in_search",
+        "probe_search",
+        "combine_drafts",
+        "inspect_draft",
+        "commit_strategy",
         "count_by_column",
         "step_columns",
         "count_step_by_column",
         "build_strategy",
         "apply_operations",
         "update_leaf_params",
-        "update_combine_operator",
         "delete_step",
         "clear_strategy",
-        "update_step_metadata",
-        "add_step_filter",
         "compare_search_variants",
         "run_control_tests_on_step",
         "replace_subtree",
@@ -93,8 +91,6 @@ _TOOLS = frozenset(
         "list_control_sets",
         "read_control_set",
         "use_control_set",
-        "read_gene_ids_from_gene_set",
-        "read_gene_ids_from_strategy",
         "compare_variants_scored",
         "rename_strategy",
         "lookup_phyletic_codes",
@@ -248,7 +244,7 @@ async def test_the_single_node_parks_its_card_under_its_own_phase(
     assert asked.summaries() == [REPLACE_QUESTION]
 
 
-async def test_a_resumed_single_turn_is_marked_as_a_build(
+async def test_a_resumed_single_turn_emits_no_turn_route(
     monkeypatch: pytest.MonkeyPatch, asked: Asked
 ) -> None:
     del asked
@@ -276,7 +272,7 @@ async def test_a_resumed_single_turn_is_marked_as_a_build(
     )
     doubles.payloads.clear()
 
-    await node(answered, runtime=runtime)
+    resumed = await node(answered, runtime=runtime)
 
-    routes = [c["data"] for c in doubles.of_type("data-turn-route")]
-    assert routes == [{"route": "build"}]
+    assert resumed.goto == "finalize_turn"
+    assert doubles.of_type("data-turn-route") == []

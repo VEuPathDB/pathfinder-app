@@ -19,7 +19,9 @@ function setViewport(width: number): void {
 
 function openBothPanels(): void {
   useLeftSidebarStore.setState({ collapsed: false });
-  useRightRailStore.getState().openPanelId(CONVERSATION, "review", { reviewCount: 1 });
+  useRightRailStore
+    .getState()
+    .openPanelId(CONVERSATION, "strategy", { strategyActivityCount: 1 });
 }
 
 beforeEach(() => {
@@ -45,12 +47,12 @@ describe("useAutoCollapsePanels", () => {
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
 
     expect(useLeftSidebarStore.getState().collapsed).toBe(false);
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
   });
 
   it("closes both when the window narrows after mount", () => {
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
 
     setViewport(700);
     act(() => {
@@ -69,10 +71,10 @@ describe("useAutoCollapsePanels", () => {
     act(() => {
       useRightRailStore
         .getState()
-        .openPanelId(CONVERSATION, "review", { reviewCount: 2 });
+        .openPanelId(CONVERSATION, "strategy", { strategyActivityCount: 2 });
     });
 
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
   });
 
   it("closes both drawers when a narrow window moves to another page", async () => {
@@ -97,7 +99,7 @@ describe("useAutoCollapsePanels", () => {
     useRightRailStore.getState().closePanel();
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
     act(() => {
-      useRightRailStore.getState().openPanelId(CONVERSATION, "review", {});
+      useRightRailStore.getState().openPanelId(CONVERSATION, "strategy", {});
     });
 
     setViewport(960);
@@ -105,7 +107,7 @@ describe("useAutoCollapsePanels", () => {
       window.dispatchEvent(new Event("resize"));
     });
 
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
   });
 
   it("closes a docked rail that a narrowing window turns into a drawer", () => {
@@ -149,6 +151,6 @@ describe("useAutoCollapsePanels", () => {
     });
 
     expect(useLeftSidebarStore.getState().collapsed).toBe(false);
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
   });
 });

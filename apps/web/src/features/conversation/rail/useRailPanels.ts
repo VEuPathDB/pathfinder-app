@@ -1,4 +1,4 @@
-import { FlaskConical, ListChecks, Workflow, type LucideIcon } from "lucide-react";
+import { FlaskConical, Workflow, type LucideIcon } from "lucide-react";
 
 import {
   lastSeenFor,
@@ -21,7 +21,6 @@ export interface RailPanelButton {
 
 const PANELS: { id: RightRailPanel; icon: LucideIcon; label: string }[] = [
   { id: "strategy", icon: Workflow, label: "Strategy" },
-  { id: "review", icon: ListChecks, label: "Review" },
   { id: "study", icon: FlaskConical, label: "Study" },
 ];
 
@@ -35,14 +34,17 @@ export function useRailPanels(source: RailSource): RailPanelButton[] {
   const studyOpen = source.study !== null;
   const activity = computeRailActivity(useChatHelpers().messages);
   const strategyStepCount = source.strategy?.steps.length ?? 0;
-  const counts: Record<RightRailPanel, [seen: number, now: number]> = {
-    strategy: [lastSeen.strategyStepCount, strategyStepCount],
-    review: [lastSeen.reviewCount, activity.reviewCount],
-    study: [lastSeen.studyCount, activity.studyCount],
+  const hasUpdate: Record<RightRailPanel, boolean> = {
+    strategy:
+      lastSeen.strategyStepCount !== strategyStepCount ||
+      lastSeen.strategyActivityCount !== activity.strategyActivityCount,
+    study: lastSeen.studyCount !== activity.studyCount,
   };
   const markers: Record<RightRailPanel, Partial<typeof lastSeen>> = {
-    strategy: { strategyStepCount },
-    review: { reviewCount: activity.reviewCount },
+    strategy: {
+      strategyStepCount,
+      strategyActivityCount: activity.strategyActivityCount,
+    },
     study: { studyCount: activity.studyCount },
   };
   return PANELS.filter(
@@ -53,7 +55,7 @@ export function useRailPanels(source: RailSource): RailPanelButton[] {
     icon,
     label,
     open: openPanel === id,
-    hasUpdate: counts[id][0] !== counts[id][1],
+    hasUpdate: hasUpdate[id],
     toggle: () => togglePanel(source.key, id, markers[id]),
   }));
 }

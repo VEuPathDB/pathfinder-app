@@ -13,10 +13,6 @@ from assistant_core.conversation.vercel_adapter import PhaseStreamEmitter
 from assistant_core.graph.emit import emit_chunk
 from assistant_core.graph.stream_events import turn_status_event
 from assistant_core.graph.thread_history import ForeignCallsAsText
-from assistant_core.graph.turn_state import (
-    PendingApproval,
-    PendingDurableCall,
-)
 from assistant_core.memory.schemas import MemoryValue
 from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
@@ -36,15 +32,6 @@ from pydantic_ai.usage import RunUsage
 
 from strategist.ai.agents.tool_declarations import REFERENCE_READS
 from strategist.ai.capabilities.metering import SpendMeter, spend_charged_on_exit
-from strategist.ai.explore.explore_agent import (
-    ExploreAgent,
-    build_explore_agent,
-    explore_may_send_back,
-)
-from strategist.ai.explore.explore_model import (
-    LeadModelContext,
-    resolve_explore_model_context,
-)
 from strategist.ai.graph._explore_run import ExploreRun, turn_meter
 from strategist.ai.graph._explore_turn import (
     ExploreTurn,
@@ -74,23 +61,17 @@ from strategist.ai.graph._result_preview import show_a_changed_result
 from strategist.ai.graph.arrival import record_the_strategy_found
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.graph.stream_events import (
-    recalled_memories_event,
-    turn_route_event,
-)
+from strategist.ai.graph.stream_events import recalled_memories_event
 from strategist.ai.graph.turn_node import turn_node
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
-from strategist.ai.single.agent import a_check_may_send_back
-from strategist.ai.single.rows import follow_ups_event
-from strategist.domain.modes import (
-    EXPLORE_PHASE,
-    SINGLE_PHASE,
-    route_of_parked_phase,
-)
+from strategist.ai.single.agent import a_check_may_send_back, build_single_agent
+from strategist.ai.single.model import LeadModelContext, resolve_explore_model_context
+from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.reply_note import render_note
 from strategist.platform.model_catalog import compaction_target
 from strategist.platform.tiers import EXPLORE_ROLE
@@ -213,7 +194,6 @@ async def _stream(
                 usage,
                 limits,
                 run.capture.refusals,
-                explore=stream.phase == EXPLORE_PHASE,
             )
 
     with stream.model.override:
@@ -269,22 +249,6 @@ def _show_the_reply(
     return " ".join([note, *said] if note else said)
 
 
-def _offer_explore_rows(
-    writer: Any, deps: LeadDeps, parked: PendingApproval | PendingDurableCall | None
-) -> None:
-    domain = deps.state.domain
-    if parked is not None:
-        return
-    store = domain.follow_ups
-    domain.follow_ups = store.offered(
-        store.explore_offer(
-            domain.proposed_readings(), domain.turn_markers.questions_offered
-        )
-    )
-    if domain.follow_ups.rows:
-        emit_chunk(writer, follow_ups_event(domain.follow_ups))
-
-
 @dataclass(frozen=True)
 class _Seat:
     build_agent: Callable[[], ExploreAgent]
@@ -297,12 +261,9 @@ async def _run_explore_turn(
 ) -> Command[Literal["finalize_turn"]]:
     writer = get_stream_writer()
     context = runtime.context
-    if seat.phase == SINGLE_PHASE:
-        refuse_a_build_on_an_unreadable_plan(context.strategy_session)
+    refuse_a_build_on_an_unreadable_plan(context.strategy_session)
     turn = record_explore_turn(state)
     fresh = turn.answered is None
-    if not fresh:
-        emit_chunk(writer, turn_route_event(route_of_parked_phase(seat.phase)))
     memories = (
         await _recalled(state, runtime, writer)
         if fresh
@@ -359,8 +320,6 @@ async def _run_explore_turn(
                 state.turn_markers,
                 state.conversation_id,
             )
-            if seat.phase == EXPLORE_PHASE:
-                _offer_explore_rows(writer, deps, run.parked)
             state.domain.record_exchange(
                 explore_exchange(
                     state, reply=reply, parked=run.parked, answered=turn.answered
@@ -383,13 +342,13 @@ async def _run_explore_turn(
 
 
 def make_explore_node(
-    build_agent: Callable[[], ExploreAgent] = build_explore_agent,
-    phase: str = EXPLORE_PHASE,
+    build_agent: Callable[[], ExploreAgent] = build_single_agent,
+    phase: str = SINGLE_PHASE,
 ) -> ExploreNode:
     seat = _Seat(
         build_agent=build_agent,
         phase=phase,
-        held=a_check_may_send_back if phase == SINGLE_PHASE else explore_may_send_back,
+        held=a_check_may_send_back,
     )
 
     @turn_node

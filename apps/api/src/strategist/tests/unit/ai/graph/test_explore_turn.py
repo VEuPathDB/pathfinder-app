@@ -39,8 +39,8 @@ from strategist.ai.tools.standalone.eda_statistics import EDA_PCA
 from strategist.domain.exchanges import Exchange
 from strategist.domain.modes import EXPLORE_PHASE, SINGLE_PHASE
 from strategist.tests._support.durable_answers import PCA_RESULT
+from strategist.tests._support.explore_turns import FIRST_READING, SECOND_READING
 from strategist.tests._support.run_context import turn_runtime
-from strategist_scripted.models.explore_arc import FIRST_LABEL, SECOND_LABEL
 
 EXPLORE_PROMPT = "Which genes carry a signal peptide?"
 TASK = uuid4()
@@ -259,7 +259,7 @@ def test_a_single_agent_question_parks_under_its_own_phase() -> None:
     deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
 
     park = explore_park(
-        deferred(approvals=[consult_call(FIRST_LABEL, SECOND_LABEL)]),
+        deferred(approvals=[consult_call(FIRST_READING, SECOND_READING)]),
         deps,
         MESSAGES,
         phase=SINGLE_PHASE,

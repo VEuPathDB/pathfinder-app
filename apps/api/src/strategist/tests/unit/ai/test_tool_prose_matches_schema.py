@@ -15,7 +15,6 @@ from pydantic_ai.tools import Tool
 from pydantic_ai.toolsets.function import FunctionToolset
 from pydantic_ai.toolsets.wrapper import WrapperToolset
 
-from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 
@@ -45,10 +44,7 @@ def _function_tools(agent: Agent[Any, Any]) -> dict[str, Tool[Any]]:
 
 def _inventory() -> dict[str, Tool[Any]]:
     found: dict[str, Tool[Any]] = {}
-    for build in (
-        build_explore_agent,
-        build_single_agent,
-    ):
+    for build in (build_single_agent,):
         found.update(_function_tools(build()))
     return found
 

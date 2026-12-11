@@ -6,6 +6,19 @@ from strategist.ai.agents.tool_effect import ToolDeclaration, ToolEffect
 from strategist.domain.work_lines import ToolWords
 
 SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
+    "probe_search": ToolDeclaration(
+        effect=ToolEffect.SEARCHES,
+        words=ToolWords(verb="Probed", one="a search", doing="Probing", base="Probe"),
+    ),
+    "combine_drafts": ToolDeclaration(
+        effect=ToolEffect.SEARCHES,
+        words=ToolWords(
+            verb="Combined",
+            one="drafts",
+            doing="Combining",
+            base="Combine",
+        ),
+    ),
     "compare_search_variants": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
         words=ToolWords(
@@ -13,19 +26,6 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="search variants",
             doing="Comparing",
             base="Compare",
-        ),
-    ),
-    "count_search": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=ToolWords(verb="Counted", one="a search", doing="Counting", base="Count"),
-    ),
-    "propose_readings": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=ToolWords(
-            verb="Counted",
-            one="plans",
-            doing="Counting",
-            base="Count",
         ),
     ),
     "count_by_column": ToolDeclaration(
@@ -44,15 +44,6 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="a step by column",
             doing="Counting",
             base="Count",
-        ),
-    ),
-    "genes_in_search": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=ToolWords(
-            verb="Read the genes of",
-            one="a search",
-            doing="Reading the genes of",
-            base="Read the genes of",
         ),
     ),
     "run_control_tests_on_step": ToolDeclaration(

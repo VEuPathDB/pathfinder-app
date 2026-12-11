@@ -8,9 +8,8 @@ from pydantic_ai import Agent
 from pydantic_ai.toolsets import DynamicToolset, FunctionToolset, WrapperToolset
 
 from strategist.ai.audit import auditor
-from strategist.ai.explore import shared_toolsets
-from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.graph import runtime
+from strategist.ai.single import shared_toolsets
 from strategist.ai.single.agent import build_single_agent
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
 from strategist.tests._support.sub_agents import agent_tool_names
@@ -47,7 +46,7 @@ def held_tool_names(agent: Agent[Any, Any]) -> frozenset[str]:
 
 
 def _agents() -> list[Agent[Any, Any]]:
-    return [build_explore_agent(), build_single_agent(), auditor.build_auditor_agent()]
+    return [build_single_agent(), auditor.build_auditor_agent()]
 
 
 @functools.cache

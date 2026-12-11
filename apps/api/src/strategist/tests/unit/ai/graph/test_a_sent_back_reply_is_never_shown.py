@@ -17,14 +17,14 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single import rows
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_VERDICT
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import (
     ExploreDoubles,

@@ -18,13 +18,12 @@ from veupathdb_mcp.wdk import describe_step_refusal
 
 from strategist.ai.agents.turn_reader import WHO_READS_YOUR_TURN
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
-from strategist.ai.explore._explore_instructions import (
+from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
+from strategist.ai.single.shared_pins import (
     EXPLORE_GENE_RECORD_RULE,
-    EXPLORE_INSTRUCTIONS,
     EXPLORE_OFF_TOPIC_REDIRECT,
     EXPLORE_RESEARCH_READS,
 )
-from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 
 _STRATEGIST = Path(__file__).resolve().parents[2]
 _CLIENT = Path(veupathdb.__file__).parent
@@ -331,7 +330,6 @@ def test_the_rule_names_the_words_and_their_replacements() -> None:
     ("role", "instructions"),
     [
         ("single", SINGLE_INSTRUCTIONS),
-        ("explore", EXPLORE_INSTRUCTIONS),
     ],
 )
 def test_every_agent_that_writes_for_a_reader_carries_the_rule(
@@ -345,9 +343,8 @@ def test_every_agent_that_writes_for_a_reader_carries_the_rule(
     ("role", "instructions"),
     [
         ("single", SINGLE_INSTRUCTIONS),
-        ("explore", EXPLORE_INSTRUCTIONS),
     ],
-    ids=["single", "explore"],
+    ids=["single"],
 )
 def test_every_agent_knows_who_reads_its_turn(role: str, instructions: str) -> None:
     assert WHO_READS_YOUR_TURN in instructions, role
@@ -380,7 +377,6 @@ def test_the_single_agent_no_longer_writes_short_because_the_site_shows_it() -> 
     "instructions",
     [
         SINGLE_INSTRUCTIONS,
-        EXPLORE_INSTRUCTIONS,
         EXPLORE_GENE_RECORD_RULE,
         EXPLORE_RESEARCH_READS,
         EXPLORE_OFF_TOPIC_REDIRECT,
@@ -389,7 +385,6 @@ def test_the_single_agent_no_longer_writes_short_because_the_site_shows_it() -> 
     ],
     ids=[
         "single",
-        "explore",
         "gene_records",
         "research_reads",
         "off_topic",

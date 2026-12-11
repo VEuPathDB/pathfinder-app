@@ -25,6 +25,7 @@ from strategist.ai.graph import _explore_run, explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.modes import EXPLORE_PHASE
+from strategist.domain.strategy.session import StrategySession
 from strategist.domain.withdrawn_text import ShownText
 from strategist.services.eda import analysis_kinds
 from strategist.services.experiment import reading_count, variant_comparison
@@ -183,8 +184,16 @@ def explore_state(prompt: str, **fields: Any) -> PipelineState:
     )
 
 
-async def run_explore(state: PipelineState) -> Command[Any]:
-    runtime = Runtime(context=turn_runtime(site_id=SITE, user_id=state.user_id))
+async def run_explore(
+    state: PipelineState, *, strategy_session: StrategySession | None = None
+) -> Command[Any]:
+    runtime = Runtime(
+        context=turn_runtime(
+            site_id=SITE,
+            user_id=state.user_id,
+            strategy_session=strategy_session,
+        )
+    )
     return await make_explore_node()(state, runtime=runtime)
 
 

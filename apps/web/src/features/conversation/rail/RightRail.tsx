@@ -15,11 +15,10 @@ import {
 import { useRightRailStore } from "@/state/useRightRailStore";
 
 import { useChatHelpers } from "../runtime/chatHelpersContext";
-import { shouldAutoOpenReview } from "./autoOpenReview";
+import { shouldAutoOpenRail } from "./autoOpenRail";
 import { EdaPanel } from "./EdaPanel";
 import { computeRailActivity } from "./railActivity";
 import type { RailSource } from "./railSource";
-import { ReviewPanel } from "./review/ReviewPanel";
 import { StrategyPanel } from "./StrategyPanel";
 
 const PANEL_TRANSITION = { type: "spring", stiffness: 380, damping: 36 } as const;
@@ -46,7 +45,7 @@ export function RightRail({ source }: { source: RailSource }) {
     transition: { duration: 0.15 },
   });
   if (
-    shouldAutoOpenReview({
+    shouldAutoOpenRail({
       hasUserMessage: activity.hasUserMessage,
       conversationId: source.key,
       autoOpenedConversation,
@@ -55,7 +54,7 @@ export function RightRail({ source }: { source: RailSource }) {
     railMayOpenItself(leftDrawn)
   ) {
     setAutoOpenChecked(source.key);
-    queueMicrotask(() => autoOpen(source.key, "review"));
+    queueMicrotask(() => autoOpen(source.key, "strategy"));
   }
 
   return (
@@ -91,8 +90,9 @@ export function RightRail({ source }: { source: RailSource }) {
                   animate={{ opacity: 1, y: 0 }}
                   className="h-full"
                 >
-                  {openPanel === "strategy" && <StrategyPanel source={source} />}
-                  {openPanel === "review" && <ReviewPanel source={source} />}
+                  {openPanel === "strategy" && (
+                    <StrategyPanel source={source} messages={chat.messages} />
+                  )}
                   {openPanel === "study" && <EdaPanel source={source} />}
                 </motion.div>
               </AnimatePresence>

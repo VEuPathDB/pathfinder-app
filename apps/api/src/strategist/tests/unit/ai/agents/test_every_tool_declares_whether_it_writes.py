@@ -13,6 +13,7 @@ _READS = frozenset(
         *CHECK_TOOL_NAMES,
         "plan_gene_model_audit",
         "read_result_table",
+        "inspect_draft",
     }
 )
 _AUDIT_STATE_READS = frozenset(
@@ -20,10 +21,9 @@ _AUDIT_STATE_READS = frozenset(
 )
 _SEARCHES = frozenset(
     {
-        "count_search",
-        "genes_in_search",
+        "probe_search",
+        "combine_drafts",
         "compare_search_variants",
-        "propose_readings",
         "count_by_column",
         "count_step_by_column",
         "run_control_tests_on_step",
@@ -36,7 +36,6 @@ _ASKS = frozenset(
         "ask_eda_cut",
         "ask_to_read_the_account",
         "suggest_next_steps",
-        "suggest_questions",
     }
 )
 

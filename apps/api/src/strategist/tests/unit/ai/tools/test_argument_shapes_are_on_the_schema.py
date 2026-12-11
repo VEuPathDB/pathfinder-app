@@ -130,7 +130,6 @@ def test_groups_that_share_a_label_are_refused_by_the_schema() -> None:
     [
         (_single("read_control_set"), "control_set_id", {}),
         (_single("compare_variants_scored"), "control_set_id", {"variants": []}),
-        (_single("read_gene_ids_from_strategy"), "strategy_id", {}),
     ],
 )
 def test_a_strategist_id_is_a_uuid_and_says_a_wdk_id_is_not_one(

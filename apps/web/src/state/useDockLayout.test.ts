@@ -12,7 +12,7 @@ import {
 
 beforeEach(() => {
   useLeftSidebarStore.setState({ collapsed: false, width: 360 });
-  useRightRailStore.setState({ openPanel: "review" });
+  useRightRailStore.setState({ openPanel: "strategy" });
   useSideOrderStore.setState({ lastOpened: "right" });
 });
 

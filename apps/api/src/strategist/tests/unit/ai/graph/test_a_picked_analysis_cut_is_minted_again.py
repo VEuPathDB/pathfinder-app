@@ -16,14 +16,12 @@ from veupathdb.eda import (
     EdaVariableSpec,
 )
 from veupathdb.errors import WDKError
-from veupathdb.wdk import WDKAnswer
-from veupathdb_mcp.catalog import COMPUTE_QUERY
 
-from strategist.ai.explore.explore_tools import propose_readings
 from strategist.ai.graph.apply_row_node import apply_row_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.tools.standalone import _eda_open, _eda_step_cut
 from strategist.ai.tools.standalone._eda_open import NO_STUDY_OPEN, open_analysis_of
+from strategist.ai.tools.standalone.analysis_offer import offered_step
 from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.follow_ups import (
     ANALYSIS_CHANGED,
@@ -35,9 +33,13 @@ from strategist.domain.follow_ups import (
     FollowUpRows,
     RowOutcome,
 )
+from strategist.domain.strategy.operational_spec import (
+    Criterion,
+    OperationalSpec,
+    SpecStructure,
+    StructureNode,
+)
 from strategist.domain.strategy.reading_plan import OfferedReading
-from strategist.services.experiment import reading_count, variant_comparison
-from strategist.services.experiment.reading_count import ProposedReadingDraft
 from strategist.tests._support.eda_step_doubles import (
     COUNTS_ENTITY,
     DE_GENES,
@@ -49,15 +51,10 @@ from strategist.tests._support.eda_step_doubles import (
     wire_analysis,
     wire_gene_count,
 )
-from strategist.tests._support.eda_subset_search_doubles import (
-    recorded_eda_definition,
-)
 from strategist.tests._support.explore_turns import (
-    RecordedReports,
-    answer_with_ids,
     update_of,
 )
-from strategist.tests._support.run_context import lead_run_context, turn_runtime
+from strategist.tests._support.run_context import turn_runtime
 from strategist.tests.unit.ai._single_turns import empty_strategy
 
 _MESSAGE = UUID(int=7)
@@ -71,43 +68,29 @@ _UP = VolcanoCut(
 )
 
 
-def _serve_the_compute_report(monkeypatch: pytest.MonkeyPatch, genes: int) -> None:
-    meta = {
-        "totalCount": genes,
-        "displayTotalCount": genes,
-        "viewTotalCount": genes,
-        "displayViewTotalCount": genes,
-        "responseCount": genes,
-        "recordClassName": "transcript",
-        "attributes": [],
-        "tables": [],
-        "pagination": {"offset": 0, "numRecords": genes},
-    }
-    answer = WDKAnswer.model_validate({"meta": meta, "records": []})
-    ids = [f"PF3D7_{n:07d}" for n in range(genes)]
-    served = RecordedReports(answers={COMPUTE_QUERY: answer_with_ids(answer, ids)})
-    monkeypatch.setattr(variant_comparison, "get_wdk_client", lambda _site: served)
-    monkeypatch.setattr(
-        reading_count, "read_search_definition", recorded_eda_definition
-    )
-
-
 async def _offered(monkeypatch: pytest.MonkeyPatch) -> OfferedReading:
     wire_analysis(
         monkeypatch, de_analysis(filters=[sample_filter()], with_computation=True)
     )
     wire_gene_count(monkeypatch, study=de_study, genes=DE_GENES)
-    _serve_the_compute_report(monkeypatch, 12)
-    ctx = lead_run_context(site_id="plasmodb", strategy_session=empty_strategy())
-    draft = ProposedReadingDraft.model_validate(
-        {
-            "title": "Study genes",
-            "analysisCut": {"label": "up", "volcano": _UP.model_dump()},
-        }
+    step = await offered_step(uuid4(), _UP)
+    spec = OperationalSpec(
+        goal="Study genes",
+        criteria=[
+            Criterion(
+                id="up",
+                text=step.shown,
+                analysis_cut=step.cut,
+            )
+        ],
+        structure=SpecStructure(root=StructureNode(kind="leaf", criterion_id="up")),
     )
-    await propose_readings(ctx, [draft])
-    [offered] = ctx.deps.state.domain.offered_readings.values()
-    return offered
+    return OfferedReading(
+        label="Study genes",
+        plan=step.shown,
+        gene_count=12,
+        spec=spec,
+    )
 
 
 def _clicked(offered: OfferedReading) -> tuple[PipelineState, FollowUpRow]:

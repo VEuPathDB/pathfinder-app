@@ -265,7 +265,7 @@ async def optimize_search_parameters(
     Args:
         reply: Your reply, which the researcher reads above the card.
         wdk_step_id: The built step to tune, by its WDK step id. Read it from
-            ``get_live_strategy_state``.
+            ``get_strategy(live=True)``.
         control_set_id: A control set attached to this conversation, by its
             id. Its ids are read on the worker, so none is copied here.
         parameters: The parameters to vary, by the name the search gives

@@ -20,22 +20,31 @@ beforeEach(() => {
 });
 
 describe("RIGHT_RAIL_PANELS", () => {
-  it("carries strategy, review and study", () => {
-    expect(RIGHT_RAIL_PANELS).toEqual(["strategy", "review", "study"]);
+  it("carries strategy and study", () => {
+    expect(RIGHT_RAIL_PANELS).toEqual(["strategy", "study"]);
   });
 });
 
 describe("retiredPanel", () => {
   it("maps a retired panel id", () => {
     expect(
-      ["ledger", "tasks", "memories", "scratchpad", "eda", "strategy", "bogus", 3].map(
-        retiredPanel,
-      ),
+      [
+        "review",
+        "ledger",
+        "tasks",
+        "memories",
+        "scratchpad",
+        "eda",
+        "strategy",
+        "bogus",
+        3,
+      ].map(retiredPanel),
     ).toEqual([
-      "review",
-      "review",
-      "review",
-      "review",
+      "strategy",
+      "strategy",
+      "strategy",
+      "strategy",
+      "strategy",
       "study",
       "strategy",
       null,
@@ -43,15 +52,28 @@ describe("retiredPanel", () => {
     ]);
   });
 
-  it("hydrates a stored retired panel as its successor", async () => {
+  it("hydrates a stored retired panel and legacy lastSeen counts", async () => {
     window.localStorage.setItem(
       useRightRailStore.persist.getOptions().name ?? "",
-      JSON.stringify({ state: { openPanel: "tasks", lastSeen: {} }, version: 0 }),
+      JSON.stringify({
+        state: {
+          openPanel: "review",
+          lastSeen: {
+            c0: { strategyStepCount: 2, reviewCount: 5, studyCount: 1 },
+          },
+        },
+        version: 0,
+      }),
     );
 
     await useRightRailStore.persist.rehydrate();
 
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    expect(lastSeenFor(useRightRailStore.getState().lastSeen, "c0")).toEqual({
+      strategyStepCount: 2,
+      strategyActivityCount: 0,
+      studyCount: 1,
+    });
   });
 });
 
@@ -63,14 +85,16 @@ describe("useRightRailStore", () => {
     const s = useRightRailStore.getState();
     expect(s.openPanel).toBe("strategy");
     expect(lastSeenFor(s.lastSeen, "c1").strategyStepCount).toBe(4);
-    expect(lastSeenFor(s.lastSeen, "c1").reviewCount).toBe(0);
+    expect(lastSeenFor(s.lastSeen, "c1").strategyActivityCount).toBe(0);
   });
 
   it("keeps one conversation's markers out of another's", () => {
-    useRightRailStore.getState().openPanelId("c1", "review", { reviewCount: 3 });
+    useRightRailStore
+      .getState()
+      .openPanelId("c1", "strategy", { strategyActivityCount: 3 });
     const seen = useRightRailStore.getState().lastSeen;
-    expect(lastSeenFor(seen, "c1").reviewCount).toBe(3);
-    expect(lastSeenFor(seen, "c2").reviewCount).toBe(0);
+    expect(lastSeenFor(seen, "c1").strategyActivityCount).toBe(3);
+    expect(lastSeenFor(seen, "c2").strategyActivityCount).toBe(0);
   });
 
   it("openPanelId records the study marker so the dot clears", () => {
@@ -82,52 +106,52 @@ describe("useRightRailStore", () => {
 
   it("togglePanel opens a different panel, closes the same one", () => {
     const s = useRightRailStore.getState();
-    s.togglePanel("c1", "review", { reviewCount: 1 });
-    expect(useRightRailStore.getState().openPanel).toBe("review");
-    expect(lastSeenFor(useRightRailStore.getState().lastSeen, "c1").reviewCount).toBe(
-      1,
-    );
+    s.togglePanel("c1", "strategy", { strategyActivityCount: 1 });
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    expect(
+      lastSeenFor(useRightRailStore.getState().lastSeen, "c1").strategyActivityCount,
+    ).toBe(1);
 
-    s.togglePanel("c1", "review", { reviewCount: 2 });
+    s.togglePanel("c1", "strategy", { strategyActivityCount: 2 });
     expect(useRightRailStore.getState().openPanel).toBeNull();
 
-    s.togglePanel("c1", "strategy", {});
-    expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    s.togglePanel("c1", "study", {});
+    expect(useRightRailStore.getState().openPanel).toBe("study");
   });
 
   it("closePanel clears the open panel", () => {
-    useRightRailStore.getState().openPanelId("c1", "review", {});
+    useRightRailStore.getState().openPanelId("c1", "strategy", {});
     useRightRailStore.getState().closePanel();
     expect(useRightRailStore.getState().openPanel).toBe(null);
   });
 
-  it("autoOpen opens review once per conversation", () => {
-    useRightRailStore.getState().autoOpen("c1", "review");
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+  it("autoOpen opens strategy once per conversation", () => {
+    useRightRailStore.getState().autoOpen("c1", "strategy");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
     expect(useRightRailStore.getState().autoOpenedConversation).toBe("c1");
   });
 
   it("autoOpen leaves a panel the researcher already opened", () => {
-    useRightRailStore.getState().togglePanel("c1", "strategy", {});
-    useRightRailStore.getState().autoOpen("c1", "review");
-    expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    useRightRailStore.getState().togglePanel("c1", "study", {});
+    useRightRailStore.getState().autoOpen("c1", "strategy");
+    expect(useRightRailStore.getState().openPanel).toBe("study");
   });
 
   it("autoOpen runs again on another conversation", () => {
     useRightRailStore.getState().closePanel();
-    useRightRailStore.getState().autoOpen("c2", "review");
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    useRightRailStore.getState().autoOpen("c2", "strategy");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
   });
 });
 
 describe("the side opened last", () => {
   it("follows whichever side opened most recently", () => {
     useLeftSidebarStore.setState({ collapsed: true });
-    useRightRailStore.getState().togglePanel("c1", "review", {});
+    useRightRailStore.getState().togglePanel("c1", "strategy", {});
     const afterRight = useSideOrderStore.getState().lastOpened;
     useLeftSidebarStore.getState().toggle();
     const afterLeft = useSideOrderStore.getState().lastOpened;
-    useRightRailStore.getState().openPanelId("c1", "strategy", {});
+    useRightRailStore.getState().openPanelId("c1", "study", {});
 
     expect([afterRight, afterLeft, useSideOrderStore.getState().lastOpened]).toEqual([
       "right",
@@ -137,7 +161,7 @@ describe("the side opened last", () => {
   });
 
   it("is not moved by closing a side", () => {
-    useRightRailStore.getState().togglePanel("c1", "review", {});
+    useRightRailStore.getState().togglePanel("c1", "strategy", {});
     useLeftSidebarStore.getState().setCollapsed(false);
     useRightRailStore.getState().closePanel();
 

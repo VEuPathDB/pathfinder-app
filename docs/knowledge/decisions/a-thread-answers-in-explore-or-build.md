@@ -4,8 +4,10 @@ title: A thread answers in Explore or Build
 description: Each Strategist turn runs one of two agents in one graph, Explore or the single agent (Build), chosen by the thread's mode and, in Auto, by one Decisions call on gpt-6-luna with a 0.65 build floor; a resume goes back to the agent that parked, Explore proposes whole plans (searches and their combines, counted locally, named by Strategist) and offers each as a build row under its reply beside the question rows it writes, a plan may start from the thread's strategy by one operator, a clicked build row pins its plan to the single agent as the plan to build, and the mode is a row Strategist owns. A second assistant, a structured Luna router call and a mode column on conversations were rejected.
 tags: [modes, explore, router, decisions, single-agent, graph, persistence]
 generated: { by: claude-code/opus-5.5, at: 2026-11-06T00:00:00Z }
-status: stable
+status: superseded
 ---
+
+> Superseded by [one agent probes drafts through AnswerService before committing a strategy](one-agent-probes-before-it-builds.md).
 
 # What was decided
 

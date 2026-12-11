@@ -238,7 +238,7 @@ def run_stop_reply(
     limits: UsageLimits,
     refusals: Mapping[str, ToolRefusal],
     *,
-    explore: bool,
+    explore: bool = False,
 ) -> RunStop:
     state = deps.state
     conversation_id = str(state.conversation_id)

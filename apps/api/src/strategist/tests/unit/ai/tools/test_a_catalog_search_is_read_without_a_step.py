@@ -1,130 +1,37 @@
-"""A catalog search the strategy does not run is counted read-only, and a list
-of gene ids is checked against one: giardiadb's VSP product search counts 196
-genes, and of eight sampled tritrypdb genes the signal peptide search holds six."""
+"""Catalog search resolution without creating a step: unlisted searches look up
+candidates via catalog search, and domain shown-records preserve history."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
 from pydantic_ai.exceptions import ModelRetry
-from veupathdb.domain.parameters import VocabOption
-from veupathdb.testing.wdk_fixtures import RecordedWDKResponse
 from veupathdb.wdk import WDKAnswer, WDKSearchConfig
 from veupathdb_mcp import catalog
-from veupathdb_mcp.catalog import (
-    ParameterInfo,
-    ResolveContext,
-    SearchMatch,
-    SearchNarrowing,
-)
+from veupathdb_mcp.catalog import ResolveContext, SearchMatch, SearchNarrowing
 
-from strategist.ai.tools.standalone import search_reads
-from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
-from strategist.domain.comparison_facts import (
-    ComparedVariant,
-    ComparisonFact,
-)
-from strategist.domain.membership_facts import MembershipFact
+from strategist.ai.tools.standalone.search_reads import build_search
+from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.record_facts import SourceFact
-from strategist.domain.record_page import ListedRecord
-from strategist.domain.strategy.session import StrategySession
-from strategist.domain.turn_facts import TurnFacts
 from strategist.services.experiment import variant_comparison
-from strategist.services.experiment.search_reads import SearchCount, SearchMembership
-from strategist.services.experiment.variant_comparison import VariantInput, VariantSpec
+from strategist.services.experiment.variant_comparison import VariantInput
 from strategist.services.gene_records.read import gene_record_url
-from strategist.tests._support.param_infos import sheet_of
-from strategist.tests._support.qa_recording import qa_recording
-from strategist.tests._support.record_classes import (
-    list_searches_under,
-    recorded_searches,
-    serve_record_classes,
-)
-from strategist.tests._support.recorded_searches import (
-    declaring,
-    serve_stated_reads,
-    serve_variant_judgement,
-    suite_search,
-)
+from strategist.tests._support.record_classes import serve_record_classes
 from strategist.tests._support.run_context import lead_run_context
-from strategist.tests._support.tool_returns import returned
-from strategist.tests.unit.ai.tools.conftest import summary_of
 
-_SUITE = Path(__file__).resolve().parents[3] / "fixtures" / "wdk"
-_WB = "Giardia Assemblage A isolate WB"
-_IL3000 = "Trypanosoma congolense IL3000"
 _SAMPLED = [
     "TcIL3000_0_26385",
     "TcIL3000_0_50050",
-    "TcIL3000_0_01550",
-    "TcIL3000_0_34210",
-    "TcIL3000_0_12330",
-    "TcIL3000_0_17170",
-    "TcIL3000_0_57830",
-    "TcIL3000_0_41230",
 ]
 _SHOWN = [
     SourceFact(url=gene_record_url("tritrypdb", g), record_id=g) for g in _SAMPLED
 ]
-_HELD = _SAMPLED[2:]
-_NOT_HELD = _SAMPLED[:2]
-# The IL3000 signal peptide result holds 1,094 genes; the rest no sample named.
-_SIGNAL_PEPTIDE_GENES = 1094
-_OTHER_HELD = [
-    f"TcIL3000_0_9{n:04d}" for n in range(_SIGNAL_PEPTIDE_GENES - len(_HELD))
-]
-
-
-def _recorded_report(fixture: str) -> WDKAnswer:
-    recorded = RecordedWDKResponse.model_validate_json(
-        qa_recording(_SUITE / f"{fixture}.json").read_text()
-    )
-    return WDKAnswer.model_validate(recorded.json_body())
-
-
-def _gene_row(gene_id: str) -> dict[str, object]:
-    return {
-        "displayName": gene_id,
-        "recordClassName": "TranscriptRecordClasses.TranscriptRecordClass",
-        "attributes": {"primary_key": gene_id},
-        "tables": {},
-        "tableErrors": [],
-        "id": [
-            {"name": "gene_source_id", "value": gene_id},
-            {"name": "source_id", "value": f"{gene_id}-t26_1"},
-            {"name": "project_id", "value": "TriTrypDB"},
-        ],
-    }
-
-
-def _signal_peptide_answer(total: int) -> WDKAnswer:
-    rows = [*_OTHER_HELD, *_HELD]
-    return WDKAnswer.model_validate(
-        {
-            "meta": {
-                "totalCount": total,
-                "displayTotalCount": total,
-                "viewTotalCount": total,
-                "displayViewTotalCount": total,
-                "responseCount": len(rows),
-                "recordClassName": "transcript",
-                "attributes": [],
-                "tables": [],
-                "pagination": {"offset": 0, "numRecords": len(rows)},
-            },
-            "records": [_gene_row(gene) for gene in rows],
-        }
-    )
 
 
 @dataclass
 class _Reports:
-    """The site's report endpoint: each search's answer, and the values it ran."""
-
-    answers: dict[str, WDKAnswer]
     ran: list[tuple[str, dict[str, str]]] = field(default_factory=list)
 
     async def run_search_report(
@@ -138,134 +45,15 @@ class _Reports:
     ) -> WDKAnswer:
         del record_type, report_config, view_filters
         self.ran.append((search_name, dict(search_config.parameters)))
-        return self.answers[search_name]
-
-
-def _il3000_organism(info: ParameterInfo) -> ParameterInfo:
-    il3000 = VocabOption(value=_IL3000, display=_IL3000)
-    return info.model_copy(update={"allowed_values": [il3000], "vocab_leaves": []})
-
-
-async def _recorded_parameters(
-    site_id: str, record_type: str, search_name: str, context: dict[str, str]
-) -> list[ParameterInfo]:
-    del site_id, record_type, context
-    infos = sheet_of(recorded_searches()[search_name].parameters or [])
-    if search_name != "GenesWithSignalPeptide":
-        return infos
-    return [_il3000_organism(i) if i.name == "organism" else i for i in infos]
+        pytest.fail("Should not run report for unlisted search")
 
 
 @pytest.fixture
 def reports(monkeypatch: pytest.MonkeyPatch) -> _Reports:
-    served = _Reports(
-        answers={
-            "GenesByText": _recorded_report("report_text_vsp_quoted"),
-            "GenesWithSignalPeptide": _signal_peptide_answer(_SIGNAL_PEPTIDE_GENES),
-        }
-    )
+    served = _Reports()
     monkeypatch.setattr(variant_comparison, "get_wdk_client", lambda _site: served)
-    monkeypatch.setattr(variant_comparison, "search_parameters", _recorded_parameters)
-    definitions = [
-        suite_search("search_giardiadb_genes_by_text"),
-        declaring(
-            recorded_searches()["GenesWithSignalPeptide"],
-            {"organism": [VocabOption(value=_IL3000, display=_IL3000)]},
-        ),
-    ]
-    serve_stated_reads(monkeypatch, definitions)
-    serve_variant_judgement(monkeypatch, definitions)
     serve_record_classes(monkeypatch)
     return served
-
-
-def _vsp_search() -> VariantInput:
-    return VariantInput.model_validate(
-        {
-            "label": "VSP in product",
-            "searchName": "GenesByText",
-            "parameters": {
-                "text_search_organism": [_WB],
-                "text_expression": "VSP",
-                "text_fields": ["product"],
-            },
-        }
-    )
-
-
-def _signal_peptide() -> VariantInput:
-    return VariantInput.model_validate(
-        {
-            "label": "Signal peptide",
-            "searchName": "GenesWithSignalPeptide",
-            "parameters": {"organism": [_IL3000]},
-        }
-    )
-
-
-def _tritrypdb() -> StrategySession:
-    return StrategySession(site_id="tritrypdb")
-
-
-async def test_a_search_the_strategy_does_not_run_is_counted_with_its_values(
-    reports: _Reports,
-) -> None:
-    ctx = lead_run_context()
-
-    result = await count_search(ctx, _vsp_search())
-
-    assert returned(result, SearchCount) == SearchCount(
-        label="VSP in product",
-        search_name="GenesByText",
-        values={
-            "text_search_organism": [_WB],
-            "text_expression": "VSP",
-            "text_fields": ["product"],
-            "document_type": "gene",
-        },
-        gene_count=196,
-    )
-    assert reports.ran == [
-        (
-            "GenesByText",
-            {
-                "text_search_organism": f'["{_WB}"]',
-                "text_expression": "VSP",
-                "text_fields": '["product"]',
-                "document_type": "gene",
-            },
-        )
-    ]
-
-
-async def test_a_count_says_the_search_it_ran_and_the_genes_it_returned(
-    reports: _Reports,
-) -> None:
-    del reports
-    result = await count_search(lead_run_context(tool_call_id="call_1"), _vsp_search())
-
-    assert summary_of(result).data == {
-        "toolCallId": "call_1",
-        "action": "Searched PlasmoDB: VSP in product",
-        "result": "196 genes",
-        "status": "ok",
-    }
-
-
-async def test_the_count_is_a_fact_with_no_card(reports: _Reports) -> None:
-    ctx = lead_run_context()
-
-    await count_search(ctx, _vsp_search())
-
-    comparisons = ctx.deps.state.turn_markers.comparisons
-    assert comparisons == [
-        ComparisonFact(
-            variants=[ComparedVariant(label="VSP in product", gene_count=196)],
-            on_its_card=False,
-        )
-    ]
-    facts = TurnFacts(comparisons=comparisons)
-    assert (facts.empty(), facts.lines()) == (False, ["VSP in product: 196 genes"])
 
 
 async def test_a_search_the_catalog_does_not_list_names_what_the_lookup_finds(
@@ -299,7 +87,9 @@ async def test_a_search_the_catalog_does_not_list_names_what_the_lookup_finds(
     )
 
     with pytest.raises(ModelRetry) as refused:
-        await count_search(lead_run_context(), domain)
+        await build_search(
+            lead_run_context(), domain, record_type=TRANSCRIPT_RECORD_CLASS
+        )
 
     assert asked == [("Genes By Protein Domain", ["GenesByProteinDomain"])]
     assert str(refused.value) == (
@@ -321,91 +111,9 @@ async def test_an_unlisted_name_marks_the_turn_as_looked_up(
     )
 
     with pytest.raises(ModelRetry):
-        await count_search(ctx, domain)
+        await build_search(ctx, domain, record_type=TRANSCRIPT_RECORD_CLASS)
 
     assert reports.ran == []
-
-
-async def test_the_signal_peptide_search_holds_six_of_the_eight_sampled_genes(
-    reports: _Reports,
-) -> None:
-    ctx = lead_run_context(site_id="tritrypdb", strategy_session=_tritrypdb())
-
-    result = await genes_in_search(ctx, _signal_peptide(), _SAMPLED)
-
-    assert returned(result, SearchMembership) == SearchMembership(
-        label="Signal peptide",
-        search_name="GenesWithSignalPeptide",
-        values={"organism": [_IL3000], "signalp_version": "SignalP-6.0"},
-        gene_count=1094,
-        held=_HELD,
-        not_held=_NOT_HELD,
-        unread=[],
-    )
-
-
-async def test_the_genes_default_to_the_records_the_conversation_showed(
-    reports: _Reports,
-) -> None:
-    ctx = lead_run_context(site_id="tritrypdb", strategy_session=_tritrypdb())
-    ctx.deps.state.domain.record_shown(_SHOWN)
-
-    result = await genes_in_search(ctx, _signal_peptide())
-
-    membership = returned(result, SearchMembership)
-    assert (membership.held, membership.not_held) == (_HELD, _NOT_HELD)
-
-
-async def test_no_gene_ids_and_no_shown_record_is_refused(reports: _Reports) -> None:
-    ctx = lead_run_context(site_id="tritrypdb", strategy_session=_tritrypdb())
-
-    with pytest.raises(ModelRetry) as refused:
-        await genes_in_search(ctx, _signal_peptide())
-
-    assert str(refused.value) == (
-        "No gene ids were given, and this conversation has shown no record. "
-        "Name the gene ids to check. Nothing was recorded."
-    )
-    assert reports.ran == []
-
-
-async def test_a_membership_is_a_fact_of_its_held_records(
-    reports: _Reports,
-) -> None:
-    ctx = lead_run_context(site_id="tritrypdb", strategy_session=_tritrypdb())
-
-    await genes_in_search(ctx, _signal_peptide(), _SAMPLED)
-
-    markers = ctx.deps.state.turn_markers
-    assert markers.memberships == [
-        MembershipFact(
-            search_label="Signal peptide",
-            records=[
-                ListedRecord(record_id=g, url=gene_record_url("tritrypdb", g))
-                for g in _SAMPLED
-            ],
-            held=_HELD,
-        )
-    ]
-    facts = TurnFacts(memberships=markers.memberships)
-    assert (markers.comparisons, facts.empty()) == ([], False)
-    assert facts.record_ids() == _SAMPLED
-
-
-async def test_ids_past_the_capped_read_are_unread_not_absent(
-    reports: _Reports,
-) -> None:
-    reports.answers["GenesWithSignalPeptide"] = _signal_peptide_answer(60_000)
-    ctx = lead_run_context(site_id="tritrypdb", strategy_session=_tritrypdb())
-
-    result = await genes_in_search(ctx, _signal_peptide(), _SAMPLED)
-
-    membership = returned(result, SearchMembership)
-    assert (membership.held, membership.not_held, membership.unread) == (
-        _HELD,
-        [],
-        _NOT_HELD,
-    )
 
 
 def test_a_facts_part_that_shows_no_record_keeps_the_earlier_records() -> None:
@@ -416,39 +124,3 @@ def test_a_facts_part_that_shows_no_record_keeps_the_earlier_records() -> None:
     domain.record_shown([])
 
     assert domain.shown_records == _SHOWN
-
-
-async def test_a_protein_search_links_each_asked_protein_to_its_sequence_page(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    proteins = ["A0H76_3082-t39_1-p1", "A8A55_0005-t41_1-p1"]
-    list_searches_under(monkeypatch, "sequence", ["ByMotif"])
-
-    async def _under_sequence(
-        _session: StrategySession, stated: list[VariantInput], _about: ResolveContext
-    ) -> list[VariantSpec]:
-        return [VariantSpec(**s.model_dump(), record_type="sequence") for s in stated]
-
-    async def _held(
-        _site_id: str, spec: VariantSpec, asked: list[str]
-    ) -> SearchMembership:
-        return SearchMembership(
-            label=spec.label, search_name=spec.search_name, gene_count=1, held=asked[:1]
-        )
-
-    monkeypatch.setattr(search_reads, "build_variants", _under_sequence)
-    monkeypatch.setattr(search_reads, "run_search_membership", _held)
-    motif = VariantInput(label="Motif", search_name="ByMotif", parameters={})
-    ctx = lead_run_context(
-        site_id="orthomcl", strategy_session=StrategySession(site_id="orthomcl")
-    )
-
-    await genes_in_search(ctx, motif, proteins)
-
-    assert ctx.deps.state.turn_markers.memberships[0].records == [
-        ListedRecord(
-            record_id=p,
-            url=f"https://qa.orthomcl.org/orthomcl.qa/app/record/sequence/{p}",
-        )
-        for p in proteins
-    ]

@@ -17,39 +17,24 @@ from strategist.tests.unit.ai.graph._route_turns import (
     answer,
     approval,
     durable,
-    refusing_decisions,
     runtime,
     state,
     turn,
 )
 
-__all__ = ["refusing_decisions", "turn"]
+__all__ = ["turn"]
 
 TASK = uuid4()
 MESSAGE = UUID(int=11)
 
 
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_build_turn_goes_to_the_single_agent() -> None:
-    command = await route_turn_node(state("build", "m"), runtime())
+@pytest.mark.usefixtures("turn")
+@pytest.mark.parametrize("mode", ["build", "explore", "auto"])
+async def test_every_mode_goes_to_the_single_agent(mode: str) -> None:
+    command = await route_turn_node(state(mode, "m"), runtime())
     assert command.goto == "single"
 
 
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_an_explore_turn_goes_to_explore() -> None:
-    command = await route_turn_node(state("explore", "m"), runtime())
-    assert command.goto == "explore"
-
-
-@pytest.mark.usefixtures("turn", "reads")
-async def test_auto_sends_a_build_to_the_single_agent() -> None:
-    command = await route_turn_node(
-        state("auto", "Build it [[arc:build-journey]]"), runtime()
-    )
-    assert command.goto == "single"
-
-
-@pytest.mark.usefixtures("refusing_decisions")
 async def test_an_answered_card_of_the_single_agent_resumes_the_single_agent(
     turn: RouteTurn,
 ) -> None:
@@ -63,7 +48,7 @@ async def test_an_answered_card_of_the_single_agent_resumes_the_single_agent(
     )
 
 
-@pytest.mark.usefixtures("turn", "refusing_decisions")
+@pytest.mark.usefixtures("turn")
 async def test_a_completion_turn_of_the_single_agent_returns_to_it() -> None:
     finished = state(
         "auto",
@@ -93,7 +78,6 @@ def _clicked(message_id: UUID, *, clicked_on: UUID) -> PipelineState:
     )
 
 
-@pytest.mark.usefixtures("refusing_decisions")
 async def test_a_click_applies_the_row_first(
     turn: RouteTurn,
 ) -> None:
@@ -105,16 +89,15 @@ async def test_a_click_applies_the_row_first(
         "build",
         clicked.domain,
     )
-    assert [c["data"] for c in turn.chunks()] == [{"route": "build"}]
+    assert turn.chunks() == []
 
 
-@pytest.mark.usefixtures("turn", "refusing_decisions")
+@pytest.mark.usefixtures("turn")
 async def test_a_click_an_earlier_message_carried_is_not_applied_again() -> None:
     command = await route_turn_node(_clicked(MESSAGE, clicked_on=uuid4()), runtime())
-    assert command.goto == "explore"
+    assert command.goto == "single"
 
 
-@pytest.mark.usefixtures("refusing_decisions")
 async def test_a_click_over_a_parked_card_answers_the_card_and_applies_no_row(
     turn: RouteTurn,
 ) -> None:
@@ -147,21 +130,9 @@ def _off_topic(command: Command[Any]) -> bool:
     return domain.turn_markers.off_topic
 
 
-@pytest.mark.usefixtures("turn", "refusing_decisions")
-async def test_a_build_turn_reads_only_the_flags(
-    reads: list[str],
-) -> None:
-    command = await route_turn_node(state("build", "m"), runtime())
-
-    assert (command.goto, reads, _off_topic(command)) == ("single", ["flags"], True)
-
-
 @pytest.mark.usefixtures("turn")
-async def test_auto_reads_only_the_flags_beside_a_build(
-    reads: list[str],
-) -> None:
-    command = await route_turn_node(
-        state("auto", "Build it [[arc:build-journey]]"), runtime()
-    )
+@pytest.mark.parametrize("mode", ["build", "explore", "auto"])
+async def test_a_turn_reads_only_the_flags(reads: list[str], mode: str) -> None:
+    command = await route_turn_node(state(mode, "m"), runtime())
 
     assert (command.goto, reads, _off_topic(command)) == ("single", ["flags"], True)

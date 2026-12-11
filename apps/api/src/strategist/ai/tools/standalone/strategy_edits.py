@@ -10,7 +10,7 @@ from pydantic import JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
-from veupathdb.domain.strategy import ColocationParams, CombineOp, StepFilter, StepKind
+from veupathdb.domain.strategy import CombineOp, StepKind
 from veupathdb.errors import ValidationError
 from veupathdb_mcp import ToolErrorPayload, tool_error
 
@@ -48,9 +48,6 @@ from strategist.domain.strategy.operations import (
     DeleteStepOp,
     GraphOperation,
     ReplaceSubtreeOp,
-    SetStepFilterOp,
-    UpdateCombineOperatorOp,
-    UpdateStepMetaOp,
     UpdateStepParamsOp,
 )
 from strategist.domain.strategy.operations.apply import ApplyError
@@ -102,8 +99,8 @@ async def update_leaf_params(
         msg = (
             f"VALIDATION_ERROR: update_leaf_params only applies to leaf "
             f"steps; step {step_id!r} is a "
-            f"{step.kind.value}. Use update_combine_operator (combine) "
-            f"or replace_subtree to change a non-leaf step."
+            f"{step.kind.value}. Use apply_operations or replace_subtree "
+            f"to change a non-leaf step."
         )
         raise ModelRetry(msg)
 
@@ -120,127 +117,6 @@ async def update_leaf_params(
         step_ok_response(session, graph, step),
         action=f"Changed the values of {step_label(step)}",
         result=f"{count_noun(len(parameters), 'parameter')} changed",
-        ctx=ctx,
-        extra=[graph_snapshot_chunk(session, graph)],
-    )
-
-
-async def update_combine_operator(
-    ctx: RunContext[AgentDeps],
-    step_id: str,
-    operator: CombineOp,
-    colocation_params: ColocationParams | None = None,
-    *,
-    graph_id: str | None = None,
-) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    """Update a combine step's operator (and colocation params if COLOCATE)."""
-    deps = ctx.deps
-    session = deps.strategy_session
-    resolved = get_graph_and_step(session, graph_id, step_id)
-    if isinstance(resolved, ToolErrorPayload):
-        return _graph_missing(ctx, resolved)
-    graph, step = resolved
-
-    if step.kind is not StepKind.COMBINE:
-        msg = (
-            f"VALIDATION_ERROR: update_combine_operator only applies to "
-            f"combine steps; step {step_id!r} is a {step.kind.value}."
-        )
-        raise ModelRetry(msg)
-
-    if operator == CombineOp.COLOCATE and colocation_params is None:
-        msg = "VALIDATION_ERROR: COLOCATE operator requires colocation_params."
-        raise ModelRetry(msg)
-    if operator != CombineOp.COLOCATE and colocation_params is not None:
-        msg = "VALIDATION_ERROR: colocation_params is only valid for COLOCATE."
-        raise ModelRetry(msg)
-    result = await _commit_or_retry(
-        deps,
-        UpdateCombineOperatorOp(
-            step_id=step_id,
-            operator=operator,
-            colocation_params=colocation_params,
-        ),
-    )
-    refusal = wdk_refused_the_edit(result)
-    if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step)
-    return with_summary(
-        step_ok_response(session, graph, step),
-        action=f"Changed how {step_label(step)} combines",
-        result=f"Now {operator.value}",
-        ctx=ctx,
-        extra=[graph_snapshot_chunk(session, graph)],
-    )
-
-
-async def update_step_metadata(
-    ctx: RunContext[AgentDeps],
-    step_id: str,
-    display_name: str,
-    *,
-    graph_id: str | None = None,
-) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    """Rename a step, on the site as well as here."""
-    deps = ctx.deps
-    session = deps.strategy_session
-    resolved = get_graph_and_step(session, graph_id, step_id)
-    if isinstance(resolved, ToolErrorPayload):
-        return _graph_missing(ctx, resolved)
-    graph, step = resolved
-
-    result = await _commit_or_retry(
-        deps, UpdateStepMetaOp(step_id=step_id, display_name=display_name)
-    )
-    refusal = wdk_refused_the_edit(result)
-    if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step)
-    return with_summary(
-        step_ok_response(session, graph, step),
-        action=f"Renamed a step to {display_name}",
-        ctx=ctx,
-        extra=[graph_snapshot_chunk(session, graph)],
-    )
-
-
-async def add_step_filter(
-    ctx: RunContext[AgentDeps],
-    step_id: str,
-    filter_name: str,
-    value: JsonValue,
-    *,
-    disabled: bool = False,
-    graph_id: str | None = None,
-) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    """Attach or update a WDK filter on a step.
-
-    Filters narrow a step's results without changing its search.
-    If a filter with the same name already exists it is replaced.
-
-    Args:
-        step_id: ID of the step to filter.
-        filter_name: WDK filter name (e.g. 'gene_boolean_filter_array').
-        value: Filter value (shape depends on the filter type).
-        disabled: If True the filter is stored but not applied.
-        graph_id: Target graph. Uses the active graph if omitted.
-    """
-    deps = ctx.deps
-    session = deps.strategy_session
-    resolved = get_graph_and_step(session, graph_id, step_id)
-    if isinstance(resolved, ToolErrorPayload):
-        return _graph_missing(ctx, resolved)
-    graph, step = resolved
-
-    stated = StepFilter(name=filter_name, value=value, disabled=disabled)
-    result = await _commit_or_retry(
-        deps, SetStepFilterOp(step_id=step_id, filter=stated)
-    )
-    refusal = wdk_refused_the_edit(result)
-    if refusal is not None:
-        return _step_edit_refused(ctx, refusal, step)
-    return with_summary(
-        step_ok_response(session, graph, step),
-        action=f"Filtered {step_label(step)}",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
     )

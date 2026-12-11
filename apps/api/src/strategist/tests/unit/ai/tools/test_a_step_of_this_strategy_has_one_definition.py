@@ -13,7 +13,7 @@ from pydantic_ai import Tool
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.explore.shared_toolsets import build_sweep_toolset
+from strategist.ai.single.shared_toolsets import build_sweep_toolset
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.standalone._eda_step_arguments import IntoSlot
 from strategist.ai.tools.standalone._eda_step_write import export_write
@@ -47,12 +47,9 @@ _EXEMPT = {
 
 _GRAPH_ID_ARGUMENTS: dict[str, dict[str, Any]] = {
     "update_leaf_params": {"step_id": "ghost", "parameters": {}},
-    "update_combine_operator": {"step_id": "ghost", "operator": CombineOp.UNION},
-    "update_step_metadata": {"step_id": "ghost", "display_name": "x"},
     "delete_step": {"step_id": "ghost"},
     "replace_subtree": {"step_id": "ghost", "new_subtree": stated_leaf("n")},
     "insert_saved_strategy": {"target_step_id": "ghost", "saved_wdk_strategy_id": 7},
-    "add_step_filter": {"step_id": "ghost", "filter_name": "f", "value": "v"},
     "save_gene_set": {"step_id": "ghost", "name": "kinases"},
 }
 

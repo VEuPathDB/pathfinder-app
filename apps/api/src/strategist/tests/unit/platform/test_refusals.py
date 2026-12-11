@@ -48,12 +48,13 @@ from strategist.platform.refusals import (
 )
 from strategist.services.control_sets import ControlSetService
 from strategist.services.gene_sets.operations import GeneSetService
+from strategist.tests._support.database import detached_session
 from strategist.tests._support.gene_set_store import InMemoryGeneSetStore
+from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.streamed_model import streamed
 from strategist.tests._support.sub_agents import agent_tool_names
-from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
-_TOOL = "read_gene_ids_from_gene_set"
+_TOOL = "read_control_set"
 _MISSING_GENE_SET = "d6edd975-f6d9-482e-bc50-3d666b55227f"
 _LIVE_CONTROL_SET = "3f2b1c04-0d55-4a19-9c6a-7c1f5f2a8b31"
 
@@ -160,7 +161,7 @@ def _one_call_then_text(text: str) -> Callable[..., ModelResponse]:
             parts=[
                 ToolCallPart(
                     tool_name=_TOOL,
-                    args={"gene_set_id": _MISSING_GENE_SET},
+                    args={"control_set_id": _LIVE_CONTROL_SET},
                     tool_call_id=f"tc_{len(calls)}",
                 )
             ]
@@ -174,24 +175,27 @@ def _lead_toolset_agent(respond: Callable[..., ModelResponse]) -> Agent[LeadDeps
     return Agent(
         FunctionModel(respond),
         deps_type=LeadDeps,
-        toolsets=[
-            FunctionToolset[LeadDeps](tools=[control_sets.read_gene_ids_from_gene_set])
-        ],
+        toolsets=[FunctionToolset[LeadDeps](tools=[control_sets.read_control_set])],
         capabilities=[ServiceRefusalRetry[LeadDeps]()],
         retries=3,
     )
 
 
 def _deps() -> LeadDeps:
-    return lead_deps(pipeline_state(user_prompt="import my controls"))
+    return lead_run_context(
+        user_prompt="import my controls",
+        db_session_factory=detached_session,
+    ).deps
 
 
 def _refusing_service(monkeypatch: pytest.MonkeyPatch, error: AppError) -> None:
-    async def _refuse(user_id: object, gene_set_id: str) -> list[str]:
-        del user_id, gene_set_id
+    async def _refuse(
+        session: object, control_set_id: UUID, user_id: object
+    ) -> ControlSet:
+        del session, control_set_id, user_id
         raise error
 
-    monkeypatch.setattr(control_sets, "control_ids_from_saved_gene_set", _refuse)
+    monkeypatch.setattr(control_sets, "get_control_set", _refuse)
 
 
 @pytest.mark.foreign_tool_names(
@@ -202,12 +206,15 @@ async def test_a_turn_whose_tool_refuses_an_id_still_answers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The refusal ends the tool call, not the turn."""
-    _refusing_service(monkeypatch, _not_found())
-    agent = _lead_toolset_agent(_one_call_then_text("listed the gene sets"))
+    _refusing_service(
+        monkeypatch,
+        NotFoundError(detail=f"Control set not found: {_LIVE_CONTROL_SET}"),
+    )
+    agent = _lead_toolset_agent(_one_call_then_text("listed the control sets"))
 
     result = await agent.run("import my controls", deps=_deps())
 
-    assert result.output == "listed the gene sets"
+    assert result.output == "listed the control sets"
 
 
 @pytest.mark.foreign_tool_names(
@@ -217,17 +224,18 @@ async def test_a_turn_whose_tool_refuses_an_id_still_answers(
 async def test_a_keyed_lead_toolset_charges_the_refused_id_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _refusing_service(monkeypatch, _not_found())
+    _refusing_service(
+        monkeypatch,
+        NotFoundError(detail=f"Control set not found: {_LIVE_CONTROL_SET}"),
+    )
     deps = _deps()
     toolsets = [
         KeyedRefusalToolset(
-            wrapped=FunctionToolset[LeadDeps](
-                tools=[control_sets.read_gene_ids_from_gene_set]
-            )
+            wrapped=FunctionToolset[LeadDeps](tools=[control_sets.read_control_set])
         )
     ]
     agent: Agent[LeadDeps, str] = Agent(
-        streamed(_one_call_then_text("listed the gene sets")),
+        streamed(_one_call_then_text("listed the control sets")),
         deps_type=LeadDeps,
         toolsets=toolsets,
         capabilities=agent_capabilities([], toolsets=toolsets),
@@ -243,8 +251,8 @@ async def test_a_keyed_lead_toolset_charges_the_refused_id_once(
         if isinstance(part, ToolReturnPart)
     ]
     assert refused.outcome == "failed"
-    assert "list_gene_sets" in str(refused.content)
-    missing = RefusalKey(check=_TOOL, criterion=f"gene_set_id={_MISSING_GENE_SET}")
+    assert "list_control_sets" in str(refused.content)
+    missing = RefusalKey(check=_TOOL, criterion=f"control_set_id={_LIVE_CONTROL_SET}")
     assert deps.refusal_book.ledger.used(missing) == 1
 
 
@@ -272,12 +280,14 @@ async def test_a_turn_whose_tool_carries_a_defect_fails(
 ) -> None:
     """A bug is not a correctable call, so it ends the run."""
 
-    async def _bug(user_id: object, gene_set_id: str) -> list[str]:
-        del user_id, gene_set_id
+    async def _bug(
+        session: object, control_set_id: UUID, user_id: object
+    ) -> ControlSet:
+        del session, control_set_id, user_id
         msg = "unsupported operand"
         raise TypeError(msg)
 
-    monkeypatch.setattr(control_sets, "control_ids_from_saved_gene_set", _bug)
+    monkeypatch.setattr(control_sets, "get_control_set", _bug)
     agent = _lead_toolset_agent(_one_call_then_text("recovered"))
 
     with pytest.raises(TypeError):

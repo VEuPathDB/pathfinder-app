@@ -41,12 +41,25 @@ def test_each_read_of_the_strategy_is_its_own_line() -> None:
     ]
 
 
-def test_a_gene_set_its_genes_and_the_list_read_apart() -> None:
+def test_a_gene_set_and_the_list_read_apart() -> None:
     assert [
         *_facts(_calls("read_gene_set")),
-        *_facts(_calls("read_gene_ids_from_gene_set")),
         *_facts(_calls("list_gene_sets")),
-    ] == ["Read a gene set", "Read the genes of a gene set", "Listed your gene sets"]
+    ] == ["Read a gene set", "Listed your gene sets"]
+
+
+def test_draft_tools_say_what_they_did() -> None:
+    assert [
+        *_facts(_calls("probe_search")),
+        *_facts(_calls("combine_drafts")),
+        *_facts(_calls("inspect_draft")),
+        *_facts(_calls("commit_strategy")),
+    ] == [
+        "Probed a search",
+        "Combined drafts",
+        "Inspected a draft",
+        "Committed the strategy",
+    ]
 
 
 def test_the_reads_before_a_build_each_say_what_they_read() -> None:

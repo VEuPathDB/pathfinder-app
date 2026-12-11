@@ -18,9 +18,9 @@ from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
 _CALLS = TypeAdapter(dict[int, DeltaToolCall])
 
 
-def _explore_info() -> AgentInfo:
+def _single_info() -> AgentInfo:
     return AgentInfo(
-        function_tools=[ToolDefinition(name="propose_readings")],
+        function_tools=[ToolDefinition(name="suggest_next_steps")],
         allow_text_output=True,
         output_tools=[],
         model_settings=None,
@@ -37,7 +37,7 @@ async def _streamed(text: str) -> list[object]:
     bind_scripted_scope("plasmodb", text)
     stream = get_mock_model().stream_function
     assert stream is not None
-    return [piece async for piece in stream(_asked(text), _explore_info())]
+    return [piece async for piece in stream(_asked(text), _single_info())]
 
 
 async def test_a_text_reply_arrives_in_several_pieces() -> None:
@@ -50,14 +50,14 @@ async def test_a_text_reply_arrives_in_several_pieces() -> None:
 async def test_a_call_names_itself_first_and_streams_its_arguments() -> None:
     pieces = [
         _CALLS.validate_python(piece)[0]
-        for piece in await _streamed("Which genes? [[arc:explore]]")
+        for piece in await _streamed("Which genes? [[arc:single-build]]")
     ]
 
     first, *rest = pieces
     args = json.loads("".join(piece.json_args or "" for piece in pieces))
     assert (first.name, len(rest) > 0, [p.name for p in rest]) == (
-        "propose_readings",
+        "build_strategy",
         True,
         [None] * len(rest),
     )
-    assert list(args) == ["readings"]
+    assert "root" in args

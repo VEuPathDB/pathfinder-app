@@ -27,14 +27,14 @@ from pydantic_ai.models.function import (
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.explore.explore_agent import ExploreAgent, build_explore_agent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single import rows
 from strategist.ai.single.agent import build_single_agent
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.follow_ups import FINISH_LABEL, FollowUpRow, FollowUpRows
 from strategist.domain.modes import SINGLE_PHASE
@@ -58,7 +58,6 @@ _ROWS: dict[str, Any] = {
     "offer_finish": False,
 }
 _CLOSING: dict[str, tuple[str, dict[str, Any]]] = {
-    "build_explore_agent": ("suggest_questions", {"questions": _QUESTIONS}),
     "build_single_agent": (
         "suggest_next_steps",
         {"changes": [], "questions": _QUESTIONS, "offer_finish": False},
@@ -187,9 +186,7 @@ def _sheet_tools() -> FunctionToolset[LeadDeps]:
     return toolset
 
 
-@pytest.mark.parametrize(
-    "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
-)
+@pytest.mark.parametrize("build", [build_single_agent], ids=lambda b: b.__name__)
 async def test_a_sheet_opened_mid_turn_follows_the_call(
     build: Callable[[], ExploreAgent], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -223,7 +220,6 @@ _SHARED_PINS = [
     "pinned_limit_warning",
 ]
 _PINS: dict[str, list[str]] = {
-    "build_explore_agent": _SHARED_PINS,
     "build_single_agent": [
         *_SHARED_PINS,
         "pinned_open_rows",
@@ -233,9 +229,7 @@ _PINS: dict[str, list[str]] = {
 }
 
 
-@pytest.mark.parametrize(
-    "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
-)
+@pytest.mark.parametrize("build", [build_single_agent], ids=lambda b: b.__name__)
 def test_each_agent_pins_its_sections(build: Callable[[], ExploreAgent]) -> None:
     pins = [name for name in pinned_instructions(build()) if name.startswith("pinned_")]
 
@@ -253,9 +247,7 @@ def _reads() -> FunctionToolset[LeadDeps]:
     return toolset
 
 
-@pytest.mark.parametrize(
-    "build", [build_explore_agent, build_single_agent], ids=lambda b: b.__name__
-)
+@pytest.mark.parametrize("build", [build_single_agent], ids=lambda b: b.__name__)
 async def test_the_limit_warning_arrives_once_near_the_limit(
     build: Callable[[], ExploreAgent], monkeypatch: pytest.MonkeyPatch
 ) -> None:

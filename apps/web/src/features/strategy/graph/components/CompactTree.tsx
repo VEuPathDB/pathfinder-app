@@ -13,6 +13,7 @@ interface TreeRowProps extends RowActions {
   node: TreeNode;
   allSteps: Step[];
   marks?: ReadonlyMap<string, StepMark>;
+  showDetails?: boolean;
 }
 
 /** One step, and indented beneath it the steps that feed it. */
@@ -20,6 +21,7 @@ export function CompactTreeRow({
   node,
   allSteps,
   marks,
+  showDetails = false,
   onSaveStep,
   onInsertSavedAt,
 }: TreeRowProps) {
@@ -31,6 +33,7 @@ export function CompactTreeRow({
     <li>
       <CompactStepRow
         step={node.step}
+        showDetails={showDetails}
         {...(marks !== undefined && { mark: marks.get(node.step.id) ?? "kept" })}
         {...(onSaveStep !== undefined && { onSaveStep })}
         {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
@@ -40,6 +43,7 @@ export function CompactTreeRow({
           node={node}
           allSteps={allSteps}
           savedName={savedName}
+          showDetails={showDetails}
           {...(marks !== undefined && { marks })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
@@ -54,6 +58,7 @@ function ChildList({
   allSteps,
   marks,
   savedName,
+  showDetails = false,
   onSaveStep,
   onInsertSavedAt,
 }: TreeRowProps & { savedName: string | null }) {
@@ -67,6 +72,7 @@ function ChildList({
           key={child.step.id}
           node={child}
           allSteps={allSteps}
+          showDetails={showDetails}
           {...(marks !== undefined && { marks })}
           {...(onSaveStep !== undefined && { onSaveStep })}
           {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}

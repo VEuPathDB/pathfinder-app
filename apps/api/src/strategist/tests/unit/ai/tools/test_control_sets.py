@@ -17,17 +17,12 @@ from strategist.ai.tools.standalone.control_sets import (
     build_control_set,
     list_control_sets,
     read_control_set,
-    read_gene_ids_from_gene_set,
-    read_gene_ids_from_strategy,
 )
 from strategist.ai.tools.standalone.saved_control_sets import ControlSetSummary
 from strategist.domain.evidence import NamedControlSet
 from strategist.services.control_sets import ControlSetResponse, NewControlSet
 from strategist.services.evidence.control_sets import SavedControls
-from strategist.services.experiment.control_sourcing import (
-    ResolvedControls,
-    StrategyControls,
-)
+from strategist.services.experiment.control_sourcing import ResolvedControls
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.tools.conftest import (
     agent_run_context,
@@ -35,7 +30,6 @@ from strategist.tests.unit.ai.tools.conftest import (
 )
 
 _SAVED_SET = "3f9c2b10-5a4e-4d8e-9b1a-2c7d6e5f4a31"
-_SAVES_NOTHING = "This saves nothing. Call build_control_set to save a control set."
 
 
 def _stored(
@@ -142,38 +136,6 @@ async def test_build_control_set_records_what_the_turn_wrote(
 
     recorded = ctx.deps.state.turn_markers.created_control_sets
     assert [(c.id, c.name) for c in recorded] == [("cs_123", "my controls")]
-
-
-async def test_a_turn_that_only_read_ids_records_no_control_set(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Reading ids is the source step; only the write is the control set."""
-
-    async def _ids(
-        _session: AsyncSession, _strategy_id: UUID, _site_id: str, _user_id: UUID
-    ) -> StrategyControls:
-        return StrategyControls(gene_ids=["PF3D7_1222600"])
-
-    monkeypatch.setattr(control_sets, "control_ids_from_strategy", _ids)
-    ctx = detached_lead_context()
-
-    read = await read_gene_ids_from_strategy(ctx, UUID(_SAVED_SET))
-
-    assert read.return_value == ["PF3D7_1222600"]
-    assert ctx.deps.state.turn_markers.created_control_sets == []
-
-
-def test_the_reading_tools_say_they_save_nothing() -> None:
-    """The name of each says "control", so the description says who writes."""
-    described = [
-        _SAVES_NOTHING in (tool.__doc__ or "")
-        for tool in (
-            read_gene_ids_from_gene_set,
-            read_gene_ids_from_strategy,
-        )
-    ]
-
-    assert described == [True, True]
 
 
 async def test_build_control_set_refuses_when_no_positive_resolves(

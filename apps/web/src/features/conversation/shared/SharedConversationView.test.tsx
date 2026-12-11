@@ -408,11 +408,9 @@ describe("SharedConversationView", () => {
     serve({ head: WITH_CONTEXT });
     show();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Open Strategy" }));
+    const panel = await screen.findByTestId("rail-panel");
 
-    expect(screen.getByTestId("rail-panel").className.split(" ")).not.toContain(
-      "absolute",
-    );
+    expect(panel.className.split(" ")).not.toContain("absolute");
     expect(screen.queryByRole("button", { name: "Close panel" })).toBe(null);
   });
 });

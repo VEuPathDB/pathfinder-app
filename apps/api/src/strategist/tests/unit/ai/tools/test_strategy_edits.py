@@ -13,7 +13,6 @@ from veupathdb.domain.parameters import (
     SinglePickValue,
     StringValue,
 )
-from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import WDKError
 from veupathdb_mcp import ToolErrorPayload
 from veupathdb_mcp.catalog import ValidatedParams
@@ -24,9 +23,7 @@ from strategist.ai.tools.standalone.strategy_edits import (
     delete_the_step,
     insert_saved_strategy,
     replace_subtree,
-    update_combine_operator,
     update_leaf_params,
-    update_step_metadata,
 )
 from strategist.platform.errors import ErrorCode
 from strategist.services.strategies import canonical_ops
@@ -240,48 +237,6 @@ class TestUpdateLeafParams:
             "GenesByTaxon: organism has no entry 'NotARealOrganism'. Candidates: "
         )
         assert msg.endswith("Nothing was written.")
-
-
-class TestUpdateCombineOperator:
-    @pytest.mark.usefixtures("stub_api")
-    async def test_the_operator_changes_on_the_combine(self) -> None:
-        deps = seed(
-            combine("c", leaf("a"), leaf("b"), op=CombineOp.INTERSECT),
-            wdk_step_ids={"a": 100, "b": 200, "c": 300},
-        )
-
-        await update_combine_operator(ctx(deps), "c", CombineOp.UNION)
-
-        assert deps.strategy_session.graph is not None
-        assert deps.strategy_session.graph.steps["c"].operator == CombineOp.UNION
-
-    @pytest.mark.usefixtures("stub_api")
-    async def test_a_leaf_has_no_operator(self) -> None:
-        deps = seed(leaf("a"), wdk_step_ids={"a": 100})
-        with pytest.raises(ModelRetry):
-            await update_combine_operator(ctx(deps), "a", CombineOp.INTERSECT)
-
-    @pytest.mark.usefixtures("stub_api")
-    async def test_colocate_without_its_params_is_a_retry(self) -> None:
-        deps = seed(
-            combine("c", leaf("a"), leaf("b")),
-            wdk_step_ids={"a": 100, "b": 200, "c": 300},
-        )
-        with pytest.raises(ModelRetry):
-            await update_combine_operator(
-                ctx(deps), "c", CombineOp.COLOCATE, colocation_params=None
-            )
-
-
-class TestUpdateStepMetadata:
-    async def test_a_rename_keeps_the_step(self, stub_api: StubAPI) -> None:
-        deps = seed(leaf("a"), wdk_step_ids={"a": 100})
-
-        await update_step_metadata(ctx(deps), "a", "renamed")
-
-        assert deps.strategy_session.graph is not None
-        assert deps.strategy_session.graph.steps["a"].display_name == "renamed"
-        assert stub_api.named("delete_step") == []
 
 
 class TestReplaceSubtree:

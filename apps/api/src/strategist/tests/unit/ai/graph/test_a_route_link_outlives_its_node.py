@@ -30,11 +30,11 @@ from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import OrganismHolders, ParameterInfo
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import apply_row_node, builder, explore_node, nodes, route_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.graph.turn_records import TurnMarkers
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.ai.tools.standalone import catalog_discovery
 from strategist.domain.follow_ups import (
     ClickedRow,

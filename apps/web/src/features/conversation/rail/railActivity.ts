@@ -1,15 +1,16 @@
 import type { UIMessage } from "ai";
 
 export interface RailActivity {
-  reviewCount: number;
+  strategyActivityCount: number;
   studyCount: number;
   hasUserMessage: boolean;
 }
 
-const PART_TO_KEY: Record<string, "reviewCount" | "studyCount"> = {
-  "data-background-task-started": "reviewCount",
-  "data-scratchpad-updated": "reviewCount",
-  "data-memory-retrieved": "reviewCount",
+const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
+  "data-draft-snapshot": "strategyActivityCount",
+  "data-background-task-started": "strategyActivityCount",
+  "data-scratchpad-updated": "strategyActivityCount",
+  "data-memory-retrieved": "strategyActivityCount",
   "data-eda.analysis-state": "studyCount",
   "data-eda.subset-preview": "studyCount",
   "data-eda.viz": "studyCount",
@@ -17,7 +18,7 @@ const PART_TO_KEY: Record<string, "reviewCount" | "studyCount"> = {
 
 export function computeRailActivity(messages: readonly UIMessage[]): RailActivity {
   const activity: RailActivity = {
-    reviewCount: 0,
+    strategyActivityCount: 0,
     studyCount: 0,
     hasUserMessage: false,
   };

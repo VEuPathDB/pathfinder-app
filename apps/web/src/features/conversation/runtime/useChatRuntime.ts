@@ -33,7 +33,6 @@ import { useSessionStore } from "@/state/useSessionStore";
 
 import { conversationCursors } from "../api/assistantClient";
 import { beginConversation } from "../api/beginConversation";
-import { threadModeFor } from "../composer/threadMode";
 
 import { buildChatRequestBody } from "./buildRequestBody";
 import type { ChatHelpers } from "./chatHelpersContext";
@@ -110,7 +109,6 @@ export function useChatRuntime({
             baseBody: body as Record<string, unknown> | undefined,
             phaseModels: picks.models,
             phaseReasoning: picks.reasoning,
-            mode: threadModeFor(conversationId, queryClient),
             // A thread keeps the assistant it was created with, so only the
             // message that created it names one.
             ...(begun.isNew && assistantId !== undefined && { assistantId }),

@@ -45,24 +45,6 @@ ACCOUNT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Read",
         ),
     ),
-    "read_gene_ids_from_gene_set": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read the genes of",
-            one="a gene set",
-            doing="Reading the genes of",
-            base="Read the genes of",
-        ),
-    ),
-    "read_gene_ids_from_strategy": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read the genes of",
-            one="a strategy",
-            doing="Reading the genes of",
-            base="Read the genes of",
-        ),
-    ),
     "list_my_threads": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
@@ -97,15 +79,6 @@ ACCOUNT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="a note search",
             doing="Running",
             base="Run",
-        ),
-    ),
-    "get_live_strategy_state": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read",
-            one="the strategy",
-            doing="Reading",
-            base="Read",
         ),
     ),
     "list_control_sets": ToolDeclaration(

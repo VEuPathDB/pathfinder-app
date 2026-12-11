@@ -3,13 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { listScratchpadNotesQueryOptions } from "@strategist/shared/generated/hooks/useListScratchpadNotes";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
-import type { Strategy } from "@strategist/shared";
+import type { DraftSnapshot, Strategy } from "@strategist/shared";
+import type { UIMessage } from "ai";
+import { http, HttpResponse } from "msw";
+
+import { useRightRailStore } from "@/state/useRightRailStore";
+import { server } from "../../../../vitest.msw-setup";
 
 const fetchSpy = vi.fn();
+const route = vi.hoisted(() => ({ pathname: "/conversation/conv-1" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => "/conversation/conv-1",
+  usePathname: () => route.pathname,
 }));
 
 import { useSessionStore } from "@/state/useSessionStore";
@@ -39,6 +46,8 @@ const STRATEGY: Strategy = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
+
+const API = "http://localhost:3000/strategist/api/v1/conversations";
 
 describe("StrategyPanel headline", () => {
   afterEach(() => cleanup());
@@ -128,6 +137,7 @@ function renderPanel(strategy: Strategy | null): void {
     },
   });
   qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, [SAVED]);
+  qc.setQueryData(listScratchpadNotesQueryOptions("conv-1").queryKey, []);
   render(
     <QueryClientProvider client={qc}>
       <OwnerPanel strategy={strategy} siteId="plasmodb" conversationId="conv-1" />
@@ -168,5 +178,162 @@ describe("StrategyPanel disconnected steps", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /Remove all/ }));
     expect(removeSteps).toHaveBeenCalledWith(["step_9"]);
+  });
+});
+
+describe("StrategyPanel consolidated rail sections", () => {
+  beforeEach(() => {
+    useRightRailStore.setState({ openPanel: "strategy" });
+    server.use(
+      http.get(`${API}/conv-1/tasks`, () => HttpResponse.json({ tasks: [] })),
+      http.get(`${API}/conv-1/scratchpad/notes`, () => HttpResponse.json([])),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    route.pathname = "/conversation/conv-1";
+  });
+
+  it("reads no notes or tasks of a conversation not created yet", async () => {
+    route.pathname = "/conversation";
+    const asked: string[] = [];
+    server.use(
+      http.get(`${API}/conv-1/scratchpad/notes`, ({ request }) => {
+        asked.push(request.url);
+        return HttpResponse.json([]);
+      }),
+      http.get(`${API}/conv-1/tasks`, ({ request }) => {
+        asked.push(request.url);
+        return HttpResponse.json({ tasks: [] });
+      }),
+    );
+
+    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(asked).toEqual([]);
+  });
+
+  it("renders WorkingNow when active tasks exist and hides it when idle", async () => {
+    server.use(
+      http.get(`${API}/conv-1/tasks`, () =>
+        HttpResponse.json({
+          tasks: [
+            {
+              taskId: "11111111-2222-4333-8444-555555555555",
+              toolName: "run_control_tests_on_step",
+              status: "running",
+              estimatedDurationSeconds: 120,
+              createdAt: "2026-11-09T00:00:00Z",
+              error: null,
+              latestPercent: null,
+              latestMessage: "Testing the controls",
+            },
+          ],
+        }),
+      ),
+    );
+    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
+    expect(await screen.findByText("Testing the controls")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Working now" })).toBeInTheDocument();
+  });
+
+  it("hides Working now when idle", () => {
+    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
+    expect(screen.getByText("No strategy built yet")).toBeVisible();
+    expect(screen.queryByText("Working now")).toBeNull();
+  });
+
+  it("renders DraftStrategySection for uncommitted draft snapshots and hides it once committed", () => {
+    const uncommitted: DraftSnapshot = {
+      committed: false,
+      activeHandle: "d1",
+      steps: [
+        {
+          handle: "d1",
+          kind: "leaf",
+          label: "Drafted kinases",
+          totalCount: 84,
+        },
+      ],
+    };
+    const committed: DraftSnapshot = { ...uncommitted, committed: true };
+    const draftMsg = (snapshot: DraftSnapshot): UIMessage[] => [
+      {
+        id: "m1",
+        role: "assistant",
+        parts: [{ type: "data-draft-snapshot", data: snapshot }],
+      },
+    ];
+
+    const { rerender } = render(
+      <StrategyPanel
+        source={railSourceFixture({ strategy: null })}
+        messages={draftMsg(uncommitted)}
+      />,
+    );
+    expect(screen.getByTestId("draft-strategy-section")).toHaveTextContent(
+      "Drafted kinases",
+    );
+    expect(screen.queryByText("No strategy built yet")).toBeNull();
+
+    rerender(
+      <StrategyPanel
+        source={railSourceFixture({ strategy: STRATEGY })}
+        messages={draftMsg(committed)}
+      />,
+    );
+    expect(screen.queryByTestId("draft-strategy-section")).toBeNull();
+    expect(screen.getByTestId("rail-strategy-panel")).toBeVisible();
+  });
+
+  it("renders NotesFold and MemoryFold below the strategy", async () => {
+    const memory = {
+      key: "k1",
+      kind: "knowledge",
+      name: "Transporter terms",
+      summary: "Use transport*",
+      createdAt: "2026-11-01T00:00:00Z",
+    };
+    render(
+      <StrategyPanel
+        source={railSourceFixture({ strategy: STRATEGY })}
+        messages={[
+          {
+            id: "m1",
+            role: "assistant",
+            parts: [
+              { type: "data-memory-retrieved", data: { memories: [memory] } },
+              { type: "data-memory-retrieved", data: { memories: [memory] } },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /^Assistant's notes/ }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Memory/ }));
+    expect(screen.getAllByText("Transporter terms")).toHaveLength(1);
+  });
+
+  it("passes showDetails to CompactStrategyView", () => {
+    const detailed: Strategy = {
+      ...STRATEGY,
+      steps: [
+        {
+          ...STRATEGY.steps[0]!,
+          parameters: { organism: { type: "string", value: "P. falciparum 3D7" } },
+          status: "draft",
+        },
+      ],
+    };
+    render(<StrategyPanel source={railSourceFixture({ strategy: detailed })} />);
+    expect(screen.getByTestId("compact-step-params-step_1")).toHaveTextContent(
+      "organism: P. falciparum 3D7",
+    );
+    expect(screen.getByTestId("compact-step-status-step_1")).toHaveTextContent("Draft");
   });
 });

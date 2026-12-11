@@ -19,12 +19,6 @@
   },
   {
     "data": {
-      "route": "build"
-    },
-    "type": "data-turn-route"
-  },
-  {
-    "data": {
       "label": "Thinking...",
       "model": "mock:explore",
       "waitingOnLlm": true

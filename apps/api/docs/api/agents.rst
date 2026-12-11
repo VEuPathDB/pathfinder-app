@@ -1,34 +1,27 @@
 Agents
 ======
 
-Strategist runs two agents, both built with
-`pydantic-ai <https://ai.pydantic.dev/>`_. A Build turn runs the single agent,
-which builds and changes the strategy and ends on the follow-up rows. An
-Explore turn runs the Explore agent, which reads and answers and writes no
-strategy.
+Strategist runs the single agent, built with
+`pydantic-ai <https://ai.pydantic.dev/>`_. Every turn runs the single agent,
+which reads the catalog, explores data, builds and edits the strategy, and ends
+on follow-up rows.
 
-.. list-table:: Agent Comparison
-   :widths: 20 30 25 25
+.. list-table:: Agent Overview
+   :widths: 20 45 35
    :header-rows: 1
 
    * - Agent
      - Purpose
      - Toolset
-     - When Used
    * - **Single**
-     - Build and change the strategy
-     - Catalog reads, strategy writes, rows, checks
-     - Every Build turn
-   * - **Explore**
-     - Read and answer; offer a reading to build
-     - Catalog and record reads, readings, memory
-     - Every Explore turn
+     - Answer questions, read the catalog, and build or edit the strategy
+     - Catalog and record reads, strategy writes, EDA, checks, memory
 
 Single Agent
 ------------
 
-**Purpose:** Run one Build turn: read the catalog, write the strategy, check
-it against what the researcher asked, and end on the rows.
+**Purpose:** Run one turn: read the catalog, explore or write the strategy,
+check it against what the researcher asked, and end on the rows.
 
 .. automodule:: strategist.ai.single.agent
    :members:
@@ -36,16 +29,6 @@ it against what the researcher asked, and end on the rows.
    :show-inheritance:
 
 .. automodule:: strategist.ai.single.tools
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Explore Agent
--------------
-
-**Purpose:** Run one Explore turn with tools that write no strategy.
-
-.. automodule:: strategist.ai.explore.explore_agent
    :members:
    :undoc-members:
    :show-inheritance:

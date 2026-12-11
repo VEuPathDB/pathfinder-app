@@ -446,6 +446,25 @@ describe("message dispatch", () => {
     expect(view.container.textContent).not.toContain("41.8K");
   });
 
+  it("renders no standalone card for draft snapshots handled by the rail", () => {
+    const view = render(
+      <Thread
+        content={[
+          {
+            type: "data-draft-snapshot",
+            data: {
+              committed: false,
+              activeHandle: "s1",
+              steps: [{ handle: "s1", kind: "leaf", label: "Kinases", totalCount: 12 }],
+            },
+          },
+        ]}
+      />,
+    );
+    expect(view.container.textContent).toBe("");
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("falls back and reports when the kind has no renderer", () => {
     render(<Thread content={[{ type: FOREIGN_KIND, data: { count: 1 } }]} />);
     expect(toastError).toHaveBeenCalledWith(

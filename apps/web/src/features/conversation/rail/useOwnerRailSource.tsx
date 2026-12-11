@@ -105,9 +105,9 @@ export function useOwnerRailSource({
 }): RailSource {
   const router = useRouter();
   const exists = useConversationExists(conversationId);
-  const reviewOpen = useRightRailStore((s) => s.openPanel === "review");
+  const strategyOpen = useRightRailStore((s) => s.openPanel === "strategy");
   const tasks =
-    useQuery({ ...tasksListOptions(conversationId), enabled: exists && reviewOpen })
+    useQuery({ ...tasksListOptions(conversationId), enabled: exists && strategyOpen })
       .data?.tasks ?? [];
   const study = useEdaStore((s) => s.analysis);
   const strategyActions = useStrategyActions(conversationId, strategy, siteId);

@@ -7,7 +7,7 @@ from strategist.services.site_map import site_map_lines
 from strategist.tests._support.agent_texts import BUILT, static_texts
 
 
-@pytest.mark.parametrize("role", ["single", "explore"])
+@pytest.mark.parametrize("role", ["single"])
 def test_the_agent_reads_one_line_per_site(role: str) -> None:
     with sites_file_in_force(qa_sites_file()):
         text = "\n".join(static_texts(role, BUILT[role]()))
@@ -18,7 +18,7 @@ def test_the_agent_reads_one_line_per_site(role: str) -> None:
     assert "\n- VEuPathDB (All organisms): " in text
 
 
-@pytest.mark.parametrize("role", ["single", "explore"])
+@pytest.mark.parametrize("role", ["single"])
 def test_no_text_the_agent_reads_says_portal(role: str) -> None:
     with sites_file_in_force(qa_sites_file()):
         text = "\n".join(static_texts(role, BUILT[role]()))

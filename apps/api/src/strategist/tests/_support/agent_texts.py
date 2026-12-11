@@ -16,7 +16,6 @@ from strategist.ai.audit.auditor import build_auditor_agent
 from strategist.ai.audit.review import build_reviewer_agent
 from strategist.ai.audit.synthesis import build_synthesis_agent
 from strategist.ai.conversation.title_generator import _TITLE_INSTRUCTIONS
-from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
 from strategist.tests._support.literal_reach import Literal, all_literals, reach
@@ -32,7 +31,6 @@ class AgentSite(NamedTuple):
 
 
 BUILT: Mapping[str, Callable[[], Agent[Any, Any]]] = {
-    "explore": build_explore_agent,
     "single": build_single_agent,
     "auditor": build_auditor_agent,
     "reviewer": build_reviewer_agent,
@@ -101,7 +99,6 @@ def _built_site(role: str, qualname: str) -> AgentSite:
 
 
 AGENT_SITES: tuple[AgentSite, ...] = (
-    _built_site("explore", "strategist.ai.explore.explore_agent.build_explore_agent"),
     _built_site("single", "strategist.ai.single.agent.build_single_agent"),
     _built_site("auditor", "strategist.ai.audit.auditor.build_auditor_agent"),
     _built_site("reviewer", "strategist.ai.audit.review._reviewer_agent"),

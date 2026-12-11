@@ -14,7 +14,7 @@ function container(width: number): HTMLDivElement {
 
 beforeEach(() => {
   useLeftSidebarStore.setState({ collapsed: false, width: 280 });
-  useRightRailStore.setState({ openPanel: "review" });
+  useRightRailStore.setState({ openPanel: "strategy" });
 });
 
 describe("useSidebarResize", () => {

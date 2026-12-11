@@ -19,6 +19,15 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Build",
         ),
     ),
+    "commit_strategy": ToolDeclaration(
+        effect=ToolEffect.BUILDS,
+        words=ToolWords(
+            verb="Committed",
+            one="the strategy",
+            doing="Committing",
+            base="Commit",
+        ),
+    ),
     "open_eda_analysis": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(verb="Opened", one="a study", doing="Opening", base="Open"),
@@ -70,31 +79,6 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="a step's values",
             doing="Changing",
             base="Change",
-        ),
-    ),
-    "update_combine_operator": ToolDeclaration(
-        effect=ToolEffect.WRITES,
-        words=ToolWords(
-            verb="Changed",
-            one="a combine",
-            doing="Changing",
-            base="Change",
-        ),
-    ),
-    "update_step_metadata": ToolDeclaration(
-        effect=ToolEffect.WRITES,
-        words=ToolWords(
-            verb="Renamed",
-            one="a step",
-            doing="Renaming",
-            base="Rename",
-            named_by="display_name",
-        ),
-    ),
-    "add_step_filter": ToolDeclaration(
-        effect=ToolEffect.WRITES,
-        words=ToolWords(
-            verb="Filtered", one="a step", doing="Filtering", base="Filter"
         ),
     ),
     "insert_saved_strategy": ToolDeclaration(
@@ -152,14 +136,6 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
         words=ToolWords(
             verb="Offered",
             one="next steps",
-            base="Offer",
-        ),
-    ),
-    "suggest_questions": ToolDeclaration(
-        effect=ToolEffect.ASKS,
-        words=ToolWords(
-            verb="Offered",
-            one="questions",
             base="Offer",
         ),
     ),

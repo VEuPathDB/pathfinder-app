@@ -40,7 +40,6 @@ import { Button } from "@/components/ui/button";
 import { AssistantThinkingPlaceholder } from "./AssistantThinkingPlaceholder";
 import { LiveClockProvider } from "./liveClock";
 import { FailureNotice } from "./FailureNotice";
-import { ExploreMark } from "./ExploreMark";
 import { ThinkingLine } from "./ThinkingLine";
 import { ConsultRecord } from "./parts/ConsultRecap";
 import { UnderReply } from "./UnderReply";
@@ -83,6 +82,7 @@ const reportedUnknownDataKinds = new Set<string>();
 const RETIRED_DATA_KINDS: ReadonlySet<string> = new Set([
   "data-strategy-link",
   "data-strategy-meta",
+  "data-turn-route",
 ]);
 
 const UnknownDataPartError: DataMessagePartComponent<unknown> = ({ name }) => {
@@ -300,7 +300,6 @@ export function AssistantMessage() {
       <Message from="assistant" id={messageAnchorId(messageId)}>
         <MessageContent>
           <LiveClockProvider>
-            <ExploreMark />
             <MessagePrimitive.Content components={assistantContentComponents} />
             <AssistantThinkingPlaceholder />
           </LiveClockProvider>

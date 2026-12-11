@@ -48,9 +48,9 @@ def _history(pairs: int) -> list[ModelMessage]:
 
 async def test_a_streamed_reply_reports_the_input_it_was_sent() -> None:
     history = _history(6)
-    bind_scripted_scope("plasmodb", "Which genes? [[arc:explore]]")
+    bind_scripted_scope("plasmodb", "Which genes? [[arc:single-build]]")
     offered = ModelRequestParameters(
-        function_tools=[ToolDefinition(name="propose_readings")]
+        function_tools=[ToolDefinition(name="suggest_next_steps")]
     )
 
     async with get_mock_model().request_stream(history, None, offered) as streamed:

@@ -53,8 +53,10 @@ async def test_the_total_rises_while_the_model_works(
     played: PricedPlay, doubles: ExploreDoubles
 ) -> None:
     played.steps = [read_call("read-1"), ASKED]
+    state = explore_state("Find signal peptides")
+    state.turn_markers.strategy_check_ran = True
 
-    command = await run_explore(explore_state("Find signal peptides"))
+    command = await run_explore(state)
 
     costs = [Decimal(c["data"]["costUsd"]) for c in doubles.of_type("data-turn-usage")]
     assert (played.requests, costs) == (
@@ -70,8 +72,10 @@ async def test_the_thread_spend_rises_with_each_request(
     played: PricedPlay, doubles: ExploreDoubles
 ) -> None:
     played.steps = [read_call("read-1"), ASKED]
+    state = explore_state("Find signal peptides")
+    state.turn_markers.strategy_check_ran = True
 
-    await run_explore(explore_state("Find signal peptides"))
+    await run_explore(state)
 
     costs = [Decimal(c["data"]["costUsd"]) for c in doubles.of_type("data-lead-usage")]
     assert costs == [REQUEST_COST, 2 * REQUEST_COST, 3 * REQUEST_COST]
@@ -82,19 +86,21 @@ async def test_a_parked_card_is_charged_for_each_request_once(
     played: PricedPlay, doubles: ExploreDoubles
 ) -> None:
     played.steps = [read_call("read-1"), ASK]
-    parking = await run_explore(explore_state("Read my papers"))
+    parking_state = explore_state("Read my papers")
+    parking_state.turn_markers.strategy_check_ran = True
+    parking = await run_explore(parking_state)
     card = _parked(parking)
     played.steps = [ASKED]
-
-    await run_explore(
-        explore_state(
-            "Read my papers",
-            pending_approval=card,
-            approval_responses={
-                ASK.tool_call_id: ToolApprovalResponded(id="a-1", approved=True)
-            },
-        )
+    resume_state = explore_state(
+        "Read my papers",
+        pending_approval=card,
+        approval_responses={
+            ASK.tool_call_id: ToolApprovalResponded(id="a-1", approved=True)
+        },
     )
+    resume_state.turn_markers.strategy_check_ran = True
+
+    await run_explore(resume_state)
 
     assert (played.requests, len(doubles.charges)) == (4, 4)
     assert update_of(parking)["turn_total_cost_usd"] == 2 * REQUEST_COST

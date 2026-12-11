@@ -31,7 +31,7 @@ class _SlowLines:
 
 def _called(call_id: str) -> dict[str, Any]:
     chunk: BaseChunk = ToolInputAvailableChunk(
-        tool_call_id=call_id, tool_name="count_search", input={"searchName": call_id}
+        tool_call_id=call_id, tool_name="probe_search", input={"searchName": call_id}
     )
     return chunk.model_dump(by_alias=True, mode="json", exclude_none=True)
 

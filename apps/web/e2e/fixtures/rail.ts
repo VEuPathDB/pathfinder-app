@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 
-/** Open the rail's Review panel and unfold the assistant's notes. */
+/** Open the rail's Strategy panel and unfold the assistant's notes. */
 export async function openNotes(page: Page): Promise<void> {
-  const review = page.getByRole("button", { name: "Open Review", exact: true });
-  if ((await review.count()) > 0) await review.click();
+  const strategy = page.getByRole("button", { name: "Open Strategy", exact: true });
+  if ((await strategy.count()) > 0) await strategy.click();
   const fold = page
-    .getByRole("region", { name: "Review detail", exact: true })
+    .getByRole("region", { name: "Strategy detail", exact: true })
     .getByRole("button", { name: /^Assistant's notes/ });
   if ((await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
 }

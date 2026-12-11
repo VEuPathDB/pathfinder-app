@@ -15,10 +15,10 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage, UsageLimits
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
 from strategist.ai.graph._lead_stops import CUT_OFF, RunStop, run_stop_reply
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     ExploreDoubles,
@@ -30,7 +30,7 @@ from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _TWO_CALLS = UsageLimits(request_limit=2)
 _CUT_OFF_STOP = f"{CUT_OFF} Send the message again and I will start over from it."
-_CUT_OFF_ARGS = '{"readings": [{"title": "Signal peptides", "searches": [{"la'
+_CUT_OFF_ARGS = '{"root": {"searchName": "GenesByTaxon", "parameters": {'
 
 
 def _call_id(messages: list[ModelMessage]) -> str:
@@ -40,7 +40,7 @@ def _call_id(messages: list[ModelMessage]) -> str:
 def _cut_off(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     del info
     call = ToolCallPart(
-        "propose_readings", _CUT_OFF_ARGS, tool_call_id=_call_id(messages)
+        "build_strategy", _CUT_OFF_ARGS, tool_call_id=_call_id(messages)
     )
     return ModelResponse(parts=[call], finish_reason="length")
 
@@ -51,7 +51,7 @@ async def _cut_off_stream(
     del info
     yield {
         0: DeltaToolCall(
-            name="propose_readings",
+            name="build_strategy",
             json_args=_CUT_OFF_ARGS,
             tool_call_id=_call_id(messages),
         )
@@ -113,5 +113,5 @@ async def test_a_cut_off_call_is_never_drawn_as_a_call(
 
     await run_explore(explore_state(EXPLORE_PROMPT))
 
-    called = [c for c in doubles.chunks() if c.get("toolName") == "propose_readings"]
+    called = [c for c in doubles.chunks() if c.get("toolName") == "build_strategy"]
     assert [c["type"] for c in called if c["type"] == "tool-input-available"] == []

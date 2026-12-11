@@ -28,7 +28,7 @@ def _called(call_id: str) -> dict[str, Any]:
         "chunk": {
             "type": "tool-input-available",
             "toolCallId": call_id,
-            "toolName": "count_search",
+            "toolName": "probe_search",
             "input": {"searchName": call_id},
         }
     }

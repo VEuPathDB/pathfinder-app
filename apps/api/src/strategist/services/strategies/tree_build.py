@@ -34,6 +34,7 @@ from strategist.services.strategies.graph_rollback import (
     graph_labels,
     restore_graph,
 )
+from strategist.services.strategies.live_counts import replace_counts_with_wdks
 from strategist.services.strategies.naming import name_the_push
 from strategist.services.strategies.persist import (
     persist_strategy_ast_to_conversation,
@@ -181,6 +182,10 @@ async def build_the_tree(
         sync_state.step_counts = entry.counts
     if committed.record_type is not None:
         graph.record_type = committed.record_type
+    if committed.put:
+        await replace_counts_with_wdks(
+            graph=graph, sync_state=sync_state, site_id=deps.site_id
+        )
     outcome = outcome_of(
         committed,
         sync_state,

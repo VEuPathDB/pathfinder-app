@@ -8,31 +8,29 @@ from pydantic import Field, JsonValue
 from pydantic_ai import RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
-from veupathdb.domain.strategy import CombineOp
 from veupathdb_mcp import ToolErrorPayload
 from veupathdb_mcp.gene_lookup import GeneSearchResult
 from veupathdb_mcp.wdk import GeneExpressionSummary
 
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
-from strategist.ai.explore.account_reads import (
+from strategist.ai.lead.consult_tool import consult_tool
+from strategist.ai.lead.delete_rules import leaves_no_step
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.lead.dispatch_context import inner_context
+from strategist.ai.lead.lead_memory_tools import remember, search_memory
+from strategist.ai.lead.lead_tools import (
+    clear_the_strategy,
+    list_gene_sets,
+    save_gene_set,
+)
+from strategist.ai.single.account_reads import (
     ask_to_read_the_account,
     list_my_threads,
     read_gene_set,
     read_my_strategies,
     read_my_thread,
 )
-from strategist.ai.explore.explore_tools import catalog_reads
-from strategist.ai.lead.consult_tool import consult_tool
-from strategist.ai.lead.delete_rules import leaves_no_step
-from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.lead_memory_tools import remember, search_memory
-from strategist.ai.lead.lead_reads import get_live_strategy_state
-from strategist.ai.lead.lead_tools import (
-    clear_the_strategy,
-    list_gene_sets,
-    save_gene_set,
-)
+from strategist.ai.single.catalog_reads import catalog_reads
 from strategist.ai.single.check_strategy import check_strategy
 from strategist.ai.single.descriptions import (
     CLEAR_DESCRIPTION,
@@ -69,11 +67,15 @@ from strategist.ai.tools.standalone.control_sets import (
     build_control_set,
     list_control_sets,
     read_control_set,
-    read_gene_ids_from_gene_set,
-    read_gene_ids_from_strategy,
     use_control_set,
 )
 from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
+from strategist.ai.tools.standalone.draft_tools import (
+    combine_drafts,
+    commit_strategy,
+    inspect_draft,
+    probe_search,
+)
 from strategist.ai.tools.standalone.enrichment import run_enrichment
 from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene_record import (
@@ -93,7 +95,6 @@ from strategist.ai.tools.standalone.record_reads import (
 )
 from strategist.ai.tools.standalone.result_table import read_result_table
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
-from strategist.ai.tools.standalone.search_reads import count_search, genes_in_search
 from strategist.ai.tools.standalone.separation import separation_tool
 from strategist.ai.tools.standalone.step_ids import read_step_ids
 from strategist.ai.tools.standalone.step_tally import (
@@ -204,35 +205,6 @@ async def update_leaf_params(
     )
 
 
-async def update_combine_operator(
-    ctx: RunContext[LeadDeps], step_id: str, operator: CombineOp
-) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    return await strategy_edits.update_combine_operator(
-        inner_context(ctx), step_id, operator
-    )
-
-
-async def update_step_metadata(
-    ctx: RunContext[LeadDeps], step_id: str, display_name: str
-) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    return await strategy_edits.update_step_metadata(
-        inner_context(ctx), step_id, display_name
-    )
-
-
-async def add_step_filter(
-    ctx: RunContext[LeadDeps],
-    step_id: str,
-    filter_name: str,
-    value: JsonValue,
-    *,
-    disabled: bool = False,
-) -> ToolReturn[StepOkResponse | ToolErrorPayload]:
-    return await strategy_edits.add_step_filter(
-        inner_context(ctx), step_id, filter_name, value, disabled=disabled
-    )
-
-
 async def run_control_tests_on_step(
     ctx: RunContext[LeadDeps], wdk_step_id: int, control_set_id: str
 ) -> ToolReturn[RepeatedControlTest]:
@@ -261,10 +233,13 @@ async def clear_strategy(ctx: RunContext[LeadDeps]) -> ToolReturn[ClearStrategyR
 
 
 async def get_strategy(
-    ctx: RunContext[LeadDeps], *, summary_only: bool = True
+    ctx: RunContext[LeadDeps],
+    *,
+    summary_only: bool = True,
+    live: bool = False,
 ) -> ToolReturn[StrategySummaryResponse | ToolErrorPayload]:
     return await strategy_graph.get_strategy(
-        inner_context(ctx), summary_only=summary_only
+        inner_context(ctx), summary_only=summary_only, live=live
     )
 
 
@@ -310,7 +285,6 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(list_record_columns),
             Tool(read_search_table),
             Tool(read_gene_record, prepare=offered_where_genes_are_held),
-            Tool(get_live_strategy_state),
             Tool(list_gene_sets),
             Tool(ask_to_read_the_account, requires_approval=True),
             Tool(read_my_strategies),
@@ -319,8 +293,10 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(read_gene_set),
             Tool(search_memory),
             Tool(remember),
-            Tool(count_search),
-            Tool(genes_in_search),
+            Tool(probe_search),
+            Tool(combine_drafts),
+            Tool(inspect_draft),
+            Tool(commit_strategy),
             Tool(count_by_column),
             Tool(step_columns),
             Tool(count_step_by_column),
@@ -330,17 +306,8 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
                 update_leaf_params,
                 description=getdoc(strategy_edits.update_leaf_params),
             ),
-            Tool(
-                update_combine_operator,
-                description=getdoc(strategy_edits.update_combine_operator),
-            ),
             Tool(delete_step, description=getdoc(strategy_edits.delete_the_step)),
             Tool(clear_strategy, description=CLEAR_DESCRIPTION),
-            Tool(
-                update_step_metadata,
-                description=getdoc(strategy_edits.update_step_metadata),
-            ),
-            Tool(add_step_filter, description=getdoc(strategy_edits.add_step_filter)),
             Tool(replace_subtree, description=_REPLACE_DESCRIPTION),
             Tool(get_strategy, description=getdoc(strategy_graph.get_strategy)),
             Tool(save_gene_set),
@@ -352,8 +319,6 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(list_control_sets),
             Tool(read_control_set),
             Tool(use_control_set),
-            Tool(read_gene_ids_from_gene_set),
-            Tool(read_gene_ids_from_strategy),
             Tool(compare_variants_scored),
             Tool(compare_search_variants),
             Tool(

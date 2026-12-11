@@ -14,7 +14,6 @@ from assistant_core.graph.turn_state import (
 from langgraph.runtime import Runtime
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from sqlalchemy.ext.asyncio import AsyncSession
-from veupathdb_mcp.catalog import DecisionRequest, DecisionsTransport
 
 from strategist.ai.capabilities.metering import ModelSpend
 from strategist.ai.graph import route_node
@@ -48,14 +47,6 @@ def turn(monkeypatch: pytest.MonkeyPatch) -> RouteTurn:
         route_node, "get_stream_writer", lambda: recorded.payloads.append
     )
     return recorded
-
-
-@pytest.fixture
-def refusing_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _refuse(request: DecisionRequest, ask: DecisionsTransport) -> str:
-        pytest.fail(f"the router was asked: {request.input[-80:]!r}")
-
-    monkeypatch.setattr(route_node, "decided_route", _refuse)
 
 
 def state(mode: str = "auto", user_prompt: str = "", **fields: Any) -> PipelineState:

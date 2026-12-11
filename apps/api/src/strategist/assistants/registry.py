@@ -11,7 +11,7 @@ from assistant_core.registry import AssistantRegistry
 from assistant_core.spec import AssistantSpec
 
 from strategist.ai.audit.auditor import audit_compile_time_models
-from strategist.ai.explore.explore_agent import EXPLORE_MODEL
+from strategist.ai.single.shared_pins import EXPLORE_MODEL
 from strategist.assistants.audit.spec import build_audit_spec
 from strategist.assistants.strategist_spec import build_strategist_spec
 from strategist.platform.config import get_settings

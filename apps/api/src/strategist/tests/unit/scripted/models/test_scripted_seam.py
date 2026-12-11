@@ -149,15 +149,14 @@ def test_the_retry_parts_are_the_ones_a_tool_refused_on() -> None:
     assert "refused" in parts[0].model_response_str(wrap_if_error=False)
 
 
-def test_the_product_script_declares_its_two_roles() -> None:
-    assert [entry.role for entry in STRATEGIST_SCRIPT.roles] == ["single", "explore"]
+def test_the_product_script_declares_its_single_role() -> None:
+    assert [entry.role for entry in STRATEGIST_SCRIPT.roles] == ["single"]
 
 
 @pytest.mark.parametrize(
     ("tool", "expected"),
     [
         ("suggest_next_steps", "single"),
-        ("propose_readings", "explore"),
     ],
 )
 def test_the_product_script_recognizes_each_agent(

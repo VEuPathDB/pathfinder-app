@@ -20,7 +20,6 @@ from strategist.ai.capabilities.tool_reasons import (
     ToolReasons,
     reason_of,
 )
-from strategist.ai.explore.explore_agent import build_explore_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.tests._support.tool_names import tool_parameters
 
@@ -166,8 +165,8 @@ def _asks_why(agent: Agent[Any, Any]) -> int:
     return sum(isinstance(leaf, ToolReasons) for leaf in leaves)
 
 
-def test_explore_and_build_each_ask_their_calls_why() -> None:
-    assert [_asks_why(build_explore_agent()), _asks_why(build_single_agent())] == [1, 1]
+def test_the_single_agent_asks_its_calls_why() -> None:
+    assert _asks_why(build_single_agent()) == 1
 
 
 def test_a_reason_longer_than_a_line_runs() -> None:

@@ -20,9 +20,9 @@ from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets.function import FunctionToolset
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
@@ -137,7 +137,10 @@ def _returns(messages: list[ModelMessage]) -> dict[str, ToolReturnPart]:
 
 
 async def test_an_overview_outlives_a_long_turn(recorder: _Recorder) -> None:
-    await run_explore(explore_state(EXPLORE_PROMPT))
+    state = explore_state(EXPLORE_PROMPT)
+    state.turn_markers.rows_offered = True
+    state.turn_markers.strategy_check_ran = True
+    await run_explore(state)
 
     returns = _returns(recorder.sent[_CALLS])
     overview = returns[f"c{_OVERVIEW_STEP}"]
@@ -186,6 +189,8 @@ async def test_a_stored_history_over_the_target_is_compacted_first(
             asked.tool_call_id: ToolApprovalResponded(id="a-1", approved=True)
         },
     )
+    state.turn_markers.rows_offered = True
+    state.turn_markers.strategy_check_ran = True
 
     await run_explore(state)
 

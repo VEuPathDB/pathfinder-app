@@ -16,7 +16,6 @@ from strategist.platform.config import SCRIPTED_PACKAGE
 class ScriptedDeployment:
     model: Callable[[], Model]
     off_topic: Callable[[PipelineState], bool]
-    route: Callable[[str], DecisionsTransport]
     decisions: DecisionsTransport
     injection_judge: Callable[[], Model]
     auditor: Callable[[], Model]

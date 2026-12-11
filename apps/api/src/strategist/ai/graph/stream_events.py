@@ -13,7 +13,6 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
 from strategist.ai.stream_part_payloads import ControlTestResults
 from strategist.domain.memory import MemoryKind
-from strategist.domain.modes import TurnRoute
 from strategist.domain.reply_links import ReplyLinks
 from strategist.domain.separation import SeparationReport
 from strategist.domain.turn_facts import TurnFacts
@@ -49,17 +48,6 @@ def reply_links_event(links: ReplyLinks, *, part_id: str) -> DataChunk:
         type="data-reply-links",
         id=part_id,
         data=links.model_dump(by_alias=True, mode="json"),
-    )
-
-
-class TurnRoutePayload(CamelModel):
-    route: TurnRoute
-
-
-def turn_route_event(route: TurnRoute) -> DataChunk:
-    return DataChunk(
-        type="data-turn-route",
-        data=TurnRoutePayload(route=route).model_dump(by_alias=True, mode="json"),
     )
 
 

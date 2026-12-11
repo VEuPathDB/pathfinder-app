@@ -6,16 +6,6 @@ from dataclasses import replace
 
 from strategist_scripted.models.arc import Arc
 from strategist_scripted.models.directive import ECHO
-from strategist_scripted.models.explore_arc import (
-    EXPLORE_ARC,
-    ONE_READING_ARC,
-    ONTO_ARC,
-    explore_onto,
-    explore_readings,
-    no_reading,
-    off_topic_reply,
-    one_reading,
-)
 from strategist_scripted.models.single_arcs import (
     EXPLORE_EXPORT_ARC,
     READ_LOOP_ARC,
@@ -26,6 +16,7 @@ from strategist_scripted.models.single_arcs import (
     SINGLE_ROW_ARC,
     SINGLE_SIGNAL_ARC,
     explore_export,
+    off_topic_reply,
     single_build,
     single_export,
     single_read_loop,
@@ -39,11 +30,11 @@ _ASKED = Arc()
 
 ARCS: dict[str, Arc] = {
     ECHO: _ASKED,
-    "off-topic": Arc(off_topic=True, explore=off_topic_reply),
-    EXPLORE_ARC: replace(_ASKED, explore=explore_readings),
-    "explore-no-reading": replace(_ASKED, explore=no_reading),
-    ONE_READING_ARC: replace(_ASKED, explore=one_reading),
-    ONTO_ARC: replace(_ASKED, explore=explore_onto),
+    "off-topic": Arc(off_topic=True, single=off_topic_reply),
+    "explore": _ASKED,
+    "explore-no-reading": _ASKED,
+    "explore-one-reading": _ASKED,
+    "explore-onto": _ASKED,
     SINGLE_BUILD_ARC: replace(_ASKED, single=single_build),
     SINGLE_SIGNAL_ARC: replace(_ASKED, single=single_signal),
     SINGLE_ROW_ARC: replace(_ASKED, single=single_row),
@@ -51,7 +42,7 @@ ARCS: dict[str, Arc] = {
     REMEMBER_ARC: replace(_ASKED, single=single_remember),
     READ_LOOP_ARC: replace(_ASKED, single=single_read_loop),
     SINGLE_EXPORT_ARC: replace(_ASKED, single=single_export),
-    EXPLORE_EXPORT_ARC: replace(_ASKED, explore=explore_export),
+    EXPLORE_EXPORT_ARC: replace(_ASKED, single=explore_export),
 }
 
 

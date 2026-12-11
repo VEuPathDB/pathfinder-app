@@ -11,7 +11,6 @@ import { useSlashCommands } from "@/features/conversation/slash/useSlashCommands
 import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
 import { cn } from "@/lib/utils/cn";
 import { stopTurn } from "@/lib/api/conversations";
-import { DEFAULT_ASSISTANT_ID } from "@/lib/assistants";
 import {
   useConversationDetail,
   useConversationExists,
@@ -24,7 +23,6 @@ import {
   useAttachmentRefusal,
 } from "./ComposerAttachments";
 import { DockedCardView } from "./DockedCardView";
-import { ModeSwitch } from "./ModeSwitch";
 import { PaymentBanners, useComposerBlock } from "./QuotaExhaustedBanner";
 import { useDockedCard } from "./useDockedCard";
 import { SIGN_IN_TO_BUILD, useVeupathdbSignedIn } from "./useVeupathdbSignedIn";
@@ -168,9 +166,6 @@ export function Composer({
             <SpendRing />
           </div>
           <div className="flex items-center justify-end gap-2">
-            {assistantId === DEFAULT_ASSISTANT_ID ? (
-              <ModeSwitch conversationId={conversationId} />
-            ) : null}
             {isRunning ? (
               <ComposerPrimitive.Cancel
                 data-testid="stop-button"

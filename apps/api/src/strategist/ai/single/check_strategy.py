@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Final, cast
 
 from assistant_core.errors import ModelDeclinedError
@@ -17,6 +17,7 @@ from strategist.ai.lead import turn_contract
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.stated_typing import resolved_stated
 from strategist.domain.strategy.build_outcome import built_counts
+from strategist.domain.strategy.draft import DraftWorkspace, reconciliation_flags
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
     JudgeKind,
@@ -34,11 +35,13 @@ from strategist.services.strategies.organism_params import (
 
 JUDGE_INSTRUCTIONS = """\
 You check a VEuPathDB search strategy against what a researcher asked for. You see only the \
-researcher's messages, oldest first, and the strategy the site holds. A later message \
+researcher's messages, oldest first, the strategy the site holds, and any draft checks or \
+sample gene products recorded in this turn. A later message \
 overrides an earlier one. List only what contradicts something the researcher actually said: \
 a criterion they asked for that is missing, a criterion they asked to remove that is still \
 there, a search on another organism, stage or condition than the one they named, a value or \
-an operator other than the one they stated. A value they did not state is a default the \
+an operator other than the one they stated, or sample gene products and draft flags that show \
+the step does not capture what they asked for. A value they did not state is a default the \
 assistant chose and reported; it is never a mismatch, whatever it is. A criterion listed as \
 one this site has no search for is reported to the researcher; it is never a mismatch. A \
 message that asks for an answer, a comparison or a file and not for a change to what the \
@@ -94,11 +97,45 @@ _judge: Agent[None, JudgeVerdict] = Agent(
 )
 
 
+def _draft_notes(drafts: DraftWorkspace, counts: Mapping[str, int | None]) -> list[str]:
+    notes: list[str] = []
+    for handle in drafts.order:
+        entry = drafts.entries.get(handle)
+        if entry is None:
+            continue
+        summary = entry.summary
+        flags = list(summary.flags)
+        if drafts.committed and summary.total_count is not None:
+            flags.extend(
+                reconciliation_flags(
+                    draft_counts={entry.ast.id: summary.total_count},
+                    wdk_counts=counts,
+                )
+            )
+        if not flags and not summary.sample_genes:
+            continue
+        parts = [f"{handle} ({summary.label}, count={summary.total_count})"]
+        if flags:
+            parts.append(
+                "flags="
+                + "; ".join(f"[{f.severity}] {f.kind}: {f.message}" for f in flags)
+            )
+        if summary.sample_genes:
+            samples = ", ".join(
+                f"{g.gene_id}: {g.product or g.gene_name or 'unnamed'}"
+                for g in summary.sample_genes[:5]
+            )
+            parts.append(f"samples=[{samples}]")
+        notes.append("- " + " | ".join(parts))
+    return notes
+
+
 def _judge_prompt(
     said: Sequence[str],
     unavailable: Sequence[UnavailableCriterion],
     lines: Sequence[str],
     reply: str | None,
+    draft_notes: Sequence[str] = (),
 ) -> str:
     lacking = list(dict.fromkeys(c.criterion for c in unavailable))
     sections = [
@@ -112,6 +149,11 @@ def _judge_prompt(
             else []
         ),
         "Strategy on the site:\n" + ("\n".join(lines) or "(no step)"),
+        *(
+            ["Draft checks and sample gene products:\n" + "\n".join(draft_notes)]
+            if draft_notes
+            else []
+        ),
         *([] if reply is None else ["The assistant's reply:\n" + reply]),
     ]
     return "\n\n".join(sections)
@@ -162,7 +204,16 @@ async def strategy_check(
         unavailable,
         organism_refusals=[r for r in refusals if r is not None],
     )
-    prompt = _judge_prompt(ctx.deps.state.said_messages(), unavailable, lines, reply)
+    draft_notes = (
+        _draft_notes(ctx.deps.drafts, counts) if ctx.deps.drafts.entries else []
+    )
+    prompt = _judge_prompt(
+        ctx.deps.state.said_messages(),
+        unavailable,
+        lines,
+        reply,
+        draft_notes=draft_notes,
+    )
     found.extend(await _judged(ctx, prompt))
     markers = ctx.deps.state.turn_markers
     markers.strategy_check_ran = True

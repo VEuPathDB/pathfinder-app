@@ -43,7 +43,7 @@ async def _two_running(writer: _Writer) -> TrackingWriter:
             _wire(
                 ToolInputAvailableChunk(
                     tool_call_id=call_id,
-                    tool_name="count_search",
+                    tool_name="probe_search",
                     input={"searchName": search},
                 )
             )

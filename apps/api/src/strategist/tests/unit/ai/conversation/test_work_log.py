@@ -39,7 +39,7 @@ def test_a_summary_said_before_the_output_settles_with_it() -> None:
         _wire(
             ToolInputAvailableChunk(
                 tool_call_id="c1",
-                tool_name="count_search",
+                tool_name="probe_search",
                 input={"searchName": "A", "reason": "to size it"},
             )
         )
@@ -225,12 +225,12 @@ def test_talk_between_calls_opens_a_new_group() -> None:
     log = WorkLog()
     first = _ran(log, "c1", "get_strategy")
     _talked(log)
-    _called(log, "c2", "count_search", {"searchName": "A"})
+    _called(log, "c2", "probe_search", {"searchName": "A"})
     second = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c2", output="0")))
 
     assert _groups([*first, *second]) == {
         "work-lines-c1": [("Read the strategy", "ok")],
-        "work-lines-c2": [("Counted a search", "ok")],
+        "work-lines-c2": [("Probed a search", "ok")],
     }
 
 
@@ -393,7 +393,7 @@ def test_a_number_in_a_reason_stays_the_reason_and_the_result_is_the_tools() -> 
     _called(
         log,
         "c1",
-        "count_search",
+        "probe_search",
         {"searchName": "A", "reason": "Find 3D7 and falciparum strain codes"},
     )
     log.saw(

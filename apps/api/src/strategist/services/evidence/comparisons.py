@@ -1,12 +1,16 @@
 """The comparison part of the evidence facade: running search variants with
 and without a control set."""
 
+from collections.abc import Sequence
+
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
 
+from strategist.domain.strategy.draft import DraftSampleRecord
 from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.services.experiment import (
+    draft_probe,
     reading_count,
     scored_comparison,
     search_reads,
@@ -112,4 +116,36 @@ async def run_scored_comparison(
         positive_controls=positive_controls,
         negative_controls=negative_controls,
         objective=objective,
+    )
+
+
+async def run_probe_search(
+    site_id: str,
+    spec: variant_comparison.VariantSpec,
+    *,
+    sample_limit: int = 12,
+    extra_columns: Sequence[str] = (),
+) -> draft_probe.ProbedSearch:
+    """Probe one search against WDK without creating a step."""
+    return await draft_probe.probe_search_answer(
+        site_id,
+        spec,
+        sample_limit=sample_limit,
+        extra_columns=extra_columns,
+    )
+
+
+async def run_fetch_sample_details(
+    site_id: str,
+    record_type: str,
+    gene_ids: Sequence[str],
+    *,
+    extra_columns: Sequence[str] = (),
+) -> list[DraftSampleRecord]:
+    """Read display attributes for up to 12 gene IDs without creating a step."""
+    return await draft_probe.fetch_sample_details(
+        site_id,
+        record_type,
+        gene_ids,
+        extra_columns=extra_columns,
     )

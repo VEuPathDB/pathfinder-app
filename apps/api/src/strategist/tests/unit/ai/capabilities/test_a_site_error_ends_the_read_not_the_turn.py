@@ -249,7 +249,8 @@ def test_the_single_agent_carries_the_site_read_seam_over_its_reads() -> None:
     assert {
         "read_step_ids",
         "read_gene_record",
-        "get_live_strategy_state",
+        "get_strategy",
+        "inspect_draft",
         "compare_search_variants",
     } <= seams[0].reads
 

@@ -8,10 +8,9 @@ import pytest
 from assistant_core.spec import turn_input
 from langgraph.checkpoint.memory import InMemorySaver
 
-from strategist.ai.explore import explore_model
 from strategist.ai.graph import apply_row_node, builder, nodes, route_node
 from strategist.ai.graph.state import PipelineState
-from strategist.ai.single import rows
+from strategist.ai.single import model, rows
 from strategist.domain.follow_ups import FollowUpRow
 from strategist.domain.modes import ThreadMode
 from strategist.domain.strategy.session import StrategySession
@@ -43,7 +42,7 @@ def mock_turn(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     async def _nothing(*_args: object, **_kwargs: object) -> None:
         return None
 
-    monkeypatch.setattr(explore_model, "is_mock_deployment", lambda: True)
+    monkeypatch.setattr(model, "is_mock_deployment", lambda: True)
     monkeypatch.setattr(route_node, "read_off_topic", _on_topic)
     monkeypatch.setattr(route_node, "charge_spend", _nothing)
     monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)

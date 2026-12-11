@@ -10,17 +10,11 @@ type TurnRoute = Literal["explore", "build"]
 EXPLORE_PHASE: Final = "explore"
 SINGLE_PHASE: Final = "single"
 PARKED_PHASES: Final = frozenset({EXPLORE_PHASE, SINGLE_PHASE})
-BUILD_PROBABILITY_FLOOR: Final = 0.65
-
-
-def route_of_build_probability(probability: float | None) -> TurnRoute:
-    if probability is not None and probability >= BUILD_PROBABILITY_FLOOR:
-        return "build"
-    return "explore"
 
 
 def route_of_parked_phase(phase: str) -> TurnRoute:
-    return "explore" if phase == EXPLORE_PHASE else "build"
+    del phase
+    return "build"
 
 
 class KeptThreadMode(BaseModel):

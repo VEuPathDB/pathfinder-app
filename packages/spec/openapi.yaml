@@ -14197,6 +14197,168 @@ components:
       - text
       title: Criterion
       type: object
+    DraftFlag:
+      description: A deterministic warning or error attached to a drafted step.
+      properties:
+        kind:
+          $ref: '#/components/schemas/DraftFlagKind'
+        severity:
+          enum:
+          - warn
+          - error
+          title: Severity
+          type: string
+        message:
+          title: Message
+          type: string
+      required:
+      - kind
+      - severity
+      - message
+      title: DraftFlag
+      type: object
+    DraftFlagKind:
+      enum:
+      - empty_result
+      - no_op_filter
+      - disjoint_organisms
+      - multi_organism_spread
+      - near_whole_genome
+      - read_cap_exceeded
+      - count_drift
+      type: string
+    DraftSampleRecord:
+      description: One sample gene record shown on a drafted step.
+      properties:
+        geneId:
+          title: Geneid
+          type: string
+        geneName:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Genename
+        product:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product
+        organism:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Organism
+        extra:
+          additionalProperties:
+            type: string
+          title: Extra
+          type: object
+      required:
+      - geneId
+      title: DraftSampleRecord
+      type: object
+    DraftSnapshot:
+      description: Serializable view of the turn's drafted steps and commit state.
+      properties:
+        steps:
+          items:
+            $ref: '#/components/schemas/DraftStepSummary'
+          title: Steps
+          type: array
+        activeHandle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Activehandle
+        committed:
+          default: false
+          title: Committed
+          type: boolean
+      title: DraftSnapshot
+      type: object
+    DraftStepSummary:
+      description: Serializable summary of one drafted leaf or combine step.
+      properties:
+        handle:
+          title: Handle
+          type: string
+        kind:
+          enum:
+          - leaf
+          - combine
+          title: Kind
+          type: string
+        label:
+          title: Label
+          type: string
+        searchName:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Searchname
+        recordType:
+          default: transcript
+          title: Recordtype
+          type: string
+        operator:
+          anyOf:
+          - $ref: '#/components/schemas/CombineOp'
+          - type: 'null'
+        leftHandle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lefthandle
+        rightHandle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Righthandle
+        totalCount:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Totalcount
+        genomePercent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Genomepercent
+        readToCap:
+          default: false
+          title: Readtocap
+          type: boolean
+        parameters:
+          additionalProperties:
+            type: string
+          title: Parameters
+          type: object
+        flags:
+          items:
+            $ref: '#/components/schemas/DraftFlag'
+          title: Flags
+          type: array
+        sampleGenes:
+          items:
+            $ref: '#/components/schemas/DraftSampleRecord'
+          title: Samplegenes
+          type: array
+        organisms:
+          items:
+            $ref: '#/components/schemas/OrganismShare'
+          title: Organisms
+          type: array
+        checkedAnchors:
+          additionalProperties:
+            type: boolean
+          title: Checkedanchors
+          type: object
+      required:
+      - handle
+      - kind
+      - label
+      title: DraftStepSummary
+      type: object
     EdaBoxplotBox:
       description: The five numbers of one group, its mean when asked, and its outliers.
       properties:
@@ -15280,6 +15442,20 @@ components:
           - $ref: '#/components/schemas/SpecStructure'
           - type: 'null'
       title: OperationalSpec
+      type: object
+    OrganismShare:
+      description: Record count attributed to one organism in a drafted step.
+      properties:
+        organism:
+          title: Organism
+          type: string
+        count:
+          title: Count
+          type: integer
+      required:
+      - organism
+      - count
+      title: OrganismShare
       type: object
     OrthologFact:
       properties:
@@ -16539,19 +16715,6 @@ components:
       - errorText
       title: TurnFailedPayload
       type: object
-    TurnRoute:
-      enum:
-      - explore
-      - build
-      type: string
-    TurnRoutePayload:
-      properties:
-        route:
-          $ref: '#/components/schemas/TurnRoute'
-      required:
-      - route
-      title: TurnRoutePayload
-      type: object
     TurnStatusPayload:
       description: 'Payload for the turn-status chunk. The model id travels on the first
 
@@ -16993,6 +17156,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ConversationTitlePayload'
           - type: 'null'
+        draftSnapshot:
+          anyOf:
+          - $ref: '#/components/schemas/DraftSnapshot'
+          - type: 'null'
         edaAnalysisState:
           anyOf:
           - $ref: '#/components/schemas/EdaAnalysisState'
@@ -17088,10 +17255,6 @@ components:
         turnFailed:
           anyOf:
           - $ref: '#/components/schemas/TurnFailedPayload'
-          - type: 'null'
-        turnRoute:
-          anyOf:
-          - $ref: '#/components/schemas/TurnRoutePayload'
           - type: 'null'
         turnStatus:
           anyOf:

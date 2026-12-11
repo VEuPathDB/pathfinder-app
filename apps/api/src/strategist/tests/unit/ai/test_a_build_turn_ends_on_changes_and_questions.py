@@ -23,8 +23,6 @@ from pydantic_ai.models.function import (
 )
 from pydantic_ai.tools import DeferredToolRequests
 
-from strategist.ai.explore.explore_agent import ExploreAgent
-from strategist.ai.explore.explore_model import LeadModelContext
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.single.agent import (
@@ -32,6 +30,8 @@ from strategist.ai.single.agent import (
     build_single_agent,
     end_on_rows,
 )
+from strategist.ai.single.model import LeadModelContext
+from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.agent_texts import held_tools
 from strategist.tests._support.explore_turns import (

@@ -26,14 +26,12 @@ from strategist.ai.single.check_strategy import JUDGE_VERDICT
 from strategist_scripted.models.compaction import compaction, compacts_the_notes
 from strategist_scripted.models.directive import ArcDirective
 from strategist_scripted.models.measured import MeasuredModel
-from strategist_scripted.models.reads import instructions_of
 from strategist_scripted.models.reasons import with_reason
 from strategist_scripted.models.registry import arc_named
 from strategist_scripted.models.turn_arc import standing_directive
 
 _ROLES: tuple[RoleMarkers, ...] = (
     RoleMarkers(role="single", markers=frozenset({"suggest_next_steps"})),
-    RoleMarkers(role="explore", markers=frozenset({"propose_readings"})),
 )
 
 
@@ -43,13 +41,6 @@ def turn_directive(messages: list[ModelMessage]) -> ArcDirective:
     )
 
 
-_EXPLORE_MARK = "**Explore mode**"
-
-
-def explore_script(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    return arc_named(turn_directive(messages).arc).explore(messages)
-
-
 def single_script(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return arc_named(turn_directive(messages).arc).single(messages)
 
@@ -57,14 +48,12 @@ def single_script(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
 def _unmarked(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     if compacts_the_notes(messages):
         return compaction(messages)
-    if _EXPLORE_MARK in instructions_of(messages):
-        return explore_script(messages)
     return terminal_call({})
 
 
 STRATEGIST_SCRIPT = ScriptedModel(
     roles=_ROLES,
-    scripts={"explore": explore_script, "single": single_script},
+    scripts={"single": single_script},
     unknown=_unmarked,
 )
 

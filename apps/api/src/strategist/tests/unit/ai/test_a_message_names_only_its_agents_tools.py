@@ -106,15 +106,15 @@ def test_every_skip_glob_matches_a_file_and_hides_no_reached_module() -> None:
     [
         (
             "strategist.jobs.impls.eda_compute_impl.compute_result",
-            ("explore", "single"),
+            ("single",),
         ),
         (
             "strategist.ai.graph.turn_records.TurnMarkers",
-            ("explore", "single"),
+            ("single",),
         ),
         (
             "strategist.domain.exchanges.approval_card",
-            ("explore", "single"),
+            ("single",),
         ),
     ],
 )
@@ -133,7 +133,7 @@ def test_a_name_inside_a_longer_word_is_not_a_mention() -> None:
     assert named_tools("strategy.delete_step(x)") == frozenset()
     assert named_tools("step_id=3") == frozenset()
     assert named_tools("cites audit_gene_length:EXA_0003") == frozenset()
-    assert named_tools("count_search: counts a search") == {"count_search"}
+    assert named_tools("probe_search: probes a search") == {"probe_search"}
 
 
 def test_a_one_word_tool_counts_only_as_a_call_or_in_backticks() -> None:

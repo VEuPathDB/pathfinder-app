@@ -1,20 +1,10 @@
 from __future__ import annotations
 
-import pytest
-
-from strategist.ai.explore._explore_instructions import EXPLORE_INSTRUCTIONS
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 
 
-@pytest.mark.parametrize(
-    "instructions",
-    [SINGLE_INSTRUCTIONS, EXPLORE_INSTRUCTIONS],
-    ids=["single", "explore"],
-)
-def test_each_agent_answers_what_a_results_genes_do_from_the_site(
-    instructions: str,
-) -> None:
-    flat = " ".join(instructions.split())
+def test_the_single_agent_answers_what_a_results_genes_do_from_the_site() -> None:
+    flat = " ".join(SINGLE_INSTRUCTIONS.split())
 
     assert (
         "run_enrichment" in flat,

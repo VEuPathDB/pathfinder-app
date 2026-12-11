@@ -37,7 +37,7 @@ def test_the_count_compare_rule_lists_no_examples() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
 
     assert (
-        "A question that compares counts is counted with count_search and changes no "
+        "A question that compares counts is probed with probe_search and changes no "
         "step."
     ) in text
     assert "two strains" not in text

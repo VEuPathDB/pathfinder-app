@@ -20,7 +20,6 @@ import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersCon
 import { EdaPanel } from "./EdaPanel";
 import { RailToggle } from "./RailToggle";
 import { railSourceFixture } from "./railSourceFixture";
-import { ReviewPanel } from "./review/ReviewPanel";
 import { StrategyPanel } from "./StrategyPanel";
 
 const TWO_STEP: Strategy = {
@@ -140,7 +139,7 @@ describe("a rail with no owner", () => {
     expect(screen.queryByTestId("rail-strategy-insert-saved")).toBeNull();
   });
 
-  it("offers no owner control in the Review panel", async () => {
+  it("offers no owner control in Memory without Notes", async () => {
     const memory = {
       key: "k1",
       kind: "knowledge",
@@ -148,22 +147,19 @@ describe("a rail with no owner", () => {
       summary: "Use transport*",
       createdAt: "2026-11-01T00:00:00Z",
     };
+    const messages: UIMessage[] = [
+      {
+        id: "m1",
+        role: "assistant",
+        parts: [{ type: "data-memory-retrieved", data: { memories: [memory] } }],
+      },
+    ];
     render(
-      <ChatHelpersProvider
-        value={chat([
-          {
-            id: "m1",
-            role: "assistant",
-            parts: [{ type: "data-memory-retrieved", data: { memories: [memory] } }],
-          },
-        ])}
-      >
-        <ReviewPanel source={railSourceFixture({ owner: null })} />
-      </ChatHelpersProvider>,
+      <StrategyPanel source={railSourceFixture({ owner: null })} messages={messages} />,
     );
     await userEvent.click(screen.getByRole("button", { name: /^Memory/ }));
 
-    const panel = screen.getByTestId("review-panel");
+    const panel = screen.getByRole("region", { name: "Strategy detail" });
     expect(panel).toHaveTextContent("Transporter terms");
     expect(
       within(panel)

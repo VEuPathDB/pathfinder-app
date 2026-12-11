@@ -16,13 +16,11 @@ from veupathdb.domain.strategy import (
 
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.lead_reads import get_live_strategy_state
-from strategist.ai.lead.live_state import LiveStrategyState
+from strategist.ai.lead.last_change import the_last_change
 from strategist.ai.lead.turn_facts import turn_facts
 from strategist.domain.last_change import LastChange
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.sync_state import WDKSyncState
-from strategist.tests._support.run_context import run_context_for
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
 
 _SIGNAL_PEPTIDE = "Predicted Signal Peptide"
@@ -110,10 +108,7 @@ def test_a_turn_that_recorded_no_arrival_states_no_change() -> None:
 async def test_the_live_read_holds_the_change_the_facts_show() -> None:
     deps = _after_the_delete()
 
-    read = await get_live_strategy_state(run_context_for(deps, "call_1"))
-    live = LiveStrategyState.model_validate(read.return_value)
-
-    assert (live.last_change, turn_facts(deps).last_change) == (
+    assert (the_last_change(deps), turn_facts(deps).last_change) == (
         _DELETED,
         _DELETED,
     )

@@ -7,11 +7,10 @@ import pytest
 from langgraph.runtime import Runtime
 
 from strategist.ai.graph import nodes
+from strategist.ai.single import rows
 from strategist.services.conversations.message_ratings import TurnMemories
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
-    FIRST_READING,
-    SECOND_READING,
     SITE,
     explore_state,
     install_explore_doubles,
@@ -31,7 +30,8 @@ class _Finalized:
 
 @pytest.fixture
 def finalized(monkeypatch: pytest.MonkeyPatch) -> _Finalized:
-    install_explore_doubles(monkeypatch)
+    installed = install_explore_doubles(monkeypatch)
+    monkeypatch.setattr(rows, "get_stream_writer", lambda: installed.payloads.append)
     recorded = _Finalized()
 
     async def _no_turn_message(**kwargs: Any) -> None:
@@ -51,7 +51,7 @@ def finalized(monkeypatch: pytest.MonkeyPatch) -> _Finalized:
     return recorded
 
 
-async def test_finalize_after_an_explore_turn_writes_no_memory_and_keeps_its_state(
+async def test_finalize_after_an_unchanged_turn_writes_no_memory_and_keeps_its_state(
     finalized: _Finalized,
 ) -> None:
     state = explore_state(EXPLORE_PROMPT)
@@ -64,7 +64,6 @@ async def test_finalize_after_an_explore_turn_writes_no_memory_and_keeps_its_sta
 
     command = await nodes.finalize_turn_node(explored, runtime)
 
-    assert list(explored.domain.offered_readings) == [FIRST_READING, SECOND_READING]
     assert (finalized.writes, finalized.compactions, finalized.store.rows) == (
         [],
         0,

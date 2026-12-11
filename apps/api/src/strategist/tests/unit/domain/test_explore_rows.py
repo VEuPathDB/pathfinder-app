@@ -50,12 +50,12 @@ def test_a_question_row_carries_no_count() -> None:
         FollowUpRow(id="r1", label="Which stage?", kind="ask", count=3)
 
 
-def test_a_question_row_goes_to_explore_and_a_build_row_to_build() -> None:
+def test_a_question_row_and_a_build_row_route_to_build() -> None:
     asked = FollowUpRow(id="r1", label="Which stage?", kind="ask")
     built = FollowUpRow(
         id="r2", label=f"{BUILD_OPENING}Kinases", kind="build", reading="Kinases"
     )
-    assert (asked.route, built.route) == ("explore", "build")
+    assert (asked.route, built.route) == ("build", "build")
 
 
 def test_explore_offers_a_build_row_per_reading_then_its_questions() -> None:

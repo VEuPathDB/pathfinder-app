@@ -68,30 +68,32 @@ beforeEach(() => {
 });
 
 describe("the rail badge is scoped to the open conversation", () => {
-  it("raises no Review dot on a fresh conversation after another one ran a task", () => {
+  it("raises no Strategy dot on a fresh conversation after another one ran a task", () => {
     renderRail("conv-1", TASK_STARTED);
     expect(
-      screen.getByRole("button", { name: "Open Review" }),
-    ).toHaveAccessibleDescription("Review has updates");
+      screen.getByRole("button", { name: "Open Strategy" }),
+    ).toHaveAccessibleDescription("Strategy has updates");
 
-    screen.getByLabelText("Open Review").click();
-    expect(useRightRailStore.getState().lastSeen["conv-1"]?.reviewCount).toBe(1);
+    screen.getByLabelText("Open Strategy").click();
+    expect(useRightRailStore.getState().lastSeen["conv-1"]?.strategyActivityCount).toBe(
+      1,
+    );
 
     cleanup();
     renderRail("conv-2", []);
-    expect(screen.queryByText("Review has updates")).toBe(null);
+    expect(screen.queryByText("Strategy has updates")).toBe(null);
   });
 });
 
 describe("the rail's panel buttons", () => {
-  it("offers Strategy and Review, and Study only with a study", () => {
+  it("offers Strategy, and Study only with a study", () => {
     renderRail("conv-1", []);
     const rail = screen.getByRole("toolbar", { name: "Side panels" });
     expect(
       within(rail)
         .getAllByRole("button", { name: /^Open / })
         .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Open Strategy", "Open Review"]);
+    ).toEqual(["Open Strategy"]);
 
     cleanup();
     renderRail("conv-2", [
@@ -101,7 +103,7 @@ describe("the rail's panel buttons", () => {
       within(screen.getByRole("toolbar", { name: "Side panels" }))
         .getAllByRole("button", { name: /^Open / })
         .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Open Strategy", "Open Review", "Open Study"]);
+    ).toEqual(["Open Strategy", "Open Study"]);
   });
 });
 
@@ -109,7 +111,7 @@ describe("the rail panel floats over the thread when the chat would drop below 6
   it("floats as a drawer with a backdrop that closes it", async () => {
     setViewportWidth(980);
     useLeftSidebarStore.setState({ collapsed: true });
-    useRightRailStore.setState({ openPanel: "review" });
+    useRightRailStore.setState({ openPanel: "strategy" });
     renderRail("conv-1", []);
     expect(screen.getByTestId("rail-panel")).toHaveClass("absolute");
 
@@ -120,7 +122,7 @@ describe("the rail panel floats over the thread when the chat would drop below 6
 
   it("floats at 1200px beside an open sidebar", () => {
     setViewportWidth(1200);
-    useRightRailStore.setState({ openPanel: "review" });
+    useRightRailStore.setState({ openPanel: "strategy" });
     renderRail("conv-1", []);
     expect(screen.getByTestId("rail-panel")).toHaveClass("absolute");
   });
@@ -128,7 +130,7 @@ describe("the rail panel floats over the thread when the chat would drop below 6
   it("stays beside the chat when the chat keeps 600px", () => {
     setViewportWidth(1440);
     useLeftSidebarStore.setState({ collapsed: true });
-    useRightRailStore.setState({ openPanel: "review" });
+    useRightRailStore.setState({ openPanel: "strategy" });
     renderRail("conv-1", []);
     expect(screen.getByTestId("rail-panel").className.split(" ")).not.toContain(
       "absolute",
@@ -147,9 +149,9 @@ describe("the rail's buttons on a phone", () => {
     expect(
       screen.getByRole("toolbar", { name: "Side panels" }).parentElement,
     ).toHaveClass("max-sm:hidden");
-    await userEvent.click(within(slot).getByRole("button", { name: "Open Review" }));
+    await userEvent.click(within(slot).getByRole("button", { name: "Open Strategy" }));
 
-    expect(useRightRailStore.getState().openPanel).toBe("review");
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
     usePhoneBarStore.setState({ slot: null });
     slot.remove();
   });

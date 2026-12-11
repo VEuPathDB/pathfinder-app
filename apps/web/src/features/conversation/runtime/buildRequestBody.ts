@@ -5,7 +5,6 @@ import {
 } from "@veupathdb/assistant-client";
 
 import type { ChatRequestBody } from "@strategist/shared/generated/types/ChatRequestBody";
-import type { ThreadMode } from "@strategist/shared/generated/types/ThreadMode";
 import type { PhaseModelMap, PhaseReasoningMap } from "@/state/useSettingsStore";
 
 import { withConsultAnswers } from "../rail/consultActions";
@@ -22,7 +21,6 @@ export interface BuildChatRequestBodyArgs {
   /** Set only on the message that creates the thread: an existing thread
    *  keeps the assistant it was created with, and another id is refused. */
   assistantId?: string;
-  mode: ThreadMode;
 }
 
 export type ChatRequestBodyShape = TurnRequestBody<UIMessage>;
@@ -65,7 +63,6 @@ export function buildChatRequestBody(
       assistantId: args.assistantId,
       phaseModels: args.phaseModels,
       phaseReasoning: args.phaseReasoning,
-      mode: args.mode,
     },
   });
 }

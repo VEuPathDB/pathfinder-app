@@ -94,6 +94,15 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Check",
         ),
     ),
+    "inspect_draft": ToolDeclaration(
+        effect=ToolEffect.READS,
+        words=ToolWords(
+            verb="Inspected",
+            one="a draft",
+            doing="Inspecting",
+            base="Inspect",
+        ),
+    ),
     "lookup_gene_records": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
