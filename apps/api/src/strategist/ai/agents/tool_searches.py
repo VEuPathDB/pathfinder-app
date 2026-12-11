@@ -8,7 +8,13 @@ from strategist.domain.work_lines import ToolWords
 SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "probe_search": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
-        words=ToolWords(verb="Probed", one="a search", doing="Probing", base="Probe"),
+        words=ToolWords(
+            verb="Probed",
+            one="a search",
+            doing="Probing",
+            base="Probe",
+            named_by="search.label",
+        ),
     ),
     "combine_drafts": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
@@ -17,6 +23,7 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="drafts",
             doing="Combining",
             base="Combine",
+            named_by="label",
         ),
     ),
     "compare_search_variants": ToolDeclaration(

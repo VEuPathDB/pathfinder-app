@@ -188,6 +188,25 @@ def test_a_regrouped_expression_is_a_value_mismatch() -> None:
     assert [m.kind for m in found] == ["value"]
 
 
+def test_a_phyletic_species_list_matches_regardless_of_comma_spacing() -> None:
+    graph = _graph(
+        StrategyStepNode(
+            id="orth",
+            search_name="GenesByOrthologPattern",
+            parameters={"included_species": StringValue(value="pfac, pfad")},
+        )
+    )
+    asked = [
+        AskedValue(
+            search_name="GenesByOrthologPattern",
+            parameter="included_species",
+            value="pfac,pfad",
+        )
+    ]
+
+    assert _check(graph, counts={"orth": 42}, asked=asked) == []
+
+
 def test_an_asked_operator_no_combine_uses() -> None:
     found = _check(_signal_and_tm(CombineOp.UNION), operators=[CombineOp.INTERSECT])
     assert [m.kind for m in found] == ["operator"]

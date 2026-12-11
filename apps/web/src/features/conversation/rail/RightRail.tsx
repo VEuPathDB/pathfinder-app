@@ -31,6 +31,7 @@ export function RightRail({ source }: { source: RailSource }) {
   const { rightFloats } = useDockLayout();
   const leftDrawn = useLeftSidebarDrawn();
   const chat = useChatHelpers();
+  const isStreaming = chat.status === "submitted" || chat.status === "streaming";
   const activity = computeRailActivity(chat.messages);
 
   const [autoOpenChecked, setAutoOpenChecked] = useState<string | null>(null);
@@ -91,7 +92,11 @@ export function RightRail({ source }: { source: RailSource }) {
                   className="h-full"
                 >
                   {openPanel === "strategy" && (
-                    <StrategyPanel source={source} messages={chat.messages} />
+                    <StrategyPanel
+                      source={source}
+                      messages={chat.messages}
+                      isStreaming={isStreaming}
+                    />
                   )}
                   {openPanel === "study" && <EdaPanel source={source} />}
                 </motion.div>

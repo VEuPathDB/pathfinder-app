@@ -55,12 +55,11 @@ class CombineDraftsResult(CamelModel):
     handle: str
     label: str
     operator: CombineOp
-    left_handle: str
-    right_handle: str
-    left_count: int
-    right_count: int
+    handles: list[str]
+    input_counts: list[int]
     combined_count: int
     kept_percent: float | None = None
+    added_count: int | None = None
     sample_genes: list[DraftSampleRecord] = Field(default_factory=list)
     flags: list[DraftFlag] = Field(default_factory=list)
 
@@ -107,6 +106,18 @@ def require_draft(workspace: DraftWorkspace, handle: str) -> DraftEntry:
         )
         raise ModelRetry(msg)
     return entry
+
+
+def normalize_combine_op(operator: CombineOp) -> CombineOp:
+    if operator == CombineOp.LONLY:
+        return CombineOp.MINUS
+    if operator in SUPPORTED_COMBINE_OPS:
+        return operator
+    msg = (
+        f"combine_drafts supports INTERSECT, UNION, and MINUS, not "
+        f"{operator.value}. Use build_strategy or apply_operations."
+    )
+    raise ModelRetry(msg)
 
 
 def set_combine[T](

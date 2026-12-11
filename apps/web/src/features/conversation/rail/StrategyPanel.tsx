@@ -36,9 +36,11 @@ function latestDraftSnapshot(messages: readonly UIMessage[]): DraftSnapshot | nu
 export function StrategyPanel({
   source,
   messages = [],
+  isStreaming = false,
 }: {
   source: RailSource;
   messages?: readonly UIMessage[];
+  isStreaming?: boolean;
 }) {
   const { strategy, siteId, activeTasks, owner } = source;
   const actions = owner?.strategy ?? null;
@@ -48,7 +50,8 @@ export function StrategyPanel({
   const hasDraftSteps =
     draftSnapshot !== null &&
     draftSnapshot.committed !== true &&
-    (draftSnapshot.steps?.length ?? 0) > 0;
+    (draftSnapshot.steps?.length ?? 0) > 0 &&
+    (isStreaming || !hasSteps);
   const slide = useEntrance({
     initial: { height: 0, opacity: 0 },
     exit: { height: 0, opacity: 0 },
@@ -92,7 +95,9 @@ export function StrategyPanel({
           </motion.div>
         )}
       </AnimatePresence>
-      {hasDraftSteps && <DraftStrategySection snapshot={draftSnapshot} />}
+      {hasDraftSteps && (
+        <DraftStrategySection snapshot={draftSnapshot} isStreaming={isStreaming} />
+      )}
       {hasSteps ? (
         <div className="border-b border-border" data-testid="rail-strategy-panel">
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-4">

@@ -245,7 +245,7 @@ describe("StrategyPanel consolidated rail sections", () => {
     expect(screen.queryByText("Working now")).toBeNull();
   });
 
-  it("renders DraftStrategySection for uncommitted draft snapshots and hides it once committed", () => {
+  it("renders DraftStrategySection while streaming or empty and hides stale drafts when settled", () => {
     const uncommitted: DraftSnapshot = {
       committed: false,
       activeHandle: "d1",
@@ -276,16 +276,40 @@ describe("StrategyPanel consolidated rail sections", () => {
     expect(screen.getByTestId("draft-strategy-section")).toHaveTextContent(
       "Drafted kinases",
     );
+    expect(screen.queryByText("Checking")).toBeNull();
     expect(screen.queryByText("No strategy built yet")).toBeNull();
 
+    // During streaming, draft stays visible beside committed strategy
     rerender(
       <StrategyPanel
         source={railSourceFixture({ strategy: STRATEGY })}
-        messages={draftMsg(committed)}
+        messages={draftMsg(uncommitted)}
+        isStreaming
+      />,
+    );
+    expect(screen.getByTestId("draft-strategy-section")).toHaveTextContent("Checking");
+    expect(screen.getByTestId("rail-strategy-panel")).toBeVisible();
+
+    // Once streaming ends and strategy exists, stale uncommitted draft is hidden
+    rerender(
+      <StrategyPanel
+        source={railSourceFixture({ strategy: STRATEGY })}
+        messages={draftMsg(uncommitted)}
+        isStreaming={false}
       />,
     );
     expect(screen.queryByTestId("draft-strategy-section")).toBeNull();
     expect(screen.getByTestId("rail-strategy-panel")).toBeVisible();
+
+    // Committed snapshot also stays hidden
+    rerender(
+      <StrategyPanel
+        source={railSourceFixture({ strategy: STRATEGY })}
+        messages={draftMsg(committed)}
+        isStreaming
+      />,
+    );
+    expect(screen.queryByTestId("draft-strategy-section")).toBeNull();
   });
 
   it("renders NotesFold and MemoryFold below the strategy", async () => {

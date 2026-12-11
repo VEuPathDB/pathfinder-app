@@ -70,6 +70,7 @@ class DraftStepSummary(CamelModel):
     operator: CombineOp | None = None
     left_handle: str | None = None
     right_handle: str | None = None
+    input_handles: list[str] = Field(default_factory=list)
     total_count: int | None = None
     genome_percent: float | None = None
     read_to_cap: bool = False

@@ -146,7 +146,13 @@ function DraftStepRow({ step, active }: { step: DraftStepSummary; active: boolea
   );
 }
 
-export function DraftStrategySection({ snapshot }: { snapshot: DraftSnapshot }) {
+export function DraftStrategySection({
+  snapshot,
+  isStreaming = false,
+}: {
+  snapshot: DraftSnapshot;
+  isStreaming?: boolean;
+}) {
   const steps = snapshot.steps ?? [];
   if (steps.length === 0) return null;
   return (
@@ -157,9 +163,11 @@ export function DraftStrategySection({ snapshot }: { snapshot: DraftSnapshot }) 
             <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
               Draft
             </span>
-            <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              Checking
-            </span>
+            {isStreaming && (
+              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                Checking
+              </span>
+            )}
           </div>
           <span className="text-xs text-muted-foreground">
             {`${steps.length} ${steps.length === 1 ? "step" : "steps"}`}

@@ -169,5 +169,5 @@ def test_a_named_target_is_an_argument_the_tool_takes() -> None:
         for name, declared in TOOL_DECLARATIONS.items()
         if declared.words.named_by is not None
         and name in held
-        and declared.words.named_by not in held[name]
+        and declared.words.named_by.split(".", 1)[0] not in held[name]
     ] == []

@@ -8,6 +8,10 @@ from typing import Any, Literal, Protocol
 from uuid import uuid4
 
 from assistant_core.capabilities.repetition_guard import RepetitionGuard
+from assistant_core.capabilities.tool_input_guard import (
+    ToolInputBreach,
+    ToolInputStreamGuard,
+)
 from assistant_core.conversation.history import context_compaction
 from assistant_core.conversation.vercel_adapter import PhaseStreamEmitter
 from assistant_core.graph.emit import emit_chunk
@@ -27,6 +31,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     TextDeltaChunk,
     TextEndChunk,
     TextStartChunk,
+    ToolOutputErrorChunk,
 )
 from pydantic_ai.usage import RunUsage
 
@@ -141,6 +146,7 @@ async def _stream(
 ) -> tuple[CardHold, ReplyStream]:
     deps, turn = stream.deps, stream.turn
     guard = deps.tool_repetition_guard
+    input_guard = ToolInputStreamGuard()
     hold = CardHold(resumed={hint.tool_call_id for hint in turn.hints})
     reply = ReplyStream(
         show_facts=partial(preview_the_facts, writer, deps, run.capture),
@@ -180,6 +186,10 @@ async def _stream(
             ) as events:
                 async for event in events:
                     run.capture.note_model_output(event)
+                    breach = input_guard.check(event)
+                    if breach is not None:
+                        run.stop = RunStop(breach.user_reply, resumable=False)
+                        return
                     if isinstance(event, AgentRunResultEvent):
                         _absorb(event, stream, run, writer)
                     yield event
@@ -204,7 +214,20 @@ async def _stream(
                 run.capture.run_error = chunk.error_text
             for written in admitted(gate, hold, chunk):
                 emit_chunk(writer, written)
+        _emit_input_breach(writer, input_guard.breach)
     return hold, reply
+
+
+def _emit_input_breach(writer: Any, breach: ToolInputBreach | None) -> None:
+    if breach is None:
+        return
+    emit_chunk(
+        writer,
+        ToolOutputErrorChunk(
+            tool_call_id=breach.tool_call_id,
+            error_text=breach.message,
+        ),
+    )
 
 
 def _reply_of(state: PipelineState, run: ExploreRun) -> str | None:

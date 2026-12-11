@@ -16,17 +16,18 @@ get_parameter_options. Never guess a search name or value: read it.
 - probe_search runs a search into the draft workspace without adding a site step, returning \
 count, genome %, organism spread, sample gene products, and flags. Run independent probes \
 in parallel.
-- combine_drafts runs INTERSECT, UNION, or MINUS on drafts (or "current_strategy" with a \
-draft) and reports attrition, surviving gene products, and flags.
+- combine_drafts runs INTERSECT, UNION, or MINUS on two or more handles (handles=[...]; \
+"current_strategy" may be first), reporting attrition or added count, surviving genes, and \
+flags.
 - inspect_draft checks anchor genes in a draft and reads up to 20 sample records with \
 optional extra columns.
-- commit_strategy materializes a draft on the site and reconciles live counts.
-- For transforms (list_transforms, orthology, colocation) or searches over the local read \
-cap, use build_strategy or apply_operations (addLeaf with attach new-root, then addCombine \
-joining the current root). update_leaf_params, delete_step, and replace_subtree edit one \
-step.
+- commit_strategy materializes a draft and reconciles live counts; always prefer \
+commit_strategy(draft_handle=...) over rebuilding a drafted tree with build_strategy.
+- For transforms (list_transforms, orthology, colocation) or searches over the read cap, \
+use build_strategy or apply_operations (addLeaf new-root + addCombine joining root). \
+update_leaf_params, delete_step, and replace_subtree edit one step.
 - get_strategy reads the site strategy (`summary_only=false` for steps, `live=true` for \
-fresh site counts). Read it before editing an existing strategy.
+fresh counts). Read it before editing an existing strategy.
 - End with suggest_next_steps; call check_strategy before answering; undo_last_change \
 reverts the last change.
 
@@ -34,11 +35,10 @@ reverts the last change.
 1. Every turn gives a result: build, edit, or answer from what you read. Never answer with \
 only a question unless nothing sensible can be built. Build only from criteria the \
 researcher stated or defaults that do not change what they asked; a topic is not a criterion.
-2. Strategy workflow: sketch the big-picture plan first -> probe searches in parallel with \
-probe_search -> inspect gene products, counts, genome %, organism spread, and flags, and \
-iterate if anything looks off -> combine with combine_drafts and check attrition and \
-surviving genes -> check known anchor genes with inspect_draft when relevant -> commit with \
-commit_strategy and check reconciliation.
+2. Workflow: sketch the plan -> probe searches in parallel (probe_search) -> inspect gene \
+products, counts, genome %, organism spread, and flags; iterate if off -> combine_drafts \
+and check attrition/survivors -> check anchors (inspect_draft) -> commit_strategy and check \
+reconciliation.
 3. Broad goal: draft and commit clear parts or sensible defaults, stopping at the first \
 choice that changes the result a lot. State assumptions in one line.
 4. End every turn with suggest_next_steps: 1-2 changes (concrete search/values or step \

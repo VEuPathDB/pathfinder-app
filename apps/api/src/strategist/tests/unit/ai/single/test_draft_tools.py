@@ -2,41 +2,29 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from pydantic_ai import ApprovalRequired, ModelRetry, RunContext
+from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
-from veupathdb.domain.parameters import MultiPickValue, StringValue
+from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
-from veupathdb.wdk import WDKStrategyDetails
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.single import tools
-from strategist.ai.single.check_strategy import strategy_check
-from strategist.ai.tools.standalone import (
-    _draft_helpers,
-    draft_tools,
-    strategy_graph,
-)
+from strategist.ai.tools.standalone import _draft_helpers, draft_tools
 from strategist.ai.tools.standalone.draft_tools import (
     CombineDraftsResult,
     InspectDraftResult,
     ProbeSearchResult,
     combine_drafts,
-    commit_strategy,
     inspect_draft,
     probe_search,
 )
-from strategist.ai.tools.standalone.strategy_graph import StrategySummaryResponse
 from strategist.domain.root_genes import RootGenes
 from strategist.domain.strategy.draft import (
-    DraftEntry,
     DraftFlag,
     DraftSampleRecord,
-    DraftStepSummary,
     OrganismShare,
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
@@ -46,8 +34,6 @@ from strategist.services.experiment.variant_comparison import VariantInput, Vari
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
-from strategist.tests.unit.ai._strategy_judge import Judge, judged_context
-from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
 
 
 def _chunks(metadata: list[Any] | None, kind: str) -> list[DataChunk]:
@@ -184,17 +170,16 @@ async def test_combine_drafts_evaluates_exact_sets_and_reuses_samples(
     await probe_search(ctx, _search_input("Left"))
     await probe_search(ctx, _search_input("Right"))
 
-    out = await combine_drafts(ctx, "d1", "d2", CombineOp.INTERSECT)
+    out = await combine_drafts(ctx, ["d1", "d2"], CombineOp.INTERSECT)
     result = returned(out, CombineDraftsResult)
 
-    counts = (
-        result.handle,
-        result.left_count,
-        result.right_count,
-        result.combined_count,
+    assert (result.handle, result.input_counts, result.combined_count) == (
+        "d3",
+        [3, 3],
+        2,
     )
-    assert counts == ("d3", 3, 3, 2)
     assert result.kept_percent == pytest.approx(66.67, abs=0.01)
+    assert result.added_count is None
     assert fetched == [["G2", "G3"]]
     assert [g.gene_id for g in result.sample_genes] == ["G2", "G3"]
     entry = ctx.deps.drafts.get("d3")
@@ -204,6 +189,51 @@ async def test_combine_drafts_evaluates_exact_sets_and_reuses_samples(
     assert entry.ast.secondary_input_id == "d2"
     [snap] = _chunks(out.metadata, "data-draft-snapshot")
     assert snap.data["activeHandle"] == "d3"
+
+
+async def test_combine_drafts_supports_nary_union_lonly_and_rejects_bad_handles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "A": _probed(["G1", "G2"]),
+            "B": _probed(["G2", "G3"]),
+            "C": _probed(["G3", "G4"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(ctx, _search_input("A"))
+    await probe_search(ctx, _search_input("B"))
+    await probe_search(ctx, _search_input("C"))
+
+    union_out = await combine_drafts(
+        ctx, ["d1", "d2", "d3"], CombineOp.UNION, label="All hits"
+    )
+    union_res = returned(union_out, CombineDraftsResult)
+    assert union_res.handles == ["d1", "d2", "d3"]
+    assert union_res.input_counts == [2, 2, 2]
+    assert union_res.combined_count == 4
+    assert union_res.kept_percent is None
+    assert union_res.added_count == 2
+    union_entry = ctx.deps.drafts.get(union_res.handle)
+    assert union_entry is not None
+    assert union_entry.summary.input_handles == ["d1", "d2", "d3"]
+    assert union_entry.ast.primary_input is not None
+    assert union_entry.ast.primary_input.operator == CombineOp.UNION
+    assert union_entry.ast.secondary_input_id == "d3"
+
+    lonly_out = await combine_drafts(ctx, ["d1", "d2"], CombineOp.LONLY)
+    lonly_res = returned(lonly_out, CombineDraftsResult)
+    assert lonly_res.operator == CombineOp.MINUS
+    assert lonly_res.combined_count == 1
+    assert lonly_res.kept_percent == 50.0
+
+    with pytest.raises(ModelRetry, match="distinct"):
+        await combine_drafts(ctx, ["d1", "d1"], CombineOp.INTERSECT)
+
+    with pytest.raises(ModelRetry, match="first handle"):
+        await combine_drafts(ctx, ["d1", "current_strategy"], CombineOp.INTERSECT)
 
 
 async def test_combine_drafts_rejects_missing_or_capped_handles(
@@ -221,10 +251,10 @@ async def test_combine_drafts_rejects_missing_or_capped_handles(
     await probe_search(ctx, _search_input("Huge"))
 
     with pytest.raises(ModelRetry, match="d1, d2"):
-        await combine_drafts(ctx, "d1", "d99", CombineOp.INTERSECT)
+        await combine_drafts(ctx, ["d1", "d99"], CombineOp.INTERSECT)
 
     with pytest.raises(ModelRetry, match="read cap"):
-        await combine_drafts(ctx, "d1", "d2", CombineOp.INTERSECT)
+        await combine_drafts(ctx, ["d1", "d2"], CombineOp.INTERSECT)
 
 
 async def test_combine_drafts_joins_current_strategy_and_rejects_over_cap(
@@ -251,10 +281,10 @@ async def test_combine_drafts_joins_current_strategy_and_rejects_over_cap(
         "genes_of_the_strategy",
         AsyncMock(return_value=RootGenes(total=2, ids=("G1", "G2"))),
     )
-    out = await combine_drafts(ctx, "current_strategy", "d1", CombineOp.INTERSECT)
+    out = await combine_drafts(ctx, ["current_strategy", "d1"], CombineOp.INTERSECT)
     result = returned(out, CombineDraftsResult)
 
-    assert (result.left_count, result.right_count, result.combined_count) == (2, 2, 1)
+    assert (result.input_counts, result.combined_count) == ([2, 2], 1)
     entry = ctx.deps.drafts.get(result.handle)
     assert entry is not None
     assert entry.ast.primary_input_id == "step_existing"
@@ -266,7 +296,7 @@ async def test_combine_drafts_joins_current_strategy_and_rejects_over_cap(
         AsyncMock(return_value=Unread(reason="too large")),
     )
     with pytest.raises(ModelRetry, match="apply_operations"):
-        await combine_drafts(ctx, "current_strategy", "d1", CombineOp.INTERSECT)
+        await combine_drafts(ctx, ["current_strategy", "d1"], CombineOp.INTERSECT)
 
 
 async def test_inspect_draft_checks_anchors_and_handles_unread(
@@ -308,131 +338,3 @@ async def test_inspect_draft_checks_anchors_and_handles_unread(
     )
     assert (res_huge.held_anchors, res_huge.not_held_anchors) == ([], [])
     assert res_huge.unread_anchors == ["G1"]
-
-
-async def test_commit_strategy_asks_before_replacing_reconciles_drift_and_emits_chunks(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    api = install_stub_api(monkeypatch)
-    _patch_probe(monkeypatch, {"Kinases": _probed(["G1", "G2"])})
-
-    async def _live_strategy(strategy_id: int) -> WDKStrategyDetails:
-        step_id = next(iter(api.wdk.steps))
-        return WDKStrategyDetails.model_validate(
-            {
-                "strategyId": strategy_id,
-                "name": "Kinases",
-                "rootStepId": step_id,
-                "stepTree": {"stepId": step_id},
-                "steps": {
-                    str(step_id): {
-                        "id": step_id,
-                        "searchName": "GenesByText",
-                        "searchConfig": {"parameters": {}},
-                        "estimatedSize": 99,
-                    }
-                },
-            }
-        )
-
-    monkeypatch.setattr(api, "get_strategy", _live_strategy)
-    monkeypatch.setattr(
-        "strategist.services.strategies.tree_build.read_the_unread_kinds", AsyncMock()
-    )
-    monkeypatch.setattr(
-        "strategist.ai.single.replacing.get_stream_writer", lambda: lambda _c: None
-    )
-
-    session = StrategySession(site_id="plasmodb")
-    graph = StrategyGraph(graph_id="g1", name="Test", site_id="plasmodb")
-    graph.record_type = "transcript"
-    session.graph = graph
-
-    ctx = lead_run_context(strategy_session=session)
-    await probe_search(ctx, _search_input("Kinases"))
-
-    out = await commit_strategy(ctx, "d1", description="Kinase genes")
-    assert isinstance(out.return_value, dict)
-    assert out.return_value["reconciliation"]["matched"] is False
-    assert out.return_value["reconciliation"]["diffs"] == {"d1": [2, 99]}
-    assert ctx.deps.drafts.committed is True
-    assert len(_chunks(out.metadata, "data-graph-snapshot")) == 1
-    [snap] = _chunks(out.metadata, "data-draft-snapshot")
-    assert snap.data["committed"] is True
-    assert api.created_searches() == ["GenesByText"]
-
-    with pytest.raises(ApprovalRequired):
-        await commit_strategy(ctx, "d1")
-
-
-async def test_get_strategy_live_reads_fresh_site_counts(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    session = StrategySession(site_id="plasmodb")
-    graph = StrategyGraph(graph_id="g1", name="Test", site_id="plasmodb")
-    graph.record_type = "transcript"
-    graph.steps = flatten_tree(
-        StrategyStepNode(
-            id="s1",
-            search_name="GenesByTaxon",
-            parameters={"organism": MultiPickValue(values=["Pf3D7"])},
-        )
-    )
-    graph.recompute_roots()
-    session.graph = graph
-    session.sync_state = WDKSyncState(
-        wdk_step_ids={"s1": 100},
-        step_counts={"s1": 10},
-        wdk_strategy_id=500,
-    )
-    ctx = lead_run_context(strategy_session=session)
-    monkeypatch.setattr(strategy_graph, "read_the_unread_kinds", AsyncMock())
-    monkeypatch.setattr(
-        strategy_graph, "read_wdk_step_counts", AsyncMock(return_value={"s1": 42})
-    )
-
-    cached = returned(
-        await tools.get_strategy(ctx, summary_only=False, live=False),
-        StrategySummaryResponse,
-    )
-    live = returned(
-        await tools.get_strategy(ctx, summary_only=False, live=True),
-        StrategySummaryResponse,
-    )
-    assert cached.steps is not None
-    assert cached.steps[0].estimated_size == 10
-    assert live.steps is not None
-    assert live.steps[0].estimated_size == 42
-    assert live.root_count == 42
-
-
-async def test_check_strategy_surfaces_draft_flags_and_samples_to_judge() -> None:
-    judge = Judge({"matches_the_request": True})
-    ctx = judged_context(judge)
-    flag = DraftFlag(
-        kind="no_op_filter",
-        severity="warn",
-        message="Intersection kept 99.0% of the left step.",
-    )
-    ctx = replace(ctx)
-    ctx.deps.drafts.add(
-        DraftEntry(
-            summary=DraftStepSummary(
-                handle="d1",
-                kind="leaf",
-                label="Kinases",
-                total_count=5,
-                flags=[flag],
-                sample_genes=[_sample("PF3D7_0100100", "protein kinase, putative")],
-            ),
-            ast=StrategyStepNode(id="d1", search_name="GenesByText"),
-            record_keys=frozenset({("PF3D7_0100100", "PlasmoDB")}),
-            gene_ids=frozenset({"PF3D7_0100100"}),
-            samples_by_id={},
-        )
-    )
-
-    await strategy_check(ctx, [], [], None)
-
-    assert "no_op_filter" in judge.prompts[0]
-    assert "protein kinase, putative" in judge.prompts[0]

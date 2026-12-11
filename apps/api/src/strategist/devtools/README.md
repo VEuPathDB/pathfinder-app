@@ -262,6 +262,7 @@ with the compose database).
 | `veupathdb.devtools.wdk_capture` | opt-in WDK httpx capture (`--capture-wdk`) |
 | `gates.py` | the gate the CLI detects after a step, and the parts `respond` sends to answer it |
 | `usage.py` | CLI: `report` of cost and tokens per conversation, researcher and day |
+| `read_shared.py` | CLI: summarize a shared conversation URL/token (or saved snapshot/context JSON) |
 | `openapi.py` | CLI: `generate`/`check` for `packages/spec/openapi.{json,yaml}` |
 | `model_catalog.py` | CLI: `check`/`record`/`probe` for the model catalog against what each provider serves |
 | `wdk_fixtures.py` | CLI: `list`/`record`/`verify`/`vendor` for the WDK fixtures the tests replay and the pinned WDK schemas `verify` reads |

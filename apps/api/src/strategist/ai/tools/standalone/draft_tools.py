@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.types import JSONObject
+from pydantic import Field
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
 from veupathdb.domain.strategy import (
@@ -18,13 +21,14 @@ from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.single.replacing import ask_before_replacing
 from strategist.ai.tools.standalone._draft_helpers import (
     SAMPLE_LIMIT,
-    SUPPORTED_COMBINE_OPS,
     CombineDraftsResult,
+    CombineSide,
     InspectDraftResult,
     ProbeSearchResult,
     current_strategy_side,
     draft_side,
     fetch_samples,
+    normalize_combine_op,
     require_draft,
     set_combine,
 )
@@ -37,6 +41,7 @@ from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.draft import (
     DraftEntry,
+    DraftFlag,
     DraftSampleRecord,
     DraftStepSummary,
     combine_sanity_flags,
@@ -46,6 +51,7 @@ from strategist.services.experiment.variant_comparison import VariantInput
 from strategist.services.strategies.reconcile_draft import reconcile_committed_draft
 
 _MAX_INSPECT_LIMIT = 20
+_PAIR_COUNT = 2
 
 
 async def probe_search(
@@ -117,75 +123,128 @@ async def probe_search(
     )
 
 
+async def _resolve_combine_sides(
+    ctx: RunContext[LeadDeps], handles: list[str]
+) -> list[CombineSide]:
+    if len(set(handles)) != len(handles):
+        msg = "Cannot combine a draft with itself; pass distinct handles."
+        raise ModelRetry(msg)
+    if "current_strategy" in handles[1:]:
+        msg = '"current_strategy" may only appear as the first handle in handles.'
+        raise ModelRetry(msg)
+    sides: list[CombineSide] = []
+    for index, handle in enumerate(handles):
+        if index == 0 and handle == "current_strategy":
+            sides.append(await current_strategy_side(ctx))
+        else:
+            sides.append(draft_side(require_draft(ctx.deps.drafts, handle)))
+    return sides
+
+
+def _fold_combine(
+    sides: list[CombineSide], op: CombineOp, handle: str, final_label: str
+) -> tuple[
+    StrategyStepNode,
+    frozenset[tuple[str, ...]],
+    frozenset[str],
+    list[DraftFlag],
+]:
+    use_keys = all(bool(side.record_keys) for side in sides)
+    keys = sides[0].record_keys if use_keys else frozenset()
+    genes = sides[0].gene_ids
+    ast = sides[0].ast
+    organisms = list(sides[0].organisms)
+    flags: list[DraftFlag] = []
+
+    for idx, side in enumerate(sides[1:], start=1):
+        prev_count = len(genes)
+        if use_keys:
+            keys = set_combine(op, keys, side.record_keys)
+            genes = frozenset(k[0] for k in keys if k and k[0])
+        else:
+            genes = set_combine(op, genes, side.gene_ids)
+        is_last = idx == len(sides) - 1
+        flags = combine_sanity_flags(
+            operator=op,
+            left_count=prev_count,
+            right_count=len(side.gene_ids),
+            combined_count=len(genes),
+            left_organisms=organisms,
+            right_organisms=side.organisms,
+        )
+        organisms = list(dict.fromkeys([*organisms, *side.organisms]))
+        ast = StrategyStepNode(
+            id=handle if is_last else f"{handle}_part_{idx}",
+            search_name=COMBINE_SEARCH_NAME,
+            display_name=final_label
+            if is_last
+            else f"{sides[0].label} {op.value} ... ({idx + 1})",
+            operator=op,
+            primary_input=ast,
+            secondary_input=side.ast,
+        )
+    if len(sides) > _PAIR_COUNT and op != CombineOp.UNION and len(genes) > 0:
+        flags = combine_sanity_flags(
+            operator=op,
+            left_count=len(sides[0].gene_ids),
+            right_count=len(sides[-1].gene_ids),
+            combined_count=len(genes),
+            left_organisms=sides[0].organisms,
+            right_organisms=sides[-1].organisms,
+        )
+    return ast, keys, genes, flags
+
+
 async def combine_drafts(
     ctx: RunContext[LeadDeps],
-    left_handle: str,
-    right_handle: str,
+    handles: Annotated[list[str], Field(min_length=2)],
     operator: CombineOp,
     label: str | None = None,
 ) -> ToolReturn[CombineDraftsResult]:
-    """Combine two drafted steps (or ``"current_strategy"`` with a draft) locally
-    using exact set operations, returning attrition, flags, and sample genes.
+    """Combine two or more drafted steps (or ``"current_strategy"`` first)
+    locally using exact INTERSECT, UNION, or MINUS operations.
     """
-    if operator not in SUPPORTED_COMBINE_OPS:
-        msg = (
-            f"combine_drafts supports INTERSECT, UNION, and MINUS, not "
-            f"{operator.value}. Use build_strategy or apply_operations."
-        )
-        raise ModelRetry(msg)
-    if left_handle == right_handle:
-        msg = "Cannot combine a draft with itself; pass two distinct handles."
-        raise ModelRetry(msg)
-    right = draft_side(require_draft(ctx.deps.drafts, right_handle))
-    left = (
-        await current_strategy_side(ctx)
-        if left_handle == "current_strategy"
-        else draft_side(require_draft(ctx.deps.drafts, left_handle))
+    op = normalize_combine_op(operator)
+    sides = await _resolve_combine_sides(ctx, handles)
+    handle = ctx.deps.drafts.next_handle()
+    effective_label = label or f" {op.value} ".join(side.label for side in sides)
+    combined_ast, combined_keys, combined_genes, flags = _fold_combine(
+        sides, op, handle, effective_label
     )
-    if left.record_keys and right.record_keys:
-        combined_keys = set_combine(operator, left.record_keys, right.record_keys)
-        combined_genes = frozenset(k[0] for k in combined_keys if k and k[0])
-    else:
-        combined_keys = frozenset()
-        combined_genes = set_combine(operator, left.gene_ids, right.gene_ids)
 
-    left_count, right_count = len(left.gene_ids), len(right.gene_ids)
+    input_counts = [len(side.gene_ids) for side in sides]
     combined_count = len(combined_genes)
-    kept_percent = (
-        round((combined_count / left_count) * 100.0, 2) if left_count > 0 else None
-    )
-    flags = combine_sanity_flags(
-        operator=operator,
-        left_count=left_count,
-        right_count=right_count,
-        combined_count=combined_count,
-        left_organisms=left.organisms,
-        right_organisms=right.organisms,
-    )
+    if op == CombineOp.UNION:
+        kept_percent: float | None = None
+        added_count: int | None = combined_count - input_counts[0]
+    else:
+        kept_percent = (
+            round((combined_count / input_counts[0]) * 100.0, 2)
+            if input_counts[0] > 0
+            else None
+        )
+        added_count = None
+
     target_ids = sorted(combined_genes)[:SAMPLE_LIMIT]
-    known: dict[str, DraftSampleRecord] = {**right.samples_by_id, **left.samples_by_id}
+    known: dict[str, DraftSampleRecord] = {}
+    for side in reversed(sides):
+        known.update(side.samples_by_id)
     missing = [gid for gid in target_ids if gid not in known]
     if missing:
-        known.update(await fetch_samples(ctx.deps.site_id, right.record_type, missing))
+        known.update(
+            await fetch_samples(ctx.deps.site_id, sides[-1].record_type, missing)
+        )
     sample_genes = [known[gid] for gid in target_ids if gid in known]
-    handle = ctx.deps.drafts.next_handle()
-    effective_label = label or f"{left.label} {operator.value} {right.label}"
-    combined_ast = StrategyStepNode(
-        id=handle,
-        search_name=COMBINE_SEARCH_NAME,
-        display_name=effective_label,
-        operator=operator,
-        primary_input=left.ast,
-        secondary_input=right.ast,
-    )
+
     summary = DraftStepSummary(
         handle=handle,
         kind="combine",
         label=effective_label,
-        record_type=right.record_type,
-        operator=operator,
-        left_handle=left_handle,
-        right_handle=right_handle,
+        record_type=sides[-1].record_type,
+        operator=op,
+        left_handle=handles[0],
+        right_handle=handles[-1],
+        input_handles=list(handles),
         total_count=combined_count,
         flags=flags,
         sample_genes=sample_genes,
@@ -204,23 +263,27 @@ async def combine_drafts(
     result = CombineDraftsResult(
         handle=handle,
         label=effective_label,
-        operator=operator,
-        left_handle=left_handle,
-        right_handle=right_handle,
-        left_count=left_count,
-        right_count=right_count,
+        operator=op,
+        handles=list(handles),
+        input_counts=input_counts,
         combined_count=combined_count,
         kept_percent=kept_percent,
+        added_count=added_count,
         sample_genes=sample_genes,
         flags=flags,
     )
     status: ToolSummaryStatus = (
         "empty" if combined_count == 0 else ("warn" if flags else "ok")
     )
+    action = (
+        f"Combined {sides[0].label} and {sides[1].label}"
+        if len(sides) == _PAIR_COUNT
+        else f"Combined {len(sides)} drafts: {effective_label}"
+    )
     return with_summary(
         result,
-        action=f"Combined {left_handle} and {right_handle}",
-        result=counted_records(combined_count, right.record_type),
+        action=action,
+        result=counted_records(combined_count, sides[-1].record_type),
         ctx=ctx,
         status=status,
         extra=[draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)],
@@ -297,7 +360,11 @@ async def inspect_draft(
         action=f"Inspected {entry.summary.label}",
         result=f"{len(held_anchors)} held, {len(sample_genes)} sampled",
         ctx=ctx,
-        extra=[draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)],
+        extra=(
+            []
+            if ctx.deps.drafts.committed
+            else [draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)]
+        ),
     )
 
 

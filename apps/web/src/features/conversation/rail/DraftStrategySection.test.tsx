@@ -60,8 +60,8 @@ const SNAPSHOT: DraftSnapshot = {
 describe("DraftStrategySection", () => {
   afterEach(() => cleanup());
 
-  it("renders Draft and Checking badges with step counts and genome percent", () => {
-    render(<DraftStrategySection snapshot={SNAPSHOT} />);
+  it("renders Draft and Checking badges while streaming", () => {
+    render(<DraftStrategySection snapshot={SNAPSHOT} isStreaming />);
 
     const section = screen.getByTestId("draft-strategy-section");
     expect(section).toHaveTextContent("Draft");
@@ -74,6 +74,14 @@ describe("DraftStrategySection", () => {
     expect(step1).toHaveTextContent(
       "text_expression: kinase · organism: Plasmodium falciparum 3D7",
     );
+  });
+
+  it("hides Checking badge when idle", () => {
+    render(<DraftStrategySection snapshot={SNAPSHOT} />);
+
+    const section = screen.getByTestId("draft-strategy-section");
+    expect(section).toHaveTextContent("Draft");
+    expect(within(section).queryByText("Checking")).toBeNull();
   });
 
   it("highlights the active step handle", () => {

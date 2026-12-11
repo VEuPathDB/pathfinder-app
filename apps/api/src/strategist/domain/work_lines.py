@@ -54,7 +54,12 @@ class ToolWords(CamelModel):
     def named_in(self, args: Mapping[str, JsonValue]) -> str | None:
         if self.named_by is None:
             return None
-        match args.get(self.named_by):
+        current: object = args
+        for part in self.named_by.split("."):
+            if not isinstance(current, Mapping) or part not in current:
+                return None
+            current = current[part]
+        match current:
             case str() as named if named.strip():
                 return named
             case _:

@@ -14314,6 +14314,11 @@ components:
           - type: string
           - type: 'null'
           title: Righthandle
+        inputHandles:
+          items:
+            type: string
+          title: Inputhandles
+          type: array
         totalCount:
           anyOf:
           - type: integer

@@ -138,12 +138,22 @@ def test_a_running_call_names_the_target_its_arguments_name() -> None:
 
 
 def test_a_target_is_named_by_the_argument_its_words_name() -> None:
+    nested = ToolWords(
+        verb="Probed",
+        one="a search",
+        doing="Probing",
+        base="Probe",
+        named_by="search.label",
+    )
     assert [
         _RECORD.named_in({"gene_id": "PF3D7_0100100", "reason": "to see"}),
         _RECORD.named_in({"reason": "to see"}),
         _RECORD.named_in({"gene_id": 3}),
         _BUILD.named_in({"gene_id": "PF3D7_0100100"}),
-    ] == ["PF3D7_0100100", None, None, None]
+        nested.named_in({"search": {"label": "Signal peptide"}}),
+        nested.named_in({"search": "not-a-mapping"}),
+        nested.named_in({"search": {"label": "   "}}),
+    ] == ["PF3D7_0100100", None, None, None, "Signal peptide", None, None]
 
 
 def test_an_action_waiting_on_the_researcher_says_what_it_waits_on() -> None:

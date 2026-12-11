@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import replace
 from inspect import getdoc
 from typing import Annotated, Final
 
@@ -103,6 +105,7 @@ from strategist.ai.tools.standalone.step_tally import (
 )
 from strategist.ai.tools.standalone.strategy_graph import StrategySummaryResponse
 from strategist.ai.tools.standalone.strategy_rename import rename_strategy
+from strategist.ai.tools.standalone.stream_parts import draft_snapshot_chunk
 from strategist.ai.tools.standalone.variant_comparison import compare_search_variants
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
 from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
@@ -110,9 +113,11 @@ from strategist.domain.strategy.revision import strategy_revision
 from strategist.platform.refusals import KeyedRefusalToolset
 
 _BUILD_DESCRIPTION: Final = """\
-Build a strategy from one declarative tree. Over a strategy that exists it replaces \
-every step, so the researcher is asked first; to change a strategy, use apply_operations \
-or a tool that changes one step.
+Build a strategy from one declarative tree. If you already drafted the tree \
+with probe_search and combine_drafts, call commit_strategy(draft_handle=...) \
+instead of rebuilding it here. Over a strategy that exists build_strategy \
+replaces every step, so the researcher is asked first; to change a strategy, \
+use apply_operations or a tool that changes one step.
 
 The whole strategy is the one root argument: a step node whose combines nest their \
 inputs. INTERSECT(UNION(A, B), C) is
@@ -171,9 +176,22 @@ async def build_strategy(
     ask_before_replacing(ctx)
     graph = ctx.deps.runtime.strategy_session.get_graph(None)
     revision = None if graph is None else strategy_revision(graph.to_strategy_ast())
-    return await strategy.build_strategy(
+    out = await strategy.build_strategy(
         inner_context(ctx), root, description=description, base_revision=revision
     )
+    match out.return_value:
+        case Mapping() as body if (
+            ctx.deps.drafts.order
+            and not ctx.deps.drafts.committed
+            and (
+                body.get("wdkStrategyId") is not None or bool(body.get("pushedStepIds"))
+            )
+        ):
+            ctx.deps.drafts.mark_committed()
+            metadata = [*(out.metadata or ()), draft_snapshot_chunk(ctx.deps.drafts)]
+            return replace(out, metadata=metadata)
+        case _:
+            return out
 
 
 async def replace_subtree(
