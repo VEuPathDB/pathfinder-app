@@ -50,17 +50,17 @@ Notes belong to one conversation; memories reach every conversation of the accou
 
 Measured: every S2 build saved and pinned one note ("Note saved: Signal peptide and transmembrane intersection").
 
-## M5 - The Memory settings tab: edit, delete, tombstone - core on plasmodb
+## M5 - The Memory settings tab: add, edit, delete - core on plasmodb
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | Nav rail `Settings`, tab `Memory` | Open | `Search memories...`; sections `Gene sets`, `Strategies`, `Preferences`, `Knowledge`, `Cases`, each with a count, collapsed |
-| 2 | `Search memories...` | Type `gametocyte` | The N11 preference; an unmatched word reads `No memories matched "<word>".` |
-| 3 | The row | Click | Dialog `Edit memory`: `Name`, `Summary`, `Tags (comma-separated)`, `Content (JSON)`, `Auto-retrieve in future conversations`; `Cancel` / `Save` |
+| 1 | Nav rail `Settings`, tab `Memory` | Open | `Search memories...`, site filter, `+ Add memory`, and sections `Gene sets`, `Strategies`, `Preferences`, `Knowledge`, `Cases`, each with a count |
+| 2 | `Search memories...` | Type `gametocyte` | Matching rows with kind badges; an unmatched word reads `No memories matched "<word>".` |
+| 3 | The row | Click | Dialog `Edit memory`: `Name`, `Summary`, `Tags (comma-separated)`, `Use automatically in conversations`, collapsible `Advanced details (JSON)`; `Cancel` / `Save` |
 | 4 | Dialog | Change the summary to `UAT edited summary`, `Save` | The row shows the new summary; the next turn's recall uses it |
-| 5 | `Content (JSON)` | Enter `[1]` | `Invalid JSON - must be an object.`; `Save` disabled |
-| 6 | A `Cases` row (from S2) | `Delete <name>` | Browser confirm `Delete "<name>"? Strategist will not save it again on its own.`; OK removes it |
-| 7 | New conversation | Send the S2 prompt again and wait for the build to settle | The deleted case is not written back: the `Cases` count is unchanged |
+| 5 | `Advanced details (JSON)` | Open and enter `[1]` | `Invalid JSON - must be an object.`; `Save` disabled |
+| 6 | Any row | `Delete <name>` -> confirm in dialog | Row is removed without a native browser confirm alert |
+| 7 | `+ Add memory` | Add a `Preference`, `Add` | Row appears in `Preferences` immediately |
 
 ## M6 - A preference remembered across conversations - core on plasmodb
 

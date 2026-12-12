@@ -1,5 +1,13 @@
 import type { MemoryItem, MemoryKind, MemoryListResponse } from "@strategist/shared";
 
+export const MEMORY_KIND_ORDER: readonly MemoryKind[] = [
+  "gene_set_note",
+  "strategy",
+  "preference",
+  "knowledge",
+  "case",
+];
+
 /** How the app names each kind of memory: one of them, and a list of them. */
 export const MEMORY_KIND_LABELS: Record<MemoryKind, { one: string; many: string }> = {
   gene_set_note: { one: "Gene set", many: "Gene sets" },

@@ -68,6 +68,7 @@ BODY_SITE_UNGATED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/eval/build-gold"),
         ("POST", "/api/v1/eval/strategy-gene-ids"),
         ("POST", "/api/v1/gene-sets/import"),
+        ("POST", "/api/v1/memories"),
     }
 )
 
@@ -98,6 +99,8 @@ LOCAL_READ_UNGATED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/conversations/saved-strategy-consumers"),
         ("POST", "/api/v1/conversations/{conversation_id}/begin"),
         ("GET", "/api/v1/gene-sets"),
+        ("GET", "/api/v1/memories"),
+        ("GET", "/api/v1/memories/search"),
         ("DELETE", "/api/v1/user/data"),
     }
 )

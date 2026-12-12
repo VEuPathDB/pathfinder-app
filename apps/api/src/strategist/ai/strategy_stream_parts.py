@@ -9,7 +9,10 @@ from assistant_core.conversation.stream_parts.registry import (
     StreamPartRegistry,
 )
 
-from strategist.ai.graph.stream_events import RecalledMemoriesPayload
+from strategist.ai.graph.stream_events import (
+    RecalledMemoriesPayload,
+    SavedMemoryEvent,
+)
 from strategist.ai.stream_part_payloads import (
     ControlTestResults,
     GeneSet,
@@ -44,6 +47,7 @@ def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-scored-comparison", ScoredComparison)
     registry.register("data-facts", TurnFacts)
     registry.register("data-memory-retrieved", RecalledMemoriesPayload)
+    registry.register("data-memory-saved", SavedMemoryEvent)
     registry.register("data-reply-links", ReplyLinks)
     registry.register(FOLLOW_UPS_PART, FollowUpRows)
     registry.register(WORK_LINES_PART, WorkLines)

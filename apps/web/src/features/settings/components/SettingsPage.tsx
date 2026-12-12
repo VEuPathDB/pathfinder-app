@@ -88,7 +88,7 @@ function TabBody({ tab, siteId }: { tab: SettingsTab; siteId: string }) {
     case "data":
       return <DataSettings siteId={siteId} />;
     case "memory":
-      return <MemorySettings />;
+      return <MemorySettings siteId={siteId} />;
     case "privacy":
       return <PrivacySettings />;
     case "advanced":

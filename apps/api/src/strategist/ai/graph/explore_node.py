@@ -69,7 +69,6 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.stream_events import recalled_memories_event
 from strategist.ai.graph.turn_node import turn_node
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
 from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
@@ -121,7 +120,6 @@ def _absorb(
     run.output = output
     run.result_messages = list(event.result.all_messages())
     if isinstance(output, DeferredToolRequests):
-        ask_about_the_preferences(output, writer)
         run.parked = explore_park(
             output,
             stream.deps,

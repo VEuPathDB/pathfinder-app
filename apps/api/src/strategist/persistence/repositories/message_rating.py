@@ -21,15 +21,6 @@ __all__ = ["MessageRatingRepository"]
 _WITHHELD = TypeAdapter(list[WithheldCase])
 
 
-def _merged(
-    current: Sequence[WithheldCase], added: Sequence[WithheldCase]
-) -> list[WithheldCase]:
-    """Every withheld case once per key; a later value replaces an earlier one."""
-    by_key = {case.key: case for case in current}
-    by_key.update({case.key: case for case in added})
-    return list(by_key.values())
-
-
 class MessageRatingRepository:
     """Read and write the rating rows of one user's messages."""
 
@@ -93,26 +84,6 @@ class MessageRatingRepository:
         await self.session.flush()
         await self.session.refresh(row)
         return MessageRatingView.model_validate(row)
-
-    async def record_turn_cases(
-        self,
-        *,
-        message_id: UUID,
-        conversation_id: UUID,
-        user_id: UUID,
-        keys: Sequence[str],
-        withheld: Sequence[WithheldCase],
-    ) -> None:
-        """Add a turn's case keys and withheld values to the message's row."""
-        row = await self._row(
-            message_id=message_id, conversation_id=conversation_id, user_id=user_id
-        )
-        current = MessageRatingView.model_validate(row)
-        row.case_keys = list(dict.fromkeys([*current.case_keys, *keys]))
-        row.withheld_cases = _WITHHELD.dump_python(
-            _merged(current.withheld_cases, withheld), mode="json"
-        )
-        await self.session.flush()
 
     async def set_withheld(
         self,

@@ -3,12 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/features/settings/api/memories", () => ({
-  getMemorySetting: vi.fn(),
-  putMemorySetting: vi.fn(),
-}));
+import type * as MemoriesApi from "@/lib/api/memories";
 
-import { getMemorySetting, putMemorySetting } from "@/features/settings/api/memories";
+vi.mock("@/lib/api/memories", async (importOriginal) => {
+  const actual = await importOriginal<typeof MemoriesApi>();
+  return {
+    ...actual,
+    getMemorySetting: vi.fn(),
+    putMemorySetting: vi.fn(),
+  };
+});
+
+import { getMemorySetting, putMemorySetting } from "@/lib/api/memories";
 import { createTestWrapper } from "@/lib/query/testing";
 
 import { MemorySwitch } from "./MemorySwitch";

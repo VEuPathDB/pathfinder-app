@@ -32,6 +32,7 @@ SINGLE_SIGNAL_ARC: Final = "single-signal"
 SINGLE_ROW_ARC: Final = "single-row"
 SINGLE_REPLACE_ARC: Final = "single-replace"
 REMEMBER_ARC: Final = "remember"
+ASK_ACCOUNT_ARC: Final = "ask-account"
 SINGLE_EXPORT_ARC: Final = "single-export"
 EXPLORE_EXPORT_ARC: Final = "explore-export"
 READ_LOOP_ARC: Final = "read-loop"
@@ -47,6 +48,7 @@ REPLACED_REPLY: Final = (
 )
 EXPORTED_REPLY: Final = "[mock] The file of the result is under this reply."
 REMEMBERED_REPLY: Final = "[mock] The preference is kept for your later conversations."
+ACCOUNT_READ_REPLY: Final = "[mock] Account access handled."
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
 PICKED_REPLY: Final = "[mock] The picked plan is built as pinned:"
 _PINNED_STRUCTURE: Final = "- structure: "
@@ -119,6 +121,13 @@ def _remember() -> ToolCallPart:
     )
 
 
+def _ask_account() -> ToolCallPart:
+    return scripted_call(
+        "ask_to_read_the_account",
+        {"what": "Read your saved strategies on PlasmoDB"},
+    )
+
+
 def _sent_back_for_rows(messages: list[ModelMessage]) -> bool:
     return any(
         isinstance(part, UserPromptPart) and ROWS_OWED in str(part.content)
@@ -175,6 +184,12 @@ def off_topic_reply(messages: list[ModelMessage]) -> TextPart:
 
 def single_remember(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
     return played([_remember(), _checked(), _offered([])], REMEMBERED_REPLY, messages)
+
+
+def single_ask_account(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
+    return played(
+        [_ask_account(), _checked(), _offered([])], ACCOUNT_READ_REPLY, messages
+    )
 
 
 def single_read_loop(messages: list[ModelMessage]) -> ToolCallPart:

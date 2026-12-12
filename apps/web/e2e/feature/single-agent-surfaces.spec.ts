@@ -149,10 +149,14 @@ test.describe("Single-agent UI surfaces", { tag: "@turn" }, () => {
     await chatPage.sendAndSettle(
       prompt("remember", "Remember that I work with P. falciparum 3D7."),
     );
-    await chatPage.approveCard();
-    await expect(
-      chatPage.assistantReply(/preference is kept/i).getByTestId("work-line-text"),
-    ).toContainText([/a note/i, "Checked the strategy against the request"]);
+    const rememberReply = chatPage.assistantReply(/preference is kept/i);
+    await expect(rememberReply.getByTestId("data-memory-saved")).toContainText(
+      "Saved to memory",
+    );
+    await expect(rememberReply.getByTestId("work-line-text")).toContainText([
+      /memory/i,
+      "Checked the strategy against the request",
+    ]);
 
     await expect
       .poll(

@@ -86,4 +86,27 @@ describe("MemorySection", () => {
     fireEvent.click(screen.getByTestId("memory-row-body"));
     expect(onEdit).toHaveBeenCalledWith(item);
   });
+
+  it("supports controlled open state and per-section Load more", () => {
+    const onToggle = vi.fn();
+    const onLoadMore = vi.fn();
+    render(
+      <MemorySection
+        title="Knowledge"
+        items={[makeItem("a")]}
+        isOpen
+        onToggle={onToggle}
+        hasMore
+        onLoadMore={onLoadMore}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onToggleAutoRetrieve={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("a")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /load more knowledge/i }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /Knowledge/ }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
 });

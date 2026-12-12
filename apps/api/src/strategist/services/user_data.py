@@ -85,8 +85,9 @@ async def purge_user_data(
     under another application is untouched. An audit run, an audit verdict and
     a staged eval candidate each name a site, so a purge of one site clears
     only that site's. An empty
-    site is every site. A memory names no site, so only a purge of every site
-    clears the memories and the tombstones that hold them out.
+    site is every site. A purge of one site clears only memories scoped to that
+    site (keeping global preferences and other sites), while a purge of every
+    site clears all memories and the tombstones that hold them out.
     The memories go after the relational purge commits, so a failure there
     raises with every memory still in place and the call can be repeated.
     """
@@ -176,7 +177,7 @@ async def purge_user_data(
 
     await session.commit()
 
-    memories = 0 if site_id else await purge_memories(memory_store, session, user_id)
+    memories = await purge_memories(memory_store, session, user_id, site_id=site_id)
 
     strategies_handled = hard_deleted_count + dismissed_count
     logger.info(
@@ -215,8 +216,10 @@ async def _memory_keys(
     store: MemoryStore,
     user_id: UUID,
     kind: MemoryKind,
+    *,
+    site_id: str | None = None,
 ) -> list[str]:
-    """Every key one user holds of one kind."""
+    """Keys one user holds of one kind, optionally filtered to one site."""
     keys: list[str] = []
     offset = 0
     while True:
@@ -226,7 +229,11 @@ async def _memory_keys(
             limit=_MEMORY_PAGE,
             offset=offset,
         )
-        keys.extend(stored.key for stored in page)
+        keys.extend(
+            stored.key
+            for stored in page
+            if site_id is None or stored.value.site_id == site_id
+        )
         if len(page) < _MEMORY_PAGE:
             return keys
         offset += _MEMORY_PAGE
@@ -236,19 +243,23 @@ async def purge_memories(
     store: MemoryStore,
     session: AsyncSession,
     user_id: UUID,
+    *,
+    site_id: str | None = None,
 ) -> int:
-    """Delete one user's memories, and the tombstones that hold them out.
+    """Delete one user's memories (or one site's), and tombstones on full purge.
 
-    A tombstone left behind would keep a future memory of the same content
-    from ever being written. A failure reaches the caller: the memories that
-    remain are the ones a repeat of the purge deletes.
+    A tombstone left behind on a full purge would keep a future memory of the
+    same content from ever being written. A failure reaches the caller: the
+    memories that remain are the ones a repeat of the purge deletes.
     """
     deleted = 0
     for kind in MEMORY_KINDS:
-        keys = await _memory_keys(store, user_id, kind)
+        keys = await _memory_keys(store, user_id, kind, site_id=site_id)
         for key in keys:
             await store.delete(user_id=user_id, kind=kind, key=key)
         deleted += len(keys)
+    if site_id is not None:
+        return deleted
     await session.execute(
         delete(MemoryTombstoneRow).where(
             MemoryTombstoneRow.user_id == user_id,

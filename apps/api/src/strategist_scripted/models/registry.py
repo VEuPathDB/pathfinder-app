@@ -7,6 +7,7 @@ from dataclasses import replace
 from strategist_scripted.models.arc import Arc
 from strategist_scripted.models.directive import ECHO
 from strategist_scripted.models.single_arcs import (
+    ASK_ACCOUNT_ARC,
     EXPLORE_EXPORT_ARC,
     READ_LOOP_ARC,
     REMEMBER_ARC,
@@ -17,6 +18,7 @@ from strategist_scripted.models.single_arcs import (
     SINGLE_SIGNAL_ARC,
     explore_export,
     off_topic_reply,
+    single_ask_account,
     single_build,
     single_export,
     single_read_loop,
@@ -40,6 +42,7 @@ ARCS: dict[str, Arc] = {
     SINGLE_ROW_ARC: replace(_ASKED, single=single_row),
     SINGLE_REPLACE_ARC: replace(_ASKED, single=single_replace),
     REMEMBER_ARC: replace(_ASKED, single=single_remember),
+    ASK_ACCOUNT_ARC: replace(_ASKED, single=single_ask_account),
     READ_LOOP_ARC: replace(_ASKED, single=single_read_loop),
     SINGLE_EXPORT_ARC: replace(_ASKED, single=single_export),
     EXPLORE_EXPORT_ARC: replace(_ASKED, single=explore_export),

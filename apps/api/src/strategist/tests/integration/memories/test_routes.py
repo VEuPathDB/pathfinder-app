@@ -135,3 +135,55 @@ async def test_a_case_lists_and_deletes_like_any_kind(
     deleted = await authed_client.delete(f"/api/v1/memories/{key}?kind=case")
     assert deleted.status_code == 204
     assert await app_memory_store.list_all(user_id=authed_user_id, kind="case") == []
+
+
+@pytest.mark.asyncio
+async def test_create_list_filter_and_rename_preference_routes(
+    authed_client: httpx.AsyncClient,
+    authed_user_id: UUID,
+    app_memory_store: MemoryStore,
+) -> None:
+    del app_memory_store, authed_user_id
+    created = await authed_client.post(
+        "/api/v1/memories",
+        json={
+            "kind": "preference",
+            "name": "Default organism",
+            "summary": "Prefer P. falciparum 3D7",
+            "tags": ["malaria"],
+            "siteId": "plasmodb",
+            "content": {"organism": "Plasmodium falciparum 3D7"},
+        },
+    )
+    assert created.status_code == 201, created.text
+    first = created.json()
+    assert first["key"] == "default-organism"
+
+    tox_created = await authed_client.post(
+        "/api/v1/memories",
+        json={
+            "kind": "knowledge",
+            "name": "Toxo note",
+            "summary": "ME49 cyst markers",
+            "siteId": "toxodb",
+            "content": {},
+        },
+    )
+    assert tox_created.status_code == 201, tox_created.text
+
+    plasmo_only = await authed_client.get(
+        "/api/v1/memories", params={"kind": "knowledge", "siteId": "plasmodb"}
+    )
+    assert plasmo_only.status_code == 200
+    assert plasmo_only.json()["knowledge"] == []
+    assert plasmo_only.json()["hasMoreByKind"] == {"knowledge": False}
+
+    renamed = await authed_client.patch(
+        f"/api/v1/memories/{first['key']}?kind=preference",
+        json={"name": "Preferred strain"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["key"] == "preferred-strain"
+
+    listed = await authed_client.get("/api/v1/memories", params={"kind": "preference"})
+    assert [row["key"] for row in listed.json()["preferences"]] == ["preferred-strain"]

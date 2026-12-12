@@ -210,7 +210,7 @@ class Settings(RuntimeSettings, VEuPathDBSettings, McpSettings, EmbeddingSetting
     strategist_chat_provider: str = ""
 
     memory_on_by_default: bool = Field(
-        default=False,
+        default=True,
         description=(
             "Whether memory is on for an account that never set the Memory switch. "
             "An account's own setting always wins."

@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 from assistant_core.memory.schemas import MemoryValue
 from assistant_core.persistence.models import Conversation, Message
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from strategist.domain.message_rating import Rating, WithheldCase
@@ -104,18 +104,19 @@ async def test_a_cleared_rating_is_not_listed_and_keeps_its_keys(
     message_id = thread.messages[0]
     async with session_maker() as session:
         repo = MessageRatingRepository(session)
-        await repo.record_turn_cases(
-            message_id=message_id,
-            conversation_id=thread.conversation_id,
-            user_id=thread.user_id,
-            keys=["case:abc"],
-            withheld=[],
-        )
         await repo.set_rating(
             message_id=message_id,
             conversation_id=thread.conversation_id,
             user_id=thread.user_id,
             rating="dislike",
+        )
+        await session.execute(
+            update(MessageRating)
+            .where(MessageRating.message_id == message_id)
+            .values(case_keys=["case:abc"])
+        )
+        await repo.set_withheld(
+            message_id, user_id=thread.user_id, withheld=[_withheld("case:abc")]
         )
         cleared = await repo.set_rating(
             message_id=message_id,
@@ -130,37 +131,7 @@ async def test_a_cleared_rating_is_not_listed_and_keeps_its_keys(
     assert cleared.rating is None
     assert cleared.rated_at is None
     assert cleared.case_keys == ["case:abc"]
-
-
-async def test_recording_the_cases_twice_unions_the_keys_and_the_withheld(
-    thread: _Thread,
-    session_maker: async_sessionmaker[AsyncSession],
-) -> None:
-    message_id = thread.messages[0]
-    async with session_maker() as session:
-        repo = MessageRatingRepository(session)
-        await repo.record_turn_cases(
-            message_id=message_id,
-            conversation_id=thread.conversation_id,
-            user_id=thread.user_id,
-            keys=["case:abc"],
-            withheld=[_withheld("case:abc")],
-        )
-        await repo.record_turn_cases(
-            message_id=message_id,
-            conversation_id=thread.conversation_id,
-            user_id=thread.user_id,
-            keys=["case:abc", "case:def"],
-            withheld=[_withheld("case:def")],
-        )
-        await session.commit()
-        row = await repo.get(message_id, user_id=thread.user_id)
-
-    assert row is not None
-    assert row.rating is None
-    assert row.case_keys == ["case:abc", "case:def"]
-    assert [case.key for case in row.withheld_cases] == ["case:abc", "case:def"]
-    assert row.withheld_cases[0].value.content == {"root_count": 142}
+    assert [c.key for c in cleared.withheld_cases] == ["case:abc"]
 
 
 async def test_other_ratings_are_read_by_the_keys_they_share(
@@ -175,18 +146,16 @@ async def test_other_ratings_are_read_by_the_keys_they_share(
             (second, ["case:xyz"], "like"),
         )
         for message_id, keys, rating in rated:
-            await repo.record_turn_cases(
-                message_id=message_id,
-                conversation_id=thread.conversation_id,
-                user_id=thread.user_id,
-                keys=keys,
-                withheld=[],
-            )
             await repo.set_rating(
                 message_id=message_id,
                 conversation_id=thread.conversation_id,
                 user_id=thread.user_id,
                 rating=rating,
+            )
+            await session.execute(
+                update(MessageRating)
+                .where(MessageRating.message_id == message_id)
+                .values(case_keys=keys)
             )
         await session.commit()
         sharing = await repo.others_for_keys(

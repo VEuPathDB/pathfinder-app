@@ -37,10 +37,9 @@ class MemoryListResponse(CamelModel):
     """Paginated list, grouped by namespace.
 
     ``page_size`` and ``offset`` echo the query params. ``has_more`` is
-    ``True`` when at least one namespace returned a full page (i.e. more
-    rows likely exist at the next offset). Clients use this to decide
-    whether to render a "load more" affordance without an additional
-    count query.
+    ``True`` when at least one requested namespace returned a full page, and
+    ``has_more_by_kind`` reports the flag per namespace so clients can paginate
+    one section without clearing others.
     """
 
     gene_set_notes: list[MemoryItem]
@@ -51,12 +50,23 @@ class MemoryListResponse(CamelModel):
     page_size: int
     offset: int
     has_more: bool
+    has_more_by_kind: dict[MemoryKind, bool] = Field(default_factory=dict)
+
+
+class MemoryCreateRequest(CamelModel):
+    kind: MemoryKind
+    name: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=400)
+    tags: list[str] = Field(default_factory=list, max_length=8)
+    site_id: str | None = None
+    content: dict[str, object] = Field(default_factory=dict)
+    auto_retrieve: bool = True
 
 
 class MemoryEditRequest(CamelModel):
-    name: str | None = None
-    summary: str | None = None
-    tags: list[str] | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    summary: str | None = Field(default=None, min_length=1, max_length=400)
+    tags: list[str] | None = Field(default=None, max_length=8)
     content: dict[str, object] | None = None
     auto_retrieve: bool | None = None
 

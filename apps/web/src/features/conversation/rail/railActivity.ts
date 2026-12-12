@@ -11,6 +11,7 @@ const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
   "data-background-task-started": "strategyActivityCount",
   "data-scratchpad-updated": "strategyActivityCount",
   "data-memory-retrieved": "strategyActivityCount",
+  "data-memory-saved": "strategyActivityCount",
   "data-eda.analysis-state": "studyCount",
   "data-eda.subset-preview": "studyCount",
   "data-eda.viz": "studyCount",

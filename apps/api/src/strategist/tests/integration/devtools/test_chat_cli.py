@@ -210,7 +210,7 @@ async def test_run_prompt_stops_at_gate_then_respond_advances(tmp_path: Path) ->
     conv = uuid4()
     run_args = parse_run_args(
         [
-            "Keep 3D7 as my organism [[arc:remember]]",
+            "Read my saved strategies [[arc:ask-account]]",
             "--site",
             "plasmodb",
             "--mock",
@@ -225,7 +225,7 @@ async def test_run_prompt_stops_at_gate_then_respond_advances(tmp_path: Path) ->
     )
     await run_once(run_args)
     gate = json.loads((run_dir / "gate.json").read_text())
-    assert (gate["kind"], gate["tool"]) == ("approval", "remember")
+    assert (gate["kind"], gate["tool"]) == ("approval", "ask_to_read_the_account")
 
     resp_args = parse_respond_args(
         [

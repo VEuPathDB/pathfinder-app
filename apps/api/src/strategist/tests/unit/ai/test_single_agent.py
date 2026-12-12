@@ -66,6 +66,7 @@ _TOOLS = frozenset(
         "read_gene_set",
         "search_memory",
         "remember",
+        "forget_memory",
         "probe_search",
         "combine_drafts",
         "inspect_draft",

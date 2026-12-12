@@ -6,18 +6,15 @@ message as an eval case, and reports the rating with the turn's usage.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
 from assistant_core.conversation.authz import get_visible_conversation
-from assistant_core.memory.autowrite import MemoryCandidate, auto_write_memories
 from assistant_core.memory.deadline import memory_store_deadline
 from assistant_core.memory.schemas import MemoryValue
 from assistant_core.memory.store import MemoryStore
-from assistant_core.memory.tombstones import TombstoneRepository
 from assistant_core.persistence.models import Conversation, Message
 from assistant_core.platform.db import DBSessionFactory, async_session_factory
 from assistant_core.platform.pydantic_base import CamelModel
@@ -29,7 +26,6 @@ from strategist.domain.message_rating import (
     CASE_KIND,
     Rating,
     WithheldCase,
-    partition_cases,
     settle_cases,
 )
 from strategist.persistence.models import MessageRatingView
@@ -47,12 +43,10 @@ from strategist.services.eval_data.rated import (
 __all__ = [
     "RatedMessage",
     "RatedMessageList",
-    "TurnMemories",
     "clear_message_rating",
     "list_message_ratings",
     "rate_message",
     "rating_lock",
-    "write_turn_memories",
 ]
 
 
@@ -310,92 +304,3 @@ async def list_message_ratings(
     return RatedMessageList(
         ratings=[RatedMessage.model_validate(view) for view in rated]
     )
-
-
-@dataclass(frozen=True)
-class TurnMemories:
-    """One finished turn's memory candidates, and the message that wrote them."""
-
-    user_id: UUID
-    conversation_id: UUID
-    message_id: UUID | None
-    candidates: Sequence[MemoryCandidate]
-
-
-async def _write_rated(
-    turn: TurnMemories,
-    keys: Sequence[str],
-    *,
-    session_factory: DBSessionFactory,
-    store: MemoryStore,
-    tombstones: TombstoneRepository,
-) -> int:
-    async with session_factory() as session:
-        repo = MessageRatingRepository(session)
-        own = (
-            None
-            if turn.message_id is None
-            else await repo.get(turn.message_id, user_id=turn.user_id)
-        )
-        others = await repo.others_for_keys(
-            user_id=turn.user_id, keys=keys, excluding=turn.message_id
-        )
-        parts = partition_cases(
-            turn.candidates, own=None if own is None else own.rating, others=others
-        )
-        if turn.message_id is not None:
-            await repo.record_turn_cases(
-                message_id=turn.message_id,
-                conversation_id=turn.conversation_id,
-                user_id=turn.user_id,
-                keys=keys,
-                withheld=[
-                    WithheldCase(key=key, value=value) for value, key in parts.withheld
-                ],
-            )
-            await session.commit()
-    return await auto_write_memories(
-        store=store,
-        tombstones=tombstones,
-        user_id=turn.user_id,
-        candidates=parts.written,
-    )
-
-
-async def write_turn_memories(
-    turn: TurnMemories,
-    *,
-    session_factory: DBSessionFactory,
-    store: MemoryStore,
-    tombstones: TombstoneRepository,
-) -> int:
-    """Write a verified turn's memories under the ratings that stand.
-
-    The message's own rating decides its cases first; a case another message
-    stands disliked on stays out, and a withheld case is kept on the row.
-    Returns how many memories were written.
-    """
-    keys = [key for value, key in turn.candidates if value.kind == CASE_KIND]
-    if not keys:
-        return await auto_write_memories(
-            store=store,
-            tombstones=tombstones,
-            user_id=turn.user_id,
-            candidates=turn.candidates,
-        )
-    if turn.message_id is None:
-        return await _write_rated(
-            turn,
-            keys,
-            session_factory=session_factory,
-            store=store,
-            tombstones=tombstones,
-        )
-    async with rating_lock(turn.message_id, session_factory):
-        return await _write_rated(
-            turn,
-            keys,
-            session_factory=session_factory,
-            store=store,
-            tombstones=tombstones,
-        )

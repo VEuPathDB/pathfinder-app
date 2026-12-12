@@ -76,6 +76,11 @@ NOT_RESOURCE_SCOPED: dict[tuple[str, str, str], str] = {
         "/api/v1/product-events",
     ): "Langfuse product event: the id names the Langfuse session, and the "
     "route reads and writes no Strategist-owned resource.",
+    (
+        MEMORY.name,
+        "POST",
+        "/api/v1/memories",
+    ): "Creates a memory owned by the caller; addresses no existing memory instance.",
 }
 
 

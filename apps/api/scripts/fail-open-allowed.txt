@@ -11,7 +11,6 @@ ai/conversation/turn_title.py:_write_title:TimeoutError:returnFalse reports the 
 ai/conversation/turn_title.py:write_turn_name:Exception:return best effort: a rename past its wait keeps the name and writes no title chunk
 ai/conversation/turn_title.py:write_turn_name:TimeoutError:return best effort: a failed rename keeps the name and writes no title chunk (test_a_turn_names_what_its_edits_outdated.py (happy path))
 ai/graph/nodes.py:_compact_the_notes:Exception:compaction_run=None the notes stay uncompacted and nothing says they were compacted (test_finalize_after_an_explore_turn.py (path only))
-ai/graph/nodes.py:_write_the_notes:Exception:returnFalse reports the auto-write as not written, so the gene sets are offered again (test_memory_deadline.py::test_an_auto_write_that_raises_keeps_the_gene_sets_to_note)
 ai/lead/delete_rules.py:delete_cascade:ApplyError:return[] the card lists no other step, and the delete itself is refused by the same graph rule (test_a_delete_card_lists_what_goes.py (happy path))
 ai/lead/retrieval_toolset.py:_answer_fields:ValueError:return{} a research answer that is prose vouches for no source, so the reply links fewer pages
 ai/tools/standalone/search_reads.py:unlisted_search:VagueSearchQueryError:found=[] the search is unlisted, so it is refused; the lookup that was too vague offers no names
@@ -72,3 +71,4 @@ services/user_data.py:_purge_wdk_strategies._delete_one:(VEuPathDBError,OSError,
 services/user_data.py:_purge_wdk_strategies:(VEuPathDBError,OSError,RuntimeError):continue an unreachable site keeps its strategies and the outcome reports them as kept
 ai/graph/_lead_memory.py:retrieve_memories:MemoryStoreTimeoutError:return[] a store that does not answer costs the turn its pinned preferences, not the turn (test_memory_deadline.py::test_retrieval_degrades_to_no_memories)
 ai/graph/_lead_memory.py:memory_index:MemoryStoreTimeoutError:return{} a store that does not answer leaves no count to name, and search_memory still reads the store (test_memory_deadline.py::test_the_index_degrades_to_no_counts)
+ai/lead/lead_memory_tools.py:search_memory:MemoryStoreTimeoutError:returnwith_summary([],action='Searchedmemories',result='Timedout',ctx=ctx,status='warn') returns an explicit warn-status summary when memory search times out (test_memory_deadline.py::test_memory_tools_bound_timeouts_and_return_cleanly)

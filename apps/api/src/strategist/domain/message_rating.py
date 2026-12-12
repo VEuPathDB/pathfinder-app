@@ -39,14 +39,6 @@ class WithheldCase(BaseModel):
 
 
 @dataclass(frozen=True)
-class CasePartition:
-    """The candidates to write, and the case candidates to keep out of the store."""
-
-    written: list[MemoryCandidate] = field(default_factory=list)
-    withheld: list[MemoryCandidate] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
 class CaseMoves:
     """The store writes one rating asks for, and the values its row keeps."""
 
@@ -88,28 +80,6 @@ def _shaped(value: MemoryValue, rating: Rating | None) -> MemoryValue:
     return pinned(value) if rating == "like" else unpinned(value)
 
 
-def partition_cases(
-    candidates: Sequence[MemoryCandidate],
-    *,
-    own: Rating | None,
-    others: Sequence[StandingRating],
-) -> CasePartition:
-    """Withhold a disliked case, pin a liked one, pass every other kind through."""
-    parts = CasePartition()
-    for value, key in candidates:
-        if value.kind != CASE_KIND:
-            parts.written.append((value, key))
-            continue
-        rating = deciding_rating(key, own=own, others=others)
-        if rating == "dislike":
-            parts.withheld.append((value, key))
-        elif rating == "like":
-            parts.written.append((pinned(value), key))
-        else:
-            parts.written.append((value, key))
-    return parts
-
-
 def settle_cases(
     *,
     case_keys: Sequence[str],
@@ -145,12 +115,10 @@ __all__ = [
     "CASE_KIND",
     "PINNED_TAG",
     "CaseMoves",
-    "CasePartition",
     "Rating",
     "StandingRating",
     "WithheldCase",
     "deciding_rating",
-    "partition_cases",
     "pinned",
     "settle_cases",
     "unpinned",

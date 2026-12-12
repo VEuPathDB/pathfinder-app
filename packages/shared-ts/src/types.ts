@@ -51,6 +51,7 @@ import type {
   GraphSnapshot,
   ListedGeneSet,
   ListedGeneSets,
+  MemoryCreateRequest,
   MemoryEditRequest,
   MemoryItem,
   MemorySetting,
@@ -105,6 +106,7 @@ import type {
   WorkLines,
   CallStatus,
   ResultLine,
+  SavedMemoryEvent,
   ConversationTitlePayload,
   ConversationResponse,
   TaskCompleted,
@@ -235,9 +237,11 @@ export type {
   MemoryItem,
   MemoryListResponse,
   MemorySearchResponse,
+  MemoryCreateRequest,
   MemoryEditRequest,
   RecalledMemoriesPayload,
   RecalledMemory,
+  SavedMemoryEvent,
 };
 
 export type {
@@ -371,6 +375,7 @@ export type KnownDataPartKind =
   | "data-column-tally"
   | "data-scored-comparison"
   | "data-memory-retrieved"
+  | "data-memory-saved"
   | "data-gene-set"
   | "data-gene-set-list"
   | "data-strategy-change"
@@ -417,6 +422,7 @@ export interface DataPartPayloadMap {
   "data-column-tally": ColumnTally;
   "data-scored-comparison": ScoredComparison;
   "data-memory-retrieved": RecalledMemoriesPayload;
+  "data-memory-saved": SavedMemoryEvent;
   "data-gene-set": GeneSetStreamPart;
   "data-gene-set-list": ListedGeneSets;
   "data-strategy-change": StrategyChange;

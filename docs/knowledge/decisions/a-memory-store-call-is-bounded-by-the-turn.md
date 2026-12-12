@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A memory-store call is bounded by the turn, and neither call fails the turn
-description: Retrieval at agent entry and the auto-write in finalize_turn run under memory_store_timeout_seconds (default 30); exhaustion raises MemoryStoreTimeoutError, which retrieval logs and degrades to an unread memory the turn briefing names. The auto-write runs after the reply is on the wire, so any failure of it is logged and dropped and the turn ends with its reply; re-raising it was measured replacing a finished reply with a stop message. An unbounded await was measured parking a test run for the full 600 s ceiling. The store's batch task is also ended with the store, so a closed store leaves nothing pending.
+description: Retrieval at agent entry, in-turn memory tools, and HTTP `/api/v1/memories` endpoints run under memory_store_timeout_seconds (default 30) and never fail the conversation reply; automatic per-turn memory writes at finalize_turn were later retired in favor of save/read at will, and the long-lived HTTP API process uses a pooled AsyncPostgresStore.
 tags: [memory, langgraph, jobs, worker, reliability, chat]
 generated: { by: claude-code/opus-5, at: 2026-08-30T00:00:00Z }
 verified: { by: claude-code/opus-5, at: 2026-09-29T00:00:00Z }

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { listMemories, searchMemories, editMemory, deleteMemory } from "./memories";
+import {
+  listMemories,
+  searchMemories,
+  createMemory,
+  editMemory,
+  deleteMemory,
+} from "./memories";
 
 const originalFetch = globalThis.fetch;
 
@@ -17,6 +23,7 @@ const EMPTY_LIST = {
   pageSize: 50,
   offset: 0,
   hasMore: false,
+  hasMoreByKind: {},
 };
 
 function memory(name: string) {
@@ -66,29 +73,65 @@ describe("memories API client", () => {
     expect(result).toEqual(EMPTY_LIST);
   });
 
-  it("sends the page and the credentials on list", async () => {
+  it("sends page, kind, siteId, and credentials on list", async () => {
     const spy = vi.fn().mockResolvedValue(json(EMPTY_LIST));
     globalThis.fetch = spy;
-    await listMemories({ limit: 50, offset: 100 });
+    await listMemories({
+      limit: 50,
+      offset: 100,
+      kind: "knowledge",
+      siteId: "plasmodb",
+    });
     const url = calledUrl(spy);
     expect(url.pathname).toBe("/strategist/api/v1/memories");
-    expect(url.search).toBe("?limit=50&offset=100");
+    expect(url.searchParams.get("limit")).toBe("50");
+    expect(url.searchParams.get("offset")).toBe("100");
+    expect(url.searchParams.get("kind")).toBe("knowledge");
+    expect(url.searchParams.get("siteId")).toBe("plasmodb");
     expect(spy.mock.calls[0]?.[1]).toMatchObject({ credentials: "include" });
   });
 
-  it("searches memories", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(json({ hits: [memory("a")] }));
-    const result = await searchMemories("malaria");
-    expect(result.hits.map((hit) => hit.value.name)).toEqual(["a"]);
-  });
-
-  it("encodes the search query", async () => {
-    const spy = vi.fn().mockResolvedValue(json({ hits: [] }));
+  it("searches memories with optional kind, siteId, and topK", async () => {
+    const spy = vi.fn().mockResolvedValue(json({ hits: [memory("a")] }));
     globalThis.fetch = spy;
-    await searchMemories("mal aria");
+    const result = await searchMemories("mal aria", {
+      kind: "knowledge",
+      siteId: "plasmodb",
+      topK: 10,
+    });
+    expect(result.hits.map((hit) => hit.value.name)).toEqual(["a"]);
     const url = calledUrl(spy);
     expect(url.pathname).toBe("/strategist/api/v1/memories/search");
     expect(url.searchParams.get("q")).toBe("mal aria");
+    expect(url.searchParams.get("kind")).toBe("knowledge");
+    expect(url.searchParams.get("siteId")).toBe("plasmodb");
+    expect(url.searchParams.get("topK")).toBe("10");
+  });
+
+  it("creates a memory via POST", async () => {
+    const spy = vi.fn().mockResolvedValue(json(memory("Created fact"), 201));
+    globalThis.fetch = spy;
+    const created = await createMemory({
+      kind: "knowledge",
+      name: "Created fact",
+      summary: "Always filter pseudogenes",
+      siteId: "plasmodb",
+      content: { source: "note" },
+    });
+    expect(created.value.name).toBe("Created fact");
+    const url = calledUrl(spy);
+    const init = spy.mock.calls[0]?.[1] as RequestInit;
+    expect(url.pathname).toBe("/strategist/api/v1/memories");
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(
+      JSON.stringify({
+        kind: "knowledge",
+        name: "Created fact",
+        summary: "Always filter pseudogenes",
+        siteId: "plasmodb",
+        content: { source: "note" },
+      }),
+    );
   });
 
   it("deletes memory with the kind query param and an encoded key", async () => {

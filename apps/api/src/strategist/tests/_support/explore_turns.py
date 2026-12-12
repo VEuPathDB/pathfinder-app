@@ -24,6 +24,7 @@ from strategist.ai.conversation._turn_helpers import _extract_chunk
 from strategist.ai.graph import _explore_run, explore_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
+from strategist.ai.lead import lead_memory_tools
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.withdrawn_text import ShownText
@@ -168,6 +169,9 @@ def install_explore_doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     serve_no_last_change(monkeypatch)
     monkeypatch.setattr(
         explore_node, "get_stream_writer", lambda: doubles.payloads.append
+    )
+    monkeypatch.setattr(
+        lead_memory_tools, "get_stream_writer", lambda: doubles.payloads.append
     )
     return doubles
 

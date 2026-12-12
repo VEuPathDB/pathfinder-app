@@ -1,165 +1,254 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
-import type { MemoryEditRequest, MemoryItem } from "@strategist/shared";
+import type {
+  MemoryCreateRequest,
+  MemoryEditRequest,
+  MemoryItem,
+  MemoryKind,
+} from "@strategist/shared";
+import { siteShortName } from "@strategist/shared";
 
 import { Input } from "@/components/ui/input";
+import { MEMORY_KIND_LABELS, MEMORY_KIND_ORDER } from "@/lib/memoryKinds";
 
 interface MemoryEditorProps {
   open: boolean;
   item: MemoryItem | null;
-  onSave: (update: MemoryEditRequest) => void;
+  siteId?: string | undefined;
+  isSaving?: boolean;
+  error?: string | null;
+  onSave?: (body: MemoryEditRequest) => void | Promise<void>;
+  onCreate?: (body: MemoryCreateRequest) => void | Promise<void>;
   onCancel: () => void;
 }
 
-interface EditorDraft {
-  name: string;
-  summary: string;
-  tagsText: string;
-  contentText: string;
-  autoRetrieve: boolean;
-  sourceKey: string;
-}
-
-function draftFromItem(item: MemoryItem): EditorDraft {
-  return {
-    name: item.value.name,
-    summary: item.value.summary,
-    tagsText: (item.value.tags ?? []).join(", "),
-    contentText: JSON.stringify(item.value.content, null, 2),
-    autoRetrieve: item.value.autoRetrieve ?? false,
-    sourceKey: item.key,
-  };
-}
-
-function parseContent(
-  text: string,
-): { ok: true; value: Record<string, unknown> } | { ok: false } {
+function parseJsonObject(text: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(text);
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { ok: false };
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
     }
-    return { ok: true, value: parsed as Record<string, unknown> };
+    return null;
   } catch {
-    return { ok: false };
-  }
-}
-
-function splitTags(text: string): string[] {
-  return text
-    .split(",")
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
-}
-
-export function MemoryEditor({ open, item, onSave, onCancel }: MemoryEditorProps) {
-  const [draft, setDraft] = useState<EditorDraft | null>(
-    item == null ? null : draftFromItem(item),
-  );
-
-  const currentKey = item?.key ?? null;
-  if (item != null && draft?.sourceKey !== currentKey) {
-    setDraft(draftFromItem(item));
     return null;
   }
+}
 
-  if (!open || item == null || draft == null) return null;
+export function MemoryEditor({
+  open,
+  item,
+  siteId,
+  isSaving = false,
+  error = null,
+  onSave,
+  onCreate,
+  onCancel,
+}: MemoryEditorProps) {
+  const hasSiteId = siteId !== undefined && siteId !== "";
+  const isCreate = item === null;
+  const [kind, setKind] = useState<MemoryKind>(item?.value.kind ?? "preference");
+  const initialScope: "site" | "all" =
+    item !== null
+      ? item.value.siteId !== undefined &&
+        item.value.siteId !== null &&
+        item.value.siteId !== ""
+        ? "site"
+        : "all"
+      : hasSiteId
+        ? "site"
+        : "all";
+  const [scope, setScope] = useState<"site" | "all">(initialScope);
+  const [name, setName] = useState(() => item?.value.name ?? "");
+  const [summary, setSummary] = useState(() => item?.value.summary ?? "");
+  const [tagsText, setTagsText] = useState(() => (item?.value.tags ?? []).join(", "));
+  const [contentText, setContentText] = useState(() =>
+    JSON.stringify(item?.value.content ?? {}, null, 2),
+  );
+  const [autoRetrieve, setAutoRetrieve] = useState(
+    () => item?.value.autoRetrieve ?? true,
+  );
 
-  const parsed = parseContent(draft.contentText);
-  const canSave = parsed.ok && draft.name.trim().length > 0;
+  if (!open) return null;
 
-  const handleSave = () => {
-    if (!parsed.ok) return;
-    onSave({
-      name: draft.name.trim(),
-      summary: draft.summary,
-      tags: splitTags(draft.tagsText),
-      content: parsed.value,
-      autoRetrieve: draft.autoRetrieve,
-    });
+  const trimmedName = name.trim();
+  const trimmedSummary = summary.trim();
+  const parsedContent = parseJsonObject(contentText);
+  const jsonInvalid = parsedContent === null;
+  const canSubmit =
+    !isSaving && trimmedName.length > 0 && trimmedSummary.length > 0 && !jsonInvalid;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (
+      parsedContent === null ||
+      isSaving ||
+      trimmedName.length === 0 ||
+      trimmedSummary.length === 0
+    ) {
+      return;
+    }
+    const tags = tagsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (isCreate && onCreate) {
+      void onCreate({
+        kind,
+        name: trimmedName,
+        summary: trimmedSummary,
+        tags,
+        content: parsedContent,
+        autoRetrieve,
+        siteId: scope === "site" && hasSiteId ? siteId : null,
+      });
+      return;
+    }
+    if (onSave) {
+      void onSave({
+        name: trimmedName,
+        summary: trimmedSummary,
+        tags,
+        content: parsedContent,
+        autoRetrieve,
+      });
+    }
   };
 
   return (
     <div
       role="dialog"
-      aria-label="Edit memory"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 backdrop-blur-sm"
+      aria-modal="true"
+      aria-labelledby="memory-editor-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="w-full max-w-xl rounded-lg border border-border bg-card p-5 shadow-xl">
-        <h3 className="mb-3 text-base font-semibold text-foreground">Edit memory</h3>
-        <div className="space-y-3">
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">Name</span>
-            <Input
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">Summary</span>
-            <Input
-              value={draft.summary}
-              onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">
-              Tags (comma-separated)
-            </span>
-            <Input
-              value={draft.tagsText}
-              onChange={(e) => setDraft({ ...draft, tagsText: e.target.value })}
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">
-              Content (JSON)
-            </span>
+      <form
+        onSubmit={submit}
+        className="w-full max-w-lg space-y-3 rounded-xl border border-border bg-card p-5 shadow-xl"
+      >
+        <h3 id="memory-editor-title" className="text-base font-medium text-foreground">
+          {isCreate ? "Add memory" : "Edit memory"}
+        </h3>
+
+        {isCreate && (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1 text-xs">
+              <span className="text-muted-foreground">Kind</span>
+              <select
+                aria-label="Kind"
+                value={kind}
+                onChange={(e) => setKind(e.target.value as MemoryKind)}
+                className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+              >
+                {MEMORY_KIND_ORDER.map((k) => (
+                  <option key={k} value={k}>
+                    {MEMORY_KIND_LABELS[k].one}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {hasSiteId && (
+              <label className="block space-y-1 text-xs">
+                <span className="text-muted-foreground">Site scope</span>
+                <select
+                  aria-label="Site scope"
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value === "site" ? "site" : "all")}
+                  className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+                >
+                  <option value="site">{siteShortName(siteId)}</option>
+                  <option value="all">All sites</option>
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+
+        <label className="block space-y-1 text-xs">
+          <span className="text-muted-foreground">Name</span>
+          <Input
+            aria-label="Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </label>
+
+        <label className="block space-y-1 text-xs">
+          <span className="text-muted-foreground">Summary</span>
+          <textarea
+            aria-label="Summary"
+            rows={2}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            required
+            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs"
+          />
+        </label>
+
+        <label className="block space-y-1 text-xs">
+          <span className="text-muted-foreground">Tags (comma-separated)</span>
+          <Input
+            aria-label="Tags"
+            value={tagsText}
+            onChange={(e) => setTagsText(e.target.value)}
+          />
+        </label>
+
+        <label className="flex items-center gap-2 text-xs text-foreground">
+          <input
+            type="checkbox"
+            aria-label="Auto-retrieve"
+            checked={autoRetrieve}
+            onChange={(e) => setAutoRetrieve(e.target.checked)}
+          />
+          Auto-retrieve during conversations
+        </label>
+
+        <details open={jsonInvalid} className="rounded-md border border-border/60 p-2">
+          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+            Advanced details (JSON)
+          </summary>
+          <label className="mt-2 block space-y-1 text-xs">
+            <span className="sr-only">Content (JSON)</span>
             <textarea
-              value={draft.contentText}
-              onChange={(e) => setDraft({ ...draft, contentText: e.target.value })}
-              rows={6}
-              className="mt-1 block w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-invalid={!parsed.ok}
+              aria-label="Content (JSON)"
+              rows={4}
+              value={contentText}
+              onChange={(e) => setContentText(e.target.value)}
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px]"
             />
-            {!parsed.ok && (
-              <span className="text-xs text-destructive">
-                Invalid JSON - must be an object.
-              </span>
+            {jsonInvalid && (
+              <p className="text-destructive">Content must be a valid JSON object.</p>
             )}
           </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={draft.autoRetrieve}
-              onChange={(e) => setDraft({ ...draft, autoRetrieve: e.target.checked })}
-              className="h-4 w-4 accent-primary"
-            />
-            <span className="text-xs font-medium text-muted-foreground">
-              Auto-retrieve in future conversations
-            </span>
-          </label>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
+        </details>
+
+        {error !== null && error !== "" && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+
+        <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
+            disabled={isSaving}
             onClick={onCancel}
-            className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted"
+            className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
           >
             Cancel
           </button>
           <button
-            type="button"
-            onClick={handleSave}
-            disabled={!canSave}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+            type="submit"
+            disabled={!canSubmit}
+            className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Save
+            {isSaving ? "Saving..." : isCreate ? "Save memory" : "Save"}
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

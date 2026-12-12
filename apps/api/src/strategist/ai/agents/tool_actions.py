@@ -223,10 +223,19 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "remember": ToolDeclaration(
         effect=ToolEffect.WRITES,
         words=ToolWords(
-            verb="Kept",
-            one="a note",
-            doing="Keeping",
-            base="Keep",
+            verb="Saved",
+            one="to memory",
+            doing="Saving",
+            base="Save",
+        ),
+    ),
+    "forget_memory": ToolDeclaration(
+        effect=ToolEffect.WRITES,
+        words=ToolWords(
+            verb="Removed",
+            one="from memory",
+            doing="Removing",
+            base="Remove",
         ),
     ),
     "start_gene_model_audit": ToolDeclaration(

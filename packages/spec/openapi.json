@@ -4819,6 +4819,45 @@
               "title": "Offset"
             },
             "description": "Per-namespace offset"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "gene_set_note",
+                    "strategy",
+                    "preference",
+                    "knowledge",
+                    "case"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Siteid"
+            }
           }
         ],
         "responses": {
@@ -4828,6 +4867,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MemoryListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "memories"
+        ],
+        "summary": "Create Memory",
+        "operationId": "create_memory_api_v1_memories_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryItem"
                 }
               }
             }
@@ -4878,6 +4972,22 @@
               "minLength": 1,
               "maxLength": 500,
               "title": "Q"
+            }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Siteid"
             }
           }
         ],
@@ -13423,12 +13533,77 @@
         ],
         "title": "LongPromptPrices"
       },
+      "MemoryCreateRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gene_set_note",
+              "strategy",
+              "preference",
+              "knowledge",
+              "case"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Tags"
+          },
+          "siteId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siteid"
+          },
+          "content": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Content"
+          },
+          "autoRetrieve": {
+            "type": "boolean",
+            "title": "Autoretrieve",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "summary"
+        ],
+        "title": "MemoryCreateRequest"
+      },
       "MemoryEditRequest": {
         "properties": {
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -13439,7 +13614,9 @@
           "summary": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 400,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -13453,7 +13630,8 @@
                 "items": {
                   "type": "string"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 8
               },
               {
                 "type": "null"
@@ -13553,6 +13731,22 @@
           "hasMore": {
             "type": "boolean",
             "title": "Hasmore"
+          },
+          "hasMoreByKind": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "enum": [
+                "gene_set_note",
+                "strategy",
+                "preference",
+                "knowledge",
+                "case"
+              ]
+            },
+            "type": "object",
+            "title": "Hasmorebykind"
           }
         },
         "type": "object",
@@ -13567,7 +13761,7 @@
           "hasMore"
         ],
         "title": "MemoryListResponse",
-        "description": "Paginated list, grouped by namespace.\n\n``page_size`` and ``offset`` echo the query params. ``has_more`` is\n``True`` when at least one namespace returned a full page (i.e. more\nrows likely exist at the next offset). Clients use this to decide\nwhether to render a \"load more\" affordance without an additional\ncount query."
+        "description": "Paginated list, grouped by namespace.\n\n``page_size`` and ``offset`` echo the query params. ``has_more`` is\n``True`` when at least one requested namespace returned a full page, and\n``has_more_by_kind`` reports the flag per namespace so clients can paginate\none section without clearing others."
       },
       "MemorySearchResponse": {
         "properties": {
@@ -23761,6 +23955,63 @@
         ],
         "type": "string"
       },
+      "SavedMemoryEvent": {
+        "description": "One memory written, updated, or removed directly during a turn.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "gene_set_note",
+              "strategy",
+              "preference",
+              "knowledge",
+              "case"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "saved",
+              "updated",
+              "forgotten"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "siteId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siteid"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "name",
+          "summary",
+          "action"
+        ],
+        "title": "SavedMemoryEvent",
+        "type": "object"
+      },
       "SavedSetFact": {
         "description": "A gene set or a control set this conversation saved on this turn.",
         "properties": {
@@ -26086,6 +26337,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RecalledMemoriesPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memorySaved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedMemoryEvent"
               },
               {
                 "type": "null"

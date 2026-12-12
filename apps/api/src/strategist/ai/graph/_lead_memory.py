@@ -85,7 +85,12 @@ async def memory_index(
         logger.warning("memory index timed out", seconds=exc.seconds)
         return {}
     counts: dict[MemoryKind, int] = {
-        kind: sum(1 for stored in found if scope.admits(stored.value))
+        kind: sum(
+            1
+            for stored in found
+            if scope.admits(stored.value)
+            and stored.value.source_conversation_id != state.conversation_id
+        )
         for kind, found in zip(kinds, listed, strict=True)
     }
     return {kind: n for kind, n in counts.items() if n}

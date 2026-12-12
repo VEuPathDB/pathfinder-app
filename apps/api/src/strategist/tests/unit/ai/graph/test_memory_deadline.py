@@ -1,28 +1,31 @@
-"""A memory-store call that never answers ends, and the turn keeps its reply."""
+"""A memory-store call that never answers ends, and the turn keeps going."""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Generator, Sequence
-from datetime import UTC, datetime
+from collections.abc import Generator
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-from assistant_core.memory.schemas import MemoryValue
 from assistant_core.platform.config import RuntimeSettings, use_settings_source
 from langgraph.runtime import Runtime
 from langgraph.store.postgres.aio import AsyncPostgresStore
 
-from strategist.ai.agents.state import CreatedGeneSet
-from strategist.ai.graph import _lead_memory, nodes
+from strategist.ai.graph import _lead_memory
 from strategist.ai.graph.runtime import Context
-from strategist.ai.graph.state import (
-    PipelineState,
+from strategist.ai.graph.state import PipelineState
+from strategist.ai.lead import lead_memory_tools
+from strategist.ai.lead.lead_memory_tools import (
+    forget_memory,
+    remember,
+    search_memory,
 )
 from strategist.domain.strategy.session import StrategySession
 from strategist.tests._support.database import no_database
 from strategist.tests._support.logs import logged_events
+from strategist.tests._support.run_context import lead_run_context
+from strategist.tests._support.tool_returns import returned
 
 
 class _StoreThatNeverAnswers(AsyncPostgresStore):
@@ -37,25 +40,13 @@ class _StoreThatNeverAnswers(AsyncPostgresStore):
         await asyncio.Event().wait()
         raise AssertionError
 
-    async def aput(self, *args: Any, **kwargs: Any) -> None:
+    async def aget(self, *args: Any, **kwargs: Any) -> None:
         del args, kwargs
         await asyncio.Event().wait()
 
-
-class _NoTombstones:
-    """A tombstone repository the auto-write can consult without a database."""
-
-    def __init__(self, *, session_factory: Any) -> None:
-        del session_factory
-
-    async def existing_hashes(
-        self,
-        *,
-        user_id: UUID,
-        values: Sequence[MemoryValue],
-    ) -> set[tuple[str, str]]:
-        del user_id, values
-        return set()
+    async def aput(self, *args: Any, **kwargs: Any) -> None:
+        del args, kwargs
+        await asyncio.Event().wait()
 
 
 def _context(store: AsyncPostgresStore | None = None) -> Context:
@@ -69,16 +60,14 @@ def _context(store: AsyncPostgresStore | None = None) -> Context:
     )
 
 
-def _state(*, checked: bool = False) -> PipelineState:
-    state = PipelineState(
+def _state() -> PipelineState:
+    return PipelineState(
         conversation_id=uuid4(),
         user_id=uuid4(),
         site_id="plasmodb",
         mode="build",
         user_prompt="which kinases are essential",
     )
-    state.turn_markers.strategy_checked = checked
-    return state
 
 
 @pytest.fixture
@@ -131,82 +120,26 @@ async def test_retrieval_gives_up_at_the_deadline(short_deadline: None) -> None:
     assert 0.05 <= elapsed < 1.0
 
 
-def _candidate() -> MemoryValue:
-    return MemoryValue(
-        kind="knowledge",
-        name="kinome",
-        summary="the kinome has 105 members",
-        content={"count": 105},
-        created_at=datetime.now(UTC),
-    )
-
-
-def _finalize_without_io(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _no_turn_message(**kwargs: Any) -> None:
-        del kwargs
-
-    def _one_candidate(
-        _state: PipelineState,
-        **_kwargs: object,
-    ) -> Sequence[tuple[MemoryValue, str]]:
-        return [(_candidate(), "kinome")]
-
-    async def _no_compaction(**kwargs: Any) -> None:
-        del kwargs
-
-    monkeypatch.setattr(nodes, "write_turn_message", _no_turn_message)
-    monkeypatch.setattr(nodes, "collect_memory_candidates", _one_candidate)
-    monkeypatch.setattr(nodes, "TombstoneRepository", _NoTombstones)
-    monkeypatch.setattr(nodes, "compact_scratchpad", _no_compaction)
-
-
-async def test_an_auto_write_timeout_leaves_the_turn_finished(
+async def test_memory_tools_bound_timeouts_and_return_cleanly(
     short_deadline: None,
     monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A store that never answers the auto-write costs the notes, not the reply."""
+    """Timed-out search_memory, remember, and forget_memory return gracefully."""
     del short_deadline
-    _finalize_without_io(monkeypatch)
-    runtime: Runtime[Context] = Runtime(context=_context())
+    ctx = lead_run_context()
+    ctx.deps.runtime = _context()
+    monkeypatch.setattr(lead_memory_tools, "get_stream_writer", lambda: lambda _c: None)
 
-    command = await nodes.finalize_turn_node(_state(checked=True), runtime)
+    searched = await search_memory(ctx, "kinases")
+    saved = await remember(
+        ctx,
+        kind="preference",
+        name="Default organism",
+        summary="P. falciparum 3D7",
+        content={"organism": "P. falciparum 3D7"},
+    )
+    forgotten = await forget_memory(ctx, "Default organism", kind="preference")
 
-    assert command.goto == "__end__"
-    assert command.update is None
-    assert logged_events(caplog.records, logger=nodes.__name__) == [
-        "the memory auto-write failed; the turn keeps its reply"
-    ]
-
-
-class _EmbeddingRefusedError(Exception):
-    """An embedding client error that subclasses none of the builtin I/O errors."""
-
-
-class _StoreWhoseEmbeddingFails(_StoreThatNeverAnswers):
-    """Stands in for a store whose embedding call raises inside ``aput``."""
-
-    async def aput(self, *args: Any, **kwargs: Any) -> None:
-        del args, kwargs
-        raise _EmbeddingRefusedError
-
-
-async def test_an_auto_write_that_raises_keeps_the_gene_sets_to_note(
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Any auto-write failure after the reply ends the turn normally, notes unwritten."""
-    _finalize_without_io(monkeypatch)
-    runtime: Runtime[Context] = Runtime(context=_context(_StoreWhoseEmbeddingFails()))
-    state = _state(checked=True)
-    saved = CreatedGeneSet(id="gs-1", name="Pf kinases", gene_count=105)
-    state.domain.created_gene_sets.append(saved)
-
-    command = await nodes.finalize_turn_node(state, runtime)
-
-    assert command.goto == "__end__"
-    assert command.update is None
-    assert state.domain.created_gene_sets == [saved]
-    assert logged_events(caplog.records, logger=nodes.__name__) == [
-        "the memory auto-write failed; the turn keeps its reply"
-    ]
+    assert returned(searched, list) == []
+    assert "timed out" in returned(saved, str)
+    assert "timed out" in returned(forgotten, str)

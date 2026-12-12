@@ -1,33 +1,49 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
+import type * as MemoriesApi from "@/lib/api/memories";
 
 const toastError = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
-vi.mock("@/features/settings/api/memories", () => ({
-  listMemories: vi.fn(),
-  searchMemories: vi.fn(),
-  editMemory: vi.fn(),
-  deleteMemory: vi.fn(),
-  getMemorySetting: vi.fn(async () => ({ enabled: true })),
-  putMemorySetting: vi.fn(),
-}));
+vi.mock("@/lib/api/memories", async (importOriginal) => {
+  const actual = await importOriginal<typeof MemoriesApi>();
+  return {
+    ...actual,
+    listMemories: vi.fn(),
+    searchMemories: vi.fn(),
+    createMemory: vi.fn(),
+    editMemory: vi.fn(),
+    deleteMemory: vi.fn(),
+    getMemorySetting: vi.fn(async () => ({ enabled: true })),
+    putMemorySetting: vi.fn(),
+  };
+});
 
 import { appQueryClientWrapper } from "@/app/components/__fixtures__/appQueryClient";
 import { APIError } from "@/lib/api/http";
 import {
+  createMemory,
   deleteMemory,
   editMemory,
   listMemories,
-} from "@/features/settings/api/memories";
+} from "@/lib/api/memories";
 import type { MemoryItem, MemoryListResponse } from "@strategist/shared";
 import { useMemoryFocusStore } from "@/state/useMemoryFocusStore";
 import { MemorySettings } from "./MemorySettings";
 
 const mockedList = vi.mocked(listMemories);
+const mockedCreate = vi.mocked(createMemory);
 const mockedEdit = vi.mocked(editMemory);
 const mockedDelete = vi.mocked(deleteMemory);
 
@@ -41,7 +57,7 @@ function item(name: string, kind: MemoryItem["value"]["kind"]): MemoryItem {
       tags: [],
       content: {},
       autoRetrieve: true,
-      createdAt: new Date().toISOString(),
+      createdAt: "2026-09-24T10:00:00Z",
     },
   };
 }
@@ -72,11 +88,13 @@ function emptyList(): MemoryListResponse {
     pageSize: 50,
     offset: 0,
     hasMore: false,
+    hasMoreByKind: {},
   };
 }
 
 beforeEach(() => {
   mockedList.mockReset();
+  mockedCreate.mockReset();
   mockedEdit.mockReset();
   mockedDelete.mockReset();
 });
@@ -87,17 +105,16 @@ afterEach(() => {
   useMemoryFocusStore.getState().clearFocus();
 });
 
-/** Render with the first page already cached, so the accordions paint at once. */
-function renderWith(list: MemoryListResponse): void {
+function renderWith(list: MemoryListResponse, siteId?: string): void {
   mockedList.mockResolvedValue(list);
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  qc.setQueryData(["memories", "list", 0], list);
+  qc.setQueryData(["memories", "list", "all"], list);
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
   }
-  render(<MemorySettings />, { wrapper: Wrapper });
+  render(<MemorySettings siteId={siteId} />, { wrapper: Wrapper });
 }
 
 describe("MemorySettings", () => {
@@ -110,14 +127,74 @@ describe("MemorySettings", () => {
     expect(screen.getByRole("button", { name: /Cases/i })).toBeInTheDocument();
   });
 
-  it("deletes a case like any other kind", async () => {
+  it("deletes via the in-app confirmation dialog", async () => {
     mockedDelete.mockResolvedValue(undefined);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderWith({ ...emptyList(), cases: [item("kinase_hunt", "case")] });
-    fireEvent.click(screen.getByRole("button", { name: /Cases/i }));
-    fireEvent.click(screen.getByLabelText(/delete kinase_hunt/i));
+    renderWith({
+      ...emptyList(),
+      geneSetNotes: [item("drug_targets", "gene_set_note")],
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Gene sets/i }));
+    fireEvent.click(screen.getByLabelText(/delete drug_targets/i));
+
+    const dialog = screen.getByRole("dialog", { name: /delete memory/i });
+    expect(dialog).toHaveTextContent("drug_targets");
+    fireEvent.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+
     await waitFor(() => {
-      expect(mockedDelete).toHaveBeenCalledWith("k-kinase_hunt", "case");
+      expect(mockedDelete).toHaveBeenCalledWith("k-drug_targets", "gene_set_note");
+    });
+  });
+
+  it("skips delete when the confirmation dialog is cancelled", () => {
+    renderWith({
+      ...emptyList(),
+      geneSetNotes: [item("drug_targets", "gene_set_note")],
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Gene sets/i }));
+    fireEvent.click(screen.getByLabelText(/delete drug_targets/i));
+
+    const dialog = screen.getByRole("dialog", { name: /delete memory/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    expect(mockedDelete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: /delete memory/i })).toBeNull();
+  });
+
+  it("adds a new memory via Add memory dialog", async () => {
+    mockedCreate.mockResolvedValue(item("Pf3D7 reference", "preference"));
+    renderWith(emptyList(), "plasmodb");
+    fireEvent.click(screen.getByRole("button", { name: /add memory/i }));
+
+    const dialog = screen.getByRole("dialog", { name: /add memory/i });
+    fireEvent.change(within(dialog).getByLabelText(/^name$/i), {
+      target: { value: "Pf3D7 reference" },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^summary$/i), {
+      target: { value: "Use 3D7 reference genome" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /save memory/i }));
+
+    await waitFor(() => {
+      expect(mockedCreate).toHaveBeenCalledWith({
+        kind: "preference",
+        name: "Pf3D7 reference",
+        summary: "Use 3D7 reference genome",
+        tags: [],
+        content: {},
+        autoRetrieve: true,
+        siteId: "plasmodb",
+      });
+    });
+  });
+
+  it("filters list queries by active site toggle", async () => {
+    renderWith(emptyList(), "plasmodb");
+    fireEvent.click(screen.getByRole("button", { name: "PlasmoDB" }));
+    await waitFor(() => {
+      expect(mockedList).toHaveBeenCalledWith({
+        limit: 50,
+        offset: 0,
+        siteId: "plasmodb",
+      });
     });
   });
 
@@ -138,38 +215,12 @@ describe("MemorySettings", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
-  it("deletes memory on confirmed delete", async () => {
-    mockedDelete.mockResolvedValue(undefined);
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderWith({
-      ...emptyList(),
-      geneSetNotes: [item("drug_targets", "gene_set_note")],
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Gene sets/i }));
-    fireEvent.click(screen.getByLabelText(/delete drug_targets/i));
-    expect(confirmSpy).toHaveBeenCalled();
-    await waitFor(() => {
-      expect(mockedDelete).toHaveBeenCalledWith("k-drug_targets", "gene_set_note");
-    });
-  });
-
-  it("skips delete when user cancels confirm", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
-    renderWith({
-      ...emptyList(),
-      geneSetNotes: [item("drug_targets", "gene_set_note")],
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Gene sets/i }));
-    fireEvent.click(screen.getByLabelText(/delete drug_targets/i));
-    expect(mockedDelete).not.toHaveBeenCalled();
-  });
-
-  it("calls editMemory on auto-retrieve toggle", async () => {
+  it("calls editMemory on Active/Paused pill toggle", async () => {
     const k = item("my_knowledge", "knowledge");
     mockedEdit.mockResolvedValue(k);
     renderWith({ ...emptyList(), knowledge: [k] });
     fireEvent.click(screen.getByRole("button", { name: /Knowledge/i }));
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /toggle auto-retrieve/i }));
     await waitFor(() => {
       expect(mockedEdit).toHaveBeenCalledWith("k-my_knowledge", "knowledge", {
         autoRetrieve: false,
@@ -187,7 +238,7 @@ describe("MemorySettings", () => {
     fireEvent.change(screen.getByLabelText(/^name$/i), {
       target: { value: "Updated" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
     await waitFor(() => {
       expect(mockedEdit).toHaveBeenCalled();
     });
@@ -196,20 +247,28 @@ describe("MemorySettings", () => {
     expect(body?.name).toBe("Updated");
   });
 
-  it("requests next page when Load more clicked", async () => {
+  it("requests next page per kind when section Load more is clicked", async () => {
     renderWith({
       ...emptyList(),
       geneSetNotes: [item("first_page", "gene_set_note")],
-      hasMore: true,
+      hasMoreByKind: { gene_set_note: true },
     });
-    fireEvent.click(screen.getByRole("button", { name: /load more/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gene sets/i }));
+    mockedList.mockResolvedValueOnce({
+      ...emptyList(),
+      geneSetNotes: [item("second_page", "gene_set_note")],
+      hasMoreByKind: { gene_set_note: false },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /load more gene sets/i }));
     await waitFor(() => {
-      expect(mockedList).toHaveBeenCalled();
+      expect(mockedList).toHaveBeenCalledWith({
+        limit: 50,
+        offset: 1,
+        kind: "gene_set_note",
+        siteId: undefined,
+      });
     });
-    expect(mockedList.mock.calls.at(-1)?.[0]).toMatchObject({
-      limit: 50,
-      offset: 50,
-    });
+    expect(await screen.findByText("second_page")).toBeInTheDocument();
   });
 
   it("says why a failed edit did not save", async () => {
@@ -221,7 +280,7 @@ describe("MemorySettings", () => {
     fireEvent.change(screen.getByLabelText(/^name$/i), {
       target: { value: "Updated" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       'Could not save "my_knowledge": Memory k-my_knowledge not found',
@@ -231,13 +290,14 @@ describe("MemorySettings", () => {
 
   it("says why a failed delete kept the memory", async () => {
     mockedDelete.mockRejectedValue(notFound("k-drug_targets"));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     renderWith({
       ...emptyList(),
       geneSetNotes: [item("drug_targets", "gene_set_note")],
     });
     fireEvent.click(screen.getByRole("button", { name: /Gene sets/i }));
     fireEvent.click(screen.getByLabelText(/delete drug_targets/i));
+    const dialog = screen.getByRole("dialog", { name: /delete memory/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^delete$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       'Could not delete "drug_targets": Memory k-drug_targets not found',
@@ -248,18 +308,20 @@ describe("MemorySettings", () => {
     mockedEdit.mockRejectedValue(notFound("k-my_knowledge"));
     renderWith({ ...emptyList(), knowledge: [item("my_knowledge", "knowledge")] });
     fireEvent.click(screen.getByRole("button", { name: /Knowledge/i }));
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /toggle auto-retrieve/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       'Could not change auto-retrieve for "my_knowledge": Memory k-my_knowledge not found',
     );
   });
 
-  it("hides Load more when hasMore is false", () => {
+  it("hides Load more when hasMoreByKind is false", () => {
     renderWith(emptyList());
-    expect(
-      screen.queryByRole("button", { name: /load more/i }),
-    ).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: /Gene sets/i });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("No items.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /load more/i })).toBeNull();
   });
 
   it("opens the section of a focused memory and marks its row", () => {

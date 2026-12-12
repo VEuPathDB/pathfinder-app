@@ -2,6 +2,7 @@ import type { FunctionComponent } from "react";
 
 import { DataBackgroundTaskStarted } from "./parts/DataBackgroundTaskStarted";
 import { DataMemoryRetrieved } from "./parts/DataMemoryRetrieved";
+import { DataMemorySaved } from "./parts/DataMemorySaved";
 import { DataTurnFailed } from "./parts/DataTurnFailed";
 import { DataTurnStopped } from "./parts/DataTurnStopped";
 import { DataTurnWithdrawn } from "./parts/DataTurnWithdrawn";
@@ -16,6 +17,7 @@ export type CoreDataPartKind =
   | "data-task-progress"
   | "data-task-completed"
   | "data-memory-retrieved"
+  | "data-memory-saved"
   | "data-conversation-title"
   | "data-scratchpad-updated"
   | "data-turn-usage"
@@ -36,6 +38,7 @@ export const coreDataPartComponents: DataPartComponentMap<CoreDataPartKind> = {
   "data-task-progress": noRender,
   "data-task-completed": noRender,
   "data-memory-retrieved": DataMemoryRetrieved,
+  "data-memory-saved": DataMemorySaved,
   "data-conversation-title": noRender,
   "data-scratchpad-updated": noRender,
   "data-turn-usage": noRender,

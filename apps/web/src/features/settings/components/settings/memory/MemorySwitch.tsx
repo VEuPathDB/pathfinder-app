@@ -3,23 +3,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MemorySetting } from "@strategist/shared";
 
-import { getMemorySetting, putMemorySetting } from "@/features/settings/api/memories";
+import {
+  MEMORY_SETTING_QUERY_KEY,
+  getMemorySetting,
+  putMemorySetting,
+} from "@/lib/api/memories";
 import { toUserMessage } from "@/lib/api/errors";
 
 import { SettingsSection, SettingsSwitch } from "../SettingsRow";
 
-const MEMORY_SETTING_KEY = ["me", "memory"] as const;
-
 export function MemorySwitch() {
   const qc = useQueryClient();
   const { data } = useQuery({
-    queryKey: MEMORY_SETTING_KEY,
+    queryKey: MEMORY_SETTING_QUERY_KEY,
     queryFn: getMemorySetting,
     meta: { shownInline: true },
   });
   const setEnabled = useMutation({
     mutationFn: async (enabled: boolean) => putMemorySetting({ enabled }),
-    onSuccess: (next: MemorySetting) => qc.setQueryData(MEMORY_SETTING_KEY, next),
+    onSuccess: (next: MemorySetting) => qc.setQueryData(MEMORY_SETTING_QUERY_KEY, next),
   });
   return (
     <SettingsSection

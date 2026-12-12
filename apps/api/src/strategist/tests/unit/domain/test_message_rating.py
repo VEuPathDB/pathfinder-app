@@ -7,9 +7,7 @@ from datetime import UTC, datetime, timedelta
 from assistant_core.memory.schemas import MemoryValue
 
 from strategist.domain.message_rating import (
-    PINNED_TAG,
     StandingRating,
-    partition_cases,
     pinned,
     settle_cases,
     unpinned,
@@ -38,76 +36,6 @@ def _other(rating: str, *keys: str, minutes: int = 0) -> StandingRating:
             "updated_at": CREATED + timedelta(minutes=minutes),
         }
     )
-
-
-def test_a_case_whose_key_stands_disliked_is_withheld() -> None:
-    case = (_value(), "case:abc")
-    note = (_value("gene_set_note"), "case:abc")
-
-    parts = partition_cases(
-        [case, note], own=None, others=[_other("dislike", "case:abc")]
-    )
-
-    assert parts.withheld == [case]
-    assert parts.written == [note]
-
-
-def test_a_case_of_a_disliked_message_is_withheld() -> None:
-    case = (_value(), "case:abc")
-
-    parts = partition_cases([case], own="dislike", others=[])
-
-    assert parts.withheld == [case]
-    assert parts.written == []
-
-
-def test_a_liked_case_is_written_pinned_once() -> None:
-    fresh = (_value(), "case:abc")
-    already = (_value(tags=[PINNED_TAG]), "case:def")
-
-    parts = partition_cases([fresh, already], own="like", others=[])
-
-    written_tags = [value.tags for value, _key in parts.written]
-    assert written_tags == [["plasmodb", "pinned"], ["plasmodb", "pinned"]]
-    assert parts.withheld == []
-
-
-def test_an_unrated_case_is_written_as_it_is() -> None:
-    case = (_value(), "case:abc")
-
-    parts = partition_cases([case], own=None, others=[_other("like", "case:xyz")])
-
-    assert parts.written == [case]
-
-
-def test_the_own_rating_decides_before_another_message() -> None:
-    case = (_value(), "case:abc")
-
-    parts = partition_cases(
-        [case], own="like", others=[_other("dislike", "case:abc", minutes=5)]
-    )
-
-    assert [key for _value, key in parts.written] == ["case:abc"]
-    assert PINNED_TAG in parts.written[0][0].tags
-
-
-def test_between_two_other_messages_the_latest_decides() -> None:
-    case = (_value(), "case:abc")
-    older_like = _other("like", "case:abc", minutes=1)
-    newer_dislike = _other("dislike", "case:abc", minutes=2)
-
-    disliked = partition_cases([case], own=None, others=[older_like, newer_dislike])
-    liked = partition_cases(
-        [case],
-        own=None,
-        others=[
-            _other("dislike", "case:abc", minutes=1),
-            _other("like", "case:abc", minutes=2),
-        ],
-    )
-
-    assert disliked.withheld == [case]
-    assert [value.tags for value, _key in liked.written] == [["plasmodb", "pinned"]]
 
 
 def test_unpinning_a_pinned_value_gives_the_value_back() -> None:

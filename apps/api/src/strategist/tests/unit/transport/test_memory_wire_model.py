@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from typing import Any
+from uuid import uuid4
 
+import pytest
 from assistant_core.memory import schemas
+from assistant_core.memory.store import MemoryStore, StoredMemory
+from fastapi import HTTPException
 
 from strategist.domain.memory import MEMORY_KINDS
+from strategist.tests._support.recording_memory_store import RecordingMemoryStore
+from strategist.transport.http.routers import memories as memories_router
 from strategist.transport.http.schemas.memories import (
+    MemoryCreateRequest,
     MemoryItem,
     MemoryListResponse,
     MemoryValue,
@@ -65,3 +75,84 @@ def test_a_stored_memory_reads_onto_the_wire_model() -> None:
         "kinome size",
         {"count": 142},
     )
+
+
+@asynccontextmanager
+async def _no_spend(*args: object, **kwargs: object) -> AsyncIterator[None]:
+    del args, kwargs
+    yield
+
+
+async def test_search_route_reranks_across_kinds_without_starving_later_buckets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(memories_router, "spend_charged_to", _no_spend)
+    user_id = uuid4()
+
+    class _RankedStore(MemoryStore):
+        async def semantic_search(
+            self, *, user_id: Any, kind: str, query: str, top_k: int = 8
+        ) -> list[StoredMemory]:
+            del user_id, query, top_k
+            if kind == "gene_set_note":
+                return [
+                    StoredMemory(
+                        key=f"gs-{i}",
+                        score=0.2,
+                        value=schemas.MemoryValue(
+                            kind="gene_set_note",
+                            name=f"Set {i}",
+                            summary="weak match",
+                            site_id="plasmodb",
+                            content={},
+                            created_at=datetime.now(UTC),
+                        ),
+                    )
+                    for i in range(10)
+                ]
+            if kind == "preference":
+                return [
+                    StoredMemory(
+                        key="default-organism",
+                        score=0.95,
+                        value=schemas.MemoryValue(
+                            kind="preference",
+                            name="Default organism",
+                            summary="Plasmodium falciparum 3D7",
+                            site_id=None,
+                            content={},
+                            created_at=datetime.now(UTC),
+                        ),
+                    )
+                ]
+            return []
+
+    store = _RankedStore(store=RecordingMemoryStore())
+    found = await memories_router.search_memories(store, user_id, q="falciparum")
+
+    assert found.hits[0].key == "default-organism"
+    assert found.hits[0].value.kind == "preference"
+
+
+async def test_create_route_rejects_blank_name_and_punctuation_preference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(memories_router, "spend_charged_to", _no_spend)
+    store = MemoryStore(store=RecordingMemoryStore())
+    user_id = uuid4()
+
+    with pytest.raises(HTTPException) as blank_exc:
+        await memories_router.create_memory(
+            MemoryCreateRequest(kind="knowledge", name="   ", summary="valid"),
+            store,
+            user_id,
+        )
+    assert blank_exc.value.status_code == 422
+
+    with pytest.raises(HTTPException) as punct_exc:
+        await memories_router.create_memory(
+            MemoryCreateRequest(kind="preference", name="???", summary="valid"),
+            store,
+            user_id,
+        )
+    assert punct_exc.value.status_code == 422

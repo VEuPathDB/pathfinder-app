@@ -19,7 +19,11 @@ from strategist.ai.lead.consult_tool import consult_tool
 from strategist.ai.lead.delete_rules import leaves_no_step
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
-from strategist.ai.lead.lead_memory_tools import remember, search_memory
+from strategist.ai.lead.lead_memory_tools import (
+    forget_memory,
+    remember,
+    search_memory,
+)
 from strategist.ai.lead.lead_tools import (
     clear_the_strategy,
     list_gene_sets,
@@ -311,6 +315,7 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(read_gene_set),
             Tool(search_memory),
             Tool(remember),
+            Tool(forget_memory),
             Tool(probe_search),
             Tool(combine_drafts),
             Tool(inspect_draft),

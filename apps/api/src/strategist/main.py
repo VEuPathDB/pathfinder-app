@@ -268,7 +268,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             settings.database_url,
             checkpoint_types=get_assistant_registry().checkpoint_types(),
         ),
-        lifespan_memory_store(settings.database_url) as memory_store,
+        lifespan_memory_store(settings.database_url, pooled=True) as memory_store,
         procrastinate_app.open_async(),
     ):
         app.state.memory_store = memory_store

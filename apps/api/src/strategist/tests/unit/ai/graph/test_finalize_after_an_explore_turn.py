@@ -8,7 +8,6 @@ from langgraph.runtime import Runtime
 
 from strategist.ai.graph import nodes
 from strategist.ai.single import rows
-from strategist.services.conversations.message_ratings import TurnMemories
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     SITE,
@@ -24,7 +23,6 @@ from strategist.tests._support.run_context import turn_runtime
 @dataclass
 class _Finalized:
     store: RecordingMemoryStore = field(default_factory=RecordingMemoryStore)
-    writes: list[TurnMemories] = field(default_factory=list)
     compactions: int = 0
 
 
@@ -37,16 +35,11 @@ def finalized(monkeypatch: pytest.MonkeyPatch) -> _Finalized:
     async def _no_turn_message(**kwargs: Any) -> None:
         del kwargs
 
-    async def _write(turn: TurnMemories, **kwargs: Any) -> None:
-        del kwargs
-        recorded.writes.append(turn)
-
     async def _compact(**kwargs: Any) -> None:
         del kwargs
         recorded.compactions += 1
 
     monkeypatch.setattr(nodes, "write_turn_message", _no_turn_message)
-    monkeypatch.setattr(nodes, "write_turn_memories", _write)
     monkeypatch.setattr(nodes, "compact_scratchpad", _compact)
     return recorded
 
@@ -64,9 +57,5 @@ async def test_finalize_after_an_unchanged_turn_writes_no_memory_and_keeps_its_s
 
     command = await nodes.finalize_turn_node(explored, runtime)
 
-    assert (finalized.writes, finalized.compactions, finalized.store.rows) == (
-        [],
-        0,
-        {},
-    )
+    assert (finalized.compactions, finalized.store.rows) == (0, {})
     assert [command.update] == [None]

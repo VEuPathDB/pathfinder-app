@@ -105,6 +105,14 @@ async def test_a_task_of_a_researcher_with_memory_off_has_no_store(
 
 
 @pytest.fixture
+def memory_off_by_default(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("MEMORY_ON_BY_DEFAULT", "false")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+@pytest.fixture
 def memory_on_by_default(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("MEMORY_ON_BY_DEFAULT", "true")
     get_settings.cache_clear()
@@ -113,8 +121,11 @@ def memory_on_by_default(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 async def test_an_unset_account_has_no_store_on_a_deployment_that_keeps_memory_off(
-    store: AsyncPostgresStore, session_maker: async_sessionmaker[AsyncSession]
+    store: AsyncPostgresStore,
+    session_maker: async_sessionmaker[AsyncSession],
+    memory_off_by_default: None,
 ) -> None:
+    del memory_off_by_default
     thread = await _thread(session_maker, memory_enabled=None)
 
     context = await build_turn_context(_request(thread, store))

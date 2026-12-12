@@ -19,10 +19,7 @@ pytestmark = pytest.mark.usefixtures(
     "patch_app_db_engine", "db_cleaner", "signed_in_to_veupathdb", "app_memory_store"
 )
 
-_REMEMBER_PROMPT = (
-    "Please remember for future sessions: I always work with P. falciparum 3D7. "
-    "[[arc:remember]]"
-)
+_REMEMBER_PROMPT = "Read my saved strategies on PlasmoDB. [[arc:ask-account]]"
 
 
 async def _detail(app: FastAPI, user_id: UUID, conversation_id: UUID) -> Any:

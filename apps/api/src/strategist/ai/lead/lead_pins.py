@@ -74,15 +74,22 @@ def pinned_eda_sheet(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 def pinned_memory_index(ctx: RunContext[LeadDeps]) -> str | None:
+    if ctx.deps.runtime.memory_store is None:
+        return (
+            "## Memory\n"
+            "Cross-thread memory is turned off for this account. Do not call remember, "
+            "forget_memory, or search_memory; if asked to remember something, tell the "
+            "researcher they can enable memory in Settings > Memory."
+        )
     index = ctx.deps.state.domain.memory_index
     if not index:
         return None
     counts = ", ".join(f"{n} {kind}" for kind, n in index.items())
     return (
         "## What you can recall about this user\n"
-        f"Memories of this user's other conversations, not read into this turn: "
-        f"{counts}. Call search_memory(query, kind) when the request points at "
-        "earlier work or what you know of this user would change the answer."
+        f"Memories from earlier conversations on this site, not read yet: {counts}. "
+        "Call search_memory(query, kind) before guessing searches or asking to read "
+        "past conversations when prior work or context applies."
     )
 
 

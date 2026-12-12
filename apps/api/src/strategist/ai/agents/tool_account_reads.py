@@ -75,10 +75,10 @@ ACCOUNT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "search_memory": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
-            verb="Ran",
-            one="a note search",
-            doing="Running",
-            base="Run",
+            verb="Searched",
+            one="memories",
+            doing="Searching",
+            base="Search",
         ),
     ),
     "list_control_sets": ToolDeclaration(

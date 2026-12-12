@@ -69,6 +69,11 @@ continuation's finalize, which writes the same message.
   replaces the earlier one, with the site, the assistant, the turn's tokens and
   its cost read from the message row.
 
+Note: With the move to frontier save-at-will memory (`remember` / `forget_memory` /
+`search_memory`), turns no longer automatically write `case` memories in `finalize_turn`.
+Ratings still settle any legacy rows carrying `case_keys`, stage disliked messages as eval
+cases, and report Langfuse rating scores.
+
 # What was rejected
 
 **The rating on the runtime's `messages` row.** A durable continuation

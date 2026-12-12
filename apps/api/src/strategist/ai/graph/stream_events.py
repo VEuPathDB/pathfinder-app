@@ -4,6 +4,7 @@ frontend as data parts on the assistant message."""
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from assistant_core.memory.store import StoredMemory
@@ -87,5 +88,43 @@ def recalled_memories_event(*, memories: list[StoredMemory]) -> DataChunk:
     payload = RecalledMemoriesPayload(memories=list(recalled.values()))
     return DataChunk(
         type="data-memory-retrieved",
+        data=payload.model_dump(by_alias=True, mode="json"),
+    )
+
+
+MemorySavedAction = Literal["saved", "updated", "forgotten"]
+
+
+class SavedMemoryEvent(CamelModel):
+    """One memory written, updated, or removed directly during a turn."""
+
+    key: str
+    kind: MemoryKind
+    name: str
+    summary: str
+    action: MemorySavedAction
+    site_id: str | None = None
+
+
+def memory_saved_event(
+    *,
+    key: str,
+    kind: MemoryKind,
+    name: str,
+    summary: str,
+    action: MemorySavedAction,
+    site_id: str | None = None,
+) -> DataChunk:
+    """Report a memory write or deletion made directly during a turn."""
+    payload = SavedMemoryEvent(
+        key=key,
+        kind=kind,
+        name=name,
+        summary=summary,
+        action=action,
+        site_id=site_id,
+    )
+    return DataChunk(
+        type="data-memory-saved",
         data=payload.model_dump(by_alias=True, mode="json"),
     )

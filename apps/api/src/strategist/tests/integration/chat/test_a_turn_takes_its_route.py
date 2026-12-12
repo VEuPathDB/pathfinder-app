@@ -24,10 +24,7 @@ from strategist.tests.integration.chat._helpers import (
 )
 
 ECHO_PROMPT = "Show me the current strategy. [[arc:echo]]"
-REMEMBER_PROMPT = (
-    "Please remember for future sessions: I always work with P. falciparum 3D7. "
-    "[[arc:remember]]"
-)
+ASK_PROMPT = "Read my saved strategies on PlasmoDB. [[arc:ask-account]]"
 
 pytestmark = pytest.mark.usefixtures(
     "patch_app_db_engine", "db_cleaner", "signed_in_to_veupathdb", "app_memory_store"
@@ -56,18 +53,18 @@ async def test_an_explore_arc_in_auto_runs_single_without_route_part(
     assert "data-graph-snapshot" not in types(chunks)
 
 
-async def _preference_card(
+async def _approval_card(
     app: FastAPI, user_id: UUID, connector: InMemoryConnector, cid: UUID
 ) -> list[dict[str, Any]]:
     asked = await run_one_chat_turn(
         app=app,
         user_id=user_id,
         connector=connector,
-        prompt=REMEMBER_PROMPT,
+        prompt=ASK_PROMPT,
         conversation_id=cid,
         mode="explore",
     )
-    assert approval_tool_names(asked) == ["remember"]
+    assert approval_tool_names(asked) == ["ask_to_read_the_account"]
     return asked
 
 
@@ -75,7 +72,7 @@ async def test_a_typed_message_over_a_parked_card_starts_fresh(
     app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
     cid = uuid4()
-    await _preference_card(app, authed_user_id, in_memory_jobs, cid)
+    await _approval_card(app, authed_user_id, in_memory_jobs, cid)
     chunks = await run_one_chat_turn(
         app=app,
         user_id=authed_user_id,
@@ -93,7 +90,7 @@ async def test_an_answered_card_resumes_single(
     app: FastAPI, authed_user_id: UUID, in_memory_jobs: InMemoryConnector
 ) -> None:
     cid = uuid4()
-    asked = await _preference_card(app, authed_user_id, in_memory_jobs, cid)
+    asked = await _approval_card(app, authed_user_id, in_memory_jobs, cid)
     chunks = await post_chat_turn(
         app=app,
         user_id=authed_user_id,

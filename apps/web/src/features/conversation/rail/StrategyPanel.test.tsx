@@ -9,6 +9,7 @@ import type { DraftSnapshot, Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
 import { http, HttpResponse } from "msw";
 
+import { MEMORY_SETTING_QUERY_KEY } from "@/lib/api/memories";
 import { useRightRailStore } from "@/state/useRightRailStore";
 import { server } from "../../../../vitest.msw-setup";
 
@@ -138,6 +139,7 @@ function renderPanel(strategy: Strategy | null): void {
   });
   qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, [SAVED]);
   qc.setQueryData(listScratchpadNotesQueryOptions("conv-1").queryKey, []);
+  qc.setQueryData(MEMORY_SETTING_QUERY_KEY, { enabled: true });
   render(
     <QueryClientProvider client={qc}>
       <OwnerPanel strategy={strategy} siteId="plasmodb" conversationId="conv-1" />
@@ -187,6 +189,9 @@ describe("StrategyPanel consolidated rail sections", () => {
     server.use(
       http.get(`${API}/conv-1/tasks`, () => HttpResponse.json({ tasks: [] })),
       http.get(`${API}/conv-1/scratchpad/notes`, () => HttpResponse.json([])),
+      http.get("http://localhost:3000/strategist/api/v1/me/memory", () =>
+        HttpResponse.json({ enabled: true }),
+      ),
     );
   });
 
@@ -320,6 +325,14 @@ describe("StrategyPanel consolidated rail sections", () => {
       summary: "Use transport*",
       createdAt: "2026-11-01T00:00:00Z",
     };
+    const strategyMem = {
+      key: "s1",
+      kind: "strategy",
+      name: "SignalP strategy",
+      summary: "Secreted proteins",
+      sourceConversationId: "11111111-1111-4111-8111-111111111111",
+      createdAt: "2026-11-01T00:00:00Z",
+    };
     render(
       <StrategyPanel
         source={railSourceFixture({ strategy: STRATEGY })}
@@ -328,8 +341,31 @@ describe("StrategyPanel consolidated rail sections", () => {
             id: "m1",
             role: "assistant",
             parts: [
+              {
+                type: "data-memory-retrieved",
+                data: { memories: [memory, strategyMem] },
+              },
               { type: "data-memory-retrieved", data: { memories: [memory] } },
-              { type: "data-memory-retrieved", data: { memories: [memory] } },
+              {
+                type: "data-memory-saved",
+                data: {
+                  key: "pref:org",
+                  kind: "preference",
+                  name: "Default organism",
+                  summary: "3D7",
+                  action: "saved",
+                },
+              },
+              {
+                type: "data-memory-saved",
+                data: {
+                  key: "k1",
+                  kind: "knowledge",
+                  name: "Transporter terms",
+                  summary: "Use transport*",
+                  action: "forgotten",
+                },
+              },
             ],
           },
         ]}
@@ -340,7 +376,35 @@ describe("StrategyPanel consolidated rail sections", () => {
       screen.getByRole("button", { name: /^Assistant's notes/ }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Memory/ }));
-    expect(screen.getAllByText("Transporter terms")).toHaveLength(1);
+    expect(screen.queryByText("Transporter terms")).toBeNull();
+    expect(screen.getByText("Default organism")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SignalP strategy" })).toHaveAttribute(
+      "href",
+      "/conversation/11111111-1111-4111-8111-111111111111",
+    );
+  });
+
+  it("shows off status and Settings link in MemoryFold when memory is disabled", async () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    qc.setQueryData(MEMORY_SETTING_QUERY_KEY, { enabled: false });
+    qc.setQueryData(listScratchpadNotesQueryOptions("conv-1").queryKey, []);
+    render(
+      <QueryClientProvider client={qc}>
+        <StrategyPanel
+          source={railSourceFixture({ strategy: STRATEGY })}
+          messages={[]}
+        />
+      </QueryClientProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: /^Memory/ });
+    expect(toggle).toHaveTextContent("off");
+    await userEvent.click(toggle);
+    expect(screen.getByText("Memory is turned off.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Turn on in Settings" }),
+    ).toBeInTheDocument();
   });
 
   it("passes showDetails to CompactStrategyView", () => {

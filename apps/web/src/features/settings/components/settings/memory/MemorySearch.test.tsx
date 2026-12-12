@@ -2,15 +2,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import type * as MemoriesApi from "@/lib/api/memories";
+
 const toastError = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
-vi.mock("@/features/settings/api/memories", () => ({
-  searchMemories: vi.fn(),
-}));
+vi.mock("@/lib/api/memories", async (importOriginal) => {
+  const actual = await importOriginal<typeof MemoriesApi>();
+  return {
+    ...actual,
+    searchMemories: vi.fn(),
+  };
+});
 
 import { appQueryClientWrapper } from "@/app/components/__fixtures__/appQueryClient";
-import { searchMemories } from "@/features/settings/api/memories";
+import { searchMemories } from "@/lib/api/memories";
 import type { MemoryItem } from "@strategist/shared";
 import { MemorySearch } from "./MemorySearch";
 
@@ -60,6 +66,21 @@ describe("MemorySearch", () => {
       { timeout: 2000 },
     );
     expect(await screen.findByText("alpha")).toBeInTheDocument();
+    expect(screen.getByText("Knowledge")).toBeInTheDocument();
+  });
+
+  it("passes siteId when filtering search", async () => {
+    mockedSearch.mockResolvedValue({ hits: [hit("alpha")] });
+    render(<MemorySearch siteId="plasmodb" />);
+    fireEvent.change(screen.getByPlaceholderText(/search memories/i), {
+      target: { value: "alp" },
+    });
+    await waitFor(
+      () => {
+        expect(mockedSearch).toHaveBeenCalledWith("alp", { siteId: "plasmodb" });
+      },
+      { timeout: 2000 },
+    );
   });
 
   it("shows no-results message when hits are empty", async () => {

@@ -4,23 +4,24 @@ from collections.abc import Sequence
 
 import pytest
 from assistant_core.graph.turn_state import PendingApproval
-from pydantic_ai.messages import ToolCallPart
-from pydantic_ai.tools import DeferredToolRequests
+from langgraph.runtime import Runtime
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.lead.lead_memory_tools import ask_about_the_preferences
-from strategist.ai.single import rows
+from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.single import replacing, rows
 from strategist.domain.follow_ups import FollowUpRow
-from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import (
+    SITE,
     ExploreDoubles,
-    chunks_of,
     domain_of,
     explore_state,
     install_explore_doubles,
     run_explore,
     update_of,
 )
+from strategist.tests._support.held_counts import session_holding
+from strategist.tests._support.recording_memory_store import RecordingMemoryStore
+from strategist.tests._support.run_context import turn_runtime
 from strategist.tests.unit.ai._row_catalog import install_row_catalog
 from strategist.tests.unit.ai._single_turns import empty_strategy
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
@@ -33,6 +34,7 @@ from strategist_scripted.models.single_arcs import (
     REMEMBERED_REPLY,
     SINGLE_BUILD_ARC,
     SINGLE_ECHO,
+    SINGLE_REPLACE_ARC,
 )
 
 _BUILD_PROMPT = f"Find protein-coding genes [[arc:{SINGLE_BUILD_ARC}]]"
@@ -113,51 +115,31 @@ async def test_a_turn_without_changes_offers_its_question(
     assert domain_of(command).exchanges[-1].reply == SINGLE_ECHO
 
 
-async def test_a_stated_preference_parks_under_single_phase(
+async def test_a_stated_preference_saves_immediately_and_emits_saved_event(
     doubles: ExploreDoubles,
 ) -> None:
-    command = await run_explore(explore_state(_PREFERENCE_PROMPT))
-
-    park = update_of(command)["pending_approval"]
-    lead_wrote: list[object] = []
-    ask_about_the_preferences(
-        DeferredToolRequests(
-            approvals=[
-                ToolCallPart("remember", park.tool_args, tool_call_id=park.tool_call_id)
-            ]
+    store = RecordingMemoryStore()
+    state = explore_state(_PREFERENCE_PROMPT)
+    command = await make_explore_node()(
+        state,
+        runtime=Runtime(
+            context=turn_runtime(
+                site_id=SITE, user_id=state.user_id, memory_store=store
+            )
         ),
-        lead_wrote.append,
-    )
-    assert (park.phase, park.tool_name) == (SINGLE_PHASE, "remember")
-    assert doubles.of_type("data-tool-summary")[-1:] == chunks_of(lead_wrote)
-    assert chunks_of(lead_wrote)[0]["data"]["action"].startswith(
-        "Remember in your later conversations: Default organism:"
-    )
-    assert domain_of(command).exchanges[-1].card == "approve remember"
-
-
-async def test_an_answered_preference_resumes_to_its_rows(
-    doubles: ExploreDoubles,
-) -> None:
-    first = explore_state(_PREFERENCE_PROMPT)
-    parked = await run_explore(first)
-    card: PendingApproval = update_of(parked)["pending_approval"]
-    answered = first.model_copy(
-        update={
-            "domain": domain_of(parked),
-            "pending_approval": card,
-            "approval_responses": {
-                card.tool_call_id: ToolApprovalResponded(id="a-1", approved=True)
-            },
-        }
     )
 
-    resumed = await run_explore(answered)
-
-    assert update_of(resumed)["pending_approval"] is None
+    assert command.goto == "finalize_turn"
+    assert update_of(command).get("pending_approval") is None
+    assert doubles.of_type("tool-approval-request") == []
+    saved = [c["data"] for c in doubles.of_type("data-memory-saved")]
+    assert len(saved) == 1
+    assert saved[0]["kind"] == "preference"
+    assert saved[0]["name"] == "Default organism"
+    assert saved[0]["action"] == "saved"
     assert [kind for kind, *_ in _rows(doubles)] == ["ask"]
-    assert domain_of(resumed).exchanges[-1].kind == "card_answer"
-    assert domain_of(resumed).exchanges[-1].said == "yes"
+    assert REMEMBERED_REPLY in doubles.replies()
+    assert len(store.rows) == 1
     assert doubles.replies()[-1] == REMEMBERED_REPLY
 
 
@@ -171,9 +153,12 @@ async def test_a_fresh_turn_emits_no_turn_route(
 
 async def test_an_answered_card_emits_no_turn_route(
     doubles: ExploreDoubles,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    first = explore_state(_PREFERENCE_PROMPT)
-    parked = await run_explore(first)
+    monkeypatch.setattr(replacing, "get_stream_writer", lambda: doubles.payloads.append)
+    held = session_holding("plasmodb", "s1", "GenesByGoTerm", 5)
+    first = explore_state(f"Replace it. [[arc:{SINGLE_REPLACE_ARC}]]")
+    parked = await run_explore(first, strategy_session=held)
     card: PendingApproval = update_of(parked)["pending_approval"]
     answered = first.model_copy(
         update={
@@ -185,6 +170,6 @@ async def test_an_answered_card_emits_no_turn_route(
         }
     )
 
-    await run_explore(answered)
+    await run_explore(answered, strategy_session=held)
 
     assert doubles.of_type("data-turn-route") == []
