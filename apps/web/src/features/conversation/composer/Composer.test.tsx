@@ -577,4 +577,13 @@ describe("a card waiting on the researcher docks on the composer", () => {
     await waitFor(() => expect(runCalls).toBe(1));
     expect(respond).not.toHaveBeenCalled();
   });
+
+  it("keeps the send button disabled when the message input is empty", () => {
+    renderComposer(true);
+    expect(screen.getByTestId("send-button")).toBeDisabled();
+    fireEvent.change(screen.getByTestId("message-input"), {
+      target: { value: "search malaria genes" },
+    });
+    expect(screen.getByTestId("send-button")).toBeEnabled();
+  });
 });

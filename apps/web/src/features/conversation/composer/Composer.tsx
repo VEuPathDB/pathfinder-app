@@ -224,7 +224,7 @@ export function Composer({
                   size="icon-sm"
                   data-testid="send-button"
                   aria-label="Send"
-                  disabled={blocked || attachmentRefusal !== null}
+                  {...((blocked || attachmentRefusal !== null) && { disabled: true })}
                   onClick={(event) => {
                     if (slash.refuseUnknown() || docked.answerTyped()) {
                       event.preventDefault();
