@@ -122,11 +122,17 @@ describe("CompactStrategyView (vertical layout)", () => {
     expect(glyph?.className).toContain("justify-start");
   });
 
-  it("lists both inputs beneath the combine", () => {
+  it("renders start input first and nests the incoming branch above the combine checkpoint", () => {
     render(<CompactStrategyView strategy={COMBINE_STRATEGY} />);
     const children = screen.getByTestId("compact-children-step_c");
-    expect(children).toHaveTextContent("Search A");
     expect(children).toHaveTextContent("Search B");
+    expect(
+      screen.getAllByTestId(/^compact-step-row-/).map((r) => r.dataset["testid"]),
+    ).toEqual([
+      "compact-step-row-step_a",
+      "compact-step-row-step_b",
+      "compact-step-row-step_c",
+    ]);
   });
 
   it("does not label a combine with placeholder operands", () => {
@@ -221,19 +227,19 @@ describe("a strategy whose branches are themselves combines", () => {
     expect(container.querySelectorAll("li")).toHaveLength(7);
   });
 
-  it("shows every step, unwinding the primary chain onto the spine while nesting compound branches", () => {
+  it("shows every step chronologically from earliest input to root while nesting compound branches", () => {
     render(<CompactStrategyView strategy={NESTED} />);
 
     expect(
       screen.getAllByTestId(/^compact-step-row-/).map((r) => r.dataset["testid"]),
     ).toEqual([
-      "compact-step-row-step_root",
-      "compact-step-row-step_cd",
-      "compact-step-row-step_c",
-      "compact-step-row-step_d",
-      "compact-step-row-step_ab",
       "compact-step-row-step_a",
       "compact-step-row-step_b",
+      "compact-step-row-step_ab",
+      "compact-step-row-step_c",
+      "compact-step-row-step_d",
+      "compact-step-row-step_cd",
+      "compact-step-row-step_root",
     ]);
   });
 
@@ -244,17 +250,18 @@ describe("a strategy whose branches are themselves combines", () => {
     expect(screen.getByTestId("compact-step-row-step_ab")).toBeVisible();
   });
 
-  it("nests a branch's own inputs one level deeper", () => {
+  it("nests a branch's incoming input inside the branch combine", () => {
     render(<CompactStrategyView strategy={NESTED} />);
-    const children = screen.getByTestId("compact-children-step_cd");
-    expect(within(children).getByTestId("compact-step-row-step_c")).toBeVisible();
-    expect(within(children).getByTestId("compact-step-row-step_d")).toBeVisible();
+    const rootChildren = screen.getByTestId("compact-children-step_root");
+    expect(within(rootChildren).getByTestId("compact-step-row-step_c")).toBeVisible();
+    const cdChildren = screen.getByTestId("compact-children-step_cd");
+    expect(within(cdChildren).getByTestId("compact-step-row-step_d")).toBeVisible();
   });
 
-  it("puts the root first, before anything it contains", () => {
+  it("puts the root last as the final combined checkpoint", () => {
     render(<CompactStrategyView strategy={NESTED} />);
     const rows = screen.getAllByTestId(/^compact-step-row-/);
-    expect(rows[0]?.getAttribute("data-testid")).toBe("compact-step-row-step_root");
+    expect(rows.at(-1)?.getAttribute("data-testid")).toBe("compact-step-row-step_root");
   });
 
   it("keeps each combine's expression available on hover", () => {

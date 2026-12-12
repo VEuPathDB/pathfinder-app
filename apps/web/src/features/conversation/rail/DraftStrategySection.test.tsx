@@ -88,10 +88,10 @@ describe("DraftStrategySection", () => {
   it("highlights the active step handle", () => {
     render(<DraftStrategySection snapshot={SNAPSHOT} />);
     expect(screen.getByTestId("draft-step-s2").className).toContain(
-      "border-l-2 border-primary",
+      "border-primary/40",
     );
     expect(screen.getByTestId("draft-step-s1").className).not.toContain(
-      "border-l-2 border-primary",
+      "border-primary/40",
     );
   });
 

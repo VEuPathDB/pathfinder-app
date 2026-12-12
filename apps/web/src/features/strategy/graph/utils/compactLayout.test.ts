@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPipelineSpine, buildStrategyTree, type TreeNode } from "./compactLayout";
+import { buildPipelineStages, buildStrategyTree, type TreeNode } from "./compactLayout";
 import type { CombineOp, Step } from "@strategist/shared";
 
 function makeStep(
@@ -224,8 +224,8 @@ describe("the wire step travels with each row", () => {
   });
 });
 
-describe("buildPipelineSpine", () => {
-  it("flattens a left-associative combine chain to depth 1 while keeping every WDK step", () => {
+describe("buildPipelineStages", () => {
+  it("orders a left-associative combine chain chronologically from step 1 to root", () => {
     const steps = [
       search("a", "A"),
       search("b", "B"),
@@ -238,28 +238,52 @@ describe("buildPipelineSpine", () => {
       combine("c4", "INTERSECT", "c3", "e"),
     ];
 
-    const spine = buildPipelineSpine(steps, "c4");
-    expect(spine.map((n) => n.step.id)).toEqual(["c4", "c3", "c2", "c1"]);
-    expect(depthOf(spine)).toBe(1);
-    const flatIds = ids(spine);
-    expect(flatIds).toHaveLength(9);
-    expect(new Set(flatIds).size).toBe(9);
+    const stages = buildPipelineStages(steps, "c4");
+    expect(
+      stages.map((s) =>
+        s.kind === "start"
+          ? `start:${s.node.step.id}`
+          : s.kind === "combine"
+            ? `combine:${s.combine.id}`
+            : `transform:${s.step.id}`,
+      ),
+    ).toEqual(["start:a", "combine:c1", "combine:c2", "combine:c3", "combine:c4"]);
+    expect(
+      stages.filter((s) => s.kind === "combine").map((s) => s.incoming.step.id),
+    ).toEqual(["b", "c", "d", "e"]);
   });
 
-  it("keeps compound secondary branches and saved substrategies nested", () => {
+  it("keeps compound secondary branches nested and stops before unpacking saved substrategies", () => {
     const steps = [
       search("a", "A"),
       search("b", "B"),
       search("c", "C"),
       search("d", "D"),
       combine("ab", "UNION", "a", "b"),
-      combine("cd", "UNION", "c", "d"),
+      {
+        ...combine("cd", "UNION", "c", "d"),
+        expandedStrategyId: 99,
+        expandedName: "Saved panel",
+      },
       combine("root", "INTERSECT", "ab", "cd"),
     ];
 
-    const spine = buildPipelineSpine(steps, "root");
-    expect(spine.map((n) => n.step.id)).toEqual(["root", "ab"]);
-    expect(spine[0]?.children.map((n) => n.step.id)).toEqual(["cd"]);
-    expect(spine[0]?.children[0]?.children.map((n) => n.step.id)).toEqual(["c", "d"]);
+    const stages = buildPipelineStages(steps, "root");
+    expect(
+      stages.map((s) =>
+        s.kind === "start"
+          ? s.node.step.id
+          : s.kind === "combine"
+            ? `combine:${s.combine.id}`
+            : `transform:${s.step.id}`,
+      ),
+    ).toEqual(["a", "combine:ab", "combine:root"]);
+    const rootStage = stages[2];
+    expect(rootStage?.kind).toBe("combine");
+    if (rootStage?.kind === "combine") {
+      expect(rootStage.incoming.step.id).toBe("cd");
+      expect(rootStage.expandedName).toBe("Saved panel");
+      expect(rootStage.incoming.children.map((n) => n.step.id)).toEqual(["c", "d"]);
+    }
   });
 });

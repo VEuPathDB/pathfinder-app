@@ -51,7 +51,7 @@ export function Thought({
   texts: readonly string[];
   provider: ModelProvider | null;
 }): ReactElement {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const { title, body } = thoughtHeading(texts);
   return (
     <div data-testid="thought">

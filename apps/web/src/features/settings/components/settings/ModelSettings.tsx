@@ -157,46 +157,41 @@ function PhaseRow({
   const defaultModel = models.find((m) => m.id === defaultModelId) ?? null;
   const supportsReasoning = resolvedModel?.supportsReasoning ?? false;
   const effectiveEffort = reasoningEffort ?? "medium";
+  const defaultHint =
+    defaultModel !== null && selectedModelId === null
+      ? `Default: ${defaultModel.name}`
+      : undefined;
 
   return (
-    <div
-      data-testid={`phase-row-${role}`}
-      className="flex items-center justify-between gap-4 py-3"
-    >
-      <div className="min-w-0">
-        <div
-          className="text-sm font-medium text-foreground"
-          title={phaseDescription(role)}
-        >
-          {phaseLabel(role)}
-        </div>
-        {defaultModel !== null && selectedModelId === null && (
-          <div className="mt-0.5 truncate text-xs text-muted-foreground">
-            Default: {defaultModel.name}
-          </div>
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-4">
+    <div data-testid={`phase-row-${role}`} className="divide-y divide-border/60">
+      <SettingsRow
+        label={<span title={phaseDescription(role)}>{phaseLabel(role)}</span>}
+        hint={defaultHint}
+      >
         <ModelPicker
           models={models}
           selectedModelId={selectedModelId}
           onSelect={(id) => onSelectModel(id || null)}
           serverDefaultId={defaultModelId}
         />
+      </SettingsRow>
+      <SettingsRow
+        label="Reasoning"
+        hint={
+          supportsReasoning
+            ? "Thinking effort for this model."
+            : "Not supported by this model."
+        }
+      >
         {supportsReasoning ? (
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-[0.6875rem] text-muted-foreground">Reasoning</span>
-            <ReasoningSlider
-              value={effectiveEffort}
-              onChange={(effort) => onSelectReasoning(effort)}
-            />
-          </div>
+          <ReasoningSlider
+            value={effectiveEffort}
+            onChange={(effort) => onSelectReasoning(effort)}
+          />
         ) : (
-          <span className="w-[11.75rem] text-xs text-muted-foreground">
-            No reasoning
-          </span>
+          <span className="text-xs text-muted-foreground">No reasoning</span>
         )}
-      </div>
+      </SettingsRow>
     </div>
   );
 }

@@ -25991,6 +25991,67 @@
             ],
             "title": "Estimatedsize"
           },
+          "parameters": {
+            "additionalProperties": {
+              "discriminator": {
+                "mapping": {
+                  "date": "#/components/schemas/DateValue",
+                  "date-range": "#/components/schemas/DateRangeValue",
+                  "filter": "#/components/schemas/FilterValue",
+                  "held": "#/components/schemas/HeldValue",
+                  "input-dataset": "#/components/schemas/InputDatasetValue",
+                  "input-step": "#/components/schemas/InputStepValue",
+                  "multi-pick-vocabulary": "#/components/schemas/MultiPickValue",
+                  "number": "#/components/schemas/NumberValue",
+                  "number-range": "#/components/schemas/NumberRangeValue",
+                  "single-pick-vocabulary": "#/components/schemas/SinglePickValue",
+                  "string": "#/components/schemas/StringValue",
+                  "timestamp": "#/components/schemas/TimestampValue"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StringValue"
+                },
+                {
+                  "$ref": "#/components/schemas/NumberValue"
+                },
+                {
+                  "$ref": "#/components/schemas/NumberRangeValue"
+                },
+                {
+                  "$ref": "#/components/schemas/DateValue"
+                },
+                {
+                  "$ref": "#/components/schemas/DateRangeValue"
+                },
+                {
+                  "$ref": "#/components/schemas/TimestampValue"
+                },
+                {
+                  "$ref": "#/components/schemas/SinglePickValue"
+                },
+                {
+                  "$ref": "#/components/schemas/MultiPickValue"
+                },
+                {
+                  "$ref": "#/components/schemas/FilterValue"
+                },
+                {
+                  "$ref": "#/components/schemas/InputDatasetValue"
+                },
+                {
+                  "$ref": "#/components/schemas/InputStepValue"
+                },
+                {
+                  "$ref": "#/components/schemas/HeldValue"
+                }
+              ]
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
           "mark": {
             "$ref": "#/components/schemas/StepMark"
           }

@@ -310,7 +310,7 @@ describe("a turn's thoughts", () => {
     ]);
   });
 
-  it("opens thoughts with no line between them to every summary, each title once", async () => {
+  it("opens thoughts with no line between them by default and toggles closed on click", async () => {
     render(
       <Thread
         content={[
@@ -322,10 +322,6 @@ describe("a turn's thoughts", () => {
           group("work-lines-call_build", [NARROWED]),
         ]}
       />,
-    );
-
-    await userEvent.click(
-      screen.getByRole("button", { name: /Building a strategy for records/ }),
     );
 
     const body = screen.getByTestId("thinking-body");
@@ -344,6 +340,11 @@ describe("a turn's thoughts", () => {
         "I will exclude the fungi.",
       ].join(""),
     );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Building a strategy for records/ }),
+    );
+    expect(screen.queryByTestId("thinking-body")).toBeNull();
   });
 
   it("keeps interleaved thinking apart when a line sits between them", () => {

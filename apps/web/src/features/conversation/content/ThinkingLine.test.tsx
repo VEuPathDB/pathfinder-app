@@ -58,31 +58,29 @@ describe("Thought", () => {
     ]);
   });
 
-  it("folds a finished summary to its title and opens it as markdown", async () => {
+  it("opens a finished summary as markdown by default and folds it on click", async () => {
     render(<Thought texts={[SUMMARY]} provider={null} />);
     const toggle = screen.getByRole("button", { name: /Calculating expected overlap/ });
-    expect([
-      toggle.getAttribute("aria-expanded"),
-      screen.queryAllByTestId("thinking-body"),
-    ]).toEqual(["false", []]);
-
-    await userEvent.click(toggle);
-
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await screen.findByText("The two lists share 41 genes.");
     expect(screen.getByTestId("thinking-body")).toHaveTextContent(
       /^The two lists share 41 genes\.$/,
     );
+
+    await userEvent.click(toggle);
+    expect([
+      toggle.getAttribute("aria-expanded"),
+      screen.queryAllByTestId("thinking-body"),
+    ]).toEqual(["false", []]);
   });
 
-  it("names thinking with no title by its first sentence and opens it whole", async () => {
+  it("names thinking with no title by its first sentence and renders it open whole", () => {
     render(
       <Thought
         texts={["Weighing the filter. It keeps blood stages."]}
         provider={null}
       />,
     );
-
-    await userEvent.click(screen.getByRole("button"));
 
     expect([
       screen.getByRole("button").textContent,
@@ -94,8 +92,6 @@ describe("Thought", () => {
     const text =
       '**Offering rows**\n\nI\'ll keep the labels in the "Set <param> to <value> in <step>" format.';
     render(<Thought texts={[text]} provider={null} />);
-
-    await userEvent.click(screen.getByRole("button", { name: /Offering rows/ }));
 
     await screen.findByText(/Set <param> to <value> in <step>/);
     expect(screen.getByTestId("thinking-body")).toHaveTextContent(

@@ -159,12 +159,12 @@ export function DraftStepRow({
     <div
       data-testid={`draft-step-${step.handle}`}
       className={cn(
-        "flex flex-col gap-1 rounded-md px-2 py-1.5 transition-colors",
+        "flex flex-col gap-1 rounded-md border px-2 py-1.5 transition-colors",
         active
-          ? "border-l-2 border-primary bg-primary/5"
+          ? "border-primary/40 bg-primary/5"
           : muted
-            ? "opacity-75"
-            : "hover:bg-muted/40",
+            ? "border-transparent opacity-75"
+            : "border-transparent hover:bg-muted/40",
       )}
     >
       <div className="flex items-center gap-1.5">

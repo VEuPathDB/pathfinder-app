@@ -8,6 +8,7 @@ Identify gene record type on this site
 24 record types
 [Searching ToxoDB for genes]
 I think I’m looking into ToxoDB since I'm focused on the target Toxo genes. I should explore my search options further. I need to check for an organism search and see if there’s a way to find SignalP and ortholog information. This could definitely help me narrow down my search and get more targeted results for what I'm studying! Let's dig into those resources and see what I can find.
+[Checked catalog · 2 lookups]
 Looked up searches on ToxoDB for genes from Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 | [Related experiments]
 Find organism filter and ortholog gene searches
 10 searches; related experiments on 1 other site (for reference)
@@ -18,6 +19,7 @@ Find signal peptide gene search
 Plasmodium falciparum 3D7 | Protein targeting and localization | HT motif for protein export to the erythrocyte membrane. (Kasturi Haldar) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_619dc832de> | PlasmoDB (Plasmodium)
 [Evaluating organism constraints]
 I need to consider that each search might require an organism parameter. Should I include an ortholog requirement when cross-referencing sites? The GenesByOrthologPattern allows for profile clade codes, but I suspect I need specificity for the P. falciparum 3D7 genome profile. The Toxo site can help query for orthology presence in organisms as well. I want to inspect the overviews of the signal peptide and ortholog pattern, including organism parameters in any generic searches.
+[Checked catalog · 3 lookups]
 Read the search Predicted Signal Peptide
 Read signal peptide search parameters
 2 parameters
@@ -53,6 +55,7 @@ Matches the request
 I need to suggest two options for changing the SignalP versions, which seems sensible. Each row should show a concrete change. I must check the current step ID for the graph, which is step_ac7ccbaa. I'll use the change_value parameters for versions 5.0 and 4.1, targeting that step. The user didn't ask for optional next actions, so I'll stick to what's required. I wonder if I should update the row label to "Compare prediction with SignalP-5.0" along with the code action.
 Evaluating code lookup
 I should have called the lookup for phyletic codes! I need to determine the code values that match the species. We guessed some codes, but the policy says never to guess. I must use lookup_phyletic_codes for Toxoplasma ME49 and P. falciparum 3D7 to get the correct options. Next, I'll verify the values and update them if needed. I also have no cost constraints yet, so let's check out parallel lookup options.
+[Checked catalog · 2 lookups]
 Looked up phyletic codes for Toxoplasma gondii ME49; Plasmodium falciparum 3D7
 Confirm exact ME49 and 3D7 orthology codes
 20 codes

@@ -406,4 +406,51 @@ describe("a group of a turn's work", () => {
       "Oocyst stress",
     );
   });
+
+  it("folds consecutive completed catalog lookups into one expandable cluster unless raw mode is on", async () => {
+    const calls: MessagePart[] = [
+      tool("get_record_types", "c1"),
+      tool("search_for_searches", "c2"),
+      tool("get_search_overview", "c3"),
+      tool("probe_search", "c4"),
+    ];
+    const lines: WorkLine[] = [
+      {
+        action: "Read record types",
+        result: "24 types",
+        reason: null,
+        status: "ok",
+        callIds: ["c1"],
+      },
+      {
+        action: "Found searches",
+        result: "10 searches",
+        reason: null,
+        status: "ok",
+        callIds: ["c2"],
+      },
+      {
+        action: "Read overview",
+        result: "3 params",
+        reason: null,
+        status: "ok",
+        callIds: ["c3"],
+      },
+      {
+        action: "Probed SignalP",
+        result: "479 genes",
+        reason: null,
+        status: "ok",
+        callIds: ["c4"],
+      },
+    ];
+    show(lines, calls);
+
+    const cluster = screen.getByTestId("catalog-lookup-cluster");
+    expect(cluster).toHaveTextContent("Checked catalog · 3 lookups");
+    expect(screen.getAllByTestId("work-line")).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: /Checked catalog/ }));
+    expect(screen.getAllByTestId("work-line")).toHaveLength(4);
+  });
 });

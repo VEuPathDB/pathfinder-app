@@ -29,6 +29,7 @@ from strategist.domain.strategy_change import (
     SettingMove,
     Sheets,
     StrategyChange,
+    VersionStep,
     searches_to_label,
     strategy_change,
 )
@@ -437,3 +438,14 @@ def test_added_rows_render_filter_bounds_summarize_strains_and_omit_na() -> None
             "Included Species: 6 Plasmodium falciparum strains)"
         )
     ]
+    assert set(change.steps[0].parameters) == {"stats", "included", "excluded"}
+    legacy = VersionStep.model_validate(
+        {
+            "id": "s1",
+            "displayName": "Legacy step",
+            "searchName": "GenesByTaxon",
+            "kind": "search",
+            "mark": "kept",
+        }
+    )
+    assert legacy.parameters == {}

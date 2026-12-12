@@ -162,35 +162,69 @@ export function buildStrategyTree(
   return root == null ? [] : [root];
 }
 
-function isPrimaryCombineChain(node: TreeNode): boolean {
-  if (node.step.kind !== "combine" || node.step.expandedStrategyId != null) {
-    return false;
-  }
-  const primary = node.children[0];
-  return (
-    node.children.length === 2 &&
-    primary?.step.kind === "combine" &&
-    primary.step.expandedStrategyId == null
-  );
-}
+export type PipelineStage =
+  | { kind: "start"; node: TreeNode }
+  | {
+      kind: "combine";
+      combine: CompactStep;
+      incoming: TreeNode;
+      expandedName: string | null;
+    }
+  | { kind: "transform"; step: CompactStep };
 
 /**
- * Unwinds left-associative primary combine chains into a flat depth-0 spine
- * while keeping true secondary sub-branches and saved substrategies nested.
+ * Unwinds a step tree node chronologically from earliest input (stage 0) down
+ * to the root output, stopping before unpacking saved substrategies.
  */
-export function buildPipelineSpine(
-  steps: Step[],
-  rootStepId: string | null,
-): TreeNode[] {
-  const tree = buildStrategyTree(steps, rootStepId);
-  if (tree.length === 0) return [];
+export function buildPipelineStagesFromNode(root: TreeNode): PipelineStage[] {
+  const bottomUp: PipelineStage[] = [];
 
-  function unwind(node: TreeNode): TreeNode[] {
-    if (!isPrimaryCombineChain(node)) return [node];
-    const [primary, secondary] = node.children;
-    if (primary === undefined || secondary === undefined) return [node];
-    return [{ step: node.step, children: unwind(secondary) }, ...unwind(primary)];
+  function walk(node: TreeNode): void {
+    if (node.step.expandedStrategyId != null) {
+      bottomUp.push({ kind: "start", node });
+      return;
+    }
+    if (node.step.kind === "combine" && node.children.length === 2) {
+      const [primary, secondary] = node.children;
+      if (primary === undefined || secondary === undefined) {
+        bottomUp.push({ kind: "start", node });
+        return;
+      }
+      const expandedName =
+        secondary.step.expandedStrategyId != null && secondary.step.expandedName != null
+          ? secondary.step.expandedName
+          : null;
+      bottomUp.push({
+        kind: "combine",
+        combine: node.step,
+        incoming: secondary,
+        expandedName,
+      });
+      walk(primary);
+      return;
+    }
+    if (node.step.kind === "transform" && node.children.length === 1) {
+      const [primary] = node.children;
+      if (primary === undefined) {
+        bottomUp.push({ kind: "start", node });
+        return;
+      }
+      bottomUp.push({ kind: "transform", step: node.step });
+      walk(primary);
+      return;
+    }
+    bottomUp.push({ kind: "start", node });
   }
 
-  return tree.flatMap(unwind);
+  walk(root);
+  return bottomUp.reverse();
+}
+
+export function buildPipelineStages(
+  steps: Step[],
+  rootStepId: string | null,
+): PipelineStage[] {
+  const tree = buildStrategyTree(steps, rootStepId);
+  const root = tree[0];
+  return root === undefined ? [] : buildPipelineStagesFromNode(root);
 }

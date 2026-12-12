@@ -160,6 +160,9 @@ async def test_combine_drafts_flags_warn_when_all_checked_anchors_drop_out(
     assert [(f.kind, f.severity) for f in dropped_res.flags] == [
         ("no_anchors_held", "warn")
     ]
+    assert dropped_res.flags[0].message == (
+        "0 of 2 checked anchor genes survived this combine (G1, G3)."
+    )
 
     kept_out = await combine_drafts(
         ctx,

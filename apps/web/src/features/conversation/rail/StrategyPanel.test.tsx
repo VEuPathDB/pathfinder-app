@@ -453,6 +453,12 @@ describe("StrategyPanel (turn time-travel preview)", () => {
               displayName: "SignalP secretory",
               mark: "added",
               estimatedSize: 479,
+              parameters: {
+                organism: {
+                  type: "single-pick-vocabulary",
+                  value: "Plasmodium falciparum 3D7",
+                },
+              },
             },
           ],
         },
@@ -464,6 +470,9 @@ describe("StrategyPanel (turn time-travel preview)", () => {
       "1 step -> 479 genes",
     );
     expect(screen.getByTestId("compact-step-row-rev_s1")).toBeInTheDocument();
+    expect(screen.getByTestId("compact-step-params-rev_s1")).toHaveTextContent(
+      "Organism: Plasmodium falciparum 3D7",
+    );
     expect(screen.queryByTestId("compact-step-row-step_1")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Back to latest" }));

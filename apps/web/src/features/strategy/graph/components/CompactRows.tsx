@@ -20,13 +20,14 @@ export interface StepRowProps extends RowActions {
   step: CompactStep;
   mark?: StepMark;
   showDetails?: boolean;
+  isCheckpoint?: boolean;
 }
 
 const MARK_ROW: Record<StepMark, string> = {
-  added: "border-l-2 border-success bg-success/5 pl-1",
-  changed: "border-l-2 border-warning bg-warning/5 pl-1",
-  rewired: "",
-  kept: "",
+  added: "border border-success/40 bg-success/10",
+  changed: "border border-warning/40 bg-warning/10",
+  rewired: "border border-primary/35 bg-primary/5",
+  kept: "border border-transparent",
 };
 
 export interface RowActions {
@@ -134,13 +135,18 @@ export function CompactStepRow({
   step,
   mark = "kept",
   showDetails = false,
+  isCheckpoint = false,
   onSaveStep,
   onInsertSavedAt,
 }: StepRowProps) {
   return (
     <div
       data-mark={mark}
-      className={cn("flex items-center gap-1 rounded-md", MARK_ROW[mark])}
+      className={cn(
+        "flex items-center gap-1 rounded-md",
+        MARK_ROW[mark],
+        isCheckpoint && mark === "kept" && "border-border/50 bg-muted/40",
+      )}
     >
       <StepRowLabel step={step} showDetails={showDetails} />
       {(onSaveStep != null || onInsertSavedAt != null) && (

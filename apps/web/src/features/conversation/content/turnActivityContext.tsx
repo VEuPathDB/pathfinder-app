@@ -77,12 +77,8 @@ export function CollapsibleTraceItem({
 }) {
   if (!collapsed) return <>{children}</>;
   return (
-    <div
-      aria-hidden="true"
-      inert
-      className="grid grid-rows-[0fr] overflow-hidden opacity-0"
-    >
-      <div className="min-h-0 overflow-hidden">{children}</div>
+    <div hidden aria-hidden="true" inert>
+      {children}
     </div>
   );
 }

@@ -118,9 +118,8 @@ def evaluate_combine_anchors(
         kind="no_anchors_held",
         severity="warn",
         message=(
-            f"None of the {len(not_held)} checked anchor genes survived this "
-            f"combine ({', '.join(not_held[:5])}). Either relax a restrictive "
-            "filter or explain why those expected anchors dropped out."
+            f"0 of {len(not_held)} checked anchor genes survived this "
+            f"combine ({', '.join(not_held[:5])})."
         ),
     )
     workspace.append_flags(handle, [anchor_flag])

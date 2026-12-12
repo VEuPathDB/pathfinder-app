@@ -3,9 +3,9 @@
 import type { StepMark, Strategy } from "@strategist/shared";
 
 import { CompactDisconnectedSection } from "@/features/strategy/graph/components/CompactDisconnectedSection";
-import { CompactTreeRow } from "@/features/strategy/graph/components/CompactTree";
+import { PipelineStagesView } from "@/features/strategy/graph/components/CompactTree";
 import { findOrphanSteps } from "@/features/strategy/graph/orphans";
-import { buildPipelineSpine } from "@/features/strategy/graph/utils/compactLayout";
+import { buildPipelineStages } from "@/features/strategy/graph/utils/compactLayout";
 
 interface CompactStrategyViewProps {
   strategy: Strategy | null;
@@ -39,16 +39,16 @@ export function CompactStrategyView({
     );
   }
 
-  const tree =
+  const stages =
     strategy.steps.length === 0 ||
     strategy.rootStepId == null ||
     strategy.rootStepId === ""
       ? []
-      : buildPipelineSpine(strategy.steps, strategy.rootStepId);
+      : buildPipelineStages(strategy.steps, strategy.rootStepId);
 
   const orphans = findOrphanSteps(strategy.steps, strategy.rootStepId ?? null);
 
-  if (tree.length === 0 && orphans.length === 0) {
+  if (stages.length === 0 && orphans.length === 0) {
     return (
       <div className="px-3 py-3 text-xs text-muted-foreground">
         Building strategy ({strategy.steps.length} steps)...
@@ -58,19 +58,16 @@ export function CompactStrategyView({
 
   return (
     <div className="flex flex-col gap-3 px-3 py-3">
-      {tree.length > 0 && (
-        <ol data-testid="compact-strategy-view" className="flex flex-col gap-1">
-          {tree.map((node) => (
-            <CompactTreeRow
-              key={node.step.id}
-              node={node}
-              allSteps={strategy.steps}
-              showDetails={showDetails}
-              {...(marks !== undefined && { marks })}
-              {...(onSaveStep !== undefined && { onSaveStep })}
-              {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
-            />
-          ))}
+      {stages.length > 0 && (
+        <ol data-testid="compact-strategy-view" className="flex flex-col gap-0.5">
+          <PipelineStagesView
+            stages={stages}
+            allSteps={strategy.steps}
+            showDetails={showDetails}
+            {...(marks !== undefined && { marks })}
+            {...(onSaveStep !== undefined && { onSaveStep })}
+            {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+          />
         </ol>
       )}
       {orphans.length > 0 && (

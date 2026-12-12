@@ -2,10 +2,14 @@
 
 import { useAuiState } from "@assistant-ui/react";
 import type { UIMessage } from "ai";
+import { ChevronRight } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { buildTrace } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
-import type { WorkLines } from "@strategist/shared";
+import type { WorkLine, WorkLines } from "@strategist/shared";
+
+import { cn } from "@/lib/utils/cn";
+import { countNoun } from "@/lib/utils/countNoun";
 
 import { answeredInALaterMessage } from "../content/parts/cardAnswers";
 import { currentSeconds } from "../content/statusClock";
@@ -14,6 +18,7 @@ import {
   useTurnActivityCollapsed,
 } from "../content/turnActivityContext";
 import { useChatHelpers, type ChatHelpers } from "../runtime/chatHelpersContext";
+import { resolveCrossPartLookupRun, splitWorkLinesWithLookups } from "./lookupGroups";
 import type { TraceRowView } from "./traceTypes";
 import { turnUsageOf, usageLine } from "./turnUsage";
 import { useThreadDevMode } from "./useThreadDevMode";
@@ -45,6 +50,52 @@ function useTurnMessage(): UIMessage | undefined {
   return chat.messages.find((each) => each.id === messageId);
 }
 
+function CatalogLookupCluster({
+  lines,
+  calls,
+  end,
+  showRaw,
+  since,
+}: {
+  lines: readonly WorkLine[];
+  calls: ReadonlyMap<string, TraceRowView>;
+  end: TurnEnd;
+  showRaw: boolean;
+  since: number;
+}): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <div data-testid="catalog-lookup-cluster" className="py-0.5 text-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-6 items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
+        />
+        <span>{`Checked catalog · ${lines.length} ${countNoun("lookup", lines.length)}`}</span>
+      </button>
+      {open && (
+        <div className="pl-4">
+          {lines.map((line) => (
+            <WorkLineRow
+              key={line.callIds.join(" ")}
+              line={line}
+              calls={calls}
+              end={end}
+              showRaw={showRaw}
+              since={since}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
   const chat = useChatHelpers();
   const dev = useThreadDevMode();
@@ -59,19 +110,40 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
     tasksRunning: toolsWithTasksRunning(chat.messages, message),
   };
   const calls = callsOf(message, end);
+  const crossRun = resolveCrossPartLookupRun(message.parts, lines, calls, end, {
+    showRaw: dev.showRaw,
+  });
+  if (crossRun.mode === "skip") return null;
+
+  const segments =
+    crossRun.mode === "cluster"
+      ? [{ kind: "cluster" as const, lines: crossRun.lines }]
+      : splitWorkLinesWithLookups(lines, calls, end, { showRaw: dev.showRaw });
+
   return (
     <CollapsibleTraceItem collapsed={collapsed}>
       <div data-testid="work-group">
-        {lines.map((line) => (
-          <WorkLineRow
-            key={line.callIds.join(" ")}
-            line={line}
-            calls={calls}
-            end={end}
-            showRaw={dev.showRaw}
-            since={since}
-          />
-        ))}
+        {segments.map((segment) =>
+          segment.kind === "cluster" ? (
+            <CatalogLookupCluster
+              key={`cluster-${segment.lines.map((l) => l.callIds.join("-")).join("_")}`}
+              lines={segment.lines}
+              calls={calls}
+              end={end}
+              showRaw={dev.showRaw}
+              since={since}
+            />
+          ) : (
+            <WorkLineRow
+              key={segment.line.callIds.join(" ")}
+              line={segment.line}
+              calls={calls}
+              end={end}
+              showRaw={dev.showRaw}
+              since={since}
+            />
+          ),
+        )}
       </div>
     </CollapsibleTraceItem>
   );

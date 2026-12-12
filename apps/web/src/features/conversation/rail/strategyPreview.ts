@@ -28,7 +28,18 @@ export function previewModelOf(
   siteId: string,
   conversationId: string,
 ): { strategy: Strategy; marks: ReadonlyMap<string, StepMark> } {
-  const steps = change.steps ?? [];
+  const rawSteps = change.steps ?? [];
+  const baseById = new Map((base?.steps ?? []).map((step) => [step.id, step]));
+  const steps = rawSteps.map((step) => {
+    const hasParams = Object.keys(step.parameters ?? {}).length > 0;
+    const liveParams = baseById.get(step.id)?.parameters;
+    const parameters = hasParams
+      ? step.parameters
+      : step.mark === "kept" && liveParams !== undefined
+        ? liveParams
+        : undefined;
+    return parameters !== undefined ? { ...step, parameters } : step;
+  });
   return {
     strategy: {
       id: base?.id ?? conversationId,
@@ -41,6 +52,6 @@ export function previewModelOf(
       createdAt: base?.createdAt ?? "",
       updatedAt: base?.updatedAt ?? "",
     },
-    marks: new Map(steps.map((step) => [step.id, step.mark])),
+    marks: new Map(rawSteps.map((step) => [step.id, step.mark])),
   };
 }

@@ -119,6 +119,7 @@ class VersionStep(CamelModel):
     primary_input_step_id: str | None = None
     secondary_input_step_id: str | None = None
     estimated_size: int | None = None
+    parameters: dict[str, ParamValue] = Field(default_factory=dict)
     mark: StepMark
 
 
@@ -351,6 +352,9 @@ def _version_step(ast: StrategyAst, diff: StepDiff) -> VersionStep:
         primary_input_step_id=node.primary_input_id,
         secondary_input_step_id=node.secondary_input_id,
         estimated_size=_count(ast, node.id),
+        parameters={
+            k: v for k, v in node.parameters.items() if v.type not in _INPUT_KINDS
+        },
         mark=diff.mark,
     )
 
