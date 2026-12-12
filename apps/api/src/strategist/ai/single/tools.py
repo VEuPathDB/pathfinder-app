@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 from inspect import getdoc
-from typing import Final
+from typing import Annotated, Final
 
 from assistant_core.platform.types import JSONObject
-from pydantic import JsonValue
+from pydantic import Field, JsonValue
 from pydantic_ai import RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
@@ -85,6 +85,10 @@ from strategist.ai.tools.standalone.enrichment import run_enrichment
 from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene import read_genes
 from strategist.ai.tools.standalone.gene_record import offered_where_genes_are_held
+from strategist.ai.tools.standalone.ortholog_mapping import (
+    map_orthologs,
+    offered_where_orthology_transform_exists,
+)
 from strategist.ai.tools.standalone.orthomcl_expressions import (
     WRITE_PHYLETIC_DESCRIPTION,
     ComputedComparison,
@@ -216,16 +220,40 @@ async def get_strategy(
 
 
 async def lookup_phyletic_codes(
-    ctx: RunContext[LeadDeps], query: str
+    ctx: RunContext[LeadDeps],
+    query: str = "",
+    parent_code: str | None = None,
 ) -> ToolReturn[JSONObject | ToolErrorPayload]:
-    return await catalog.lookup_phyletic_codes(inner_context(ctx), query)
+    return await catalog.lookup_phyletic_codes(
+        inner_context(ctx), query, parent_code=parent_code
+    )
 
 
 async def write_phyletic_expression(
-    ctx: RunContext[LeadDeps], pattern: DescribedPattern
+    ctx: RunContext[LeadDeps],
+    pattern: DescribedPattern = None,
+    *,
+    present_in: Annotated[
+        list[str] | None,
+        Field(
+            description="Taxa or clade/genome codes where orthologs must be present."
+        ),
+    ] = None,
+    absent_from: Annotated[
+        list[str] | None,
+        Field(description="Taxa or clade/genome codes where orthologs must be absent."),
+    ] = None,
+    min_genomes: Annotated[
+        int | None,
+        Field(ge=1, description="Minimum genomes across present_in pooled."),
+    ] = None,
 ) -> ToolReturn[WrittenExpression | ComputedComparison]:
     return await orthomcl_expressions.write_phyletic_expression(
-        inner_context(ctx), pattern
+        inner_context(ctx),
+        pattern,
+        present_in=present_in,
+        absent_from=absent_from,
+        min_genomes=min_genomes,
     )
 
 
@@ -288,6 +316,10 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
                 write_phyletic_expression,
                 prepare=offered_where_the_taxonomy_is,
                 description=WRITE_PHYLETIC_DESCRIPTION,
+            ),
+            Tool(
+                map_orthologs,
+                prepare=offered_where_orthology_transform_exists,
             ),
             Tool(suggest_next_steps, description=_NEXT_STEPS_DESCRIPTION),
             Tool(check_strategy),

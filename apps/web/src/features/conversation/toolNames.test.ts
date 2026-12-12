@@ -58,6 +58,7 @@ const REGISTERED = [
   "list_gene_sets",
   "list_my_threads",
   "lookup_phyletic_codes",
+  "map_orthologs",
   "open_eda_analysis",
   "optimize_search_parameters",
   "plan_gene_model_audit",

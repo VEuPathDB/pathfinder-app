@@ -224,33 +224,45 @@ def _ranking_note(closeness: _Closeness, site_id: str, query: str) -> str | None
 
 async def lookup_phyletic_codes(
     ctx: RunContext[AgentDeps],
-    query: str,
+    query: str = "",
+    parent_code: str | None = None,
 ) -> ToolReturn[JSONObject | ToolErrorPayload]:
-    """Look up phyletic genome and clade codes by name.
+    """Look up phyletic genome and clade codes by name or browse a clade's children.
 
     On a genomics site the codes are for GenesByOrthologPattern: put a code or
     its label in included_species or excluded_species, one string with the
     codes separated by commas; its hint states what a clade in each parameter
     keeps. profile_pattern is derived from those two parameters and is never
-    written by hand. Its tree is read
-    under the record type the site lists that search under. On OrthoMCL the
-    codes are for phyletic_expression: each match carries its code, label,
-    leaf and genomes, the number of genomes under a clade, and species groups
-    the matched genomes by species, so the strains of one species are several
-    genomes.
+    written by hand. Its tree is read under the record type the site lists that
+    search under. On OrthoMCL the codes are for phyletic_expression: each match
+    carries its code, label, leaf and genomes, the number of genomes under a
+    clade, and species groups the matched genomes by species.
 
     Args:
         ctx: Agent run context.
-        query: Species or clade name to search for (e.g., 'falciparum', 'human',
-            'Apicomplexa'). A code with leaf=false is a clade.
+        query: Species, common name (e.g. 'human', 'yeast', 'mosquitoes'), or
+            clade name (e.g. 'falciparum', 'Apicomplexa'). Leave empty to list
+            top-level clades.
+        parent_code: Optional parent clade code to list its immediate children.
     """
     listed = await search_record_types(ctx.deps.site_id, [ORTHOLOG_PATTERN_SEARCH])
-    codes = await catalog.lookup_phyletic_codes(
-        ctx.deps.site_id, listed.get(ORTHOLOG_PATTERN_SEARCH, ""), query
+    record_type = listed.get(ORTHOLOG_PATTERN_SEARCH, "")
+    codes = (
+        await catalog.lookup_phyletic_codes(
+            ctx.deps.site_id, record_type, query, parent_code=parent_code
+        )
+        if parent_code is not None
+        else await catalog.lookup_phyletic_codes(ctx.deps.site_id, record_type, query)
     )
+    if parent_code is not None:
+        action = f"Browsed phyletic clade {parent_code}"
+    elif not query.strip():
+        action = "Browsed top-level phyletic clades"
+    else:
+        action = f"Looked up phyletic codes for {query}"
     return with_summary(
         codes,
-        action=f"Looked up phyletic codes for {query}",
+        action=action,
         result=count_noun(_PhyleticLookup.model_validate(codes).total, "code"),
         ctx=ctx,
     )

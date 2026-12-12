@@ -54,6 +54,7 @@ export const TOOL_LABELS: Record<string, string> = {
   update_combine_operator: "Change how steps combine",
   update_leaf_params: "Update parameters",
   update_step_metadata: "Rename step",
+  map_orthologs: "Map orthologs",
   // Results and gene sets
   save_gene_set: "Save gene set",
   list_gene_sets: "List gene sets",

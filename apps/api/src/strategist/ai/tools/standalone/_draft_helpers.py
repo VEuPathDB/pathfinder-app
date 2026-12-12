@@ -9,6 +9,7 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
 from pydantic_ai import ModelRetry, RunContext
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode
+from veupathdb_mcp.catalog import PhyleticSelectionSummary
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
@@ -52,6 +53,7 @@ class ProbeSearchEntry(CamelModel):
     held_anchors: list[str] = Field(default_factory=list)
     not_held_anchors: list[str] = Field(default_factory=list)
     unread_anchors: list[str] = Field(default_factory=list)
+    phyletic_resolution: PhyleticSelectionSummary | None = None
     error: str | None = None
 
 
@@ -321,6 +323,7 @@ def store_probed_draft(
         held_anchors=held,
         not_held_anchors=not_held,
         unread_anchors=unread,
+        phyletic_resolution=probed.phyletic_resolution,
     )
     return draft_entry, entry
 

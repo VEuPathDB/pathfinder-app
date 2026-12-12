@@ -3,7 +3,9 @@ from typing import Annotated, Literal, Protocol
 
 from assistant_core.graph.tool_summary import count_noun, with_summary
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict, Field
+from assistant_core.platform.types import JSONObject
+from pydantic import ConfigDict, Field, TypeAdapter, WithJsonSchema
+from pydantic import ValidationError as PydanticValidationError
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.tools import ToolDefinition
@@ -46,69 +48,37 @@ from strategist.domain.strategy.pattern_sets import (
 )
 
 PHYLETIC_EXPRESSION_SEND_SECONDS = 300
-_INTRO = """\
-Write OrthoMCL's phyletic_expression from a pattern, check it against the
-site's taxonomy, and count the groups it returns."""
-_PATTERN_GRAMMAR = """\
-Describe the groups you want; the tool writes the expression. Codes are clade
-or genome codes from lookup_phyletic_codes, or names the site's taxonomy holds:
-a clade, a genus, a species or a genome as the taxonomy labels it. A genus or
-species stands for every genome under it, so "Plasmodium falciparum" is every
-falciparum strain the site holds. A genome with no protein in a group counts 0,
-so at_most and fewer_than include groups absent from the set.
+_PATTERN_ADAPTER: TypeAdapter[PhyleticPattern] = TypeAdapter(PhyleticPattern)
+WRITE_PHYLETIC_DESCRIPTION = f"""\
+Write OrthoMCL's {PHYLETIC_EXPRESSION_PARAM} and count its groups.
 
-A pattern is one of these, nested freely:
-- count: {"kind": "count", "of": SET, "measure": M, "condition": C,
-  "value": V}. M is genomes (genomes of the set holding a protein), proteins
-  (the group's proteins over the set) or share (percent of the set's genomes
-  holding a protein). C is at_least, at_most, exactly, more_than or
-  fewer_than. {"kind": "count", "of": SET, "condition": "absent"} is no
-  protein in any genome of the set, with no measure and no value.
-- compare: {"kind": "compare", "left": SET, "right": SET, "reading": R,
-  "condition": C, "factor": F} holds when left C F times right, F defaulting
-  to 1. per_genome answers a question about each genome: every genome of
-  left against every genome of right. totals answers a question about the
-  sets pooled: all proteins of left against all proteins of right. averages
-  answers a question about proteins per genome, an average or a ratio: each
-  set's proteins divided by its genome count. A comparison of two sets of
-  genomes is a compare, never a count over one genome of each.
-- all_of, any_of, none_of: {"kind": "all_of", "terms": [PATTERN, ...]} holds
-  when every term holds, any_of when one does, none_of when none does.
+Simple use: pass present_in (with optional min_genomes) and/or absent_from \
+using codes from lookup_phyletic_codes or taxonomy names (clade, genus, species, \
+genome; genus/species covers all strains). Omitting min_genomes requires >=1 \
+genome in every taxon listed in present_in; setting min_genomes requires at \
+least that many genomes across present_in pooled.
 
-A SET is one of:
-- {"kind": "codes", "codes": ["X"]}: clade X; ["A", "B"] is genomes A and B
-  read together; ["ALL"] is every genome.
-- {"kind": "all_except", "codes": ["X"]}: every genome outside clade X.
-- {"kind": "each_species_of", "codes": ["X"]}: the count holds within every
-  species of clade X, each on its own.
-- {"kind": "each_genome_of", "codes": ["X"]}: the count holds in every genome
-  of clade X, each on its own.
-codes, each_species_of and each_genome_of take "excluding": codes or names whose
-genomes the set leaves out, so {"kind": "codes", "codes": ["Plasmodium
-falciparum"], "excluding": ["pfal"]} is every falciparum strain but 3D7.
-compare takes codes and all_except only. State a share of a set's genomes
-with measure share: the tool reads each set's genome count from the site's
-taxonomy, and refuses a genome count larger than the set holds. A pattern
-nests at most 8 levels and holds at most 128 terms."""
-_RESULT_FIELDS = """\
-reading (the expression in words), groups (the
-groups it returns), codes (the codes it names) and sets (each set the
-pattern names with the genomes its codes cover on the site's taxonomy).
-A genome count you state comes from sets, never from your own count."""
-_TOO_LARGE = """\
-A pattern the site could not read or count within the call
-budget is refused with its size; narrow it and call again."""
-_WRITTEN_RESULT = f"""\
-The result gives handle, {_RESULT_FIELDS}
-Bind handle to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}
-exactly as it stands: every tool that writes or counts a step reads the
-expression the handle names. {_TOO_LARGE}
+Complex use: pass pattern AST (do not mix with shorthand), max depth 8, max 128 terms:
+- count: {{"kind": "count", "of": SET, "measure": "genomes"|"proteins"|"share", \
+"condition": "at_least"|"at_most"|"exactly"|"more_than"|"fewer_than", "value": N}} \
+or {{"kind": "count", "of": SET, "condition": "absent"}}. Missing genomes count 0.
+- compare: {{"kind": "compare", "left": SET, "right": SET, "reading": \
+"per_genome"|"totals"|"averages", "condition": C, "factor": F=1}} (codes/all_except sets only).
+- combinators: {{"kind": "all_of"|"any_of"|"none_of", "terms": [...]}}.
+- SET: {{"kind": "codes"|"all_except"|"each_species_of"|"each_genome_of", "codes": ["X", ...], \
+"excluding": [...]}} (["ALL"] for all genomes; excluding optional on non-all_except).
 
-A compare that is the whole pattern may come back with route "computed": its
-groups counted with no expression. Report that count and build no step from it."""
-WRITE_PHYLETIC_DESCRIPTION = "\n\n".join([_INTRO, _PATTERN_GRAMMAR, _WRITTEN_RESULT])
+Returns handle, reading, groups, codes, sets (read genome counts from sets). \
+Bind handle verbatim to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}. \
+If route="computed", report groups directly without building a step. Narrow if refused for size."""
 DescribedPattern = Annotated[
-    PhyleticPattern, Field(description="The groups to select, as described above.")
+    PhyleticPattern | JSONObject | None,
+    WithJsonSchema(
+        {
+            "type": "object",
+            "description": "Complex pattern AST (count, compare, all_of, any_of, none_of).",
+        }
+    ),
 ]
 
 
@@ -247,11 +217,105 @@ async def _answered(
     return built, tree
 
 
+def _validate_pattern(raw: object) -> PhyleticPattern:
+    try:
+        return _PATTERN_ADAPTER.validate_python(raw)
+    except PydanticValidationError as exc:
+        msg = f"Invalid phyletic pattern: {exc}"
+        raise ModelRetry(msg) from exc
+
+
+def _shorthand_terms(
+    present_in: list[str] | None,
+    absent_from: list[str] | None,
+    min_genomes: int | None,
+) -> list[JSONObject]:
+    if min_genomes is not None and not present_in:
+        msg = "min_genomes requires present_in."
+        raise ModelRetry(msg)
+    terms: list[JSONObject] = []
+    if present_in and min_genomes is not None:
+        terms.append(
+            {
+                "kind": "count",
+                "of": {"kind": "codes", "codes": list(present_in)},
+                "measure": "genomes",
+                "condition": "at_least",
+                "value": min_genomes,
+            }
+        )
+    elif present_in:
+        terms.extend(
+            {
+                "kind": "count",
+                "of": {"kind": "codes", "codes": [code]},
+                "measure": "genomes",
+                "condition": "at_least",
+                "value": 1,
+            }
+            for code in present_in
+        )
+    if absent_from:
+        terms.append(
+            {
+                "kind": "count",
+                "of": {"kind": "codes", "codes": list(absent_from)},
+                "condition": "absent",
+            }
+        )
+    return terms
+
+
+def _resolve_pattern(
+    pattern: PhyleticPattern | JSONObject | None,
+    *,
+    present_in: list[str] | None,
+    absent_from: list[str] | None,
+    min_genomes: int | None,
+) -> PhyleticPattern:
+    has_shorthand = any(v is not None for v in (present_in, absent_from, min_genomes))
+    if pattern is not None and has_shorthand:
+        msg = (
+            "Pass either pattern or shorthand arguments (present_in/absent_from/min_genomes), "
+            "not both."
+        )
+        raise ModelRetry(msg)
+    if pattern is not None:
+        return _validate_pattern(pattern)
+    terms = _shorthand_terms(present_in, absent_from, min_genomes)
+    if not terms:
+        msg = "Pass pattern, present_in, or absent_from."
+        raise ModelRetry(msg)
+    raw: object = terms[0] if len(terms) == 1 else {"kind": "all_of", "terms": terms}
+    return _validate_pattern(raw)
+
+
 async def write_phyletic_expression(
     ctx: RunContext[AgentDeps],
-    pattern: DescribedPattern,
+    pattern: DescribedPattern = None,
+    *,
+    present_in: Annotated[
+        list[str] | None,
+        Field(
+            description="Taxa or clade/genome codes where orthologs must be present."
+        ),
+    ] = None,
+    absent_from: Annotated[
+        list[str] | None,
+        Field(description="Taxa or clade/genome codes where orthologs must be absent."),
+    ] = None,
+    min_genomes: Annotated[
+        int | None,
+        Field(ge=1, description="Minimum genomes across present_in pooled."),
+    ] = None,
 ) -> ToolReturn[WrittenExpression | ComputedComparison]:
-    built, tree = await _answered(ctx, pattern, tool="write_phyletic_expression")
+    resolved = _resolve_pattern(
+        pattern,
+        present_in=present_in,
+        absent_from=absent_from,
+        min_genomes=min_genomes,
+    )
+    built, tree = await _answered(ctx, resolved, tool="write_phyletic_expression")
     match built:
         case ComputedComparisonResult():
             shown = _computed(ctx, built)
@@ -268,7 +332,7 @@ async def write_phyletic_expression(
         reading=built.reading,
         groups=built.groups,
         codes=built.codes,
-        sets=() if tree is None else set_sizes(pattern, tree),
+        sets=() if tree is None else set_sizes(resolved, tree),
     )
     return with_summary(
         written,

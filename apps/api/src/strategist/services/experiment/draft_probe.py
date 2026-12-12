@@ -24,6 +24,12 @@ from veupathdb.wdk import (
     get_strategy_api,
     get_wdk_client,
 )
+from veupathdb_mcp.catalog import (
+    PHYLETIC_PROFILE_SEARCH,
+    PhyleticSelectionSummary,
+    describe_phyletic_selection,
+    phyletic_tree_for_search,
+)
 from veupathdb_mcp.wdk import count_search_answer, extract_pk
 
 from strategist.domain.strategy.draft import (
@@ -39,6 +45,7 @@ from strategist.services.experiment.variant_comparison import (
     run_variant_search,
 )
 from strategist.services.gene_records.attributes import product_attribute
+from strategist.services.strategies.sheet_params import catalog_search_definition
 
 _BY_VALUE = "byValue"
 _DEFAULT_SAMPLE_LIMIT = 12
@@ -60,6 +67,17 @@ class ProbedSearch(CamelModel):
     gene_ids: frozenset[str]
     effective_params: dict[str, str]
     flags: list[DraftFlag]
+    phyletic_resolution: PhyleticSelectionSummary | None = None
+
+
+def _text_param(parameters: Mapping[str, ParamValue], key: str) -> str:
+    match parameters.get(key):
+        case StringValue(value=value):
+            return value
+        case MultiPickValue(values=values):
+            return ",".join(values)
+        case _:
+            return ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,6 +284,19 @@ async def probe_search_answer(
         read_to_cap=read_to_cap,
         expected_single_organism=_expects_single_organism(spec.parameters),
     )
+    phyletic_resolution: PhyleticSelectionSummary | None = None
+    if spec.search_name == PHYLETIC_PROFILE_SEARCH:
+        definition = await catalog_search_definition(
+            site_id, spec.record_type, spec.search_name
+        )
+        tree = await phyletic_tree_for_search(site_id, definition)
+        if tree is not None:
+            phyletic_resolution = describe_phyletic_selection(
+                tree,
+                _text_param(spec.parameters, "included_species"),
+                _text_param(spec.parameters, "excluded_species"),
+            )
+
     return ProbedSearch(
         total_count=total_count,
         genome_percent=genome_percent,
@@ -276,6 +307,7 @@ async def probe_search_answer(
         gene_ids=gene_ids,
         effective_params=wire_params,
         flags=flags,
+        phyletic_resolution=phyletic_resolution,
     )
 
 

@@ -72,6 +72,15 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Change",
         ),
     ),
+    "map_orthologs": ToolDeclaration(
+        effect=ToolEffect.WRITES,
+        words=ToolWords(
+            verb="Mapped",
+            one="orthologs",
+            doing="Mapping",
+            base="Map",
+        ),
+    ),
     "insert_saved_strategy": ToolDeclaration(
         effect=ToolEffect.WRITES,
         words=ToolWords(

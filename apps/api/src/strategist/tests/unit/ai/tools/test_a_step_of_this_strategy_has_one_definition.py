@@ -41,6 +41,7 @@ _GRAPH_ID_ARGUMENTS: dict[str, dict[str, Any]] = {
     "update_leaf_params": {"step_id": "ghost", "parameters": {}},
     "delete_step": {"step_id": "ghost"},
     "insert_saved_strategy": {"target_step_id": "ghost", "saved_wdk_strategy_id": 7},
+    "map_orthologs": {"target_organisms": ["Homo sapiens"], "step_id": "ghost"},
     "save_gene_set": {"step_id": "ghost", "name": "kinases"},
 }
 

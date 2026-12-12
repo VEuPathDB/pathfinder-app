@@ -15,6 +15,7 @@ from strategist.ai.lead.turn_contract import (
 )
 from strategist.ai.tools.standalone.gene_record import genes_are_held
 from strategist.platform.model_catalog import EXPLORE_MODELS
+from strategist.services.gene_sets.homes import site_kind
 from strategist.services.strategies.record_classes import (
     record_class_names,
     site_transforms,
@@ -114,6 +115,11 @@ def pinned_conditional_tools(ctx: RunContext[LeadDeps]) -> str | None:
             "Revert the last edit with ``undo_last_change`` or clear the whole "
             "strategy with ``clear_strategy``."
         )
+        if site_kind(ctx.deps.site_id) != "orthomcl":
+            hints.append(
+                "Transform genes to or filter by orthologs in other organisms "
+                "with ``map_orthologs``."
+            )
     if ctx.deps.state.domain.control_sets:
         hints.append(
             "Evaluate attached control sets with ``run_control_tests_on_step``, "

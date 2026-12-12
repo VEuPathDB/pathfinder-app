@@ -87,6 +87,7 @@ _TOOLS = frozenset(
         "compare_variants_scored",
         "lookup_phyletic_codes",
         "write_phyletic_expression",
+        "map_orthologs",
         "suggest_next_steps",
         "check_strategy",
         "optimize_search_parameters",
