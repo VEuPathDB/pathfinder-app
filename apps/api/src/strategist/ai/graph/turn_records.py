@@ -237,10 +237,6 @@ class TurnMarkers(CamelModel):
         return self.edited
 
     @property
-    def owes_rows(self) -> bool:
-        return not (self.off_topic or self.rows_offered)
-
-    @property
     def owes_a_check(self) -> bool:
         return not (self.off_topic or self.strategy_check_ran)
 

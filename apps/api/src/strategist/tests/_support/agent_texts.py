@@ -18,6 +18,7 @@ from strategist.ai.audit.synthesis import build_synthesis_agent
 from strategist.ai.conversation.title_generator import _TITLE_INSTRUCTIONS
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
+from strategist.ai.single.follow_up_generator import _FOLLOW_UP_INSTRUCTIONS
 from strategist.tests._support.literal_reach import Literal, all_literals, reach
 from strategist.tests._support.sub_agents import agent_tool_names
 from strategist.tests._support.tool_names import held_tool_names
@@ -120,6 +121,12 @@ AGENT_SITES: tuple[AgentSite, ...] = (
         "strategy-judge",
         None,
         lambda: [JUDGE_INSTRUCTIONS],
+    ),
+    AgentSite(
+        "strategist.ai.single.follow_up_generator.generate_follow_up_questions",
+        "follow-up-questions",
+        None,
+        lambda: [_FOLLOW_UP_INSTRUCTIONS],
     ),
 )
 

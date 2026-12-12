@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from typing import Final
-
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
-from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
+from pydantic_ai import Agent, DeferredToolRequests, RunContext
 from pydantic_ai.capabilities import ProcessHistory
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.toolsets import AgentToolset
 
 from strategist.ai.agents._instructions import pinned_user_memories
@@ -104,18 +103,28 @@ def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
     return picked_plan_text(offered, root)
 
 
-ROWS_OWED: Final = (
-    "This turn offered no rows. Call suggest_next_steps before the reply: one or "
-    "two changes when the conversation holds a strategy, and one or two questions."
-)
-
-
-def end_on_rows(
-    ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
-) -> str | DeferredToolRequests:
-    if isinstance(output, DeferredToolRequests) or not ctx.deps.owes_rows:
-        return output
-    raise ModelRetry(ROWS_OWED)
+def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
+    """Tell the model when earlier draft text in this turn was hidden from the UI."""
+    start = 0
+    for idx, msg in enumerate(ctx.messages):
+        if isinstance(msg, ModelRequest) and any(
+            isinstance(part, UserPromptPart) for part in msg.parts
+        ):
+            start = idx + 1
+    has_unshown = any(
+        isinstance(part, TextPart) and bool(part.content.strip())
+        for msg in ctx.messages[start:]
+        if isinstance(msg, ModelResponse)
+        for part in msg.parts
+    )
+    if not has_unshown:
+        return None
+    return (
+        "Important: draft text you wrote earlier in this turn before a tool "
+        "call or validation retry was withheld and NOT shown to the researcher. "
+        "Write your complete answer again cleanly in this reply, and never "
+        "refer to earlier draft text as already shown or above."
+    )
 
 
 def a_check_may_send_back(deps: LeadDeps) -> bool:
@@ -164,9 +173,9 @@ def build_single_agent() -> ExploreAgent:
         pinned_open_rows,
         pinned_row_outcome,
         pinned_picked_reading,
+        pinned_unshown_prose_notice,
     ):
         agent.instructions(name=fn.__name__, on_change="append")(fn)
     agent.output_validator(hold_the_redirect_short)
     agent.output_validator(check_before_the_reply)
-    agent.output_validator(end_on_rows)
     return agent

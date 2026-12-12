@@ -330,7 +330,21 @@ async def test_with_no_strategy_the_questions_are_stored_as_question_rows(
     assert [(r.id, r.kind, r.label) for r in _stored(ctx).rows] == [
         ("r1", "ask", "Why these genes?")
     ]
-    assert ctx.deps.state.turn_markers.owes_rows is False
+    assert ctx.deps.state.turn_markers.rows_offered is True
+
+
+async def test_suggest_next_steps_allows_changes_with_no_questions(
+    written: list[object],
+) -> None:
+    ctx = _context()
+
+    await suggest_next_steps(ctx, [_KEEP], None, offer_finish=False)
+
+    assert [(r.id, r.kind, r.label) for r in _stored(ctx).rows] == [
+        ("r1", "add_step", _KEEP.label)
+    ]
+    assert ctx.deps.state.turn_markers.rows_offered is True
+    assert len(written) == 1
 
 
 async def test_rows_past_four_are_sent_back_naming_the_bound(

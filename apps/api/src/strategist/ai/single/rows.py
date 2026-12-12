@@ -227,6 +227,7 @@ NO_STRATEGY_TO_CHANGE: Final = (
     "The conversation holds no strategy, so a change row has nothing to change. "
     "Offer questions only."
 )
+_EMPTY_OFFER: Final = "Offer at least one strategy change, finish option, or question."
 
 
 async def suggest_next_steps(
@@ -236,13 +237,15 @@ async def suggest_next_steps(
         Field(max_length=2, description="One or two changes to this strategy."),
     ],
     questions: Annotated[
-        list[Question],
+        list[Question] | None,
         Field(
-            min_length=1,
             max_length=2,
-            description="One or two questions a researcher would ask next.",
+            description=(
+                "Optional zero to two researcher-voiced follow-up prompts; "
+                "omit to let post-reply follow-up generation supply them."
+            ),
         ),
-    ],
+    ] = None,
     *,
     offer_finish: bool,
 ) -> ToolReturn[str]:
@@ -250,6 +253,9 @@ async def suggest_next_steps(
     session = deps.runtime.strategy_session
     graph = session.get_graph(None)
     steps = {} if graph is None else graph.steps
+    asked = list(questions or ())
+    if not changes and not asked and not offer_finish:
+        raise ModelRetry(_EMPTY_OFFER)
     if changes and not steps:
         raise ModelRetry(NO_STRATEGY_TO_CHANGE)
     store = deps.state.domain.follow_ups
@@ -263,13 +269,13 @@ async def suggest_next_steps(
         if offer_finish
         else []
     )
-    _offer([*stated_rows, *finish], questions)
+    _offer([*stated_rows, *finish], asked)
     counts = await measured_counts(ctx, stated_rows, graph)
     counted = [
         row.model_copy(update={"count": count})
         for row, count in zip(stated_rows, counts, strict=True)
     ]
-    deps.state.domain.follow_ups = store.offered(_offer([*counted, *finish], questions))
+    deps.state.domain.follow_ups = store.offered(_offer([*counted, *finish], asked))
     deps.state.turn_markers.rows_offered = True
     stored = deps.state.domain.follow_ups.rows
     emit_chunk(get_stream_writer(), follow_ups_event(deps.state.domain.follow_ups))

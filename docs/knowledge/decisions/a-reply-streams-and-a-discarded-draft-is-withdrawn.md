@@ -17,12 +17,14 @@ A reply is shown while the model writes it (`ai/graph/_reply_stream.py::ReplyStr
   starts a new text (a retry), when a step starts or ends, or on an error.
 - **A reply a check may send back is held.** While an output check could still send the
   reply back, the gate shows none of it, and the accepted reply is written whole after the run.
-  Each agent states when that is: Explore while the turn is off topic
-  (`explore_agent.py::the_redirect_may_be_sent_back`), the single agent also while the turn owes
-  rows or a strategy check (`single/agent.py::a_check_may_send_back`, over
-  `TurnMarkers.owes_rows` and `owes_a_check`, which the two checks read too). A reply after the
-  rows and the check streams. So a sent-back reply is never shown, not even for the seconds
-  before its withdrawn mark arrives.
+  Each agent states when that is: `single/shared_pins.py::explore_may_send_back` while the turn
+  is off topic (`TurnMarkers.off_topic`), and `single/agent.py::a_check_may_send_back` on the
+  single agent while the turn owes a strategy check (`TurnMarkers.owes_a_check`). A reply after
+  that check streams cleanly, and no turn holds streaming waiting for follow-up rows. So a
+  sent-back reply is never shown, not even for the seconds before its withdrawn mark arrives.
+  Whenever earlier draft text in the same turn was withheld before a tool call or validation
+  retry, `pinned_unshown_prose_notice` and `turn_contract.CONTRACT_HEADING` tell the model
+  that text was not shown to the researcher so the final reply stands on its own.
 - **Withdrawn mark.** A discarded draft keeps its rows, and its `text-end` carries
   `providerMetadata.strategist.withdrawn = true` (`domain/withdrawn_text.py`). The reducer and
   the AI SDK copy it onto the text part. The web renders nothing of it and leaves it out of

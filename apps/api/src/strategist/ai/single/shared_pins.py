@@ -133,7 +133,7 @@ def pinned_conditional_tools(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 def explore_may_send_back(deps: LeadDeps) -> bool:
-    return deps.turn_markers.off_topic or deps.owes_rows
+    return deps.turn_markers.off_topic
 
 
 def hold_the_redirect_short(

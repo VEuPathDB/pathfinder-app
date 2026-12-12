@@ -146,18 +146,24 @@ def _streamed(doubles: ExploreDoubles) -> list[str]:
     return list(parts.values())
 
 
-async def test_a_reply_the_rows_check_sends_back_is_never_streamed(
+async def test_a_direct_reply_without_rows_after_strategy_check_streams_as_written(
     monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles
 ) -> None:
+    state = _build_state()
+    state.turn_markers.strategy_check_ran = True
     _scripted(
         monkeypatch,
-        [[TextPart(content=_FIRST)], [_OFFER], [TextPart(content=_SECOND)]],
+        [[TextPart(content=_SECOND)]],
         _MATCHES,
     )
 
-    await _run_single(_build_state())
+    await _run_single(state)
 
-    assert (_streamed(doubles), doubles.replies()) == ([_SECOND], [_SECOND])
+    assert (
+        len(doubles.of_type("text-delta")) > 1,
+        _streamed(doubles),
+        doubles.replies(),
+    ) == (True, [_SECOND], [_SECOND])
 
 
 async def test_a_reply_the_strategy_check_sends_back_is_never_streamed(

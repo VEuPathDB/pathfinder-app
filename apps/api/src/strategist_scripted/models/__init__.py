@@ -23,9 +23,11 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 from pydantic_ai.profiles import ModelProfile
 
 from strategist.ai.single.check_strategy import JUDGE_VERDICT
+from strategist.ai.single.follow_up_generator import FOLLOW_UP_VERDICT
 from strategist_scripted.models.compaction import compaction, compacts_the_notes
 from strategist_scripted.models.directive import ArcDirective
 from strategist_scripted.models.measured import MeasuredModel
+from strategist_scripted.models.played import FOLLOW_UP_QUESTION
 from strategist_scripted.models.reasons import with_reason
 from strategist_scripted.models.registry import arc_named
 from strategist_scripted.models.turn_arc import standing_directive
@@ -61,6 +63,8 @@ STRATEGIST_SCRIPT = ScriptedModel(
 def _scripted(messages: list[ModelMessage], info: AgentInfo) -> ToolCallPart | TextPart:
     if any(tool.name == JUDGE_VERDICT for tool in info.output_tools):
         return scripted_call(JUDGE_VERDICT, {"matches_the_request": True})
+    if any(tool.name == FOLLOW_UP_VERDICT for tool in info.output_tools):
+        return scripted_call(FOLLOW_UP_VERDICT, {"questions": [FOLLOW_UP_QUESTION]})
     return with_reason(STRATEGIST_SCRIPT.response_part(messages, info), info)
 
 

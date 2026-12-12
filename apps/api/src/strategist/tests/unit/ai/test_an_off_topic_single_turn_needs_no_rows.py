@@ -3,22 +3,14 @@ from __future__ import annotations
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo
 
-from strategist.ai.single.agent import build_single_agent, end_on_rows
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.shared_pins import EXPLORE_OFF_TOPIC_REDIRECT
-from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.streamed_model import streamed
 from strategist.tests.unit.ai.lead._turn_contract_cases import (
     AN_ESSAY,
     REDIRECT,
     off_topic_deps,
 )
-
-
-def test_an_off_topic_reply_needs_no_rows() -> None:
-    ctx = lead_run_context(user_prompt="Which genes are in this image?")
-    ctx.deps.state.turn_markers.off_topic = True
-
-    assert end_on_rows(ctx, REDIRECT) == REDIRECT
 
 
 async def test_an_off_topic_single_turn_ends_on_its_redirect_and_writes_nothing() -> (

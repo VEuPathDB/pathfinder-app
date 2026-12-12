@@ -74,6 +74,10 @@ from strategist.ai.lead.linked_pages import read_linked_pages
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
 from strategist.ai.single.agent import a_check_may_send_back, build_single_agent
+from strategist.ai.single.follow_up_generator import (
+    FollowUpRun,
+    maybe_offer_post_reply_follow_ups,
+)
 from strategist.ai.single.model import LeadModelContext, resolve_explore_model_context
 from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
@@ -343,6 +347,16 @@ async def _run_explore_turn(
                 writer,
             )
             reply = _show_the_reply(writer, deps, run, shown)
+            await maybe_offer_post_reply_follow_ups(
+                deps,
+                writer=writer,
+                reply=reply,
+                run=FollowUpRun(
+                    model_id=model.model_id,
+                    meter=meter,
+                    halted=run.parked is not None or run.stop is not None,
+                ),
+            )
             show_a_changed_result(
                 writer,
                 context.strategy_session,

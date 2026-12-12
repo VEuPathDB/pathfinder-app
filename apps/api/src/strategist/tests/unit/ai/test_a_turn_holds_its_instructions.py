@@ -227,6 +227,7 @@ _PINS: dict[str, list[str]] = {
         "pinned_open_rows",
         "pinned_row_outcome",
         "pinned_picked_reading",
+        "pinned_unshown_prose_notice",
     ],
 }
 

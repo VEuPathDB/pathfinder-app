@@ -4,19 +4,15 @@ from typing import Any, Final
 
 from assistant_core.models.scripted import (
     current_scope_id,
-    current_turn,
     scripted_call,
     scripted_text,
 )
 from pydantic_ai.messages import (
     ModelMessage,
-    ModelRequest,
     TextPart,
     ToolCallPart,
-    UserPromptPart,
 )
 
-from strategist.ai.single.agent import ROWS_OWED
 from strategist_scripted.models.arc_args import SIGNALP_VERSIONS
 from strategist_scripted.models.played import (
     FOLLOW_UP_QUESTION,
@@ -128,20 +124,10 @@ def _ask_account() -> ToolCallPart:
     )
 
 
-def _sent_back_for_rows(messages: list[ModelMessage]) -> bool:
-    return any(
-        isinstance(part, UserPromptPart) and ROWS_OWED in str(part.content)
-        for message in current_turn(messages)
-        if isinstance(message, ModelRequest)
-        for part in message.parts
-    )
-
-
 def single_echo(messages: list[ModelMessage]) -> ToolCallPart | TextPart:
-    offered = [_offered([])] if _sent_back_for_rows(messages) else [_checked()]
     structure = _pinned_structure(messages)
     reply = SINGLE_ECHO if structure is None else f"{PICKED_REPLY} {structure}"
-    return played(offered, reply, messages)
+    return played([_checked()], reply, messages)
 
 
 def _pinned_structure(messages: list[ModelMessage]) -> str | None:

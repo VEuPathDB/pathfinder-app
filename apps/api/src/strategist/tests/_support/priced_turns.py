@@ -18,6 +18,7 @@ from pydantic_ai.usage import RequestUsage
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.model import LeadModelContext
 from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.domain.follow_ups import RowOffer
 from strategist.tests._support.strategy_judge_reply import judge_reply
 
 REQUEST_COST = Decimal("0.01")
@@ -76,11 +77,15 @@ class PricedPlay:
         self,
         ctx: RunContext[LeadDeps],
         changes: list[dict[str, Any]],
-        questions: list[str],
+        questions: list[str] | None = None,
         *,
         offer_finish: bool,
     ) -> str:
-        del changes, questions, offer_finish
+        del changes, offer_finish
+        store = ctx.deps.state.domain.follow_ups
+        ctx.deps.state.domain.follow_ups = store.offered(
+            RowOffer(questions=tuple(questions or ()))
+        )
         ctx.deps.state.turn_markers.rows_offered = True
         return "Stored."
 

@@ -84,8 +84,12 @@ options, so `rowId` reaches the body through the one builder. The rows of a repl
 the thread's last, and every row while a turn runs, a card waits for an answer or the thread
 is a shared view, take no click.
 
-**The ids.** `suggest_next_steps` numbers rows on from the last id the thread issued
-(`FollowUpRows.issued`), so the rows of one reply never share an id with the rows of another.
+**The ids.** `suggest_next_steps` is optional for typed strategy edits, and
+`single/follow_up_generator.py::maybe_offer_post_reply_follow_ups` generates 1-2
+researcher-voiced `ask` rows after the delivered reply finishes when the main agent omits
+questions (`FollowUpRows.appending_questions` when edit rows were already offered). Both paths
+share monotonic `FollowUpRows.issued` ids and emit the same `data-follow-ups` stream part so
+rows of one reply never share an id with another.
 
 # Why
 

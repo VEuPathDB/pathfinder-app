@@ -354,3 +354,28 @@ def test_a_question_names_a_record_as_the_researcher_types_it() -> None:
     )
 
     assert question == "What is known about the FIKK-family kinase PF3D7_0902100?"
+
+
+def test_appending_questions_keeps_existing_rows_advances_ids_and_caps_at_four() -> (
+    None
+):
+    existing = FollowUpRows().replaced_by([_row("r1"), _row("r2")])
+    appended = existing.appending_questions(["Pull Zanghi 2025", "Check orthologs"])
+    assert [(r.id, r.kind, r.label) for r in appended.rows] == [
+        ("r1", "add_step", _row("r1").label),
+        ("r2", "add_step", _row("r2").label),
+        ("r3", "ask", "Pull Zanghi 2025"),
+        ("r4", "ask", "Check orthologs"),
+    ]
+    assert appended.issued == 4
+
+    three = FollowUpRows().replaced_by([_row("r1"), _row("r2"), _row("r3")])
+    capped = three.appending_questions(["First", "Second"])
+    assert [(r.id, r.label) for r in capped.rows] == [
+        ("r1", _row("r1").label),
+        ("r2", _row("r2").label),
+        ("r3", _row("r3").label),
+        ("r4", "First"),
+    ]
+    assert capped.appending_questions(["Extra"]) == capped
+    assert existing.appending_questions([]) == existing

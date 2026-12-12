@@ -283,14 +283,27 @@ class FollowUpRows(CamelModel):
         )
         return RowOffer(built=built, questions=tuple(questions))
 
-    def offered(self, offer: RowOffer) -> FollowUpRows:
-        built = len(offer.built)
-        ids = self.ids_for(built + len(offer.questions))[built:]
-        asked = [
+    def _ask_rows(
+        self, questions: Sequence[str], *, offset: int = 0
+    ) -> list[FollowUpRow]:
+        ids = self.ids_for(offset + len(questions))[offset:]
+        return [
             FollowUpRow(id=row_id, label=question, kind="ask")
-            for row_id, question in zip(ids, offer.questions, strict=True)
+            for row_id, question in zip(ids, questions, strict=True)
         ]
+
+    def offered(self, offer: RowOffer) -> FollowUpRows:
+        asked = self._ask_rows(offer.questions, offset=len(offer.built))
         return self.replaced_by([*offer.built, *asked])
+
+    def appending_questions(self, questions: Sequence[str]) -> FollowUpRows:
+        """Append ask rows up to ROWS_AT_MOST without replacing existing rows."""
+        room = max(ROWS_AT_MOST - len(self.rows), 0)
+        take = tuple(questions)[:room]
+        if not take:
+            return self
+        asked = self._ask_rows(take)
+        return FollowUpRows(rows=(*self.rows, *asked), issued=self.issued + len(asked))
 
     def without(self, row_id: str) -> FollowUpRows:
         kept = tuple(row for row in self.rows if row.id != row_id)

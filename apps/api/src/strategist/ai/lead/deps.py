@@ -73,10 +73,6 @@ class LeadDeps:
     def strategy_session(self) -> StrategySession:
         return self.runtime.strategy_session
 
-    @property
-    def owes_rows(self) -> bool:
-        return self.turn_markers.owes_rows
-
     def to_strategy_context(self) -> StrategyMutationContext:
         return StrategyMutationContext(
             site_id=self.site_id,

@@ -125,9 +125,11 @@ inputs. INTERSECT(UNION(A, B), C) is
 Each parameter value takes the shape its statedSchema gives."""
 
 _NEXT_STEPS_DESCRIPTION: Final = """\
-Store the rows the researcher sees under your reply, replacing the rows shown before: \
-one or two changes to this strategy, then one or two questions. With no strategy, offer \
-questions only.
+Optionally store typed next-step action buttons under your reply, replacing \
+prior buttons: one or two changes to this strategy when concrete edits fit, \
+and optional follow-up questions (post-reply generation supplies researcher-voiced \
+follow-ups automatically when omitted). Call this before writing your final \
+reply; do not write reply prose in the same step as this call.
 
 A click applies an add_step, replace_step, remove_step or change_value row exactly as \
 stored, before your next turn, and code counts each add_step row joined to the current \
@@ -138,8 +140,8 @@ change_value row names the step it changes; replace_step names its search and \
 parameters, change_value only the parameters it sets. Code words each change row's exact \
 action beside its label; a label states no count.
 
-A question is what a researcher would ask next about this result: why these genes, how \
-it compares, what the biology says. Write it in their words. A click sends it to \
+A question is phrased in the researcher's own voice as a follow-up prompt they would \
+send next (never an assistant question back to the user). A click sends it to \
 Explore, which answers it and may offer a build.
 
 A file or another site is not a row: the line under a changed result already offers it \

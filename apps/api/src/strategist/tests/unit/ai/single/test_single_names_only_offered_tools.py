@@ -111,10 +111,11 @@ async def test_an_off_topic_reply_longer_than_a_redirect_is_corrected_once() -> 
 
     assert len(AN_ESSAY) > OFF_TOPIC_REPLY_MAX_CHARS
     assert (len(run.seen), run.output) == (2, REDIRECT)
-    [retry] = run.corrections()
+    retry, notice = run.corrections()
     correction = off_topic_essay(AN_ESSAY, off_topic=True)
     assert correction is not None
     assert correction in retry
+    assert "withheld and NOT shown" in notice
 
 
 async def test_a_long_reply_to_a_research_question_stands() -> None:

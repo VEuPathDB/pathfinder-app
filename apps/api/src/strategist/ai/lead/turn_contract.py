@@ -15,7 +15,10 @@ from strategist.platform.refusals import TURN_REFUSALS_PER_RULE, last_answer
 
 OFF_TOPIC_REPLY_MAX_CHARS: Final = 400
 
-CONTRACT_HEADING: Final = "This reply does not match what the turn did:"
+CONTRACT_HEADING: Final = (
+    "Your draft reply was withheld and not shown to the researcher because it "
+    "does not match what the turn did. Write your complete reply again:"
+)
 
 MismatchKind = Literal["off_topic_essay", "unmet_request"]
 
