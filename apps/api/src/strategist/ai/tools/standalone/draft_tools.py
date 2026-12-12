@@ -300,16 +300,16 @@ async def commit_strategy(
     """Materialize a drafted step tree on the VEuPathDB site and reconcile
     each committed step's live WDK count against the draft prediction.
     """
-    entry = require_draft(ctx.deps.drafts, draft_handle)
+    require_draft(ctx.deps.drafts, draft_handle)
     ask_before_replacing(ctx)
+    tree, expected_counts = ctx.deps.drafts.materialize_for_commit(draft_handle)
     inner = inner_context(ctx)
-    written = await written_tree(inner, entry.ast, description=description)
+    written = await written_tree(inner, tree, description=description)
     if written is None:
         return no_graph(inner, None)
     session = ctx.deps.strategy_session
     graph = session.get_graph(None)
     actual_counts = built_counts(graph, session.sync_state).by_step
-    expected_counts = ctx.deps.drafts.expected_step_counts(draft_handle)
     reconciliation = reconcile_committed_draft(expected_counts, actual_counts)
     ctx.deps.drafts.mark_committed()
     payload: JSONObject = {

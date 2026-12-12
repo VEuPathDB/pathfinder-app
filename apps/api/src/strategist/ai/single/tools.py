@@ -257,6 +257,11 @@ async def write_phyletic_expression(
     )
 
 
+_DRAFT_MUTATING_TOOLS: Final[frozenset[str]] = frozenset(
+    {"probe_search", "combine_drafts"}
+)
+
+
 def build_single_toolset() -> AbstractToolset[LeadDeps]:
     base: FunctionToolset[LeadDeps] = FunctionToolset(
         tools=[
@@ -274,7 +279,7 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(remember),
             Tool(forget_memory),
             Tool(probe_search),
-            Tool(combine_drafts),
+            Tool(combine_drafts, sequential=True),
             Tool(diff_steps),
             Tool(commit_strategy),
             Tool(count_by_column),
@@ -340,6 +345,8 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
     )
     return StrategyWritesToolset(
         wrapped=KeyedRefusalToolset(
-            wrapped=RefusalMemoryToolset(wrapped=base, reads=READ_ONLY_TOOLS)
+            wrapped=RefusalMemoryToolset(
+                wrapped=base, reads=READ_ONLY_TOOLS - _DRAFT_MUTATING_TOOLS
+            )
         )
     )

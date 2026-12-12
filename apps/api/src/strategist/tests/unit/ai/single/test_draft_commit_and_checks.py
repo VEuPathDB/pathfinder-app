@@ -11,7 +11,7 @@ from pydantic_ai import ApprovalRequired, RunContext
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.parameters import MultiPickValue, StringValue
-from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
+from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKStrategyDetails
 
 from strategist.ai.lead.deps import LeadDeps
@@ -25,6 +25,8 @@ from strategist.ai.tools.standalone import (
 )
 from strategist.ai.tools.standalone.diff_steps import diff_steps
 from strategist.ai.tools.standalone.draft_tools import (
+    CombineDraftsResult,
+    combine_drafts,
     commit_strategy,
     probe_search,
 )
@@ -286,3 +288,63 @@ async def test_build_strategy_marks_draft_committed_and_inspect_skips_reemit(
 
     inspected = await diff_steps(ctx, "d1", "d2")
     assert _chunks(inspected.metadata, "data-draft-snapshot") == []
+
+
+async def test_commit_strategy_commits_dag_draft_reusing_leaves_across_branches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = install_stub_api(monkeypatch)
+    _patch_simple_probe(
+        monkeypatch,
+        {
+            "Secreted": _probed(["G1", "G2", "G3"]),
+            "Blood": _probed(["G1", "G2"]),
+            "Gametocyte": _probed(["G2", "G3"]),
+        },
+    )
+    monkeypatch.setattr(
+        "strategist.services.strategies.tree_build.read_the_unread_kinds", AsyncMock()
+    )
+    monkeypatch.setattr(
+        "strategist.ai.single.replacing.get_stream_writer", lambda: lambda _c: None
+    )
+
+    session = StrategySession(site_id="plasmodb")
+    graph = StrategyGraph(graph_id="g1", name="Vaccine", site_id="plasmodb")
+    graph.record_type = "transcript"
+    session.graph = graph
+
+    ctx = lead_run_context(strategy_session=session)
+    await probe_search(
+        ctx,
+        [
+            VariantInput(label="Secreted", search_name="GenesByText", parameters={}),
+            VariantInput(label="Blood", search_name="GenesByText", parameters={}),
+            VariantInput(label="Gametocyte", search_name="GenesByText", parameters={}),
+        ],
+    )
+    left = returned(
+        await combine_drafts(ctx, ["d1", "d2"], CombineOp.INTERSECT, label="Left"),
+        CombineDraftsResult,
+    )
+    right = returned(
+        await combine_drafts(ctx, ["d1", "d3"], CombineOp.INTERSECT, label="Right"),
+        CombineDraftsResult,
+    )
+    root = returned(
+        await combine_drafts(
+            ctx, [left.handle, right.handle], CombineOp.UNION, label="Pool"
+        ),
+        CombineDraftsResult,
+    )
+
+    out = await commit_strategy(ctx, root.handle, description="Candidate pool")
+    assert isinstance(out.return_value, dict)
+    assert out.return_value["wdkStrategyId"] is not None
+    assert ctx.deps.drafts.committed is True
+    assert len(graph.steps) == 7
+    assert "d1_copy_2" in graph.steps
+    assert api.created_searches().count("GenesByText") == 4
+    assert len(_chunks(out.metadata, "data-graph-snapshot")) == 1
+    [snap] = _chunks(out.metadata, "data-draft-snapshot")
+    assert snap.data["committed"] is True

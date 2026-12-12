@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 from veupathdb.domain.parameters import StringValue
-from veupathdb.domain.strategy import CombineOp, StrategyStepNode
+from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 
 from strategist.domain.strategy.draft import (
     DraftEntry,
@@ -303,11 +303,12 @@ class TestDraftWorkspaceAndSerialization:
         assert ws.get(h1) == updated
         assert ws.get("missing") is None
 
-        expected = ws.expected_step_counts(h3)
+        tree, expected = ws.materialize_for_commit(h3)
+        assert tree == ast3
         assert expected == {"step_1": 42, "step_2": 18, "step_3": 5}
 
         with pytest.raises(KeyError):
-            ws.expected_step_counts("missing")
+            ws.materialize_for_commit("missing")
 
         with pytest.raises(KeyError):
             ws.update_anchors("missing", {"PF3D7_0100100": True})
@@ -326,3 +327,68 @@ class TestDraftWorkspaceAndSerialization:
             "PF3D7_0100100": True,
             "PF3D7_0200100": False,
         }
+
+    def test_materialize_for_commit_clones_reused_leaf_and_combine_subtrees(
+        self,
+    ) -> None:
+        ws = DraftWorkspace()
+        ast_shared_leaf = _leaf_node("d1", "signal peptide")
+        ast_left_only = _leaf_node("d2", "asexual")
+        ast_right_only = _leaf_node("d3", "gametocyte")
+        ast_shared_combine = _combine_node(
+            "d4", ast_shared_leaf, ast_left_only, CombineOp.INTERSECT
+        )
+        ast_branch_left = _combine_node(
+            "d5", ast_shared_combine, ast_left_only, CombineOp.UNION
+        )
+        ast_branch_right = _combine_node(
+            "d6", ast_shared_combine, ast_right_only, CombineOp.INTERSECT
+        )
+        ast_root = _combine_node(
+            "d7", ast_branch_left, ast_branch_right, CombineOp.UNION
+        )
+
+        for handle, ast, count in (
+            ("d1", ast_shared_leaf, 479),
+            ("d2", ast_left_only, 1653),
+            ("d3", ast_right_only, 2421),
+            ("d4", ast_shared_combine, 100),
+            ("d5", ast_branch_left, 1653),
+            ("d6", ast_branch_right, 52),
+            ("d7", ast_root, 1660),
+        ):
+            kind = "leaf" if ast.operator is None else "combine"
+            ws.add(
+                DraftEntry(
+                    summary=DraftStepSummary(
+                        handle=handle,
+                        kind=kind,
+                        label=handle,
+                        total_count=count,
+                    ),
+                    ast=ast,
+                    record_keys=frozenset(),
+                    gene_ids=frozenset(),
+                    samples_by_id={},
+                )
+            )
+
+        tree, expected = ws.materialize_for_commit("d7")
+        flat = flatten_tree(tree)
+
+        assert len(flat) == 11
+        assert len(set(flat)) == 11
+        assert "d1_copy_2" in flat
+        assert "d2_copy_2" in flat
+        assert "d2_copy_3" in flat
+        assert "d4_copy_2" in flat
+
+        # Cloned nodes keep original parameters without sharing mutable dicts.
+        assert flat["d1_copy_2"].parameters == flat["d1"].parameters
+        assert flat["d1_copy_2"].parameters is not flat["d1"].parameters
+        assert expected["d1"] == 479
+        assert expected["d1_copy_2"] == 479
+        assert expected["d2_copy_3"] == 1653
+        assert expected["d4"] == 100
+        assert expected["d4_copy_2"] == 100
+        assert expected["d7"] == 1660

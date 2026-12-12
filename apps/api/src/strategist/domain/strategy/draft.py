@@ -319,20 +319,59 @@ class DraftWorkspace:
             committed=self.committed,
         )
 
-    def expected_step_counts(self, handle: str) -> dict[str, int]:
+    def materialize_for_commit(
+        self, handle: str
+    ) -> tuple[StrategyStepNode, dict[str, int]]:
+        """Clone reused DAG subtrees into unique WDK step IDs and expected counts."""
         entry = self.entries.get(handle)
         if entry is None:
             raise KeyError(handle)
+        reserved = {node.id for node in walk(entry.ast)}
         counts_by_ast_id = {
             item.ast.id: item.summary.total_count
             for item in self.entries.values()
             if item.summary.total_count is not None
         }
-        return {
-            node.id: counts_by_ast_id[node.id]
-            for node in walk(entry.ast)
-            if node.id in counts_by_ast_id
-        }
+        seen: set[str] = set()
+        expected: dict[str, int] = {}
+
+        def _visit(node: StrategyStepNode) -> StrategyStepNode:
+            original_id = node.id
+            node_id = original_id
+            if node_id in seen:
+                suffix = 2
+                while (candidate := f"{original_id}_copy_{suffix}") in seen or (
+                    candidate in reserved
+                ):
+                    suffix += 1
+                node_id = candidate
+            seen.add(node_id)
+            if original_id in counts_by_ast_id:
+                expected[node_id] = counts_by_ast_id[original_id]
+            primary = (
+                _visit(node.primary_input) if node.primary_input is not None else None
+            )
+            secondary = (
+                _visit(node.secondary_input)
+                if node.secondary_input is not None
+                else None
+            )
+            if (
+                node_id == original_id
+                and primary is node.primary_input
+                and secondary is node.secondary_input
+            ):
+                return node
+            return node.model_copy(
+                deep=True,
+                update={
+                    "id": node_id,
+                    "primary_input": primary,
+                    "secondary_input": secondary,
+                },
+            )
+
+        return _visit(entry.ast), expected
 
 
 __all__ = [

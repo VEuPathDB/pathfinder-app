@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
-from pydantic_ai import RunContext
+from pydantic_ai import Agent, RunContext
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.standalone import _draft_helpers, draft_tools
 from strategist.ai.tools.standalone.draft_tools import (
     CombineDraftsResult,
@@ -173,3 +184,148 @@ async def test_combine_drafts_flags_warn_when_all_checked_anchors_drop_out(
     kept_res = returned(kept_out, CombineDraftsResult)
     assert kept_res.held_anchors == ["G2"]
     assert kept_res.flags == []
+
+
+def _scripted_agent(responses: list[ModelResponse]) -> Agent[LeadDeps, str]:
+    idx = 0
+
+    def _respond(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        nonlocal idx
+        if idx < len(responses):
+            reply = responses[idx]
+            idx += 1
+            return reply
+        return ModelResponse(parts=[TextPart("done")])
+
+    return Agent(
+        FunctionModel(_respond),
+        deps_type=LeadDeps,
+        toolsets=[build_single_toolset()],
+    )
+
+
+async def test_combine_drafts_clears_prior_refusal_memory_when_handle_is_created(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "A": _probed(["G1", "G2"]),
+            "B": _probed(["G2", "G3"]),
+            "C": _probed(["G1", "G3"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(
+        ctx, [_search_input("A"), _search_input("B"), _search_input("C")]
+    )
+
+    use_d4 = {
+        "handles": ["d1", "d4"],
+        "operator": "INTERSECT",
+        "label": "Use d4",
+    }
+    make_d4 = {
+        "handles": ["d2", "d3"],
+        "operator": "UNION",
+        "label": "Make d4",
+    }
+    agent = _scripted_agent(
+        [
+            ModelResponse(parts=[ToolCallPart("combine_drafts", use_d4)]),
+            ModelResponse(parts=[ToolCallPart("combine_drafts", make_d4)]),
+            ModelResponse(parts=[ToolCallPart("combine_drafts", use_d4)]),
+        ]
+    )
+    result = await agent.run("combine", deps=ctx.deps)
+    returns = [
+        part
+        for msg in result.all_messages()
+        for part in msg.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+
+    assert [part.outcome for part in returns] == ["failed", "success", "success"]
+    assert "Unknown draft handle 'd4'" in str(returns[0].content)
+    assert ctx.deps.drafts.get("d5") is not None
+
+
+async def test_same_step_combine_drafts_run_sequentially_without_racing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "A": _probed(["G1", "G2"]),
+            "B": _probed(["G2", "G3"]),
+            "C": _probed(["G1", "G3"]),
+        },
+    )
+    active = 0
+    max_active = 0
+
+    async def _yielding_details(
+        site_id: str,
+        record_type: str,
+        gene_ids: list[str],
+        *,
+        extra_columns: tuple[str, ...] = (),
+    ) -> list[DraftSampleRecord]:
+        nonlocal active, max_active
+        del site_id, record_type, extra_columns
+        active += 1
+        max_active = max(max_active, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        return [
+            DraftSampleRecord(
+                gene_id=gid,
+                product=f"fetched {gid}",
+                organism="Plasmodium falciparum 3D7",
+            )
+            for gid in gene_ids
+        ]
+
+    monkeypatch.setattr(_draft_helpers, "run_fetch_sample_details", _yielding_details)
+
+    ctx = lead_run_context()
+    await probe_search(
+        ctx, [_search_input("A"), _search_input("B"), _search_input("C")]
+    )
+
+    agent = _scripted_agent(
+        [
+            ModelResponse(
+                parts=[
+                    ToolCallPart(
+                        "combine_drafts",
+                        {
+                            "handles": ["d2", "d3"],
+                            "operator": "UNION",
+                            "label": "Make d4",
+                            "extra_columns": ["product"],
+                        },
+                    ),
+                    ToolCallPart(
+                        "combine_drafts",
+                        {
+                            "handles": ["d1", "d4"],
+                            "operator": "INTERSECT",
+                            "label": "Use d4",
+                        },
+                    ),
+                ]
+            )
+        ]
+    )
+    result = await agent.run("combine", deps=ctx.deps)
+    returns = [
+        part
+        for msg in result.all_messages()
+        for part in msg.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+
+    assert [part.outcome for part in returns] == ["success", "success"]
+    assert max_active == 1
+    assert ctx.deps.drafts.get("d5") is not None
