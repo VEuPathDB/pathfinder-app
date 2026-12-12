@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { ModelCatalogEntry, ModelProvider } from "@strategist/shared";
 import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useListModels";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Modal } from "@/lib/components/Modal";
 import { ProviderIcon } from "@/lib/components/ProviderIcon";
 import { formatCompactClean, formatPrice } from "@/features/settings/format";
@@ -73,9 +75,13 @@ export function ModelCatalogModal({
     }
   }
 
-  function sortIndicator(key: SortKey): string {
-    if (sortKey !== key) return "";
-    return sortDir === "asc" ? " ▴" : " ▾";
+  function sortIndicator(key: SortKey): ReactNode {
+    if (sortKey !== key) return null;
+    return sortDir === "asc" ? (
+      <ArrowUp className="ml-1 inline size-3" aria-hidden />
+    ) : (
+      <ArrowDown className="ml-1 inline size-3" aria-hidden />
+    );
   }
 
   return (
@@ -88,25 +94,23 @@ export function ModelCatalogModal({
     >
       <div className="flex flex-col max-h-[80vh]">
         <div className="px-5 pt-5 pb-3">
+          <h2 className="text-base font-semibold text-foreground">Model Catalog</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Compare models by pricing, context size, and capabilities.
           </p>
         </div>
 
-        <div className="px-5 pb-3 flex gap-1">
+        <div className="px-5 pb-3 flex gap-1.5">
           {availableProviders.map((tab) => (
-            <button
+            <Button
               key={tab.key}
               type="button"
+              size="xs"
+              variant={providerFilter === tab.key ? "default" : "secondary"}
               onClick={() => setProviderFilter(tab.key)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                providerFilter === tab.key
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted/50 text-muted-foreground hover:bg-muted"
-              }`}
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -230,37 +234,27 @@ function ModelRow({
           <ProviderIcon provider={model.provider} size={14} />
           <div>
             <div className="font-medium text-foreground">{model.name}</div>
-            {supportsReasoning && (
-              <span className="text-[0.625rem] text-primary/80">reasoning</span>
-            )}
-            {reads !== null && (
-              <span className="ml-1.5 text-[0.625rem] text-muted-foreground">
-                {reads}
-              </span>
-            )}
-            {ownKey && (
-              <span className="ml-1.5 rounded bg-success/15 px-1 text-[0.625rem] text-success">
-                your key
-              </span>
-            )}
-            {!ownKey && model.deploymentMayPay !== true && (
-              <span className="ml-1.5 rounded bg-muted px-1 text-[0.625rem] text-muted-foreground">
-                needs your key
-              </span>
-            )}
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.625rem] text-muted-foreground">
+              {supportsReasoning && <span>reasoning</span>}
+              {reads !== null && <span>{reads}</span>}
+              {ownKey && <Badge variant="success">your key</Badge>}
+              {!ownKey && model.deploymentMayPay !== true && (
+                <Badge variant="secondary">needs your key</Badge>
+              )}
+            </div>
           </div>
         </div>
       </td>
-      <td className="py-2.5 px-3 text-right text-muted-foreground">
+      <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
         {formatCompactClean(model.contextSize ?? 0)}
       </td>
-      <td className="py-2.5 px-3 text-right text-success">
+      <td className="py-2.5 px-3 text-right text-foreground tabular-nums">
         {formatPrice(model.inputPrice ?? 0)}
       </td>
-      <td className="py-2.5 px-3 text-right text-warning">
+      <td className="py-2.5 px-3 text-right text-foreground tabular-nums">
         {formatPrice(model.outputPrice ?? 0)}
       </td>
-      <td className="py-2.5 px-3 text-right text-primary/80">
+      <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
         {formatPrice(model.cachedInputPrice ?? 0)}
       </td>
       <td className="py-2.5 px-3 text-muted-foreground max-w-[160px] truncate">
@@ -268,15 +262,16 @@ function ModelRow({
       </td>
       {onSelect && (
         <td className="py-2.5 pl-3">
-          <button
+          <Button
             type="button"
+            size="xs"
+            variant="secondary"
             disabled={!isEnabled}
             onClick={handleSelect}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[0.625rem] font-medium transition-colors bg-primary/10 text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Check className="h-3 w-3" />
+            <Check aria-hidden />
             Select
-          </button>
+          </Button>
         </td>
       )}
     </tr>

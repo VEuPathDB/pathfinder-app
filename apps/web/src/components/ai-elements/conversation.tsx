@@ -47,18 +47,18 @@ export const ConversationScrollButton = ({
     <ThreadPrimitive.ScrollToBottom asChild>
       <Button
         className={cn(
-          "absolute bottom-2 left-[50%] translate-x-[-50%] rounded-full shadow-md",
+          "absolute bottom-3 right-4 rounded-full border-border/80 bg-background/95 shadow-sm backdrop-blur-xs",
           // The primitive disables itself at the bottom of the thread.
           "disabled:pointer-events-none disabled:invisible",
           className,
         )}
-        size="icon"
+        size="icon-sm"
         type="button"
         variant="outline"
         aria-label="Scroll to the latest message"
         {...props}
       >
-        <ArrowDownIcon className="size-4" />
+        <ArrowDownIcon className="size-3.5" />
       </Button>
     </ThreadPrimitive.ScrollToBottom>
   </div>

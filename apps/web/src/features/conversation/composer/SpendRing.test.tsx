@@ -107,7 +107,7 @@ async function openFigures(): Promise<HTMLElement> {
 
 describe("ringTone", () => {
   it.each([
-    [0.5, "text-primary"],
+    [0.5, "text-muted-foreground"],
     [0.8, "text-warning"],
     [1, "text-destructive"],
   ])("tones %s as %s", (share, tone) => {
@@ -124,7 +124,7 @@ describe("SpendRing", () => {
       ),
     );
     expect(screen.getByTestId("spend-ring")).toHaveTextContent("13%");
-    expect(screen.getByTestId("spend-ring")).toHaveClass("text-primary");
+    expect(screen.getByTestId("spend-ring")).toHaveClass("text-muted-foreground");
   });
 
   it("turns amber at 80 percent of the allowance", async () => {

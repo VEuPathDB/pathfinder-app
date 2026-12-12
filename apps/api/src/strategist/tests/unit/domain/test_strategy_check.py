@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from veupathdb.domain.parameters import MultiPickValue, StringValue
+from veupathdb.domain.parameters import (
+    FilterValue,
+    MultiPickValue,
+    NumberBounds,
+    NumberRange,
+    StringValue,
+)
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
@@ -259,4 +265,64 @@ def test_each_step_is_one_line_with_decoded_parameters_and_its_count() -> None:
             "both: Combine | search=None | operator=INTERSECT | inputs=['signal', 'tm'] "
             "| parameters={} | count=None"
         ),
+    ]
+
+
+def test_filter_parameter_matches_simplified_asked_clause_and_rejects_mismatch() -> (
+    None
+):
+    held_filter = FilterValue(
+        filters=[
+            NumberRange(
+                field="pi_n_pi_s_snpeff",
+                type="number",
+                is_range=True,
+                include_unknown=False,
+                value=NumberBounds(max=1.0),
+            )
+        ]
+    )
+    graph = _graph(
+        StrategyStepNode(
+            id="var",
+            search_name="GenesByVariantCharacteristics",
+            parameters={"gene_variant_stats": held_filter},
+        )
+    )
+    bare_list = [
+        AskedValue(
+            search_name="GenesByVariantCharacteristics",
+            parameter="gene_variant_stats",
+            value=[{"field": "pi_n_pi_s_snpeff", "value": {"max": 1}}],
+        )
+    ]
+    wrapped = [
+        AskedValue(
+            search_name="GenesByVariantCharacteristics",
+            parameter="gene_variant_stats",
+            value={"filters": [{"field": "pi_n_pi_s_snpeff", "value": {"max": 1}}]},
+        )
+    ]
+    wrong_bound = [
+        AskedValue(
+            search_name="GenesByVariantCharacteristics",
+            parameter="gene_variant_stats",
+            value=[{"field": "pi_n_pi_s_snpeff", "value": {"max": 2}}],
+        )
+    ]
+    malformed = [
+        AskedValue(
+            search_name="GenesByVariantCharacteristics",
+            parameter="gene_variant_stats",
+            value="not-a-filter-shape",
+        )
+    ]
+
+    assert _check(graph, counts={"var": 2601}, asked=bare_list) == []
+    assert _check(graph, counts={"var": 2601}, asked=wrapped) == []
+    assert [m.kind for m in _check(graph, counts={"var": 2601}, asked=wrong_bound)] == [
+        "value"
+    ]
+    assert [m.kind for m in _check(graph, counts={"var": 2601}, asked=malformed)] == [
+        "value"
     ]

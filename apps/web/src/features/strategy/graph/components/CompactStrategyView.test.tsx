@@ -221,27 +221,27 @@ describe("a strategy whose branches are themselves combines", () => {
     expect(container.querySelectorAll("li")).toHaveLength(7);
   });
 
-  it("shows every step, including both sides of the nested branch", () => {
+  it("shows every step, unwinding the primary chain onto the spine while nesting compound branches", () => {
     render(<CompactStrategyView strategy={NESTED} />);
 
     expect(
       screen.getAllByTestId(/^compact-step-row-/).map((r) => r.dataset["testid"]),
     ).toEqual([
       "compact-step-row-step_root",
-      "compact-step-row-step_ab",
-      "compact-step-row-step_a",
-      "compact-step-row-step_b",
       "compact-step-row-step_cd",
       "compact-step-row-step_c",
       "compact-step-row-step_d",
+      "compact-step-row-step_ab",
+      "compact-step-row-step_a",
+      "compact-step-row-step_b",
     ]);
   });
 
-  it("indents both inputs of a combine beneath it", () => {
+  it("indents compound secondary inputs beneath the root", () => {
     render(<CompactStrategyView strategy={NESTED} />);
     const children = screen.getByTestId("compact-children-step_root");
-    expect(within(children).getByTestId("compact-step-row-step_ab")).toBeVisible();
     expect(within(children).getByTestId("compact-step-row-step_cd")).toBeVisible();
+    expect(screen.getByTestId("compact-step-row-step_ab")).toBeVisible();
   });
 
   it("nests a branch's own inputs one level deeper", () => {
@@ -368,7 +368,7 @@ describe("CompactStrategyView step details", () => {
 
     const rowA = screen.getByTestId("compact-step-row-step_a");
     expect(within(rowA).getByTestId("compact-step-params-step_a")).toHaveTextContent(
-      "maxPValue: 0.05 · organism: P. falciparum 3D7",
+      "Max pvalue: 0.05 · Organism: P. falciparum 3D7",
     );
     expect(within(rowA).getByTestId("compact-step-status-step_a")).toHaveTextContent(
       "Error",

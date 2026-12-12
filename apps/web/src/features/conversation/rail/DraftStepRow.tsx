@@ -10,6 +10,7 @@ import { useState } from "react";
 
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { cn } from "@/lib/utils/cn";
+import { humanizeParamKey } from "@/lib/utils/humanizeParamKey";
 import { operatorBadge } from "@/lib/utils/operatorBadge";
 
 export type GeneUrlFn = (geneId: string) => string | undefined;
@@ -24,9 +25,11 @@ function formatDraftParams(
   if (parameters == null) return null;
   const entries = Object.entries(parameters).filter(([, v]) => v.trim() !== "");
   if (entries.length === 0) return null;
-  const shown = entries.slice(0, 3).map(([k, v]) => `${k}: ${truncateValue(v.trim())}`);
+  const shown = entries
+    .slice(0, 2)
+    .map(([k, v]) => `${humanizeParamKey(k)}: ${truncateValue(v.trim())}`);
   const rest = entries.length - shown.length;
-  return rest > 0 ? `${shown.join(" · ")} · +${rest} more` : shown.join(" · ");
+  return rest > 0 ? `${shown.join(" · ")} · +${rest}` : shown.join(" · ");
 }
 
 function formatDraftCount(step: DraftStepSummary): string {
@@ -156,12 +159,12 @@ export function DraftStepRow({
     <div
       data-testid={`draft-step-${step.handle}`}
       className={cn(
-        "flex flex-col gap-1 rounded-md border px-2.5 py-2",
+        "flex flex-col gap-1 rounded-md px-2 py-1.5 transition-colors",
         active
-          ? "border-primary/40 bg-primary/5"
+          ? "border-l-2 border-primary bg-primary/5"
           : muted
-            ? "border-border/60 bg-muted/40"
-            : "border-border bg-card",
+            ? "opacity-75"
+            : "hover:bg-muted/40",
       )}
     >
       <div className="flex items-center gap-1.5">
@@ -178,7 +181,7 @@ export function DraftStepRow({
         {step.kind === "combine" && step.operator != null && (
           <span
             aria-hidden
-            className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] font-semibold leading-none text-muted-foreground"
+            className="shrink-0 rounded bg-muted px-1 py-0.5 text-xs font-semibold leading-none text-muted-foreground"
           >
             {operatorBadge(step.operator)}
           </span>
@@ -188,9 +191,9 @@ export function DraftStepRow({
         </span>
       </div>
       {(metaParts.length > 0 || paramSummary !== null) && (
-        <div className="flex flex-col gap-0.5 pl-6">
+        <div className="flex flex-col gap-0.5 pl-5.5">
           {metaParts.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">{metaParts.join(" · ")}</p>
+            <p className="text-xs text-muted-foreground">{metaParts.join(" · ")}</p>
           )}
           {paramSummary !== null && (
             <p className="truncate text-xs text-muted-foreground" title={paramSummary}>

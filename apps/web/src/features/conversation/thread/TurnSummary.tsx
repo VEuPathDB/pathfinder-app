@@ -9,7 +9,6 @@ import { turnFactsSchema } from "@strategist/shared/generated/zod/turnFactsSchem
 import { cn } from "@/lib/utils/cn";
 
 import {
-  FULL_WIDTH,
   LATEST_ONLY,
   SECTION_TITLES,
   SUMMARY_KINDS,
@@ -21,7 +20,6 @@ import { factsShowAnything } from "../content/parts/DataFacts";
 import { protocolPart, type StructuralPart } from "../parts";
 import { FigureSectionContext } from "./figureSection";
 
-const TWO_COLUMNS_FROM = 3;
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 interface Section {
@@ -77,7 +75,6 @@ export function TurnSummary(): ReactElement | null {
   const [furled, setFurled] = useState(true);
   const sections = sectionsOf(content);
   if (sections.length === 0) return null;
-  const columns = sections.length >= TWO_COLUMNS_FROM ? 2 : 1;
   const toggle = () => {
     if (!open) setFurled(false);
     setOpen(!open);
@@ -110,11 +107,8 @@ export function TurnSummary(): ReactElement | null {
         >
           <div
             data-testid="turn-summary-body"
-            data-columns={String(columns)}
-            className={cn(
-              "turn-summary-body pt-3 pb-1",
-              columns === 2 && "md:columns-2 md:gap-8",
-            )}
+            data-columns="1"
+            className="turn-summary-body flex flex-col gap-6 pt-3 pb-1"
           >
             {sections.map((section, index) => {
               const Component = summaryComponents[section.kind] as (props: {
@@ -124,10 +118,6 @@ export function TurnSummary(): ReactElement | null {
                 <div
                   key={`${section.kind}-${String(index)}`}
                   data-testid="summary-section"
-                  className={cn(
-                    "mb-6 last:mb-0",
-                    FULL_WIDTH.has(section.kind) && "[column-span:all]",
-                  )}
                 >
                   <FigureSectionContext
                     value={{

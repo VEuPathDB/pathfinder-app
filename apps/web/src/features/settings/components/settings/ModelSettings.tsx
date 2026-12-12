@@ -184,10 +184,13 @@ function PhaseRow({
           serverDefaultId={defaultModelId}
         />
         {supportsReasoning ? (
-          <ReasoningSlider
-            value={effectiveEffort}
-            onChange={(effort) => onSelectReasoning(effort)}
-          />
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-[0.6875rem] text-muted-foreground">Reasoning</span>
+            <ReasoningSlider
+              value={effectiveEffort}
+              onChange={(effort) => onSelectReasoning(effort)}
+            />
+          </div>
         ) : (
           <span className="w-[11.75rem] text-xs text-muted-foreground">
             No reasoning

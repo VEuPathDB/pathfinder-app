@@ -25,7 +25,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export function ringTone(share: number): string {
   if (share >= 1) return "text-destructive";
   if (share >= 0.8) return "text-warning";
-  return "text-primary";
+  return "text-muted-foreground";
 }
 
 function spendLine(tokens: number, costUsd: number): string {

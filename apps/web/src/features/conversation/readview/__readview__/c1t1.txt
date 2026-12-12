@@ -1,5 +1,6 @@
 Find Plasmodium falciparum 3D7 genes with a predicted signal peptide and no ortholog in any fungal genome.
 [Copy] | [Edit]
+[Activity · 7 actions · 1 note]
 [Searching for peptide patterns]
 I need to explore how to build and search for signal peptides while excluding fungal genomes. I wonder if I should look into PlasmoDB since it's relevant, though it might not be the clearest option for conversation. It seems like I need to identify the tools for conducting these searches and find the appropriate record types. Overall, there's a lot to uncover in this process!
 Read the record types
@@ -25,7 +26,8 @@ Verify organism, prediction version, fungal exclusion, and intersection
 Matches the request
 Built the strategy for Plasmodium falciparum 3D7: it intersects genes predicted to have a signal peptide with genes whose orthology profile excludes the Fungi clade. The current SignalP-6.0 prediction is used. The result contains 375 genes.
 You can switch the signal-peptide prediction to SignalP-5.0 or SignalP-4.1 using the options below.
-[Built the strategy | 2 steps · 375 | now] | Download CSV </strategist/api/v1/exports/conversations/ce01b78d-de62-40af-89b5-3142129fac95/result?format=csv> · Open on PlasmoDB <https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/214719900/227485310/summary:_default>
+[Built the strategy | 2 steps · 375 | now]
+[Inspect] | Download CSV </strategist/api/v1/exports/conversations/ce01b78d-de62-40af-89b5-3142129fac95/result?format=csv> |  ·  | Open on PlasmoDB <https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/214719900/227485310/summary:_default>
 Added Predicted signal peptide in 3D7 (Organism Plasmodium falciparum 3D7, Version SignalP-6.0)
 Added No ortholog in Fungi (Excluded Species Fungi, Organism Plasmodium falciparum 3D7)
 [+375 genes] | [Copy] | [Download]
@@ -404,9 +406,6 @@ PF3D7_1479400
 PF3D7_1479600
 PF3D7_1479700
 PF3D7_1479800
-3D7 signal peptide, no fungal ortholog | 375
-Predicted signal peptide in 3D7 | 479
-No ortholog in Fungi | 2,632
 [Use SignalP-5.0 for the signal-peptide predictionSet Version to SignalP-5.0 in Predicted signal peptide in 3D7]
 [Use SignalP-4.1 for the signal-peptide predictionSet Version to SignalP-4.1 in Predicted signal peptide in 3D7]
 [Copy response] | [Regenerate] | [Branch to a new conversation from here] | [Good response] | [Bad response]

@@ -5,14 +5,7 @@ import { composite, contrast, hslToRgb, type Rgb } from "@/lib/color/contrast";
 
 import { applySiteTheme, SITE_IDS } from "./siteTheme";
 
-const WRITTEN = [
-  "--primary",
-  "--primary-foreground",
-  "--ring",
-  "--secondary",
-  "--accent",
-  "--muted",
-];
+const WRITTEN = ["--primary", "--primary-foreground", "--ring"];
 
 const WHITE: Rgb = [1, 1, 1];
 const AA_NORMAL_TEXT = 4.5;
@@ -71,12 +64,12 @@ describe("applySiteTheme on the light ground", () => {
     },
   );
 
-  it("writes a white primary foreground and near-white tinted surfaces", () => {
+  it("writes a white primary foreground and leaves neutral slate surfaces intact", () => {
     applySiteTheme("plasmodb");
     expect(written("--primary-foreground")).toEqual([0, 0, 100]);
-    expect(written("--secondary")[2]).toBe(95);
-    expect(written("--accent")[2]).toBe(93);
-    expect(written("--muted")[2]).toBe(96);
+    expect(document.documentElement.style.getPropertyValue("--secondary")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--muted")).toBe("");
   });
 });
 
@@ -107,12 +100,12 @@ describe("applySiteTheme on the dark ground", () => {
     ).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 
-  it("writes dark tinted surfaces, not near-white ones", () => {
+  it("leaves neutral dark surfaces untouched", () => {
     document.documentElement.setAttribute("data-theme", "dark");
     applySiteTheme("plasmodb");
-    expect(written("--secondary")[2]).toBe(16);
-    expect(written("--accent")[2]).toBe(18);
-    expect(written("--muted")[2]).toBe(15);
+    expect(document.documentElement.style.getPropertyValue("--secondary")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--muted")).toBe("");
   });
 
   it.each(SITE_IDS)("keeps the dark foreground legible on %s", (siteId) => {

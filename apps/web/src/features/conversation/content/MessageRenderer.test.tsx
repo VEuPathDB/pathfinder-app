@@ -6,7 +6,7 @@ import { render, screen } from "@testing-library/react";
 
 import { dataPartRenderers } from "./dataPartRegistry";
 
-import { selectAssistantErrorDetail, selectInputRejected } from "./MessageRenderer";
+import { selectAssistantErrorDetail, selectInputRejected } from "./assistantErrors";
 import { USER_QUESTION_ANSWERS_PART_TYPE } from "../rail/consultActions";
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
 

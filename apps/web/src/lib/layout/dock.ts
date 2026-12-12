@@ -1,8 +1,10 @@
 export const NAV_RAIL_WIDTH_PX = 44;
-export const SIDEBAR_SEPARATOR_PX = 4;
+export const SIDEBAR_SEPARATOR_PX = 1;
 export const MIN_CHAT_WIDTH_PX = 600;
-export const SIDEBAR_WIDTH_PX = 360;
+export const SIDEBAR_WIDTH_PX = 264;
 export const RIGHT_PANEL_WIDTH_PX = 360;
+export const MIN_RIGHT_PANEL_WIDTH_PX = 280;
+export const MAX_RIGHT_PANEL_WIDTH_PX = 520;
 
 export type Side = "left" | "right";
 

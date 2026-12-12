@@ -27,7 +27,7 @@ import { useWebsitePage } from "@/app/hooks/useWebsitePage";
 import { DataNotice } from "@/features/help/DataNotice";
 import { SettingsPage } from "@/features/settings/components/SettingsPage";
 import { ConversationSidebar } from "@/features/sidebar/components/ConversationSidebar";
-import { useSiteTheme } from "@/features/sites/hooks/useSiteTheme";
+import { useSiteTheme } from "@/lib/sites/useSiteTheme";
 import { QueryBoundary } from "@/lib/components/QueryBoundary";
 import { useEntrance } from "@/lib/motion";
 import { NarrowBackdrop } from "@/lib/components/NarrowBackdrop";
@@ -125,9 +125,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               {...sidebarEntrance}
               animate={{ width: sidebarWidth, opacity: 1 }}
               className={cn(
-                "h-full shrink-0 overflow-hidden border-r border-border bg-sidebar",
+                "h-full shrink-0 overflow-hidden bg-sidebar",
                 leftFloats &&
-                  "absolute inset-y-0 left-11 z-40 max-w-[calc(100%-5.5rem)] shadow-xl max-sm:left-0 max-sm:max-w-[calc(100%-3rem)]",
+                  "absolute inset-y-0 left-11 z-40 max-w-[calc(100%-5.5rem)] border-r border-border shadow-xl max-sm:left-0 max-sm:max-w-[calc(100%-3rem)]",
               )}
             >
               <div
@@ -154,7 +154,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             aria-orientation="vertical"
             aria-label="Resize sidebar"
             onMouseDown={startDragging}
-            className="w-1 cursor-col-resize bg-muted transition-colors duration-150 hover:bg-primary/20"
+            className="relative w-px shrink-0 cursor-col-resize bg-border transition-colors after:absolute after:inset-y-0 after:-left-1.5 after:w-3 after:content-[''] hover:bg-primary/40"
           />
         )}
 

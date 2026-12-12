@@ -19,6 +19,7 @@ type DraftFlagKind = Literal[
     "near_whole_genome",
     "read_cap_exceeded",
     "count_drift",
+    "no_anchors_held",
 ]
 
 _NEAR_WHOLE_GENOME_PERCENT = 85.0
@@ -292,6 +293,17 @@ class DraftWorkspace:
             raise KeyError(handle)
         updated_summary = entry.summary.model_copy(
             update={"checked_anchors": {**entry.summary.checked_anchors, **checked}}
+        )
+        updated = replace(entry, summary=updated_summary)
+        self.entries[handle] = updated
+        return updated
+
+    def append_flags(self, handle: str, extra: Sequence[DraftFlag]) -> DraftEntry:
+        entry = self.entries.get(handle)
+        if entry is None:
+            raise KeyError(handle)
+        updated_summary = entry.summary.model_copy(
+            update={"flags": [*entry.summary.flags, *extra]}
         )
         updated = replace(entry, summary=updated_summary)
         self.entries[handle] = updated

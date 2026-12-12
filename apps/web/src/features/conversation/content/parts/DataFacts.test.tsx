@@ -303,7 +303,7 @@ describe("DataFacts", () => {
     );
 
     const cells = [...screen.getByTestId("facts-source").querySelectorAll("td")];
-    expect(cells[4]?.textContent).toBe("RIF, chromosome 10, PF3D7_070000, 13 more");
+    expect(cells[3]?.textContent).toBe("RIF, chromosome 10, PF3D7_070000, 13 more");
     const more = screen.getByTestId("facts-more-values");
     expect(more).toHaveTextContent("More of PF3D7_1000300");
     expect(within(more).getAllByTestId("facts-more-value")).toHaveLength(10);
@@ -438,7 +438,7 @@ describe("DataFacts", () => {
       [...screen.getByTestId("facts-source").querySelectorAll("td")].map(
         (cell) => cell.textContent,
       ),
-    ).toEqual(["Tbg972.6.590", "hypothetical protein", "", "", "chromosome 6"]);
+    ).toEqual(["Tbg972.6.590", "hypothetical protein", "", "chromosome 6"]);
   });
 
   it("draws nothing for a kind the turn does not hold", () => {

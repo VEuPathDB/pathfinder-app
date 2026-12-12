@@ -60,14 +60,12 @@
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 
-  /* -- Layered surface shadows (card/float/composer/inset/glow) -- */
+  /* -- Layered surface shadows (card/float/composer) -- */
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.05), 0 1px 1px rgb(0 0 0 / 0.03);
   --shadow-float: 0 8px 24px -6px rgb(0 0 0 / 0.1), 0 2px 8px -2px rgb(0 0 0 / 0.04);
   --shadow-composer: 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-composer-focus:
     0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px -2px rgb(0 0 0 / 0.06);
-  --shadow-inset: inset 0 1px 1px rgb(0 0 0 / 0.03);
-  --shadow-glow: 0 0 20px rgb(0 0 0 / 0.08);
 
   /* -- Font family -- */
   --font-sans:
@@ -81,9 +79,6 @@
   --animate-scale-out: scale-out var(--duration-normal) var(--ease-spring);
   --animate-accordion-down: accordion-down var(--duration-slow) var(--ease-spring);
   --animate-accordion-up: accordion-up var(--duration-slow) var(--ease-spring);
-  --animate-chip-in: chip-in 150ms ease-out;
-  --animate-hover-card-in: hover-card-in 150ms ease-out;
-  --animate-panel-expand: panel-expand 250ms ease-out;
 }
 
 /* Colors are designed in OKLch and shipped as bare "H S% L%" triples, the one
@@ -242,8 +237,6 @@
   --shadow-composer-focus:
     0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 16px -4px rgb(0 0 0 / 0.3),
     inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --shadow-inset: inset 0 1px 1px rgb(0 0 0 / 0.25);
-  --shadow-glow: 0 0 20px rgb(255 255 255 / 0.06);
 }
 
 @layer base {
@@ -271,8 +264,8 @@
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
@@ -281,11 +274,11 @@
 
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.75);
-    border-radius: 5px;
+    border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 1);
+    background: hsl(var(--muted-foreground) / 0.9);
   }
 
   @supports not selector(::-webkit-scrollbar) {
@@ -378,39 +371,6 @@
   }
 }
 
-@keyframes chip-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes hover-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes panel-expand {
-  from {
-    opacity: 0;
-    max-height: 0;
-  }
-  to {
-    opacity: 1;
-    max-height: 2000px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -421,110 +381,6 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* -- Markdown content -- */
-
-.markdown-content h1 {
-  @apply text-2xl font-bold mt-4 mb-2;
-  color: hsl(var(--foreground));
-}
-
-.markdown-content h2 {
-  @apply text-xl font-semibold mt-3 mb-2;
-  color: hsl(var(--foreground));
-}
-
-.markdown-content a {
-  color: hsl(var(--primary));
-  @apply underline underline-offset-4;
-  text-decoration-color: hsl(var(--primary) / 0.3);
-}
-
-.markdown-content a:hover {
-  color: hsl(var(--primary) / 0.8);
-  text-decoration-color: hsl(var(--primary) / 0.6);
-}
-
-.markdown-content p {
-  @apply mb-3 leading-relaxed;
-}
-
-.chat-messages .markdown-content p {
-  margin-bottom: 0.25rem;
-}
-
-.chat-messages .markdown-content p:last-child {
-  margin-bottom: 0;
-}
-
-.markdown-content code {
-  @apply px-1.5 py-0.5 rounded text-sm font-mono;
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground));
-}
-
-.markdown-content pre {
-  @apply p-4 rounded-lg overflow-x-auto mb-4;
-  background: hsl(var(--muted));
-}
-
-.markdown-content ul {
-  @apply list-disc list-outside mb-3 space-y-1 pl-5;
-}
-
-.markdown-content ol {
-  @apply list-decimal list-outside mb-3 space-y-1 pl-5;
-}
-
-.markdown-content ul ul,
-.markdown-content ul ol,
-.markdown-content ol ul,
-.markdown-content ol ol {
-  @apply mt-1 mb-0 pl-5;
-}
-
-.markdown-content ul {
-  list-style-type: disc;
-}
-.markdown-content ul ul {
-  list-style-type: circle;
-}
-.markdown-content ul ul ul {
-  list-style-type: square;
-}
-
-.markdown-content ol {
-  list-style-type: decimal;
-}
-.markdown-content ol ol {
-  list-style-type: lower-alpha;
-}
-.markdown-content ol ol ol {
-  list-style-type: lower-roman;
-}
-
-/* --- Specialist mode session DOM grouping (spec section D.4) ---
- * The conversation container carries `data-session-active="validate|research"`
- * during an open specialist session. Children get a kind-tinted vertical rail
- * down their left edge, complementing the bracket-styled
- * data-specialist-entered / data-specialist-exited parts to deliver
- * DOM-level "these messages belong to one session" grouping. */
-.specialist-rail-validate > * {
-  border-left: 2px solid hsl(var(--chart-1));
-  padding-left: 0.75rem;
-}
-.specialist-rail-research > * {
-  border-left: 2px solid hsl(var(--chart-5));
-  padding-left: 0.75rem;
-}
-
-/* The bracket markers themselves keep their own borders - drop the rail
- * for them so the open/close bracket geometry isn't broken. */
-.specialist-rail-validate > [data-specialist-bracket],
-.specialist-rail-research > [data-specialist-bracket] {
-  border-left-width: 1px;
-  padding-left: 0.75rem;
 }
 
 .turn-summary-body * {

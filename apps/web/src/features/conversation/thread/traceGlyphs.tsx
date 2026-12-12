@@ -47,7 +47,7 @@ const MUTED = "text-muted-foreground";
 export const LINE_TONES: Record<ShownStatus, LineTone> = {
   running: { mark: `animate-pulse ${MUTED}`, text: PLAIN, result: MUTED },
   waiting: { mark: "animate-pulse text-warning", text: PLAIN, result: MUTED },
-  ok: { mark: "text-success", text: PLAIN, result: MUTED },
+  ok: { mark: MUTED, text: PLAIN, result: MUTED },
   empty: { mark: "text-warning", text: PLAIN, result: MUTED },
   warn: { mark: "text-warning", text: PLAIN, result: MUTED },
   corrected: { mark: MUTED, text: PLAIN, result: MUTED },

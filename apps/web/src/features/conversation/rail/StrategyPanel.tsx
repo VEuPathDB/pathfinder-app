@@ -1,9 +1,8 @@
 "use client";
 
 import type { DraftSnapshot, Strategy } from "@strategist/shared";
-import { draftSnapshotSchema } from "@strategist/shared/generated/zod/draftSnapshotSchema";
 import type { UIMessage } from "ai";
-import { Bookmark, RefreshCw, Workflow } from "lucide-react";
+import { Bookmark, History, RefreshCw, Workflow } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { use } from "react";
 
@@ -16,26 +15,15 @@ import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { useEntrance } from "@/lib/motion";
 import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { countNoun } from "@/lib/utils/countNoun";
+import { useRightRailStore } from "@/state/useRightRailStore";
 
 import { DraftStrategySection } from "./DraftStrategySection";
 import { MemoryFold } from "./MemoryFold";
 import { NotesFold } from "./NotesFold";
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
+import { latestDraftSnapshot, previewModelOf } from "./strategyPreview";
 import { WorkingNow } from "./WorkingNow";
-
-function latestDraftSnapshot(messages: readonly UIMessage[]): DraftSnapshot | null {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const parts = messages[i]?.parts ?? [];
-    for (let j = parts.length - 1; j >= 0; j -= 1) {
-      const part = parts[j];
-      if (part?.type !== "data-draft-snapshot" || !("data" in part)) continue;
-      const parsed = draftSnapshotSchema.safeParse(part.data);
-      if (parsed.success) return parsed.data;
-    }
-  }
-  return null;
-}
 
 export function StrategyPanel({
   source,
@@ -48,10 +36,22 @@ export function StrategyPanel({
 }) {
   const { strategy, siteId, activeTasks, owner } = source;
   const actions = owner?.strategy ?? null;
-  const hasSteps = strategy != null && strategy.steps.length > 0;
-  const wdkUrl = strategy?.wdkUrl ?? null;
+  const previewRevision = useRightRailStore((s) => s.previewRevision);
+  const clearPreviewRevision = useRightRailStore((s) => s.clearPreviewRevision);
+  const activePreview =
+    previewRevision !== null && previewRevision.conversationId === source.key
+      ? previewRevision.change
+      : null;
+  const preview =
+    activePreview !== null
+      ? previewModelOf(activePreview, strategy, siteId, source.key)
+      : null;
+  const shownStrategy = preview?.strategy ?? strategy;
+  const hasSteps = shownStrategy != null && shownStrategy.steps.length > 0;
+  const wdkUrl = preview === null ? (strategy?.wdkUrl ?? null) : null;
   const draftSnapshot = latestDraftSnapshot(messages);
   const hasDraftSteps =
+    preview === null &&
     draftSnapshot !== null &&
     draftSnapshot.committed !== true &&
     (draftSnapshot.steps?.length ?? 0) > 0 &&
@@ -66,7 +66,7 @@ export function StrategyPanel({
     <RailPanelShell
       title="Strategy"
       headerActions={
-        hasSteps && actions !== null ? (
+        preview === null && hasSteps && actions !== null ? (
           <div className="flex items-center gap-1">
             <Button
               data-testid="rail-strategy-refresh"
@@ -106,25 +106,58 @@ export function StrategyPanel({
           isStreaming={isStreaming}
         />
       )}
-      {hasSteps ? (
+      {shownStrategy !== null && shownStrategy.steps.length > 0 ? (
         <div className="border-b border-border" data-testid="rail-strategy-panel">
+          {activePreview !== null && (
+            <div
+              data-testid="rail-preview-banner"
+              className="flex items-center justify-between gap-2 border-b border-border bg-muted/60 px-4 py-2 text-xs"
+            >
+              <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+                <History className="size-3.5 shrink-0 text-primary" aria-hidden />
+                <span className="truncate">
+                  {`Viewing turn · ${activePreview.stepsText}`}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={clearPreviewRevision}
+                className="shrink-0"
+              >
+                Back to latest
+              </Button>
+            </div>
+          )}
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-4">
-            <Headline strategy={strategy} />
+            <Headline strategy={shownStrategy} />
             {actions !== null && wdkUrl != null && wdkUrl !== "" && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <OpenInSiteLink href={wdkUrl} siteId={siteId} opens="strategy" />
               </div>
             )}
           </div>
-          <CompactStrategyView
-            strategy={strategy}
-            showDetails
-            {...(actions !== null && {
-              onSaveStep: actions.saveStep,
-              onInsertSavedAt: actions.insertSavedAt,
-              onRemoveOrphans: actions.removeSteps,
-            })}
-          />
+          <motion.div
+            key={
+              activePreview !== null ? `preview-${activePreview.revisionId}` : "latest"
+            }
+            initial={activePreview !== null ? { opacity: 0.5, y: 3 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.14 }}
+          >
+            <CompactStrategyView
+              strategy={shownStrategy}
+              showDetails
+              {...(preview !== null && { marks: preview.marks })}
+              {...(preview === null &&
+                actions !== null && {
+                  onSaveStep: actions.saveStep,
+                  onInsertSavedAt: actions.insertSavedAt,
+                  onRemoveOrphans: actions.removeSteps,
+                })}
+            />
+          </motion.div>
         </div>
       ) : !hasDraftSteps ? (
         <div className="border-b border-border py-8">

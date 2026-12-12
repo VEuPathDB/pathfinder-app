@@ -21,6 +21,7 @@ import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { thoughtHeading } from "./thoughtHeading";
 import { shownProvider, turnModelOf } from "./turnModel";
 import { drawsNothing, thoughtRun } from "./thoughtRun";
+import { CollapsibleTraceItem, useTurnActivityCollapsed } from "./turnActivityContext";
 
 const LINE = "flex min-h-6 items-baseline gap-2 text-sm text-muted-foreground";
 
@@ -89,10 +90,16 @@ function useThoughtRun(): string[] | null {
 export const ThinkingLine: ReasoningMessagePartComponent = ({ status }) => {
   const since = useLiveSince();
   const run = useThoughtRun();
+  const collapsed = useTurnActivityCollapsed();
   const provider = useAuiState((s) => shownProvider(turnModelOf(s.message.content)));
   const thoughtLive = useAuiState((s) => selectThoughtLive(s.message));
   if (status.type === "running" && thoughtLive) {
     return <Thinking since={since} provider={provider} />;
   }
-  return run === null ? null : <Thought texts={run} provider={provider} />;
+  if (run === null) return null;
+  return (
+    <CollapsibleTraceItem collapsed={collapsed}>
+      <Thought texts={run} provider={provider} />
+    </CollapsibleTraceItem>
+  );
 };

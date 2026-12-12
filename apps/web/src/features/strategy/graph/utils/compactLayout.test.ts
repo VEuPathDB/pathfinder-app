@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStrategyTree, type TreeNode } from "./compactLayout";
+import { buildPipelineSpine, buildStrategyTree, type TreeNode } from "./compactLayout";
 import type { CombineOp, Step } from "@strategist/shared";
 
 function makeStep(
@@ -221,5 +221,45 @@ describe("the wire step travels with each row", () => {
 
   it("carries the same object the caller passed in", () => {
     expect(find(buildStrategyTree(steps, "c"), "a")?.step.source).toBe(steps[0]);
+  });
+});
+
+describe("buildPipelineSpine", () => {
+  it("flattens a left-associative combine chain to depth 1 while keeping every WDK step", () => {
+    const steps = [
+      search("a", "A"),
+      search("b", "B"),
+      search("c", "C"),
+      search("d", "D"),
+      search("e", "E"),
+      combine("c1", "UNION", "a", "b"),
+      combine("c2", "UNION", "c1", "c"),
+      combine("c3", "INTERSECT", "c2", "d"),
+      combine("c4", "INTERSECT", "c3", "e"),
+    ];
+
+    const spine = buildPipelineSpine(steps, "c4");
+    expect(spine.map((n) => n.step.id)).toEqual(["c4", "c3", "c2", "c1"]);
+    expect(depthOf(spine)).toBe(1);
+    const flatIds = ids(spine);
+    expect(flatIds).toHaveLength(9);
+    expect(new Set(flatIds).size).toBe(9);
+  });
+
+  it("keeps compound secondary branches and saved substrategies nested", () => {
+    const steps = [
+      search("a", "A"),
+      search("b", "B"),
+      search("c", "C"),
+      search("d", "D"),
+      combine("ab", "UNION", "a", "b"),
+      combine("cd", "UNION", "c", "d"),
+      combine("root", "INTERSECT", "ab", "cd"),
+    ];
+
+    const spine = buildPipelineSpine(steps, "root");
+    expect(spine.map((n) => n.step.id)).toEqual(["root", "ab"]);
+    expect(spine[0]?.children.map((n) => n.step.id)).toEqual(["cd"]);
+    expect(spine[0]?.children[0]?.children.map((n) => n.step.id)).toEqual(["c", "d"]);
   });
 });

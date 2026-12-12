@@ -1,6 +1,13 @@
 import { z } from "zod";
+import type { StrategyChange } from "@strategist/shared";
 
-import { SIDEBAR_WIDTH_PX, type Side } from "@/lib/layout/dock";
+import {
+  MAX_RIGHT_PANEL_WIDTH_PX,
+  MIN_RIGHT_PANEL_WIDTH_PX,
+  RIGHT_PANEL_WIDTH_PX,
+  SIDEBAR_WIDTH_PX,
+  type Side,
+} from "@/lib/layout/dock";
 
 import { createPersistedStore, createStore } from "./middleware";
 
@@ -78,10 +85,17 @@ const STORED = z.object({
   autoOpenedConversation: z.string().nullable().catch(null),
 });
 
+export interface PreviewRevision {
+  conversationId: string;
+  change: StrategyChange;
+}
+
 interface RightRailState {
   openPanel: RightRailPanel | null;
+  rightWidth: number;
   lastSeen: LastSeenByConversation;
   autoOpenedConversation: string | null;
+  previewRevision: PreviewRevision | null;
 
   openPanelId: (
     conversationId: string,
@@ -94,7 +108,10 @@ interface RightRailState {
     markers: Partial<LastSeen>,
   ) => void;
   closePanel: () => void;
+  setRightWidth: (width: number) => void;
   autoOpen: (conversationId: string, panel: RightRailPanel) => void;
+  setPreviewRevision: (conversationId: string, change: StrategyChange) => void;
+  clearPreviewRevision: () => void;
 }
 
 function withMarkers(
@@ -112,8 +129,10 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
   "RightRailStore",
   (set, get) => ({
     openPanel: null,
+    rightWidth: RIGHT_PANEL_WIDTH_PX,
     lastSeen: {},
     autoOpenedConversation: null,
+    previewRevision: null,
 
     openPanelId: (conversationId, panel, markers) => {
       markOpened("right");
@@ -126,7 +145,7 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
     togglePanel: (conversationId, panel, markers) => {
       const current = get().openPanel;
       if (current === panel) {
-        set({ openPanel: null });
+        set({ openPanel: null, previewRevision: null });
         return;
       }
       markOpened("right");
@@ -136,7 +155,15 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
       }));
     },
 
-    closePanel: () => set({ openPanel: null }),
+    closePanel: () => set({ openPanel: null, previewRevision: null }),
+
+    setRightWidth: (width) =>
+      set({
+        rightWidth: Math.min(
+          Math.max(width, MIN_RIGHT_PANEL_WIDTH_PX),
+          MAX_RIGHT_PANEL_WIDTH_PX,
+        ),
+      }),
 
     autoOpen: (conversationId, panel) => {
       if (get().autoOpenedConversation === conversationId) return;
@@ -146,6 +173,11 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
         openPanel: s.openPanel ?? panel,
       }));
     },
+
+    setPreviewRevision: (conversationId, change) =>
+      set({ previewRevision: { conversationId, change } }),
+
+    clearPreviewRevision: () => set({ previewRevision: null }),
   }),
   {
     name: "strategist-right-rail",

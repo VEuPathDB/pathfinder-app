@@ -1,11 +1,13 @@
 "use client";
 
 import type { Step, StepMark } from "@strategist/shared";
+import { useState } from "react";
 
 import { CompactRowKebab } from "@/features/strategy/graph/components/CompactRowKebab";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
 import { cn } from "@/lib/utils/cn";
+import { humanizeParamKey } from "@/lib/utils/humanizeParamKey";
 import { operatorBadge } from "@/lib/utils/operatorBadge";
 
 const KIND_DOT: Record<string, string> = {
@@ -21,8 +23,8 @@ export interface StepRowProps extends RowActions {
 }
 
 const MARK_ROW: Record<StepMark, string> = {
-  added: "bg-success/10 ring-1 ring-success/40",
-  changed: "bg-warning/10 ring-1 ring-warning/40",
+  added: "border-l-2 border-success bg-success/5 pl-1",
+  changed: "border-l-2 border-warning bg-warning/5 pl-1",
   rewired: "",
   kept: "",
 };
@@ -75,17 +77,27 @@ function formatParamValue(param: ParameterValue): string | null {
   }
 }
 
-function formatStepParameters(parameters: Step["parameters"]): string | null {
-  if (parameters == null) return null;
-  const items: string[] = [];
-  for (const [key, value] of Object.entries(parameters)) {
-    const formatted = formatParamValue(value);
-    if (formatted !== null) items.push(`${key}: ${formatted}`);
+function extractParamEntries(
+  parameters: Step["parameters"],
+): { key: string; label: string; value: string }[] {
+  if (parameters == null) return [];
+  const items: { key: string; label: string; value: string }[] = [];
+  for (const [key, raw] of Object.entries(parameters)) {
+    const formatted = formatParamValue(raw);
+    if (formatted !== null) {
+      items.push({ key, label: humanizeParamKey(key), value: formatted });
+    }
   }
-  if (items.length === 0) return null;
-  const shown = items.slice(0, 3);
-  const rest = items.length - shown.length;
-  return rest > 0 ? `${shown.join(" · ")} · +${rest} more` : shown.join(" · ");
+  return items;
+}
+
+function summarizeEntries(
+  entries: readonly { label: string; value: string }[],
+): string | null {
+  if (entries.length === 0) return null;
+  const shown = entries.slice(0, 2).map((e) => `${e.label}: ${e.value}`);
+  const rest = entries.length - shown.length;
+  return rest > 0 ? `${shown.join(" · ")} · +${rest}` : shown.join(" · ");
 }
 
 function stepStatusBadge(step: Step): { label: string; tone: "error" | "warn" } | null {
@@ -149,6 +161,7 @@ function StepRowLabel({
   step: CompactStep;
   showDetails: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const liveCount = step.source.estimatedSize;
   const operator = step.kind === "combine" ? (step.operator ?? "") : "";
   const label = step.displayName;
@@ -157,10 +170,10 @@ function StepRowLabel({
       ? step.displayName
       : combineOperatorLabel(operator, step.operandNames);
   const statusBadge = showDetails ? stepStatusBadge(step.source) : null;
-  const paramSummary = showDetails
-    ? formatStepParameters(step.source.parameters)
-    : null;
+  const paramEntries = showDetails ? extractParamEntries(step.source.parameters) : [];
+  const paramSummary = summarizeEntries(paramEntries);
   const errorDetail = showDetails ? stepErrorDetail(step.source) : null;
+  const expandable = paramEntries.length > 0;
 
   return (
     <div
@@ -191,7 +204,7 @@ function StepRowLabel({
         {operator !== "" && (
           <span
             aria-hidden
-            className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] font-semibold leading-none text-muted-foreground"
+            className="shrink-0 rounded bg-muted px-1 py-0.5 text-xs font-semibold leading-none text-muted-foreground"
           >
             {operatorBadge(operator)}
           </span>
@@ -214,16 +227,43 @@ function StepRowLabel({
         </span>
       </div>
       {(paramSummary !== null || errorDetail !== null) && (
-        <div className="flex flex-col gap-0.5 pl-6">
-          {paramSummary !== null && (
-            <p
-              data-testid={`compact-step-params-${step.id}`}
-              className="truncate text-xs text-muted-foreground"
-              title={paramSummary}
-            >
-              {paramSummary}
-            </p>
-          )}
+        <div className="flex flex-col gap-0.5 pl-5.5">
+          {paramSummary !== null &&
+            (expandable ? (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+                data-testid={`compact-step-params-${step.id}`}
+                className="w-full text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+                title={expanded ? "Collapse parameters" : "Inspect parameters"}
+              >
+                {expanded ? (
+                  <dl className="mt-0.5 space-y-0.5 border-l border-border/70 pl-2">
+                    {paramEntries.map((entry) => (
+                      <div key={entry.key} className="flex gap-1.5">
+                        <dt className="shrink-0 font-medium text-foreground/75">
+                          {entry.label}:
+                        </dt>
+                        <dd className="break-all text-muted-foreground">
+                          {entry.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <span className="block truncate">{paramSummary}</span>
+                )}
+              </button>
+            ) : (
+              <p
+                data-testid={`compact-step-params-${step.id}`}
+                className="truncate text-xs text-muted-foreground"
+                title={paramSummary}
+              >
+                {paramSummary}
+              </p>
+            ))}
           {errorDetail !== null && (
             <p
               data-testid={`compact-step-error-${step.id}`}

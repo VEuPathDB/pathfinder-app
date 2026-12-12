@@ -65,27 +65,17 @@ function getSiteHslParts(siteId: string): [number, number, number] {
   return hexToHsl(hex);
 }
 
-/** The tinted surfaces and the button text a brand color is painted against. */
+/** The primary button fill and label contrast target for a site's brand color. */
 interface Ground {
   readonly foreground: readonly [number, number, number];
-  readonly secondary: readonly [number, number];
-  readonly accent: readonly [number, number];
-  readonly muted: readonly [number, number];
 }
 
-/** Saturation and lightness for the tinted surfaces; the hue is the brand's. */
 const LIGHT_GROUND: Ground = {
   foreground: [0, 0, 100],
-  secondary: [25, 95],
-  accent: [25, 93],
-  muted: [20, 96],
 };
 
 const DARK_GROUND: Ground = {
   foreground: [215, 28, 9],
-  secondary: [22, 16],
-  accent: [22, 18],
-  muted: [20, 15],
 };
 
 /** WCAG AA for normal text, with a small margin. */
@@ -129,10 +119,8 @@ function currentGround(): Ground {
 }
 
 /**
- * Applies the site's brand palette to CSS custom properties on the document
- * root, against the ground the document is on. Derives a coherent
- * secondary/accent from the primary hue so every theme token tracks the site
- * brand instead of falling back to the default neutral.
+ * Applies the site's brand color to primary and focus tokens on the document
+ * root while keeping neutral slate surfaces untouched.
  */
 export function applySiteTheme(siteId: string): void {
   const [h, s, l] = getSiteHslParts(siteId);
@@ -143,7 +131,4 @@ export function applySiteTheme(siteId: string): void {
   root.style.setProperty("--primary", primary);
   root.style.setProperty("--primary-foreground", hslTriple(...ground.foreground));
   root.style.setProperty("--ring", primary);
-  root.style.setProperty("--secondary", hslTriple(h, ...ground.secondary));
-  root.style.setProperty("--accent", hslTriple(h, ...ground.accent));
-  root.style.setProperty("--muted", hslTriple(h, ...ground.muted));
 }

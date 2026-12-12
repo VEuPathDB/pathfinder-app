@@ -20,3 +20,7 @@ export function useChatHelpers(): ChatHelpers {
   }
   return helpers;
 }
+
+export function useOptionalChatHelpers(): ChatHelpers | null {
+  return useContext(ChatHelpersContext);
+}

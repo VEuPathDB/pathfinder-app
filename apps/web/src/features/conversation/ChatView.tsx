@@ -17,6 +17,7 @@ import {
   useConversationDetail,
   useConversationExists,
 } from "@/state/useConversationExists";
+import { useRightRailStore } from "@/state/useRightRailStore";
 
 import { ChatThread } from "./ChatThread";
 import { ChatViewError } from "./ChatViewError";
@@ -113,13 +114,25 @@ function ChatViewBody({
     assistantId,
   });
   const source = useOwnerRailSource({ conversationId, strategy, siteId });
+  const [clearedEmpty, setClearedEmpty] = useState(false);
+  if (
+    !resumable &&
+    initialMessages.length === 0 &&
+    strategy === null &&
+    !clearedEmpty
+  ) {
+    setClearedEmpty(true);
+    queueMicrotask(() => {
+      useRightRailStore.getState().closePanel();
+    });
+  }
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ChatHelpersProvider value={chat}>
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-card">
+            <RailToggle source={source} title={strategy?.name ?? null} />
             <ChatThread conversationId={conversationId} assistantId={assistantId} />
-            <RailToggle source={source} />
           </div>
           <RightRail source={source} />
         </div>

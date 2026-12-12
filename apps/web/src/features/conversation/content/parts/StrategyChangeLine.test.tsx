@@ -248,7 +248,7 @@ describe("StrategyChangeLine", () => {
     expect(screen.getAllByRole("link", { name: "Open on PlasmoDB" })).toHaveLength(1);
   });
 
-  it("opens to the changelog and the marked shape, with no way back", () => {
+  it("opens to the changelog without a duplicate nested tree", () => {
     render(<Thread turns={THREE_TURNS} />);
 
     const toggles = screen.getAllByRole("button", { name: /Changed 1 step/ });
@@ -260,12 +260,7 @@ describe("StrategyChangeLine", () => {
       `~Changed ${FOLD}: Fold change >= 4 -> 8`,
       "-Removed Transmembrane domains",
     ]);
-    expect(
-      within(opened).getByTestId("compact-step-row-fold").parentElement,
-    ).toHaveAttribute("data-mark", "changed");
-    expect(
-      within(opened).getByTestId("compact-step-row-sp").parentElement,
-    ).toHaveAttribute("data-mark", "kept");
+    expect(screen.queryAllByTestId("strategy-change-tree")).toEqual([]);
     expect(screen.queryAllByText(/Go back/)).toEqual([]);
   });
 
@@ -325,17 +320,16 @@ describe("StrategyChangeLine", () => {
     expect(lines.at(-1)).toHaveClass("border-border");
   });
 
-  it("draws the opened tree on the thread's card surface", () => {
+  it("toggles time-travel preview in the right rail when clicking Inspect", async () => {
     render(<Thread turns={THREE_TURNS} />);
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /Changed 1 step/ })[0] as HTMLElement,
-    );
+    const inspectButtons = screen.getAllByTestId("strategy-change-preview");
+    expect(inspectButtons).toHaveLength(3);
 
-    const tree = within(screen.getByTestId("strategy-change-opened")).getByTestId(
-      "strategy-change-tree",
-    );
-    expect(tree).toHaveClass("rounded-md", "border", "border-border", "bg-card");
-    expect(within(tree).getByTestId("compact-step-row-fold")).toBeInTheDocument();
+    await userEvent.click(inspectButtons[0] as HTMLElement);
+    expect(inspectButtons[0]).toHaveTextContent("Viewing");
+
+    await userEvent.click(inspectButtons[0] as HTMLElement);
+    expect(inspectButtons[0]).toHaveTextContent("Inspect");
   });
 
   it("shows no line under a turn that changed nothing, and keeps its result line", () => {
@@ -496,7 +490,7 @@ describe("StrategyChangeLine", () => {
       ).toEqual([]);
     });
 
-    it("hides -0 genes on a brand-new build and hides the mini shape once opened", () => {
+    it("hides -0 genes on a brand-new build", () => {
       const INITIAL: StrategyChange = {
         ...STARTED,
         headline: [{ kind: "added", verb: "Built", rest: "the strategy" }],
@@ -508,10 +502,9 @@ describe("StrategyChangeLine", () => {
       };
       render(<Thread turns={[[reply("Built it."), changed(INITIAL)]]} />);
 
-      expect(screen.getByTestId("change-shape")).toBeInTheDocument();
+      expect(screen.queryByTestId("change-shape")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Built the strategy/ }));
 
-      expect(screen.queryByTestId("change-shape")).toBeNull();
       const opened = screen.getByTestId("strategy-change-opened");
       expect(
         within(opened)

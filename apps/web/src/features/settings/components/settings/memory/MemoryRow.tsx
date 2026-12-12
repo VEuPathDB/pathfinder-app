@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ExternalLink, Trash2 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { MemoryItem } from "@strategist/shared";
 import { siteShortName } from "@strategist/shared";
 
@@ -68,15 +70,23 @@ export function MemoryRow({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-medium text-foreground">{v.name}</span>
             {showKind && (
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              <Badge
+                variant="secondary"
+                className="rounded px-1.5 py-0 text-[0.625rem] text-primary"
+              >
                 {MEMORY_KIND_LABELS[v.kind].one}
-              </span>
+              </Badge>
             )}
-            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <Badge
+              variant="secondary"
+              className="rounded px-1.5 py-0 text-[0.625rem] font-normal text-muted-foreground"
+            >
               {siteLabel}
-            </span>
+            </Badge>
             {createdLabel !== null && (
-              <span className="text-[10px] text-muted-foreground">{createdLabel}</span>
+              <span className="text-[0.625rem] text-muted-foreground">
+                {createdLabel}
+              </span>
             )}
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
@@ -85,12 +95,13 @@ export function MemoryRow({
           {tags.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {tags.map((t) => (
-                <span
+                <Badge
                   key={t}
-                  className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  variant="outline"
+                  className="rounded px-1.5 py-0 text-[0.625rem] font-normal text-muted-foreground"
                 >
                   {t}
-                </span>
+                </Badge>
               ))}
             </div>
           )}
@@ -99,7 +110,7 @@ export function MemoryRow({
           <Link
             href={chatUrl(v.sourceConversationId)}
             onClick={closeSettings}
-            className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+            className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] font-medium text-primary hover:underline"
           >
             <span>Open conversation</span>
             <ExternalLink className="size-3" />
@@ -107,28 +118,32 @@ export function MemoryRow({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 pt-0.5">
-        <button
+      <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+        <Button
           type="button"
+          variant="outline"
+          size="xs"
           aria-pressed={autoRetrieve}
           aria-label={`Toggle auto-retrieve for ${v.name}`}
           onClick={() => onToggleAutoRetrieve(item, !autoRetrieve)}
           className={
             autoRetrieve
-              ? "rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
-              : "rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+              ? "rounded-full border-success/30 bg-success/10 text-[0.6875rem] text-success hover:bg-success/15 hover:text-success"
+              : "rounded-full text-[0.6875rem] text-muted-foreground hover:text-foreground"
           }
         >
           {autoRetrieve ? "Active" : "Paused"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
           aria-label={`Delete ${v.name}`}
           onClick={() => onDelete(item)}
-          className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
     </div>
   );

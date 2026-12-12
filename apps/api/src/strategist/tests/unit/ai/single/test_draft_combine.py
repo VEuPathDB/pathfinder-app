@@ -1,0 +1,172 @@
+"""Unit tests for n-ary local combine funnel and anchor drop warnings."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic_ai import RunContext
+from veupathdb.domain.parameters import StringValue
+from veupathdb.domain.strategy import CombineOp
+
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone import _draft_helpers, draft_tools
+from strategist.ai.tools.standalone.draft_tools import (
+    CombineDraftsResult,
+    combine_drafts,
+    probe_search,
+)
+from strategist.domain.strategy.draft import DraftSampleRecord, OrganismShare
+from strategist.services.experiment.draft_probe import ProbedSearch
+from strategist.services.experiment.variant_comparison import VariantInput, VariantSpec
+from strategist.tests._support.run_context import lead_run_context
+from strategist.tests._support.tool_returns import returned
+
+
+def _probed(genes: list[str]) -> ProbedSearch:
+    keys = frozenset((g, "PlasmoDB") for g in genes)
+    return ProbedSearch(
+        total_count=len(genes),
+        genome_percent=0.5,
+        read_to_cap=False,
+        sample_genes=[
+            DraftSampleRecord(
+                gene_id=g,
+                gene_name=f"NAME_{g}",
+                product="kinase",
+                organism="Plasmodium falciparum 3D7",
+            )
+            for g in genes[:1]
+        ],
+        organisms=[
+            OrganismShare(organism="Plasmodium falciparum 3D7", count=len(genes))
+        ],
+        record_keys=keys,
+        gene_ids=frozenset(genes),
+        effective_params={"text_expression": "kinase"},
+        flags=[],
+    )
+
+
+def _patch_probe(
+    monkeypatch: pytest.MonkeyPatch,
+    responses: dict[str, ProbedSearch],
+) -> None:
+    async def _build(
+        ctx: RunContext[LeadDeps], search: VariantInput, *, record_type: str
+    ) -> VariantSpec:
+        del ctx
+        return VariantSpec(
+            label=search.label,
+            search_name=search.search_name,
+            parameters={"text_expression": StringValue(value=search.label)},
+            record_type=record_type,
+        )
+
+    async def _probe(
+        site_id: str,
+        spec: VariantSpec,
+        *,
+        sample_limit: int = 12,
+        extra_columns: tuple[str, ...] = (),
+    ) -> ProbedSearch:
+        del site_id, sample_limit, extra_columns
+        return responses[spec.label]
+
+    async def _details(
+        site_id: str,
+        record_type: str,
+        gene_ids: list[str],
+        *,
+        extra_columns: tuple[str, ...] = (),
+    ) -> list[DraftSampleRecord]:
+        del site_id, record_type, extra_columns
+        return [
+            DraftSampleRecord(
+                gene_id=gid,
+                product=f"fetched {gid}",
+                organism="Plasmodium falciparum 3D7",
+            )
+            for gid in gene_ids
+        ]
+
+    monkeypatch.setattr(draft_tools, "build_search", _build)
+    monkeypatch.setattr(draft_tools, "run_probe_search", _probe)
+    monkeypatch.setattr(_draft_helpers, "run_fetch_sample_details", _details)
+
+
+def _search_input(label: str) -> VariantInput:
+    return VariantInput(label=label, search_name="GenesByText", parameters={})
+
+
+async def test_n_ary_combine_reports_funnel_and_draft_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "A": _probed(["G1", "G2", "G3", "G4"]),
+            "B": _probed(["G1", "G2", "G3"]),
+            "C": _probed(["G1", "G2"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(
+        ctx,
+        [_search_input("A"), _search_input("B"), _search_input("C")],
+    )
+    d1 = ctx.deps.drafts.get("d1")
+    assert d1 is not None
+    assert d1.summary.parameter_summary == "Text expression: A"
+
+    out = await combine_drafts(
+        ctx, ["d1", "d2", "d3"], CombineOp.INTERSECT, label="All three"
+    )
+    result = returned(out, CombineDraftsResult)
+
+    assert result.combined_count == 2
+    assert [(s.handle, s.input_count, s.cumulative_count) for s in result.funnel] == [
+        ("d1", 4, 4),
+        ("d2", 3, 3),
+        ("d3", 2, 2),
+    ]
+    assert result.funnel[1].kept_percent == 75.0
+    assert result.funnel[2].kept_percent == 66.67
+    combined = ctx.deps.drafts.get(result.handle)
+    assert combined is not None
+    assert combined.summary.kept_percent == 50.0
+
+
+async def test_combine_drafts_flags_warn_when_all_checked_anchors_drop_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "Left": _probed(["G1", "G2"]),
+            "Right": _probed(["G2", "G3"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(ctx, [_search_input("Left"), _search_input("Right")])
+
+    dropped_out = await combine_drafts(
+        ctx,
+        ["d1", "d2"],
+        CombineOp.INTERSECT,
+        check_gene_ids=["G1", "G3"],
+    )
+    dropped_res = returned(dropped_out, CombineDraftsResult)
+    assert dropped_res.held_anchors == []
+    assert dropped_res.not_held_anchors == ["G1", "G3"]
+    assert [(f.kind, f.severity) for f in dropped_res.flags] == [
+        ("no_anchors_held", "warn")
+    ]
+
+    kept_out = await combine_drafts(
+        ctx,
+        ["d1", "d2"],
+        CombineOp.INTERSECT,
+        check_gene_ids=["G2", "G3"],
+    )
+    kept_res = returned(kept_out, CombineDraftsResult)
+    assert kept_res.held_anchors == ["G2"]
+    assert kept_res.flags == []

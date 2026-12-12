@@ -6,8 +6,10 @@ from collections.abc import Mapping, Sequence
 from typing import Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict, Field, JsonValue
+from pydantic import ConfigDict, Field, JsonValue, TypeAdapter, ValidationError
 from veupathdb.domain.parameters import (
+    FilterClause,
+    FilterValue,
     ParamValue,
     StringValue,
     same_param_value,
@@ -155,9 +157,56 @@ def _tokens(value: JsonValue) -> frozenset[str]:
             return frozenset({_token(value)})
 
 
+class _AskedFilterClause(CamelModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    field: str
+    value: JsonValue
+    include_unknown: bool | None = None
+
+
+class _AskedFilterEnvelope(CamelModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    filters: list[_AskedFilterClause]
+
+
+_ASKED_FILTERS: TypeAdapter[list[_AskedFilterClause] | _AskedFilterEnvelope] = (
+    TypeAdapter(list[_AskedFilterClause] | _AskedFilterEnvelope)
+)
+
+
+def _clause_matches(asked: _AskedFilterClause, held: FilterClause) -> bool:
+    if plain_words(asked.field) != plain_words(held.field):
+        return False
+    if (
+        asked.include_unknown is not None
+        and asked.include_unknown != held.include_unknown
+    ):
+        return False
+    dumped = held.model_dump(by_alias=True, mode="json", exclude_none=True)
+    return _tokens(asked.value) == _tokens(dumped.get("value"))
+
+
+def _filter_matches(asked: JsonValue, held: FilterValue) -> bool:
+    try:
+        parsed = _ASKED_FILTERS.validate_python(asked)
+    except ValidationError:
+        return False
+    asked_clauses = parsed if isinstance(parsed, list) else parsed.filters
+    if len(asked_clauses) != len(held.filters):
+        return False
+    return all(
+        any(_clause_matches(clause, held_clause) for held_clause in held.filters)
+        for clause in asked_clauses
+    )
+
+
 def _holds(parameter: str, asked: JsonValue, held: ParamValue) -> bool:
     if _tokens(asked) == _tokens(held.to_decoded()):
         return True
+    if isinstance(held, FilterValue):
+        return _filter_matches(asked, held)
     match asked:
         case str():
             return same_param_value(

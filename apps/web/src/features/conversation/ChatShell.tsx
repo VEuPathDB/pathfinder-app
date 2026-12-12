@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ASSISTANT_PARAM, conversationIdFromPath } from "@/lib/routes";
+import { useRightRailStore } from "@/state/useRightRailStore";
 import { useSessionStore } from "@/state/useSessionStore";
 
 import { ChatView } from "./ChatView";
@@ -72,9 +73,15 @@ export function ChatShell() {
 
   if (needsNewDraftId(currentRoute, lastSeenRoute)) {
     setGeneratedChatId(crypto.randomUUID());
+    queueMicrotask(() => {
+      useRightRailStore.getState().closePanel();
+    });
   }
   if (lastSeenRoute !== currentRoute) {
     setLastSeenRoute(currentRoute);
+    queueMicrotask(() => {
+      useRightRailStore.getState().clearPreviewRevision();
+    });
   }
 
   const { conversationId, resumable } = computeChatResolution({

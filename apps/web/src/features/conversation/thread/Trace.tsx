@@ -9,6 +9,10 @@ import type { WorkLines } from "@strategist/shared";
 
 import { answeredInALaterMessage } from "../content/parts/cardAnswers";
 import { currentSeconds } from "../content/statusClock";
+import {
+  CollapsibleTraceItem,
+  useTurnActivityCollapsed,
+} from "../content/turnActivityContext";
 import { useChatHelpers, type ChatHelpers } from "../runtime/chatHelpersContext";
 import type { TraceRowView } from "./traceTypes";
 import { turnUsageOf, usageLine } from "./turnUsage";
@@ -45,6 +49,7 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
   const chat = useChatHelpers();
   const dev = useThreadDevMode();
   const message = useTurnMessage();
+  const collapsed = useTurnActivityCollapsed();
   const [since] = useState(currentSeconds);
   const lines = linesOf(data);
   if (message === undefined || lines.length === 0) return null;
@@ -55,18 +60,20 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
   };
   const calls = callsOf(message, end);
   return (
-    <div data-testid="work-group">
-      {lines.map((line) => (
-        <WorkLineRow
-          key={line.callIds.join(" ")}
-          line={line}
-          calls={calls}
-          end={end}
-          showRaw={dev.showRaw}
-          since={since}
-        />
-      ))}
-    </div>
+    <CollapsibleTraceItem collapsed={collapsed}>
+      <div data-testid="work-group">
+        {lines.map((line) => (
+          <WorkLineRow
+            key={line.callIds.join(" ")}
+            line={line}
+            calls={calls}
+            end={end}
+            showRaw={dev.showRaw}
+            since={since}
+          />
+        ))}
+      </div>
+    </CollapsibleTraceItem>
   );
 }
 

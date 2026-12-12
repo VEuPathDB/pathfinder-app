@@ -49,7 +49,7 @@ export function SettingsPage({
           const picked = TABS.find((t) => t.id === next);
           if (picked !== undefined) onTabChange(picked.id);
         }}
-        className="h-[min(85vh,36rem)] min-h-0 gap-0"
+        className="h-[min(80vh,34rem)] min-h-0 gap-0"
       >
         <div className="flex w-32 shrink-0 flex-col gap-3 border-r border-border bg-muted/30 p-3 sm:w-44">
           <p className="px-2 pt-1 text-sm font-semibold text-foreground">Settings</p>
@@ -69,7 +69,7 @@ export function SettingsPage({
           <TabsContent
             key={t.id}
             value={t.id}
-            className="min-h-0 min-w-0 overflow-y-auto px-6 pt-12 pb-6"
+            className="min-h-0 min-w-0 overflow-y-auto px-6 pt-6 pb-6"
           >
             <TabBody tab={t.id} siteId={siteId} />
           </TabsContent>

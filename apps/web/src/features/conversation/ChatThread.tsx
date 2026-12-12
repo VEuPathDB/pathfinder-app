@@ -72,7 +72,7 @@ function ThreadBody({ assistantId }: { assistantId: string }) {
       <Conversation>
         <ConversationContent
           data-testid="thread-messages"
-          className={cn(THREAD_COLUMN, "pt-14 max-sm:pt-4")}
+          className={cn(THREAD_COLUMN, "pt-4")}
         >
           <ChatEmptyState assistantId={assistantId} />
           <ThreadPrimitive.Messages

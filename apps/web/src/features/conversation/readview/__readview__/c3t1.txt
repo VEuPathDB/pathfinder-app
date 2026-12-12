@@ -1,5 +1,6 @@
 Genes in Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 and a signal peptide.
 [Copy] | [Edit]
+[Activity · 15 actions · 10 notes]
 [Constructing strategy for ToxoDB]
 I need to identify the site, specifically if it's ToxoDB, but it's currently unspecified. I should record the types of records and searches involved. It might be worthwhile to check the current strategy first before moving forward. The user is asking to build a strategy based on specific criteria. I'll also need to search for names on the current site to determine if it's possibly the ToxoDB site and gather the relevant record types.
 Read the record types
@@ -69,7 +70,8 @@ Verify corrected 3D7-only orthology criterion and intersection
 Matches the request
 Built the strategy for Toxoplasma gondii ME49 genes with a Plasmodium falciparum 3D7 ortholog and a predicted signal peptide. It requires both criteria, using SignalP-6.0 predictions. The result contains 170 genes.
 You can switch the signal-peptide prediction step to SignalP-5.0 or SignalP-4.1 using the options below.
-[Built the strategy | 2 steps · 170 | now] | Download CSV </strategist/api/v1/exports/conversations/1f3fa294-4b0b-4831-9972-b32d4e3b946c/result?format=csv> · Open on ToxoDB <https://qa.toxodb.org/toxo.qa/app/workspace/strategies/214719990/227485600/summary:_default>
+[Built the strategy | 2 steps · 170 | now]
+[Inspect] | Download CSV </strategist/api/v1/exports/conversations/1f3fa294-4b0b-4831-9972-b32d4e3b946c/result?format=csv> |  ·  | Open on ToxoDB <https://qa.toxodb.org/toxo.qa/app/workspace/strategies/214719990/227485600/summary:_default>
 Added Orthology Phylogenetic Profile (Included Species Plasmodium falciparum 3D7, Organism Toxoplasma gondii ME49)
 Added Predicted Signal Peptide (Organism Toxoplasma gondii ME49, Version SignalP-6.0)
 [+170 genes] | [Copy] | [Download]
@@ -243,9 +245,6 @@ TGME49_500046
 TGME49_500163
 TGME49_500171
 TGME49_500302
-In both | 170
-Orthology Phylogenetic Profile | 3,897
-Predicted Signal Peptide | 720
 [Use SignalP-5.0 predictionsSet Version to SignalP-5.0 in Predicted Signal Peptide]
 [Use SignalP-4.1 predictionsSet Version to SignalP-4.1 in Predicted Signal Peptide]
 [Copy response] | [Regenerate] | [Branch to a new conversation from here] | [Good response] | [Bad response]

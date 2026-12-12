@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   AlertTriangle,
   Archive,
+  ChevronRight,
   FolderOpen,
   RefreshCw,
   RotateCcw,
@@ -11,6 +12,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+
+import { cn } from "@/lib/utils/cn";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -129,9 +132,13 @@ export function ConversationSidebar({ siteId }: ConversationSidebarProps) {
           >
             <Archive className="h-3 w-3" />
             <span>Recently deleted ({data.dismissedConversations.length})</span>
-            <span className="ml-auto text-[0.625rem]">
-              {showDismissed ? "\u25BC" : "\u25B6"}
-            </span>
+            <ChevronRight
+              className={cn(
+                "ml-auto size-3.5 transition-transform",
+                showDismissed && "rotate-90",
+              )}
+              aria-hidden
+            />
           </Button>
           {showDismissed && (
             <div className="mt-1 space-y-0.5">

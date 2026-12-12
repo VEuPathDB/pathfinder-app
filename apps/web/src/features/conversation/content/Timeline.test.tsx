@@ -162,7 +162,7 @@ describe("a turn read as a timeline", () => {
     expect(screen.getAllByTestId("work-group")).toHaveLength(2);
     expect(
       screen.getAllByTestId("work-line-result").map((node) => node.textContent),
-    ).toEqual(["⎿ 479 genes", "⎿ 212 genes"]);
+    ).toEqual(["479 genes", "212 genes"]);
     expect(document.body).not.toHaveTextContent(/more step/);
   });
 
@@ -188,7 +188,7 @@ describe("a turn read as a timeline", () => {
       "data-status",
       "running",
     );
-    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent(/^⎿ \d+s$/);
+    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent(/^\d+s$/);
   });
 
   it("shows the turn's model and totals after the turn when the switch is on", () => {
@@ -465,7 +465,7 @@ describe("a turn's thoughts", () => {
     ]).toEqual([
       0,
       [
-        ["⎿ Waiting for PlasmoDB", 0],
+        ["Waiting for PlasmoDB", 0],
         [null, 1],
       ],
     ]);

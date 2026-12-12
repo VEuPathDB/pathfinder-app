@@ -4,7 +4,6 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useState } from "react";
 
 import { NarrowBackdrop } from "@/lib/components/NarrowBackdrop";
-import { RIGHT_PANEL_WIDTH_PX } from "@/lib/layout/dock";
 import { useEntrance } from "@/lib/motion";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -20,6 +19,7 @@ import { EdaPanel } from "./EdaPanel";
 import { computeRailActivity } from "./railActivity";
 import type { RailSource } from "./railSource";
 import { StrategyPanel } from "./StrategyPanel";
+import { useRightRailResize } from "./useRightRailResize";
 
 const PANEL_TRANSITION = { type: "spring", stiffness: 380, damping: 36 } as const;
 
@@ -33,12 +33,13 @@ export function RightRail({ source }: { source: RailSource }) {
   const chat = useChatHelpers();
   const isStreaming = chat.status === "submitted" || chat.status === "streaming";
   const activity = computeRailActivity(chat.messages);
+  const { anchorRef, rightWidth, isDragging, startDragging } = useRightRailResize();
 
   const [autoOpenChecked, setAutoOpenChecked] = useState<string | null>(null);
   const panelEntrance = useEntrance({
     initial: { width: 0, opacity: 0 },
     exit: { width: 0, opacity: 0 },
-    transition: PANEL_TRANSITION,
+    transition: isDragging ? { duration: 0 } : PANEL_TRANSITION,
   });
   const bodyEntrance = useEntrance({
     initial: { opacity: 0, y: 4 },
@@ -60,11 +61,21 @@ export function RightRail({ source }: { source: RailSource }) {
 
   return (
     <MotionConfig reducedMotion="user">
+      <div ref={anchorRef} aria-hidden className="hidden" />
       {openPanel != null && rightFloats && (
         <NarrowBackdrop
           label="Close panel"
           onClose={closePanel}
           className="inset-x-0"
+        />
+      )}
+      {openPanel != null && !rightFloats && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize panel"
+          onMouseDown={startDragging}
+          className="relative w-px shrink-0 cursor-col-resize bg-border transition-colors after:absolute after:inset-y-0 after:-left-1.5 after:w-3 after:content-[''] hover:bg-primary/40"
         />
       )}
       <AnimatePresence initial={false}>
@@ -73,15 +84,15 @@ export function RightRail({ source }: { source: RailSource }) {
             key="rail-panel"
             data-testid="rail-panel"
             {...panelEntrance}
-            animate={{ width: RIGHT_PANEL_WIDTH_PX, opacity: 1 }}
+            animate={{ width: rightWidth, opacity: 1 }}
             className={cn(
-              "h-full shrink-0 overflow-hidden border-l border-border bg-background",
+              "h-full shrink-0 overflow-hidden bg-background",
               rightFloats &&
-                "absolute inset-y-0 right-0 z-40 max-w-[calc(100%-3rem)] shadow-xl",
+                "absolute inset-y-0 right-0 z-40 max-w-[calc(100%-3rem)] border-l border-border shadow-xl",
             )}
           >
             <div
-              style={{ width: RIGHT_PANEL_WIDTH_PX }}
+              style={{ width: rightWidth }}
               className={cn("h-full", rightFloats && "w-full!")}
             >
               <AnimatePresence mode="wait" initial={false}>

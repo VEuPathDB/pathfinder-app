@@ -4,13 +4,12 @@ import { useEventListener } from "usehooks-ts";
 import {
   MIN_CHAT_WIDTH_PX,
   NAV_RAIL_WIDTH_PX,
-  RIGHT_PANEL_WIDTH_PX,
   SIDEBAR_SEPARATOR_PX,
-  SIDEBAR_WIDTH_PX,
 } from "@/lib/layout/dock";
 import { useLeftSidebarStore, useRightRailStore } from "@/state/useRightRailStore";
 
-const MIN_SIDEBAR_PX = 220;
+const MIN_SIDEBAR_PX = 200;
+const MAX_SIDEBAR_PX = 420;
 
 export function useSidebarResize() {
   const sidebarWidth = useLeftSidebarStore((s) => s.width);
@@ -23,16 +22,20 @@ export function useSidebarResize() {
     const container = layoutRef.current;
     if (!container) return;
     const rect = container.getBoundingClientRect();
-    const rightOpen = useRightRailStore.getState().openPanel !== null;
+    const rightState = useRightRailStore.getState();
+    const rightOpen = rightState.openPanel !== null;
     const room =
       rect.width -
       NAV_RAIL_WIDTH_PX -
       SIDEBAR_SEPARATOR_PX -
-      (rightOpen ? RIGHT_PANEL_WIDTH_PX : 0) -
+      (rightOpen ? rightState.rightWidth : 0) -
       MIN_CHAT_WIDTH_PX;
-    const widest = Math.max(MIN_SIDEBAR_PX, Math.min(SIDEBAR_WIDTH_PX, room));
+    const widest = Math.max(MIN_SIDEBAR_PX, Math.min(MAX_SIDEBAR_PX, room));
     setSidebarWidth(
-      Math.min(Math.max(event.clientX - rect.left, MIN_SIDEBAR_PX), widest),
+      Math.min(
+        Math.max(event.clientX - rect.left - NAV_RAIL_WIDTH_PX, MIN_SIDEBAR_PX),
+        widest,
+      ),
     );
   };
 

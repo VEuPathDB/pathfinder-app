@@ -1,12 +1,7 @@
 import { createContext, useContext } from "react";
 import { useWindowSize } from "usehooks-ts";
 
-import {
-  dockLayout,
-  RIGHT_PANEL_WIDTH_PX,
-  type DockInput,
-  type DockLayout,
-} from "@/lib/layout/dock";
+import { dockLayout, type DockInput, type DockLayout } from "@/lib/layout/dock";
 
 import {
   useLeftSidebarStore,
@@ -26,6 +21,7 @@ export function useDockLayout(): DockLayout {
   const leftOpen = !useLeftSidebarStore((s) => s.collapsed);
   const leftWidth = useLeftSidebarStore((s) => s.width);
   const rightOpen = useRightRailStore((s) => s.openPanel) !== null;
+  const rightWidth = useRightRailStore((s) => s.rightWidth);
   const lastOpened = useSideOrderStore((s) => s.lastOpened);
   if (viewport === undefined) return { leftFloats: false, rightFloats: false };
   return dockLayout({
@@ -34,20 +30,21 @@ export function useDockLayout(): DockLayout {
     leftOpen,
     leftWidth,
     rightOpen,
-    rightWidth: RIGHT_PANEL_WIDTH_PX,
+    rightWidth,
     lastOpened,
   });
 }
 
 function storedInput(viewport: number, leftDrawn: boolean): DockInput {
   const left = useLeftSidebarStore.getState();
+  const right = useRightRailStore.getState();
   return {
     viewport,
     leftDrawn,
     leftOpen: !left.collapsed,
     leftWidth: left.width,
-    rightOpen: useRightRailStore.getState().openPanel !== null,
-    rightWidth: RIGHT_PANEL_WIDTH_PX,
+    rightOpen: right.openPanel !== null,
+    rightWidth: right.rightWidth,
     lastOpened: useSideOrderStore.getState().lastOpened,
   };
 }

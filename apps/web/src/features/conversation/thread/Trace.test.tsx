@@ -143,7 +143,7 @@ describe("a group of a turn's work", () => {
       reason.className.includes("text-muted-foreground"),
       screen.getByTestId("work-line-text").contains(reason),
       screen.getByTestId("work-line-result").textContent,
-    ]).toEqual(["Resolve ME49 and 3D7 genome codes", true, false, "⎿ 479 genes"]);
+    ]).toEqual(["Resolve ME49 and 3D7 genome codes", true, false, "479 genes"]);
   });
 
   it("puts a line's reason on its own muted line under the action", () => {
@@ -168,15 +168,17 @@ describe("a group of a turn's work", () => {
 
     expect(
       screen.getAllByTestId("work-line-result").map((node) => node.textContent),
-    ).toEqual(["⎿ 479 genes"]);
+    ).toEqual(["479 genes"]);
   });
 
   it("marks each line with a dot", () => {
     show([SEARCHED, BUILT]);
 
     expect(
-      screen.getAllByTestId("work-line-status").map((node) => node.textContent),
-    ).toEqual(["●", "●"]);
+      screen
+        .getAllByTestId("work-line-status")
+        .map((node) => node.className.includes("rounded-full")),
+    ).toEqual([true, true]);
   });
 
   it("draws one line for every call in stream order, with nothing folded", () => {
@@ -244,7 +246,7 @@ describe("a group of a turn's work", () => {
       ...before,
       screen.getAllByTestId("trace-row").map((node) => node.textContent),
     ]).toEqual([
-      "●Searched PlasmoDB: Genes with a signal peptide2 callsto find secreted candidates⎿ 479 genes",
+      "Searched PlasmoDB: Genes with a signal peptide2 callsto find secreted candidates479 genes",
       "2 calls",
       ["Find searches", "Count a search"],
     ]);
@@ -308,7 +310,7 @@ describe("a group of a turn's work", () => {
     expect([
       screen.getByTestId("work-line-text").className,
       screen.getByTestId("work-line-result").textContent,
-    ]).toEqual([expect.stringContaining("text-warning"), "⎿ Declined"]);
+    ]).toEqual([expect.stringContaining("text-warning"), "Declined"]);
   });
 
   it("colors a line that did not finish by its state", () => {
@@ -329,7 +331,7 @@ describe("a group of a turn's work", () => {
     expect([
       screen.getByTestId("work-line-text").className,
       screen.getByTestId("work-line-result").textContent,
-    ]).toEqual([expect.stringContaining("text-destructive"), "⎿ Did not finish"]);
+    ]).toEqual([expect.stringContaining("text-destructive"), "Did not finish"]);
   });
 
   it("shows a running line of the live turn with a moving mark and its elapsed time", () => {
@@ -353,7 +355,7 @@ describe("a group of a turn's work", () => {
     expect(screen.getByTestId("work-line-text")).toHaveTextContent(
       "Searching PlasmoDB",
     );
-    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent("⎿ 4s");
+    expect(screen.getByTestId("work-line-elapsed")).toHaveTextContent("4s");
   });
 
   it("shows no elapsed time on a line that settled", () => {

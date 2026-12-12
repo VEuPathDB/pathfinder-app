@@ -2,8 +2,9 @@
 
 import type { ConsultQuestion } from "@strategist/shared/generated/types/ConsultQuestion";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronLeft, ChevronRight, HelpCircle, Sparkles } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, HelpCircle } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useEntrance } from "@/lib/motion";
@@ -54,20 +55,20 @@ export function ConsultCarousel({
   return (
     <div
       data-testid="consult-carousel"
-      className="space-y-2 rounded-lg border border-border bg-card/60 p-2"
+      className="space-y-3 rounded-xl border border-border bg-card p-3"
     >
-      <div className="flex items-center gap-2 px-1 text-sm font-medium">
+      <div className="flex items-center gap-2 text-sm font-medium">
         <HelpCircle className="size-4 text-muted-foreground" aria-hidden />A few
         questions before I build the plan
         <span
           data-testid="consult-place"
-          className="ml-auto text-[0.625rem] text-muted-foreground tabular-nums"
+          className="ml-auto text-[0.6875rem] text-muted-foreground tabular-nums"
         >
           {index + 1} of {questions.length}
         </span>
       </div>
 
-      <div className="rounded-md border border-border bg-background/60 p-2.5">
+      <div>
         <div className="mb-2 flex items-center gap-1.5">
           {questions.map((_, i) => (
             <span
@@ -204,9 +205,9 @@ function ConsultSlide({
                     {opt.label}
                   </span>
                   {opt.recommended === true && (
-                    <span className="ml-auto inline-flex items-center gap-1 rounded bg-success/15 px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-wide text-success">
-                      <Sparkles className="size-2.5" aria-hidden /> Recommended
-                    </span>
+                    <Badge variant="success" className="ml-auto">
+                      Recommended
+                    </Badge>
                   )}
                 </div>
                 {opt.description != null && opt.description !== "" && (

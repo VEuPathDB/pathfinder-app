@@ -27,8 +27,6 @@ export const LATEST_ONLY: ReadonlySet<SummaryKind> = new Set([
   "data-eda.analysis-state",
 ]);
 
-export const FULL_WIDTH: ReadonlySet<SummaryKind> = new Set(["data-facts"]);
-
 export function isSummaryKind(kind: string): kind is SummaryKind {
   return (SUMMARY_KINDS as readonly string[]).includes(kind);
 }

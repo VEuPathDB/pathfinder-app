@@ -28,6 +28,13 @@ export async function openTrace(reply: Locator): Promise<void> {
   await expect(reply.getByTestId("work-line")).not.toHaveCount(0, {
     timeout: replayBudget(20_000, 30_000),
   });
+  const activityToggle = reply.getByTestId("activity-trace-toggle");
+  if (
+    (await activityToggle.count()) > 0 &&
+    (await activityToggle.getAttribute("aria-expanded")) === "false"
+  ) {
+    await activityToggle.click();
+  }
   const closed = reply.locator('button[aria-label="Details"][aria-expanded="false"]');
   await closed.evaluateAll((buttons) => {
     for (const button of buttons) (button as HTMLButtonElement).click();

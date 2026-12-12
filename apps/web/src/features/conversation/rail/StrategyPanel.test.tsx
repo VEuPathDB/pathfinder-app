@@ -420,8 +420,55 @@ describe("StrategyPanel consolidated rail sections", () => {
     };
     render(<StrategyPanel source={railSourceFixture({ strategy: detailed })} />);
     expect(screen.getByTestId("compact-step-params-step_1")).toHaveTextContent(
-      "organism: P. falciparum 3D7",
+      "Organism: P. falciparum 3D7",
     );
     expect(screen.getByTestId("compact-step-status-step_1")).toHaveTextContent("Draft");
+  });
+});
+
+describe("StrategyPanel (turn time-travel preview)", () => {
+  afterEach(() => {
+    useRightRailStore.setState({ previewRevision: null });
+    cleanup();
+  });
+
+  it("renders preview banner, revision steps, and exits preview on Back to latest", async () => {
+    useRightRailStore.setState({
+      previewRevision: {
+        conversationId: "conv-1",
+        change: {
+          revisionId: 2,
+          rootStepId: "rev_s1",
+          rows: [],
+          headline: [],
+          stepsText: "1 step -> 479 genes",
+          countText: "479",
+          addedText: "+479 genes",
+          droppedText: null,
+          steps: [
+            {
+              id: "rev_s1",
+              kind: "search",
+              searchName: "GenesBySignalP",
+              displayName: "SignalP secretory",
+              mark: "added",
+              estimatedSize: 479,
+            },
+          ],
+        },
+      },
+    });
+    render(<StrategyPanel source={railSourceFixture({ strategy: STRATEGY })} />);
+
+    expect(screen.getByTestId("rail-preview-banner")).toHaveTextContent(
+      "1 step -> 479 genes",
+    );
+    expect(screen.getByTestId("compact-step-row-rev_s1")).toBeInTheDocument();
+    expect(screen.queryByTestId("compact-step-row-step_1")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to latest" }));
+
+    expect(screen.queryByTestId("rail-preview-banner")).toBeNull();
+    expect(screen.getByTestId("compact-step-row-step_1")).toBeInTheDocument();
   });
 });

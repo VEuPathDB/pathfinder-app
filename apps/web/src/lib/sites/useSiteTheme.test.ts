@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
 
 import { useSiteTheme } from "./useSiteTheme";
-import { applySiteTheme } from "@/features/sites/siteTheme";
+import { applySiteTheme } from "@/lib/sites/siteTheme";
 
-vi.mock("@/features/sites/siteTheme", () => ({
+vi.mock("@/lib/sites/siteTheme", () => ({
   applySiteTheme: vi.fn(),
 }));
 

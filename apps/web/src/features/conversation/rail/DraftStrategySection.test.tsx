@@ -73,7 +73,7 @@ describe("DraftStrategySection", () => {
     expect(step1).toHaveTextContent("412");
     expect(step1).toHaveTextContent("7.4% of genome");
     expect(step1).toHaveTextContent(
-      "text_expression: kinase · organism: Plasmodium falciparum 3D7",
+      "Text expression: kinase · Organism: Plasmodium falciparum 3D7",
     );
   });
 
@@ -88,10 +88,10 @@ describe("DraftStrategySection", () => {
   it("highlights the active step handle", () => {
     render(<DraftStrategySection snapshot={SNAPSHOT} />);
     expect(screen.getByTestId("draft-step-s2").className).toContain(
-      "border-primary/40",
+      "border-l-2 border-primary",
     );
     expect(screen.getByTestId("draft-step-s1").className).not.toContain(
-      "border-primary/40",
+      "border-l-2 border-primary",
     );
   });
 

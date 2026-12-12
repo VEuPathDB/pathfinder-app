@@ -161,3 +161,36 @@ export function buildStrategyTree(
   const root = expand(rootStepId, new Set<string>());
   return root == null ? [] : [root];
 }
+
+function isPrimaryCombineChain(node: TreeNode): boolean {
+  if (node.step.kind !== "combine" || node.step.expandedStrategyId != null) {
+    return false;
+  }
+  const primary = node.children[0];
+  return (
+    node.children.length === 2 &&
+    primary?.step.kind === "combine" &&
+    primary.step.expandedStrategyId == null
+  );
+}
+
+/**
+ * Unwinds left-associative primary combine chains into a flat depth-0 spine
+ * while keeping true secondary sub-branches and saved substrategies nested.
+ */
+export function buildPipelineSpine(
+  steps: Step[],
+  rootStepId: string | null,
+): TreeNode[] {
+  const tree = buildStrategyTree(steps, rootStepId);
+  if (tree.length === 0) return [];
+
+  function unwind(node: TreeNode): TreeNode[] {
+    if (!isPrimaryCombineChain(node)) return [node];
+    const [primary, secondary] = node.children;
+    if (primary === undefined || secondary === undefined) return [node];
+    return [{ step: node.step, children: unwind(secondary) }, ...unwind(primary)];
+  }
+
+  return tree.flatMap(unwind);
+}

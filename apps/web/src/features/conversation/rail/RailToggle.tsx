@@ -38,8 +38,10 @@ function PanelButton({ panel, onPhone }: { panel: RailPanelButton; onPhone: bool
       aria-pressed={panel.open}
       aria-describedby={showDot ? dotId : undefined}
       className={cn(
-        "relative transition-transform active:scale-[0.98]",
-        onPhone ? "size-11 shrink-0" : "h-7 gap-1.5 rounded-full px-2.5 text-xs",
+        "relative transition-colors active:scale-[0.98]",
+        onPhone
+          ? "size-11 shrink-0"
+          : "h-7 gap-1.5 rounded-md border border-border/70 bg-background px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
         panel.open && "text-primary hover:bg-transparent hover:text-primary",
       )}
     >
@@ -51,7 +53,7 @@ function PanelButton({ panel, onPhone }: { panel: RailPanelButton; onPhone: bool
           aria-hidden
           className={cn(
             "absolute inset-0 bg-primary/15",
-            onPhone ? "rounded-md" : "rounded-full",
+            onPhone ? "rounded-md" : "rounded-md",
           )}
         />
       )}
@@ -77,38 +79,56 @@ function PanelButton({ panel, onPhone }: { panel: RailPanelButton; onPhone: bool
   );
 }
 
-export function RailToggle({ source }: { source: RailSource }) {
+export function RailToggle({
+  source,
+  title = null,
+  showHeader = true,
+}: {
+  source: RailSource;
+  title?: string | null;
+  showHeader?: boolean;
+}) {
   const panels = useRailPanels(source);
+  const visiblePanels = panels.filter((panel) => !panel.open);
   const owner = source.owner;
   const phoneSlot = usePhoneBarStore((s) => s.slot);
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        aria-hidden
+      <header
+        data-testid="thread-header"
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 z-10 h-12 bg-gradient-to-b from-card via-card/80 to-transparent",
-          phoneSlot !== null && "max-sm:hidden",
-        )}
-      />
-      <div
-        className={cn(
-          "absolute right-3 top-3 z-20 flex items-center gap-1.5",
+          "flex shrink-0 items-center justify-between gap-3 bg-card px-4",
+          showHeader ? "h-11 border-b border-border/70" : "pt-2 pb-1",
           phoneSlot !== null && "max-sm:hidden",
         )}
       >
-        {owner !== null && (
-          <ShareButton conversationId={owner.conversationId} onPhone={false} />
+        {showHeader && title != null && title !== "" ? (
+          <h1 className="min-w-0 truncate text-sm font-medium text-foreground">
+            {title}
+          </h1>
+        ) : (
+          <span aria-hidden />
         )}
         <div
-          role="toolbar"
-          aria-label="Side panels"
-          className="flex items-center gap-0.5 rounded-full border border-border bg-background/85 p-0.5 shadow-sm backdrop-blur"
+          className={cn(
+            "ml-auto flex items-center gap-1.5",
+            phoneSlot !== null && "max-sm:hidden",
+          )}
         >
-          {panels.map((panel) => (
-            <PanelButton key={panel.id} panel={panel} onPhone={false} />
-          ))}
+          {owner !== null && (
+            <ShareButton conversationId={owner.conversationId} onPhone={false} />
+          )}
+          <div
+            role="toolbar"
+            aria-label="Side panels"
+            className="flex items-center gap-1 empty:hidden"
+          >
+            {visiblePanels.map((panel) => (
+              <PanelButton key={panel.id} panel={panel} onPhone={false} />
+            ))}
+          </div>
         </div>
-      </div>
+      </header>
       {phoneSlot !== null &&
         createPortal(
           <>

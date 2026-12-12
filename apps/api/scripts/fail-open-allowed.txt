@@ -1,5 +1,6 @@
 # Handlers whose failure value is correct as written: path:function:caught:default reason.
 ai/audit/review.py:_synthesize:SynthesisStoppedError:return a stopped synthesis records its stop as the run's progress, stores none, and charges its spend
+domain/strategy/strategy_check.py:_filter_matches:ValidationError:returnFalse an unparseable filter payload fails closed as a mismatch so invalid asked clauses never satisfy check_strategy (unit/domain/test_strategy_check.py::test_filter_parameter_matches_simplified_asked_clause_and_rejects_mismatch)
 ai/capabilities/metering.py:charge_spend:SQLAlchemyError:returnFalse the caller learns the rows do not hold the spend: a Lead delta stays unbilled for the residual write, the residual stays unbilled while the usage event and the checkpoint keep the true total (test_a_refused_write_says_the_rows_do_not_hold_it, test_turn_total_survives_the_quota_write.py::test_a_refused_quota_write_bills_nothing_and_keeps_the_turn_total)
 ai/conversation/_turn_helpers.py:_extract_chunk:ValidationError:returnNone a custom stream payload that is no chunk envelope carries no chunk to write ((callers covered by graph tests))
 ai/conversation/title_generator.py:title_model_id:LookupError:returnNone no model to title with gives the fallback title from the message (test_title_generator.py)

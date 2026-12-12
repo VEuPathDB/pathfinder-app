@@ -37,7 +37,8 @@ export function SharedThread({
         <ReadOnlyThreadProvider value>
           <div className="relative flex h-full min-h-0 min-w-0">
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-              <ThreadPrimitive.Root className="flex h-full min-h-0 flex-col">
+              {rail !== null && <RailToggle source={rail} showHeader={false} />}
+              <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
                 <Conversation>
                   <ConversationContent className={cn(THREAD_COLUMN, "pt-4")}>
                     <ThreadPrimitive.Messages
@@ -47,7 +48,6 @@ export function SharedThread({
                 </Conversation>
                 <ConversationScrollButton />
               </ThreadPrimitive.Root>
-              {rail !== null && <RailToggle source={rail} />}
             </div>
             {rail !== null && <RightRail source={rail} />}
           </div>

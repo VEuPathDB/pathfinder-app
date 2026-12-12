@@ -12,32 +12,28 @@ from assistant_core.platform.types import JSONObject
 from pydantic import Field
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.domain.strategy import (
-    COMBINE_SEARCH_NAME,
-    CombineOp,
-    StrategyStepNode,
-)
+from veupathdb.domain.strategy import CombineOp
 from veupathdb.errors import VEuPathDBError, WDKError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.single.replacing import ask_before_replacing
+from strategist.ai.tools.standalone._draft_combine import (
+    evaluate_combine_anchors,
+    fold_combine,
+)
 from strategist.ai.tools.standalone._draft_helpers import (
     MAX_SAMPLE_CAP,
     SAMPLE_LIMIT,
     CombineDraftsResult,
-    CombineFunnelStep,
-    CombineSide,
     DraftOverlap,
     ProbeBatchResult,
     ProbeSearchEntry,
-    check_entry_anchors,
     fetch_samples,
     normalize_combine_op,
     pairwise_overlaps,
     require_draft,
     resolve_combine_sides,
-    set_combine,
     store_probed_draft,
 )
 from strategist.ai.tools.standalone.search_reads import build_search
@@ -49,10 +45,8 @@ from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.draft import (
     DraftEntry,
-    DraftFlag,
     DraftSampleRecord,
     DraftStepSummary,
-    combine_sanity_flags,
 )
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.evidence.comparisons import run_probe_search
@@ -182,86 +176,6 @@ async def probe_search(
     )
 
 
-def _fold_combine(
-    sides: list[CombineSide], op: CombineOp, handle: str, final_label: str
-) -> tuple[
-    StrategyStepNode,
-    frozenset[tuple[str, ...]],
-    frozenset[str],
-    list[DraftFlag],
-    list[CombineFunnelStep],
-]:
-    use_keys = all(bool(side.record_keys) for side in sides)
-    keys = sides[0].record_keys if use_keys else frozenset()
-    genes = sides[0].gene_ids
-    ast = sides[0].ast
-    organisms = list(sides[0].organisms)
-    flags: list[DraftFlag] = []
-    funnel: list[CombineFunnelStep] = [
-        CombineFunnelStep(
-            handle=sides[0].handle,
-            label=sides[0].label,
-            input_count=len(genes),
-            cumulative_count=len(genes),
-        )
-    ]
-
-    for idx, side in enumerate(sides[1:], start=1):
-        prev_count = len(genes)
-        if use_keys:
-            keys = set_combine(op, keys, side.record_keys)
-            genes = frozenset(k[0] for k in keys if k and k[0])
-        else:
-            genes = set_combine(op, genes, side.gene_ids)
-        after_count = len(genes)
-        funnel.append(
-            CombineFunnelStep(
-                handle=side.handle,
-                label=side.label,
-                input_count=len(side.gene_ids),
-                cumulative_count=after_count,
-                kept_percent=(
-                    round((after_count / prev_count) * 100.0, 2)
-                    if op != CombineOp.UNION and prev_count > 0
-                    else None
-                ),
-                added_count=(after_count - prev_count)
-                if op == CombineOp.UNION
-                else None,
-            )
-        )
-        is_last = idx == len(sides) - 1
-        flags = combine_sanity_flags(
-            operator=op,
-            left_count=prev_count,
-            right_count=len(side.gene_ids),
-            combined_count=after_count,
-            left_organisms=organisms,
-            right_organisms=side.organisms,
-        )
-        organisms = list(dict.fromkeys([*organisms, *side.organisms]))
-        ast = StrategyStepNode(
-            id=handle if is_last else f"{handle}_part_{idx}",
-            search_name=COMBINE_SEARCH_NAME,
-            display_name=final_label
-            if is_last
-            else f"{sides[0].label} {op.value} ... ({idx + 1})",
-            operator=op,
-            primary_input=ast,
-            secondary_input=side.ast,
-        )
-    if len(sides) > _PAIR_COUNT and op != CombineOp.UNION and len(genes) > 0:
-        flags = combine_sanity_flags(
-            operator=op,
-            left_count=len(sides[0].gene_ids),
-            right_count=len(sides[-1].gene_ids),
-            combined_count=len(genes),
-            left_organisms=sides[0].organisms,
-            right_organisms=sides[-1].organisms,
-        )
-    return ast, keys, genes, flags, funnel
-
-
 async def combine_drafts(
     ctx: RunContext[LeadDeps],
     handles: Annotated[list[str], Field(min_length=2)],
@@ -281,7 +195,7 @@ async def combine_drafts(
     sides = await resolve_combine_sides(ctx, handles)
     handle = ctx.deps.drafts.next_handle()
     effective_label = label or f" {op.value} ".join(side.label for side in sides)
-    combined_ast, combined_keys, combined_genes, flags, funnel = _fold_combine(
+    combined_ast, combined_keys, combined_genes, flags, funnel = fold_combine(
         sides, op, handle, effective_label
     )
 
@@ -341,8 +255,8 @@ async def combine_drafts(
             },
         )
     )
-    held, not_held, unread = check_entry_anchors(
-        ctx.deps.drafts, handle, check_gene_ids
+    held, not_held, unread, flags = evaluate_combine_anchors(
+        ctx.deps.drafts, handle, check_gene_ids, flags
     )
     result = CombineDraftsResult(
         handle=handle,

@@ -27,6 +27,6 @@ describe("useSidebarResize", () => {
       window.dispatchEvent(new MouseEvent("mousemove", { clientX: 340 }));
     });
 
-    expect(useLeftSidebarStore.getState().width).toBe(292);
+    expect(useLeftSidebarStore.getState().width).toBe(295);
   });
 });

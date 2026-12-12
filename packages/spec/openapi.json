@@ -21842,7 +21842,8 @@
           "multi_organism_spread",
           "near_whole_genome",
           "read_cap_exceeded",
-          "count_drift"
+          "count_drift",
+          "no_anchors_held"
         ],
         "type": "string"
       },

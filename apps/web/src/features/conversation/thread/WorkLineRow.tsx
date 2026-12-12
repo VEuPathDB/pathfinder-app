@@ -63,8 +63,11 @@ function Tucked({
   children: ReactNode;
 }): ReactElement {
   return (
-    <p data-testid={testId} className={cn("pl-5 text-xs", className)}>
-      <span aria-hidden>⎿</span> {children}
+    <p
+      data-testid={testId}
+      className={cn("ml-1 border-l border-border/70 pl-3 text-xs", className)}
+    >
+      {children}
     </p>
   );
 }
@@ -125,15 +128,13 @@ export function WorkLineRow({
   const rawCalls = showRaw && rows.length > 0;
   return (
     <div data-testid="work-line" className="py-0.5 text-sm">
-      <div className="flex min-h-6 items-baseline gap-2">
+      <div className="flex min-h-6 items-baseline gap-2.5">
         <span
           data-testid="work-line-status"
           data-status={status}
           aria-hidden
-          className={cn("w-3 shrink-0 text-xs", tone.mark)}
-        >
-          ●
-        </span>
+          className={cn("mt-1.5 size-1.5 shrink-0 rounded-full bg-current", tone.mark)}
+        />
         <span data-testid="work-line-words" className="min-w-0">
           <span data-testid="work-line-text" className={tone.text}>
             {line.action}

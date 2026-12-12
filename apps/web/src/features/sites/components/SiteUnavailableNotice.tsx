@@ -20,7 +20,7 @@ export function SiteUnavailableNotice({ siteId }: { siteId: string }) {
       data-testid="site-unavailable-notice"
       className="mx-auto max-w-md rounded-lg border border-border bg-card px-6 py-5 text-center"
     >
-      <AlertTriangle className="mx-auto h-7 w-7 text-amber-500" />
+      <AlertTriangle className="mx-auto h-7 w-7 text-warning" />
       <p className="mt-3 text-sm font-medium text-foreground">
         Couldn&apos;t reach {siteShortName(siteId)}
       </p>

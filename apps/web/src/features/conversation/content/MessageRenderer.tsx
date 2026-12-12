@@ -4,15 +4,14 @@ import {
   ActionBarPrimitive,
   ComposerPrimitive,
   MessagePrimitive,
-  useAui,
   useAuiState,
   type DataMessagePartComponent,
   type TextMessagePartComponent,
-  type ThreadMessage,
 } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
-import { Check, Copy, Pencil, X } from "lucide-react";
+import { Check, ChevronRight, Copy, Pencil, X } from "lucide-react";
+import { useState } from "react";
 
 import { BranchMessageAction } from "./BranchMessageAction";
 import { CopyReplyAction } from "./CopyReplyAction";
@@ -22,9 +21,7 @@ import { TurnSummary } from "../thread/TurnSummary";
 import { RegenerateAction } from "./RegenerateAction";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { z } from "zod";
 
-import { isInputRejected, toUserMessage } from "@/lib/api/errors";
 import { isWithdrawnText } from "@/lib/conversations/withdrawnText";
 import { modelMarkdownComponents } from "@/lib/markdown/modelImage";
 import { useEntrance } from "@/lib/motion";
@@ -37,21 +34,22 @@ import {
 } from "@/components/ai-elements/message";
 import { Button } from "@/components/ui/button";
 
+import { AssistantErrorCard, AssistantStoppedNotice } from "./assistantErrors";
 import { AssistantThinkingPlaceholder } from "./AssistantThinkingPlaceholder";
 import { LiveClockProvider } from "./liveClock";
-import { FailureNotice } from "./FailureNotice";
 import { ThinkingLine } from "./ThinkingLine";
 import { ConsultRecord } from "./parts/ConsultRecap";
 import { UnderReply } from "./UnderReply";
 import { FileDownload } from "./parts/FileDownload";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
-import { StoppedNotice } from "./StoppedNotice";
 import { VouchedLink, VouchedLinks, vouchedLinksOf } from "./vouchedLinks";
 import { dataPartRenderers } from "./dataPartRegistry";
 import { useReadOnlyThread } from "../readOnlyThread";
 import { messageAnchorId } from "../thread/messageAnchor";
 import { ToolApprovalControls } from "./parts/ToolApprovalControls";
+import { summarizeTurnActivity, TurnActivityProvider } from "./turnActivityContext";
+import { cn } from "@/lib/utils/cn";
 
 const markdownRemarkPlugins = [remarkGfm];
 
@@ -220,89 +218,44 @@ export function UserEditComposer() {
   );
 }
 
-const ASSISTANT_ERROR_DEFAULT = "The model couldn't finish this turn.";
-
-type FailureCarrier = {
-  status?: { type: string; reason?: string; error?: unknown };
-  content: readonly { type: string; name?: string }[];
-};
-
-const FAILURE_PART_NAMES: ReadonlySet<string> = new Set([
-  "turn-failed",
-  "turn-withdrawn",
-]);
-
-function isFailedPart(part: { type: string; name?: string }): boolean {
-  const name = part.type === "data" ? part.name : part.type.replace(/^data-/, "");
-  return name !== undefined && FAILURE_PART_NAMES.has(name);
-}
-
-const rawErrorSchema = z.union([
-  z.string().min(1),
-  z.object({ message: z.string().min(1) }).transform((value) => value.message),
-]);
-
-/** The live error, or null when the turn already carries its durable
- * `data-turn-failed` or `data-turn-withdrawn` part, which says the same thing
- * and survives a reload. */
-export function selectAssistantErrorDetail(m: FailureCarrier): string | null {
-  if (m.status?.type !== "incomplete") return null;
-  if (m.status.reason === "cancelled") return null;
-  if (m.content.some(isFailedPart)) return null;
-  const raw = rawErrorSchema.safeParse(m.status.error);
-  if (!raw.success) return ASSISTANT_ERROR_DEFAULT;
-  return toUserMessage(new Error(raw.data), ASSISTANT_ERROR_DEFAULT);
-}
-
-export function selectInputRejected(m: Pick<FailureCarrier, "status">): boolean {
-  if (m.status?.type !== "incomplete") return false;
-  const raw = rawErrorSchema.safeParse(m.status.error);
-  return raw.success && isInputRejected(new Error(raw.data));
-}
-
-function AssistantErrorCard() {
-  const aui = useAui();
-  const detail = useAuiState((s) => selectAssistantErrorDetail(s.message));
-  const rejected = useAuiState((s) => selectInputRejected(s.message));
-  const index = useAuiState((s) => s.message.index);
-  if (typeof detail !== "string") return null;
-  if (!rejected) return <FailureNotice detail={detail} />;
-  return (
-    <FailureNotice
-      detail={detail}
-      retry={false}
-      onEdit={() =>
-        aui.thread
-          .message({ index: index - 1 })
-          .composer()
-          .beginEdit()
-      }
-    />
-  );
-}
-
-function selectAssistantStopped(m: ThreadMessage): boolean {
-  return m.status?.type === "incomplete" && m.status.reason === "cancelled";
-}
-
-function AssistantStoppedNotice() {
-  const stopped = useAuiState((s) => selectAssistantStopped(s.message));
-  if (stopped !== true) return null;
-  return <StoppedNotice />;
-}
-
 export function AssistantMessage() {
   const messageId = useAuiState((s) => s.message.id);
+  const content = useAuiState((s) => s.message.content);
+  const isRunning = useAuiState((s) => s.message.status?.type === "running");
   const readOnly = useReadOnlyThread();
   const entrance = useEntrance(MESSAGE_ENTRANCE);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const activity = summarizeTurnActivity(content);
+  const collapsible = !isRunning && activity.hasTrace && activity.hasReply;
+
   return (
     <motion.div {...entrance} animate={MESSAGE_SETTLED}>
       <Message from="assistant" id={messageAnchorId(messageId)}>
         <MessageContent>
-          <LiveClockProvider>
-            <MessagePrimitive.Content components={assistantContentComponents} />
-            <AssistantThinkingPlaceholder />
-          </LiveClockProvider>
+          {collapsible && (
+            <button
+              type="button"
+              data-testid="activity-trace-toggle"
+              aria-expanded={activityOpen}
+              onClick={() => setActivityOpen(!activityOpen)}
+              className="inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <ChevronRight
+                aria-hidden
+                className={cn(
+                  "size-3.5 shrink-0 transition-transform",
+                  activityOpen && "rotate-90",
+                )}
+              />
+              <span>{activity.label}</span>
+            </button>
+          )}
+          <TurnActivityProvider value={{ collapsed: collapsible && !activityOpen }}>
+            <LiveClockProvider>
+              <MessagePrimitive.Content components={assistantContentComponents} />
+              <AssistantThinkingPlaceholder />
+            </LiveClockProvider>
+          </TurnActivityProvider>
           <UnderReply />
           <TurnSummary />
           <AssistantErrorCard />

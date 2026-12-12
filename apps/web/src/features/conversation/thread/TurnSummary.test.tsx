@@ -340,7 +340,7 @@ describe("TurnSummary", () => {
     );
   });
 
-  it("reads as one column with fewer than three sections and two from three", () => {
+  it("stacks all summary sections in a single column so no section splits awkwardly", () => {
     const { unmount } = render(<Thread content={[FACTS, SOURCES, REPLY]} />);
     expect(screen.getByTestId("turn-summary-body")).toHaveAttribute(
       "data-columns",
@@ -351,7 +351,7 @@ describe("TurnSummary", () => {
     render(<Thread content={[FACTS, SOURCES, SAVED, REPLY]} />);
     expect(screen.getByTestId("turn-summary-body")).toHaveAttribute(
       "data-columns",
-      "2",
+      "1",
     );
   });
 

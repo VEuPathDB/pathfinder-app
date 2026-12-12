@@ -80,10 +80,7 @@ export function AccountReadCard({
         checked={everyConversation}
         onChange={setEveryConversation}
       />
-      <div className="flex gap-2">
-        <Button size="sm" disabled={sending} onClick={() => void allow()}>
-          Allow
-        </Button>
+      <div className="flex justify-end gap-2">
         <Button
           size="sm"
           variant="outline"
@@ -91,6 +88,9 @@ export function AccountReadCard({
           onClick={() => onAnswer(false)}
         >
           Don&apos;t allow
+        </Button>
+        <Button size="sm" disabled={sending} onClick={() => void allow()}>
+          Allow
         </Button>
       </div>
     </div>

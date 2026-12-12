@@ -7,11 +7,17 @@ import { ExhibitTable } from "@/features/conversation/thread/ExhibitTable";
 
 const PAGE_SIZE = 10;
 const ROW_WORDS = 3;
-const RECORD_COLUMNS = [
+const RECORD_COLUMNS_WITH_STEP = [
   { head: "Gene" },
   { head: "Product" },
   { head: "Organism" },
   { head: "Step" },
+  { head: "Details" },
+];
+const RECORD_COLUMNS_NO_STEP = [
+  { head: "Gene" },
+  { head: "Product" },
+  { head: "Organism" },
   { head: "Details" },
 ];
 const ORTHOLOG_COLUMNS = [{ head: "Gene" }, { head: "Organism" }];
@@ -69,10 +75,11 @@ export function RecordsTable({
   testId: string;
 }): ReactElement | null {
   if (sources.length === 0) return null;
+  const showStep = sources.some((source) => (source.stepName ?? "").trim() !== "");
   return (
     <Titled title={title}>
       <ExhibitTable
-        columns={RECORD_COLUMNS}
+        columns={showStep ? RECORD_COLUMNS_WITH_STEP : RECORD_COLUMNS_NO_STEP}
         pageSize={PAGE_SIZE}
         rows={sources.map((source, index) => ({
           key: `${source.url}-${String(index)}`,
@@ -86,8 +93,10 @@ export function RecordsTable({
               }
             />,
             source.product ?? "",
-            source.organism ?? "",
-            source.stepName ?? "",
+            <span key="organism" className="whitespace-nowrap">
+              {source.organism ?? ""}
+            </span>,
+            ...(showStep ? [source.stepName ?? ""] : []),
             details(source),
           ],
         }))}

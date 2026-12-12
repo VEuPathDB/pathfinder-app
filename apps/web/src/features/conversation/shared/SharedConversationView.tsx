@@ -15,6 +15,7 @@ import { toUserMessage } from "@/lib/api/errors";
 import { authStatusOptions } from "@/lib/api/veupathdb-auth";
 import { chatUrl } from "@/lib/routes";
 import { goToSiteSignIn } from "@/lib/siteSignIn";
+import { useSiteTheme } from "@/lib/sites/useSiteTheme";
 
 import {
   passwordHeader,
@@ -127,6 +128,7 @@ function SharedOpen({
   head: SharedConversation;
   signInUrl: string;
 }) {
+  useSiteTheme(head.siteId);
   const messages = useQuery({
     ...sharedMessagesOptions(token, password, head.cursor),
     placeholderData: keepPreviousData,
