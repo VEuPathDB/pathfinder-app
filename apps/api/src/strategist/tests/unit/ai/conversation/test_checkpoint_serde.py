@@ -20,6 +20,8 @@ from assistant_core.graph.turn_state import (
     UserQuestionAnswer,
 )
 from assistant_core.memory.schemas import MemoryValue
+from assistant_core.platform.telemetry import TurnTelemetry
+from assistant_core.platform.types import PaidBy
 from pydantic_ai.ui.vercel_ai.request_types import (
     FileUIPart,
     TextUIPart,
@@ -73,6 +75,13 @@ SAMPLES: dict[type, object] = {
         question_id="q1",
         prompt="Fold-change threshold?",
         chosen_labels=["2-fold"],
+    ),
+    PaidBy: PaidBy.DEPLOYMENT,
+    TurnTelemetry: TurnTelemetry(
+        input_uncached_tokens=100,
+        offered_tools_count=41,
+        reasoning_effort="medium",
+        paid_by=PaidBy.DEPLOYMENT,
     ),
     SearchOverview: search_overview("transcript"),
     CombineOp: CombineOp.INTERSECT,
