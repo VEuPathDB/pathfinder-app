@@ -30,6 +30,7 @@ from assistant_core.persistence.repositories.background_tasks import (
     BackgroundTaskRepository,
 )
 from assistant_core.platform.db import async_session_factory
+from assistant_core.platform.telemetry import TurnTelemetry
 from assistant_core.platform.types import ReasoningEffort
 from assistant_core.registry import resolve_turn_assistant
 from assistant_core.spec import AssistantSpec
@@ -72,6 +73,10 @@ from strategist.jobs.app import procrastinate_app
 from strategist.jobs.auth_context import attach_application, attach_wdk_auth
 from strategist.jobs.job_context import TurnJobContext
 from strategist.jobs.payloads import ChatTurnPayload
+from strategist.persistence.repositories.usage_report import (
+    TurnUsageRow,
+    UsageReportRepository,
+)
 from strategist.persistence.repositories.user import UserRepository
 from strategist.platform.config import get_settings
 from strategist.platform.durable_worker import no_durable_worker
@@ -378,6 +383,7 @@ def _build_parser() -> argparse.ArgumentParser:
     ins.add_argument("--failures", action="store_true")
     ins.add_argument("--anomalies", action="store_true")
     ins.add_argument("--tree", action="store_true")
+    ins.add_argument("--telemetry", action="store_true")
     ins.add_argument("--tool", default=None)
     ins.add_argument("--llm", nargs="?", const="__all__", default=None, metavar="ROLE")
 
@@ -807,6 +813,35 @@ async def drive_run(args: RunArgs) -> tuple[RunCapture, Gate]:
         return await _run_the_turn(args)
 
 
+async def _attach_db_telemetry(capture: RunCapture) -> None:
+    async with async_session_factory() as session:
+        rows = await UsageReportRepository(session).turns()
+    matching = [row for row in rows if row.conversation_id == capture.conversation_id]
+    if not matching:
+        return
+    row: TurnUsageRow = matching[-1]
+    capture.attach_telemetry(
+        TurnTelemetry(
+            input_uncached_tokens=row.input_uncached_tokens,
+            cache_read_tokens=row.cache_read_tokens,
+            cache_write_tokens=row.cache_write_tokens,
+            output_visible_tokens=row.output_visible_tokens,
+            output_reasoning_tokens=row.output_reasoning_tokens,
+            embedding_tokens=row.embedding_tokens,
+            requests=row.requests,
+            tool_calls=row.tool_calls,
+            tool_retries=row.tool_retries,
+            offered_tools_count=row.offered_tools_count,
+            offered_tools_chars=row.offered_tools_chars,
+            model_id=row.model_id,
+            reasoning_effort=row.reasoning_effort,
+            paid_by=row.paid_by,
+            wall_seconds=row.wall_seconds,
+            top_tool_payload_chars=row.top_tool_payload_chars,
+        )
+    )
+
+
 async def _run_the_turn(args: RunArgs) -> tuple[RunCapture, Gate]:
     async with attach_application():
         if args.mock:
@@ -857,6 +892,7 @@ async def _run_the_turn(args: RunArgs) -> tuple[RunCapture, Gate]:
                 wdk_token=wdk_token,
             )
 
+        await _attach_db_telemetry(capture)
         capture.flush()
         _write_gate(args.run_dir, gate)
         return capture, gate
@@ -971,6 +1007,7 @@ async def _answer_the_gate(args: RespondArgs) -> tuple[RunCapture, Gate] | None:
                 wdk_token=wdk_token,
             )
 
+        await _attach_db_telemetry(capture)
         capture.flush()
         _write_gate(args.run_dir, final_gate)
         return capture, final_gate
@@ -1018,6 +1055,8 @@ def _run_inspect(ns: argparse.Namespace) -> int:
         print(inspector.render_anomalies(run_dir))
     elif ns.tree:
         print(inspector.render_tree(run_dir))
+    elif ns.telemetry:
+        print(inspector.render_telemetry(run_dir))
     else:
         print(inspector.render_failures(run_dir))
     return 0

@@ -13,6 +13,7 @@ from typing import Any, Self
 from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatEventWriter
+from assistant_core.platform.telemetry import TurnTelemetry
 
 from strategist.devtools.diagnosis import diagnose, loops, refused
 from strategist.devtools.models import (
@@ -217,7 +218,11 @@ class RunCapture:
         self._rows = FollowUpRows()
         self._terminal_error: str | None = None
         self._pending: tuple[str, str] | None = None
+        self._telemetry: TurnTelemetry | None = None
         self._started = time.time()
+
+    def attach_telemetry(self, telemetry: TurnTelemetry | None) -> None:
+        self._telemetry = telemetry
 
     def replay(self, run_dir: Path) -> None:
         events = run_dir / "events.jsonl"
@@ -447,6 +452,7 @@ class RunCapture:
             conversation_id=str(self.conversation_id),
             turn_id=str(self.turn_id),
             run_dir=str(self.run_dir),
+            telemetry=self._telemetry,
         )
 
     def _render_tree_text(self, node: SpanNode, depth: int = 0) -> list[str]:

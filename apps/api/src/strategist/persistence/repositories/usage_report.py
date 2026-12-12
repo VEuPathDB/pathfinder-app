@@ -7,6 +7,8 @@ from decimal import Decimal
 from uuid import UUID
 
 from assistant_core.persistence.models import Conversation, Message
+from assistant_core.platform.telemetry import TurnTelemetry
+from assistant_core.platform.types import PaidBy, ReasoningEffort
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +18,7 @@ from strategist.persistence.models import User
 __all__ = ["TurnUsageRow", "UsageReportRepository"]
 
 
-class _Usage(BaseModel):
+class _Usage(TurnTelemetry):
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
     total_tokens: int = Field(0, alias="totalTokens")
@@ -51,6 +53,22 @@ class TurnUsageRow(BaseModel):
     created_at: datetime
     total_tokens: int
     cost_usd: Decimal
+    input_uncached_tokens: int | None = None
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
+    output_visible_tokens: int | None = None
+    output_reasoning_tokens: int | None = None
+    embedding_tokens: int | None = None
+    requests: int | None = None
+    tool_calls: int | None = None
+    tool_retries: int | None = None
+    offered_tools_count: int | None = None
+    offered_tools_chars: int | None = None
+    model_id: str | None = None
+    reasoning_effort: ReasoningEffort | None = None
+    paid_by: PaidBy | None = None
+    wall_seconds: float | None = None
+    top_tool_payload_chars: dict[str, int] | None = None
 
 
 class UsageReportRepository:
@@ -93,6 +111,22 @@ class UsageReportRepository:
                 created_at=row.created_at,
                 total_tokens=usage.total_tokens,
                 cost_usd=usage.cost_usd,
+                input_uncached_tokens=usage.input_uncached_tokens,
+                cache_read_tokens=usage.cache_read_tokens,
+                cache_write_tokens=usage.cache_write_tokens,
+                output_visible_tokens=usage.output_visible_tokens,
+                output_reasoning_tokens=usage.output_reasoning_tokens,
+                embedding_tokens=usage.embedding_tokens,
+                requests=usage.requests,
+                tool_calls=usage.tool_calls,
+                tool_retries=usage.tool_retries,
+                offered_tools_count=usage.offered_tools_count,
+                offered_tools_chars=usage.offered_tools_chars,
+                model_id=usage.model_id,
+                reasoning_effort=usage.reasoning_effort,
+                paid_by=usage.paid_by,
+                wall_seconds=usage.wall_seconds,
+                top_tool_payload_chars=usage.top_tool_payload_chars,
             )
             for row in rows
             for usage in (

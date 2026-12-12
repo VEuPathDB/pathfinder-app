@@ -37,6 +37,7 @@ from pydantic_ai.usage import RunUsage
 
 from strategist.ai.agents.tool_declarations import REFERENCE_READS
 from strategist.ai.capabilities.metering import SpendMeter, spend_charged_on_exit
+from strategist.ai.capabilities.telemetry import TurnDiagnostics, build_turn_telemetry
 from strategist.ai.graph._explore_run import ExploreRun, turn_meter
 from strategist.ai.graph._explore_turn import (
     ExploreTurn,
@@ -78,6 +79,7 @@ from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.reply_note import render_note
 from strategist.platform.model_catalog import compaction_target
+from strategist.platform.model_keys import turn_paid_by
 from strategist.platform.tiers import EXPLORE_ROLE
 from strategist.services.strategies.session_factory import (
     refuse_a_build_on_an_unreadable_plan,
@@ -135,6 +137,7 @@ class _Stream:
     turn: ExploreTurn
     model: LeadModelContext
     meter: SpendMeter
+    diagnostics: TurnDiagnostics
     phase: str
     held: Callable[[LeadDeps], bool]
 
@@ -172,6 +175,7 @@ async def _stream(
                 capabilities=[
                     RepetitionGuard(guard=guard),
                     stream.meter.on(stream.model.model_id),
+                    stream.diagnostics,
                     context_compaction(
                         target_tokens=compaction_target(stream.model.model_id),
                         reference_tools=REFERENCE_READS,
@@ -319,8 +323,11 @@ async def _run_explore_turn(
     run.capture.lead_model = model.model_id
     run.capture.lead_reasoning_effort = model.reasoning_effort
     meter = turn_meter(state, context.db_session_factory, writer, run.capture)
+    diagnostics = TurnDiagnostics()
     try:
-        async with spend_charged_on_exit(meter.absorb, meter.charge):
+        async with spend_charged_on_exit(
+            meter.absorb, meter.charge, on_embedding=meter.add_embedding_tokens
+        ):
             shown = await _stream(
                 _Stream(
                     agent=agent,
@@ -328,6 +335,7 @@ async def _run_explore_turn(
                     turn=turn,
                     model=model,
                     meter=meter,
+                    diagnostics=diagnostics,
                     phase=seat.phase,
                     held=seat.held,
                 ),
@@ -348,6 +356,13 @@ async def _run_explore_turn(
             )
     except asyncio.CancelledError:
         return Command(goto=_FINALIZE, update=run.history_delta(cancelled=True))
+    telemetry = build_turn_telemetry(
+        meter=meter,
+        diagnostics=diagnostics,
+        model_id=model.model_id,
+        reasoning_effort=model.reasoning_effort,
+        paid_by=turn_paid_by(model.model_id),
+    )
     delta = {
         **explore_state_delta(
             state,
@@ -358,6 +373,7 @@ async def _run_explore_turn(
             memories=memories,
         ),
         **run.history_delta(),
+        "turn_telemetry": telemetry,
     }
     return Command(goto=_FINALIZE, update=delta)
 

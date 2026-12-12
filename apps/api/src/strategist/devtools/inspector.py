@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from strategist.devtools.models import Anomaly, CapturedToolCall
+from strategist.devtools.models import Anomaly, CapturedToolCall, RunSummary
 
 _ANOMALIES = TypeAdapter(list[Anomaly])
 
@@ -103,6 +103,37 @@ def render_anomalies(run_dir: Path) -> str:
 def render_tree(run_dir: Path) -> str:
     path = run_dir / "tree.txt"
     return path.read_text() if path.is_file() else "No tree.txt."
+
+
+def render_telemetry(run_dir: Path) -> str:
+    path = run_dir / "summary.json"
+    if not path.is_file():
+        return "No summary.json."
+    summary = RunSummary.model_validate_json(path.read_text())
+    t = summary.telemetry
+    if t is None:
+        return (
+            f"tokens={summary.tokens} cost_usd={summary.cost_usd:.4f} "
+            "(no breakdown telemetry recorded)"
+        )
+    uncached = t.input_uncached_tokens or 0
+    cached = t.cache_read_tokens or 0
+    denom = uncached + cached
+    hit_pct = (cached / denom * 100.0) if denom > 0 else 0.0
+    lines = [
+        f"model={t.model_id or 'unknown'} effort={t.reasoning_effort or 'default'} paid_by={t.paid_by.value if t.paid_by else 'unknown'}",
+        f"tokens={summary.tokens} cost_usd={summary.cost_usd:.4f} wall_seconds={t.wall_seconds or 0.0:.2f}",
+        f"input_uncached={uncached} cache_read={cached} ({hit_pct:.1f}% hit) cache_write={t.cache_write_tokens or 0}",
+        f"output_visible={t.output_visible_tokens or 0} output_reasoning={t.output_reasoning_tokens or 0} embedding={t.embedding_tokens or 0}",
+        f"requests={t.requests or 0} tool_calls={t.tool_calls or 0} tool_retries={t.tool_retries or 0}",
+        f"offered_tools={t.offered_tools_count or 0} ({t.offered_tools_chars or 0} chars)",
+    ]
+    if t.top_tool_payload_chars:
+        lines.append("top_tool_payload_chars:")
+        lines.extend(
+            f"  {chars:>8}  {tool}" for tool, chars in t.top_tool_payload_chars.items()
+        )
+    return "\n".join(lines)
 
 
 def _part_line(part: dict[str, Any]) -> str | None:

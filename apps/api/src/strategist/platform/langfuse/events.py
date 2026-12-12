@@ -6,6 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from assistant_core.platform.logging import get_logger
+from assistant_core.platform.telemetry import TurnTelemetry
 from langfuse import propagate_attributes
 from opentelemetry import context
 from pydantic import BaseModel, ConfigDict, Field
@@ -55,3 +56,42 @@ def record_product_event(event: ProductEvent) -> None:
     finally:
         context.detach(token)
     logger.info("Product event recorded", product_event=event.name)
+
+
+class TurnTelemetryEvent(BaseModel):
+    """Internal token and tool-surface breakdown attached to a Langfuse session."""
+
+    model_config = ConfigDict(frozen=True)
+
+    user_id: UUID
+    conversation_id: UUID
+    site_id: str
+    mode: str
+    total_tokens: int
+    cost_usd: str
+    telemetry: TurnTelemetry
+
+
+def record_turn_telemetry(event: TurnTelemetryEvent) -> None:
+    """Attach internal token and tool-surface telemetry to the Langfuse session."""
+    client = get_langfuse()
+    if client is None:
+        return
+    metadata: dict[str, object] = {
+        "siteId": event.site_id,
+        "mode": event.mode,
+        "totalTokens": event.total_tokens,
+        "costUsd": event.cost_usd,
+        **event.telemetry.model_dump(by_alias=True, exclude_none=True),
+    }
+    token = context.attach(context.Context())
+    try:
+        with propagate_attributes(
+            user_id=str(event.user_id),
+            session_id=str(event.conversation_id),
+            trace_name="turn.telemetry",
+            tags=["turn-telemetry"],
+        ):
+            client.create_event(name="turn.telemetry", metadata=metadata)
+    finally:
+        context.detach(token)

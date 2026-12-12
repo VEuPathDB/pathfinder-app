@@ -36,7 +36,7 @@ from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.messages import ModelResponse
 from pydantic_ai.models import AbstractModel, ModelRequestContext
 from pydantic_ai.run import AgentRunResult
-from pydantic_ai.usage import RunUsage
+from pydantic_ai.usage import RunUsage, UsageBase
 from sqlalchemy.exc import SQLAlchemyError
 from veupathdb_mcp import embeddings
 
@@ -53,6 +53,7 @@ __all__ = [
     "RunPricing",
     "SpendMeter",
     "SpendSink",
+    "UsageBuckets",
     "charge_spend",
     "deployment_runs_metered",
     "install_spend_reporters",
@@ -61,6 +62,7 @@ __all__ = [
     "spend_charged_to",
     "spend_to",
     "spent_allowance",
+    "usage_buckets_from_run_usage",
 ]
 
 _EMBEDDING_PROVIDER = "openai"
@@ -109,6 +111,39 @@ class ModelSpend:
     paid_by: PaidBy
 
 
+@dataclass(frozen=True)
+class UsageBuckets:
+    """Disjoint token and request counters extracted from one RunUsage increment."""
+
+    input_uncached_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    output_visible_tokens: int = 0
+    output_reasoning_tokens: int = 0
+    requests: int = 0
+    tool_calls: int = 0
+
+
+def usage_buckets_from_run_usage(usage: UsageBase) -> UsageBuckets:
+    """Split inclusive RunUsage/RequestUsage counters into disjoint buckets."""
+    cache_read = max(0, usage.cache_read_tokens)
+    cache_write = max(0, usage.cache_write_tokens)
+    input_uncached = max(0, usage.input_tokens - cache_read - cache_write)
+    output_reasoning = max(0, usage.output_reasoning_tokens)
+    output_visible = max(0, usage.output_tokens - output_reasoning)
+    requests = max(0, usage.requests) if isinstance(usage, RunUsage) else 1
+    tool_calls = max(0, usage.tool_calls) if isinstance(usage, RunUsage) else 0
+    return UsageBuckets(
+        input_uncached_tokens=input_uncached,
+        cache_read_tokens=cache_read,
+        cache_write_tokens=cache_write,
+        output_visible_tokens=output_visible,
+        output_reasoning_tokens=output_reasoning,
+        requests=requests,
+        tool_calls=tool_calls,
+    )
+
+
 class MonthlyAllowanceSpent(UsageLimitExceeded):
     def __init__(self, resets_at: datetime) -> None:
         super().__init__(f"the monthly allowance is spent until {resets_at:%Y-%m-%d}")
@@ -124,8 +159,10 @@ class SpendMeter:
     """The spend one caller metered, in the order it was recorded."""
 
     spent: list[ModelSpend] = field(default_factory=list)
+    breakdowns: list[UsageBuckets] = field(default_factory=list)
     on_charge: SpendCharge | None = None
     allowance: AllowanceRead | None = None
+    _extra_embedding_tokens: int = field(default=0, init=False, repr=False)
     _charged: int = field(default=0, init=False, repr=False)
     _charging: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
     _writes: set[asyncio.Future[None]] = field(default_factory=set, init=False)
@@ -136,6 +173,7 @@ class SpendMeter:
         return _MeteredRuns(
             payer=partial(turn_paid_by, model_id),
             record=self.record,
+            on_buckets=self.breakdowns.append,
             allowance=self.allowance if priced else None,
         )
 
@@ -145,6 +183,9 @@ class SpendMeter:
 
     def absorb(self, tokens: int, cost_usd: Decimal, paid_by: PaidBy) -> None:
         self.spent.append(ModelSpend(tokens=tokens, cost_usd=cost_usd, paid_by=paid_by))
+
+    def add_embedding_tokens(self, tokens: int) -> None:
+        self._extra_embedding_tokens += max(0, tokens)
 
     async def charge(self) -> None:
         write = asyncio.ensure_future(self._charge_unpaid())
@@ -168,6 +209,38 @@ class SpendMeter:
     def cost_usd(self) -> Decimal:
         return sum((spend.cost_usd for spend in self.spent), Decimal(0))
 
+    @property
+    def input_uncached_tokens(self) -> int:
+        return sum(bucket.input_uncached_tokens for bucket in self.breakdowns)
+
+    @property
+    def cache_read_tokens(self) -> int:
+        return sum(bucket.cache_read_tokens for bucket in self.breakdowns)
+
+    @property
+    def cache_write_tokens(self) -> int:
+        return sum(bucket.cache_write_tokens for bucket in self.breakdowns)
+
+    @property
+    def output_visible_tokens(self) -> int:
+        return sum(bucket.output_visible_tokens for bucket in self.breakdowns)
+
+    @property
+    def output_reasoning_tokens(self) -> int:
+        return sum(bucket.output_reasoning_tokens for bucket in self.breakdowns)
+
+    @property
+    def embedding_tokens(self) -> int:
+        return self._extra_embedding_tokens
+
+    @property
+    def requests(self) -> int:
+        return sum(bucket.requests for bucket in self.breakdowns)
+
+    @property
+    def tool_calls(self) -> int:
+        return sum(bucket.tool_calls for bucket in self.breakdowns)
+
 
 def _spent(usage: RunUsage) -> bool:
     return usage.total_tokens > 0 or bool(usage.cost)
@@ -180,6 +253,7 @@ class _MeteredRuns(AbstractCapability[Any]):
 
     payer: Callable[[], PaidBy]
     record: Callable[[ModelSpend], Awaitable[None]]
+    on_buckets: Callable[[UsageBuckets], None] | None = None
     allowance: AllowanceRead | None = None
     _seen: RunUsage = field(default_factory=RunUsage)
 
@@ -190,6 +264,8 @@ class _MeteredRuns(AbstractCapability[Any]):
         self._seen = copy(ctx.usage)
         if not _spent(usage):
             return
+        if self.on_buckets is not None:
+            self.on_buckets(usage_buckets_from_run_usage(usage))
         await self.record(
             ModelSpend(
                 tokens=usage.total_tokens,
@@ -248,6 +324,9 @@ def deployment_runs_metered() -> AbstractCapability[Any]:
 type SpendSink = Callable[[int, Decimal, PaidBy], None]
 
 _scope: ContextVar[SpendSink | None] = ContextVar("spend_scope", default=None)
+_embedding_scope: ContextVar[Callable[[int], None] | None] = ContextVar(
+    "embedding_spend_scope", default=None
+)
 
 
 @contextmanager
@@ -274,12 +353,17 @@ def report_spend(spend: ModelSpend) -> None:
 
 @asynccontextmanager
 async def spend_charged_on_exit(
-    sink: SpendSink, charge: Callable[[], Awaitable[object]]
+    sink: SpendSink,
+    charge: Callable[[], Awaitable[object]],
+    *,
+    on_embedding: Callable[[int], None] | None = None,
 ) -> AsyncIterator[None]:
     with spend_to(sink):
+        token = _embedding_scope.set(on_embedding)
         try:
             yield
         finally:
+            _embedding_scope.reset(token)
             await charge()
 
 
@@ -309,6 +393,9 @@ def spent_allowance(
 
 def _report_embedding(model: str, input_tokens: int) -> None:
     pricing = RunPricing(model, _EMBEDDING_PROVIDER, None)
+    emb_sink = _embedding_scope.get()
+    if emb_sink is not None:
+        emb_sink(input_tokens)
     report_spend(
         ModelSpend(
             tokens=input_tokens,

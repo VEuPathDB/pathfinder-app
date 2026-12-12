@@ -5,6 +5,7 @@ import re
 from typing import Any, Literal
 
 from assistant_core.platform.pydantic_base import CamelModel
+from assistant_core.platform.telemetry import TurnTelemetry
 from assistant_core.platform.types import ReasoningEffort
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -148,6 +149,7 @@ class RunSummary(BaseModel):
     conversation_id: str = ""
     turn_id: str = ""
     run_dir: str = ""
+    telemetry: TurnTelemetry | None = None
 
 
 _PYDANTIC_TYPE_MAP: dict[str, ErrorKind] = {
