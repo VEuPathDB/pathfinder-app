@@ -138,20 +138,23 @@ export function GeneMovesRow({
       </p>
     );
   }
+  const showDropped = change.countBefore != null || (dropped.count ?? 0) > 0;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Moved
         side="added"
         label={change.addedText}
         moves={added}
         revisionId={change.revisionId}
       />
-      <Moved
-        side="dropped"
-        label={change.droppedText}
-        moves={dropped}
-        revisionId={change.revisionId}
-      />
+      {showDropped && (
+        <Moved
+          side="dropped"
+          label={change.droppedText}
+          moves={dropped}
+          revisionId={change.revisionId}
+        />
+      )}
     </div>
   );
 }

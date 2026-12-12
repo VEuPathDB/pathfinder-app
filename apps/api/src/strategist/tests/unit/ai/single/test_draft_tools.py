@@ -375,3 +375,41 @@ async def test_probe_and_combine_check_anchors_and_handle_unread(
     assert entry_checked.summary.checked_anchors == {"G1": True, "G99": False}
     assert (huge.held_anchors, huge.not_held_anchors) == ([], [])
     assert huge.unread_anchors == ["G1", "G99"]
+
+
+async def test_n_ary_combine_reports_funnel_and_draft_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "A": _probed(["G1", "G2", "G3", "G4"]),
+            "B": _probed(["G1", "G2", "G3"]),
+            "C": _probed(["G1", "G2"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(
+        ctx,
+        [_search_input("A"), _search_input("B"), _search_input("C")],
+    )
+    d1 = ctx.deps.drafts.get("d1")
+    assert d1 is not None
+    assert d1.summary.parameter_summary == "Text expression: A"
+
+    out = await combine_drafts(
+        ctx, ["d1", "d2", "d3"], CombineOp.INTERSECT, label="All three"
+    )
+    result = returned(out, CombineDraftsResult)
+
+    assert result.combined_count == 2
+    assert [(s.handle, s.input_count, s.cumulative_count) for s in result.funnel] == [
+        ("d1", 4, 4),
+        ("d2", 3, 3),
+        ("d3", 2, 2),
+    ]
+    assert result.funnel[1].kept_percent == 75.0
+    assert result.funnel[2].kept_percent == 66.67
+    combined = ctx.deps.drafts.get(result.handle)
+    assert combined is not None
+    assert combined.summary.kept_percent == 50.0

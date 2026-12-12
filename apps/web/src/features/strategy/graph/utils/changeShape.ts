@@ -72,6 +72,15 @@ function keptAround(
   const seeds = [...marks.entries()]
     .filter(([id, mark]) => mark !== "kept" && tree.sizes.has(id))
     .map(([id]) => id);
+  if (seeds.length > WHOLE_UP_TO) {
+    // A brand-new multi-branch tree marks every node; keep only the root and
+    // its direct leaves so deep branches fold instead of overflowing the header.
+    const compact = new Set([root]);
+    for (const input of tree.inputs(root)) {
+      if (tree.isLeaf(input)) compact.add(input);
+    }
+    return compact;
+  }
   const kept = new Set(seeds.length === 0 ? [root] : seeds);
   for (const id of seeds) {
     const parent = tree.parentOf.get(id);

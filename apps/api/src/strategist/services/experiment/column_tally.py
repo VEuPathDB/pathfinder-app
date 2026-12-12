@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from assistant_core.graph.tool_summary import pluralize
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import Field
 from veupathdb import JSONObject, JSONValue
@@ -108,7 +109,9 @@ def field_label(field: WDKAttributeField) -> str:
 
 
 def tally_title(noun: str, column: str, kept: str, only: TallyOnly | None) -> str:
-    title = f"{noun.capitalize()}s by {column}"
+    plural_noun = pluralize(noun)
+    shown = f"{plural_noun[0].upper()}{plural_noun[1:]}" if plural_noun else ""
+    title = f"{shown} by {column}" if shown else f"By {column}"
     if only is None:
         return title
     return f"{title}, where {kept} is {' or '.join(only.values)}"

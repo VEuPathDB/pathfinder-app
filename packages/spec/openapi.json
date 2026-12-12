@@ -22038,6 +22038,39 @@
             "title": "Parameters",
             "type": "object"
           },
+          "parameterSummary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parametersummary"
+          },
+          "keptPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keptpercent"
+          },
+          "addedCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addedcount"
+          },
           "flags": {
             "items": {
               "$ref": "#/components/schemas/DraftFlag"

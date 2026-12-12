@@ -66,6 +66,7 @@ def test_an_add_step_row_names_its_search_and_operator() -> None:
     ("operator", "label"),
     [
         (CombineOp.INTERSECT, "Keep those expressed in blood stages"),
+        (CombineOp.INTERSECT, "Keep only candidates with mapped IEDB epitope records"),
         (CombineOp.UNION, "Add genes expressed in blood stages"),
         (CombineOp.MINUS, "Remove those with a human ortholog"),
     ],

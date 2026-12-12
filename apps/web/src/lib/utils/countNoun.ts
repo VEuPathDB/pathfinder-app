@@ -1,3 +1,5 @@
+import { pluralize } from "./pluralize";
+
 /** WDK counts a transcript answer in genes, so its count names genes. */
 const COUNTED_AS: Record<string, string> = { transcript: "gene" };
 
@@ -10,5 +12,5 @@ export function countNoun(
     recordType == null || recordType === ""
       ? "result"
       : (COUNTED_AS[recordType] ?? recordType.replace(/_/g, " "));
-  return count === 1 ? noun : `${noun}s`;
+  return count === 1 ? noun : pluralize(noun);
 }

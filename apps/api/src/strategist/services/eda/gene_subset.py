@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from assistant_core.graph.tool_summary import pluralize
 from veupathdb.domain import VEUPATHDB_GENE_ID, entity_by_id, find_gene_entity
 from veupathdb.eda import (
     EdaAnalysisDetail,
@@ -123,7 +124,7 @@ async def gene_count(
 
 
 def _counted(count: int, noun: str) -> str:
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+    return f"{count} {noun}" if count == 1 else f"{count} {pluralize(noun)}"
 
 
 def _no_gene_entity(problem: str | None) -> NoGeneSubsetError:

@@ -82,4 +82,11 @@ describe("changeShape", () => {
   it("draws nothing for a strategy with no root", () => {
     expect(changeShape([], null, marked([]))).toBe(null);
   });
+
+  it("folds deep subtrees on a large newly built strategy where every step is marked", () => {
+    const allAdded = marked(NESTED.map((step) => [step.id, "added"]));
+    const shape = changeShape(NESTED, "c1", allAdded);
+
+    expect(shape === null ? "" : text(shape)).toBe("+3 INTERSECT +7");
+  });
 });

@@ -75,6 +75,9 @@ class DraftStepSummary(CamelModel):
     genome_percent: float | None = None
     read_to_cap: bool = False
     parameters: dict[str, str] = Field(default_factory=dict)
+    parameter_summary: str | None = None
+    kept_percent: float | None = None
+    added_count: int | None = None
     flags: list[DraftFlag] = Field(default_factory=list)
     sample_genes: list[DraftSampleRecord] = Field(default_factory=list)
     organisms: list[OrganismShare] = Field(default_factory=list)

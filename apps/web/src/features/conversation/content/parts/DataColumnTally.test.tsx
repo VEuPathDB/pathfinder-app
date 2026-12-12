@@ -142,4 +142,21 @@ describe("DataColumnTally", () => {
         .map((c) => c.textContent),
     ).toEqual(["Aedes aegypti LVP_AGWG", "67"]);
   });
+
+  it("pluralizes consonant+y record nouns in caption and column header", () => {
+    inThread({
+      ...TALLY,
+      recordType: "study",
+      recordNoun: "study",
+      total: 2,
+      distinct: 1,
+    });
+
+    expect(screen.getByTestId("figure-caption")).toHaveTextContent(
+      "2 studies, 1 value",
+    );
+    expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual(
+      ["Organism(s)", "Studies"],
+    );
+  });
 });

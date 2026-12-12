@@ -495,5 +495,29 @@ describe("StrategyChangeLine", () => {
         within(opened).queryAllByRole("button", { name: /Copy|Download/ }),
       ).toEqual([]);
     });
+
+    it("hides -0 genes on a brand-new build and hides the mini shape once opened", () => {
+      const INITIAL: StrategyChange = {
+        ...STARTED,
+        headline: [{ kind: "added", verb: "Built", rest: "the strategy" }],
+        countBefore: null,
+        added: { count: 479, ids: ["PF3D7_0100300"], tooLarge: false },
+        dropped: { count: 0, ids: [], tooLarge: false },
+        addedText: "+479 genes",
+        droppedText: "-0 genes",
+      };
+      render(<Thread turns={[[reply("Built it."), changed(INITIAL)]]} />);
+
+      expect(screen.getByTestId("change-shape")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Built the strategy/ }));
+
+      expect(screen.queryByTestId("change-shape")).toBeNull();
+      const opened = screen.getByTestId("strategy-change-opened");
+      expect(
+        within(opened)
+          .getAllByTestId("gene-moves")
+          .map((each) => each.querySelector("button")?.textContent),
+      ).toEqual(["+479 genes"]);
+    });
   });
 });

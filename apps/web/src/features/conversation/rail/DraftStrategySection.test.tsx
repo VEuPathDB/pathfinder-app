@@ -70,7 +70,8 @@ describe("DraftStrategySection", () => {
 
     const step1 = screen.getByTestId("draft-step-s1");
     expect(step1).toHaveTextContent("Genes by text");
-    expect(step1).toHaveTextContent("412 (7.4% of genome)");
+    expect(step1).toHaveTextContent("412");
+    expect(step1).toHaveTextContent("7.4% of genome");
     expect(step1).toHaveTextContent(
       "text_expression: kinase · organism: Plasmodium falciparum 3D7",
     );
@@ -123,5 +124,83 @@ describe("DraftStrategySection", () => {
       <DraftStrategySection snapshot={{ steps: [], committed: false }} />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("nests active combine inputs, groups explored side branches, and links sample genes", async () => {
+    const TREE_SNAPSHOT: DraftSnapshot = {
+      activeHandle: "c1",
+      committed: false,
+      steps: [
+        {
+          handle: "d1",
+          kind: "leaf",
+          label: "Signal peptide",
+          totalCount: 479,
+          parameters: { organism: "raw_org" },
+          parameterSummary: "Organism: Plasmodium falciparum 3D7",
+          sampleGenes: [{ geneId: "PF3D7_0423800", geneName: "CyRPA" }],
+        },
+        {
+          handle: "d2",
+          kind: "leaf",
+          label: "TM domains",
+          totalCount: 1107,
+        },
+        {
+          handle: "d_alt",
+          kind: "leaf",
+          label: "Alternative probe",
+          totalCount: 912,
+        },
+        {
+          handle: "c1",
+          kind: "combine",
+          label: "Shortlist",
+          operator: "INTERSECT",
+          inputHandles: ["d1", "d2"],
+          totalCount: 132,
+          keptPercent: 27.6,
+        },
+      ],
+    };
+    render(
+      <DraftStrategySection
+        snapshot={TREE_SNAPSHOT}
+        geneUrl={(id) => `https://qa.plasmodb.org/plasmo.qa/app/record/gene/${id}`}
+      />,
+    );
+
+    const activeCombine = screen.getByTestId("draft-step-c1");
+    expect(activeCombine).toHaveTextContent("AND");
+    expect(activeCombine).toHaveTextContent("27.6% kept");
+
+    const children = screen.getByTestId("draft-children-c1");
+    expect(within(children).getByTestId("draft-step-d1")).toHaveTextContent(
+      "Organism: Plasmodium falciparum 3D7",
+    );
+    expect(within(children).getByTestId("draft-step-d1")).not.toHaveTextContent(
+      "raw_org",
+    );
+    expect(within(children).getByTestId("draft-step-d2")).toBeVisible();
+
+    const exploredGroup = screen.getByTestId("draft-explored-group");
+    expect(within(exploredGroup).queryByTestId("draft-step-d_alt")).toBeNull();
+    await userEvent.click(
+      within(exploredGroup).getByRole("button", { name: /Explored \(1\)/ }),
+    );
+    expect(within(exploredGroup).getByTestId("draft-step-d_alt")).toBeVisible();
+
+    await userEvent.click(
+      within(screen.getByTestId("draft-step-d1")).getByRole("button", {
+        name: /Sample genes/,
+      }),
+    );
+    const link = within(screen.getByTestId("draft-step-d1")).getByRole("link", {
+      name: "PF3D7_0423800",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_0423800",
+    );
   });
 });

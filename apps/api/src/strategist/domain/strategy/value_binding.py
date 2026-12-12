@@ -35,7 +35,8 @@ def _at_default(name: str, value: ParamValue, published: str | None) -> bool:
 _NUMBER_KINDS = frozenset({"number", "single-pick-vocabulary"})
 
 
-def _filter_words(value: ParamValue, info: ParameterInfo) -> str:
+def filter_words(value: ParamValue, info: ParameterInfo) -> str:
+    """Format a filter parameter using facet display names and range bounds."""
     match value:
         case FilterValue(filters=clauses):
             shown = {c.field: c.field for c in clauses} | {
@@ -66,7 +67,7 @@ def _bound(
         visible=info.is_visible,
         number=info.is_number or info.param_kind in _NUMBER_KINDS,
         decimals=shown_decimals(info.default_value),
-        words=_filter_words(value, info),
+        words=filter_words(value, info),
     )
 
 

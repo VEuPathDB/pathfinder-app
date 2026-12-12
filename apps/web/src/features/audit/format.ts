@@ -5,6 +5,8 @@ import type { RateBounds } from "@strategist/shared/generated/types/RateBounds";
 import type { Unresolved } from "@strategist/shared/generated/types/Unresolved";
 import type { UnresolvedWords } from "@strategist/shared/generated/types/UnresolvedWords";
 
+import { pluralize } from "@/lib/utils/pluralize";
+
 const DAY = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   month: "short",
@@ -36,7 +38,7 @@ export function rangeText(bounds: RateBounds): string {
   return `${percent(bounds.floor)} to ${percent(bounds.ceiling)}`;
 }
 
-export function plural(count: number, word: string, many = `${word}s`): string {
+export function plural(count: number, word: string, many = pluralize(word)): string {
   return `${count.toLocaleString("en-US")} ${count === 1 ? word : many}`;
 }
 

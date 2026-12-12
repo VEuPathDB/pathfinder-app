@@ -5,12 +5,16 @@ import { draftSnapshotSchema } from "@strategist/shared/generated/zod/draftSnaps
 import type { UIMessage } from "ai";
 import { Bookmark, RefreshCw, Workflow } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { use } from "react";
 
+import { QueryClientContext, useQuery, type QueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CompactStrategyView } from "@/features/strategy/graph/components/CompactStrategyView";
+import { sitesOptions } from "@/lib/api/sites";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { useEntrance } from "@/lib/motion";
+import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { countNoun } from "@/lib/utils/countNoun";
 
 import { DraftStrategySection } from "./DraftStrategySection";
@@ -96,7 +100,11 @@ export function StrategyPanel({
         )}
       </AnimatePresence>
       {hasDraftSteps && (
-        <DraftStrategySection snapshot={draftSnapshot} isStreaming={isStreaming} />
+        <SiteAwareDraftSection
+          siteId={siteId}
+          snapshot={draftSnapshot}
+          isStreaming={isStreaming}
+        />
       )}
       {hasSteps ? (
         <div className="border-b border-border" data-testid="rail-strategy-panel">
@@ -149,6 +157,56 @@ export function StrategyPanel({
       <MemoryFold messages={messages} manageable={owner !== null} />
       {actions?.dialogs}
     </RailPanelShell>
+  );
+}
+
+function SiteAwareDraftSection({
+  siteId,
+  snapshot,
+  isStreaming,
+}: {
+  siteId: string;
+  snapshot: DraftSnapshot;
+  isStreaming: boolean;
+}) {
+  const queryClient = use(QueryClientContext);
+  if (queryClient === undefined) {
+    return <DraftStrategySection snapshot={snapshot} isStreaming={isStreaming} />;
+  }
+  return (
+    <DraftSectionWithSites
+      queryClient={queryClient}
+      siteId={siteId}
+      snapshot={snapshot}
+      isStreaming={isStreaming}
+    />
+  );
+}
+
+function DraftSectionWithSites({
+  queryClient,
+  siteId,
+  snapshot,
+  isStreaming,
+}: {
+  queryClient: QueryClient;
+  siteId: string;
+  snapshot: DraftSnapshot;
+  isStreaming: boolean;
+}) {
+  const { data: sites = [] } = useQuery(sitesOptions(), queryClient);
+  const currentSite = sites.find((candidate) => candidate.id === siteId);
+  const geneUrl =
+    currentSite === undefined
+      ? undefined
+      : (geneId: string) =>
+          siteAppUrl(currentSite, `/app/record/gene/${encodeURIComponent(geneId)}`);
+  return (
+    <DraftStrategySection
+      snapshot={snapshot}
+      isStreaming={isStreaming}
+      {...(geneUrl !== undefined && { geneUrl })}
+    />
   );
 }
 

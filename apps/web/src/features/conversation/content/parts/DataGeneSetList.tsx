@@ -4,6 +4,8 @@ import {
   type ListedGeneSets,
 } from "@strategist/shared";
 
+import { formatCount, pluralize } from "@/lib/utils/pluralize";
+
 import { Figure } from "@/features/conversation/thread/Figure";
 
 import { SavedOnIcon } from "./SavedOnIcon";
@@ -11,12 +13,12 @@ import { SavedOnIcon } from "./SavedOnIcon";
 type OutOfDate = NonNullable<ListedGeneSet["outOfDate"]>;
 
 function nouns(set: ListedGeneSet): string {
-  return `${set.recordNoun ?? "gene"}s`;
+  return pluralize(set.recordNoun ?? "gene");
 }
 
 function countHere(set: ListedGeneSet, siteId: string): string {
   if (set.savedOn === siteId && set.genesHere === set.geneCount) {
-    return `${set.geneCount.toLocaleString()} ${nouns(set)}`;
+    return formatCount(set.geneCount, set.recordNoun ?? "gene");
   }
   return `${set.genesHere.toLocaleString()} of ${set.geneCount.toLocaleString()} ${nouns(set)} here`;
 }

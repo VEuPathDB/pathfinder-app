@@ -229,6 +229,19 @@ class TestTheSearchOverviewRead:
                 agent_run_context(site_id="vectorbase"), search_names=["GenesByText"]
             )
 
+    async def test_a_batch_read_pluralizes_searches_in_its_summary(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        overview_client(monkeypatch)
+        monkeypatch.setattr(search_inspection, "format_search_overview", go_overview)
+        ctx = agent_run_context()
+
+        returned = await catalog_discovery.get_search_overview(
+            ctx, search_names=["GenesByGoTerm", "GenesByText"]
+        )
+        chunks = [c for c in (returned.metadata or []) if c.type == "data-tool-summary"]
+        assert chunks[0].data["action"] == "Read 2 searches"
+
 
 class TestTheParameterRead:
     async def test_a_known_parameter_returns_the_formatted_info(

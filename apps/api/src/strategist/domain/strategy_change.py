@@ -18,6 +18,7 @@ from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode
 from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.domain.count_words import counted
+from strategist.domain.named_value import named_value
 from strategist.domain.root_genes import GeneMoves
 from strategist.domain.strategy.ast_diff import (
     StepDiff,
@@ -28,8 +29,9 @@ from strategist.domain.strategy.ast_diff import (
 from strategist.domain.strategy.build_outcome import citable_count
 from strategist.domain.strategy.combine_naming import given_by_a_researcher, step_label
 from strategist.domain.strategy.combine_words import combine_words
-from strategist.domain.strategy.value_binding import plain_value
+from strategist.domain.strategy.value_binding import filter_words, plain_value
 from strategist.domain.strategy.value_label import value_label
+from strategist.domain.strategy.value_text import summarize_list_value
 
 STRATEGY_CHANGE_PART: Final = "data-strategy-change"
 _INPUT_KINDS: Final = frozenset({"input-step", "input-dataset", "held"})
@@ -64,7 +66,9 @@ class SettingMove(CamelModel):
     def text(self) -> str:
         values = [v for v in (self.before, self.after) if v is not None]
         moved = f" {_ARROW} ".join(values)
-        return " ".join(part for part in (self.name, moved) if part)
+        if self.name and moved:
+            return named_value(self.name, moved)
+        return self.name or moved
 
 
 class ChangeRow(CamelModel):
@@ -206,8 +210,14 @@ class _Labels:
             parsed = PhyleticExpression.parse(to_wire(value))
             return summarize_expression(parsed, self.tree)
         info = self.infos.get(name)
-        label = "" if info is None else value_label(value, info, self.sheet)
-        return label or plain_value(value)
+        if info is not None and value.type == "filter":
+            result = filter_words(value, info)
+        else:
+            label = "" if info is None else value_label(value, info, self.sheet)
+            result = label or plain_value(value)
+        if not result or result.strip().casefold() == "n/a":
+            return None
+        return summarize_list_value(result)
 
 
 def _added_settings(
@@ -369,7 +379,11 @@ def strategy_change(
         count_before=None if before is None else _count(before, before.root.id),
         count_after=None if after is None else _count(after, after.root.id),
         added=None if moved is None else moved[0],
-        dropped=None if moved is None else moved[1],
+        dropped=(
+            None
+            if moved is None or (before is None and (moved[1].count or 0) == 0)
+            else moved[1]
+        ),
     )
 
 

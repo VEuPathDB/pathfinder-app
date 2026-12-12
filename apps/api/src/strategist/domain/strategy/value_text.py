@@ -61,4 +61,22 @@ def filter_text(clauses: Sequence[str]) -> str:
     return "; ".join(clauses) or "no filter"
 
 
-__all__ = ["bounds_text", "clause_text", "filter_text"]
+_LIST_SUMMARY_LIMIT = 4
+_SPECIES_PREFIX_PARTS = 2
+
+
+def summarize_list_value(text: str) -> str:
+    """Shorten long comma-separated pick lists, collapsing single-species strains."""
+    items = [part.strip() for part in text.split(", ") if part.strip()]
+    if len(items) <= _LIST_SUMMARY_LIMIT:
+        return text
+    split_items = [item.split() for item in items]
+    if all(len(tokens) >= _SPECIES_PREFIX_PARTS for tokens in split_items):
+        prefixes = {tuple(tokens[:_SPECIES_PREFIX_PARTS]) for tokens in split_items}
+        if len(prefixes) == 1:
+            species_name = " ".join(next(iter(prefixes)))
+            return f"{len(items)} {species_name} strains"
+    return f"{items[0]}, {items[1]} (+{len(items) - _SPECIES_PREFIX_PARTS} more)"
+
+
+__all__ = ["bounds_text", "clause_text", "filter_text", "summarize_list_value"]

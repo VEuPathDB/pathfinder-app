@@ -336,9 +336,11 @@ def format_shared_report(
         strat = context["strategy"]
         steps = strat.get("steps") or []
         lines.append("")
+        wdk_id = strat.get("wdkStrategyId")
+        wdk_txt = f" | wdkStrategyId={wdk_id}" if wdk_id is not None else ""
         lines.append(
-            f"=== Committed Strategy | site={strat.get('siteId')} "
-            f"| wdkStrategyId={strat.get('wdkStrategyId')} | steps={len(steps)} "
+            f"=== Committed Strategy | site={strat.get('siteId')}"
+            f"{wdk_txt} | steps={len(steps)} "
             f"| revision={strat.get('strategyRevision')!r} ==="
         )
         for step in steps:

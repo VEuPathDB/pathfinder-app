@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Literal
 
+from assistant_core.graph.tool_summary import count_noun
 from assistant_core.platform.pydantic_base import CamelModel, computed
 from pydantic import ConfigDict
 from veupathdb.domain.strategy.graph_model import StrategyStep
@@ -37,9 +38,7 @@ class ZeroCombineCaveat(CamelModel):
     @computed
     def sentence(self) -> str:
         """The operator, and how the records of one input stand to the other's."""
-        counted = f"{self.inside_count:,} {self.noun}"
-        if self.inside_count != 1:
-            counted += "s"
+        counted = count_noun(self.inside_count, self.noun)
         among = f"among the {self.outside_count:,} of '{self.outside}'"
         if self.inside_count == 1:
             verb = "is" if self.all_among else "is not"
@@ -48,7 +47,7 @@ class ZeroCombineCaveat(CamelModel):
             relation = f"all {counted} of '{self.inside}' are {among}"
         else:
             relation = f"none of the {counted} of '{self.inside}' is {among}"
-        return f"{self.operator} holds 0 {self.noun}s: {relation}"
+        return f"{self.operator} holds {count_noun(0, self.noun)}: {relation}"
 
     def texts(self) -> list[str]:
         return [self.inside, self.outside]

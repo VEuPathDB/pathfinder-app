@@ -13,6 +13,7 @@ from veupathdb_mcp.catalog import PhyleticSelectionSummary
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
+from strategist.domain.named_value import named_value
 from strategist.domain.root_genes import RootGenes
 from strategist.domain.strategy.draft import (
     DraftEntry,
@@ -23,6 +24,8 @@ from strategist.domain.strategy.draft import (
     OrganismShare,
 )
 from strategist.domain.strategy.revision import strategy_revision
+from strategist.domain.strategy.value_binding import plain_value
+from strategist.domain.strategy.value_text import summarize_list_value
 from strategist.domain.unread import Unread
 from strategist.services.evidence.comparisons import run_fetch_sample_details
 from strategist.services.experiment.draft_probe import ProbedSearch
@@ -78,6 +81,19 @@ class ProbeBatchResult(CamelModel):
     overlaps: list[DraftOverlap] = Field(default_factory=list)
 
 
+class CombineFunnelStep(CamelModel):
+    """Intermediate count at one input of an n-ary ``combine_drafts`` call."""
+
+    model_config = ConfigDict(frozen=True)
+
+    handle: str
+    label: str
+    input_count: int
+    cumulative_count: int
+    kept_percent: float | None = None
+    added_count: int | None = None
+
+
 class CombineDraftsResult(CamelModel):
     """Structured result returned by ``combine_drafts``."""
 
@@ -91,6 +107,7 @@ class CombineDraftsResult(CamelModel):
     combined_count: int
     kept_percent: float | None = None
     added_count: int | None = None
+    funnel: list[CombineFunnelStep] = Field(default_factory=list)
     held_anchors: list[str] = Field(default_factory=list)
     not_held_anchors: list[str] = Field(default_factory=list)
     unread_anchors: list[str] = Field(default_factory=list)
@@ -102,6 +119,7 @@ class CombineDraftsResult(CamelModel):
 class CombineSide:
     """Normalized left or right input to a local draft combine."""
 
+    handle: str
     label: str
     ast: StrategyStepNode
     record_keys: frozenset[tuple[str, ...]]
@@ -228,6 +246,7 @@ async def current_strategy_side(ctx: RunContext[LeadDeps]) -> CombineSide:
             raise ModelRetry(msg)
         case RootGenes(ids=ids):
             return CombineSide(
+                handle="current_strategy",
                 label=graph.name or "Current strategy",
                 ast=root_ast.root,
                 record_keys=frozenset(),
@@ -246,6 +265,7 @@ def draft_side(entry: DraftEntry) -> CombineSide:
         )
         raise ModelRetry(msg)
     return CombineSide(
+        handle=entry.summary.handle,
         label=entry.summary.label,
         ast=entry.ast,
         record_keys=entry.record_keys,
@@ -274,6 +294,47 @@ def pairwise_overlaps(entries: list[DraftEntry]) -> list[DraftOverlap]:
     return overlaps
 
 
+_SHOWN_DRAFT_PARAMS = 3
+
+
+def _human_param_name(name: str) -> str:
+    return name.replace("_", " ").strip().capitalize()
+
+
+def draft_parameter_summary(spec: VariantSpec, probed: ProbedSearch) -> str | None:
+    """Concise human-readable parameter summary for the draft rail."""
+    items: list[str] = []
+    resolution = probed.phyletic_resolution
+    if resolution is not None:
+        if resolution.included_genome_count > 0:
+            items.append(
+                f"Included: {resolution.included_genome_count} genomes"
+                if len(resolution.included_species_sample) > 1
+                else f"Included: {', '.join(resolution.included_species_sample)}"
+            )
+        if resolution.excluded_genome_count > 0:
+            items.append(f"Excluded: {resolution.excluded_genome_count} genomes")
+    for name, value in spec.parameters.items():
+        if resolution is not None and name in {
+            "included_species",
+            "excluded_species",
+            "profile_pattern",
+        }:
+            continue
+        rendered = plain_value(value).strip()
+        if not rendered or rendered.casefold() == "n/a":
+            continue
+        items.append(
+            named_value(_human_param_name(name), summarize_list_value(rendered))
+        )
+    if not items:
+        return None
+    shown = items[:_SHOWN_DRAFT_PARAMS]
+    rest = len(items) - len(shown)
+    joined = "; ".join(shown)
+    return f"{joined}; +{rest} more" if rest > 0 else joined
+
+
 def store_probed_draft(
     workspace: DraftWorkspace,
     spec: VariantSpec,
@@ -297,6 +358,7 @@ def store_probed_draft(
         genome_percent=probed.genome_percent,
         read_to_cap=probed.read_to_cap,
         parameters=probed.effective_params,
+        parameter_summary=draft_parameter_summary(spec, probed),
         flags=probed.flags,
         sample_genes=probed.sample_genes,
         organisms=probed.organisms,

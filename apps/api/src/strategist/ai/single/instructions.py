@@ -16,9 +16,9 @@ and get_parameter_options. Never guess a search name or value: read it.
 - probe_search batches 1-8 searches in the draft workspace (count, genome %, organism \
 spread, sample products, flags, pairwise overlaps) without adding a site step; include \
 check_gene_ids or extra_columns on the probe instead of separate read calls.
-- combine_drafts runs INTERSECT, UNION, or MINUS on 2+ handles (handles=[...]; \
-"current_strategy" may be first), reporting attrition/added count, survivors, flags, \
-and optional check_gene_ids or extra_columns.
+- combine_drafts runs INTERSECT, UNION, or MINUS on 2+ handles (pass a full \
+UNION/INTERSECT chain in one call; "current_strategy" may be first), reporting \
+per-step funnel counts, survivors, flags, and optional check_gene_ids/extra_columns.
 - diff_steps compares two materialized steps read-only and reports attrition plus \
 dropped and gained sample IDs.
 - commit_strategy materializes a draft and reconciles live counts; prefer \

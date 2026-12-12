@@ -118,3 +118,12 @@ def test_format_shared_report_summarizes_turns_anomalies_and_strategy(
 
     report = format_shared_report(head=None, snapshot=snapshot, context=context)
     assert "Signal peptide [GenesWithSignalPeptide] -> 479" in report
+
+    redacted = {
+        "strategy": {**context["strategy"], "wdkStrategyId": None},
+    }
+    redacted_report = format_shared_report(
+        head=None, snapshot=snapshot, context=redacted
+    )
+    assert "=== Committed Strategy | site=plasmodb | steps=1" in redacted_report
+    assert "wdkStrategyId=" not in redacted_report

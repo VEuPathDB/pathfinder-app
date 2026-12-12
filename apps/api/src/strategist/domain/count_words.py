@@ -1,10 +1,12 @@
 """A count as the words a facts row or a caveat shows it with."""
 
+from assistant_core.graph.tool_summary import count_noun, pluralize
+
 
 def counted(count: int, noun: str, many: str | None = None) -> str:
     """The count with thousands separators and its noun; ``many`` is a plural
-    that is not the noun with an s."""
-    return f"{count:,} {noun}" if count == 1 else f"{count:,} {many or f'{noun}s'}"
+    that is not the noun's regular plural."""
+    return count_noun(count, noun, many)
 
 
 _COUNTED_AS = {"sequence": "protein", "transcript": "gene"}
@@ -25,4 +27,4 @@ def counted_records(count: int, record_type: str | None) -> str:
 
 def counted_in(record_type: str | None) -> str:
     """The plural noun a count of that record type is read in."""
-    return f"{counted_noun(record_type)}s"
+    return pluralize(counted_noun(record_type))

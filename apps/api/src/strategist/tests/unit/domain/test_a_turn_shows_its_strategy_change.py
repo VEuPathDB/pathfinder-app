@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 from veupathdb.domain.parameters import (
+    FilterFacet,
+    FilterValue,
     InputDatasetValue,
+    MultiPickValue,
+    NumberBounds,
+    NumberRange,
     NumberValue,
     SinglePickValue,
     StringValue,
@@ -15,6 +20,7 @@ from veupathdb.domain.strategy import (
 )
 from veupathdb_mcp.catalog import ParameterInfo
 
+from strategist.domain.root_genes import GeneMoves
 from strategist.domain.strategy.ast_diff import StepMark
 from strategist.domain.strategy_change import (
     ChangeKind,
@@ -131,7 +137,7 @@ def test_an_added_search_lists_its_values_in_the_site_s_words() -> None:
     change = _change(_alone(), _joined())
 
     assert [row.line() for row in change.rows] == [
-        f"{_FOLD} (Fold change >= 4, Direction up-regulated)"
+        f"{_FOLD} (Fold change >= 4, Direction: up-regulated)"
     ]
     assert change.headline == (
         HeadlineClause(kind=ChangeKind.ADDED, verb="Added", rest=_FOLD),
@@ -168,7 +174,7 @@ def test_a_changed_step_lists_every_parameter_it_moved() -> None:
         HeadlineClause(
             kind=ChangeKind.CHANGED,
             verb="Changed",
-            rest=f"{_FOLD}: Fold change >= 4 -> 8, Direction up-regulated -> "
+            rest=f"{_FOLD}: Fold change >= 4 -> 8, Direction: up-regulated -> "
             "down-regulated",
         ),
     )
@@ -260,7 +266,7 @@ def test_a_value_with_no_sheet_reads_by_its_parameter_name() -> None:
     )
 
     assert change is not None
-    assert [row.line() for row in change.rows] == [f"{_FOLD}: fold_change 4 -> 8"]
+    assert [row.line() for row in change.rows] == [f"{_FOLD}: fold_change: 4 -> 8"]
 
 
 def test_a_private_value_is_never_named() -> None:
@@ -352,6 +358,82 @@ def test_a_deep_change_in_a_nested_tree_marks_only_that_step() -> None:
 
     assert (len(change.steps), change.step_count) == (12, 7)
     assert [s.id for s in change.steps if s.mark is not StepMark.KEPT] == ["s5"]
-    assert [row.line() for row in change.rows] == ["Search 5: cutoff 5 -> 9"]
+    assert [row.line() for row in change.rows] == ["Search 5: cutoff: 5 -> 9"]
     c4 = next(s for s in change.steps if s.id == "c4")
     assert (c4.primary_input_step_id, c4.secondary_input_step_id) == ("s4", "s5")
+
+
+def test_added_rows_render_filter_bounds_summarize_strains_and_omit_na() -> None:
+    strains = [f"Plasmodium falciparum Strain{i}" for i in range(6)]
+    sheets: Sheets = {
+        "GenesByTest": [
+            ParameterInfo(
+                name="stats",
+                display_name="Variant Characteristics",
+                type="filter",
+                required=True,
+                is_visible=True,
+                site_set=False,
+                help="",
+                filter_fields=[
+                    FilterFacet(
+                        term="pi_n_pi_s",
+                        display="piN/piS",
+                        parent=None,
+                        type="number",
+                        is_range=True,
+                        units=None,
+                        precision=1,
+                        members=[],
+                    )
+                ],
+            ),
+            _info("included", "Included Species"),
+            _info("excluded", "Excluded Species"),
+        ]
+    }
+    after = StrategyAst(
+        record_type="transcript",
+        root=StrategyStepNode(
+            id="s1",
+            search_name="GenesByTest",
+            display_name="Conserved",
+            parameters={
+                "stats": FilterValue(
+                    filters=[
+                        NumberRange(
+                            field="pi_n_pi_s",
+                            type="number",
+                            is_range=True,
+                            include_unknown=False,
+                            value=NumberBounds(min=None, max=1.0),
+                        )
+                    ]
+                ),
+                "included": MultiPickValue(values=strains),
+                "excluded": StringValue(value="n/a"),
+            },
+        ),
+        step_counts={"s1": 119},
+    )
+
+    change = strategy_change(
+        revision_id=1,
+        before=None,
+        after=after,
+        sheets=sheets,
+        moved=(
+            GeneMoves(count=1, ids=("PF3D7_0100100",)),
+            GeneMoves(count=0, ids=()),
+        ),
+    )
+
+    assert change is not None
+    assert change.dropped is None
+    assert change.model_dump(by_alias=True)["droppedText"] is None
+    assert [row.line() for row in change.rows] == [
+        (
+            "Conserved (Variant Characteristics: piN/piS: at most 1, "
+            "Included Species: 6 Plasmodium falciparum strains)"
+        )
+    ]

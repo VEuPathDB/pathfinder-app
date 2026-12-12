@@ -157,4 +157,36 @@ describe("DataGeneSetList", () => {
       "No saved gene set has genes on ToxoDB",
     );
   });
+
+  it("formats singular counts and irregular record nouns cleanly", () => {
+    render(
+      <DataGeneSetList
+        data={{
+          siteId: "plasmodb",
+          geneSets: [
+            listed({
+              id: "gs-one",
+              name: "Single gene",
+              geneCount: 1,
+              genesHere: 1,
+              savedOn: "plasmodb",
+            }),
+            listed({
+              id: "gs-study",
+              name: "Two studies",
+              geneCount: 2,
+              genesHere: 2,
+              savedOn: "plasmodb",
+              recordNoun: "study",
+            }),
+          ],
+        }}
+      />,
+    );
+
+    expect(rows().map((row) => row.textContent)).toEqual([
+      "Single gene1 gene",
+      "Two studies2 studies",
+    ]);
+  });
 });

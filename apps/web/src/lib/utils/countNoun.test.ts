@@ -15,6 +15,9 @@ describe("countNoun", () => {
   it("names another record type by its own name", () => {
     expect(countNoun("popset_sequence", 3)).toBe("popset sequences");
     expect(countNoun("organism", 1)).toBe("organism");
+    expect(countNoun("study", 2)).toBe("studies");
+    expect(countNoun("pathway", 2)).toBe("pathways");
+    expect(countNoun("search", 2)).toBe("searches");
   });
 
   it("says results when the record type is unknown", () => {

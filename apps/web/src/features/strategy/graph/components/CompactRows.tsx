@@ -6,6 +6,7 @@ import { CompactRowKebab } from "@/features/strategy/graph/components/CompactRow
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
 import { cn } from "@/lib/utils/cn";
+import { operatorBadge } from "@/lib/utils/operatorBadge";
 
 const KIND_DOT: Record<string, string> = {
   search: "bg-[hsl(var(--kind-leaf))]",
@@ -187,6 +188,14 @@ function StepRowLabel({
         >
           {label}
         </span>
+        {operator !== "" && (
+          <span
+            aria-hidden
+            className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] font-semibold leading-none text-muted-foreground"
+          >
+            {operatorBadge(operator)}
+          </span>
+        )}
         {statusBadge !== null && (
           <span
             data-testid={`compact-step-status-${step.id}`}

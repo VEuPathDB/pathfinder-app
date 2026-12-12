@@ -10,6 +10,7 @@ import { ExhibitTable } from "@/features/conversation/thread/ExhibitTable";
 import { Figure } from "@/features/conversation/thread/Figure";
 import { BoxplotChart } from "@/lib/components/charts/BoxplotChart";
 import { ScatterChart } from "@/lib/components/charts/ScatterChart";
+import { formatCount } from "@/lib/utils/pluralize";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { StalePartNotice } from "../StalePartNotice";
@@ -38,19 +39,15 @@ export function DataEdaStatistics({ data }: { data: unknown }) {
   return <StatisticsFigure data={data} />;
 }
 
-function counted(count: number, noun: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? noun : `${noun}s`}`;
-}
-
 /** The n the statistic rests on: the records a table counts, the points a
  * trend fits, or the groups a box plot draws. */
 function statisticCount(data: EdaStatisticsPart): string {
   if (data.table !== null) {
     const total = data.table.matrix.flat().reduce((sum, cell) => sum + cell, 0);
-    return counted(total, "record");
+    return formatCount(total, "record");
   }
-  if (data.trend !== null) return counted(data.trend.x.length, "point");
-  return counted(data.boxes.length, "group");
+  if (data.trend !== null) return formatCount(data.trend.x.length, "point");
+  return formatCount(data.boxes.length, "group");
 }
 
 function StatisticsFigure({ data }: { data: EdaStatisticsPart }) {

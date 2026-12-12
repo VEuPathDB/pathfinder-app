@@ -57,6 +57,11 @@ _OPENING_OF: Final[dict[CombineOp, str]] = {
     CombineOp.UNION: "Add ",
     CombineOp.MINUS: "Remove those ",
 }
+_ACCEPTED_OPENINGS_OF: Final[dict[CombineOp, tuple[str, ...]]] = {
+    CombineOp.INTERSECT: ("Keep ",),
+    CombineOp.UNION: ("Add ",),
+    CombineOp.MINUS: ("Remove ",),
+}
 type ChangeKind = Literal["replace_step", "remove_step", "change_value"]
 
 _VERB_OF: Final[dict[str, str]] = {
@@ -161,10 +166,21 @@ class FollowUpRow(CamelModel):
                 _refuse("a question row carries no count")
             case _:
                 pass
-        opening = self.opening()
-        if not self.label.startswith(opening):
-            _refuse(f"this {self.kind} row starts with {opening!r}")
+        self._check_opening()
         return self
+
+    def _check_opening(self) -> None:
+        opening = self.opening()
+        operator = self.operator
+        if (
+            self.kind == "add_step"
+            and operator is not None
+            and operator in _ACCEPTED_OPENINGS_OF
+        ):
+            if not self.label.startswith(_ACCEPTED_OPENINGS_OF[operator]):
+                _refuse(f"this {self.kind} row starts with {opening!r}")
+        elif not self.label.startswith(opening):
+            _refuse(f"this {self.kind} row starts with {opening!r}")
 
     def _names_its_change(self) -> None:
         if None in (self.target_step_id, self.action_words, self.target_revision):

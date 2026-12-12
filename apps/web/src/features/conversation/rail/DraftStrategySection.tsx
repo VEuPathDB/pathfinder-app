@@ -1,146 +1,46 @@
 "use client";
 
-import type {
-  DraftFlag,
-  DraftSampleRecord,
-  DraftSnapshot,
-  DraftStepSummary,
-} from "@strategist/shared";
-import { AlertCircle, AlertTriangle, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import type { DraftSnapshot } from "@strategist/shared";
+import { ChevronDown } from "lucide-react";
+import { useState, type ReactElement } from "react";
 
-import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { cn } from "@/lib/utils/cn";
+import { formatCount } from "@/lib/utils/pluralize";
 
+import { DraftStepRow, type GeneUrlFn } from "./DraftStepRow";
+import { buildDraftTree, type DraftTreeNode } from "./draftTree";
 import { RailSection } from "./RailSection";
 
-function truncateValue(value: string, maxLength = 32): string {
-  return value.length > maxLength ? `${value.slice(0, maxLength - 3)}...` : value;
-}
-
-function formatDraftParams(
-  parameters: Record<string, string> | undefined,
-): string | null {
-  if (parameters == null) return null;
-  const entries = Object.entries(parameters).filter(([, v]) => v.trim() !== "");
-  if (entries.length === 0) return null;
-  const shown = entries.slice(0, 3).map(([k, v]) => `${k}: ${truncateValue(v.trim())}`);
-  const rest = entries.length - shown.length;
-  return rest > 0 ? `${shown.join(" · ")} · +${rest} more` : shown.join(" · ");
-}
-
-function formatDraftCount(step: DraftStepSummary): string {
-  if (typeof step.totalCount !== "number") return "...";
-  const base = step.totalCount.toLocaleString();
-  return step.readToCap === true ? `${base}+` : base;
-}
-
-function FlagLine({ flag }: { flag: DraftFlag }) {
-  const isError = flag.severity === "error";
+function DraftTreeItem({
+  node,
+  activeHandle,
+  geneUrl,
+}: {
+  node: DraftTreeNode;
+  activeHandle?: string | null;
+  geneUrl?: GeneUrlFn;
+}): ReactElement {
   return (
-    <p
-      data-testid={`draft-flag-${flag.kind}`}
-      className={cn(
-        "flex items-start gap-1.5 text-xs",
-        isError ? "text-destructive" : "text-warning",
-      )}
-    >
-      {isError ? (
-        <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-      ) : (
-        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-      )}
-      <span>{flag.message}</span>
-    </p>
-  );
-}
-
-function SampleGenesList({ genes }: { genes: readonly DraftSampleRecord[] }) {
-  const [expanded, setExpanded] = useState(false);
-  if (genes.length === 0) return null;
-  return (
-    <div className="pt-0.5">
-      <button
-        type="button"
-        onClick={() => setExpanded((open) => !open)}
-        aria-expanded={expanded}
-        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronDown
-          aria-hidden
-          className={cn("size-3 transition-transform", expanded && "rotate-180")}
-        />
-        <span>{`Sample genes (${genes.length})`}</span>
-      </button>
-      {expanded && (
-        <ul className="mt-1 flex flex-col gap-1 border-l border-border pl-2">
-          {genes.map((gene) => (
-            <li key={gene.geneId} className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{gene.geneId}</span>
-              {gene.geneName != null &&
-                gene.geneName !== "" &&
-                gene.geneName !== gene.geneId && (
-                  <span className="text-foreground">{` (${gene.geneName})`}</span>
-                )}
-              {gene.product != null && gene.product !== "" && (
-                <span>{` - ${gene.product}`}</span>
-              )}
-              {gene.organism != null && gene.organism !== "" && (
-                <span>{` [${gene.organism}]`}</span>
-              )}
-            </li>
+    <li className="flex flex-col gap-1">
+      <DraftStepRow
+        step={node.step}
+        active={activeHandle === node.step.handle}
+        {...(geneUrl !== undefined && { geneUrl })}
+      />
+      {node.children.length > 0 && (
+        <ol
+          data-testid={`draft-children-${node.step.handle}`}
+          className="ml-2 flex flex-col gap-1 border-l border-border/60 pl-2"
+        >
+          {node.children.map((child) => (
+            <DraftTreeItem
+              key={child.step.handle}
+              node={child}
+              {...(activeHandle !== undefined && { activeHandle })}
+              {...(geneUrl !== undefined && { geneUrl })}
+            />
           ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function DraftStepRow({ step, active }: { step: DraftStepSummary; active: boolean }) {
-  const paramSummary = formatDraftParams(step.parameters);
-  const flags = step.flags ?? [];
-  const sampleGenes = step.sampleGenes ?? [];
-  return (
-    <li
-      data-testid={`draft-step-${step.handle}`}
-      className={cn(
-        "flex flex-col gap-1 rounded-md border px-2.5 py-2",
-        active ? "border-primary/40 bg-primary/5" : "border-border bg-card",
-      )}
-    >
-      <div className="flex items-center gap-1.5">
-        <span aria-hidden className="flex w-4 shrink-0 items-center justify-start">
-          {step.kind === "combine" && step.operator != null ? (
-            <VennIcon operator={step.operator} width={16} />
-          ) : (
-            <span className="inline-block size-2 rounded-full bg-[hsl(var(--kind-leaf))]" />
-          )}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-          {step.label}
-        </span>
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {formatDraftCount(step)}
-          {typeof step.genomePercent === "number" &&
-            ` (${step.genomePercent.toFixed(1)}% of genome)`}
-        </span>
-      </div>
-      {paramSummary !== null && (
-        <p className="truncate pl-6 text-xs text-muted-foreground" title={paramSummary}>
-          {paramSummary}
-        </p>
-      )}
-      {flags.length > 0 && (
-        <div className="flex flex-col gap-0.5 pl-6">
-          {flags.map((flag, idx) => (
-            <FlagLine key={`${flag.kind}-${idx}`} flag={flag} />
-          ))}
-        </div>
-      )}
-      {sampleGenes.length > 0 && (
-        <div className="pl-6">
-          <SampleGenesList genes={sampleGenes} />
-        </div>
+        </ol>
       )}
     </li>
   );
@@ -149,12 +49,17 @@ function DraftStepRow({ step, active }: { step: DraftStepSummary; active: boolea
 export function DraftStrategySection({
   snapshot,
   isStreaming = false,
+  geneUrl,
 }: {
   snapshot: DraftSnapshot;
   isStreaming?: boolean;
+  geneUrl?: GeneUrlFn;
 }) {
+  const [showExplored, setShowExplored] = useState(false);
   const steps = snapshot.steps ?? [];
   if (steps.length === 0) return null;
+  const { roots, explored } = buildDraftTree(steps, snapshot.activeHandle);
+
   return (
     <RailSection>
       <div data-testid="draft-strategy-section" className="flex flex-col gap-2.5">
@@ -170,18 +75,54 @@ export function DraftStrategySection({
             )}
           </div>
           <span className="text-xs text-muted-foreground">
-            {`${steps.length} ${steps.length === 1 ? "step" : "steps"}`}
+            {formatCount(steps.length, "step")}
           </span>
         </div>
         <ol className="flex flex-col gap-1.5">
-          {steps.map((step) => (
-            <DraftStepRow
-              key={step.handle}
-              step={step}
-              active={snapshot.activeHandle === step.handle}
+          {roots.map((node) => (
+            <DraftTreeItem
+              key={node.step.handle}
+              node={node}
+              {...(snapshot.activeHandle !== undefined && {
+                activeHandle: snapshot.activeHandle,
+              })}
+              {...(geneUrl !== undefined && { geneUrl })}
             />
           ))}
         </ol>
+        {explored.length > 0 && (
+          <div data-testid="draft-explored-group" className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              aria-expanded={showExplored}
+              onClick={() => setShowExplored((open) => !open)}
+              className="inline-flex items-center gap-1 self-start text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  "size-3 transition-transform",
+                  showExplored && "rotate-180",
+                )}
+              />
+              <span>{`Explored (${explored.length})`}</span>
+            </button>
+            {showExplored && (
+              <ol className="flex flex-col gap-1.5">
+                {explored.map((step) => (
+                  <li key={step.handle}>
+                    <DraftStepRow
+                      step={step}
+                      active={false}
+                      muted
+                      {...(geneUrl !== undefined && { geneUrl })}
+                    />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
       </div>
     </RailSection>
   );

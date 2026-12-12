@@ -10,10 +10,19 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from assistant_core.graph.tool_summary import pluralize
+
 from strategist.domain.column_fit import COLUMN_FIT_COUNTS
 from strategist.domain.count_words import counted_noun
 
 _CLAUSE_END = re.compile(r"[.!?;\n]")
+
+
+def _noun_alternation(word: str) -> str:
+    plural = pluralize(word)
+    if plural == word:
+        return re.escape(word)
+    return f"(?:{re.escape(plural)}|{re.escape(word)})"
 
 
 def counts_named_as(prose: str, noun: str, *, instead_of: str) -> list[int]:
@@ -24,10 +33,10 @@ def counts_named_as(prose: str, noun: str, *, instead_of: str) -> list[int]:
     ``instead_of``. A word holds a letter; a number holds none.
     """
     word = r"(?=[\w.-]*[A-Za-z])[\w][\w.-]*"
-    between = rf"(?:(?!{re.escape(instead_of)}s?\b){word}\**\s+){{0,4}}?"
+    between = rf"(?:(?!{_noun_alternation(instead_of)}\b){word}\**\s+){{0,4}}?"
     # The digits of a decimal, such as a similarity score, are no count.
     named = re.compile(
-        rf"(?<![\d.])\b(\d[\d,]*)\**\s+{between}\**{re.escape(noun)}s?\b",
+        rf"(?<![\d.])\b(\d[\d,]*)\**\s+{between}\**{_noun_alternation(noun)}\b",
         re.IGNORECASE,
     )
     return [int(match.group(1).replace(",", "")) for match in named.finditer(prose)]

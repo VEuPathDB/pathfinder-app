@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
+from assistant_core.graph.tool_summary import pluralize
 from assistant_core.platform.db import async_session_factory
 
 from strategist.domain.audit.stages import StageName, StageRecord
@@ -14,7 +15,7 @@ from strategist.services.search_waits import waiting_for
 
 
 def plural(count: int, word: str) -> str:
-    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+    return f"{count} {word}" if count == 1 else f"{count} {pluralize(word)}"
 
 
 def waiting(site_id: str, seconds: float, count: int, word: str) -> str:

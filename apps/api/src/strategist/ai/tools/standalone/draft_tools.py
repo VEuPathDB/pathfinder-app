@@ -26,6 +26,7 @@ from strategist.ai.tools.standalone._draft_helpers import (
     MAX_SAMPLE_CAP,
     SAMPLE_LIMIT,
     CombineDraftsResult,
+    CombineFunnelStep,
     CombineSide,
     DraftOverlap,
     ProbeBatchResult,
@@ -188,6 +189,7 @@ def _fold_combine(
     frozenset[tuple[str, ...]],
     frozenset[str],
     list[DraftFlag],
+    list[CombineFunnelStep],
 ]:
     use_keys = all(bool(side.record_keys) for side in sides)
     keys = sides[0].record_keys if use_keys else frozenset()
@@ -195,6 +197,14 @@ def _fold_combine(
     ast = sides[0].ast
     organisms = list(sides[0].organisms)
     flags: list[DraftFlag] = []
+    funnel: list[CombineFunnelStep] = [
+        CombineFunnelStep(
+            handle=sides[0].handle,
+            label=sides[0].label,
+            input_count=len(genes),
+            cumulative_count=len(genes),
+        )
+    ]
 
     for idx, side in enumerate(sides[1:], start=1):
         prev_count = len(genes)
@@ -203,12 +213,29 @@ def _fold_combine(
             genes = frozenset(k[0] for k in keys if k and k[0])
         else:
             genes = set_combine(op, genes, side.gene_ids)
+        after_count = len(genes)
+        funnel.append(
+            CombineFunnelStep(
+                handle=side.handle,
+                label=side.label,
+                input_count=len(side.gene_ids),
+                cumulative_count=after_count,
+                kept_percent=(
+                    round((after_count / prev_count) * 100.0, 2)
+                    if op != CombineOp.UNION and prev_count > 0
+                    else None
+                ),
+                added_count=(after_count - prev_count)
+                if op == CombineOp.UNION
+                else None,
+            )
+        )
         is_last = idx == len(sides) - 1
         flags = combine_sanity_flags(
             operator=op,
             left_count=prev_count,
             right_count=len(side.gene_ids),
-            combined_count=len(genes),
+            combined_count=after_count,
             left_organisms=organisms,
             right_organisms=side.organisms,
         )
@@ -232,7 +259,7 @@ def _fold_combine(
             left_organisms=sides[0].organisms,
             right_organisms=sides[-1].organisms,
         )
-    return ast, keys, genes, flags
+    return ast, keys, genes, flags, funnel
 
 
 async def combine_drafts(
@@ -245,14 +272,16 @@ async def combine_drafts(
     extra_columns: list[str] | None = None,
     sample_limit: Annotated[int, Field(ge=0, le=MAX_SAMPLE_CAP)] = SAMPLE_LIMIT,
 ) -> ToolReturn[CombineDraftsResult]:
-    """Combine two or more drafted steps (or ``"current_strategy"`` first)
-    locally using exact INTERSECT, UNION, or MINUS operations.
+    """Combine two or more drafted steps locally using INTERSECT, UNION, or MINUS.
+
+    Pass 3+ handles in one call for same-operator UNION or INTERSECT chains;
+    ``funnel`` reports the cumulative count after every input handle.
     """
     op = normalize_combine_op(operator)
     sides = await resolve_combine_sides(ctx, handles)
     handle = ctx.deps.drafts.next_handle()
     effective_label = label or f" {op.value} ".join(side.label for side in sides)
-    combined_ast, combined_keys, combined_genes, flags = _fold_combine(
+    combined_ast, combined_keys, combined_genes, flags, funnel = _fold_combine(
         sides, op, handle, effective_label
     )
 
@@ -296,6 +325,8 @@ async def combine_drafts(
         right_handle=handles[-1],
         input_handles=list(handles),
         total_count=combined_count,
+        kept_percent=kept_percent,
+        added_count=added_count,
         flags=flags,
         sample_genes=sample_genes,
     )
@@ -322,6 +353,7 @@ async def combine_drafts(
         combined_count=combined_count,
         kept_percent=kept_percent,
         added_count=added_count,
+        funnel=funnel,
         held_anchors=held,
         not_held_anchors=not_held,
         unread_anchors=unread,

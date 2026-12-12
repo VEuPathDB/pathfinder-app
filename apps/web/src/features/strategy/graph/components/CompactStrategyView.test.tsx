@@ -90,6 +90,7 @@ describe("CompactStrategyView (vertical layout)", () => {
     render(<CompactStrategyView strategy={COMBINE_STRATEGY} />);
     const row = screen.getByTestId("compact-step-row-step_c");
     expect(row).toHaveTextContent("In both");
+    expect(row).toHaveTextContent("AND");
     expect(row).not.toHaveTextContent("Intersect");
     expect(row).toHaveTextContent("42");
   });

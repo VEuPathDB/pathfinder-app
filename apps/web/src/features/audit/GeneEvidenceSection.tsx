@@ -7,6 +7,7 @@ import type { PhenotypeScreen } from "@strategist/shared/generated/types/Phenoty
 import type { SeqEdit } from "@strategist/shared/generated/types/SeqEdit";
 
 import { joinWords, plural } from "./format";
+import { pluralize } from "@/lib/utils/pluralize";
 import { ProteinFigure } from "./ProteinFigure";
 import { evidenceTracks } from "./proteinTracks";
 import { EvidenceRegion } from "./RelativesSection";
@@ -65,7 +66,9 @@ function countText(
   count: number,
   word: string,
 ): string {
-  return record.unserved.includes(table) ? `${word}s not served` : plural(count, word);
+  return record.unserved.includes(table)
+    ? `${pluralize(word)} not served`
+    : plural(count, word);
 }
 
 function headingText(record: GeneEvidence): string {

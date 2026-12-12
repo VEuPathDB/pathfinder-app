@@ -159,11 +159,13 @@ export function StrategyChangeLine({
           onClick={() => setOpen(!open)}
           className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left"
         >
-          <ChangeShape
-            steps={steps(change)}
-            rootStepId={change.rootStepId ?? null}
-            marks={marksOf(change)}
-          />
+          {!open && (
+            <ChangeShape
+              steps={steps(change)}
+              rootStepId={change.rootStepId ?? null}
+              marks={marksOf(change)}
+            />
+          )}
           <Headline change={change} />
           <span className="shrink-0 font-mono text-xs">{counts(change)}</span>
           {now && (
