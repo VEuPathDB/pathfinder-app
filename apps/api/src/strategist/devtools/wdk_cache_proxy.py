@@ -211,10 +211,10 @@ def _build_site_routes(service_prefix: str) -> dict[str, re.Pattern[str]]:
     svc = re.escape(service_prefix.rstrip("/"))
     return {
         "wdk_stateless_get": re.compile(
-            rf"^{svc}/record-types(?:/[^/]+/searches(?:/[^/]+)?)?$"
+            rf"^{svc}/record-types(?:/[^/]+(?:/searches(?:/[^/]+)?)?)?$"
         ),
         "wdk_stateless_post": re.compile(
-            rf"^{svc}/record-types/[^/]+/(?:records|searches/[^/]+/(?:param-values|reports/[^/]+))$"
+            rf"^{svc}/record-types/[^/]+/(?:records|searches/[^/]+/(?:param-values|reports/[^/]+|columns/[^/]+/reports/[^/]+))$"
         ),
         "create_step": re.compile(rf"^{svc}/users/[^/]+/steps$"),
         "update_step_config": re.compile(
@@ -225,7 +225,9 @@ def _build_site_routes(service_prefix: str) -> dict[str, re.Pattern[str]]:
             rf"^{svc}/users/[^/]+/strategies/\d+/step-tree$"
         ),
         "get_strategy": re.compile(rf"^{svc}/users/[^/]+/strategies/\d+$"),
-        "step_report": re.compile(rf"^{svc}/users/[^/]+/steps/(\d+)/reports/([^/]+)$"),
+        "step_report": re.compile(
+            rf"^{svc}/users/[^/]+/steps/(\d+)/(?:columns/([^/]+)/)?reports/([^/]+)$"
+        ),
         "create_analysis": re.compile(rf"^{svc}/users/[^/]+/steps/(\d+)/analyses$"),
         "analysis_run": re.compile(
             rf"^{svc}/users/[^/]+/steps/(\d+)/analyses/(\d+)/result$"
@@ -496,7 +498,12 @@ class _SiteProxyHandler:
             tree_hash = self.tracker.step_tree_hash(self.site_id, int(m.group(1)))
             if tree_hash is not None:
                 key = sha256_key(
-                    "step-report", m.group(2), tree_hash, accept, canonical_req
+                    "step-report",
+                    m.group(2) or "",
+                    m.group(3),
+                    tree_hash,
+                    accept,
+                    canonical_req,
                 )
                 return await self._serve_cached(request, body, key)
         return await self._try_analysis(request, body)

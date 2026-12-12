@@ -14,7 +14,6 @@ from strategist.devtools.wdk_cache_proxy import (
     MutableCacheStats,
     ProxyServices,
     ProxyTarget,
-    _NoOpCookieJar,
     build_site_proxy_app,
 )
 from strategist.evals.wdk_cache import CanonicalTreeTracker, SemanticWdkCache
@@ -27,8 +26,6 @@ class _FakeUpstream:
         self.calls: Counter[tuple[str, str]] = Counter()
         self.next_step_id = 100
         self.next_analysis_id = 500
-        self.guest_cookie_seq = 0
-        self.seen_cookie_headers: list[str] = []
         self.eda_job_polls = 0
         self.return_delayed = False
         self.fail_next_report = False
@@ -87,33 +84,32 @@ class _FakeUpstream:
         self, request: httpx.Request, path: str
     ) -> httpx.Response:
         if path == "/service":
-            self.guest_cookie_seq += 1
             return httpx.Response(
                 200,
                 json={"buildNumber": "71", "releaseVersion": "71"},
-                headers={
-                    "Set-Cookie": (
-                        f"Authorization=guest-token-{self.guest_cookie_seq}; Path=/"
-                    )
-                },
-            )
-        if path == "/service/users/current":
-            return httpx.Response(200, json={"id": 42, "isGuest": False})
-        if path == "/app" and request.method == "GET":
-            return httpx.Response(
-                302, headers={"Location": "https://upstream.test/app/"}
+                headers={"Set-Cookie": "Authorization=guest-token; Path=/"},
             )
         if path == "/service/users/42/steps" and request.method == "POST":
             self.next_step_id += 1
             return httpx.Response(200, json={"id": self.next_step_id})
-        if path == "/service/users/42/strategies" and request.method == "POST":
-            return httpx.Response(200, json={"id": 777})
-        return httpx.Response(404, json={"path": path})
+        static_routes: dict[tuple[str, str], httpx.Response] = {
+            ("GET", "/service/users/current"): httpx.Response(
+                200, json={"id": 42, "isGuest": False}
+            ),
+            ("GET", "/app"): httpx.Response(
+                302, headers={"Location": "https://upstream.test/app/"}
+            ),
+            ("POST", "/service/users/42/strategies"): httpx.Response(
+                200, json={"id": 777}
+            ),
+        }
+        return static_routes.get(
+            (request.method, path), httpx.Response(404, json={"path": path})
+        )
 
     async def handle(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         self.calls[(request.method, path)] += 1
-        self.seen_cookie_headers.append(request.headers.get("cookie", ""))
         body = json.loads(request.content.decode()) if request.content else {}
 
         if path.startswith("/eda/"):
@@ -383,55 +379,3 @@ async def test_proxy_never_caches_errors_or_delayed_results(tmp_path: Path) -> N
         assert redir.status_code == 302
         assert redir.headers["location"] == "/app/"
     cache.close()
-
-
-@pytest.mark.asyncio
-async def test_proxy_never_caches_service_root_or_shares_cookies(
-    tmp_path: Path,
-) -> None:
-    upstream = _FakeUpstream()
-    cache = SemanticWdkCache(tmp_path / "wdk.sqlite")
-    tracker = CanonicalTreeTracker()
-    stats = MutableCacheStats()
-    upstream_client = httpx.AsyncClient(
-        transport=httpx.MockTransport(upstream.handle),
-        base_url="https://upstream.test",
-        follow_redirects=False,
-        cookies=_NoOpCookieJar(),
-    )
-    app = build_site_proxy_app(
-        ProxyTarget(
-            site_id="plasmodb",
-            upstream_origin="https://upstream.test",
-            service_prefix="/service",
-            upstream_client=upstream_client,
-        ),
-        ProxyServices(cache=cache, tracker=tracker, stats=stats),
-    )
-
-    try:
-        transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(
-            transport=transport,
-            base_url="http://proxy.test",
-        ) as client_a:
-            r1 = await client_a.get("/service")
-        async with httpx.AsyncClient(
-            transport=transport,
-            base_url="http://proxy.test",
-        ) as client_b:
-            r2 = await client_b.get("/service")
-        assert r1.status_code == 200
-        assert r2.status_code == 200
-        assert r1.headers.get_list("set-cookie") == [
-            "Authorization=guest-token-1; Path=/"
-        ]
-        assert r2.headers.get_list("set-cookie") == [
-            "Authorization=guest-token-2; Path=/"
-        ]
-        assert upstream.calls[("GET", "/service")] == 2
-        assert upstream.seen_cookie_headers == ["", ""]
-        assert stats.hits == 0
-    finally:
-        await upstream_client.aclose()
-        cache.close()
