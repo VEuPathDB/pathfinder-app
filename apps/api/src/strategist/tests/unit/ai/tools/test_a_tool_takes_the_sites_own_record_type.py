@@ -4,13 +4,9 @@ import inspect
 from typing import Any
 
 import pytest
-from pydantic_ai import Tool
 
 from strategist.ai.tools.standalone import control_sets
-from strategist.ai.tools.standalone.catalog import (
-    list_transforms,
-    lookup_phyletic_codes,
-)
+from strategist.ai.tools.standalone.catalog import lookup_phyletic_codes
 from strategist.ai.tools.standalone.control_sets import build_control_set
 from strategist.services.experiment.control_sourcing import ResolvedControls
 from strategist.tests._support.database import detached_session
@@ -20,15 +16,6 @@ from strategist.tests._support.orthomcl_record_classes import (
 from strategist.tests._support.run_context import lead_run_context
 
 from .conftest import agent_run_context
-
-
-def _arguments(tool: Tool[Any]) -> tuple[set[str], set[str]]:
-    schema = tool.function_schema.json_schema
-    return set(schema["properties"]), set(schema.get("required", []))
-
-
-def test_the_transform_listing_reads_the_plans_classes_and_takes_none() -> None:
-    assert _arguments(Tool(list_transforms)) == (set(), set())
 
 
 @pytest.mark.parametrize(

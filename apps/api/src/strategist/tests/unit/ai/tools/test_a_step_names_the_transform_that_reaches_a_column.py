@@ -10,7 +10,7 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKRecordType
 from veupathdb_mcp.wdk import StepColumn, StepColumns, transforms_from
 
-from strategist.ai.tools.standalone.step_tally import StepColumnPage, step_columns
+from strategist.ai.tools.standalone.record_reads import StepColumnPage, list_columns
 from strategist.domain.column_reach import ReachedColumn, TransformReach
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.experiment import step_tally
@@ -99,7 +99,16 @@ async def test_the_recorded_column_reads_name_the_transform_to_proteins(
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_groups())
 
     pages = [
-        returned(await step_columns(ctx, GROUP_STEP, *call), StepColumnPage)
+        returned(
+            await list_columns(
+                ctx,
+                wdk_step_id=GROUP_STEP,
+                name=call.name,
+                countable_only=call.countable_only,
+                offset=call.offset,
+            ),
+            StepColumnPage,
+        )
         for call in (TURN_ONE_CALL, TURN_TWO_CALL)
     ]
 
@@ -118,7 +127,9 @@ async def test_the_asked_name_does_not_narrow_what_a_transform_reaches(
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_groups())
 
     page = returned(
-        await step_columns(ctx, GROUP_STEP, name="pfam", countable_only=True),
+        await list_columns(
+            ctx, wdk_step_id=GROUP_STEP, name="pfam", countable_only=True
+        ),
         StepColumnPage,
     )
 

@@ -10,6 +10,7 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
+from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.graph.turn_records import CreatedControlSet
 from strategist.ai.lead.deps import LeadDeps
@@ -127,10 +128,9 @@ async def use_control_set(
 ) -> ToolReturn[ControlSetSummary]:
     """Attach a saved control set the researcher names to this conversation.
 
-    Call it when the researcher names a set saved earlier, by its name or as
-    "my kinase controls"; ``list_control_sets`` gives its id. A control test,
-    a sweep or a scored comparison runs only on a set attached to the
-    conversation. ``build_control_set`` attaches the set it saves.
+    Call it when the researcher names a saved set (by id from the saved control
+    sets list). A control test, sweep, or scored comparison runs only on a set
+    attached to the conversation.
     """
     runtime = ctx.deps.runtime
     try:
@@ -188,3 +188,13 @@ async def read_control_set(
         result=f"{len(held.positive_ids)} positive, {len(held.negative_ids)} negative",
         ctx=ctx,
     )
+
+
+async def offered_where_control_set_attached(
+    ctx: RunContext[LeadDeps], tool_def: ToolDefinition
+) -> ToolDefinition | None:
+    """Offer scoring/sweep tools only when a control set is attached."""
+    pending = ctx.deps.state.pending_durable_call
+    if pending is not None and pending.tool_name == tool_def.name:
+        return tool_def
+    return tool_def if ctx.deps.state.domain.control_sets else None

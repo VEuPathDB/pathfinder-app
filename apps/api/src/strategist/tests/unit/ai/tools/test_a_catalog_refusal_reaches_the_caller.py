@@ -15,9 +15,7 @@ from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import ValidatedParams
 
 from strategist.ai.tools.standalone import _eda_step_cut, eda_step
-from strategist.ai.tools.standalone.stated_typing import StatedUpdateStepParamsOp
-from strategist.ai.tools.standalone.strategy import apply_operations
-from strategist.domain.strategy.revision import strategy_revision
+from strategist.ai.tools.standalone.strategy_edits import update_leaf_params
 from strategist.services.strategies import canonical_ops
 from strategist.tests._support.eda_step_doubles import (
     bound,
@@ -57,7 +55,7 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
 
 
 @pytest.mark.usefixtures("stub_api")
-async def test_apply_operations_answers_with_the_refusal() -> None:
+async def test_update_leaf_params_answers_with_the_refusal() -> None:
     deps = seed(
         leaf("a", params={"organism": MultiPickValue(values=["Pf3D7"])}),
         wdk_step_ids={"a": 100},
@@ -66,14 +64,10 @@ async def test_apply_operations_answers_with_the_refusal() -> None:
     assert graph is not None
 
     with pytest.raises(ModelRetry) as excinfo:
-        await apply_operations(
+        await update_leaf_params(
             ctx(deps),
-            strategy_revision(graph.to_strategy_ast()),
-            [
-                StatedUpdateStepParamsOp(
-                    step_id="a", parameters={"organism": ["NotARealOrganism"]}
-                )
-            ],
+            "a",
+            {"organism": ["NotARealOrganism"]},
         )
 
     assert "NotARealOrganism" in str(excinfo.value)

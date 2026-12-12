@@ -92,7 +92,7 @@ async def export_result(
         gene_set_id: A saved gene set, as list_gene_sets names it.
         output_format: csv or tsv.
         columns: The columns the researcher asks for, by the site's names as
-            list_record_columns lists them; never guess one. The record id
+            list_columns lists them; never guess one. The record id
             comes first on its own. Leave it out for the columns the site
             shows by default.
     """

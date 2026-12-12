@@ -8,8 +8,8 @@ import pytest
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
 from veupathdb.wdk import WDKStepTree
 
-from strategist.ai.tools.standalone import step_tally
-from strategist.ai.tools.standalone.step_tally import count_step_by_column
+from strategist.ai.tools.standalone import column_tally
+from strategist.ai.tools.standalone.column_tally import count_by_column
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.experiment.column_tally import ColumnTally
 from strategist.services.experiment.step_tally import CountedStep
@@ -80,13 +80,13 @@ async def _tally(step: CountedStep, column: str, top: int) -> ColumnTally:
 
 @pytest.fixture(autouse=True)
 def _counted(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(step_tally, "run_step_tally", _tally)
+    monkeypatch.setattr(column_tally, "run_step_tally", _tally)
 
 
 async def test_a_tally_of_a_leaf_names_the_result_step_it_is_not() -> None:
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_session())
 
-    result = await count_step_by_column(ctx, _TAXA, "abbreviation")
+    result = await count_by_column(ctx, column="abbreviation", wdk_step_id=_TAXA)
 
     (fact,) = ctx.deps.state.turn_markers.tallies
     assert (fact.wdk_step_id, returned(result, ColumnTally).result_step_id) == (
@@ -103,7 +103,7 @@ async def test_a_tally_of_a_leaf_names_the_result_step_it_is_not() -> None:
 async def test_a_tally_of_the_root_counts_the_result() -> None:
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_session())
 
-    result = await count_step_by_column(ctx, _ROOT, "abbreviation")
+    result = await count_by_column(ctx, column="abbreviation", wdk_step_id=_ROOT)
 
     (fact,) = ctx.deps.state.turn_markers.tallies
     assert (fact.wdk_step_id, returned(result, ColumnTally).result_step_id) == (

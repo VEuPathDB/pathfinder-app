@@ -77,14 +77,14 @@ def test_a_running_call_names_its_target_from_its_arguments() -> None:
         _wire(
             ToolInputAvailableChunk(
                 tool_call_id="c1",
-                tool_name="read_gene_record",
-                input={"gene_id": "PF3D7_1133400", "reason": "to see it"},
+                tool_name="search_for_searches",
+                input={"query": "kinases", "reason": "to see it"},
             )
         )
     )
 
     assert _lines(shown) == [
-        ("Reading a gene record: PF3D7_1133400", None, "to see it", "running")
+        ("Running a search lookup: kinases", None, "to see it", "running")
     ]
 
 
@@ -118,9 +118,7 @@ def test_one_part_id_carries_every_update_of_a_group() -> None:
     log = WorkLog()
     first = log.saw(
         _wire(
-            ToolInputAvailableChunk(
-                tool_call_id="c1", tool_name="read_gene_record", input={}
-            )
+            ToolInputAvailableChunk(tool_call_id="c1", tool_name="read_genes", input={})
         )
     )
     second = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="")))
@@ -230,7 +228,7 @@ def test_talk_between_calls_opens_a_new_group() -> None:
 
     assert _groups([*first, *second]) == {
         "work-lines-c1": [("Read the strategy", "ok")],
-        "work-lines-c2": [("Probed a search", "ok")],
+        "work-lines-c2": [("Probed searches", "ok")],
     }
 
 

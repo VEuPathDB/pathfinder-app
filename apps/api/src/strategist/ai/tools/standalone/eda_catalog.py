@@ -200,7 +200,7 @@ async def describe_eda_study(
 
     Args:
         ctx: Agent run context.
-        dataset_id: The dataset id from search_eda_studies.
+        dataset_id: The study dataset id (a DS_ or EDAUD_ id).
         entity_id: The entity whose variables to read.
     """
     entry, study = await dataset_study(ctx.deps.runtime.site_id, dataset_id)

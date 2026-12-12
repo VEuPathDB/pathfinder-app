@@ -9,17 +9,14 @@ import pytest
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import RunContext
 from veupathdb_mcp import catalog
-from veupathdb_mcp.catalog import RecordTypeInfo, SearchMatch
+from veupathdb_mcp.catalog import SearchMatch
 
 from strategist.ai.agents.state import (
     AgentToolState,
     SearchOverview,
 )
 from strategist.ai.graph.runtime import AgentDeps
-from strategist.ai.tools.standalone.catalog import (
-    get_record_types,
-    search_for_searches,
-)
+from strategist.ai.tools.standalone.catalog import search_for_searches
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.tools.conftest import (
     agent_run_context,
@@ -70,37 +67,6 @@ def _serve(monkeypatch: pytest.MonkeyPatch, name: str, value: object) -> AsyncMo
     mock = AsyncMock(return_value=value)
     monkeypatch.setattr(catalog, name, mock)
     return mock
-
-
-class TestGetRecordTypes:
-    async def test_the_site_record_types_reach_the_model(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        mock = _serve(
-            monkeypatch,
-            "get_record_types",
-            [
-                RecordTypeInfo(
-                    name="transcript",
-                    display_name="Genes",
-                    description="Gene/transcript records",
-                ),
-                RecordTypeInfo(
-                    name="isolate",
-                    display_name="Isolates",
-                    description="Population isolate records",
-                ),
-            ],
-        )
-
-        result = returned(
-            await get_record_types(_ctx(AgentToolState())), list[dict[str, str]]
-        )
-
-        assert [row["name"] for row in result] == ["transcript", "isolate"]
-        assert [row["displayName"] for row in result] == ["Genes", "Isolates"]
-        assert result[0]["description"] == "Gene/transcript records"
-        mock.assert_awaited_once_with("plasmodb")
 
 
 class TestSearchForSearches:

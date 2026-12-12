@@ -27,6 +27,7 @@ from strategist.ai.lead.dispatch_context import agent_deps_for
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
+from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.refusal import (
     KeyUse,
     Problem,
@@ -327,7 +328,9 @@ async def test_the_documented_calls_without_a_target_are_keyed_by_their_tool() -
     lead = await _tool_def_of(
         build_single_toolset(), lead_deps(pipeline_state()), "save_gene_set"
     )
-    step = await _tool_def_of(eda.build_toolset(), _deps(), "create_eda_step")
+    step_deps = lead_deps(pipeline_state())
+    step_deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_x")
+    step = await _tool_def_of(eda.build_toolset(), step_deps, "create_eda_step")
 
     assert call_key(lead, {"name": "kinases", "step_id": None}) == RefusalKey(
         check="save_gene_set"

@@ -85,9 +85,9 @@ async def test_the_counts_are_kept_as_a_fact_and_drawn_as_a_table(ran: _Ran) -> 
 
     result = await count_by_column(
         ctx,
-        _SEARCH,
-        record_type="dataset",
         column="organism_prefix",
+        search=_SEARCH,
+        record_type="dataset",
         only=TallyOnly(column="newcategory", values=["RNASeq"]),
     )
 
@@ -112,7 +112,10 @@ async def test_a_column_the_site_cannot_count_is_returned_to_the_model(
 ) -> None:
     with pytest.raises(ModelRetry, match="cannot be counted by overview"):
         await count_by_column(
-            lead_run_context(), _SEARCH, record_type="dataset", column="overview"
+            lead_run_context(),
+            column="overview",
+            search=_SEARCH,
+            record_type="dataset",
         )
 
     assert ran.asked == [("overview", None, "dataset")]
@@ -151,9 +154,9 @@ async def test_an_unlisted_search_is_looked_up_under_the_record_type_counted(
     with pytest.raises(ModelRetry, match=r"finds: AllDatasets \(Datasets\)"):
         await count_by_column(
             lead_run_context(site_id="vectorbase"),
-            named,
-            record_type="dataset",
             column="organism_prefix",
+            search=named,
+            record_type="dataset",
         )
 
     assert looked_under == ["dataset"]

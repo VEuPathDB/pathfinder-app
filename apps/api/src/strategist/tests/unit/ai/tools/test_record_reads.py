@@ -13,10 +13,7 @@ from veupathdb_mcp.records import (
 )
 
 from strategist.ai.lead.turn_facts import turn_facts
-from strategist.ai.tools.standalone.record_reads import (
-    list_record_columns,
-    read_search_table,
-)
+from strategist.ai.tools.standalone.record_reads import list_columns, read_records
 from strategist.domain.read_facts import ReadFact, ReadRow
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.reply_note import linked_records, render_note
@@ -25,7 +22,6 @@ from strategist.services.record_pages import record_page_url
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
-from strategist.tests.unit.ai.tools.conftest import agent_run_context
 
 GENOMES = TableRequest(
     record_type="organism",
@@ -61,7 +57,7 @@ async def test_a_table_read_runs_on_the_conversations_site_by_default(
 
     monkeypatch.setattr(records, "read_search_table", read)
 
-    result = await read_search_table(agent_run_context(site_id="plasmodb"), GENOMES)
+    result = await read_records(lead_run_context(site_id="plasmodb"), request=GENOMES)
 
     assert asked == [("plasmodb", GENOMES)]
     assert returned(result, SearchTable).total_records == 831
@@ -79,8 +75,8 @@ async def test_a_table_read_may_name_the_portal_from_another_site(
 
     monkeypatch.setattr(records, "read_search_table", read)
 
-    await read_search_table(
-        agent_run_context(site_id="orthomcl"), GENOMES, site_id="veupathdb"
+    await read_records(
+        lead_run_context(site_id="orthomcl"), request=GENOMES, site_id="veupathdb"
     )
 
     assert asked == ["veupathdb"]
@@ -88,7 +84,7 @@ async def test_a_table_read_may_name_the_portal_from_another_site(
 
 async def test_a_site_this_deployment_does_not_read_is_refused() -> None:
     with pytest.raises(CallRefused, match="not a site this deployment reads"):
-        await read_search_table(agent_run_context(), GENOMES, site_id="nosuchdb")
+        await read_records(lead_run_context(), request=GENOMES, site_id="nosuchdb")
 
 
 async def test_a_refused_read_is_a_refused_call(
@@ -101,7 +97,7 @@ async def test_a_refused_read_is_a_refused_call(
     monkeypatch.setattr(records, "record_columns", refuse)
 
     with pytest.raises(CallRefused, match="It has: organism"):
-        await list_record_columns(agent_run_context(), "organisms")
+        await list_columns(lead_run_context(), record_type="organisms")
 
 
 def _proteomes() -> SearchTable:
@@ -182,9 +178,9 @@ async def test_each_row_of_a_table_is_a_read_the_turn_shows(
         return _proteomes()
 
     monkeypatch.setattr(records, "read_search_table", read)
-    ctx = agent_run_context(site_id="orthomcl")
+    ctx = lead_run_context(site_id="orthomcl")
 
-    await read_search_table(ctx, GENOMES)
+    await read_records(ctx, request=GENOMES)
 
     assert ctx.deps.turn_markers.table_reads == [
         ReadFact(
@@ -221,9 +217,9 @@ async def test_a_row_of_records_is_titled_by_its_record_once(
         return _genomes()
 
     monkeypatch.setattr(records, "read_search_table", read)
-    ctx = agent_run_context(site_id="veupathdb")
+    ctx = lead_run_context(site_id="veupathdb")
 
-    await read_search_table(ctx, GENOMES)
+    await read_records(ctx, request=GENOMES)
 
     assert ctx.deps.turn_markers.table_reads[1:] == [
         ReadFact(
@@ -283,8 +279,8 @@ async def test_a_row_a_table_read_returned_is_a_record_the_reply_links(
         return _groups()
 
     monkeypatch.setattr(records, "read_search_table", read)
-    ctx = agent_run_context(site_id="orthomcl")
-    await read_search_table(ctx, GENOMES)
+    ctx = lead_run_context(site_id="orthomcl")
+    await read_records(ctx, request=GENOMES)
     facts = TurnFacts(reads=ctx.deps.turn_markers.table_reads)
 
     rendered = render_note("It is in group [record:OG9r1_0030398].", facts)
@@ -301,9 +297,9 @@ async def test_an_organism_row_is_cited_by_its_key_and_never_its_name(
         return _genomes()
 
     monkeypatch.setattr(records, "read_search_table", read)
-    ctx = agent_run_context(site_id="veupathdb")
+    ctx = lead_run_context(site_id="veupathdb")
 
-    await read_search_table(ctx, GENOMES)
+    await read_records(ctx, request=GENOMES)
 
     assert [
         (r.title, r.record.record_id, r.record.url.rsplit("/app/", 1)[1])
@@ -349,7 +345,7 @@ async def test_a_record_a_table_row_names_is_one_entry_that_carries_its_link(
     monkeypatch.setattr(records, "read_search_table", read)
     ctx = lead_run_context(site_id="orthomcl")
 
-    await read_search_table(ctx, GENOMES)
+    await read_records(ctx, request=GENOMES)
     facts = turn_facts(ctx.deps)
 
     linked = [

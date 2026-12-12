@@ -186,7 +186,7 @@ async def save_gene_set(
     gene set": the set appears in the conversation, and it returns the id the export
     tools take. A stored note creates no gene set. Controls are saved as a
     control set, never as a gene set. A save is never a
-    read: ``read_step_ids`` answers which genes a step holds.
+    read: ``read_records`` answers which genes a step holds.
 
     Args:
         name: Human-readable name for the gene set (e.g. 'Upregulated in gametocytes').

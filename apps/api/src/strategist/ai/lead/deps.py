@@ -19,6 +19,7 @@ from strategist.domain.strategy.draft import DraftWorkspace
 from strategist.domain.strategy.expression_handles import StatedContext
 from strategist.domain.strategy.session import StrategySession
 from strategist.platform.refusals import RefusalBook
+from strategist.services.strategies.context import StrategyMutationContext
 
 
 @dataclass
@@ -75,3 +76,12 @@ class LeadDeps:
     @property
     def owes_rows(self) -> bool:
         return self.turn_markers.owes_rows
+
+    def to_strategy_context(self) -> StrategyMutationContext:
+        return StrategyMutationContext(
+            site_id=self.site_id,
+            strategy_session=self.strategy_session,
+            conversation_id=self.conversation_id,
+            db_session_factory=self.runtime.db_session_factory,
+            user_prompt=self.state.request_the_thread_answers,
+        )

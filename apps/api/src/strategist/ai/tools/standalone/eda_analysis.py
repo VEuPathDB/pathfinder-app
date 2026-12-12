@@ -78,14 +78,14 @@ async def open_eda_analysis(
     to live.
 
     This creates a real analysis document in the researcher's VEuPathDB
-    workspace and binds it to this conversation. From then on set_eda_filters,
-    preview_eda_subset, run_eda_compute and the export into a strategy step
+    workspace and binds it to this conversation. From then on subset filtering,
+    previewing, differential expression, and step export
     all act on it, and the researcher sees the same analysis in the EDA tab and
     on the VEuPathDB site.
 
     One conversation holds one open analysis at a time. Opening a second one
-    replaces the binding, so open the study you actually mean, after
-    describe_eda_study confirms it carries the variables the question needs.
+    replaces the binding, so open the study you actually mean after verifying
+    its variables.
 
     ``purpose`` becomes the analysis's display name in the researcher's
     workspace, so write what the subset is for in their words - "P. berghei
@@ -94,8 +94,7 @@ async def open_eda_analysis(
 
     Args:
         ctx: Agent run context.
-        dataset_id: The dataset id from search_eda_studies. A ``DS_`` or
-            ``EDAUD_`` id, never a ``STUDY_`` id.
+        dataset_id: A ``DS_`` or ``EDAUD_`` dataset id, never a ``STUDY_`` id.
         purpose: What this analysis is for, in the researcher's words.
     """
     site_id = ctx.deps.runtime.site_id
@@ -287,8 +286,8 @@ async def preview_eda_subset(
 ) -> ToolReturn[EdaSubsetPreviewResult]:
     """Count what the open analysis's filters select, on one entity.
 
-    Call this after every set_eda_filters, before you tell the researcher a
-    number and before you create a step. It returns the filtered count and the
+    Call this after updating filters, before you tell the researcher a
+    number and before exporting a step. It returns the filtered count and the
     unfiltered count for that entity, so the effect of the subset is visible.
 
     ``entity_id`` decides WHAT is counted, and it is independent of which

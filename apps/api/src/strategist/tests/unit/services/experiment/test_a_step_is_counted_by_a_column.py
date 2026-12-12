@@ -25,7 +25,7 @@ from strategist.tests._support.step_tally_site import (
     singleton_counts,
 )
 
-_LISTED = "The step_columns tool lists the columns this step can be counted by."
+_LISTED = "list_columns lists the columns this step can be counted by."
 _PROTEINS = singleton_counts().total
 
 

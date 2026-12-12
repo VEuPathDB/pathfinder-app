@@ -17,34 +17,63 @@ from strategist.domain.strategy.draft import (
     DraftEntry,
     DraftFlag,
     DraftSampleRecord,
+    DraftStepSummary,
     DraftWorkspace,
     OrganismShare,
 )
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.unread import Unread
 from strategist.services.evidence.comparisons import run_fetch_sample_details
+from strategist.services.experiment.draft_probe import ProbedSearch
+from strategist.services.experiment.variant_comparison import VariantSpec
 from strategist.services.strategies.turn_genes import genes_of_the_strategy
 
 SAMPLE_LIMIT = 12
+MAX_SAMPLE_CAP = 20
 SUPPORTED_COMBINE_OPS = frozenset(
     {CombineOp.INTERSECT, CombineOp.UNION, CombineOp.MINUS}
 )
 
 
-class ProbeSearchResult(CamelModel):
-    """Structured result returned by ``probe_search``."""
+class ProbeSearchEntry(CamelModel):
+    """Outcome for one search inside a batched ``probe_search`` call."""
 
     model_config = ConfigDict(frozen=True)
 
-    handle: str
+    handle: str | None = None
     label: str
-    total_count: int
+    total_count: int | None = None
     genome_percent: float | None = None
     read_to_cap: bool = False
     effective_params: dict[str, str] = Field(default_factory=dict)
     organisms: list[OrganismShare] = Field(default_factory=list)
     sample_genes: list[DraftSampleRecord] = Field(default_factory=list)
     flags: list[DraftFlag] = Field(default_factory=list)
+    held_anchors: list[str] = Field(default_factory=list)
+    not_held_anchors: list[str] = Field(default_factory=list)
+    unread_anchors: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+
+class DraftOverlap(CamelModel):
+    """Pairwise gene set overlap between two probes in one batch."""
+
+    model_config = ConfigDict(frozen=True)
+
+    left_handle: str
+    right_handle: str
+    overlap_count: int
+    only_left_count: int
+    only_right_count: int
+
+
+class ProbeBatchResult(CamelModel):
+    """Structured result returned by batched ``probe_search``."""
+
+    model_config = ConfigDict(frozen=True)
+
+    probes: list[ProbeSearchEntry]
+    overlaps: list[DraftOverlap] = Field(default_factory=list)
 
 
 class CombineDraftsResult(CamelModel):
@@ -60,19 +89,6 @@ class CombineDraftsResult(CamelModel):
     combined_count: int
     kept_percent: float | None = None
     added_count: int | None = None
-    sample_genes: list[DraftSampleRecord] = Field(default_factory=list)
-    flags: list[DraftFlag] = Field(default_factory=list)
-
-
-class InspectDraftResult(CamelModel):
-    """Structured result returned by ``inspect_draft``."""
-
-    model_config = ConfigDict(frozen=True)
-
-    handle: str
-    label: str
-    total_count: int | None = None
-    read_to_cap: bool = False
     held_anchors: list[str] = Field(default_factory=list)
     not_held_anchors: list[str] = Field(default_factory=list)
     unread_anchors: list[str] = Field(default_factory=list)
@@ -108,6 +124,27 @@ def require_draft(workspace: DraftWorkspace, handle: str) -> DraftEntry:
     return entry
 
 
+def check_entry_anchors(
+    workspace: DraftWorkspace, handle: str, gene_ids: Sequence[str] | None
+) -> tuple[list[str], list[str], list[str]]:
+    """Evaluate anchor gene membership against a stored draft entry."""
+    if not gene_ids:
+        return [], [], []
+    entry = require_draft(workspace, handle)
+    anchors = list(dict.fromkeys(gene_ids))
+    held = [gid for gid in anchors if gid in entry.gene_ids]
+    if entry.summary.read_to_cap:
+        not_held: list[str] = []
+        unread = [gid for gid in anchors if gid not in entry.gene_ids]
+    else:
+        not_held = [gid for gid in anchors if gid not in entry.gene_ids]
+        unread = []
+    checked = {**dict.fromkeys(held, True), **dict.fromkeys(not_held, False)}
+    if checked:
+        workspace.update_anchors(handle, checked)
+    return held, not_held, unread
+
+
 def normalize_combine_op(operator: CombineOp) -> CombineOp:
     if operator == CombineOp.LONLY:
         return CombineOp.MINUS
@@ -115,7 +152,7 @@ def normalize_combine_op(operator: CombineOp) -> CombineOp:
         return operator
     msg = (
         f"combine_drafts supports INTERSECT, UNION, and MINUS, not "
-        f"{operator.value}. Use build_strategy or apply_operations."
+        f"{operator.value}. Use build_strategy."
     )
     raise ModelRetry(msg)
 
@@ -133,7 +170,7 @@ def set_combine[T](
         case _:
             msg = (
                 f"combine_drafts supports INTERSECT, UNION, and MINUS, not "
-                f"{operator.value}. Use build_strategy or apply_operations."
+                f"{operator.value}. Use build_strategy."
             )
             raise ModelRetry(msg)
 
@@ -166,10 +203,7 @@ async def current_strategy_side(ctx: RunContext[LeadDeps]) -> CombineSide:
         raise ModelRetry(msg)
     root_ast = graph.to_strategy_ast(sync_state=session.sync_state)
     if root_ast is None or ctx.deps.conversation_id is None:
-        msg = (
-            "Current strategy has no single root to combine locally; use "
-            "apply_operations or build_strategy."
-        )
+        msg = "Current strategy has no single root to combine locally; use build_strategy."
         raise ModelRetry(msg)
     genes = await genes_of_the_strategy(
         ctx.deps.runtime.db_session_factory,
@@ -181,13 +215,13 @@ async def current_strategy_side(ctx: RunContext[LeadDeps]) -> CombineSide:
         case Unread(reason=detail):
             msg = (
                 f"Current strategy genes could not be read locally ({detail}); "
-                "use apply_operations or build_strategy."
+                "use build_strategy."
             )
             raise ModelRetry(msg)
         case RootGenes(ids=None, total=total):
             msg = (
                 f"Current strategy holds {total:,} genes, over the local read cap; "
-                "use apply_operations or build_strategy."
+                "use build_strategy."
             )
             raise ModelRetry(msg)
         case RootGenes(ids=ids):
@@ -206,8 +240,7 @@ def draft_side(entry: DraftEntry) -> CombineSide:
     if entry.summary.read_to_cap:
         msg = (
             f"Draft {entry.summary.handle!r} ({entry.summary.label}) exceeded the "
-            "local read cap; narrow the search or build directly with "
-            "build_strategy or apply_operations."
+            "local read cap; narrow the search or build directly with build_strategy."
         )
         raise ModelRetry(msg)
     return CombineSide(
@@ -219,3 +252,92 @@ def draft_side(entry: DraftEntry) -> CombineSide:
         organisms=tuple(o.organism for o in entry.summary.organisms),
         record_type=entry.summary.record_type,
     )
+
+
+def pairwise_overlaps(entries: list[DraftEntry]) -> list[DraftOverlap]:
+    exact = [e for e in entries if not e.summary.read_to_cap]
+    overlaps: list[DraftOverlap] = []
+    for idx, left in enumerate(exact):
+        for right in exact[idx + 1 :]:
+            both = len(left.gene_ids & right.gene_ids)
+            overlaps.append(
+                DraftOverlap(
+                    left_handle=left.summary.handle,
+                    right_handle=right.summary.handle,
+                    overlap_count=both,
+                    only_left_count=len(left.gene_ids) - both,
+                    only_right_count=len(right.gene_ids) - both,
+                )
+            )
+    return overlaps
+
+
+def store_probed_draft(
+    workspace: DraftWorkspace,
+    spec: VariantSpec,
+    probed: ProbedSearch,
+    check_gene_ids: list[str] | None,
+) -> tuple[DraftEntry, ProbeSearchEntry]:
+    handle = workspace.next_handle()
+    ast_node = StrategyStepNode(
+        id=handle,
+        search_name=spec.search_name,
+        display_name=spec.label,
+        parameters=dict(spec.parameters),
+    )
+    summary = DraftStepSummary(
+        handle=handle,
+        kind="leaf",
+        label=spec.label,
+        search_name=spec.search_name,
+        record_type=spec.record_type,
+        total_count=probed.total_count,
+        genome_percent=probed.genome_percent,
+        read_to_cap=probed.read_to_cap,
+        parameters=probed.effective_params,
+        flags=probed.flags,
+        sample_genes=probed.sample_genes,
+        organisms=probed.organisms,
+    )
+    draft_entry = DraftEntry(
+        summary=summary,
+        ast=ast_node,
+        record_keys=probed.record_keys,
+        gene_ids=probed.gene_ids,
+        samples_by_id={s.gene_id: s for s in probed.sample_genes},
+    )
+    workspace.add(draft_entry)
+    held, not_held, unread = check_entry_anchors(workspace, handle, check_gene_ids)
+    entry = ProbeSearchEntry(
+        handle=handle,
+        label=spec.label,
+        total_count=probed.total_count,
+        genome_percent=probed.genome_percent,
+        read_to_cap=probed.read_to_cap,
+        effective_params=probed.effective_params,
+        organisms=probed.organisms,
+        sample_genes=probed.sample_genes,
+        flags=probed.flags,
+        held_anchors=held,
+        not_held_anchors=not_held,
+        unread_anchors=unread,
+    )
+    return draft_entry, entry
+
+
+async def resolve_combine_sides(
+    ctx: RunContext[LeadDeps], handles: list[str]
+) -> list[CombineSide]:
+    if len(set(handles)) != len(handles):
+        msg = "Cannot combine a draft with itself; pass distinct handles."
+        raise ModelRetry(msg)
+    if "current_strategy" in handles[1:]:
+        msg = '"current_strategy" may only appear as the first handle in handles.'
+        raise ModelRetry(msg)
+    sides: list[CombineSide] = []
+    for index, handle in enumerate(handles):
+        if index == 0 and handle == "current_strategy":
+            sides.append(await current_strategy_side(ctx))
+        else:
+            sides.append(draft_side(require_draft(ctx.deps.drafts, handle)))
+    return sides

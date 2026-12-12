@@ -8,30 +8,22 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import TypeAdapter
-from pydantic_ai import Tool
-from pydantic_ai.exceptions import ModelRetry
+from pydantic_ai import ModelRetry, Tool
 from veupathdb.domain.strategy import CombineOp
 
 from strategist.ai.single.shared_toolsets import build_sweep_toolset
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.standalone._eda_step_arguments import IntoSlot
 from strategist.ai.tools.standalone._eda_step_write import export_write
-from strategist.ai.tools.standalone._validation_helpers import OperationPayload
 from strategist.ai.tools.standalone.optimization import sweep_can_run
-from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.evidence import NamedControlSet
-from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategySession, not_a_step
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     combine,
-    ctx,
     leaf,
-    seed,
     session_with,
-    stated_leaf,
 )
 from strategist.tests.unit.ai.tools.conftest import unwrap_function_toolset
 
@@ -48,17 +40,15 @@ _EXEMPT = {
 _GRAPH_ID_ARGUMENTS: dict[str, dict[str, Any]] = {
     "update_leaf_params": {"step_id": "ghost", "parameters": {}},
     "delete_step": {"step_id": "ghost"},
-    "replace_subtree": {"step_id": "ghost", "new_subtree": stated_leaf("n")},
     "insert_saved_strategy": {"target_step_id": "ghost", "saved_wdk_strategy_id": 7},
     "save_gene_set": {"step_id": "ghost", "name": "kinases"},
 }
 
 _WDK_ID_ARGUMENTS: dict[str, dict[str, Any]] = {
-    "read_step_ids": {"wdk_step_id": 99},
-    "step_columns": {"wdk_step_id": 99},
-    "count_step_by_column": {"wdk_step_id": 99, "column": "organism"},
+    "list_columns": {"wdk_step_id": 99},
+    "read_records": {"wdk_step_id": 99},
+    "count_by_column": {"wdk_step_id": 99, "column": "organism"},
     "export_result": {"wdk_step_id": 99},
-    "read_result_table": {"wdk_step_id": 99},
     "run_enrichment": {"wdk_step_id": 99},
 }
 
@@ -137,29 +127,6 @@ async def test_a_sweep_refuses_a_step_the_strategy_does_not_hold() -> None:
     )
 
     assert refusal == f"{_WDK_SENTENCE} Nothing was started and no card was shown."
-
-
-async def test_a_batch_on_a_step_the_strategy_does_not_hold_names_what_it_holds() -> (
-    None
-):
-    deps = seed(leaf("unused"), {})
-    deps.strategy_session = _session()
-    graph = deps.strategy_session.graph
-    assert graph is not None
-
-    refusal = await _refusal(
-        apply_operations(
-            ctx(deps),
-            base_revision=strategy_revision(graph.to_strategy_ast()),
-            operations=[
-                TypeAdapter(OperationPayload).validate_python(
-                    {"kind": "updateStepMeta", "stepId": "ghost", "displayName": "x"}
-                )
-            ],
-        )
-    )
-
-    assert refusal.split('"')[1] == _GRAPH_SENTENCE
 
 
 def test_an_export_into_a_slot_of_no_held_step_is_refused() -> None:

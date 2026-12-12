@@ -15,10 +15,8 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _draft_helpers, draft_tools
 from strategist.ai.tools.standalone.draft_tools import (
     CombineDraftsResult,
-    InspectDraftResult,
-    ProbeSearchResult,
+    ProbeBatchResult,
     combine_drafts,
-    inspect_draft,
     probe_search,
 )
 from strategist.domain.root_genes import RootGenes
@@ -72,8 +70,32 @@ def _patch_probe(
         sample_limit: int = 12,
         extra_columns: tuple[str, ...] = (),
     ) -> ProbedSearch:
-        del site_id, sample_limit, extra_columns
-        return responses[spec.label]
+        del site_id, sample_limit
+        base = responses[spec.label]
+        if not extra_columns:
+            return base
+        extra = {col: f"val_{col}" for col in extra_columns}
+        enriched = [
+            DraftSampleRecord(
+                gene_id=s.gene_id,
+                gene_name=s.gene_name,
+                product=s.product,
+                organism=s.organism,
+                extra={**s.extra, **extra},
+            )
+            for s in base.sample_genes
+        ]
+        return ProbedSearch(
+            total_count=base.total_count,
+            genome_percent=base.genome_percent,
+            read_to_cap=base.read_to_cap,
+            effective_params=base.effective_params,
+            sample_genes=enriched,
+            record_keys=base.record_keys,
+            gene_ids=base.gene_ids,
+            organisms=base.organisms,
+            flags=base.flags,
+        )
 
     async def _details(
         site_id: str,
@@ -137,8 +159,10 @@ async def test_probe_search_stores_draft_and_emits_snapshot(
     _patch_probe(monkeypatch, {"Kinases": _probed(["G1", "G2", "G3"])})
     ctx = lead_run_context()
 
-    out = await probe_search(ctx, _search_input("Kinases"))
-    result = returned(out, ProbeSearchResult)
+    out = await probe_search(ctx, [_search_input("Kinases")])
+    batch = returned(out, ProbeBatchResult)
+    assert len(batch.probes) == 1
+    result = batch.probes[0]
 
     assert result.handle == "d1"
     assert result.total_count == 3
@@ -167,10 +191,27 @@ async def test_combine_drafts_evaluates_exact_sets_and_reuses_samples(
         fetched=fetched,
     )
     ctx = lead_run_context()
-    await probe_search(ctx, _search_input("Left"))
-    await probe_search(ctx, _search_input("Right"))
+    batch_out = await probe_search(
+        ctx,
+        [_search_input("Left"), _search_input("Right")],
+        check_gene_ids=["G2", "G99"],
+    )
+    batch = returned(batch_out, ProbeBatchResult)
+    assert [p.held_anchors for p in batch.probes] == [["G2"], ["G2"]]
+    assert [p.not_held_anchors for p in batch.probes] == [["G99"], ["G99"]]
+    assert len(batch.overlaps) == 1
+    overlap = batch.overlaps[0]
+    assert (
+        overlap.left_handle,
+        overlap.right_handle,
+        overlap.overlap_count,
+        overlap.only_left_count,
+        overlap.only_right_count,
+    ) == ("d1", "d2", 2, 1, 1)
 
-    out = await combine_drafts(ctx, ["d1", "d2"], CombineOp.INTERSECT)
+    out = await combine_drafts(
+        ctx, ["d1", "d2"], CombineOp.INTERSECT, check_gene_ids=["G2", "G99"]
+    )
     result = returned(out, CombineDraftsResult)
 
     assert (result.handle, result.input_counts, result.combined_count) == (
@@ -178,6 +219,7 @@ async def test_combine_drafts_evaluates_exact_sets_and_reuses_samples(
         [3, 3],
         2,
     )
+    assert (result.held_anchors, result.not_held_anchors) == (["G2"], ["G99"])
     assert result.kept_percent == pytest.approx(66.67, abs=0.01)
     assert result.added_count is None
     assert fetched == [["G2", "G3"]]
@@ -203,9 +245,9 @@ async def test_combine_drafts_supports_nary_union_lonly_and_rejects_bad_handles(
         },
     )
     ctx = lead_run_context()
-    await probe_search(ctx, _search_input("A"))
-    await probe_search(ctx, _search_input("B"))
-    await probe_search(ctx, _search_input("C"))
+    await probe_search(
+        ctx, [_search_input("A"), _search_input("B"), _search_input("C")]
+    )
 
     union_out = await combine_drafts(
         ctx, ["d1", "d2", "d3"], CombineOp.UNION, label="All hits"
@@ -247,8 +289,7 @@ async def test_combine_drafts_rejects_missing_or_capped_handles(
         },
     )
     ctx = lead_run_context()
-    await probe_search(ctx, _search_input("Small"))
-    await probe_search(ctx, _search_input("Huge"))
+    await probe_search(ctx, [_search_input("Small"), _search_input("Huge")])
 
     with pytest.raises(ModelRetry, match="d1, d2"):
         await combine_drafts(ctx, ["d1", "d99"], CombineOp.INTERSECT)
@@ -274,17 +315,20 @@ async def test_combine_drafts_joins_current_strategy_and_rejects_over_cap(
         step_counts={"step_existing": 2},
     )
     ctx = lead_run_context(strategy_session=session)
-    await probe_search(ctx, _search_input("Right"))
+    await probe_search(ctx, [_search_input("Right")])
 
     monkeypatch.setattr(
         _draft_helpers,
         "genes_of_the_strategy",
         AsyncMock(return_value=RootGenes(total=2, ids=("G1", "G2"))),
     )
-    out = await combine_drafts(ctx, ["current_strategy", "d1"], CombineOp.INTERSECT)
+    out = await combine_drafts(
+        ctx, ["current_strategy", "d1"], CombineOp.INTERSECT, extra_columns=["go_terms"]
+    )
     result = returned(out, CombineDraftsResult)
 
     assert (result.input_counts, result.combined_count) == ([2, 2], 1)
+    assert result.sample_genes[0].extra == {"go_terms": "val_go_terms"}
     entry = ctx.deps.drafts.get(result.handle)
     assert entry is not None
     assert entry.ast.primary_input_id == "step_existing"
@@ -295,11 +339,11 @@ async def test_combine_drafts_joins_current_strategy_and_rejects_over_cap(
         "genes_of_the_strategy",
         AsyncMock(return_value=Unread(reason="too large")),
     )
-    with pytest.raises(ModelRetry, match="apply_operations"):
+    with pytest.raises(ModelRetry, match="build_strategy"):
         await combine_drafts(ctx, ["current_strategy", "d1"], CombineOp.INTERSECT)
 
 
-async def test_inspect_draft_checks_anchors_and_handles_unread(
+async def test_probe_and_combine_check_anchors_and_handle_unread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fetched: list[list[str]] = []
@@ -314,27 +358,20 @@ async def test_inspect_draft_checks_anchors_and_handles_unread(
         fetched=fetched,
     )
     ctx = lead_run_context()
-    await probe_search(ctx, _search_input("Small"))
-    await probe_search(ctx, _search_input("Huge"))
-
-    out_small = await inspect_draft(
+    out_probes = await probe_search(
         ctx,
-        "d1",
-        anchor_genes=["G1", "G99"],
+        [_search_input("Small"), _search_input("Huge")],
+        check_gene_ids=["G1", "G99"],
         sample_limit=5,
         extra_columns=["go_terms"],
     )
-    res_small = returned(out_small, InspectDraftResult)
-    assert (res_small.held_anchors, res_small.not_held_anchors) == (["G1"], ["G99"])
-    assert res_small.unread_anchors == []
-    assert fetched == [["G1", "G2"]]
-    assert res_small.sample_genes[0].extra == {"go_terms": "val_go_terms"}
-    entry = ctx.deps.drafts.get("d1")
-    assert entry is not None
-    assert entry.summary.checked_anchors == {"G1": True, "G99": False}
-
-    res_huge = returned(
-        await inspect_draft(ctx, "d2", anchor_genes=["G1"]), InspectDraftResult
-    )
-    assert (res_huge.held_anchors, res_huge.not_held_anchors) == ([], [])
-    assert res_huge.unread_anchors == ["G1"]
+    batch = returned(out_probes, ProbeBatchResult)
+    small, huge = batch.probes
+    assert (small.held_anchors, small.not_held_anchors) == (["G1"], ["G99"])
+    assert small.unread_anchors == []
+    assert small.sample_genes[0].extra == {"go_terms": "val_go_terms"}
+    entry_checked = ctx.deps.drafts.get("d1")
+    assert entry_checked is not None
+    assert entry_checked.summary.checked_anchors == {"G1": True, "G99": False}
+    assert (huge.held_anchors, huge.not_held_anchors) == ([], [])
+    assert huge.unread_anchors == ["G1", "G99"]

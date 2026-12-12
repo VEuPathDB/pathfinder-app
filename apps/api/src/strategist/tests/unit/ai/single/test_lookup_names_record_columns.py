@@ -89,7 +89,7 @@ async def test_the_lookup_names_the_columns_that_hold_the_answer(
     assert rows[0] == {"name": "GenesByTaxon"}
     shown = _ColumnsEntry.model_validate(rows[-1]).record_columns
     assert shown.columns == [_busco("veupathdb")]
-    assert shown.note.split(", and ")[1].startswith("read_search_table reads")
+    assert shown.note.split(", and ")[1].startswith("read_records reads")
     assert ranked == ["veupathdb"]
 
 

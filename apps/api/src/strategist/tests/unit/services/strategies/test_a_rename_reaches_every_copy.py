@@ -10,17 +10,14 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
-from uuid import uuid4
 
 import pytest
 from assistant_core.platform.db import async_session_factory
-from pydantic_ai.exceptions import ModelRetry
 from veupathdb.errors import WDKError
 from veupathdb.wdk import build_wdk_step_tree, get_wdk_client
 
-from strategist.ai.tools.standalone.strategy_rename import rename_strategy
 from strategist.domain.strategy.operations import UpdateStrategyMetaOp
-from strategist.services.strategies import live_counts, naming
+from strategist.services.strategies import naming
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.naming import (
@@ -29,7 +26,6 @@ from strategist.services.strategies.naming import (
     rename_strategy_everywhere,
 )
 from strategist.services.strategies.sync_state import ensure_sync_state
-from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.site_sends import SITE, USER_ID, served_site
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
     StubAPI,
@@ -280,48 +276,3 @@ async def test_a_graph_rename_renames_the_thread_and_the_push_names_wdk(
 
     assert (threads.conversation.name, threads.ast_name) == (_TITLE, _TITLE)
     assert [c.kwargs["name"] for c in api.named("update_strategy")] == [_TITLE]
-
-
-async def test_the_agents_rename_renames_the_thread_everywhere(
-    monkeypatch: pytest.MonkeyPatch, api: StubAPI, sets: Sets
-) -> None:
-    threads = thread_row(name="Kinase hunt", ast_name="Kinase hunt")
-    lock = _install(monkeypatch, api, threads)
-    monkeypatch.setattr(live_counts, "get_strategy_api", lambda _site: api)
-    session = session_with(leaf("step_a"), {"step_a": 440537303})
-    ctx = lead_run_context(
-        conversation_id=threads.conversation.id,
-        strategy_session=session,
-        db_session_factory=async_session_factory,
-    )
-
-    await rename_strategy(ctx, name=_TITLE)
-
-    assert session.graph is not None
-    assert (session.graph.name, threads.conversation.name, threads.ast_name) == (
-        _TITLE,
-        _TITLE,
-        _TITLE,
-    )
-    assert [c.kwargs["name"] for c in api.named("update_strategy")] == [_TITLE]
-    assert lock.held_at_wdk == [False]
-
-
-async def test_the_agents_rename_of_a_thread_the_store_lacks_is_refused(
-    monkeypatch: pytest.MonkeyPatch, api: StubAPI, sets: Sets
-) -> None:
-    threads = thread_row(name="Kinase hunt", ast_name="Kinase hunt")
-    _install(monkeypatch, api, threads)
-    session = session_with(leaf("step_a"), {"step_a": 440537303})
-    ctx = lead_run_context(
-        conversation_id=uuid4(),
-        strategy_session=session,
-        db_session_factory=async_session_factory,
-    )
-
-    with pytest.raises(ModelRetry, match="found no stored conversation"):
-        await rename_strategy(ctx, name=_TITLE)
-
-    assert session.graph is not None
-    assert session.graph.name == "Test"
-    assert api.named("update_strategy") == []

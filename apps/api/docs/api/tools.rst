@@ -116,7 +116,7 @@ one catalog search.
    :undoc-members:
    :show-inheritance:
 
-.. automodule:: strategist.ai.tools.standalone.variant_comparison
+.. automodule:: strategist.ai.tools.standalone.diff_steps
    :members:
    :undoc-members:
    :show-inheritance:

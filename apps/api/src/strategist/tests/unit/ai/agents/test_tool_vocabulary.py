@@ -60,11 +60,11 @@ def test_a_third_identical_control_test_on_one_step_is_refused() -> None:
 
 
 def test_a_third_identical_step_id_read_is_refused() -> None:
-    answered = _identical_calls("read_step_ids", {"wdk_step_id": 441031123}, 3)
+    answered = _identical_calls("read_records", {"wdk_step_id": 441031123}, 3)
 
     assert answered[:2] == ["", ""]
     assert answered[2].startswith(
-        "You have called read_step_ids 3 times with identical arguments"
+        "You have called read_records 3 times with identical arguments"
     )
 
 

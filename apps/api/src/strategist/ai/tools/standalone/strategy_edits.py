@@ -23,7 +23,6 @@ from strategist.ai.tools.standalone._edit_refusal import refusal_context
 from strategist.ai.tools.standalone._step_read import held_step
 from strategist.ai.tools.standalone._validation_helpers import (
     StepOkResponse,
-    StepTreePayload,
     get_graph,
     get_graph_and_step,
     validation_model_retry,
@@ -32,7 +31,7 @@ from strategist.ai.tools.standalone.graph_helpers import (
     step_ok_response,
     with_full_graph,
 )
-from strategist.ai.tools.standalone.stated_typing import typed_tree, typed_values
+from strategist.ai.tools.standalone.stated_typing import typed_values
 from strategist.ai.tools.standalone.strategy_refusals import (
     _graph_missing,
     _refused,
@@ -47,7 +46,6 @@ from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.operations import (
     DeleteStepOp,
     GraphOperation,
-    ReplaceSubtreeOp,
     UpdateStepParamsOp,
 )
 from strategist.domain.strategy.operations.apply import ApplyError
@@ -99,8 +97,7 @@ async def update_leaf_params(
         msg = (
             f"VALIDATION_ERROR: update_leaf_params only applies to leaf "
             f"steps; step {step_id!r} is a "
-            f"{step.kind.value}. Use apply_operations or replace_subtree "
-            f"to change a non-leaf step."
+            f"{step.kind.value}. Use build_strategy to replace a non-leaf step."
         )
         raise ModelRetry(msg)
 
@@ -167,48 +164,6 @@ async def delete_the_step(
         result=f"{count_noun(len(graph.steps), 'step')} left",
         ctx=ctx,
         extra=[graph_snapshot_chunk(session, graph)],
-    )
-
-
-async def replace_subtree(
-    ctx: RunContext[AgentDeps],
-    step_id: str,
-    new_subtree: StepTreePayload,
-    *,
-    graph_id: str | None = None,
-) -> ToolReturn[JSONObject]:
-    """Replace the subtree rooted at ``step_id`` with a new tree."""
-    deps = ctx.deps
-    session = deps.strategy_session
-    graph = get_graph(session, graph_id)
-    if graph is None:
-        return no_graph(ctx, graph_id)
-    named = step_label(held_step(graph, step_id))
-
-    subtree = await typed_tree(deps.resolving(), new_subtree)
-    op = ReplaceSubtreeOp(step_id=step_id, subtree=subtree)
-    result = await _commit_or_retry(deps, op)
-    refusal = wdk_refused_the_edit(result)
-    if refusal is not None:
-        return _refused(
-            ctx,
-            refusal,
-            action=f"Replace {named}",
-            result="VEuPathDB refused the new steps",
-        )
-    payload: JSONObject = {
-        "ok": True,
-        "replacedStepId": step_id,
-        "droppedStepIds": cast("JSONArray", result.dropped_step_ids),
-        "graphId": graph.id,
-    }
-    metadata = [graph_snapshot_chunk(session, graph)]
-    return with_summary(
-        with_full_graph(session, graph, payload),
-        action=f"Replaced {named}",
-        result=count_noun(len(graph.steps), "step"),
-        ctx=ctx,
-        extra=metadata,
     )
 
 

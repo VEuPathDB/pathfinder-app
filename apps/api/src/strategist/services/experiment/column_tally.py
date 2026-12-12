@@ -98,7 +98,7 @@ def _offered(
         if offered
         else f"{noun} records cannot be {kind} by {name} here: the site lists no "
         f"column they can be {kind} by outside a step. Build the step and count it "
-        "with count_step_by_column."
+        "with count_by_column (passing wdk_step_id)."
     )
     raise ColumnTallyRefusedError(msg)
 

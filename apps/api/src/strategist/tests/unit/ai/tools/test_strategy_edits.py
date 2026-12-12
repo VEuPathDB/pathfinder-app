@@ -22,7 +22,6 @@ from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone.strategy_edits import (
     delete_the_step,
     insert_saved_strategy,
-    replace_subtree,
     update_leaf_params,
 )
 from strategist.platform.errors import ErrorCode
@@ -39,7 +38,6 @@ from ._strategy_edit_stubs import (
     leaf,
     seed,
     session_with,
-    stated_leaf,
 )
 
 _BLOOD_MEAL = "GenesByMicroarrayaaegLVP_AGWG_microarrayExpression_GSE22339_blood_meal_time_series_RSRC"
@@ -55,14 +53,6 @@ class DeletedSteps(CamelModel):
 
     ok: bool
     deleted: list[str]
-
-
-class ReplacedSubtree(CamelModel):
-    """The value ``replace_subtree`` returns."""
-
-    ok: bool
-    replaced_step_id: str
-    dropped_step_ids: list[str]
 
 
 class TestDeleteStep:
@@ -239,32 +229,6 @@ class TestUpdateLeafParams:
         assert msg.endswith("Nothing was written.")
 
 
-class TestReplaceSubtree:
-    async def test_the_old_subtree_goes_and_the_new_one_is_created(
-        self, stub_api: StubAPI
-    ) -> None:
-        deps = seed(
-            combine("c", leaf("a"), leaf("b")),
-            wdk_step_ids={"a": 100, "b": 200, "c": 300},
-        )
-
-        payload = returned(
-            await replace_subtree(ctx(deps), "a", stated_leaf("new_a")), ReplacedSubtree
-        )
-
-        assert payload.replaced_step_id == "a"
-        assert "a" in payload.dropped_step_ids
-        assert 100 in stub_api.step_ids("delete_step")
-        created = stub_api.named("create_step")
-        assert any(call.kwargs["search_name"] == "GenesByTaxon" for call in created)
-
-    @pytest.mark.usefixtures("stub_api")
-    async def test_an_unknown_step_id_is_a_retry(self) -> None:
-        deps = seed(leaf("a"), wdk_step_ids={"a": 100})
-        with pytest.raises(ModelRetry):
-            await replace_subtree(ctx(deps), "missing", stated_leaf("new"))
-
-
 class TestInsertSavedStrategy:
     @pytest.mark.usefixtures("stub_api")
     async def test_it_needs_a_persistent_conversation(self) -> None:
@@ -314,23 +278,6 @@ class TestAPushWDKRefusedIsTheAnswer:
             )
 
         assert "profileset_generic: Invalid value" in str(excinfo.value)
-
-    async def test_an_unreachable_site_answers_with_the_error(
-        self, stub_api: StubAPI
-    ) -> None:
-        stub_api.refuse = OSError("connection reset by peer")
-        deps = seed(
-            combine("c", leaf("a"), leaf("b")),
-            wdk_step_ids={"a": 100, "b": 200, "c": 300},
-        )
-
-        payload = returned(
-            await replace_subtree(ctx(deps), "a", stated_leaf("new_a")),
-            ToolErrorPayload,
-        )
-
-        assert payload.ok is False
-        assert "connection reset by peer" in str(payload.model_dump())
 
     async def test_the_summary_of_a_refused_parameter_edit_names_the_refusal(
         self, stub_api: StubAPI

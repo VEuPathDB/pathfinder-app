@@ -11,6 +11,7 @@ from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
 from pydantic import Field
 from pydantic_ai import ModelRetry, RunContext, Tool
+from pydantic_ai.tools import ToolPrepareFunc
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 from veupathdb_mcp.separation import (
     MAX_CONTROLS,
@@ -103,7 +104,7 @@ async def separate_controls(
     lists, the mode, the budget and that the run takes about five minutes.
     Durable: the run happens on the worker, the turn ends, and you are called
     again with the report. When it carries an ``offer``, write the reply from
-    its counts and call ``adopt_separating_strategy`` with its task id.
+    its counts and adopt it with that task id.
 
     Args:
         reply: Your reply, which the researcher reads above the card.
@@ -143,11 +144,14 @@ async def separation_can_run(
     raise ModelRetry(msg)
 
 
-def separation_tool() -> Tool[LeadDeps]:
+def separation_tool(
+    *, prepare: ToolPrepareFunc[LeadDeps] | None = None
+) -> Tool[LeadDeps]:
     return Tool(
         separate_controls,
         sequential=True,
         requires_approval=True,
         max_retries=3,
         args_validator=separation_can_run,
+        prepare=prepare,
     )

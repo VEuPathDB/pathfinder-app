@@ -215,6 +215,8 @@ _SHARED_PINS = [
     "pinned_eda_sheet",
     "pinned_research_reads",
     "pinned_gene_record_rule",
+    "pinned_site_catalog_summary",
+    "pinned_conditional_tools",
     "pinned_unreadable_strategy",
     "pinned_off_topic_redirect",
     "pinned_limit_warning",

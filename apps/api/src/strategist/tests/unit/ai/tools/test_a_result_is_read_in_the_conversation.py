@@ -31,12 +31,12 @@ from strategist.ai.capabilities.tool_reasons import ToolReasons
 from strategist.ai.graph._lead_durable import record_durable_answers
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import result_table
+from strategist.ai.tools.standalone import record_reads
 from strategist.ai.tools.standalone.enrichment import (
     enrichment_chunks_from_result,
     run_enrichment,
 )
-from strategist.ai.tools.standalone.result_table import read_result_table
+from strategist.ai.tools.standalone.record_reads import read_records
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.enrichment import AnalysisTerms, StepEnrichment
 from strategist.services.export.step_report import StepRows
@@ -85,7 +85,7 @@ class _Rows:
 @pytest.fixture
 def rows(monkeypatch: pytest.MonkeyPatch) -> _Rows:
     held = _Rows()
-    monkeypatch.setattr(result_table, "read_step_rows", held.read)
+    monkeypatch.setattr(record_reads, "read_step_rows", held.read)
     return held
 
 
@@ -107,7 +107,7 @@ async def test_the_table_of_the_result_reads_its_root_and_lists_its_genes(
 ) -> None:
     ctx = single_context(_rooted())
 
-    answered = await read_result_table(ctx, columns=["gene_product"])
+    answered = await read_records(ctx, columns=["gene_product"])
 
     assert rows.asked == [("plasmodb", _ROOT, ("gene_product",))]
     assert StepRows.model_validate(answered.return_value).rows == [
@@ -121,7 +121,7 @@ async def test_the_table_of_the_result_reads_its_root_and_lists_its_genes(
 
 async def test_a_table_with_no_built_result_is_sent_back(rows: _Rows) -> None:
     with pytest.raises(ModelRetry, match="no step on the site yet"):
-        await read_result_table(single_context(StrategySession("plasmodb")))
+        await read_records(single_context(StrategySession("plasmodb")))
 
     assert rows.asked == []
 
@@ -130,7 +130,7 @@ async def test_a_column_the_report_does_not_offer_is_sent_back(rows: _Rows) -> N
     rows.refused = "overview"
 
     with pytest.raises(ModelRetry, match="overview"):
-        await read_result_table(single_context(_rooted()), columns=["overview"])
+        await read_records(single_context(_rooted()), columns=["overview"])
 
 
 async def test_an_enrichment_defers_on_the_result_step(
@@ -272,7 +272,7 @@ def _agent(model: FunctionModel) -> Agent[LeadDeps, str | DeferredToolRequests]:
         deps_type=LeadDeps,
         output_type=[str, DeferredToolRequests],
         tools=[
-            Tool(read_result_table),
+            Tool(read_records),
             Tool(run_enrichment, sequential=True),
         ],
         capabilities=[ToolReasons[LeadDeps]()],
@@ -294,7 +294,7 @@ async def test_a_table_read_with_a_reason_runs_without_it(rows: _Rows) -> None:
     ctx: RunContext[LeadDeps] = single_context(_rooted())
     model = _calling(
         (
-            "read_result_table",
+            "read_records",
             {"reason": "Name the products", "columns": ["gene_product"]},
         )
     )

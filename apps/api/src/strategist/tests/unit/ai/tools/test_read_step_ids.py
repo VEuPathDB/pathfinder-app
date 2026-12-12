@@ -194,7 +194,7 @@ def test_the_read_saves_nothing_and_the_save_is_never_a_read() -> None:
     }
 
     assert "It saves nothing" in described["read"]
-    assert "A save is never a read: ``read_step_ids``" in " ".join(
+    assert "A save is never a read: ``read_records``" in " ".join(
         described["save"].split()
     )
     assert STEP_IDS_CAP == 5000

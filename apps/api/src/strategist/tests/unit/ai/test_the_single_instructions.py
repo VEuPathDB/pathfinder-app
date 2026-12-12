@@ -58,7 +58,8 @@ def test_orthologs_in_a_genome_the_site_does_not_hold_are_found_here() -> None:
 
     assert "meet only through an ortholog transform" not in text
     assert (
-        "The ortholog transform (list_transforms) reaches only organisms held here."
+        "The ortholog transform (see Transforms in Site catalog) reaches only "
+        "organisms held here."
     ) in text
     assert (
         "GenesByOrthologPattern finds genes here with or without orthologs in any "

@@ -43,6 +43,7 @@ TURN_FIELDS = {
     "user_question_answers",
     "retrieved_memories",
     "thread_messages_json",
+    "turn_telemetry",
 }
 
 DOMAIN_FIELDS = {

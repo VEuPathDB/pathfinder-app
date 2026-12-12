@@ -31,9 +31,7 @@ READ_ONLY_TOOLS: frozenset[str] = frozenset(
 # repeat of one in the same run is refused and names the call that answered it.
 RECORD_READS: frozenset[str] = frozenset(
     {
-        "read_gene_record",
-        "lookup_gene_records",
-        "get_ai_expression_summary",
+        "read_genes",
     }
 )
 

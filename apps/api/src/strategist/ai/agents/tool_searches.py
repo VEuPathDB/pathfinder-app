@@ -10,10 +10,9 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.SEARCHES,
         words=ToolWords(
             verb="Probed",
-            one="a search",
+            one="searches",
             doing="Probing",
             base="Probe",
-            named_by="search.label",
         ),
     ),
     "combine_drafts": ToolDeclaration(
@@ -26,11 +25,11 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
             named_by="label",
         ),
     ),
-    "compare_search_variants": ToolDeclaration(
+    "diff_steps": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
         words=ToolWords(
             verb="Compared",
-            one="search variants",
+            one="gene sets",
             doing="Comparing",
             base="Compare",
         ),
@@ -39,16 +38,7 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.SEARCHES,
         words=ToolWords(
             verb="Counted",
-            one="a search by column",
-            doing="Counting",
-            base="Count",
-        ),
-    ),
-    "count_step_by_column": ToolDeclaration(
-        effect=ToolEffect.SEARCHES,
-        words=ToolWords(
-            verb="Counted",
-            one="a step by column",
+            one="records by column",
             doing="Counting",
             base="Count",
         ),

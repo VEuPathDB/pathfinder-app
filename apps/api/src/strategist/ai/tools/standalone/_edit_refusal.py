@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from pydantic import JsonValue
 
 from strategist.ai.graph.runtime import AgentDeps
@@ -25,18 +23,3 @@ async def refusal_context(deps: AgentDeps, op: GraphOperation) -> dict[str, Json
         case _:
             pass
     return {}
-
-
-async def batch_refusal_context(
-    deps: AgentDeps, ops: Sequence[GraphOperation]
-) -> dict[str, JsonValue]:
-    edited: list[UpdateStepParamsOp] = []
-    for op in ops:
-        match op:
-            case UpdateStepParamsOp():
-                edited.append(op)
-            case _:
-                pass
-    if len({op.step_id for op in edited}) != 1:
-        return {}
-    return await refusal_context(deps, edited[0])

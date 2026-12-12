@@ -1,7 +1,9 @@
-"""In-turn draft workspace tools: probe searches, combine sets, inspect samples, and commit."""
+"""In-turn draft workspace tools: batched probing, local combines, and commit."""
 
 from __future__ import annotations
 
+import asyncio
+from dataclasses import dataclass
 from typing import Annotated
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
@@ -15,22 +17,27 @@ from veupathdb.domain.strategy import (
     CombineOp,
     StrategyStepNode,
 )
+from veupathdb.errors import VEuPathDBError, WDKError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.single.replacing import ask_before_replacing
 from strategist.ai.tools.standalone._draft_helpers import (
+    MAX_SAMPLE_CAP,
     SAMPLE_LIMIT,
     CombineDraftsResult,
     CombineSide,
-    InspectDraftResult,
-    ProbeSearchResult,
-    current_strategy_side,
-    draft_side,
+    DraftOverlap,
+    ProbeBatchResult,
+    ProbeSearchEntry,
+    check_entry_anchors,
     fetch_samples,
     normalize_combine_op,
+    pairwise_overlaps,
     require_draft,
+    resolve_combine_sides,
     set_combine,
+    store_probed_draft,
 )
 from strategist.ai.tools.standalone.search_reads import build_search
 from strategist.ai.tools.standalone.strategy import written_tree
@@ -46,99 +53,132 @@ from strategist.domain.strategy.draft import (
     DraftStepSummary,
     combine_sanity_flags,
 )
+from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.evidence.comparisons import run_probe_search
-from strategist.services.experiment.variant_comparison import VariantInput
+from strategist.services.experiment.draft_probe import ProbedSearch
+from strategist.services.experiment.variant_comparison import VariantInput, VariantSpec
 from strategist.services.strategies.reconcile_draft import reconcile_committed_draft
 
-_MAX_INSPECT_LIMIT = 20
+_MAX_PROBE_BATCH = 8
 _PAIR_COUNT = 2
+_HTTP_BAD_REQUEST = 400
+_HTTP_UNPROCESSABLE = 422
+
+
+@dataclass(frozen=True, slots=True)
+class _ProbedItem:
+    spec: VariantSpec
+    probed: ProbedSearch
+
+
+@dataclass(frozen=True, slots=True)
+class _FailedProbe:
+    error: str
+    exc: Exception
+
+
+async def _run_one_probe(
+    ctx: RunContext[LeadDeps],
+    search: VariantInput,
+    *,
+    sample_limit: int,
+    extra_columns: tuple[str, ...],
+) -> _ProbedItem | _FailedProbe:
+    try:
+        spec = await build_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
+        probed = await run_probe_search(
+            ctx.deps.site_id,
+            spec,
+            sample_limit=sample_limit,
+            extra_columns=extra_columns,
+        )
+    except WDKError as exc:
+        if exc.status in {_HTTP_BAD_REQUEST, _HTTP_UNPROCESSABLE}:
+            return _FailedProbe(error=str(exc), exc=exc)
+        raise
+    except (ModelRetry, VEuPathDBError) as exc:
+        return _FailedProbe(error=str(exc), exc=exc)
+    return _ProbedItem(spec=spec, probed=probed)
 
 
 async def probe_search(
     ctx: RunContext[LeadDeps],
-    search: VariantInput,
+    searches: Annotated[
+        list[VariantInput], Field(min_length=1, max_length=_MAX_PROBE_BATCH)
+    ],
     extra_columns: list[str] | None = None,
-) -> ToolReturn[ProbeSearchResult]:
-    """Run one search against WDK without creating a strategy step, and keep it
-    in this turn's draft workspace.
+    check_gene_ids: list[str] | None = None,
+    sample_limit: Annotated[int, Field(ge=0, le=MAX_SAMPLE_CAP)] = SAMPLE_LIMIT,
+) -> ToolReturn[ProbeBatchResult]:
+    """Run 1 to 8 searches concurrently without creating strategy steps, keeping
+    each result in this turn's draft workspace.
 
-    Inspect the returned count, genome percentage, organism spread, sample gene
-    products, and sanity flags before combining drafts or committing a strategy.
+    Inspect counts, genome percentage, organism spread, sample genes, anchor
+    checks, pairwise overlaps, and sanity flags before combining or committing.
+
+    Args:
+        searches: 1 to 8 searches (or variants of one search) to probe.
+        extra_columns: Optional extra columns to include on sample gene records.
+        check_gene_ids: Optional known anchor gene IDs to check for presence in
+            each probed draft.
+        sample_limit: Max sample genes returned per probe (0 to 20, default 12).
     """
-    spec = await build_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
-    probed = await run_probe_search(
-        ctx.deps.site_id, spec, extra_columns=extra_columns or ()
-    )
-    handle = ctx.deps.drafts.next_handle()
-    ast_node = StrategyStepNode(
-        id=handle,
-        search_name=spec.search_name,
-        display_name=spec.label,
-        parameters=dict(spec.parameters),
-    )
-    summary = DraftStepSummary(
-        handle=handle,
-        kind="leaf",
-        label=spec.label,
-        search_name=spec.search_name,
-        record_type=spec.record_type,
-        total_count=probed.total_count,
-        genome_percent=probed.genome_percent,
-        read_to_cap=probed.read_to_cap,
-        parameters=probed.effective_params,
-        flags=probed.flags,
-        sample_genes=probed.sample_genes,
-        organisms=probed.organisms,
-    )
-    ctx.deps.drafts.add(
-        DraftEntry(
-            summary=summary,
-            ast=ast_node,
-            record_keys=probed.record_keys,
-            gene_ids=probed.gene_ids,
-            samples_by_id={s.gene_id: s for s in probed.sample_genes},
+    cols = tuple(extra_columns or ())
+    outcomes = await asyncio.gather(
+        *(
+            _run_one_probe(ctx, search, sample_limit=sample_limit, extra_columns=cols)
+            for search in searches
         )
     )
-    result = ProbeSearchResult(
-        handle=handle,
-        label=spec.label,
-        total_count=probed.total_count,
-        genome_percent=probed.genome_percent,
-        read_to_cap=probed.read_to_cap,
-        effective_params=probed.effective_params,
-        organisms=probed.organisms,
-        sample_genes=probed.sample_genes,
-        flags=probed.flags,
+    entries: list[ProbeSearchEntry] = []
+    stored_entries: list[DraftEntry] = []
+    failed_probes: list[_FailedProbe] = []
+    last_handle: str | None = None
+    for search, outcome in zip(searches, outcomes, strict=True):
+        if isinstance(outcome, _FailedProbe):
+            failed_probes.append(outcome)
+            entries.append(ProbeSearchEntry(label=search.label, error=outcome.error))
+            continue
+        draft_entry, entry = store_probed_draft(
+            ctx.deps.drafts, outcome.spec, outcome.probed, check_gene_ids
+        )
+        last_handle = draft_entry.summary.handle
+        stored_entries.append(draft_entry)
+        entries.append(entry)
+
+    if not stored_entries:
+        if len(failed_probes) == 1 and isinstance(
+            failed_probes[0].exc, ProblemsRefusal
+        ):
+            raise failed_probes[0].exc
+        errors = "; ".join(f"{e.label}: {e.error}" for e in entries if e.error)
+        raise ModelRetry(errors)
+
+    overlaps = (
+        pairwise_overlaps(stored_entries) if len(stored_entries) >= _PAIR_COUNT else []
     )
-    status: ToolSummaryStatus = (
-        "empty" if probed.total_count == 0 else ("warn" if probed.flags else "ok")
-    )
+    has_error = any(e.error is not None for e in entries)
+    has_warn = has_error or any(bool(e.flags) for e in entries)
+    if len(stored_entries) == 1 and len(entries) == 1:
+        only = entries[0]
+        action = f"Probed {only.label}"
+        count = only.total_count or 0
+        res_line = counted_records(count, stored_entries[0].summary.record_type)
+        status: ToolSummaryStatus = (
+            "empty" if count == 0 else ("warn" if has_warn else "ok")
+        )
+    else:
+        action = f"Probed {len(entries)} searches"
+        res_line = f"{len(stored_entries)} of {len(entries)} drafted"
+        status = "warn" if has_warn else "ok"
     return with_summary(
-        result,
-        action=f"Probed {spec.label}",
-        result=counted_records(probed.total_count, spec.record_type),
+        ProbeBatchResult(probes=entries, overlaps=overlaps),
+        action=action,
+        result=res_line,
         ctx=ctx,
         status=status,
-        extra=[draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)],
+        extra=[draft_snapshot_chunk(ctx.deps.drafts, active_handle=last_handle)],
     )
-
-
-async def _resolve_combine_sides(
-    ctx: RunContext[LeadDeps], handles: list[str]
-) -> list[CombineSide]:
-    if len(set(handles)) != len(handles):
-        msg = "Cannot combine a draft with itself; pass distinct handles."
-        raise ModelRetry(msg)
-    if "current_strategy" in handles[1:]:
-        msg = '"current_strategy" may only appear as the first handle in handles.'
-        raise ModelRetry(msg)
-    sides: list[CombineSide] = []
-    for index, handle in enumerate(handles):
-        if index == 0 and handle == "current_strategy":
-            sides.append(await current_strategy_side(ctx))
-        else:
-            sides.append(draft_side(require_draft(ctx.deps.drafts, handle)))
-    return sides
 
 
 def _fold_combine(
@@ -199,13 +239,17 @@ async def combine_drafts(
     ctx: RunContext[LeadDeps],
     handles: Annotated[list[str], Field(min_length=2)],
     operator: CombineOp,
+    *,
     label: str | None = None,
+    check_gene_ids: list[str] | None = None,
+    extra_columns: list[str] | None = None,
+    sample_limit: Annotated[int, Field(ge=0, le=MAX_SAMPLE_CAP)] = SAMPLE_LIMIT,
 ) -> ToolReturn[CombineDraftsResult]:
     """Combine two or more drafted steps (or ``"current_strategy"`` first)
     locally using exact INTERSECT, UNION, or MINUS operations.
     """
     op = normalize_combine_op(operator)
-    sides = await _resolve_combine_sides(ctx, handles)
+    sides = await resolve_combine_sides(ctx, handles)
     handle = ctx.deps.drafts.next_handle()
     effective_label = label or f" {op.value} ".join(side.label for side in sides)
     combined_ast, combined_keys, combined_genes, flags = _fold_combine(
@@ -225,14 +269,20 @@ async def combine_drafts(
         )
         added_count = None
 
-    target_ids = sorted(combined_genes)[:SAMPLE_LIMIT]
+    target_ids = sorted(combined_genes)[:sample_limit]
     known: dict[str, DraftSampleRecord] = {}
-    for side in reversed(sides):
-        known.update(side.samples_by_id)
+    if not extra_columns:
+        for side in reversed(sides):
+            known.update(side.samples_by_id)
     missing = [gid for gid in target_ids if gid not in known]
     if missing:
         known.update(
-            await fetch_samples(ctx.deps.site_id, sides[-1].record_type, missing)
+            await fetch_samples(
+                ctx.deps.site_id,
+                sides[-1].record_type,
+                missing,
+                extra_columns=extra_columns or (),
+            )
         )
     sample_genes = [known[gid] for gid in target_ids if gid in known]
 
@@ -260,6 +310,9 @@ async def combine_drafts(
             },
         )
     )
+    held, not_held, unread = check_entry_anchors(
+        ctx.deps.drafts, handle, check_gene_ids
+    )
     result = CombineDraftsResult(
         handle=handle,
         label=effective_label,
@@ -269,6 +322,9 @@ async def combine_drafts(
         combined_count=combined_count,
         kept_percent=kept_percent,
         added_count=added_count,
+        held_anchors=held,
+        not_held_anchors=not_held,
+        unread_anchors=unread,
         sample_genes=sample_genes,
         flags=flags,
     )
@@ -287,84 +343,6 @@ async def combine_drafts(
         ctx=ctx,
         status=status,
         extra=[draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)],
-    )
-
-
-async def inspect_draft(
-    ctx: RunContext[LeadDeps],
-    handle: str,
-    anchor_genes: list[str] | None = None,
-    sample_limit: int = 20,
-    extra_columns: list[str] | None = None,
-) -> ToolReturn[InspectDraftResult]:
-    """Check whether known anchor genes appear in a drafted step and inspect
-    up to 20 sample gene records with optional extra columns.
-    """
-    entry = require_draft(ctx.deps.drafts, handle)
-    anchors = list(dict.fromkeys(anchor_genes or ()))
-    held_anchors = [gid for gid in anchors if gid in entry.gene_ids]
-    if entry.summary.read_to_cap:
-        not_held_anchors: list[str] = []
-        unread_anchors = [gid for gid in anchors if gid not in entry.gene_ids]
-    else:
-        not_held_anchors = [gid for gid in anchors if gid not in entry.gene_ids]
-        unread_anchors = []
-    checked = {
-        **dict.fromkeys(held_anchors, True),
-        **dict.fromkeys(not_held_anchors, False),
-    }
-    if checked:
-        entry = ctx.deps.drafts.update_anchors(handle, checked)
-
-    limit = max(0, min(sample_limit, _MAX_INSPECT_LIMIT))
-    candidate_ids = (
-        sorted(entry.gene_ids)
-        if entry.gene_ids
-        else [s.gene_id for s in entry.summary.sample_genes]
-    )
-    target_ids = candidate_ids[:limit]
-    if not target_ids:
-        sample_genes: list[DraftSampleRecord] = []
-    elif extra_columns:
-        fetched = await fetch_samples(
-            ctx.deps.site_id,
-            entry.summary.record_type,
-            target_ids,
-            extra_columns=extra_columns,
-        )
-        sample_genes = [fetched[gid] for gid in target_ids if gid in fetched]
-    else:
-        known = dict(entry.samples_by_id)
-        missing = [gid for gid in target_ids if gid not in known]
-        if missing:
-            known.update(
-                await fetch_samples(
-                    ctx.deps.site_id, entry.summary.record_type, missing
-                )
-            )
-        sample_genes = [known[gid] for gid in target_ids if gid in known]
-
-    result = InspectDraftResult(
-        handle=handle,
-        label=entry.summary.label,
-        total_count=entry.summary.total_count,
-        read_to_cap=entry.summary.read_to_cap,
-        held_anchors=held_anchors,
-        not_held_anchors=not_held_anchors,
-        unread_anchors=unread_anchors,
-        sample_genes=sample_genes,
-        flags=entry.summary.flags,
-    )
-    return with_summary(
-        result,
-        action=f"Inspected {entry.summary.label}",
-        result=f"{len(held_anchors)} held, {len(sample_genes)} sampled",
-        ctx=ctx,
-        extra=(
-            []
-            if ctx.deps.drafts.committed
-            else [draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)]
-        ),
     )
 
 
@@ -407,10 +385,10 @@ async def commit_strategy(
 
 __all__ = [
     "CombineDraftsResult",
-    "InspectDraftResult",
-    "ProbeSearchResult",
+    "DraftOverlap",
+    "ProbeBatchResult",
+    "ProbeSearchEntry",
     "combine_drafts",
     "commit_strategy",
-    "inspect_draft",
     "probe_search",
 ]

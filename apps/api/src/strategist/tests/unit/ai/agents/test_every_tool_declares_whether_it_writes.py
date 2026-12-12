@@ -8,12 +8,12 @@ from strategist.tests._support.tool_names import all_tool_names
 
 _READS = frozenset(
     {
-        "list_transforms",
+        "list_columns",
+        "read_records",
+        "read_genes",
         "preview_eda_subset",
         *CHECK_TOOL_NAMES,
         "plan_gene_model_audit",
-        "read_result_table",
-        "inspect_draft",
     }
 )
 _AUDIT_STATE_READS = frozenset(
@@ -23,9 +23,8 @@ _SEARCHES = frozenset(
     {
         "probe_search",
         "combine_drafts",
-        "compare_search_variants",
+        "diff_steps",
         "count_by_column",
-        "count_step_by_column",
         "run_control_tests_on_step",
         "run_enrichment",
     }

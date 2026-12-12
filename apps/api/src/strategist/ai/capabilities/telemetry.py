@@ -32,7 +32,7 @@ def _result_chars(result: Any) -> int:
     if isinstance(value, str):
         return len(value)
     if isinstance(value, BaseModel):
-        return len(value.model_dump_json())
+        return len(json.dumps(value.model_dump(mode="json"), default=str))
     return len(json.dumps(value, default=str))
 
 

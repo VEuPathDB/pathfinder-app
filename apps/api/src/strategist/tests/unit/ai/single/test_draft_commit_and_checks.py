@@ -23,9 +23,9 @@ from strategist.ai.tools.standalone import (
     strategy,
     strategy_graph,
 )
+from strategist.ai.tools.standalone.diff_steps import diff_steps
 from strategist.ai.tools.standalone.draft_tools import (
     commit_strategy,
-    inspect_draft,
     probe_search,
 )
 from strategist.ai.tools.standalone.stated_typing import StatedStepNode
@@ -156,7 +156,7 @@ async def test_commit_strategy_asks_before_replacing_reconciles_drift_and_emits_
 
     ctx = lead_run_context(strategy_session=session)
     await probe_search(
-        ctx, VariantInput(label="Kinases", search_name="GenesByText", parameters={})
+        ctx, [VariantInput(label="Kinases", search_name="GenesByText", parameters={})]
     )
 
     out = await commit_strategy(ctx, "d1", description="Kinase genes")
@@ -249,10 +249,20 @@ async def test_check_strategy_surfaces_draft_flags_and_samples_to_judge() -> Non
 async def test_build_strategy_marks_draft_committed_and_inspect_skips_reemit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_simple_probe(monkeypatch, {"Kinases": _probed(["G1", "G2"])})
+    _patch_simple_probe(
+        monkeypatch,
+        {
+            "Kinases": _probed(["G1", "G2"]),
+            "Secretory": _probed(["G2", "G3"]),
+        },
+    )
     ctx = lead_run_context()
     await probe_search(
-        ctx, VariantInput(label="Kinases", search_name="GenesByText", parameters={})
+        ctx,
+        [
+            VariantInput(label="Kinases", search_name="GenesByText", parameters={}),
+            VariantInput(label="Secretory", search_name="GenesByText", parameters={}),
+        ],
     )
 
     async def _fake_build(
@@ -274,5 +284,5 @@ async def test_build_strategy_marks_draft_committed_and_inspect_skips_reemit(
     [snap] = _chunks(out.metadata, "data-draft-snapshot")
     assert snap.data["committed"] is True
 
-    inspected = await inspect_draft(ctx, "d1")
+    inspected = await diff_steps(ctx, "d1", "d2")
     assert _chunks(inspected.metadata, "data-draft-snapshot") == []

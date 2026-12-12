@@ -30,9 +30,11 @@ from strategist.ai.single.shared_pins import (
     explore_may_call,
     explore_may_send_back,
     hold_the_redirect_short,
+    pinned_conditional_tools,
     pinned_gene_record_rule,
     pinned_off_topic_redirect,
     pinned_research_reads,
+    pinned_site_catalog_summary,
     pinned_unreadable_strategy,
 )
 from strategist.ai.single.shared_toolsets import build_sweep_toolset, turn_tool_sources
@@ -154,6 +156,8 @@ def build_single_agent() -> ExploreAgent:
         pinned_eda_sheet,
         pinned_research_reads,
         pinned_gene_record_rule,
+        pinned_site_catalog_summary,
+        pinned_conditional_tools,
         pinned_unreadable_strategy,
         pinned_off_topic_redirect,
         pinned_limit_warning,

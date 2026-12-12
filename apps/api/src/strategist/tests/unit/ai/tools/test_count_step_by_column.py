@@ -11,8 +11,8 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKStepTree
 
-from strategist.ai.tools.standalone import step_tally
-from strategist.ai.tools.standalone.step_tally import count_step_by_column
+from strategist.ai.tools.standalone import column_tally
+from strategist.ai.tools.standalone.column_tally import count_by_column
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.experiment.column_tally import (
     ColumnTally,
@@ -95,7 +95,7 @@ class _Ran:
 @pytest.fixture
 def ran(monkeypatch: pytest.MonkeyPatch) -> _Ran:
     fake = _Ran()
-    monkeypatch.setattr(step_tally, "run_step_tally", fake)
+    monkeypatch.setattr(column_tally, "run_step_tally", fake)
     return fake
 
 
@@ -104,7 +104,9 @@ async def test_a_transform_step_is_counted_and_linked_on_the_site(ran: _Ran) -> 
         site_id="orthomcl", strategy_session=_singletons_then_proteins()
     )
 
-    result = await count_step_by_column(ctx, _PROTEINS_STEP, "abbreviation")
+    result = await count_by_column(
+        ctx, column="abbreviation", wdk_step_id=_PROTEINS_STEP
+    )
 
     step_url = result_list_url("orthomcl", _STRATEGY, _PROTEINS_STEP)
     assert step_url.endswith(
@@ -147,7 +149,7 @@ async def test_a_step_the_strategy_does_not_hold_goes_back_to_the_model(
     )
 
     with pytest.raises(ModelRetry) as refused:
-        await count_step_by_column(ctx, 1, "abbreviation")
+        await count_by_column(ctx, column="abbreviation", wdk_step_id=1)
 
     assert str(refused.value) == (
         "Step 1 is not a step of this strategy. It holds "
@@ -162,7 +164,7 @@ async def test_a_strategy_with_no_built_step_says_so(ran: _Ran) -> None:
     )
 
     with pytest.raises(ModelRetry) as refused:
-        await count_step_by_column(ctx, 1, "abbreviation")
+        await count_by_column(ctx, column="abbreviation", wdk_step_id=1)
 
     assert str(refused.value) == (
         "Step 1 is not a step of this strategy. It holds no step yet."
@@ -175,7 +177,7 @@ async def test_the_count_and_the_link_name_the_strategys_site(ran: _Ran) -> None
         site_id="plasmodb", strategy_session=_singletons_then_proteins()
     )
 
-    await count_step_by_column(ctx, _PROTEINS_STEP, "abbreviation")
+    await count_by_column(ctx, column="abbreviation", wdk_step_id=_PROTEINS_STEP)
 
     ((step, _),) = ran.asked
     assert (step.site_id, step.step_url) == (
@@ -192,8 +194,8 @@ async def test_a_server_error_fails_the_count_and_refuses_no_column(
     )
 
     with pytest.raises(WDKError):
-        await count_step_by_column(ctx, _PROTEINS_STEP, "taxon_name")
-    await count_step_by_column(ctx, _PROTEINS_STEP, "abbreviation")
+        await count_by_column(ctx, column="taxon_name", wdk_step_id=_PROTEINS_STEP)
+    await count_by_column(ctx, column="abbreviation", wdk_step_id=_PROTEINS_STEP)
 
     assert [step.refused for step, _ in ran.asked] == [frozenset(), frozenset()]
 
@@ -206,7 +208,7 @@ async def test_a_column_the_site_cannot_count_goes_back_to_the_model(
     )
 
     with pytest.raises(ModelRetry, match="cannot be counted by length"):
-        await count_step_by_column(ctx, _PROTEINS_STEP, "length")
+        await count_by_column(ctx, column="length", wdk_step_id=_PROTEINS_STEP)
 
     assert ctx.deps.state.turn_markers.tallies == []
 
@@ -217,9 +219,9 @@ async def test_a_refused_column_is_not_offered_again_on_that_step(ran: _Ran) -> 
     )
 
     with pytest.raises(ModelRetry):
-        await count_step_by_column(ctx, _PROTEINS_STEP, "length")
-    await count_step_by_column(ctx, _PROTEINS_STEP, "abbreviation")
-    await count_step_by_column(ctx, _GROUPS_STEP, "abbreviation")
+        await count_by_column(ctx, column="length", wdk_step_id=_PROTEINS_STEP)
+    await count_by_column(ctx, column="abbreviation", wdk_step_id=_PROTEINS_STEP)
+    await count_by_column(ctx, column="abbreviation", wdk_step_id=_GROUPS_STEP)
 
     assert [(step.wdk_step_id, step.refused) for step, _ in ran.asked] == [
         (_PROTEINS_STEP, frozenset()),
@@ -245,7 +247,7 @@ def _transcripts() -> StrategySession:
 async def test_a_transcript_step_is_counted_in_genes(ran: _Ran) -> None:
     ctx = lead_run_context(site_id="plasmodb", strategy_session=_transcripts())
 
-    await count_step_by_column(ctx, 441031663, "organism", top=5)
+    await count_by_column(ctx, column="organism", wdk_step_id=441031663, top=5)
 
     ((step, column),) = ran.asked
     assert (step.record_type, step.record_noun, column, ran.tops) == (
@@ -262,7 +264,7 @@ async def test_the_counts_are_lines_of_the_turns_facts(ran: _Ran) -> None:
         site_id="orthomcl", strategy_session=_singletons_then_proteins()
     )
 
-    await count_step_by_column(ctx, _PROTEINS_STEP, "abbreviation")
+    await count_by_column(ctx, column="abbreviation", wdk_step_id=_PROTEINS_STEP)
 
     [tally] = ctx.deps.state.turn_markers.tallies
     lines = tally.lines()

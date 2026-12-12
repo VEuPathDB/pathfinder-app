@@ -1,42 +1,166 @@
-"""Standalone gene record lookup tools for pydantic-ai migration."""
+"""Consolidated batch gene lookup, record inspection, and expression tool."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Annotated, Literal
 
 from assistant_core.graph.tool_summary import count_noun, with_summary
-from pydantic_ai import RunContext
+from assistant_core.platform.pydantic_base import CamelModel
+from pydantic import ConfigDict, Field
+from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.errors import VEuPathDBError, VEuPathDBErrorCode
-from veupathdb_mcp import ToolErrorPayload, tool_error
-from veupathdb_mcp.gene_lookup import (
-    GeneSearchResult,
-    lookup_genes_by_text,
-)
+from veupathdb.errors import VEuPathDBError
+from veupathdb_mcp.gene_lookup import GeneSearchResult, lookup_genes_by_text
 from veupathdb_mcp.wdk import GeneExpressionSummary, get_gene_expression_summary
 
-from strategist.ai.graph.runtime import AgentDeps
+from strategist.ai.tools.standalone.gene_record import (
+    GeneRecordReader,
+    to_read_record,
+)
+from strategist.services.gene_records import read
+from strategist.services.gene_records.read import GeneRecordSummary
+
+_MAX_BATCH_GENES = 25
 
 
-async def lookup_gene_records(
-    ctx: RunContext[AgentDeps],
-    query: str,
+class GeneReadEntry(CamelModel):
+    """Result for one requested gene ID inside ``read_genes``."""
+
+    model_config = ConfigDict(frozen=True)
+
+    gene_id: str
+    record: GeneRecordSummary | None = None
+    expression: GeneExpressionSummary | None = None
+    error: str | None = None
+
+
+class ReadGenesResult(CamelModel):
+    """Unified output of ``read_genes`` for ID lookups or free-text queries."""
+
+    model_config = ConfigDict(frozen=True)
+
+    mode: Literal["lookup", "records"]
+    search: GeneSearchResult | None = None
+    records: list[GeneReadEntry] = Field(default_factory=list)
+
+
+async def _fetch_one_gene(
+    ctx: RunContext[GeneRecordReader],
+    gene_id: str,
+    *,
+    ortholog_organism: str | None,
+    include_expression: bool,
+) -> GeneReadEntry:
+    try:
+        found = await read.read_gene_record(
+            ctx.deps.site_id,
+            gene_id,
+            ortholog_organism=ortholog_organism,
+            about=ctx.deps.resolving(),
+        )
+    except (ModelRetry, VEuPathDBError, OSError) as exc:
+        return GeneReadEntry(gene_id=gene_id, error=str(exc))
+
+    ctx.deps.turn_markers.record_read(to_read_record(found))
+    expression: GeneExpressionSummary | None = None
+    if include_expression:
+        try:
+            expression = await get_gene_expression_summary(
+                ctx.deps.site_id, found.gene_id
+            )
+        except (VEuPathDBError, OSError) as exc:
+            return GeneReadEntry(gene_id=gene_id, record=found, error=str(exc))
+    return GeneReadEntry(gene_id=found.gene_id, record=found, expression=expression)
+
+
+async def _read_records_batch(
+    ctx: RunContext[GeneRecordReader],
+    gene_ids: list[str],
+    *,
+    ortholog_organism: str | None,
+    include_expression: bool,
+) -> ToolReturn[ReadGenesResult]:
+    unique_ids = list(dict.fromkeys(gene_ids))
+    entries = list(
+        await asyncio.gather(
+            *(
+                _fetch_one_gene(
+                    ctx,
+                    gid,
+                    ortholog_organism=ortholog_organism,
+                    include_expression=include_expression,
+                )
+                for gid in unique_ids
+            )
+        )
+    )
+    ok_entries = [entry for entry in entries if entry.record is not None]
+    if not ok_entries:
+        errors = "; ".join(f"{e.gene_id}: {e.error}" for e in entries if e.error)
+        msg = f"None of the requested genes could be read: {errors}."
+        raise ModelRetry(msg)
+
+    action = (
+        f"Read {ok_entries[0].gene_id}"
+        if len(unique_ids) == 1
+        else f"Read {count_noun(len(unique_ids), 'gene')}"
+    )
+    summary_line = (
+        ok_entries[0].record.result_line()
+        if len(ok_entries) == 1 and ok_entries[0].record is not None
+        else f"{len(ok_entries)} of {len(entries)} read"
+    )
+    return with_summary(
+        ReadGenesResult(mode="records", records=entries),
+        action=action,
+        result=summary_line,
+        ctx=ctx,
+        status="warn" if len(ok_entries) < len(entries) else "ok",
+    )
+
+
+async def read_genes(
+    ctx: RunContext[GeneRecordReader],
+    *,
+    gene_ids: Annotated[list[str], Field(min_length=1, max_length=_MAX_BATCH_GENES)]
+    | None = None,
+    query: str | None = None,
     organism: str | None = None,
-    limit: int = 10,
-) -> ToolReturn[GeneSearchResult]:
-    """Look up gene records by name, symbol, or description using VEuPathDB site-search.
+    limit: Annotated[int, Field(ge=1, le=50)] = 10,
+    include_expression: bool = False,
+    ortholog_organism: str | None = None,
+) -> ToolReturn[ReadGenesResult]:
+    """Read gene records (by 1 to 25 gene IDs) or look up genes by symbol/text. Read-only.
 
-    Use this to resolve human-readable gene names (from literature or user input)
-    to VEuPathDB gene IDs.
-
-    ``implied_organism`` names an organism the query's words suggest when no
-    ``organism`` is given: its genes rank first, and no gene is filtered out.
+    Pass ``gene_ids`` to read gene records (product, organism, chromosome,
+    exons, orthologs); set ``include_expression=True`` to include each gene's
+    AI expression summary in the same call. Pass ``query`` (without
+    ``gene_ids``) to resolve gene names, symbols, or keywords to VEuPathDB IDs.
 
     Args:
-        ctx: Agent run context.
-        query: Free-text query to search for gene records -- gene name, symbol,
-            locus tag, product description, or keyword (e.g. 'PfAP2-G',
-            'gametocyte surface antigen', 'Pfs25').
-        organism: Organism filter (e.g. 'Plasmodium falciparum 3D7').
-            Omit to search across all organisms on the site.
-        limit: Max results to return (default 10).
+        gene_ids: 1 to 25 gene IDs on this site, e.g. ``['PF3D7_1133400']``.
+        query: Free-text gene lookup query (e.g. ``'PfAP2-G'`` or ``'Pfs25'``).
+        organism: Optional organism filter for ``query`` lookups.
+        limit: Max search hits when ``query`` is used (default 10, max 50).
+        include_expression: Also fetch the site's cached expression summary
+            for each gene in ``gene_ids``.
+        ortholog_organism: Optional target organism name to inspect ortholog rows
+            on each returned gene record.
     """
+    if gene_ids is not None and query is not None:
+        msg = "Pass either gene_ids or query, not both."
+        raise ModelRetry(msg)
+    if gene_ids is not None:
+        return await _read_records_batch(
+            ctx,
+            gene_ids,
+            ortholog_organism=ortholog_organism,
+            include_expression=include_expression,
+        )
+    if not query:
+        msg = "Pass gene_ids (1-25 IDs) to read records or query to look up genes."
+        raise ModelRetry(msg)
     found = await lookup_genes_by_text(
         ctx.deps.site_id,
         query,
@@ -45,7 +169,7 @@ async def lookup_gene_records(
         about=ctx.deps.resolving(),
     )
     return with_summary(
-        found,
+        ReadGenesResult(mode="lookup", search=found),
         action=f"Looked up genes for {query}",
         result=count_noun(found.total_count, "gene"),
         ctx=ctx,
@@ -53,44 +177,4 @@ async def lookup_gene_records(
     )
 
 
-async def get_ai_expression_summary(
-    ctx: RunContext[AgentDeps],
-    gene_id: str,
-) -> ToolReturn[GeneExpressionSummary | ToolErrorPayload]:
-    """Read the VEuPathDB site's own AI summary of one gene's expression data.
-
-    The site generates and caches these summaries itself; this tool only reads
-    what is already there. A gene the site has not summarized returns
-    `unavailable_reason`, which is the answer to relay.
-
-    Args:
-        ctx: Agent run context.
-        gene_id: A gene source id on this site, for example 'PF3D7_1133400'.
-    """
-    try:
-        found = await get_gene_expression_summary(ctx.deps.site_id, gene_id)
-    except (VEuPathDBError, OSError) as exc:
-        return with_summary(
-            tool_error(VEuPathDBErrorCode.WDK_ERROR, str(exc)),
-            action=f"Read the expression summary of {gene_id}",
-            result="The site did not answer",
-            ctx=ctx,
-            status="warn",
-        )
-    if found.summary is None:
-        return with_summary(
-            found,
-            action=f"Read the expression summary of {found.gene_id}",
-            result="No summary on the site",
-            ctx=ctx,
-            status="empty",
-        )
-    # The site states what its summary covers. The caveat goes before the
-    # headline, which the summary line's length limit may cut.
-    covers = " (part of the experiment set)" if found.based_on_incomplete_data else ""
-    return with_summary(
-        found,
-        action=f"Read the expression summary of {found.gene_id}{covers}",
-        result=found.summary.headline,
-        ctx=ctx,
-    )
+__all__ = ["GeneReadEntry", "ReadGenesResult", "read_genes"]

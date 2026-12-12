@@ -18,15 +18,6 @@ ACCOUNT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Read",
         ),
     ),
-    "read_step_ids": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read the genes of",
-            one="a step",
-            doing="Reading the genes of",
-            base="Read the genes of",
-        ),
-    ),
     "list_gene_sets": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
@@ -97,15 +88,6 @@ ACCOUNT_READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="a control set",
             doing="Reading",
             base="Read",
-        ),
-    ),
-    "step_columns": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read the columns of",
-            one="a step",
-            doing="Reading the columns of",
-            base="Read the columns of",
         ),
     ),
 }

@@ -18,7 +18,6 @@ const INTERNAL = /\b(EDA|WDK|FRAME|BUILD|VERIFY|Frame|Ledger|Lead|sub-agent)\b/;
 const REGISTERED = [
   "add_step_filter",
   "adopt_separating_strategy",
-  "apply_operations",
   "ask_eda_cut",
   "ask_to_read_the_account",
   "audit_gene_evidence",
@@ -34,37 +33,36 @@ const REGISTERED = [
   "build_strategy",
   "check_strategy",
   "clear_strategy",
-  "compare_search_variants",
+  "combine_drafts",
+  "commit_strategy",
   "compare_variants_scored",
   "consult_user",
   "count_by_column",
   "count_search",
-  "count_step_by_column",
   "create_eda_step",
   "delete_step",
   "describe_eda_study",
+  "diff_steps",
   "export_result",
+  "forget_memory",
   "genes_in_search",
-  "get_ai_expression_summary",
   "get_live_strategy_state",
   "get_parameter_options",
-  "get_record_types",
   "get_search_overview",
   "get_strategy",
   "insert_saved_strategy",
   "list_audit_findings",
   "list_audit_runs",
+  "list_columns",
   "list_control_sets",
   "list_gene_sets",
   "list_my_threads",
-  "list_record_columns",
-  "list_transforms",
-  "lookup_gene_records",
   "lookup_phyletic_codes",
   "open_eda_analysis",
   "optimize_search_parameters",
   "plan_gene_model_audit",
   "preview_eda_subset",
+  "probe_search",
   "propose_readings",
   "rate_with_interval",
   "read_audit_findings",
@@ -74,17 +72,13 @@ const REGISTERED = [
   "read_experiment",
   "read_gene_ids_from_gene_set",
   "read_gene_ids_from_strategy",
-  "read_gene_record",
   "read_gene_set",
+  "read_genes",
   "read_my_strategies",
   "read_my_thread",
-  "read_result_table",
-  "read_search_table",
-  "read_step_ids",
+  "read_records",
   "record_gene_model_verdicts",
   "remember",
-  "rename_strategy",
-  "replace_subtree",
   "research_literature_search",
   "research_web_search",
   "review_audit_run",
@@ -99,7 +93,6 @@ const REGISTERED = [
   "separate_controls",
   "set_eda_filters",
   "start_gene_model_audit",
-  "step_columns",
   "suggest_next_steps",
   "suggest_questions",
   "undo_last_change",
@@ -142,7 +135,14 @@ describe("humanizeToolName", () => {
     );
   });
 
-  it("names the rename by what it does", () => {
+  it("maps the consolidated read and diff tools cleanly", () => {
+    expect(humanizeToolName("list_columns")).toBe("List columns");
+    expect(humanizeToolName("read_records")).toBe("Read records");
+    expect(humanizeToolName("read_genes")).toBe("Read genes");
+    expect(humanizeToolName("diff_steps")).toBe("Diff gene sets");
+  });
+
+  it("title-cases retired rename_strategy via fallback", () => {
     expect(humanizeToolName("rename_strategy")).toBe("Rename strategy");
   });
 
@@ -215,14 +215,11 @@ describe("approvalPromptFor", () => {
   });
 
   it("asks a removal in the words the api wrote from the live strategy", () => {
-    const asked =
-      "Replace step 'Transform by Orthology' (GenesByOrthologs, 142 genes) and the steps under it?";
-    expect(approvalPromptFor("replace_subtree", asked)).toBe(asked);
     expect(
       approvalPromptFor("delete_step", "Delete step 'Intersect' (116 genes)?"),
     ).toBe("Delete step 'Intersect' (116 genes)?");
-    expect(approvalPromptFor("replace_subtree")).toBe(
-      "Replace part of a strategy needs your approval before it runs.",
+    expect(approvalPromptFor("delete_step")).toBe(
+      "Delete step needs your approval before it runs.",
     );
   });
 

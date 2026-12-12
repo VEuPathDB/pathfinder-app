@@ -215,8 +215,7 @@ async def run_control_tests_on_step(
 ) -> NoReturn:
     """Test a built WDK strategy step against a saved control set.
 
-    A test runs on a control set attached to this conversation and on no
-    other; ``list_control_sets`` names them. The test uploads the set's ids as
+    A test runs on an attached control set. The test uploads the set's ids as
     a dataset and writes a copy of the step, a controls step and a temporary
     strategy into the researcher's VEuPathDB account. It deletes the steps and
     the strategy when it ends; the dataset stays, because WDK deletes no
@@ -234,8 +233,7 @@ async def run_control_tests_on_step(
         wdk_step_id: WDK step ID from a built strategy to test against.
             Read it from get_strategy(summary_only=false): the root step
             carries the WDK step id.
-        control_set_id: An attached control set, by the id
-            ``list_control_sets`` gives it.
+        control_set_id: An attached control set id.
     """
     del ctx, wdk_step_id, control_set_id
     msg = "run_control_tests_on_step runs on the worker via @durable_agent_tool"

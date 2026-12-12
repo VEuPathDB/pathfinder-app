@@ -8,6 +8,9 @@ from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 from strategist.ai.graph.runtime import one_toolset
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.retrieval_toolset import recording_retrievals
+from strategist.ai.tools.standalone.control_sets import (
+    offered_where_control_set_attached,
+)
 from strategist.ai.tools.standalone.optimization import (
     optimize_search_parameters,
     sweep_can_run,
@@ -29,6 +32,7 @@ def build_sweep_toolset() -> AbstractToolset[LeadDeps]:
                 requires_approval=True,
                 max_retries=3,
                 args_validator=sweep_can_run,
+                prepare=offered_where_control_set_attached,
             ),
         ],
     )

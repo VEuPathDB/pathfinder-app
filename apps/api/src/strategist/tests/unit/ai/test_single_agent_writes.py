@@ -148,27 +148,6 @@ async def test_the_phyletic_text_is_written_as_the_step_s_value(
     )
 
 
-async def test_a_replace_at_the_root_asks_first(asked: Asked) -> None:
-    with pytest.raises(ApprovalRequired):
-        await tools.replace_subtree(
-            single_context(held_strategy()), "c", stated_leaf("n")
-        )
-
-    assert asked.summaries() == [REPLACE_QUESTION]
-
-
-async def test_a_replace_of_one_step_runs_at_once(
-    asked: Asked, stub_api: StubAPI
-) -> None:
-    session = held_strategy()
-    await tools.replace_subtree(single_context(session), "a", stated_leaf("n"))
-
-    graph = session.graph
-    assert graph is not None
-    assert (sorted(graph.steps), asked.summaries()) == (["b", "c", "n"], [])
-    assert 100 in stub_api.step_ids("delete_step")
-
-
 async def test_a_delete_of_one_step_runs_at_once(
     asked: Asked, stub_api: StubAPI
 ) -> None:

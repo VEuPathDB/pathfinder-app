@@ -31,7 +31,7 @@ async def save_gene_set(
     This is the save the user asks for when they say "save these genes as a
     gene set". The set appears in the conversation, and its id is what the export
     tools take. ``remember`` stores a note about a set; it creates none.
-    Controls are saved with ``build_control_set``, never as a gene set.
+    Controls are saved as a control set, never as a gene set.
 
     Args:
         name: The name the user gave the set.

@@ -48,7 +48,7 @@ from strategist.services.experiment.tally_rows import (
 _WORD_CLOUD = "wordCloud"
 _GENOME_CODE_COLUMNS = frozenset({"abbreviation"})
 _NAMED_COLUMNS = 20
-_LISTED = "The step_columns tool lists the columns this step can be counted by."
+_LISTED = "list_columns lists the columns this step can be counted by."
 _NONE_OTHER = "No other column of these records can be counted."
 _SERVER_ERROR = 500
 

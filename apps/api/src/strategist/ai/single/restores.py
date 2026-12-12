@@ -6,6 +6,7 @@ from assistant_core.graph.tool_summary import with_summary
 from assistant_core.platform.types import JSONObject
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
+from pydantic_ai.tools import ToolDefinition
 from veupathdb.domain.strategy import CombineOp, walk
 
 from strategist.ai.lead.deps import LeadDeps
@@ -38,7 +39,7 @@ UNDO_DESCRIPTION: Final = (
 )
 
 ADOPT_DESCRIPTION: Final = (
-    "Build the strategy a separate_controls result offers, by that report's task "
+    "Build the strategy a separation run offers, by that report's task "
     "id, and attach the controls it was measured with as a control set. Over a "
     "strategy that holds steps the researcher is asked first. Report the result "
     "from the report's counts before you call it."
@@ -65,6 +66,23 @@ def _reported(
         status=written.status,
         extra=written.chunks,
     )
+
+
+async def offered_where_strategy_exists(
+    ctx: RunContext[LeadDeps], tool_def: ToolDefinition
+) -> ToolDefinition | None:
+    """Offer strategy-only actions only when the conversation holds steps."""
+    graph = ctx.deps.runtime.strategy_session.get_graph(None)
+    if graph is not None and graph.steps:
+        return tool_def
+    return None
+
+
+async def offered_where_separation_exists(
+    ctx: RunContext[LeadDeps], tool_def: ToolDefinition
+) -> ToolDefinition | None:
+    """Offer separation adoption only when separation offers exist."""
+    return tool_def if ctx.deps.state.domain.separation_offers else None
 
 
 async def undo_last_change(ctx: RunContext[LeadDeps]) -> ToolReturn[JSONObject]:

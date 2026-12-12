@@ -18,10 +18,7 @@ from strategist.ai.single import catalog_reads
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.tools.standalone import _catalog_elsewhere, catalog_discovery
 from strategist.ai.tools.standalone._catalog_elsewhere import ExperimentRead
-from strategist.ai.tools.standalone.catalog import (
-    get_record_types,
-    search_for_searches,
-)
+from strategist.ai.tools.standalone.catalog import search_for_searches
 from strategist.ai.tools.standalone.optimization import sweep_can_run
 from strategist.tests._support.experiment_cards import CRYPTO, CRYPTO_CARD
 from strategist.tests._support.qa_recording import client_recording
@@ -36,7 +33,6 @@ _WRAPPED: dict[str, Callable[..., object]] = {
     "search_for_searches": search_for_searches,
     "get_search_overview": catalog_discovery.get_search_overview,
     "get_parameter_options": catalog_discovery.get_parameter_options,
-    "get_record_types": get_record_types,
     "read_experiment": _catalog_elsewhere.read_experiment,
 }
 _ORTHOLOGS = WDKSearchResponse.model_validate(
@@ -107,7 +103,7 @@ def test_catalog_reads_carry_their_own_words() -> None:
 
 
 def test_single_holds_the_two_catalog_reads_it_is_told_about() -> None:
-    assert {"read_experiment", "get_record_types"} <= held_tool_names(
+    assert {"read_experiment", "get_search_overview"} <= held_tool_names(
         build_single_agent()
     )
 

@@ -58,7 +58,7 @@ def _calls_once(tool_name: str, args: dict[str, Any]) -> FunctionModel:
     return streamed(respond)
 
 
-_LISTING = _calls_once("read_step_ids", {"limit": 5})
+_LISTING = _calls_once("read_records", {"limit": 5, "ids_only": True})
 
 
 def _session() -> StrategySession:
@@ -110,7 +110,7 @@ def _returns(messages: list[ModelMessage], tool: str) -> list[tuple[str, str]]:
 
 
 def _id_reads(messages: list[ModelMessage]) -> list[tuple[str, str]]:
-    return _returns(messages, "read_step_ids")
+    return _returns(messages, "read_records")
 
 
 async def test_a_read_the_site_breaks_off_leaves_the_turn_on_an_answer(
@@ -126,7 +126,7 @@ async def test_a_read_the_site_breaks_off_leaves_the_turn_on_an_answer(
         (
             "failed",
             (
-                "read_step_ids got no answer from the site (HTTP 502: VEuPathDB "
+                "read_records got no answer from the site (HTTP 502: VEuPathDB "
                 "service error: Request failed after retries: ReadTimeout). Nothing "
                 "was read and the strategy is unchanged. Say that the site did not "
                 "answer this read, and answer from what the turn already holds."
@@ -163,31 +163,21 @@ async def test_a_site_error_in_a_tool_that_writes_is_not_answered() -> None:
 
 _COMPARE_PROMPT = "How do the two counts compare?"
 _COMPARISON = _calls_once(
-    "compare_search_variants",
+    "count_by_column",
     {
-        "reason": "to compare the fields",
-        "variants": [
-            {
-                "label": "product field",
-                "search_name": "GenesByText",
-                "parameters": {
-                    "text_expression": "kinase",
-                    "text_fields": ["product"],
-                    "document_type": "gene",
-                    "text_search_organism": ["Plasmodium falciparum 3D7"],
-                },
+        "reason": "to count the fields",
+        "column": "organism",
+        "record_type": "transcript",
+        "search": {
+            "label": "product field",
+            "search_name": "GenesByText",
+            "parameters": {
+                "text_expression": "kinase",
+                "text_fields": ["product"],
+                "document_type": "gene",
+                "text_search_organism": ["Plasmodium falciparum 3D7"],
             },
-            {
-                "label": "product and notes",
-                "search_name": "GenesByText",
-                "parameters": {
-                    "text_expression": "kinase",
-                    "text_fields": ["product", "Notes"],
-                    "document_type": "gene",
-                    "text_search_organism": ["Plasmodium falciparum 3D7"],
-                },
-            },
-        ],
+        },
     },
 )
 _NOT_ON_RECORD_TYPE = (
@@ -226,11 +216,11 @@ async def test_a_site_refusal_in_a_comparison_is_one_failed_call(
     )
 
     assert result.output == _ANSWERED
-    assert _returns(result.all_messages(), "compare_search_variants") == [
+    assert _returns(result.all_messages(), "count_by_column") == [
         (
             "failed",
             (
-                "The site refused compare_search_variants (HTTP 404: VEuPathDB "
+                "The site refused count_by_column (HTTP 404: VEuPathDB "
                 f"service error: {_NOT_ON_RECORD_TYPE}). Nothing was read and the "
                 "strategy is unchanged. Correct the arguments the site names, or "
                 "say that the site refused this read."
@@ -247,11 +237,11 @@ def test_the_single_agent_carries_the_site_read_seam_over_its_reads() -> None:
 
     assert len(seams) == 1
     assert {
-        "read_step_ids",
-        "read_gene_record",
+        "read_records",
+        "read_genes",
         "get_strategy",
-        "inspect_draft",
-        "compare_search_variants",
+        "diff_steps",
+        "count_by_column",
     } <= seams[0].reads
 
 

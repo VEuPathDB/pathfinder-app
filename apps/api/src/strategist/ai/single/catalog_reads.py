@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Annotated
 
 from assistant_core.platform.types import JSONObject
-from pydantic import JsonValue, TypeAdapter
+from pydantic import Field, JsonValue, TypeAdapter
 from pydantic_ai import RunContext, Tool
 from pydantic_ai.messages import ToolReturn
-from veupathdb_mcp.catalog import GetParameterOptionsResult, SearchOverviewResult
+from veupathdb_mcp.catalog import GetParameterOptionsResult
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
@@ -16,6 +17,7 @@ from strategist.ai.tools.standalone import (
     catalog_discovery,
 )
 from strategist.ai.tools.standalone._catalog_elsewhere import ExperimentRead
+from strategist.ai.tools.standalone.catalog_discovery import SearchOverviewBatchResult
 from strategist.ai.tools.standalone.record_reads import record_columns_block
 
 
@@ -45,8 +47,8 @@ async def search_for_searches(
     Args:
         query: The question in descriptive words, such as 'gametocyte RNA-Seq
             differential expression'.
-        record_type: The record type whose searches are ranked, one that
-            get_record_types names for this site.
+        record_type: One record type from the site catalog section above, such
+            as 'transcript' or 'organism'.
         keywords: Exact identifiers to match against search names, such as a
             dataset name fragment or an organism code.
         category: One search subcategory of the site ontology.
@@ -66,18 +68,19 @@ async def search_for_searches(
 
 async def get_search_overview(
     ctx: RunContext[LeadDeps],
-    search_name: str,
+    search_names: Annotated[list[str], Field(min_length=1, max_length=8)],
     record_type: str | None = None,
-) -> ToolReturn[SearchOverviewResult]:
-    """Read one search: its description, its required and optional parameters,
-    and which parameters depend on others. Read-only.
+) -> ToolReturn[SearchOverviewBatchResult]:
+    """Read 1 to 8 searches in parallel: each search's description, required
+    and optional parameters, and parameter dependencies. Read-only.
 
     Args:
-        search_name: The search name (urlSegment), such as 'GenesByText'.
-        record_type: The search's record type. Omit it: the site names it.
+        search_names: 1 to 8 search names (urlSegment), such as
+            ``['GenesWithSignalPeptide', 'GenesByTMHMM']``.
+        record_type: The searches' record type. Omit it: the site names it.
     """
     return await catalog_discovery.get_search_overview(
-        inner_context(ctx), search_name, record_type
+        inner_context(ctx), search_names, record_type
     )
 
 
@@ -120,14 +123,6 @@ async def get_parameter_options(
     )
 
 
-async def get_record_types(
-    ctx: RunContext[LeadDeps],
-) -> ToolReturn[list[dict[str, str]]]:
-    """List the record types this site holds. search_for_searches ranks the
-    searches of one of them. Read-only."""
-    return await catalog.get_record_types(inner_context(ctx))
-
-
 async def read_experiment(
     ctx: RunContext[LeadDeps], dataset_id: str
 ) -> ToolReturn[ExperimentRead]:
@@ -152,6 +147,5 @@ def catalog_reads() -> list[Tool[LeadDeps]]:
         Tool(search_for_searches),
         Tool(get_search_overview),
         Tool(get_parameter_options),
-        Tool(get_record_types),
         Tool(read_experiment),
     ]

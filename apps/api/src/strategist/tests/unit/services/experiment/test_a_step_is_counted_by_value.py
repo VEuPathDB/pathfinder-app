@@ -157,8 +157,8 @@ async def test_a_report_the_site_refuses_is_a_refusal_naming_its_status(
         )
 
     assert str(refused.value) == (
-        "The site refused to count organism on step 227284080 (HTTP 422). The "
-        "step_columns tool lists the columns this step can be counted by."
+        "The site refused to count organism on step 227284080 (HTTP 422). "
+        "list_columns lists the columns this step can be counted by."
     )
 
 
@@ -194,7 +194,7 @@ async def test_an_unknown_column_names_the_columns_that_can_be_counted(
     assert str(refused.value) == (
         "gene records of step 227284080 cannot be counted by organsim: it is not "
         f"a column of the step. The columns it can be counted by: {named}, and 3 "
-        "more. The step_columns tool lists the columns this step can be counted by."
+        "more. list_columns lists the columns this step can be counted by."
     )
 
 
@@ -222,7 +222,7 @@ async def test_a_column_no_record_holds_a_value_in_is_refused(
 
     assert str(refused.value) == (
         "None of the 412 gene records of step 227284080 has a value for organism "
-        "(Organism), so it counts nothing. The step_columns tool lists the columns "
+        "(Organism), so it counts nothing. list_columns lists the columns "
         "this step can be counted by."
     )
 

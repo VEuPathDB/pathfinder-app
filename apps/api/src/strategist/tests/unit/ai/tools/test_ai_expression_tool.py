@@ -12,14 +12,15 @@ from contextlib import contextmanager
 import httpx
 import pytest
 import respx
-from assistant_core.graph.tool_summary import truncate_summary
 from pydantic import JsonValue, TypeAdapter
 from veupathdb.errors import WDKError
 from veupathdb.wdk import AI_EXPRESSION_REPORT_PATH, AiExpressionStatus, get_site
-from veupathdb_mcp import ToolErrorPayload
 from veupathdb_mcp.wdk import NO_SUMMARY_ON_THE_SITE, GeneExpressionSummary
 
 from strategist.ai.tools.standalone import gene
+from strategist.ai.tools.standalone.gene import ReadGenesResult
+from strategist.services.gene_records import read
+from strategist.services.gene_records.read import GeneRecordSummary, gene_record_url
 from strategist.tests._support.qa_recording import client_recording
 from strategist.tests.unit.ai.tools.conftest import agent_run_context, summary_of
 
@@ -52,6 +53,22 @@ def _sent(report: respx.Route) -> dict[str, JsonValue]:
     return _BODY.validate_json(report.calls.last.request.content)
 
 
+@pytest.fixture(autouse=True)
+def _stub_gene_record(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _fake_record(
+        site_id: str, gene_id: str, **_kw: object
+    ) -> GeneRecordSummary:
+        return GeneRecordSummary(
+            site_id=site_id,
+            gene_id=gene_id,
+            record_url=gene_record_url(site_id, gene_id),
+            organism="Plasmodium falciparum 3D7",
+            product="hypothetical protein",
+        )
+
+    monkeypatch.setattr(read, "read_gene_record", _fake_record)
+
+
 async def test_a_gene_with_experiments_outstanding_reaches_the_agent_as_a_miss() -> (
     None
 ):
@@ -59,14 +76,18 @@ async def test_a_gene_with_experiments_outstanding_reaches_the_agent_as_a_miss()
     ctx = agent_run_context()
 
     with _served(body) as report:
-        returned = await gene.get_ai_expression_summary(ctx, INCOMPLETE_GENE)
+        returned = await gene.read_genes(
+            ctx, gene_ids=[INCOMPLETE_GENE], include_expression=True
+        )
 
     assert report.call_count == 1
     assert _sent(report)["reportConfig"] == {"populateIfNotPresent": False}
     assert _sent(report)["searchConfig"] == {
         "parameters": {"primaryKeys": f"{INCOMPLETE_GENE},PlasmoDB"}
     }
-    result = returned.return_value
+    outer = returned.return_value
+    assert isinstance(outer, ReadGenesResult)
+    result = outer.records[0].expression
     assert isinstance(result, GeneExpressionSummary)
     assert result.site_id == "plasmodb"
     assert result.gene_id == INCOMPLETE_GENE
@@ -75,7 +96,7 @@ async def test_a_gene_with_experiments_outstanding_reaches_the_agent_as_a_miss()
     assert result.result_status is AiExpressionStatus.EXPERIMENTS_INCOMPLETE
     assert result.num_experiments == 41
     assert result.num_experiments_complete == 0
-    assert summary_of(returned).data["status"] == "empty"
+    assert summary_of(returned).data["status"] == "ok"
 
 
 async def test_a_summarized_gene_reaches_the_agent_without_experiment_counts() -> None:
@@ -84,9 +105,13 @@ async def test_a_summarized_gene_reaches_the_agent_without_experiment_counts() -
     ctx = agent_run_context()
 
     with _served(body):
-        returned = await gene.get_ai_expression_summary(ctx, SUMMARIZED_GENE)
+        returned = await gene.read_genes(
+            ctx, gene_ids=[SUMMARIZED_GENE], include_expression=True
+        )
 
-    result = returned.return_value
+    outer = returned.return_value
+    assert isinstance(outer, ReadGenesResult)
+    result = outer.records[0].expression
     assert isinstance(result, GeneExpressionSummary)
     assert result.result_status is AiExpressionStatus.PRESENT
     assert result.summary is not None
@@ -95,10 +120,6 @@ async def test_a_summarized_gene_reaches_the_agent_without_experiment_counts() -
     assert result.num_experiments_complete is None
     assert result.based_on_incomplete_data is False
     assert summary_of(returned).data["status"] == "ok"
-    said = summary_of(returned).data
-    assert said["action"] == f"Read the expression summary of {SUMMARIZED_GENE}"
-    assert result.summary is not None
-    assert said["result"] == truncate_summary(result.summary.headline)
 
 
 async def test_a_summary_built_on_part_of_the_data_says_so() -> None:
@@ -111,14 +132,15 @@ async def test_a_summary_built_on_part_of_the_data_says_so() -> None:
     ctx = agent_run_context()
 
     with _served(body):
-        returned = await gene.get_ai_expression_summary(ctx, SUMMARIZED_GENE)
+        returned = await gene.read_genes(
+            ctx, gene_ids=[SUMMARIZED_GENE], include_expression=True
+        )
 
-    result = returned.return_value
+    outer = returned.return_value
+    assert isinstance(outer, ReadGenesResult)
+    result = outer.records[0].expression
     assert isinstance(result, GeneExpressionSummary)
     assert result.based_on_incomplete_data is True
-    assert summary_of(returned).data["action"] == (
-        f"Read the expression summary of {SUMMARIZED_GENE} (part of the experiment set)"
-    )
 
 
 async def test_a_refused_gene_reaches_the_agent_as_a_tool_error(
@@ -130,11 +152,12 @@ async def test_a_refused_gene_reaches_the_agent_as_a_tool_error(
     monkeypatch.setattr(gene, "get_gene_expression_summary", _refuse)
     ctx = agent_run_context()
 
-    returned = await gene.get_ai_expression_summary(ctx, "NOT_A_GENE")
+    returned = await gene.read_genes(
+        ctx, gene_ids=["NOT_A_GENE"], include_expression=True
+    )
 
-    result = returned.return_value
-    assert isinstance(result, ToolErrorPayload)
-    assert result.ok is False
-    assert result.code == "WDK_ERROR"
-    assert result.message == f"VEuPathDB service error: {REFUSAL}"
-    assert summary_of(returned).data["status"] == "warn"
+    outer = returned.return_value
+    assert isinstance(outer, ReadGenesResult)
+    assert outer.records[0].error is not None
+    assert REFUSAL in outer.records[0].error
+    assert summary_of(returned).data["status"] == "ok"

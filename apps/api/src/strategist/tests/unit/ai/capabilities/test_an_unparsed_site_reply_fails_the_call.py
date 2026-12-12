@@ -48,7 +48,7 @@ def _toolset(retries_seen: list[int]) -> FunctionToolset[None]:
     toolset = FunctionToolset[None]()
 
     @toolset.tool_plain
-    def list_transforms() -> str:
+    def list_columns() -> str:
         return WDKSearchResponse.model_validate(
             _without_the_search_name()
         ).search_data.url_segment
@@ -65,7 +65,7 @@ def _toolset(retries_seen: list[int]) -> FunctionToolset[None]:
 
     @toolset.tool
     def look(ctx: RunContext[None]) -> str:
-        retries_seen.append(ctx.retries.get("list_transforms", 0))
+        retries_seen.append(ctx.retries.get("list_columns", 0))
         return "seen"
 
     return toolset
@@ -111,17 +111,17 @@ async def test_a_site_reply_that_does_not_parse_fails_the_call() -> None:
     result = await _agent(seen).run(
         "read",
         model=_calls(
-            ToolCallPart(tool_name="list_transforms", args={}),
+            ToolCallPart(tool_name="list_columns", args={}),
             ToolCallPart(tool_name="look", args={}),
         ),
     )
 
-    assert (_returns(result.all_messages(), "list_transforms"), seen) == (
+    assert (_returns(result.all_messages(), "list_columns"), seen) == (
         [
             (
                 "failed",
                 (
-                    "list_transforms got a reply from the site that did not parse "
+                    "list_columns got a reply from the site that did not parse "
                     "(WDKSearchResponse). Nothing was read and the strategy is "
                     "unchanged. Say that the site's reply to this read did not "
                     "parse, and answer from what the turn already holds."

@@ -9,15 +9,6 @@ from strategist.ai.agents.tool_effect import (
 from strategist.domain.work_lines import ToolWords
 
 READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
-    "get_record_types": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read",
-            one="the record types",
-            doing="Reading",
-            base="Read",
-        ),
-    ),
     "search_for_searches": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
@@ -26,15 +17,6 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             doing="Running",
             base="Run",
             named_by="query",
-        ),
-    ),
-    "list_transforms": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read",
-            one="the transform searches",
-            doing="Reading",
-            base="Read",
         ),
     ),
     "read_experiment": ToolDeclaration(
@@ -94,69 +76,30 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Check",
         ),
     ),
-    "inspect_draft": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Inspected",
-            one="a draft",
-            doing="Inspecting",
-            base="Inspect",
-        ),
-    ),
-    "lookup_gene_records": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Looked up genes for",
-            one="a query",
-            doing="Looking up genes for",
-            base="Look up genes for",
-            named_by="query",
-        ),
-    ),
-    "read_gene_record": ToolDeclaration(
+    "read_genes": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Read",
-            one="a gene record",
+            one="genes",
             doing="Reading",
             base="Read",
-            named_by="gene_id",
         ),
     ),
-    "get_ai_expression_summary": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read the expression summary of",
-            one="a gene",
-            doing="Reading the expression summary of",
-            base="Read the expression summary of",
-            named_by="gene_id",
-        ),
-    ),
-    "list_record_columns": ToolDeclaration(
+    "list_columns": ToolDeclaration(
         effect=ToolEffect.READS,
         reference=True,
         words=ToolWords(
-            verb="Read the columns of",
-            one="a record type",
-            doing="Reading the columns of",
-            base="Read the columns of",
+            verb="Listed the columns of",
+            one="records or a step",
+            doing="Listing the columns of",
+            base="List the columns of",
         ),
     ),
-    "read_result_table": ToolDeclaration(
+    "read_records": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Read",
-            one="a result table",
-            doing="Reading",
-            base="Read",
-        ),
-    ),
-    "read_search_table": ToolDeclaration(
-        effect=ToolEffect.READS,
-        words=ToolWords(
-            verb="Read",
-            one="a search table",
+            one="records",
             doing="Reading",
             base="Read",
         ),

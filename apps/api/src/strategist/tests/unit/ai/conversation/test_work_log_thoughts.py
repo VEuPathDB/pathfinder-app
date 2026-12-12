@@ -57,7 +57,7 @@ def test_each_call_draws_between_the_thoughts_around_it() -> None:
     log = WorkLog()
     written = [
         *_thought(log, "r1", "**Building a strategy for records**"),
-        *_done(log, "c1", "get_record_types"),
+        *_done(log, "c1", "list_columns"),
         *_thought(log, "r2", "**Searching for gene patterns**"),
         *_done(log, "c2", "search_for_searches"),
         *_thought(log, "r3", "**Looking into ortholog patterns**"),
@@ -65,7 +65,7 @@ def test_each_call_draws_between_the_thoughts_around_it() -> None:
     ]
 
     assert _drawn(written) == {
-        "work-lines-c1": [("Read the record types", ["c1"])],
+        "work-lines-c1": [("Listed the columns of records or a step", ["c1"])],
         "work-lines-c2": [("Ran a search lookup", ["c2"])],
         "work-lines-c3": [("Built the strategy", ["c3"])],
     }
@@ -92,14 +92,14 @@ def test_a_thought_after_an_action_opens_the_next_group() -> None:
 def test_reads_no_action_follows_stay_where_they_ran() -> None:
     log = WorkLog()
     written = [
-        *_done(log, "c1", "get_record_types"),
+        *_done(log, "c1", "list_columns"),
         *_thought(log, "r1", "**Searching for gene patterns**"),
         *_done(log, "c2", "search_for_searches"),
         *_talked(log),
     ]
 
     assert _drawn(written) == {
-        "work-lines-c1": [("Read the record types", ["c1"])],
+        "work-lines-c1": [("Listed the columns of records or a step", ["c1"])],
         "work-lines-c2": [("Ran a search lookup", ["c2"])],
     }
 
@@ -107,14 +107,14 @@ def test_reads_no_action_follows_stay_where_they_ran() -> None:
 def test_a_thought_with_no_text_keeps_the_group() -> None:
     log = WorkLog()
     written = [
-        *_done(log, "c1", "get_record_types"),
+        *_done(log, "c1", "list_columns"),
         *_thought(log, "r1", ""),
         *_done(log, "c2", "build_strategy"),
     ]
 
     assert _drawn(written) == {
         "work-lines-c1": [
-            ("Read the record types", ["c1"]),
+            ("Listed the columns of records or a step", ["c1"]),
             ("Built the strategy", ["c2"]),
         ],
     }

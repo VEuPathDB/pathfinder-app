@@ -17,8 +17,8 @@ _PLACED = (
 
 _KEPT = (
     " The strategy holds a step on this search that an export wrote: keep that "
-    "step as it is, and change the steps around it with apply_operations instead "
-    "of restating it."
+    "step as it is, and change the steps around it with update_leaf_params or "
+    "delete_step instead of restating it."
 )
 
 

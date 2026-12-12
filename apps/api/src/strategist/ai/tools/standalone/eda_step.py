@@ -50,7 +50,7 @@ then on.
 
 Leave volcano unset to export the subset's genes; the subset needs a filter on the \
 gene entity. Pass volcano with effect_size_threshold and significance_threshold to \
-export the genes a completed run_eda_compute keeps: a gene passes when the absolute \
+export the genes a completed differential-expression compute keeps: a gene passes when the absolute \
 effect size is at or above the first and the p-value at or below the second. \
 effect_direction keeps upOnly the genes higher in group B, downOnly those higher in \
 group A, upAndDown both. effect_size_threshold is on the scale the compute's \
@@ -64,7 +64,7 @@ replaced branch leaves; use it to recut an export of the open analysis. beside_r
 joins the export to the strategy under a new combine: INTERSECT keeps the genes both \
 hold, UNION either, MINUS drops the export's genes.
 
-Available once preview_eda_subset has counted the open analysis."""
+Available once the open analysis subset has been previewed."""
 
 
 async def export_the_analysis(

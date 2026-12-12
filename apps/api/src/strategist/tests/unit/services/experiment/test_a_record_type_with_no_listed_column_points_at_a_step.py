@@ -45,5 +45,5 @@ async def test_a_record_type_that_lists_no_counted_column_points_at_a_built_step
         "protein records cannot be counted by abbreviation here: the site lists no "
         "column they can be counted by outside a step. Build the step and count it "
         "with "
-        "count_step_by_column."
+        "count_by_column (passing wdk_step_id)."
     )

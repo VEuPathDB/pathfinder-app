@@ -9,9 +9,7 @@ from strategist.domain.work_lines import ToolWords
 
 def test_the_schema_reads_are_the_reference_reads() -> None:
     assert (
-        frozenset(
-            {"get_search_overview", "get_parameter_options", "list_record_columns"}
-        )
+        frozenset({"get_search_overview", "get_parameter_options", "list_columns"})
         == REFERENCE_READS
     )
 

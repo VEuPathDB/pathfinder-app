@@ -66,15 +66,9 @@ def _reject_placeholder_operations(op: StatedOperation) -> StatedOperation:
 
 
 A_REMOVAL_IN_A_BATCH = (
-    "A batch never removes a step. Two tools here do, and each asks the "
-    "researcher first: delete_step takes one step out and chooses how the "
-    "tree is re-wired around it, and replace_subtree builds one branch again "
-    "and "
-    "refuses a branch that would drop a criterion the spec states. A "
-    "strategy replacement removes steps too: every step the tree it carries "
-    "does not hold. Send this batch without the deleteStep, replaceStrategy "
-    "and replaceSubtree operations, and call delete_step or replace_subtree "
-    "for the change you want."
+    "A batch never removes a step: delete_step takes one step out and chooses "
+    "how the tree is re-wired around it, while build_strategy replaces the tree "
+    "with explicit confirmation."
 )
 
 

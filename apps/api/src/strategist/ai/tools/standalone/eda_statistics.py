@@ -102,7 +102,7 @@ async def run_eda_dimensionality_reduction(
     - ``identifier_variable`` is the gene column, the reserved variable
       ``VEUPATHDB_GENE_ID``.
     - ``value_variable`` is the measurement column on the SAME entity, one of
-      the reserved expression ids describe_eda_study lists.
+      the reserved expression ids on that entity.
     - ``data_format`` is ``rawCounts`` for read counts and
       ``normalizedValues`` for normalized expression.
     - ``color_by_variable`` is a sample variable on an ANCESTOR entity of the

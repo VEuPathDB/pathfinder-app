@@ -81,7 +81,6 @@ def test_a_pasted_list_is_saved_without_a_step(tool: Tool[Any]) -> None:
 @pytest.mark.parametrize(
     ("tool", "args"),
     [
-        (_single("compare_search_variants"), {}),
         (_single("compare_variants_scored"), {"control_set_id": _SET}),
     ],
 )
@@ -145,12 +144,13 @@ def test_a_strategist_id_is_a_uuid_and_says_a_wdk_id_is_not_one(
     ]
 
 
-def test_a_batch_holds_one_operation_at_least() -> None:
-    batch = _single("apply_operations")
+def test_a_probe_batch_holds_one_to_eight_searches() -> None:
+    probed = _single("probe_search")
 
-    assert _property(batch, "operations")["minItems"] == 1
-    assert _refused(batch, {"base_revision": "", "operations": []}) == [
-        ("operations", "List should have at least 1 item after validation, not 0")
+    assert _property(probed, "searches")["minItems"] == 1
+    assert _property(probed, "searches")["maxItems"] == 8
+    assert _refused(probed, {"searches": []}) == [
+        ("searches", "List should have at least 1 item after validation, not 0")
     ]
 
 

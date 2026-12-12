@@ -9,9 +9,9 @@ from strategist.tests._support.recorded_searches import (
     serve_stated_reads,
     suite_search,
 )
-from strategist.tests.unit.ai.tools._apply_operations_stubs import (
-    context_and_commit,
-    graph_with,
+from strategist.tests.unit.ai.tools._strategy_edit_stubs import (
+    ctx,
+    seed,
 )
 
 _TAXON = suite_search("search_genes_by_taxon")
@@ -20,11 +20,9 @@ _PF = "Plasmodium falciparum 3D7"
 
 async def _edited(monkeypatch: pytest.MonkeyPatch, organism: str) -> str:
     serve_stated_reads(monkeypatch, [_TAXON])
-    ctx, _ = context_and_commit(
-        graph_with(StrategyStepNode(id="step_t", search_name="GenesByTaxon")), []
-    )
+    run = ctx(seed(StrategyStepNode(id="step_t", search_name="GenesByTaxon"), {}))
     with pytest.raises(ModelRetry) as refused:
-        await update_leaf_params(ctx, "step_t", {"organism": [organism]})
+        await update_leaf_params(run, "step_t", {"organism": [organism]})
     return refused.value.message
 
 

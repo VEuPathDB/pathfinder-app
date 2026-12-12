@@ -116,7 +116,7 @@ async def run_eda_compute(
     Use it when the question is a comparison - "up in febrile samples",
     "different between the mutant and the wild type", "responds to heat shock".
 
-    Choosing the arguments, and describe_eda_study gives you all of them:
+    Choosing the arguments from the study's entity description:
 
     - ``identifier_variable`` is the gene column, and it is the reserved
       variable ``VEUPATHDB_GENE_ID``.

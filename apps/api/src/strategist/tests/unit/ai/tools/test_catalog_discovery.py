@@ -134,7 +134,7 @@ class TestTheSearchOverviewRead:
         monkeypatch.setattr(search_inspection, "format_search_overview", go_overview)
         ctx = agent_run_context()
 
-        await catalog_discovery.get_search_overview(ctx, search_name="GenesByGoTerm")
+        await catalog_discovery.get_search_overview(ctx, search_names=["GenesByGoTerm"])
 
         assert ctx.deps.agent_state.get_overview("GenesByGoTerm") is not None
         assert client.reads == ["GenesByGoTerm"]
@@ -153,7 +153,7 @@ class TestTheSearchOverviewRead:
         ctx = agent_run_context()
         ctx.deps.agent_state.goal = _GOAL
 
-        await catalog_discovery.get_search_overview(ctx, search_name="GenesByGoTerm")
+        await catalog_discovery.get_search_overview(ctx, search_names=["GenesByGoTerm"])
 
         assert captured["query"] == _GOAL
 
@@ -183,7 +183,7 @@ class TestTheSearchOverviewRead:
 
         with pytest.raises(ModelRetry) as excinfo:
             await catalog_discovery.get_search_overview(
-                ctx, search_name="GenesByText_Search"
+                ctx, search_names=["GenesByText_Search"]
             )
 
         msg = str(excinfo.value)
@@ -206,11 +206,12 @@ class TestTheSearchOverviewRead:
 
         with pytest.raises(ModelRetry) as excinfo:
             await catalog_discovery.get_search_overview(
-                ctx, search_name="GenesByText_Search"
+                ctx, search_names=["GenesByText_Search"]
             )
 
-        assert str(excinfo.value) == str(
-            UnknownSearchError("GenesByText_Search", ["GenesByText", "GenesByGoTerm"])
+        assert (
+            str(excinfo.value)
+            == f"GenesByText_Search: {UnknownSearchError('GenesByText_Search', ['GenesByText', 'GenesByGoTerm'])}"
         )
         assert ctx.deps.agent_state.get_overview("GenesByText_Search") is None
 
@@ -225,7 +226,7 @@ class TestTheSearchOverviewRead:
 
         with pytest.raises(WDKError):
             await catalog_discovery.get_search_overview(
-                agent_run_context(site_id="vectorbase"), search_name="GenesByText"
+                agent_run_context(site_id="vectorbase"), search_names=["GenesByText"]
             )
 
 

@@ -20,7 +20,7 @@ from strategist.ai.tools.standalone._eda_step_export import (
     EdaStepCreated,
 )
 from strategist.ai.tools.toolsets import eda
-from strategist.domain.eda_parts import VolcanoCut
+from strategist.domain.eda_parts import OpenEdaSheet, VolcanoCut
 from strategist.domain.strategy.operations.apply import apply_operation
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda.gene_subset import GeneCount
@@ -253,6 +253,11 @@ async def test_a_session_with_no_graph_fails_loudly(
 
 
 async def _export_through_the_toolset(ctx: RunContext[LeadDeps]) -> None:
+    if (
+        ctx.deps.state.domain.open_eda_sheet is None
+        and ctx.deps.state.domain.eda_analysis is None
+    ):
+        ctx.deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_x")
     toolset = eda.build_toolset()
     tool = (await toolset.get_tools(ctx))["create_eda_step"]
     await toolset.call_tool("create_eda_step", {}, ctx, tool)

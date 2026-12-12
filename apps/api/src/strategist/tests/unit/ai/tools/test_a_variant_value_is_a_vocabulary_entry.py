@@ -14,21 +14,21 @@ from __future__ import annotations
 import json
 
 import pytest
-from pydantic_ai import Tool
+from pydantic_ai import RunContext, Tool
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.domain.parameters import MultiPickValue, leaf_terms
-from veupathdb.domain.strategy import StrategyAst, StrategyStepNode, flatten_tree
+from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb_mcp.catalog import (
     ParameterInfo,
 )
 
-from strategist.ai.tools.standalone.variant_comparison import compare_search_variants
+from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone._variant_targets import checked_variants
+from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.experiment import variant_comparison
 from strategist.services.experiment.variant_comparison import (
-    VariantComparison,
     VariantInput,
-    VariantResult,
     VariantSpec,
 )
 from strategist.tests._support.param_infos import sheet_of
@@ -61,33 +61,24 @@ async def _text_parameters(
     return sheet_of(list(_RECORDED[search_name].parameters or []))
 
 
+_SPECS_HOLDER: dict[str, list[VariantSpec]] = {"ran": []}
+
+
 @pytest.fixture
 def ran(monkeypatch: pytest.MonkeyPatch) -> list[VariantSpec]:
     specs: list[VariantSpec] = []
-
-    async def _run(site_id: str, given: list[VariantSpec]) -> VariantComparison:
-        del site_id
-        specs.extend(given)
-        return VariantComparison(
-            variants=[
-                VariantResult(
-                    label=s.label,
-                    search_name=s.search_name,
-                    gene_count=1,
-                    unique_count=0,
-                    sample_unique_genes=[],
-                )
-                for s in given
-            ],
-            overlaps=[],
-        )
-
+    _SPECS_HOLDER["ran"] = specs
     monkeypatch.setattr(variant_comparison, "search_parameters", _text_parameters)
-
     serve_stated_reads(monkeypatch, list(_RECORDED.values()))
     serve_variant_judgement(monkeypatch, list(_RECORDED.values()))
-    monkeypatch.setattr(variant_comparison, "run_variant_comparison", _run)
     return specs
+
+
+async def _compare(ctx: RunContext[LeadDeps], variants: list[VariantInput]) -> None:
+    specs = await checked_variants(
+        ctx.deps.runtime.strategy_session, variants, ctx.deps.resolving()
+    )
+    _SPECS_HOLDER["ran"].extend(specs)
 
 
 def _variant(label: str, fields: object) -> VariantInput:
@@ -116,7 +107,7 @@ async def test_a_value_in_another_case_runs_as_the_entry_it_names(
 ) -> None:
     notes = _variant("product and notes fields", ["product", "notes"])
 
-    await compare_search_variants(lead_run_context(), [_product_only(), notes])
+    await _compare(lead_run_context(), [_product_only(), notes])
 
     assert ran[1].parameters["text_fields"] == MultiPickValue(
         values=["product", "Notes"]
@@ -128,7 +119,7 @@ async def test_an_entry_runs_as_named_under_its_parents(
 ) -> None:
     notes = _variant("product and notes fields", ["product", "Notes"])
 
-    await compare_search_variants(lead_run_context(), [_product_only(), notes])
+    await _compare(lead_run_context(), [_product_only(), notes])
 
     assert ran[1].parameters["text_fields"] == MultiPickValue(
         values=["product", "Notes"]
@@ -142,7 +133,7 @@ async def test_a_value_the_vocabulary_lacks_is_refused_and_sent_to_its_entries(
     guessed = _variant("All text fields", ["product", "gene_name"])
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [_product_only(), guessed])
+        await _compare(lead_run_context(), [_product_only(), guessed])
 
     assert ran == []
     assert refused.value.message.startswith(_FIELDS_LACK)
@@ -165,7 +156,7 @@ async def test_an_absent_pick_runs_at_the_sites_published_default(
 ) -> None:
     absent = _variant("All available text fields", None)
 
-    await compare_search_variants(lead_run_context(), [_product_only(), absent])
+    await _compare(lead_run_context(), [_product_only(), absent])
 
     assert ran[0].parameters["text_fields"] == MultiPickValue(values=["product"])
     assert ran[1].parameters["text_fields"] == _EVERY_FIELD
@@ -179,7 +170,7 @@ async def test_an_empty_pick_the_parameter_does_not_allow_is_refused(
     empty = _variant("All text fields", [])
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [empty, _product_only()])
+        await _compare(lead_run_context(), [empty, _product_only()])
 
     assert ran == []
     assert refused.value.message == (
@@ -196,7 +187,7 @@ async def test_a_tree_named_to_run_every_entry_runs_every_leaf_a_step_sends(
     del every.parameters["text_search_organism"]
     every.every_entry_of = ["text_search_organism"]
 
-    await compare_search_variants(lead_run_context(), [_product_only(), every])
+    await _compare(lead_run_context(), [_product_only(), every])
 
     organisms = next(
         p for p in _TEXT.parameters or [] if p.name == "text_search_organism"
@@ -215,7 +206,7 @@ async def test_a_word_for_every_entry_is_refused_as_no_entry(
     every.parameters["text_search_organism"] = ["All"]
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [_product_only(), every])
+        await _compare(lead_run_context(), [_product_only(), every])
 
     assert ran == []
     assert refused.value.message.startswith(
@@ -231,7 +222,7 @@ async def test_every_entry_of_a_parameter_that_is_no_multi_pick_is_refused(
     every.every_entry_of = ["document_type"]
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [_product_only(), every])
+        await _compare(lead_run_context(), [_product_only(), every])
 
     assert ran == []
     assert refused.value.message == (
@@ -247,7 +238,7 @@ async def test_every_entry_of_a_parameter_the_search_lacks_is_refused(
     every.every_entry_of = ["stage"]
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [_product_only(), every])
+        await _compare(lead_run_context(), [_product_only(), every])
 
     assert ran == []
     assert refused.value.message.startswith(
@@ -262,7 +253,7 @@ async def test_a_word_that_is_no_organism_is_refused_and_sent_to_its_entries(
     some.parameters["text_search_organism"] = ["some"]
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [_product_only(), some])
+        await _compare(lead_run_context(), [_product_only(), some])
 
     assert ran == []
     assert refused.value.message.startswith(
@@ -288,26 +279,13 @@ def _text_step(organisms: list[str]) -> StrategySession:
 
 
 async def test_a_value_the_step_holds_runs_as_the_step_holds_it(
-    ran: list[VariantSpec], monkeypatch: pytest.MonkeyPatch
+    ran: list[VariantSpec],
 ) -> None:
     """The step's own value is the site's, whatever the vocabulary read shows."""
-
-    async def _as_run(
-        site_id: str,
-        comparison: VariantComparison,
-        specs: list[VariantSpec],
-        *,
-        strategy: StrategyAst,
-        steps: dict[str, str],
-    ) -> VariantComparison:
-        del site_id, specs, strategy, steps
-        return comparison
-
-    monkeypatch.setattr(variant_comparison, "counted_in_place", _as_run)
     held = _variant("as built", ["product"])
     held.parameters["text_search_organism"] = ["n/a"]
 
-    await compare_search_variants(
+    await _compare(
         lead_run_context(strategy_session=_text_step(["n/a"])),
         [held, _product_only()],
     )
@@ -324,7 +302,7 @@ async def test_a_search_no_step_runs_is_refused_with_each_steps_search(
     other = VariantInput(label="by taxon", search_name="GenesByTaxon", parameters={})
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(
+        await _compare(
             lead_run_context(strategy_session=_text_step([_ORGANISM])),
             [other, _product_only()],
         )
@@ -354,7 +332,7 @@ async def test_a_variant_runs_under_the_record_type_its_search_is_listed_under(
     )
     read_under.clear()
 
-    await compare_search_variants(lead_run_context(), [stated, _product_only()])
+    await _compare(lead_run_context(), [stated, _product_only()])
 
     assert [(v.label, v.record_type) for v in ran] == [
         ("gene records", "transcript"),
@@ -369,7 +347,7 @@ async def test_a_search_the_catalog_does_not_list_is_refused_with_the_nearest(
     unlisted = VariantInput(label="typo", search_name="GenesByTexts", parameters={})
 
     with pytest.raises(ModelRetry) as refused:
-        await compare_search_variants(lead_run_context(), [unlisted, _product_only()])
+        await _compare(lead_run_context(), [unlisted, _product_only()])
 
     assert ran == []
     assert refused.value.message.startswith(
@@ -378,7 +356,7 @@ async def test_a_search_the_catalog_does_not_list_is_refused_with_the_nearest(
 
 
 def test_the_comparison_takes_no_record_type_from_the_caller() -> None:
-    schema = Tool(compare_search_variants).tool_def.parameters_json_schema
+    schema = Tool(compare_variants_scored).tool_def.parameters_json_schema
 
     assert schema["properties"]["variants"]["items"] == {"$ref": "#/$defs/VariantInput"}
     assert list(schema["$defs"]["VariantInput"]["properties"]) == [
@@ -401,7 +379,7 @@ async def test_an_empty_pick_the_parameter_allows_is_sent_empty(
             }
         )
 
-    await compare_search_variants(
+    await _compare(
         lead_run_context(),
         [organisms("no organism", []), organisms("falciparum", [_ORGANISM])],
     )

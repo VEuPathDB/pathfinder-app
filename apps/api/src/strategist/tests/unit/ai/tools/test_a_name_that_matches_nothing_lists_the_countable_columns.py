@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
-from strategist.ai.tools.standalone.step_tally import StepColumnPage, step_columns
+from strategist.ai.tools.standalone.record_reads import StepColumnPage, list_columns
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.orthomcl_step_columns import serve_sequence_columns
@@ -39,7 +39,9 @@ async def test_the_recorded_organism_name_lists_the_taxon_code_column() -> None:
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_proteins())
 
     page = returned(
-        await step_columns(ctx, PROTEIN_STEP, name="organism", countable_only=True),
+        await list_columns(
+            ctx, wdk_step_id=PROTEIN_STEP, name="organism", countable_only=True
+        ),
         StepColumnPage,
     )
 
@@ -56,7 +58,8 @@ async def test_a_name_that_matches_only_uncountable_columns_offers_no_transform(
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_proteins())
 
     page = returned(
-        await step_columns(ctx, PROTEIN_STEP, name="product"), StepColumnPage
+        await list_columns(ctx, wdk_step_id=PROTEIN_STEP, name="product"),
+        StepColumnPage,
     )
 
     assert [(c.name, c.countable) for c in page.columns] == [("product", False)]
@@ -68,7 +71,9 @@ async def test_a_name_that_matches_a_countable_column_lists_only_the_match() -> 
     ctx = lead_run_context(site_id="orthomcl", strategy_session=_singleton_proteins())
 
     page = returned(
-        await step_columns(ctx, PROTEIN_STEP, name="tax", countable_only=True),
+        await list_columns(
+            ctx, wdk_step_id=PROTEIN_STEP, name="tax", countable_only=True
+        ),
         StepColumnPage,
     )
 

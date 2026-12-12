@@ -9,7 +9,6 @@ from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.persistence.models import Conversation
-from pydantic import TypeAdapter
 from pydantic_ai.exceptions import ModelRetry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from veupathdb.domain.parameters import MultiPickValue, StringValue
@@ -27,10 +26,10 @@ from veupathdb.wdk import (
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.tools.standalone._validation_helpers import (
-    OperationPayload,
     StepOkResponse,
 )
-from strategist.ai.tools.standalone.strategy import apply_operations
+from strategist.ai.tools.standalone.stated_typing import StatedStepNode
+from strategist.ai.tools.standalone.strategy import build_strategy
 from strategist.ai.tools.standalone.strategy_edits import update_leaf_params
 from strategist.domain.strategy.revision import strategy_revision
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
@@ -258,19 +257,11 @@ async def test_edit_refuses_on_a_changed_revision(
     )
 
     with pytest.raises(ModelRetry) as excinfo:
-        await apply_operations(
+        await build_strategy(
             run_context_for(deps, "call_edit"),
-            stale,
-            [
-                TypeAdapter(OperationPayload).validate_python(
-                    {
-                        "kind": "updateStepParams",
-                        "stepId": "step_tm",
-                        "parameters": {"min_tm": "3"},
-                    }
-                )
-            ],
+            StatedStepNode(id="step_tm", search_name="GenesByTransmembraneDomains"),
+            base_revision=stale,
         )
 
-    assert "the strategy changed since you last read it" in str(excinfo.value)
+    assert "CONFLICT:" in str(excinfo.value)
     assert stub_api.named("update_step_search_config") == []

@@ -31,8 +31,8 @@ _AUDIT_TURN: list[dict[str, Any]] = [
     {
         "type": "tool-input-available",
         "toolCallId": "c1",
-        "toolName": "read_gene_record",
-        "input": {"geneId": "PF3D7_0100100"},
+        "toolName": "read_genes",
+        "input": {"geneIds": ["PF3D7_0100100"]},
     },
     {"type": "tool-output-available", "toolCallId": "c1", "output": "read"},
     {

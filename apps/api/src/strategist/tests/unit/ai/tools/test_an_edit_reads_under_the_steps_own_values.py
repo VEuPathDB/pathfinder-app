@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 import pytest
 from pydantic import JsonValue
-from pydantic_ai import ModelRetry, Tool
+from pydantic_ai import ModelRetry
 from veupathdb.domain.parameters import (
     FilterFacets,
     FilterProposals,
@@ -20,18 +20,12 @@ from veupathdb.wdk import WDKParameter
 from veupathdb_mcp.catalog import BoundValues, ResolveContext, read_under_parents
 
 from strategist.ai.tools.standalone import stated_typing, strategy_edits
-from strategist.ai.tools.standalone.strategy import apply_operations
 from strategist.ai.tools.standalone.strategy_edits import update_leaf_params
 from strategist.domain.strategy.operations import GraphOperation
 from strategist.services.strategies.commit import CommitResult
 from strategist.tests._support.filter_reads import NoFilterReads
 from strategist.tests._support.recorded_searches import client_search
-from strategist.tests.unit.ai.tools._apply_operations_stubs import (
-    context_and_commit,
-    graph_with,
-    pin_apply,
-    revision_of,
-)
+from strategist.tests.unit.ai.tools._strategy_edit_stubs import ctx, seed
 
 _PF = "Plasmodium falciparum 3D7"
 _VIVAX = "Plasmodium vivax P01"
@@ -93,9 +87,9 @@ async def test_a_vivax_step_takes_a_peru_isolate_filter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ops = _committed_edits(monkeypatch)
-    ctx, _ = context_and_commit(graph_with(_snps(_VIVAX)), [])
+    run = ctx(seed(_snps(_VIVAX), {}))
 
-    await update_leaf_params(ctx, "step_s", {_SAMPLES: _PERU})
+    await update_leaf_params(run, "step_s", {_SAMPLES: _PERU})
 
     [op] = ops
     assert op.model_dump()["parameters"].keys() == {_SAMPLES}
@@ -105,74 +99,12 @@ async def test_a_falciparum_step_refuses_a_peru_isolate_filter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ops = _committed_edits(monkeypatch)
-    ctx, _ = context_and_commit(graph_with(_snps(_PF)), [])
+    run = ctx(seed(_snps(_PF), {}))
 
     with pytest.raises(ModelRetry, match="WGS of Patient Isolates from Peru"):
-        await update_leaf_params(ctx, "step_s", {_SAMPLES: _PERU})
+        await update_leaf_params(run, "step_s", {_SAMPLES: _PERU})
 
     assert ops == []
-
-
-def _edit(parameters: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    return {"kind": "updateStepParams", "stepId": "step_s", "parameters": parameters}
-
-
-async def _batch(
-    monkeypatch: pytest.MonkeyPatch,
-    organism: str,
-    edits: list[JsonValue] | None = None,
-) -> list[str]:
-    graph = graph_with(_snps(organism))
-    committed: list[list[GraphOperation]] = []
-    ctx, commit = context_and_commit(graph, committed)
-    pin_apply(monkeypatch, commit)
-    args = Tool(apply_operations).function_schema.validator.validate_python(
-        {
-            "base_revision": revision_of(graph),
-            "operations": edits or [_edit({_SAMPLES: _PERU})],
-        }
-    )
-    await apply_operations(ctx, **args)
-    return [op.kind for ops in committed for op in ops]
-
-
-async def test_a_batch_edit_of_a_vivax_step_takes_a_peru_isolate_filter(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    assert await _batch(monkeypatch, _VIVAX) == ["updateStepParams"]
-
-
-async def test_a_batch_edit_of_a_falciparum_step_refuses_it(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    with pytest.raises(ModelRetry, match="WGS of Patient Isolates from Peru"):
-        await _batch(monkeypatch, _PF)
-
-
-async def test_a_batch_reads_a_filter_under_the_organism_it_set_before(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    edits: list[JsonValue] = [
-        _edit({"organismSinglePick": [_VIVAX]}),
-        _edit({_SAMPLES: _PERU}),
-    ]
-
-    assert await _batch(monkeypatch, _PF, edits) == [
-        "updateStepParams",
-        "updateStepParams",
-    ]
-
-
-async def test_a_batch_refuses_a_filter_set_before_its_organism_moves(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    edits: list[JsonValue] = [
-        _edit({_SAMPLES: _PERU}),
-        _edit({"organismSinglePick": [_VIVAX]}),
-    ]
-
-    with pytest.raises(ModelRetry, match="WGS of Patient Isolates from Peru"):
-        await _batch(monkeypatch, _PF, edits)
 
 
 def _peru_on_vivax() -> ParamValue:
@@ -194,14 +126,14 @@ async def test_a_filter_under_a_new_organism_is_refused_in_plain_words(
     monkeypatch: pytest.MonkeyPatch, given_back: bool
 ) -> None:
     ops = _committed_edits(monkeypatch)
-    ctx, _ = context_and_commit(graph_with(_vivax_with_peru()), [])
+    run = ctx(seed(_vivax_with_peru(), {}))
     held = _peru_on_vivax()
     stated: dict[str, JsonValue] = {"organismSinglePick": [_PF]}
     if given_back:
         stated[_SAMPLES] = shown_stated(held)
 
     with pytest.raises(ModelRetry) as refused:
-        await update_leaf_params(ctx, "step_s", stated)
+        await update_leaf_params(run, "step_s", stated)
 
     text = refused.value.message
     assert text.startswith(
@@ -222,9 +154,9 @@ async def test_a_filter_left_out_under_its_own_organism_is_not_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ops = _committed_edits(monkeypatch)
-    ctx, _ = context_and_commit(graph_with(_vivax_with_peru()), [])
+    run = ctx(seed(_vivax_with_peru(), {}))
 
-    await update_leaf_params(ctx, "step_s", {"organismSinglePick": [_VIVAX]})
+    await update_leaf_params(run, "step_s", {"organismSinglePick": [_VIVAX]})
 
     [op] = ops
     assert op.model_dump()["parameters"].keys() == {"organismSinglePick"}
@@ -234,9 +166,9 @@ async def test_the_same_organism_in_another_case_moves_no_held_filter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ops = _committed_edits(monkeypatch)
-    ctx, _ = context_and_commit(graph_with(_vivax_with_peru()), [])
+    run = ctx(seed(_vivax_with_peru(), {}))
 
-    await update_leaf_params(ctx, "step_s", {"organismSinglePick": [_VIVAX.lower()]})
+    await update_leaf_params(run, "step_s", {"organismSinglePick": [_VIVAX.lower()]})
 
     [op] = ops
     assert op.model_dump()["parameters"] == {

@@ -3,16 +3,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 from inspect import getdoc
-from typing import Annotated, Final
+from typing import Final
 
 from assistant_core.platform.types import JSONObject
-from pydantic import Field, JsonValue
+from pydantic import JsonValue
 from pydantic_ai import RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 from veupathdb_mcp import ToolErrorPayload
-from veupathdb_mcp.gene_lookup import GeneSearchResult
-from veupathdb_mcp.wdk import GeneExpressionSummary
 
 from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.lead.consult_tool import consult_tool
@@ -50,20 +48,20 @@ from strategist.ai.single.restores import (
     UNDO_DESCRIPTION,
     adopt_separating_strategy,
     insert_saved_strategy,
+    offered_where_separation_exists,
+    offered_where_strategy_exists,
     undo_last_change,
 )
 from strategist.ai.single.rows import suggest_next_steps
 from strategist.ai.tools.standalone import (
     catalog,
     experiment,
-    gene,
     orthomcl_expressions,
     strategy,
     strategy_edits,
     strategy_graph,
 )
 from strategist.ai.tools.standalone._validation_helpers import (
-    OperationPayload,
     StepOkResponse,
     StepTreePayload,
 )
@@ -72,22 +70,21 @@ from strategist.ai.tools.standalone.control_repeats import RepeatedControlTest
 from strategist.ai.tools.standalone.control_sets import (
     build_control_set,
     list_control_sets,
+    offered_where_control_set_attached,
     read_control_set,
     use_control_set,
 )
 from strategist.ai.tools.standalone.conversation_models import ClearStrategyResult
+from strategist.ai.tools.standalone.diff_steps import diff_steps
 from strategist.ai.tools.standalone.draft_tools import (
     combine_drafts,
     commit_strategy,
-    inspect_draft,
     probe_search,
 )
 from strategist.ai.tools.standalone.enrichment import run_enrichment
 from strategist.ai.tools.standalone.export import export_result
-from strategist.ai.tools.standalone.gene_record import (
-    offered_where_genes_are_held,
-    read_gene_record,
-)
+from strategist.ai.tools.standalone.gene import read_genes
+from strategist.ai.tools.standalone.gene_record import offered_where_genes_are_held
 from strategist.ai.tools.standalone.orthomcl_expressions import (
     WRITE_PHYLETIC_DESCRIPTION,
     ComputedComparison,
@@ -95,22 +92,11 @@ from strategist.ai.tools.standalone.orthomcl_expressions import (
     WrittenExpression,
     offered_where_the_taxonomy_is,
 )
-from strategist.ai.tools.standalone.record_reads import (
-    list_record_columns,
-    read_search_table,
-)
-from strategist.ai.tools.standalone.result_table import read_result_table
+from strategist.ai.tools.standalone.record_reads import list_columns, read_records
 from strategist.ai.tools.standalone.scored_comparison import compare_variants_scored
 from strategist.ai.tools.standalone.separation import separation_tool
-from strategist.ai.tools.standalone.step_ids import read_step_ids
-from strategist.ai.tools.standalone.step_tally import (
-    count_step_by_column,
-    step_columns,
-)
 from strategist.ai.tools.standalone.strategy_graph import StrategySummaryResponse
-from strategist.ai.tools.standalone.strategy_rename import rename_strategy
 from strategist.ai.tools.standalone.stream_parts import draft_snapshot_chunk
-from strategist.ai.tools.standalone.variant_comparison import compare_search_variants
 from strategist.ai.tools.toolsets._refusals import RefusalMemoryToolset
 from strategist.ai.tools.toolsets._strategy_writes import StrategyWritesToolset
 from strategist.domain.strategy.revision import strategy_revision
@@ -120,8 +106,8 @@ _BUILD_DESCRIPTION: Final = """\
 Build a strategy from one declarative tree. If you already drafted the tree \
 with probe_search and combine_drafts, call commit_strategy(draft_handle=...) \
 instead of rebuilding it here. Over a strategy that exists build_strategy \
-replaces every step, so the researcher is asked first; to change a strategy, \
-use apply_operations or a tool that changes one step.
+replaces every step, so the researcher is asked first; to edit or remove one step, \
+use update_leaf_params or delete_step.
 
 The whole strategy is the one root argument: a step node whose combines nest their \
 inputs. INTERSECT(UNION(A, B), C) is
@@ -133,21 +119,6 @@ inputs. INTERSECT(UNION(A, B), C) is
           "secondaryInput": {"searchName": "C", "parameters": {...}}}
 
 Each parameter value takes the shape its statedSchema gives."""
-
-_APPLY_DESCRIPTION: Final = """\
-Change a strategy that exists with a batch of operations, sending only what changes.
-
-base_revision is the revision from the most recent get_strategy. When the strategy \
-changed since then, nothing is applied and you are told the current revision, so read it \
-again and decide whether the edit still makes sense. Operations apply in order and land \
-together; when one is refused the strategy stays as it was. A batch never removes a step \
-or overwrites an input slot: delete_step removes one step and replace_subtree replaces \
-one branch."""
-
-_REPLACE_DESCRIPTION: Final = (
-    f"{getdoc(strategy_edits.replace_subtree)} At the root it replaces the whole "
-    "strategy, so the researcher is asked first."
-)
 
 _NEXT_STEPS_DESCRIPTION: Final = """\
 Store the rows the researcher sees under your reply, replacing the rows shown before: \
@@ -196,27 +167,6 @@ async def build_strategy(
             return replace(out, metadata=metadata)
         case _:
             return out
-
-
-async def replace_subtree(
-    ctx: RunContext[LeadDeps], step_id: str, new_subtree: StepTreePayload
-) -> ToolReturn[JSONObject]:
-    graph = ctx.deps.runtime.strategy_session.get_graph(None)
-    if graph is not None and step_id == graph.primary_root_id():
-        ask_before_replacing(ctx)
-    return await strategy_edits.replace_subtree(
-        inner_context(ctx), step_id, new_subtree
-    )
-
-
-async def apply_operations(
-    ctx: RunContext[LeadDeps],
-    base_revision: str,
-    operations: Annotated[list[OperationPayload], Field(min_length=1)],
-) -> ToolReturn[JSONObject]:
-    return await strategy.apply_operations(
-        inner_context(ctx), base_revision, operations
-    )
 
 
 async def update_leaf_params(
@@ -271,27 +221,6 @@ async def lookup_phyletic_codes(
     return await catalog.lookup_phyletic_codes(inner_context(ctx), query)
 
 
-async def list_transforms(ctx: RunContext[LeadDeps]) -> ToolReturn[list[JSONObject]]:
-    return await catalog.list_transforms(inner_context(ctx))
-
-
-async def lookup_gene_records(
-    ctx: RunContext[LeadDeps],
-    query: str,
-    organism: str | None = None,
-    limit: int = 10,
-) -> ToolReturn[GeneSearchResult]:
-    return await gene.lookup_gene_records(
-        inner_context(ctx), query, organism=organism, limit=limit
-    )
-
-
-async def get_ai_expression_summary(
-    ctx: RunContext[LeadDeps], gene_id: str
-) -> ToolReturn[GeneExpressionSummary | ToolErrorPayload]:
-    return await gene.get_ai_expression_summary(inner_context(ctx), gene_id)
-
-
 async def write_phyletic_expression(
     ctx: RunContext[LeadDeps], pattern: DescribedPattern
 ) -> ToolReturn[WrittenExpression | ComputedComparison]:
@@ -304,9 +233,9 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
     base: FunctionToolset[LeadDeps] = FunctionToolset(
         tools=[
             *catalog_reads(),
-            Tool(list_record_columns),
-            Tool(read_search_table),
-            Tool(read_gene_record, prepare=offered_where_genes_are_held),
+            Tool(list_columns),
+            Tool(read_records),
+            Tool(read_genes, prepare=offered_where_genes_are_held),
             Tool(list_gene_sets),
             Tool(ask_to_read_the_account, requires_approval=True),
             Tool(read_my_strategies),
@@ -318,48 +247,42 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(forget_memory),
             Tool(probe_search),
             Tool(combine_drafts),
-            Tool(inspect_draft),
+            Tool(diff_steps),
             Tool(commit_strategy),
             Tool(count_by_column),
-            Tool(step_columns),
-            Tool(count_step_by_column),
             Tool(build_strategy, description=_BUILD_DESCRIPTION),
-            Tool(apply_operations, description=_APPLY_DESCRIPTION),
             Tool(
                 update_leaf_params,
                 description=getdoc(strategy_edits.update_leaf_params),
             ),
             Tool(delete_step, description=getdoc(strategy_edits.delete_the_step)),
-            Tool(clear_strategy, description=CLEAR_DESCRIPTION),
-            Tool(replace_subtree, description=_REPLACE_DESCRIPTION),
+            Tool(
+                clear_strategy,
+                description=CLEAR_DESCRIPTION,
+                prepare=offered_where_strategy_exists,
+            ),
             Tool(get_strategy, description=getdoc(strategy_graph.get_strategy)),
             Tool(save_gene_set),
             Tool(export_result),
-            Tool(read_step_ids),
-            Tool(read_result_table),
             Tool(run_enrichment, sequential=True),
-            Tool(build_control_set),
-            Tool(list_control_sets),
-            Tool(read_control_set),
-            Tool(use_control_set),
-            Tool(compare_variants_scored),
-            Tool(compare_search_variants),
+            Tool(build_control_set, prepare=offered_where_genes_are_held),
+            Tool(list_control_sets, prepare=offered_where_genes_are_held),
+            Tool(read_control_set, prepare=offered_where_genes_are_held),
+            Tool(use_control_set, prepare=offered_where_genes_are_held),
+            Tool(
+                compare_variants_scored,
+                prepare=offered_where_control_set_attached,
+            ),
             Tool(
                 run_control_tests_on_step,
                 sequential=True,
                 max_retries=3,
                 description=CONTROL_TEST_DESCRIPTION,
+                prepare=offered_where_control_set_attached,
             ),
-            Tool(rename_strategy),
             Tool(
                 lookup_phyletic_codes,
                 description=getdoc(catalog.lookup_phyletic_codes),
-            ),
-            Tool(list_transforms, description=getdoc(catalog.list_transforms)),
-            Tool(lookup_gene_records, description=getdoc(gene.lookup_gene_records)),
-            Tool(
-                get_ai_expression_summary,
-                description=getdoc(gene.get_ai_expression_summary),
             ),
             Tool(
                 write_phyletic_expression,
@@ -368,10 +291,18 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             ),
             Tool(suggest_next_steps, description=_NEXT_STEPS_DESCRIPTION),
             Tool(check_strategy),
-            Tool(undo_last_change, description=UNDO_DESCRIPTION),
+            Tool(
+                undo_last_change,
+                description=UNDO_DESCRIPTION,
+                prepare=offered_where_strategy_exists,
+            ),
             Tool(insert_saved_strategy, description=INSERT_SAVED_DESCRIPTION),
-            separation_tool(),
-            Tool(adopt_separating_strategy, description=ADOPT_DESCRIPTION),
+            separation_tool(prepare=offered_where_genes_are_held),
+            Tool(
+                adopt_separating_strategy,
+                description=ADOPT_DESCRIPTION,
+                prepare=offered_where_separation_exists,
+            ),
             consult_tool(description=CONSULT_DESCRIPTION),
         ],
     )

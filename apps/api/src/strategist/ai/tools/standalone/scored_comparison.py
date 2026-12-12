@@ -88,10 +88,9 @@ async def compare_variants_scored(
     control_set_id: ControlSetId,
     objective: Objective = "mcc",
 ) -> ToolReturn[ScoredComparison]:
-    """Run each variant as a full scored run against a saved control
+    """Run each variant as a full scored run against an attached control
     set and rank them by ``objective`` (mcc | balanced_accuracy | f1 |
-    precision | sensitivity). The set is one attached to this conversation
-    (``build_control_set`` or ``use_control_set``). Returns per-variant
+    precision | sensitivity). Returns per-variant
     metrics + the winning variant as a card. A variant that carries an error
     scored nothing: report that its scoring failed and quote the one line,
     never a different reason. Every variant also carries the control ids its

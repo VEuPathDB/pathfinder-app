@@ -36,7 +36,7 @@ ASK_ACCOUNT_ARC: Final = "ask-account"
 SINGLE_EXPORT_ARC: Final = "single-export"
 EXPLORE_EXPORT_ARC: Final = "explore-export"
 READ_LOOP_ARC: Final = "read-loop"
-LOOPED_READ: Final = "get_record_types"
+LOOPED_READ: Final = "list_columns"
 
 SINGLE_ECHO: Final = "[mock] The single agent answers this message with no build."
 BUILT_REPLY: Final = (

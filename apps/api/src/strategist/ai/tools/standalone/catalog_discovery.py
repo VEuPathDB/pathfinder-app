@@ -5,11 +5,13 @@ Tools that take an opaque identifier (search name, parameter id) raise
 the same step.
 """
 
+import asyncio
 from typing import Annotated
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
 from assistant_core.graph.tool_summary import count_noun, with_summary
-from pydantic import Field, JsonValue
+from assistant_core.platform.pydantic_base import CamelModel
+from pydantic import ConfigDict, Field, JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -19,6 +21,7 @@ from veupathdb_mcp.catalog import (
     ParameterInfo,
     ParameterNotOnSearch,
     ParentContextRequired,
+    SearchInspection,
     SearchOverviewResult,
     SiteSetParameterError,
     UnknownSearchError,
@@ -38,41 +41,93 @@ from strategist.services.strategies.organism_elsewhere import (
     takes_this_sites_genes,
 )
 
+_MAX_OVERVIEW_BATCH = 8
 
-async def get_search_overview(
-    ctx: RunContext[AgentDeps],
-    search_name: str,
-    record_type: str | None = None,
-) -> ToolReturn[SearchOverviewResult]:
-    """Get a high-level overview of a search: description, parameters (required/optional), and dependencies.
 
-    MUST be called before creating a step with this search -- it registers the
-    search in the discovery gate and caches the parameter schema.
+class SearchOverviewEntry(CamelModel):
+    """Result for one requested search in a batched ``get_search_overview`` call."""
 
-    Args:
-        ctx: Agent run context.
-        search_name: WDK search name (urlSegment), e.g. 'GenesByText'.
-        record_type: Record type. Auto-resolved from search name if omitted (recommended).
-    """
-    deps = ctx.deps
+    model_config = ConfigDict(frozen=True)
+
+    search_name: str
+    overview: SearchOverviewResult | None = None
+    error: str | None = None
+
+
+class SearchOverviewBatchResult(CamelModel):
+    """Batched search-overview output (1 to 8 searches) with per-item errors."""
+
+    model_config = ConfigDict(frozen=True)
+
+    searches: list[SearchOverviewEntry]
+
+
+async def _inspect_one(
+    deps: AgentDeps, search_name: str, record_type: str | None
+) -> SearchInspection | str:
     try:
-        inspection = await inspect_search(
+        return await inspect_search(
             deps.site_id,
             search_name,
             record_type=record_type,
             query=deps.agent_state.goal,
         )
     except UnknownSearchError as exc:
-        raise ModelRetry(exc.guidance) from exc
+        return exc.guidance
 
-    register_search(deps.agent_state, inspection.definition, inspection.record_type)
 
-    overview = inspection.overview
+async def get_search_overview(
+    ctx: RunContext[AgentDeps],
+    search_names: Annotated[
+        list[str], Field(min_length=1, max_length=_MAX_OVERVIEW_BATCH)
+    ],
+    record_type: str | None = None,
+) -> ToolReturn[SearchOverviewBatchResult]:
+    """Read parameter schemas and dependencies for 1 to 8 searches in parallel.
+
+    Call this before probing or building a search so each parameter shape is
+    known. Each search succeeds or fails independently; pass a list such as
+    ``['GenesWithSignalPeptide', 'GenesByTMHMM']``.
+
+    Args:
+        ctx: Agent run context.
+        search_names: 1 to 8 WDK search names (urlSegment).
+        record_type: Record type. Omit to auto-resolve per search (recommended).
+    """
+    deps = ctx.deps
+    unique_names = list(dict.fromkeys(search_names))
+    outcomes = await asyncio.gather(
+        *(_inspect_one(deps, name, record_type) for name in unique_names)
+    )
+    entries: list[SearchOverviewEntry] = []
+    succeeded = 0
+    for name, outcome in zip(unique_names, outcomes, strict=True):
+        if isinstance(outcome, str):
+            entries.append(SearchOverviewEntry(search_name=name, error=outcome))
+            continue
+        register_search(deps.agent_state, outcome.definition, outcome.record_type)
+        entries.append(SearchOverviewEntry(search_name=name, overview=outcome.overview))
+        succeeded += 1
+
+    if succeeded == 0:
+        msg = "; ".join(f"{e.search_name}: {e.error}" for e in entries if e.error)
+        raise ModelRetry(msg)
+
+    if len(entries) == 1 and entries[0].overview is not None:
+        overview = entries[0].overview
+        action = f"Read the search {overview.display_name}"
+        result_text = count_noun(
+            len(overview.required) + len(overview.optional), "parameter"
+        )
+    else:
+        action = f"Read {count_noun(len(entries), 'search')}"
+        result_text = f"{succeeded} of {len(entries)} ready"
     return with_summary(
-        overview,
-        action=f"Read the search {overview.display_name}",
-        result=count_noun(len(overview.required) + len(overview.optional), "parameter"),
+        SearchOverviewBatchResult(searches=entries),
+        action=action,
+        result=result_text,
         ctx=ctx,
+        status="warn" if succeeded < len(entries) else "ok",
     )
 
 

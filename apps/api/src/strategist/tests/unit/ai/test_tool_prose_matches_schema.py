@@ -190,8 +190,8 @@ def test_the_single_instructions_name_no_parameter_in_camel_case() -> None:
 
 def test_the_inventory_reaches_every_agent() -> None:
     """A short inventory would pass every check above without testing it."""
-    assert len(_TOOL_NAMES) >= 60
-    for name in ("build_strategy", "apply_operations", "suggest_next_steps"):
+    assert len(_TOOL_NAMES) >= 50
+    for name in ("build_strategy", "commit_strategy", "suggest_next_steps"):
         assert name in _TOOL_NAMES, name
     for name in ("run_eda_compute", "run_control_tests_on_step"):
         assert name in _TOOL_NAMES, name

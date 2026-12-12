@@ -1,7 +1,5 @@
-"""Agent tools for catalog discovery: record types, searches, categories,
-transforms, phyletic codes and example public strategies."""
+"""Agent tools for catalog discovery: search lookup, phyletic codes, and public examples."""
 
-from collections.abc import Sequence
 from typing import Literal, cast
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
@@ -29,11 +27,7 @@ from strategist.ai.tools.standalone._catalog_elsewhere import (
 )
 from strategist.domain.count_words import counted
 from strategist.domain.unread import Unread
-from strategist.services.strategies.record_classes import (
-    ListedTransform,
-    search_record_types,
-    site_transform_listings,
-)
+from strategist.services.strategies.record_classes import search_record_types
 
 logger = get_logger(__name__)
 
@@ -57,26 +51,6 @@ class _PhyleticLookup(CamelModel):
     def _mapping_only(cls, raw: object) -> object:
         """An error payload carries no matches, so it counts as none."""
         return raw if isinstance(raw, dict) else {}
-
-
-async def get_record_types(
-    ctx: RunContext[AgentDeps],
-) -> ToolReturn[list[dict[str, str]]]:
-    """List available record types for this site."""
-    record_types = await catalog.get_record_types(ctx.deps.site_id)
-    return with_summary(
-        [
-            {
-                "name": rt.name,
-                "displayName": rt.display_name,
-                "description": rt.description,
-            }
-            for rt in record_types
-        ],
-        action="Read the record types",
-        result=count_noun(len(record_types), "record type"),
-        ctx=ctx,
-    )
 
 
 async def search_for_searches(
@@ -109,8 +83,8 @@ async def search_for_searches(
         query: Descriptive natural language query about what you're looking for.
             Be as descriptive as possible for better results.
             Example: 'gametocyte RNA-Seq differential expression DESeq analysis'
-        record_type: The record type whose searches are ranked, one that
-            get_record_types names for this site.
+        record_type: One record type from the site catalog section above (e.g.
+            'transcript' or 'organism').
         keywords: Optional exact identifiers to match against search names (urlSegment).
             These get massive score boost. Extract from dataset names, search
             name fragments, or organism codes mentioned in the user's request.
@@ -246,44 +220,6 @@ def _ranking_note(closeness: _Closeness, site_id: str, query: str) -> str | None
             return f"No search on {site_id} states '{query}' closely; the nearest are listed."
         case "close":
             return None
-
-
-def record_transforms(
-    ctx: RunContext[AgentDeps],
-    listed: Sequence[ListedTransform],
-) -> None:
-    ctx.deps.record_catalog_read(
-        CatalogRead(
-            tool_call_id=ctx.tool_call_id or "",
-            tool="list_transforms",
-            record_type="",
-            hits=[
-                CatalogHit.model_validate(listing.model_dump()) for listing in listed
-            ],
-        )
-    )
-
-
-async def list_transforms(
-    ctx: RunContext[AgentDeps],
-) -> ToolReturn[list[JSONObject]]:
-    """List the transform and combine operations of the site.
-
-    Returns the searches that chain onto a previous step's results, such as
-    ortholog transforms, weight filters and span logic, across every record
-    type of the site, each with the record type it is listed under.
-
-    Args:
-        ctx: Agent run context.
-    """
-    transforms = await site_transform_listings(ctx.deps.site_id)
-    record_transforms(ctx, transforms)
-    return with_summary(
-        [transform.model_dump(by_alias=True) for transform in transforms],
-        action=f"Read the transform searches on {get_site(ctx.deps.site_id).name}",
-        result=counted(len(transforms), "transform search", "transform searches"),
-        ctx=ctx,
-    )
 
 
 async def lookup_phyletic_codes(

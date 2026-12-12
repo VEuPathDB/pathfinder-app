@@ -268,7 +268,7 @@ def _literal_text(node: ast.expr) -> str:
 def test_every_registered_tool_emits_a_summary() -> None:
     registered = _registered()
     every = _every_implementation()
-    assert len(registered) >= 75, "the enumeration lost a surface"
+    assert len(registered) >= 70, "the enumeration lost a surface"
     missing: list[str] = []
     for name, fn in every:
         if name in _DURABLE_BUILDERS:

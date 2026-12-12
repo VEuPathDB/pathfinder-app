@@ -15,13 +15,17 @@ from strategist.ai.lead.turn_contract import (
 )
 from strategist.ai.tools.standalone.gene_record import genes_are_held
 from strategist.platform.model_catalog import EXPLORE_MODELS
+from strategist.services.strategies.record_classes import (
+    record_class_names,
+    site_transforms,
+)
 
 ExploreAgent = Agent[LeadDeps, str | DeferredToolRequests]
 
 EXPLORE_MODEL: Final = EXPLORE_MODELS["openai"]["default"]
 
 EXPLORE_GENE_RECORD_RULE = (
-    "## Gene records\nRead a gene with ``read_gene_record`` before you describe it."
+    "## Gene records\nRead genes with ``read_genes`` before you describe them."
 )
 
 EXPLORE_RESEARCH_READS = (
@@ -82,6 +86,46 @@ async def pinned_gene_record_rule(ctx: RunContext[LeadDeps]) -> str | None:
     return EXPLORE_GENE_RECORD_RULE if await genes_are_held(ctx.deps.site_id) else None
 
 
+async def pinned_site_catalog_summary(ctx: RunContext[LeadDeps]) -> str | None:
+    record_names = await record_class_names(ctx.deps.site_id)
+    transforms = await site_transforms(ctx.deps.site_id)
+    if not record_names and not transforms:
+        return None
+    lines = ["## Site catalog"]
+    if record_names:
+        records = ", ".join(
+            f"{name} ({display})" for name, display in sorted(record_names.items())
+        )
+        lines.append(f"Record types: {records}")
+    if transforms:
+        items = "; ".join(
+            f"{name} ({','.join(info.takes)} -> {info.returns})"
+            for name, info in sorted(transforms.items())
+        )
+        lines.append(f"Transforms: {items}")
+    return "\n".join(lines)
+
+
+def pinned_conditional_tools(ctx: RunContext[LeadDeps]) -> str | None:
+    hints: list[str] = []
+    graph = ctx.deps.runtime.strategy_session.get_graph(None)
+    if graph is not None and graph.steps:
+        hints.append(
+            "Revert the last edit with ``undo_last_change`` or clear the whole "
+            "strategy with ``clear_strategy``."
+        )
+    if ctx.deps.state.domain.control_sets:
+        hints.append(
+            "Evaluate attached control sets with ``run_control_tests_on_step``, "
+            "``compare_variants_scored``, or ``optimize_search_parameters``."
+        )
+    if ctx.deps.state.domain.separation_offers:
+        hints.append("Adopt a winning separation with ``adopt_separating_strategy``.")
+    if not hints:
+        return None
+    return "## Conditional tools\n" + "\n".join(hints)
+
+
 def explore_may_send_back(deps: LeadDeps) -> bool:
     return deps.turn_markers.off_topic or deps.owes_rows
 
@@ -112,8 +156,10 @@ __all__ = [
     "explore_may_call",
     "explore_may_send_back",
     "hold_the_redirect_short",
+    "pinned_conditional_tools",
     "pinned_gene_record_rule",
     "pinned_off_topic_redirect",
     "pinned_research_reads",
+    "pinned_site_catalog_summary",
     "pinned_unreadable_strategy",
 ]

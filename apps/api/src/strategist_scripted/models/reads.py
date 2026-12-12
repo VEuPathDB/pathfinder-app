@@ -137,8 +137,21 @@ class GeneRecord(ToolAnswer):
     record_url: str = ""
 
 
+class _GeneReadEntry(ToolAnswer):
+    record: GeneRecord | None = None
+
+
+class _ReadGenesPayload(ToolAnswer):
+    records: list[_GeneReadEntry] = Field(default_factory=list)
+
+
 def gene_records(messages: list[ModelMessage]) -> list[GeneRecord]:
-    return returns_of(messages, "read_gene_record", GeneRecord)
+    return [
+        entry.record
+        for batch in returns_of(messages, "read_genes", _ReadGenesPayload)
+        for entry in batch.records
+        if entry.record is not None
+    ]
 
 
 class _Note(ToolAnswer):

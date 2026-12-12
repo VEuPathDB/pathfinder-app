@@ -63,15 +63,6 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Add",
         ),
     ),
-    "apply_operations": ToolDeclaration(
-        effect=ToolEffect.WRITES,
-        words=ToolWords(
-            verb="Changed",
-            one="the strategy",
-            doing="Changing",
-            base="Change",
-        ),
-    ),
     "update_leaf_params": ToolDeclaration(
         effect=ToolEffect.WRITES,
         words=ToolWords(
@@ -99,15 +90,6 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Undo",
         ),
     ),
-    "replace_subtree": ToolDeclaration(
-        effect=ToolEffect.WRITES,
-        words=ToolWords(
-            verb="Replaced",
-            one="part of the strategy",
-            doing="Replacing",
-            base="Replace",
-        ),
-    ),
     "delete_step": ToolDeclaration(
         effect=ToolEffect.WRITES,
         words=ToolWords(verb="Removed", one="a step", doing="Removing", base="Remove"),
@@ -119,16 +101,6 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             one="the strategy",
             doing="Clearing",
             base="Clear",
-        ),
-    ),
-    "rename_strategy": ToolDeclaration(
-        effect=ToolEffect.WRITES,
-        words=ToolWords(
-            verb="Renamed",
-            one="the strategy",
-            doing="Renaming",
-            base="Rename",
-            named_by="name",
         ),
     ),
     "suggest_next_steps": ToolDeclaration(
