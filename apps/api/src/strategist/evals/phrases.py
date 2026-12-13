@@ -10,6 +10,9 @@ from strategist.evals.case import ExpectedOutcome
 from strategist.evals.difference import CaseDifference
 
 _SPACING = re.compile(r"[\s-]+")
+_QUOTES = str.maketrans(
+    {chr(0x2018): "'", chr(0x2019): "'", chr(0x201C): '"', chr(0x201D): '"'}
+)
 # A phrase whose right wordings differ joins them with this mark.
 _OR = " | "
 # A phrase a reply must carry counts where the facts part shows it; a phrase it
@@ -44,7 +47,7 @@ class PhraseTexts:
 
 def _phrase_form(text: str) -> str:
     """Text as a phrase is matched: no case, a hyphen reads as a space, one space."""
-    return _SPACING.sub(" ", text.casefold())
+    return _SPACING.sub(" ", text.translate(_QUOTES).casefold())
 
 
 def _shows(phrase: str, read: str) -> bool:

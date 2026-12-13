@@ -89,10 +89,13 @@ def test_the_organism_and_phyletic_facts_stay() -> None:
 
 def test_impossible_actions_build_no_strategy() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
-
-    assert (
-        "if the requested action or capability is impossible as asked, "
-        "explain why, build or modify no strategy on the site, and offer what you "
+    refuse = (
+        "If the requested action or capability is impossible as asked, "
+        "refuse without building or exporting a substitute, and offer what you "
         "can do instead."
-    ) in text
+    )
+
+    assert refuse in text
+    assert "never build a partial workaround." in text
+    assert text.index(refuse) < text.index("Otherwise deliver a result")
     assert "WDK" not in text.split("## Vocabulary")[0]

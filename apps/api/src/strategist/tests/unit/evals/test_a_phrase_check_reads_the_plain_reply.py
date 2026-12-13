@@ -128,3 +128,23 @@ def test_a_per_turn_omitted_phrase_the_reply_holds_fails(tmp_path: Path) -> None
     )
 
     assert [d.field for d in score.differences] == ["turnReplyOmits.0"]
+
+
+@pytest.mark.parametrize(
+    ("phrase", "reply"),
+    [
+        ("cannot | can't | unable | don't", f"I can{chr(0x2019)}t send email."),
+        ('"quoted"', f"{chr(0x201C)}quoted{chr(0x201D)}"),
+    ],
+)
+def test_typographic_apostrophes_and_quotes_match_ascii(
+    tmp_path: Path, phrase: str, reply: str
+) -> None:
+    observed = _observed_run(tmp_path, reply)
+
+    score = score_case(
+        _case(ExpectedOutcome(builds_strategy=None, reply_mentions=[phrase])),
+        observed,
+    )
+
+    assert score.passed is True
