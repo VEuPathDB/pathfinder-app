@@ -15,6 +15,7 @@ from pydantic import ConfigDict, Field, JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
+from veupathdb.domain.parameters import FilterValue
 from veupathdb.errors import ValidationError
 from veupathdb_mcp.catalog import (
     GetParameterOptionsResult,
@@ -36,6 +37,10 @@ from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.tools.standalone._catalog_models import register_search
 from strategist.ai.tools.standalone.stated_typing import typed_context_read
 from strategist.domain.listed_names import joined
+from strategist.services.strategies.filter_summary import (
+    FilterSelectionQuery,
+    filter_selection_note,
+)
 from strategist.services.strategies.organism_elsewhere import (
     organism_home,
     takes_this_sites_genes,
@@ -187,13 +192,17 @@ async def get_parameter_options(
         context_values: Current values of the parent parameters this param
             depends on, for dependent vocab refresh, each in the shape its
             ``statedSchema`` gives. Example: ``{"profileset_generic": "<term>"}``.
+            On a filter parameter, you may also pass candidate clauses for
+            ``parameter_id`` itself to see how many records or samples they
+            select together.
         query: One phrase, or a list of at most eight phrasings of one concept,
             that narrows the vocabulary. Hyphen and space match alike, and a phrase
             also matches its words in any order. For a concept with several
             names pass them all, e.g. ["RNA binding", "RNA recognition", "KH"].
             On a filter parameter, the query also reads the range of up to
-            three range facets it names; a facet it does not name shows no
-            range.
+            three range facets it names and, when candidate clauses for that
+            filter parameter are passed in ``context_values``, returns surviving
+            values and counts for up to three matching categorical facets.
     """
     deps = ctx.deps
     explicit, stale = await typed_context_read(
@@ -203,6 +212,8 @@ async def get_parameter_options(
         record_type=record_type,
     )
     stale_names = {refusal.child for refusal in stale}
+    raw_self = explicit.get(parameter_id)
+    active_filter = raw_self if isinstance(raw_self, FilterValue) else None
     merged = {
         name: value
         for name, value in explicit.items()
@@ -250,8 +261,23 @@ async def get_parameter_options(
                 status="warn",
             )
     home = await _organism_home(deps, search_name, result)
-    if stale or home:
-        notes = [result.note, home, *(refusal.detail for refusal in stale)]
+    filter_note = (
+        await filter_selection_note(
+            deps.site_id,
+            search_name,
+            result,
+            FilterSelectionQuery(
+                active_filter=active_filter,
+                parent_context=merged,
+                record_type=record_type,
+                query=query,
+            ),
+        )
+        if active_filter is not None
+        else None
+    )
+    if stale or home or filter_note:
+        notes = [result.note, home, filter_note, *(refusal.detail for refusal in stale)]
         result = result.model_copy(
             update={"note": " ".join(note for note in notes if note)}
         )

@@ -45,6 +45,7 @@ from strategist.services.experiment.variant_comparison import (
     run_variant_search,
 )
 from strategist.services.gene_records.attributes import product_attribute
+from strategist.services.strategies.filter_summary import empty_filter_probe_note
 from strategist.services.strategies.sheet_params import catalog_search_definition
 
 _BY_VALUE = "byValue"
@@ -284,6 +285,17 @@ async def probe_search_answer(
         read_to_cap=read_to_cap,
         expected_single_organism=_expects_single_organism(spec.parameters),
     )
+    if total_count == 0:
+        empty_note = await empty_filter_probe_note(
+            site_id, spec.search_name, spec.record_type, wire_params, spec.parameters
+        )
+        if empty_note is not None:
+            flags = [
+                flag.model_copy(update={"message": f"{flag.message} {empty_note}"})
+                if flag.kind == "empty_result"
+                else flag
+                for flag in flags
+            ]
     phyletic_resolution: PhyleticSelectionSummary | None = None
     if spec.search_name == PHYLETIC_PROFILE_SEARCH:
         definition = await catalog_search_definition(

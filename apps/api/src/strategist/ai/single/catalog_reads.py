@@ -106,12 +106,15 @@ async def get_parameter_options(
         record_type: The search's record type. Omit it: the site names it.
         context_values: The values of the parents this parameter depends on,
             each in the shape its ``statedSchema`` gives, such as
-            ``{"profileset_generic": "<term>"}``.
+            ``{"profileset_generic": "<term>"}``. On a filter parameter, you
+            may also include candidate clauses for ``parameter_id`` itself to
+            check how many records or samples they select together.
         query: One phrase, or a list of the names of one concept, that narrows
             the vocabulary, such as ["RNA binding", "RNA recognition", "KH"].
             Hyphen and space match alike, and a phrase also matches its words
             in any order. On a filter parameter, it also reads the range of up
-            to three range facets it names.
+            to three range facets it names and, with candidate clauses in
+            ``context_values``, returns surviving categorical values and counts.
     """
     return await catalog_discovery.get_parameter_options(
         inner_context(ctx),
