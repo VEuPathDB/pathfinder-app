@@ -85,3 +85,14 @@ def test_the_organism_and_phyletic_facts_stay() -> None:
     ]
 
     assert [fact for fact in facts if fact not in text] == []
+
+
+def test_impossible_actions_build_no_strategy() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+
+    assert (
+        "if the requested action or capability is impossible as asked, "
+        "explain why, build or modify no strategy on the site, and offer what you "
+        "can do instead."
+    ) in text
+    assert "WDK" not in text.split("## Vocabulary")[0]
