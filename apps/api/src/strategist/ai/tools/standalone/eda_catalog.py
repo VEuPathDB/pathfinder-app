@@ -33,6 +33,9 @@ from strategist.services.eda.private_datasets import own_dataset_cards
 # A card says enough to pick the study. The whole description travels in
 # describe_eda_study, on the one dataset the model picks.
 _FILTER_GUIDANCE = (
+    "Call open_eda_analysis first if this study is not open yet; opening it "
+    "unlocks set_eda_filters, preview_eda_subset, run_eda_compute, "
+    "run_eda_dimensionality_reduction, and create_eda_step. "
     "Filter this study with set_eda_filters. Copy an entityId and a "
     "variableId from the lists above; a variableId is only valid on the "
     "entity that declares it. Pick the filter type from the variable's "

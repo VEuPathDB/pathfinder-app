@@ -12,8 +12,11 @@ from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import EdaClient, EdaPermissionEntry, EdaStudyDetail
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import _eda_open, eda_analysis
-from strategist.ai.tools.standalone._eda_models import EdaAnalysisOpened
+from strategist.ai.tools.standalone import _eda_open, eda_analysis, eda_catalog
+from strategist.ai.tools.standalone._eda_models import (
+    EdaAnalysisOpened,
+    EdaStudyDescription,
+)
 from strategist.services.eda import authoring, binding, catalog, study_site
 from strategist.services.eda.catalog import UnknownEdaDatasetError
 from strategist.services.record_pages import record_page_url
@@ -236,3 +239,17 @@ def test_open_eda_analysis_mentions_pca_discovery() -> None:
     doc = eda_analysis.open_eda_analysis.__doc__ or ""
     assert "PCA" in doc
     assert "dimensionality reduction" in doc
+
+
+async def test_describe_eda_study_guides_opening_before_filtering(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    _serve_study(monkeypatch, phenotype_study)
+
+    answer = await eda_catalog.describe_eda_study(
+        lead_ctx, dataset_id=PHENOTYPE_DATASET, entity_id=PHENOTYPE_ENTITY
+    )
+    result = returned(answer, EdaStudyDescription)
+    assert "open_eda_analysis" in result.guidance
+    assert "set_eda_filters" in result.guidance
+    assert "create_eda_step" in result.guidance
