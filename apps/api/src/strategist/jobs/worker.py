@@ -15,7 +15,9 @@ from collections.abc import Iterable
 from typing import Protocol
 
 import procrastinate
+from assistant_core.conversation.checkpointer import lifespan_checkpointer
 from assistant_core.mcp.admission import install_admitted_sources
+from assistant_core.memory.lifespan import lifespan_memory_store
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import setup_logging
 from assistant_core.platform.observability import shutdown_observability
@@ -142,6 +144,17 @@ def _heartbeat(worker: ServingWorker, settings: Settings) -> HeartbeatThread:
     )
 
 
+async def _prime_langgraph_stores(
+    database_url: str, checkpoint_types: tuple[type, ...]
+) -> None:
+    """Ensure LangGraph checkpoint and memory tables exist before workers overlap."""
+    async with (
+        lifespan_checkpointer(database_url, checkpoint_types=checkpoint_types),
+        lifespan_memory_store(database_url),
+    ):
+        pass
+
+
 async def amain() -> None:
     setup_logging()
     setup_observability(service_name="strategist-worker")
@@ -159,9 +172,11 @@ async def amain() -> None:
     install_durable_job_context(TurnJobContext())
     install_worker_context(build_worker_context)
     install_completion_turn(open_completion_turn)
-    install_assistant_registry(get_assistant_registry())
+    registry = get_assistant_registry()
+    install_assistant_registry(registry)
     register_durable_jobs(procrastinate_app)
     settings = get_settings()
+    await _prime_langgraph_stores(settings.database_url, registry.checkpoint_types())
     serve_metrics(settings.metrics_port, settings.metrics_addr)
     set_observer(StrategistObserver())
     install_search_line(

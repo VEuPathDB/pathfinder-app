@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Literal
@@ -318,22 +319,58 @@ def _labelled(site_id: str, card: StudyCard, sites: list[str]) -> StudyCard:
     return replace(card, sites=sites, not_here=not_here(site_id, sites, own=own))
 
 
+_WORD_TOKENS = re.compile(r"[a-z0-9_]+")
+_MIN_ID_TOKEN_LEN = 4
+
+
+def _score_name_match(
+    needle: str,
+    tokens: tuple[str, ...],
+    overview: EdaStudyOverview,
+    entry: EdaPermissionEntry,
+) -> float:
+    ids = {overview.dataset_id.lower(), entry.study_id.lower()}
+    if needle in ids or any(len(t) >= _MIN_ID_TOKEN_LEN and t in ids for t in tokens):
+        return 3.0
+    title = f"{overview.display_name} {overview.short_display_name or ''}".lower()
+    if needle in title:
+        return 2.0
+    if not tokens:
+        return 0.0
+    body = _plain(overview.description).lower()
+    title_hits = sum(1 for t in tokens if t in title)
+    any_hits = sum(1 for t in tokens if t in title or t in body)
+    return (
+        (title_hits + 0.5 * (any_hits - title_hits)) / len(tokens) if any_hits else 0.0
+    )
+
+
 def _by_name(
     query: str,
     per_dataset: dict[str, EdaPermissionEntry],
     by_dataset: dict[str, EdaStudyOverview],
     limit: int,
 ) -> list[StudyCard]:
-    """The studies whose name contains the query, ordered by name."""
+    """Match accessible studies by ID, title substring, or tokenized text."""
     needle = query.strip().lower()
-    cards = [
-        _card(entry, overview, relevance=0.0)
-        for dataset_id, overview in by_dataset.items()
-        if needle in overview.display_name.lower()
-        and (entry := per_dataset.get(dataset_id)) is not None
-    ]
-    cards.sort(key=lambda card: card.display_name)
-    return cards[:limit]
+    if not needle:
+        cards = [
+            _card(entry, overview, relevance=0.0)
+            for dataset_id, overview in by_dataset.items()
+            if (entry := per_dataset.get(dataset_id)) is not None
+        ]
+        cards.sort(key=lambda card: card.display_name)
+        return cards[:limit]
+    tokens = tuple(dict.fromkeys(_WORD_TOKENS.findall(needle)))
+    scored: list[tuple[float, StudyCard]] = []
+    for dataset_id, overview in by_dataset.items():
+        if (entry := per_dataset.get(dataset_id)) is None:
+            continue
+        score = _score_name_match(needle, tokens, overview, entry)
+        if score > 0.0:
+            scored.append((score, _card(entry, overview, relevance=0.0)))
+    scored.sort(key=lambda item: (-item[0], item[1].display_name))
+    return [card for _, card in scored[:limit]]
 
 
 def _card(

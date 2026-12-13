@@ -154,71 +154,105 @@ async def _run_amain(
         heartbeat.stop = MagicMock(side_effect=lambda: marks.append("stop"))
         return heartbeat
 
-    with (
-        patch("strategist.jobs.worker.procrastinate_app", app),
-        patch("strategist.jobs.worker.setup_logging"),
-        patch(
-            "strategist.jobs.worker.setup_observability",
-            side_effect=lambda **kw: observability.append(f"on:{kw['service_name']}"),
-        ),
-        patch(
-            "strategist.jobs.worker.shutdown_observability",
-            side_effect=lambda: observability.append("off"),
-        ),
-        patch(
-            "strategist.jobs.worker.shutdown_langfuse",
-            side_effect=lambda: observability.append("langfuse-off"),
-        ),
-        patch("strategist.jobs.worker.install_procrastinate_redaction"),
-        patch(
-            "strategist.jobs.worker.serve_metrics",
-            side_effect=lambda port, addr: metrics_servers.append((port, addr)),
-        ),
-        patch("strategist.jobs.worker.set_observer", side_effect=observers.append),
-        patch(
-            "strategist.jobs.worker.install_search_line",
-            side_effect=lambda url, expensive, **pool: search_lines.append(
-                (url, expensive, pool)
-            ),
-        ),
-        patch(
-            "strategist.jobs.worker.install_strategy_line",
-            side_effect=lambda url, **pool: strategy_lines.append((url, pool)),
-        ),
-        patch("strategist.jobs.worker.register_all_tools"),
-        patch(
-            "strategist.jobs.worker.settle_catalog_tasks",
-            side_effect=lambda: marks.append("settle"),
-        ),
-        patch.object(AuditRepository, "resumable_runs", read_runs),
-        patch("strategist.jobs.worker.install_admitted_sources"),
-        patch("strategist.jobs.worker.admitted_tool_sources", return_value=[]),
-        patch("strategist.jobs.worker.postgres_beat_writer", return_value="writer"),
-        patch(
-            "strategist.jobs.worker.warm_up_screening",
-            side_effect=build_judge or _record(marks),
-        ),
-        patch("strategist.jobs.worker.Worker", side_effect=make_worker),
-        patch("strategist.jobs.worker.HeartbeatThread", side_effect=make_heartbeat),
-        patch(
-            "strategist.jobs.worker.get_settings",
-            return_value=MagicMock(
-                worker_concurrency=worker_concurrency,
-                audit_concurrency=2,
-                worker_heartbeat_interval_seconds=heartbeat_interval,
-                database_url="postgresql+asyncpg://user@host/db",
-                search_line_pool_size=1,
-                search_line_max_overflow=1,
-                search_line_pool_timeout_seconds=None,
-                strategy_line_pool_size=1,
-                strategy_line_max_overflow=1,
-                strategy_line_pool_timeout_seconds=None,
-                input_screening_enabled=screening,
-                metrics_port=metrics[0],
-                metrics_addr=metrics[1],
-            ),
-        ),
-    ):
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(patch("strategist.jobs.worker.procrastinate_app", app))
+        stack.enter_context(patch("strategist.jobs.worker.setup_logging"))
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.setup_observability",
+                side_effect=lambda **kw: observability.append(
+                    f"on:{kw['service_name']}"
+                ),
+            )
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.shutdown_observability",
+                side_effect=lambda: observability.append("off"),
+            )
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.shutdown_langfuse",
+                side_effect=lambda: observability.append("langfuse-off"),
+            )
+        )
+        stack.enter_context(
+            patch("strategist.jobs.worker.install_procrastinate_redaction")
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.serve_metrics",
+                side_effect=lambda port, addr: metrics_servers.append((port, addr)),
+            )
+        )
+        stack.enter_context(
+            patch("strategist.jobs.worker.set_observer", side_effect=observers.append)
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.install_search_line",
+                side_effect=lambda url, expensive, **pool: search_lines.append(
+                    (url, expensive, pool)
+                ),
+            )
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.install_strategy_line",
+                side_effect=lambda url, **pool: strategy_lines.append((url, pool)),
+            )
+        )
+        stack.enter_context(patch("strategist.jobs.worker.register_all_tools"))
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.settle_catalog_tasks",
+                side_effect=lambda: marks.append("settle"),
+            )
+        )
+        stack.enter_context(patch.object(AuditRepository, "resumable_runs", read_runs))
+        stack.enter_context(patch("strategist.jobs.worker.install_admitted_sources"))
+        stack.enter_context(
+            patch("strategist.jobs.worker.admitted_tool_sources", return_value=[])
+        )
+        stack.enter_context(
+            patch("strategist.jobs.worker.postgres_beat_writer", return_value="writer")
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.warm_up_screening",
+                side_effect=build_judge or _record(marks),
+            )
+        )
+        stack.enter_context(
+            patch("strategist.jobs.worker.Worker", side_effect=make_worker)
+        )
+        stack.enter_context(
+            patch("strategist.jobs.worker.HeartbeatThread", side_effect=make_heartbeat)
+        )
+        stack.enter_context(
+            patch("strategist.jobs.worker._prime_langgraph_stores", new=AsyncMock())
+        )
+        stack.enter_context(
+            patch(
+                "strategist.jobs.worker.get_settings",
+                return_value=MagicMock(
+                    worker_concurrency=worker_concurrency,
+                    audit_concurrency=2,
+                    worker_heartbeat_interval_seconds=heartbeat_interval,
+                    database_url="postgresql+asyncpg://user@host/db",
+                    search_line_pool_size=1,
+                    search_line_max_overflow=1,
+                    search_line_pool_timeout_seconds=None,
+                    strategy_line_pool_size=1,
+                    strategy_line_max_overflow=1,
+                    strategy_line_pool_timeout_seconds=None,
+                    input_screening_enabled=screening,
+                    metrics_port=metrics[0],
+                    metrics_addr=metrics[1],
+                ),
+            )
+        )
         await amain()
     return _AmainRun(
         worker_kwargs=built["run"],
