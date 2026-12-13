@@ -362,3 +362,18 @@ async def test_a_record_a_table_row_names_is_one_entry_that_carries_its_link(
     assert linked_records(render_note("[record:OG9r1_0030407]", facts)) == [
         "OG9r1_0030407"
     ]
+
+
+def test_list_columns_docstring_restricts_record_type_to_non_gene_records() -> None:
+    doc = " ".join((list_columns.__doc__ or "").split())
+
+    assert [
+        phrase
+        for phrase in (
+            "non-gene record type such as ``'organism'`` or ``'dataset'``",
+            "gene record types like ``'transcript'`` or ``'gene'`` are refused",
+            "never pass ``'transcript'`` or ``'gene'``",
+        )
+        if phrase not in doc
+    ] == []
+    assert "such as ``'organism'`` or ``'transcript'``" not in doc

@@ -122,14 +122,16 @@ async def list_columns(
 ) -> ToolReturn[StepColumnPage | RecordColumns]:
     """List columns and tables of a built strategy step or a site record type. Read-only.
 
-    Pass either ``wdk_step_id`` (for the columns of a built step, including
-    search-specific columns and countable flags) OR ``record_type`` (for the
-    columns, tables, and searches of a record type such as ``'organism'`` or
-    ``'transcript'``).
+    Pass either ``wdk_step_id`` (for the columns of a built gene/transcript step,
+    including search-specific columns and countable flags) OR ``record_type``
+    (for a non-gene record type such as ``'organism'`` or ``'dataset'``; gene
+    record types like ``'transcript'`` or ``'gene'`` are refused and must be
+    read via ``wdk_step_id``).
 
     Args:
         wdk_step_id: WDK step ID of a built step in this strategy.
-        record_type: Record type name (e.g. ``'transcript'``, ``'organism'``).
+        record_type: Non-gene record type name (e.g. ``'organism'``,
+            ``'dataset'``); never pass ``'transcript'`` or ``'gene'``.
         site_id: Optional site override for ``record_type`` reads.
         name: Filter ``wdk_step_id`` columns by substring (case-insensitive).
         countable_only: For ``wdk_step_id``, list only countable columns.
