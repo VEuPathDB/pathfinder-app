@@ -272,9 +272,14 @@ GENE_FILTER_STATED = "Keep the genes with at least 1000 sense reads."
 
 
 async def _picked_gene_filter(
-    site_id: str, dataset_id: str, analysis: object, *, thread: object
+    site_id: str,
+    dataset_id: str,
+    analysis: object,
+    *,
+    thread: object,
+    messages: Sequence[str] = (),
 ) -> list[SubsetBasis]:
-    del site_id, dataset_id, analysis, thread
+    del site_id, dataset_id, analysis, thread, messages
     return [
         SubsetBasis(
             filter="Sense reads at least 1000",

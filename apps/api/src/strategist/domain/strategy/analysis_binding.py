@@ -45,7 +45,7 @@ class SubsetBasis(CamelModel):
     model_config = ConfigDict(frozen=True)
 
     filter: str
-    basis: Literal["study", "card"]
+    basis: Literal["study", "card", "stated"]
     picked: str = ""
 
     def clause(self) -> str:
@@ -54,6 +54,8 @@ class SubsetBasis(CamelModel):
                 return f"{self.filter}: the study's own class"
             case "card":
                 return f'{self.filter}: picked on a card, "{self.picked}"'
+            case "stated":
+                return f"{self.filter}: stated by the researcher"
             case _:
                 assert_never(self.basis)
 

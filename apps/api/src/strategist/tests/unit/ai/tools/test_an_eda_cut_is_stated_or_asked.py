@@ -18,12 +18,13 @@ from veupathdb.eda import (
 )
 
 from strategist.ai.lead.recorded_cards import the_card_asked
-from strategist.ai.tools.standalone import eda_step
+from strategist.ai.tools.standalone import _eda_step_cut, eda_step
 from strategist.ai.tools.standalone._eda_step_guard import UnstatedCut, subset_basis
 from strategist.domain.strategy.analysis_binding import SubsetBasis
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.services.eda import cut_offer
 from strategist.services.eda.authoring import SubsetPreview
+from strategist.services.eda.steps import EdaStepPlan
 from strategist.services.strategies.commit import CommitResult
 from strategist.tests._support.eda_doubles import (
     ANALYSIS_ID,
@@ -31,6 +32,7 @@ from strategist.tests._support.eda_doubles import (
     study_of,
 )
 from strategist.tests._support.eda_step_doubles import (
+    recording_commit,
     wire_analysis,
     wire_gene_count,
 )
@@ -203,3 +205,51 @@ async def test_create_eda_step_writes_no_unstated_cut(
     assert graph is not None
     assert list(graph.steps) == []
     assert counted == []
+
+
+def test_a_stated_numeric_cut_passes_as_stated_basis() -> None:
+    [basis] = subset_basis(
+        [_rank_top_100()],
+        _a1h1(),
+        messages=["Keep genes with MIS Plus Rank from 1 to 100."],
+    )
+    assert basis == SubsetBasis(
+        filter="MIS Plus Rank is between 1.0 and 100.0",
+        basis="stated",
+    )
+
+
+def test_digits_inside_an_identifier_do_not_state_a_cut() -> None:
+    assert subset_basis(
+        [_rank_top_100()],
+        _a1h1(),
+        messages=["Search DS_100 for essential genes."],
+    ) == [_unstated("MIS Plus Rank", _MIS_PLUS_RANK, 100)]
+
+
+async def test_create_eda_step_exports_a_stated_numeric_cut_without_asking(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = StrategySession(site_id="plasmodb")
+    session.add_graph(StrategyGraph("g1", "Essential genes", "plasmodb"))
+    ctx = lead_run_context(
+        user_prompt="Keep genes with MIS Plus Rank from 1 to 100.",
+        strategy_session=session,
+    )
+    wire_analysis(monkeypatch, _analysis([_rank_top_100()]))
+    wire_gene_count(monkeypatch, study=_a1h1_reader)
+    applied: list[Any] = []
+
+    async def _same_plan(_site: str, plan: EdaStepPlan) -> EdaStepPlan:
+        return plan
+
+    monkeypatch.setattr(
+        eda_step, "apply_operations_and_commit", recording_commit(applied)
+    )
+    monkeypatch.setattr(_eda_step_cut, "on_the_sites_own_search", _same_plan)
+    monkeypatch.setattr(cut_offer, "preview_subset", _a1h1_preview)
+
+    await eda_step.export_the_analysis(ctx)
+
+    assert len(applied) == 1
+    assert the_card_asked([], ctx.deps.state.domain.open_questions) == []

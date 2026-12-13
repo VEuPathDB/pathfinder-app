@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 from uuid import UUID
 
@@ -95,13 +96,19 @@ async def the_cut(
     analysis: EdaAnalysisDetail,
     cut: VolcanoCut | None,
     thread: StrategyDomainState,
+    *,
+    messages: Sequence[str] = (),
 ) -> tuple[VolcanoThresholds | None, EdaStepPlan]:
     """The cut the export writes, and its plan with what its subset rests on. A
     subset cut that no card picked and no picked tail rule meets is refused
     before the export is planned."""
     thresholds = volcano_thresholds(analysis, cut)
     bases = await the_subset_basis(
-        binding.site_id, binding.dataset_id, analysis, thread=thread
+        binding.site_id,
+        binding.dataset_id,
+        analysis,
+        thread=thread,
+        messages=messages,
     )
     try:
         plan = await planned_export(binding, analysis, thresholds=thresholds)
@@ -123,7 +130,13 @@ async def export_cut(
     ctx: RunContext[LeadDeps], volcano: VolcanoCut | None
 ) -> ExportCut:
     binding, analysis = await opened_analysis(ctx.deps.state.conversation_id)
-    thresholds, plan = await the_cut(binding, analysis, volcano, ctx.deps.state.domain)
+    thresholds, plan = await the_cut(
+        binding,
+        analysis,
+        volcano,
+        ctx.deps.state.domain,
+        messages=ctx.deps.state.researcher_messages(),
+    )
     return ExportCut(
         binding=binding,
         plan=plan,

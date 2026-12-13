@@ -10,6 +10,7 @@ from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import CombineOp, StrategyStepNode, flatten_tree
+from veupathdb.errors import WDKError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _draft_helpers, draft_tools
@@ -375,3 +376,39 @@ async def test_probe_and_combine_check_anchors_and_handle_unread(
     assert entry_checked.summary.checked_anchors == {"G1": True, "G99": False}
     assert (huge.held_anchors, huge.not_held_anchors) == ([], [])
     assert huge.unread_anchors == ["G1", "G99"]
+
+
+async def test_probe_search_turns_wdk_500_into_build_strategy_guidance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(monkeypatch, {})
+    ok = _probed(["G1", "G2"])
+
+    async def _probe_with_500(
+        site_id: str,
+        spec: VariantSpec,
+        *,
+        sample_limit: int = 12,
+        extra_columns: tuple[str, ...] = (),
+    ) -> ProbedSearch:
+        del site_id, sample_limit, extra_columns
+        if spec.label == "BrokenSearch":
+            msg = "failed"
+            raise WDKError(msg, status=500)
+        return ok
+
+    monkeypatch.setattr(draft_tools, "run_probe_search", _probe_with_500)
+    ctx = lead_run_context()
+
+    out = await probe_search(
+        ctx, [_search_input("OkSearch"), _search_input("BrokenSearch")]
+    )
+    batch = returned(out, ProbeBatchResult)
+    ok_entry, broken_entry = batch.probes
+    assert ok_entry.handle == "d1"
+    assert broken_entry.error is not None
+    assert "HTTP 500" in broken_entry.error
+    assert "build_strategy" in broken_entry.error
+
+    with pytest.raises(ModelRetry, match="build_strategy"):
+        await probe_search(ctx, [_search_input("BrokenSearch")])

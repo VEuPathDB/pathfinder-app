@@ -230,3 +230,9 @@ async def test_opening_an_analysis_on_an_unknown_dataset_creates_nothing(
         )
     assert "search_eda_studies" in str(excinfo.value)
     assert opened == []
+
+
+def test_open_eda_analysis_mentions_pca_discovery() -> None:
+    doc = eda_analysis.open_eda_analysis.__doc__ or ""
+    assert "PCA" in doc
+    assert "dimensionality reduction" in doc

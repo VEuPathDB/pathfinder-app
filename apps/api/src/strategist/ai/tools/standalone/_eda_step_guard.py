@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import re
 from collections.abc import Container, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -106,6 +108,31 @@ def _date(text: str) -> str:
     return text.split("T", 1)[0]
 
 
+_NUMBER_TOKEN = re.compile(
+    r"(?<![A-Za-z0-9_])[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?![A-Za-z0-9_])"
+)
+
+
+def _bound_stated(bound: ParamValue, messages: Sequence[str]) -> bool:
+    """True when one of the researcher's messages explicitly states ``bound``."""
+    match bound:
+        case NumberValue(value=num) if num is not None:
+            return any(
+                math.isclose(
+                    float(token.group(0).replace(",", "")),
+                    num,
+                    rel_tol=1e-9,
+                    abs_tol=1e-9,
+                )
+                for text in messages
+                for token in _NUMBER_TOKEN.finditer(text)
+            )
+        case StringValue(value=value):
+            return any(value in text for text in messages)
+        case _:
+            return False
+
+
 type _Side = Literal["min", "max"]
 
 
@@ -171,7 +198,8 @@ def _range_basis(
     cut: EdaNumberRangeFilter | EdaDateRangeFilter,
     shown: str,
     entries: Sequence[EdaFilterSheetEntry],
-) -> UnstatedCut | None:
+    messages: Sequence[str] = (),
+) -> SubsetBasis | UnstatedCut | None:
     entry = next(
         (
             e
@@ -184,19 +212,23 @@ def _range_basis(
     bounds = _cut_bounds(cut, entry)
     if not bounds:
         return None
-    return _unstated(cut, shown, name, {side for side, _ in bounds})
+    unstated = {side for side, bound in bounds if not _bound_stated(bound, messages)}
+    if not unstated:
+        return SubsetBasis(filter=shown, basis="stated")
+    return _unstated(cut, shown, name, unstated)
 
 
 def _filter_basis(
     each: EdaFilter,
     shown: str,
     entries: Sequence[EdaFilterSheetEntry],
+    messages: Sequence[str] = (),
 ) -> SubsetBasis | UnstatedCut | None:
     match each:
         case EdaLongitudeRangeFilter():
             return None
         case EdaNumberRangeFilter() | EdaDateRangeFilter():
-            return _range_basis(each, shown, entries)
+            return _range_basis(each, shown, entries, messages)
         case _:
             return SubsetBasis(filter=shown, basis="study")
 
@@ -204,11 +236,13 @@ def _filter_basis(
 def subset_basis(
     filters: Sequence[EdaFilter],
     study: EdaStudyDetail,
+    *,
+    messages: Sequence[str] = (),
 ) -> list[SubsetBasis | UnstatedCut]:
     entries = sheet_entries(study)
     shown = filter_summaries(filters, display_names=display_names(study))
     bases = [
-        _filter_basis(each, summary, entries)
+        _filter_basis(each, summary, entries, messages)
         for each, summary in zip(filters, shown, strict=True)
     ]
     return [basis for basis in bases if basis is not None]
@@ -288,7 +322,8 @@ async def the_subset_basis(
     analysis: EdaAnalysisDetail,
     *,
     thread: StrategyDomainState,
+    messages: Sequence[str] = (),
 ) -> list[SubsetBasis]:
     _entry, study = await get_study_detail_for_dataset(site_id, dataset_id)
-    held = subset_basis(analysis.descriptor.subset.descriptor, study)
+    held = subset_basis(analysis.descriptor.subset.descriptor, study, messages=messages)
     return [await _resolved(site_id, dataset_id, study, each, thread) for each in held]

@@ -53,7 +53,7 @@ async def _read(_site: str, *, analysis_id: str) -> EdaAnalysisDetail:
 
 
 async def _the_whole_subset(
-    binding: ConversationAnalysisView, *_cut: object
+    binding: ConversationAnalysisView, *_cut: object, **_extra: object
 ) -> tuple[None, EdaStepPlan]:
     plan = EdaStepPlan(
         node=StrategyStepNode(search_name="GenesByEdaSubset"),

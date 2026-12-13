@@ -58,6 +58,7 @@ _MAX_PROBE_BATCH = 8
 _PAIR_COUNT = 2
 _HTTP_BAD_REQUEST = 400
 _HTTP_UNPROCESSABLE = 422
+_HTTP_SERVER_ERROR = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,8 +80,10 @@ async def _run_one_probe(
     sample_limit: int,
     extra_columns: tuple[str, ...],
 ) -> _ProbedItem | _FailedProbe:
+    probing = False
     try:
         spec = await build_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
+        probing = True
         probed = await run_probe_search(
             ctx.deps.site_id,
             spec,
@@ -90,6 +93,15 @@ async def _run_one_probe(
     except WDKError as exc:
         if exc.status in {_HTTP_BAD_REQUEST, _HTTP_UNPROCESSABLE}:
             return _FailedProbe(error=str(exc), exc=exc)
+        if probing and exc.status == _HTTP_SERVER_ERROR:
+            return _FailedProbe(
+                error=(
+                    f"Temporary probe failed on the site (HTTP {exc.status}); "
+                    "materialize this search with build_strategy instead of "
+                    "retrying probe_search."
+                ),
+                exc=exc,
+            )
         raise
     except (ModelRetry, VEuPathDBError) as exc:
         return _FailedProbe(error=str(exc), exc=exc)

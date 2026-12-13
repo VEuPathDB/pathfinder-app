@@ -196,7 +196,9 @@ async def describe_eda_study(
     Each variable carries the exact ``filterType`` it takes, its vocabulary or
     its declared bounds, and whether one record holds several values. A
     ``geneEntityProblem`` means the study cannot export a gene set into a
-    strategy step; the analysis is still worth reading.
+    strategy step; the analysis is still worth reading. Opening an analysis
+    unlocks filtering, previewing, differential expression, PCA /
+    dimensionality reduction, statistics, and step export.
 
     Args:
         ctx: Agent run context.
