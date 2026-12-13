@@ -99,3 +99,14 @@ def test_impossible_actions_build_no_strategy() -> None:
     assert "never build a partial workaround." in text
     assert text.index(refuse) < text.index("Otherwise deliver a result")
     assert "WDK" not in text.split("## Vocabulary")[0]
+
+
+def test_mid_turn_tool_unlocking_is_stated() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+    facts = [
+        "Some tools unlock mid-turn after a prerequisite runs:",
+        "opening an EDA analysis unlocks filtering, preview, compute, PCA, and combinable step export;",
+        "building a strategy or controls unlocks their follow-ups. Run the prerequisite first.",
+    ]
+
+    assert [fact for fact in facts if fact not in text] == []
