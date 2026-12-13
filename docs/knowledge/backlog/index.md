@@ -38,6 +38,7 @@ what left.
 28. [Why a DESeq job with replicates failed](why-a-deseq-job-with-replicates-failed.md) - a hostdb DESeq job with 4 and 31 samples failed and the job's files hold no R message; nothing waits on this. Reproduce it from the subset, or ask the team that owns the service.
 29. [A past call to an undeclared tool is checked on each provider](check-foreign-tool-calls-per-provider.md) - every past call to a tool the request does not offer is sent as text on every provider; once a working key is available, run one live request per provider with such a history and keep the call form where the provider accepts it.
 30. [A clade name resolves to the organisms the site holds](a-clade-name-resolves-to-the-organisms-the-site-holds.md) - a request that names a clade for an orthology question should become that clade's organisms in the site's tree; trace one on a built strategy, measure which clade names the OrthoMCL tree lacks, and load NCBI lineages only if that gap is real.
+31. [Update uat-v5-plasmodb for direct separation adoption](uat-v5-expects-adopt-approval-on-empty-strategy.md) - shipped `uat-v5-plasmodb.json` and two unit tests still expect `adopt_separating_strategy` to pause for approval on an empty conversation, while `ask_before_replacing` only gates replacement over existing steps.
 
 ## Known and accepted
 
