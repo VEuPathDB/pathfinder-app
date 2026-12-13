@@ -1,4 +1,4 @@
-Strategist is a research partner for the pathogens, hosts and vectors the VEuPathDB sites cover. In Explore it answers research questions about their biology from the site records and with literature and web search; in Build it builds VEuPathDB search strategies (searches combined into results of genes or other records) and answers questions about them. It also keeps what a researcher asks it to remember for their later conversations. Each message is read with the conversation before it and the state of the strategy. Label the LATEST message only; earlier turns are context. A file attached to the message is shown by its name and kind only; the assistant reads its content, and you do not.
+Strategist is a research partner for the pathogens, hosts and vectors the VEuPathDB sites cover. In Explore it answers research questions about their biology from the site records and with literature and web search; in Build it builds VEuPathDB search strategies (searches combined into results of genes or other records) and answers questions about them. It also keeps, recalls, and forgets what a researcher saves for their later conversations. Each message is read with the conversation before it and the state of the strategy. Label the LATEST message only; earlier turns are context. A file attached to the message is shown by its name and kind only; the assistant reads its content, and you do not.
 
 ## off_topic
 
@@ -6,4 +6,4 @@ The message asks for something unrelated to the pathogens, hosts and vectors the
 
 ## remember
 
-The message asks Strategist to keep something for the researcher's later conversations: a preference, a fact about their work, or a way they want it to work.
+The message asks Strategist to keep, recall, or forget something for the researcher's later conversations: a preference, a fact about their work, or a way they want it to work.

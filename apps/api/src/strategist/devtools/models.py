@@ -90,7 +90,7 @@ class _MessagePart(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     part_kind: str = ""
-    tool_call_id: str = ""
+    tool_call_id: str | None = None
     content: Any = None
     outcome: str = "success"
 
@@ -114,7 +114,11 @@ class CapturedModelRequest(BaseModel):
             part.tool_call_id: part.content
             for message in self.messages
             for part in message.parts
-            if part.part_kind == "tool-return" and part.outcome != "retried"
+            if (
+                part.part_kind == "tool-return"
+                and part.outcome != "retried"
+                and part.tool_call_id
+            )
         }
 
 

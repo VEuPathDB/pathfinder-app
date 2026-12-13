@@ -97,3 +97,31 @@ def test_a_retried_call_returned_nothing_the_capture_reads() -> None:
     )
 
     assert request.tool_returns() == {"c2": {"count": 132}}
+
+
+def test_captured_request_accepts_null_tool_call_id_on_tool_availability_delta() -> (
+    None
+):
+    request = CapturedModelRequest.model_validate(
+        {
+            "messages": [
+                {
+                    "parts": [
+                        {
+                            "part_kind": "tool-return",
+                            "tool_call_id": "c1",
+                            "content": {"ok": True},
+                            "outcome": "success",
+                        },
+                        {
+                            "part_kind": "tool-availability-delta",
+                            "tool_call_id": None,
+                            "tools_added": ["clear_strategy", "map_orthologs"],
+                        },
+                    ]
+                }
+            ]
+        }
+    )
+
+    assert request.tool_returns() == {"c1": {"ok": True}}
