@@ -397,6 +397,9 @@ async def test_map_orthologs_gating_and_modes(
     assert fwd.parameters["organism"] == MultiPickValue(
         values=["Toxoplasma gondii GT1"]
     )
+    assert fwd.primary_input is not None
+    assert fwd.primary_input.id != "step_1"
+    assert len(flatten_tree(root_node)) == 5
 
     with pytest.raises(ModelRetry, match="not a step of this strategy"):
         await map_orthologs(ctx, ["Toxoplasma gondii GT1"], step_id="ghost")

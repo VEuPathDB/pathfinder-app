@@ -14,6 +14,7 @@ from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
     StrategyStepNode,
+    clone_with_fresh_ids,
     extract_output_organisms,
     generate_step_id,
     rebuild_tree,
@@ -152,9 +153,12 @@ async def map_orthologs(
                 parameters=_raw_params(target_organisms),
             ),
         )
-    forward_node = typed_forward.model_copy(update={"primary_input": source_node})
-
     if return_mode == "source_genes_with_ortholog":
+        # Clone the transformed branch so source_node keeps its step IDs on the
+        # primary combine input without duplicating IDs across both branches.
+        forward_node = typed_forward.model_copy(
+            update={"primary_input": clone_with_fresh_ids(source_node)}
+        )
         src_orgs = (
             list(source_organisms)
             if source_organisms is not None
@@ -180,7 +184,7 @@ async def map_orthologs(
             f"Filtered to source genes with orthologs in {', '.join(target_organisms)}"
         )
     else:
-        next_root = forward_node
+        next_root = typed_forward.model_copy(update={"primary_input": source_node})
         action = f"Mapped orthologs to {', '.join(target_organisms)}"
 
     written = await written_tree(inner, next_root)
