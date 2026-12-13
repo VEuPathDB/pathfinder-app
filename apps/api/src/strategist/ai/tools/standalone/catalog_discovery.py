@@ -42,6 +42,22 @@ from strategist.services.strategies.organism_elsewhere import (
 )
 
 _MAX_OVERVIEW_BATCH = 8
+_EDA_OVERVIEW_GUIDANCE = (
+    "Call search_eda_studies and describe_eda_study to locate the study and its "
+    "variables, then call open_eda_analysis to unlock set_eda_filters, "
+    "preview_eda_subset, and create_eda_step. Export the filtered study into "
+    "the strategy with create_eda_step (an ordinary WDK step that can be "
+    "combined with other searches via placement='beside_root' or via "
+    "combine_drafts with 'current_strategy')."
+)
+
+
+def _with_eda_guidance(overview: SearchOverviewResult) -> SearchOverviewResult:
+    if not overview.eda_guidance:
+        return overview
+    return overview.model_copy(
+        update={"eda_guidance": f"{overview.eda_guidance} {_EDA_OVERVIEW_GUIDANCE}"}
+    )
 
 
 class SearchOverviewEntry(CamelModel):
@@ -106,7 +122,11 @@ async def get_search_overview(
             entries.append(SearchOverviewEntry(search_name=name, error=outcome))
             continue
         register_search(deps.agent_state, outcome.definition, outcome.record_type)
-        entries.append(SearchOverviewEntry(search_name=name, overview=outcome.overview))
+        entries.append(
+            SearchOverviewEntry(
+                search_name=name, overview=_with_eda_guidance(outcome.overview)
+            )
+        )
         succeeded += 1
 
     if succeeded == 0:

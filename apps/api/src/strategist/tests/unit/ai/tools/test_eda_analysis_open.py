@@ -10,9 +10,17 @@ from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import EdaClient, EdaPermissionEntry, EdaStudyDetail
+from veupathdb.wdk import WDKSearch
+from veupathdb_mcp.catalog import SearchInspection, SearchOverviewResult
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone import _eda_open, eda_analysis, eda_catalog
+from strategist.ai.single import catalog_reads
+from strategist.ai.tools.standalone import (
+    _eda_open,
+    catalog_discovery,
+    eda_analysis,
+    eda_catalog,
+)
 from strategist.ai.tools.standalone._eda_models import (
     EdaAnalysisOpened,
     EdaStudyDescription,
@@ -253,3 +261,49 @@ async def test_describe_eda_study_guides_opening_before_filtering(
     assert "open_eda_analysis" in result.guidance
     assert "set_eda_filters" in result.guidance
     assert "create_eda_step" in result.guidance
+
+
+async def test_get_search_overview_appends_eda_unlock_and_combine_guidance(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    def _inspection(search_name: str, eda_guidance: str) -> SearchInspection:
+        return SearchInspection(
+            record_type="transcript",
+            definition=WDKSearch(url_segment=search_name),
+            overview=SearchOverviewResult(
+                search_name=search_name,
+                display_name=search_name,
+                description="Filter genes.",
+                record_type="transcript",
+                eda_guidance=eda_guidance,
+            ),
+        )
+
+    async def _inspect(
+        _site_id: str,
+        search_name: str,
+        **_kwargs: object,
+    ) -> SearchInspection:
+        guidance = "This search is EDA-backed." if "EdaSubset" in search_name else ""
+        return _inspection(search_name, guidance)
+
+    monkeypatch.setattr(catalog_discovery, "inspect_search", _inspect)
+    eda_returned = await catalog_reads.get_search_overview(
+        lead_ctx,
+        search_names=["GenesByPhenotypeEdaSubset_PlasmoDB_RSRC", "GenesByGoTerm"],
+    )
+    batch = returned(eda_returned, catalog_discovery.SearchOverviewBatchResult)
+    eda_overview = batch.searches[0].overview
+    plain_overview = batch.searches[1].overview
+    assert eda_overview is not None
+    assert plain_overview is not None
+    assert eda_overview.eda_guidance == (
+        "This search is EDA-backed. "
+        "Call search_eda_studies and describe_eda_study to locate the study and its "
+        "variables, then call open_eda_analysis to unlock set_eda_filters, "
+        "preview_eda_subset, and create_eda_step. Export the filtered study into "
+        "the strategy with create_eda_step (an ordinary WDK step that can be "
+        "combined with other searches via placement='beside_root' or via "
+        "combine_drafts with 'current_strategy')."
+    )
+    assert plain_overview.eda_guidance == ""

@@ -78,10 +78,11 @@ async def open_eda_analysis(
     to live.
 
     This creates a real analysis document in the researcher's VEuPathDB
-    workspace and binds it to this conversation. From then on subset filtering,
-    previewing, differential expression, PCA and dimensionality reduction,
-    statistics, and step export all act on it, and the researcher sees the
-    same analysis in the EDA tab and on the VEuPathDB site.
+    workspace, binds it to this conversation, and unlocks the EDA tools for
+    subset filtering, previewing, differential expression, PCA and
+    dimensionality reduction, statistics, and step export (which exports an
+    ordinary strategy step that can be combined with other searches). The
+    researcher sees the same analysis in the EDA tab and on the VEuPathDB site.
 
     One conversation holds one open analysis at a time. Opening a second one
     replaces the binding, so open the study you actually mean after verifying
