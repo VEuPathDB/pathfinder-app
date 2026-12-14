@@ -57,11 +57,6 @@ _OPENING_OF: Final[dict[CombineOp, str]] = {
     CombineOp.UNION: "Add ",
     CombineOp.MINUS: "Remove those ",
 }
-_ACCEPTED_OPENINGS_OF: Final[dict[CombineOp, tuple[str, ...]]] = {
-    CombineOp.INTERSECT: ("Keep ",),
-    CombineOp.UNION: ("Add ",),
-    CombineOp.MINUS: ("Remove ",),
-}
 type ChangeKind = Literal["replace_step", "remove_step", "change_value"]
 
 _VERB_OF: Final[dict[str, str]] = {
@@ -170,16 +165,10 @@ class FollowUpRow(CamelModel):
         return self
 
     def _check_opening(self) -> None:
+        if self.kind == "add_step":
+            return
         opening = self.opening()
-        operator = self.operator
-        if (
-            self.kind == "add_step"
-            and operator is not None
-            and operator in _ACCEPTED_OPENINGS_OF
-        ):
-            if not self.label.startswith(_ACCEPTED_OPENINGS_OF[operator]):
-                _refuse(f"this {self.kind} row starts with {opening!r}")
-        elif not self.label.startswith(opening):
+        if not self.label.startswith(opening):
             _refuse(f"this {self.kind} row starts with {opening!r}")
 
     def _names_its_change(self) -> None:
@@ -213,8 +202,6 @@ class FollowUpRow(CamelModel):
     def opening(self) -> str:
         operator = self.operator
         match self.kind:
-            case "add_step" if operator is not None and operator in _OPENING_OF:
-                return _OPENING_OF[operator]
             case "finish":
                 return FINISH_LABEL
             case "build":

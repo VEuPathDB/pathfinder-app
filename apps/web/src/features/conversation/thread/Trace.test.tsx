@@ -525,4 +525,76 @@ describe("a group of a turn's work", () => {
     expect(combineCard).toHaveTextContent("132 genes");
     expect(combineCard).toHaveTextContent("27.6% kept");
   });
+
+  it("parses snake_case probe_search and combine_drafts wire payloads", () => {
+    const calls: MessagePart[] = [
+      tool("probe_search", "call_probe_snake", {
+        output: {
+          probes: [
+            {
+              label: "secretory",
+              search_display_name: "Predicted Signal Peptide",
+              parameter_summary: "Organism: Plasmodium falciparum 3D7",
+              total_count: 479,
+              read_to_cap: false,
+              held_anchors: ["PF3D7_0304600"],
+              not_held_anchors: ["PF3D7_1335900"],
+            },
+          ],
+        },
+      }),
+      tool("combine_drafts", "call_combine_snake", {
+        output: {
+          label: "Shortlist",
+          operator: "INTERSECT",
+          input_counts: [479, 1503],
+          combined_count: 130,
+          kept_percent: 27.1,
+          funnel: [
+            {
+              label: "Predicted Signal Peptide",
+              input_count: 479,
+              cumulative_count: 479,
+            },
+            {
+              label: "Transmembrane Domain Count",
+              input_count: 1503,
+              cumulative_count: 130,
+              kept_percent: 27.1,
+            },
+          ],
+        },
+      }),
+    ];
+    show(
+      [
+        {
+          action: 'Checked search "Predicted Signal Peptide"',
+          result: "479 genes",
+          reason: null,
+          status: "ok",
+          callIds: ["call_probe_snake"],
+        },
+        {
+          action: "Intersected secretory and membrane",
+          result: "130 genes",
+          reason: null,
+          status: "ok",
+          callIds: ["call_combine_snake"],
+        },
+      ],
+      calls,
+    );
+
+    const probeCard = screen.getByTestId("work-line-probe-details");
+    expect(probeCard).toHaveTextContent("Predicted Signal Peptide");
+    expect(probeCard).toHaveTextContent("479 genes");
+    expect(probeCard).toHaveTextContent("Includes anchors: PF3D7_0304600");
+    expect(probeCard).toHaveTextContent("Dropped anchors: PF3D7_1335900");
+
+    const combineCard = screen.getByTestId("work-line-combine-details");
+    expect(combineCard).toHaveTextContent("Transmembrane Domain Count");
+    expect(combineCard).toHaveTextContent("130 genes");
+    expect(combineCard).toHaveTextContent("27.1% kept");
+  });
 });

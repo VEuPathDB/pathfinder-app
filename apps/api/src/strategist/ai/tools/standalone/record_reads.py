@@ -102,7 +102,11 @@ def _matches(column: StepColumn, name: str, countable_only: bool) -> bool:
 
 
 def _page_line(page: StepColumnPage) -> str:
-    line = f"{page.countable:,} of {page.total:,} columns can be counted"
+    line = (
+        "0 matching columns"
+        if page.total == 0
+        else f"{page.countable:,} of {page.total:,} columns can be counted"
+    )
     reaching = [t for t in page.transforms if t.countable]
     if not reaching:
         return line
@@ -146,7 +150,8 @@ async def list_columns(
         listed = await countable_columns(session.site_id, wdk_step_id)
         matching = [c for c in listed.columns if _matches(c, name, countable_only)]
         own = [c for c in listed.columns if c.countable]
-        shown = matching or own
+        fallback_own = not name or (countable_only and len(own) <= COLUMN_PAGE)
+        shown = matching if matching or not fallback_own else own
         countable = sum(c.countable for c in shown)
         markers = ctx.deps.state.turn_markers
         reached = (

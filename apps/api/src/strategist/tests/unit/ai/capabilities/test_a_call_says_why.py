@@ -198,7 +198,7 @@ def test_the_schema_states_a_line_and_no_digit_ban() -> None:
 
     assert (reason["type"], reason["maxLength"], "pattern" in reason) == (
         "string",
-        80,
+        350,
         False,
     )
 
@@ -212,13 +212,13 @@ def test_no_tool_takes_a_parameter_the_reason_would_cover() -> None:
 def test_the_work_line_reads_a_reason_as_one_line_of_text() -> None:
     assert [
         reason_of({"search": "A", REASON_FIELD: "Resolve ME49 genome code"}),
-        reason_of({REASON_FIELD: "x" * 81}),
+        reason_of({REASON_FIELD: "x" * 351}),
         reason_of({REASON_FIELD: 479}),
         reason_of({REASON_FIELD: None}),
         reason_of({"search": "A"}),
     ] == [
         "Resolve ME49 genome code",
-        truncate_summary("x" * 81, limit=80),
+        truncate_summary("x" * 351, limit=350),
         "",
         "",
         "",

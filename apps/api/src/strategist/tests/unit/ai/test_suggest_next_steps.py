@@ -245,14 +245,21 @@ async def test_a_change_row_on_a_step_the_strategy_lacks_is_retried(
     assert (_stored(ctx), written) == (FollowUpRows(), [])
 
 
-async def test_a_label_that_contradicts_its_operator_is_retried(
+async def test_a_natural_add_step_label_stores_without_prefix_retry(
     written: list[object],
 ) -> None:
     ctx = _context()
-    wrong = _KEEP.model_copy(update={"label": "Add those expressed in blood"})
-    with pytest.raises(ModelRetry, match="starts with 'Keep those '"):
-        await suggest_next_steps(ctx, [wrong], ["Why these genes?"], offer_finish=False)
-    assert written == []
+    natural = _KEEP.model_copy(
+        update={"label": "Restrict to the very-low-variation subset (2 genes)"}
+    )
+
+    await suggest_next_steps(ctx, [natural], ["Why these genes?"], offer_finish=False)
+
+    assert len(_stored(ctx).rows) == 2
+    assert _stored(ctx).rows[0].label == (
+        "Restrict to the very-low-variation subset (2 genes)"
+    )
+    assert len(written) == 1
 
 
 async def test_the_answer_names_each_stored_row(written: list[object]) -> None:

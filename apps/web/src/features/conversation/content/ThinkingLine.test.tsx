@@ -79,4 +79,22 @@ describe("Thought", () => {
       'I\'ll keep the labels in the "Set <param> to <value> in <step>" format.',
     );
   });
+
+  it("auto-collapses an earlier thought when superseded and preserves manual toggles", async () => {
+    const view = render(<Thought texts={[SUMMARY]} isLatest />);
+    const toggle = screen.getByRole("button", { name: /Calculating expected overlap/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("thinking-body")).toBeInTheDocument();
+
+    view.rerender(<Thought texts={[SUMMARY]} isLatest={false} />);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryAllByTestId("thinking-body")).toHaveLength(0);
+
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("thinking-body")).toBeInTheDocument();
+
+    view.rerender(<Thought texts={[SUMMARY]} isLatest={false} />);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
 });

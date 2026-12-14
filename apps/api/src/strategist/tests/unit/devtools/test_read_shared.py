@@ -127,3 +127,31 @@ def test_format_shared_report_summarizes_turns_anomalies_and_strategy(
     )
     assert "=== Committed Strategy | site=plasmodb | steps=1" in redacted_report
     assert "wdkStrategyId=" not in redacted_report
+
+
+def test_main_requests_include_in_flight_for_live_turn_or_flag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen_urls: list[str] = []
+
+    def fake_fetch(
+        url: str,
+        *,
+        headers: object,
+        via: str | None,
+        proxy: str | None,
+    ) -> dict[str, object]:
+        del headers, via, proxy
+        seen_urls.append(url)
+        if url.endswith(("/snapshot?includeInFlight=true", "/snapshot")):
+            return {"cursor": 10, "chunks": []}
+        return {"turnInFlight": True, "includeContext": False}
+
+    monkeypatch.setattr("strategist.devtools.read_shared._fetch_json", fake_fetch)
+
+    rc = main(["https://qa.plasmodb.org/plasmo.qa/app/strategist/shared/tok-live"])
+    assert rc == 0
+    assert seen_urls == [
+        "https://qa.plasmodb.org/strategist/api/v1/shared/tok-live",
+        "https://qa.plasmodb.org/strategist/api/v1/shared/tok-live/snapshot?includeInFlight=true",
+    ]

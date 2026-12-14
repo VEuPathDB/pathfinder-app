@@ -123,7 +123,7 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
 
   return (
     <CollapsibleTraceItem collapsed={collapsed}>
-      <div data-testid="work-group">
+      <div data-testid="work-group" className="space-y-1">
         {segments.map((segment) =>
           segment.kind === "cluster" ? (
             <CatalogLookupCluster

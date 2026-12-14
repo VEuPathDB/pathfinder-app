@@ -13,7 +13,7 @@ import { formatElapsed, useNowSeconds } from "../content/statusClock";
 import { auditReportLink } from "./auditReportLink";
 import { otherSiteExperiments } from "./otherSites";
 import { RelatedExperiments } from "./RelatedExperiments";
-import { LINE_TONES, WORK_STATUS_GLYPHS, WorkCategoryIcon } from "./traceGlyphs";
+import { LINE_TONES, WORK_STATUS_GLYPHS } from "./traceGlyphs";
 import { TraceRow } from "./TraceRow";
 import type { TraceRowView } from "./traceTypes";
 import { WorkLineDetails } from "./WorkLineDetails";
@@ -64,10 +64,7 @@ function Tucked({
   children: ReactNode;
 }): ReactElement {
   return (
-    <p
-      data-testid={testId}
-      className={cn("ml-1 border-l border-border/70 pl-3 text-xs", className)}
-    >
+    <p data-testid={testId} className={cn("mt-0.5 pl-6 text-xs", className)}>
       {children}
     </p>
   );
@@ -125,7 +122,6 @@ export function WorkLineRow({
   );
   const glyph = WORK_STATUS_GLYPHS[status];
   const StatusIcon = glyph.Icon;
-  const toolNames = rows.map((row) => row.toolName);
   const tone = LINE_TONES[status];
   const reason = line.reason ?? "";
   const result = line.result ?? "";
@@ -136,7 +132,7 @@ export function WorkLineRow({
     !result.includes("\n");
   const rawCalls = showRaw && rows.length > 0;
   return (
-    <div data-testid="work-line" className="py-1 text-sm">
+    <div data-testid="work-line" className="py-1.5 text-sm">
       <div className="flex min-h-6 items-start gap-2">
         <span
           data-testid="work-line-status"
@@ -149,10 +145,6 @@ export function WorkLineRow({
         >
           <StatusIcon className="size-3.5" />
         </span>
-        <WorkCategoryIcon
-          toolNames={toolNames}
-          className="mt-1 size-3.5 shrink-0 text-foreground/60"
-        />
         <span data-testid="work-line-words" className="min-w-0 flex-1">
           <span data-testid="work-line-text" className={cn("font-medium", tone.text)}>
             {line.action}

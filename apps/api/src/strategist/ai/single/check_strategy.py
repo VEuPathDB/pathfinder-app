@@ -43,7 +43,10 @@ there, a search on another organism, stage or condition than the one they named,
 an operator other than the one they stated, or sample gene products and draft flags that show \
 the step does not capture what they asked for. A value they did not state is a default the \
 assistant chose and reported; it is never a mismatch, whatever it is. A criterion listed as \
-one this site has no search for is reported to the researcher; it is never a mismatch. A \
+one this site has no search for is reported to the researcher; it is never a mismatch. An \
+optional or exploratory dimension ("data you may want to consider") that the assistant \
+tested in drafts and intentionally omitted from the committed strategy due to empty/over-strict \
+results is not a mismatch when explained clearly in the reply. A \
 message that asks for an answer, a comparison or a file and not for a change to what the \
 strategy finds states no criterion, so the strategy never contradicts it. When nothing contradicts what they said, set matches_the_request to true and \
 leave mismatches empty. When the assistant's reply is shown, set reply_states_it on a mismatch \
@@ -234,8 +237,9 @@ async def check_strategy(
     the researcher's messages and the strategy, and lists what contradicts them.
 
     Args:
-        asked_values: Each value the researcher asked for that still holds, by the
-            search and parameter that state it.
+        asked_values: Each hard criterion the researcher asked for that the
+            committed strategy enforces, by search and parameter (omit
+            exploratory options tested in drafts and intentionally left out).
         asked_operators: Each set operation the researcher asked for.
     """
     checked = await strategy_check(ctx, asked_values, asked_operators or [], None)

@@ -135,3 +135,28 @@ async def test_a_read_with_no_query_is_no_lookup(
     await _summary(state)
 
     assert state.looked_up == {}
+
+
+async def test_a_placeholder_parameter_id_avoids_reading_the_options_of_question_mark(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _answering(
+        monkeypatch,
+        ParameterNotOnSearch(
+            search_name=_INTERPRO,
+            requested_parameter_id="?",
+            message="no such parameter",
+            suggestions=[],
+            valid_parameter_ids=["organism"],
+        ),
+    )
+
+    returned = await catalog_discovery.get_parameter_options(
+        agent_run_context(agent_state=AgentToolState()),
+        search_name=_INTERPRO,
+        parameter_id="?",
+    )
+    data = TypeAdapter(dict[str, str]).validate_python(summary_of(returned).data)
+
+    assert data["action"] == f"Checked parameter options for {_INTERPRO}"
+    assert data["result"] == f"Not a parameter of {_INTERPRO}"

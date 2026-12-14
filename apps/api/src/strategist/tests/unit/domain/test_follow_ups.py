@@ -65,31 +65,16 @@ def test_an_add_step_row_names_its_search_and_operator() -> None:
 @pytest.mark.parametrize(
     ("operator", "label"),
     [
-        (CombineOp.INTERSECT, "Keep those expressed in blood stages"),
+        (CombineOp.INTERSECT, "Restrict to the very-low-variation subset (2 genes)"),
         (CombineOp.INTERSECT, "Keep only candidates with mapped IEDB epitope records"),
-        (CombineOp.UNION, "Add genes expressed in blood stages"),
-        (CombineOp.MINUS, "Remove those with a human ortholog"),
+        (CombineOp.UNION, "Include genes expressed in sporozoites"),
+        (CombineOp.MINUS, "Exclude orthologs present in fungi"),
     ],
 )
-def test_an_add_step_label_says_what_its_operator_does(
+def test_an_add_step_label_allows_natural_phrasings(
     operator: CombineOp, label: str
 ) -> None:
     assert _row(operator=operator, label=label).label == label
-
-
-@pytest.mark.parametrize(
-    ("operator", "label"),
-    [
-        (CombineOp.INTERSECT, "Add genes expressed in blood stages"),
-        (CombineOp.UNION, "Keep those expressed in blood stages"),
-        (CombineOp.MINUS, "Keep those with a human ortholog"),
-    ],
-)
-def test_an_add_step_label_that_says_another_operator_is_refused(
-    operator: CombineOp, label: str
-) -> None:
-    with pytest.raises(ValidationError, match="starts with"):
-        _row(operator=operator, label=label)
 
 
 def test_an_add_step_row_joins_only_by_intersect_union_or_minus() -> None:

@@ -14,42 +14,91 @@ const DraftFlagSchema = z.object({
   message: z.string(),
 });
 
-const ProbeEntrySchema = z.object({
-  label: z.string(),
-  searchDisplayName: z.string().nullable().optional(),
-  parameterSummary: z.string().nullable().optional(),
-  totalCount: z.number().nullable().optional(),
-  readToCap: z.boolean().optional(),
-  flags: z.array(DraftFlagSchema).optional(),
-  heldAnchors: z.array(z.string()).optional(),
-  notHeldAnchors: z.array(z.string()).optional(),
-  error: z.string().nullable().optional(),
-});
+const ProbeEntrySchema = z
+  .object({
+    label: z.string(),
+    searchDisplayName: z.string().nullable().optional(),
+    search_display_name: z.string().nullable().optional(),
+    parameterSummary: z.string().nullable().optional(),
+    parameter_summary: z.string().nullable().optional(),
+    totalCount: z.number().nullable().optional(),
+    total_count: z.number().nullable().optional(),
+    readToCap: z.boolean().optional(),
+    read_to_cap: z.boolean().optional(),
+    flags: z.array(DraftFlagSchema).optional(),
+    heldAnchors: z.array(z.string()).optional(),
+    held_anchors: z.array(z.string()).optional(),
+    notHeldAnchors: z.array(z.string()).optional(),
+    not_held_anchors: z.array(z.string()).optional(),
+    error: z.string().nullable().optional(),
+  })
+  .transform((raw) => ({
+    label: raw.label,
+    searchDisplayName: raw.searchDisplayName ?? raw.search_display_name ?? null,
+    parameterSummary: raw.parameterSummary ?? raw.parameter_summary ?? null,
+    totalCount: raw.totalCount ?? raw.total_count ?? null,
+    readToCap: raw.readToCap ?? raw.read_to_cap ?? false,
+    flags: raw.flags ?? [],
+    heldAnchors: raw.heldAnchors ?? raw.held_anchors ?? [],
+    notHeldAnchors: raw.notHeldAnchors ?? raw.not_held_anchors ?? [],
+    error: raw.error ?? null,
+  }));
 
 const ProbeBatchSchema = z.object({
   probes: z.array(ProbeEntrySchema),
 });
 
-const FunnelStepSchema = z.object({
-  label: z.string(),
-  inputCount: z.number(),
-  cumulativeCount: z.number(),
-  keptPercent: z.number().nullable().optional(),
-  addedCount: z.number().nullable().optional(),
-});
+const FunnelStepSchema = z
+  .object({
+    label: z.string(),
+    inputCount: z.number().optional(),
+    input_count: z.number().optional(),
+    cumulativeCount: z.number().optional(),
+    cumulative_count: z.number().optional(),
+    keptPercent: z.number().nullable().optional(),
+    kept_percent: z.number().nullable().optional(),
+    addedCount: z.number().nullable().optional(),
+    added_count: z.number().nullable().optional(),
+  })
+  .transform((raw) => ({
+    label: raw.label,
+    inputCount: raw.inputCount ?? raw.input_count ?? 0,
+    cumulativeCount: raw.cumulativeCount ?? raw.cumulative_count ?? 0,
+    keptPercent: raw.keptPercent ?? raw.kept_percent ?? null,
+    addedCount: raw.addedCount ?? raw.added_count ?? null,
+  }));
 
-const CombineDraftsSchema = z.object({
-  label: z.string(),
-  operator: z.string(),
-  inputCounts: z.array(z.number()),
-  combinedCount: z.number(),
-  keptPercent: z.number().nullable().optional(),
-  addedCount: z.number().nullable().optional(),
-  funnel: z.array(FunnelStepSchema).optional(),
-  heldAnchors: z.array(z.string()).optional(),
-  notHeldAnchors: z.array(z.string()).optional(),
-  flags: z.array(DraftFlagSchema).optional(),
-});
+const CombineDraftsSchema = z
+  .object({
+    label: z.string(),
+    operator: z.string(),
+    inputCounts: z.array(z.number()).optional(),
+    input_counts: z.array(z.number()).optional(),
+    combinedCount: z.number().optional(),
+    combined_count: z.number().optional(),
+    keptPercent: z.number().nullable().optional(),
+    kept_percent: z.number().nullable().optional(),
+    addedCount: z.number().nullable().optional(),
+    added_count: z.number().nullable().optional(),
+    funnel: z.array(FunnelStepSchema).optional(),
+    heldAnchors: z.array(z.string()).optional(),
+    held_anchors: z.array(z.string()).optional(),
+    notHeldAnchors: z.array(z.string()).optional(),
+    not_held_anchors: z.array(z.string()).optional(),
+    flags: z.array(DraftFlagSchema).optional(),
+  })
+  .transform((raw) => ({
+    label: raw.label,
+    operator: raw.operator,
+    inputCounts: raw.inputCounts ?? raw.input_counts ?? [],
+    combinedCount: raw.combinedCount ?? raw.combined_count ?? 0,
+    keptPercent: raw.keptPercent ?? raw.kept_percent ?? null,
+    addedCount: raw.addedCount ?? raw.added_count ?? null,
+    funnel: raw.funnel ?? [],
+    heldAnchors: raw.heldAnchors ?? raw.held_anchors ?? [],
+    notHeldAnchors: raw.notHeldAnchors ?? raw.not_held_anchors ?? [],
+    flags: raw.flags ?? [],
+  }));
 
 type ProbeEntry = z.infer<typeof ProbeEntrySchema>;
 type CombineResult = z.infer<typeof CombineDraftsSchema>;
@@ -69,7 +118,7 @@ function ProbeIcon({ entry }: { entry: ProbeEntry }): ReactElement {
       <CircleSlash className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
     );
   }
-  if ((entry.flags?.length ?? 0) > 0) {
+  if (entry.flags.length > 0) {
     return (
       <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
     );
@@ -101,7 +150,7 @@ function ProbeCard({ probes }: { probes: readonly ProbeEntry[] }): ReactElement 
   return (
     <ul
       data-testid="work-line-probe-details"
-      className="mt-1.5 ml-6 flex flex-col gap-1.5 border-l-2 border-border/70 pl-3"
+      className="mt-2 flex flex-col gap-1.5 pl-6"
     >
       {probes.map((probe, idx) => {
         const displayName =
@@ -112,9 +161,9 @@ function ProbeCard({ probes }: { probes: readonly ProbeEntry[] }): ReactElement 
           probe.searchDisplayName != null &&
           probe.searchDisplayName !== "" &&
           probe.searchDisplayName !== probe.label;
-        const held = probe.heldAnchors ?? [];
-        const notHeld = probe.notHeldAnchors ?? [];
-        const flags = probe.flags ?? [];
+        const held = probe.heldAnchors;
+        const notHeld = probe.notHeldAnchors;
+        const flags = probe.flags;
         return (
           <li
             key={`${probe.label}-${idx}`}
@@ -177,14 +226,14 @@ function ProbeCard({ probes }: { probes: readonly ProbeEntry[] }): ReactElement 
 }
 
 function CombineCard({ combined }: { combined: CombineResult }): ReactElement {
-  const funnel = combined.funnel ?? [];
-  const held = combined.heldAnchors ?? [];
-  const notHeld = combined.notHeldAnchors ?? [];
-  const flags = combined.flags ?? [];
+  const funnel = combined.funnel;
+  const held = combined.heldAnchors;
+  const notHeld = combined.notHeldAnchors;
+  const flags = combined.flags;
   return (
     <div
       data-testid="work-line-combine-details"
-      className="mt-1.5 ml-6 flex flex-col gap-1.5 rounded-md border border-border/60 bg-background/60 px-2.5 py-2"
+      className="mt-2 ml-6 flex flex-col gap-1.5 rounded-md border border-border/60 bg-background/60 px-2.5 py-2"
     >
       {funnel.length > 0 && (
         <ol className="flex flex-col gap-1">

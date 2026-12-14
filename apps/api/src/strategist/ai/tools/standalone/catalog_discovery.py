@@ -247,7 +247,7 @@ async def get_parameter_options(
         case ParentContextRequired(parent_parameter_ids=parents):
             return with_summary(
                 result,
-                action=f"Read the options of {parameter_id}",
+                action=_options_action(parameter_id, search_name),
                 result=f"Needs {joined(parents)} first",
                 ctx=ctx,
                 status="warn",
@@ -255,7 +255,7 @@ async def get_parameter_options(
         case ParameterNotOnSearch():
             return with_summary(
                 result,
-                action=f"Read the options of {parameter_id}",
+                action=_options_action(parameter_id, search_name),
                 result=f"Not a parameter of {search_name}",
                 ctx=ctx,
                 status="warn",
@@ -293,6 +293,12 @@ async def get_parameter_options(
         ctx=ctx,
         status=_options_status(result),
     )
+
+
+def _options_action(parameter_id: str, search_name: str) -> str:
+    if any(ch.isalnum() for ch in parameter_id):
+        return f"Read the options of {parameter_id}"
+    return f"Checked parameter options for {search_name}"
 
 
 async def _organism_home(

@@ -419,13 +419,17 @@ def test_a_number_in_a_reason_stays_the_reason_and_the_result_is_the_tools() -> 
 
 def test_a_reason_longer_than_a_line_is_cut_to_a_line() -> None:
     log = WorkLog()
-    _called(log, "c1", "delete_step", {"step_id": "s2", "reason": "to drop " * 20})
+    _called(log, "c1", "delete_step", {"step_id": "s2", "reason": "to drop " * 50})
 
     shown = log.saw(_wire(ToolOutputDeniedChunk(tool_call_id="c1")))
 
     [(_, _, reason, _)] = _lines(shown)
     said = reason or ""
-    assert (len(said) <= 80, said.startswith("to drop to drop")) == (True, True)
+    assert (
+        len(said) <= 350,
+        said.endswith("..."),
+        said.startswith("to drop to drop"),
+    ) == (True, True, True)
 
 
 def test_a_reason_that_is_not_text_shows_no_reason() -> None:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from assistant_core.capabilities.refused_calls import CallRefused
+from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb_mcp import records
 from veupathdb_mcp.record_fields import ColumnInfo
 from veupathdb_mcp.records import (
@@ -11,14 +12,22 @@ from veupathdb_mcp.records import (
     TableRow,
     UnreadableRecordError,
 )
+from veupathdb_mcp.wdk import StepColumn, StepColumns
 
 from strategist.ai.lead.turn_facts import turn_facts
-from strategist.ai.tools.standalone.record_reads import list_columns, read_records
+from strategist.ai.tools.standalone import record_reads
+from strategist.ai.tools.standalone.record_reads import (
+    StepColumnPage,
+    list_columns,
+    read_records,
+)
 from strategist.domain.read_facts import ReadFact, ReadRow
 from strategist.domain.record_page import ListedRecord
 from strategist.domain.reply_note import linked_records, render_note
+from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.turn_facts import TurnFacts
 from strategist.services.record_pages import record_page_url
+from strategist.services.strategies.sync_state import WDKSyncState
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests._support.tool_returns import returned
 from strategist.tests.unit.ai.lead.conftest import lead_deps, pipeline_state
@@ -377,3 +386,46 @@ def test_list_columns_docstring_restricts_record_type_to_non_gene_records() -> N
         if phrase not in doc
     ] == []
     assert "such as ``'organism'`` or ``'transcript'``" not in doc
+
+
+async def test_list_columns_does_not_dump_wide_step_when_filter_matches_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = StrategySession(site_id="plasmodb")
+    graph = StrategyGraph("g1", "wide", "plasmodb")
+    graph.record_type = "transcript"
+    graph.steps = flatten_tree(StrategyStepNode(id="step_a", search_name="GenesByText"))
+    graph.recompute_roots()
+    session.graph = graph
+    session.sync_state = WDKSyncState(wdk_step_ids={"step_a": 555})
+
+    wide_cols = tuple(
+        StepColumn(
+            name=f"col_{i}",
+            display_name=f"Column {i}",
+            data_type="STRING",
+            countable=True,
+        )
+        for i in range(150)
+    )
+
+    async def fake_columns(site_id: str, step_id: int) -> StepColumns:
+        del site_id, step_id
+        return StepColumns(
+            step_id=555,
+            record_type="transcript",
+            search_name="GenesByText",
+            columns=wide_cols,
+        )
+
+    monkeypatch.setattr(record_reads, "countable_columns", fake_columns)
+    page = returned(
+        await list_columns(
+            lead_run_context(site_id="plasmodb", strategy_session=session),
+            wdk_step_id=555,
+            name="export",
+        ),
+        StepColumnPage,
+    )
+
+    assert (page.total, page.matched, page.columns) == (0, 0, [])

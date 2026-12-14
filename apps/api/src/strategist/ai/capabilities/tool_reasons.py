@@ -12,7 +12,7 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 
 REASON_FIELD: Final = "reason"
-_REASON_LIMIT: Final = 80
+_REASON_LIMIT: Final = 350
 _REASON_SCHEMA: Final[dict[str, Any]] = {
     "type": "string",
     "maxLength": _REASON_LIMIT,

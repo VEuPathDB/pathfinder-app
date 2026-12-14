@@ -426,6 +426,11 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--full-reply", action="store_true", help="Do not truncate reply prose."
     )
+    parser.add_argument(
+        "--include-in-flight",
+        action="store_true",
+        help="Include in-flight chunks from an active turn in the snapshot.",
+    )
     return parser.parse_args(argv)
 
 
@@ -459,8 +464,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     api_root = f"{target.base_url}/strategist/api/v1/shared/{target.token}"
     headers = {"X-Share-Password": args.password} if args.password else {}
     head = _fetch_json(api_root, headers=headers, via=args.via, proxy=args.proxy)
+    snapshot_query = (
+        "?includeInFlight=true"
+        if args.include_in_flight or head.get("turnInFlight")
+        else ""
+    )
     snapshot = _fetch_json(
-        f"{api_root}/snapshot", headers=headers, via=args.via, proxy=args.proxy
+        f"{api_root}/snapshot{snapshot_query}",
+        headers=headers,
+        via=args.via,
+        proxy=args.proxy,
     )
     context = (
         _fetch_json(
