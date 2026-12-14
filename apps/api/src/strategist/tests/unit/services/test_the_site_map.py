@@ -20,6 +20,7 @@ def test_the_qa_map_lists_the_genomics_sites_then_veupathdb_then_orthomcl() -> N
         "MicrosporidiaDB (Microsporidia): genes.",
         "TriTrypDB (Kinetoplastids): genes.",
         "TrichDB (Trichomonas): genes.",
+        "HelminthDB (Helminths): genes.",
         "FungiDB (Fungi): genes.",
         "HostDB (Hosts): genes.",
         "VectorBase (Vectors): genes.",

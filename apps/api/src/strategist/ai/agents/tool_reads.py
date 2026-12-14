@@ -161,6 +161,16 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             named_by="query",
         ),
     ),
+    "research_read_paper": ToolDeclaration(
+        effect=ToolEffect.READS,
+        words=ToolWords(
+            verb="Read",
+            one="a paper",
+            doing="Reading",
+            base="Read",
+            named_by="identifier",
+        ),
+    ),
 }
 
 __all__ = ["READ_TOOLS"]

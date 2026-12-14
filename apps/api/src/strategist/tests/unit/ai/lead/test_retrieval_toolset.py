@@ -151,3 +151,27 @@ async def test_the_shape_a_served_source_answers_in_is_recorded() -> None:
 
 def test_no_sources_wrap_nothing() -> None:
     assert [recording_retrievals(None, _ctx().deps)] == [None]
+
+
+READ_PAPER_TEXT = (
+    '{"status": "full_text", "doi": "10.3390/biology15232285", '
+    '"pmid": "40001234", "url": "https://europepmc.org/articles/PMC9990001", '
+    '"sources": [{"url": "https://europepmc.org/articles/PMC9990001"}]}'
+)
+
+
+async def test_read_paper_records_top_level_and_source_references() -> None:
+    ctx = _ctx()
+
+    result = await _call(
+        _served("research_read_paper", READ_PAPER_TEXT, ctx),
+        "research_read_paper",
+        ctx,
+    )
+
+    assert result == READ_PAPER_TEXT
+    assert ctx.deps.state.turn_markers.retrieved_sources == [
+        "https://europepmc.org/articles/PMC9990001",
+        "10.3390/biology15232285",
+        "40001234",
+    ]

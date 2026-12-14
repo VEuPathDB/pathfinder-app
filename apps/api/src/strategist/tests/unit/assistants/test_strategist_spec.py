@@ -115,14 +115,14 @@ async def test_its_turn_context_is_the_product_context(
 
 
 def test_it_declares_the_research_source_by_the_id_this_deployment_admits() -> None:
-    """The two research tools are served, so the assistant asks for the server."""
+    """The research tools are served, so the assistant asks for the server."""
     declared = build_strategist_spec().tool_sources
 
     assert len(declared) == 1
     source = declared[0]
     assert source.name == "research"
     assert source.source_id == RESEARCH_MCP_SOURCE_ID
-    assert source.tools == frozenset({"web_search", "literature_search"})
+    assert source.tools == frozenset({"web_search", "literature_search", "read_paper"})
     # Absent by default, so a deployment that admits no such server still runs.
     assert source.required is False
 

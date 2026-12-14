@@ -37,7 +37,7 @@ RESEARCH_MCP_CALL_SECONDS = 60
 RESEARCH_TOOL_SOURCE = ToolSourceDeclaration(
     name="research",
     source_id=RESEARCH_MCP_SOURCE_ID,
-    tools=frozenset({"web_search", "literature_search"}),
+    tools=frozenset({"web_search", "literature_search", "read_paper"}),
 )
 
 # The setting that holds each admitted server's credential, and the variable a

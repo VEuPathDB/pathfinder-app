@@ -46,6 +46,7 @@ DISCOVERY_CALL_CAPS: dict[str, int] = {
     "read_experiment": 6,
     "research_web_search": 12,
     "research_literature_search": 12,
+    "research_read_paper": 12,
     "search_for_searches": 12,
 }
 

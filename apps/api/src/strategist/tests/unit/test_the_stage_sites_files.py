@@ -24,6 +24,7 @@ _SITE_IDS = {
     "microsporidiadb",
     "tritrypdb",
     "trichdb",
+    "helminthdb",
     "fungidb",
     "hostdb",
     "vectorbase",

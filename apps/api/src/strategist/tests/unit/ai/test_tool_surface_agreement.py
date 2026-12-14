@@ -16,9 +16,10 @@ def _all_registered_names() -> set[str]:
 
 
 def test_the_research_reads_are_served_and_not_registered() -> None:
-    """The two research tools reach an agent through the source, not a toolset."""
+    """The research tools reach an agent through the source, not a toolset."""
     assert {
         "research_literature_search",
+        "research_read_paper",
         "research_web_search",
     } == served_tool_names()
     assert served_tool_names() & _all_registered_names() == set()

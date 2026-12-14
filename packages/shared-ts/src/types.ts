@@ -207,6 +207,10 @@ const VEUPATHDB_SITES: SiteName[] = [
     name: "TrichDB",
   },
   {
+    id: "helminthdb",
+    name: "HelminthDB",
+  },
+  {
     id: "fungidb",
     name: "FungiDB",
   },

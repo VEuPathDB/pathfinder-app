@@ -28,6 +28,10 @@
     "GenesByTransmembraneDomains": "organism",
     "GenesWithSignalPeptide": "organism"
   },
+  "helminthdb": {
+    "GenesByGoTerm": "organism",
+    "GenesWithSignalPeptide": "organism"
+  },
   "hostdb": {
     "GenesByGeneType": "organism",
     "GenesByGoTerm": "organism",

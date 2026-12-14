@@ -16,7 +16,7 @@ from strategist.ai.lead.deps import LeadDeps
 
 # The served reads whose answers carry a reference the reply may cite.
 RESEARCH_TOOLS: frozenset[str] = frozenset(
-    {"research_web_search", "research_literature_search"},
+    {"research_web_search", "research_literature_search", "research_read_paper"},
 )
 
 
@@ -46,7 +46,7 @@ def _answer_fields(value: object) -> object:
             return {}
 
 
-class ResearchAnswer(BaseModel):
+class ResearchAnswer(_RetrievedReference):
     """The references one research tool's answer carries.
 
     A served tool answers JSON text, so the text is read before the fields
@@ -67,7 +67,7 @@ class ResearchAnswer(BaseModel):
         """Every identifier this answer retrieved."""
         return [
             found
-            for item in (*self.results, *self.sources)
+            for item in (self, *self.results, *self.sources)
             for found in (item.url, item.doi, item.pmid)
             if found
         ]

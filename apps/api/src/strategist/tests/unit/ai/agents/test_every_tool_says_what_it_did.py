@@ -93,7 +93,13 @@ def test_web_and_literature_searches_each_keep_a_line() -> None:
     assert [
         *_facts(_calls("research_web_search", 2)),
         *_facts(_calls("research_literature_search")),
-    ] == ["Ran a web search", "Ran a web search", "Ran a literature search"]
+        *_facts(_calls("research_read_paper")),
+    ] == [
+        "Ran a web search",
+        "Ran a web search",
+        "Ran a literature search",
+        "Read a paper",
+    ]
 
 
 def test_each_check_of_a_gene_model_is_its_own_line() -> None:

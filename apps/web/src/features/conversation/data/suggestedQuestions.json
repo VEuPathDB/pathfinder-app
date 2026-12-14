@@ -66,6 +66,12 @@
     "Open the 'T vaginalis transcriptome response to metronidazole' study on TrichDB, run a PCA of the samples colored by treatment, and tell me whether treated and untreated samples separate.",
     "Which Trichomonas vaginalis G3 genes have an ortholog in Giardia Assemblage A isolate WB but no ortholog in Entamoeba histolytica HM-1:IMSS?"
   ],
+  "helminthdb": [
+    "Which Schistosoma mansoni Puerto Rico genes are differentially expressed between developmental stages or sexes in the stage and sex specific RNA-seq study?",
+    "Schistosoma mansoni Puerto Rico genes with a Pfam protein kinase domain and at least one transmembrane domain.",
+    "Which Caenorhabditis elegans Bristol N2 genes are differentially expressed in the zip-1 mutant compared to wild type?",
+    "Which Schistosoma mansoni Puerto Rico genes have an ortholog in Schistosoma haematobium Egypt and Caenorhabditis elegans Bristol N2 but no ortholog in Homo sapiens?"
+  ],
   "orthomcl": [
     "Which ortholog groups are present in all Plasmodium species but absent from Toxoplasma gondii?",
     "List ortholog groups with exactly one protein from every apicomplexan genome.",

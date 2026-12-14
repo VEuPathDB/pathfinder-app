@@ -203,7 +203,7 @@ def test_the_research_server_is_admitted_in_its_own_namespace(
 def test_the_served_research_reads_ask_the_user_for_nothing(
     research_mcp_admitted: None,
 ) -> None:
-    """Both served tools annotate a read, so the runtime prompts for neither."""
+    """All served tools annotate a read, so the runtime prompts for none of them."""
     del research_mcp_admitted
     record = admitted_tool_sources().resolve(RESEARCH_MCP_SOURCE_ID)
     assert record is not None
@@ -222,7 +222,11 @@ def test_the_served_research_reads_ask_the_user_for_nothing(
         for row in TOOLS
     }
 
-    assert asked == {"web_search": False, "literature_search": False}
+    assert asked == {
+        "web_search": False,
+        "literature_search": False,
+        "read_paper": False,
+    }
     # A tool that annotates nothing is asked about, so the read hint is load-bearing.
     unannotated = ToolDefinition(name=f"{RESEARCH_TOOL_SOURCE.name}_web_search")
     assert approval_required(ctx, unannotated, {}) is True

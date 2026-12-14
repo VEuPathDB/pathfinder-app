@@ -23,6 +23,7 @@ const SITE_COLORS: Record<string, string> = {
   vectorbase: "#b74630",
   orthomcl: "#316e9f",
   schistodb: "#346079",
+  helminthdb: "#74577a",
   trichdb: "#6e8446",
 };
 

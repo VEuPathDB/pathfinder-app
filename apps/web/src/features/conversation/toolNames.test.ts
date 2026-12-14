@@ -13,7 +13,7 @@ const INTERNAL = /\b(EDA|WDK|FRAME|BUILD|VERIFY|Frame|Ledger|Lead|sub-agent)\b/;
  * Every tool an agent of this application can call: the backend registry the api
  * suite enumerates in
  * `apps/api/src/strategist/tests/unit/ai/tools/test_tool_summaries.py::_registered`,
- * and the two research tools the research source serves.
+ * and the three research tools the research source serves.
  */
 const REGISTERED = [
   "add_step_filter",
@@ -81,6 +81,7 @@ const REGISTERED = [
   "record_gene_model_verdicts",
   "remember",
   "research_literature_search",
+  "research_read_paper",
   "research_web_search",
   "review_audit_run",
   "run_control_tests_on_step",

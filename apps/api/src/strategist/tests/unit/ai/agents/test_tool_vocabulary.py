@@ -32,6 +32,10 @@ def test_twelve_distinct_web_searches_fit_one_turn_and_the_thirteenth_does_not()
     assert _distinct_calls("research_web_search", 13) == [None] * 12 + ["call_cap"]
 
 
+def test_twelve_distinct_paper_reads_fit_one_turn_and_the_thirteenth_does_not() -> None:
+    assert _distinct_calls("research_read_paper", 13) == [None] * 12 + ["call_cap"]
+
+
 def _identical_calls(tool: str, args: dict[str, object], count: int) -> list[str]:
     guard = build_tool_repetition_guard()
     return [

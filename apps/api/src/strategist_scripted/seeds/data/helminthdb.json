@@ -1,0 +1,239 @@
+[
+  {
+    "control_set": {
+      "name": "Secreted proteins (signal peptide)",
+      "negative_ids": [
+        "Smp_001830",
+        "Smp_003410",
+        "Smp_003700",
+        "Smp_004940",
+        "Smp_007900",
+        "Smp_009690",
+        "Smp_011570",
+        "Smp_012410",
+        "Smp_012750",
+        "Smp_013200",
+        "Smp_013470",
+        "Smp_014650",
+        "Smp_017280",
+        "Smp_018990",
+        "Smp_021080",
+        "Smp_021140",
+        "Smp_022640",
+        "Smp_022850",
+        "Smp_024030",
+        "Smp_024850",
+        "Smp_027240",
+        "Smp_027610",
+        "Smp_029820",
+        "Smp_031310",
+        "Smp_031570",
+        "Smp_032260",
+        "Smp_032760",
+        "Smp_034430",
+        "Smp_035410",
+        "Smp_035790"
+      ],
+      "positive_ids": [
+        "Smp_000080",
+        "Smp_000160",
+        "Smp_000260",
+        "Smp_000270",
+        "Smp_000420",
+        "Smp_000500",
+        "Smp_001100",
+        "Smp_001900",
+        "Smp_002060",
+        "Smp_002070",
+        "Smp_002600",
+        "Smp_002630",
+        "Smp_003340",
+        "Smp_004710",
+        "Smp_005140",
+        "Smp_005230",
+        "Smp_006840",
+        "Smp_008710",
+        "Smp_009830",
+        "Smp_009990",
+        "Smp_010550",
+        "Smp_011000",
+        "Smp_011230",
+        "Smp_011830",
+        "Smp_011870",
+        "Smp_013040",
+        "Smp_013440",
+        "Smp_013540",
+        "Smp_014570",
+        "Smp_015630",
+        "Smp_016490",
+        "Smp_017730",
+        "Smp_018760",
+        "Smp_018880",
+        "Smp_019030",
+        "Smp_019350",
+        "Smp_019790",
+        "Smp_020340",
+        "Smp_020550",
+        "Smp_021220"
+      ],
+      "provenance_notes": "Positive set: the first 40 genes the site returns for this seed's own tree (HelminthDB build 72, read 2026-12-14). Negative set: the first 30 genes annotated to structural constituent of ribosome (GO:0003735, curated and computed) that the signal peptide search does not return (cytosolic, no signal peptide).",
+      "tags": [
+        "signal-peptide",
+        "secretome",
+        "baseline"
+      ]
+    },
+    "description": "Simple baseline strategy: all Schistosoma mansoni Puerto Rico genes with a predicted signal peptide. This represents the secretome - proteins that enter the secretory pathway, where helminth excretory-secretory factors and host-modulating proteins are found.",
+    "measured": {
+      "date": "2026-12-14",
+      "negatives_admitted": 0,
+      "negatives_total": 30,
+      "positives_recovered": 40,
+      "positives_total": 40,
+      "root_count": 855,
+      "site_build": "72"
+    },
+    "name": "SmPR Signal Peptide Genes",
+    "record_type": "transcript",
+    "site_id": "helminthdb",
+    "step_tree": {
+      "displayName": "Signal Peptide Genes",
+      "id": "step_1",
+      "parameters": {
+        "organism": "[\"Schistosoma mansoni Puerto Rico\"]",
+        "signalp_version": {
+          "type": "single-pick-vocabulary",
+          "value": "SignalP-6.0"
+        }
+      },
+      "searchName": "GenesWithSignalPeptide"
+    }
+  },
+  {
+    "control_set": {
+      "name": "Secreted peptidases",
+      "negative_ids": [
+        "Smp_000720",
+        "Smp_003000",
+        "Smp_005190",
+        "Smp_006920",
+        "Smp_007510",
+        "Smp_008260",
+        "Smp_009600",
+        "Smp_009800",
+        "Smp_009990",
+        "Smp_011660",
+        "Smp_011700",
+        "Smp_013840",
+        "Smp_014170",
+        "Smp_018290",
+        "Smp_019790",
+        "Smp_022140",
+        "Smp_026510",
+        "Smp_027400",
+        "Smp_040190",
+        "Smp_041770",
+        "Smp_043200",
+        "Smp_046140",
+        "Smp_047190",
+        "Smp_047870",
+        "Smp_047900",
+        "Smp_049760",
+        "Smp_050380",
+        "Smp_053560",
+        "Smp_056390",
+        "Smp_057360"
+      ],
+      "positive_ids": [
+        "Smp_002600",
+        "Smp_011230",
+        "Smp_013040",
+        "Smp_019030",
+        "Smp_034410",
+        "Smp_067060",
+        "Smp_071610",
+        "Smp_075800",
+        "Smp_077980",
+        "Smp_085180",
+        "Smp_090100",
+        "Smp_090110",
+        "Smp_103610",
+        "Smp_129230",
+        "Smp_136730",
+        "Smp_141610",
+        "Smp_144080",
+        "Smp_149400",
+        "Smp_163970",
+        "Smp_170490",
+        "Smp_172590",
+        "Smp_182620",
+        "Smp_187140",
+        "Smp_194090",
+        "Smp_197390",
+        "Smp_210500",
+        "Smp_247250",
+        "Smp_247860",
+        "Smp_304140",
+        "Smp_313450",
+        "Smp_314000",
+        "Smp_314620",
+        "Smp_333830",
+        "Smp_334415",
+        "Smp_336180",
+        "Smp_343260",
+        "Smp_346020"
+      ],
+      "provenance_notes": "Positive set: the first 37 genes the site returns for this seed's own tree (HelminthDB build 72, read 2026-12-14). Negative set: the first 30 genes annotated to protein kinase activity (GO:0004672, curated and computed) that the tree does not return (intracellular signalling, not secreted peptidases).",
+      "tags": [
+        "virulence",
+        "proteases",
+        "secretome"
+      ]
+    },
+    "description": "Find the secreted peptidases of Schistosoma mansoni Puerto Rico: genes with a predicted signal peptide INTERSECT genes annotated to peptidase activity (GO:0008233). Secreted helminth peptidases mediate host tissue invasion, blood digestion, and immune evasion.",
+    "measured": {
+      "date": "2026-12-14",
+      "negatives_admitted": 0,
+      "negatives_total": 30,
+      "positives_recovered": 37,
+      "positives_total": 37,
+      "root_count": 37,
+      "site_build": "72"
+    },
+    "name": "SmPR Secreted Proteases",
+    "record_type": "transcript",
+    "site_id": "helminthdb",
+    "step_tree": {
+      "displayName": "Secreted Peptidases",
+      "id": "combine_1",
+      "operator": "INTERSECT",
+      "primaryInput": {
+        "displayName": "Signal Peptide",
+        "id": "step_1",
+        "parameters": {
+          "organism": "[\"Schistosoma mansoni Puerto Rico\"]",
+          "signalp_version": {
+            "type": "single-pick-vocabulary",
+            "value": "SignalP-6.0"
+          }
+        },
+        "searchName": "GenesWithSignalPeptide"
+      },
+      "secondaryInput": {
+        "displayName": "Peptidases",
+        "id": "step_2",
+        "parameters": {
+          "go_term": "GO:0008233",
+          "go_term_evidence": "[\"Curated\", \"Computed\"]",
+          "go_term_slim": {
+            "type": "single-pick-vocabulary",
+            "value": "No"
+          },
+          "go_typeahead": "[\"GO:0008233\"]",
+          "organism": "[\"Schistosoma mansoni Puerto Rico\"]"
+        },
+        "searchName": "GenesByGoTerm"
+      }
+    }
+  }
+]

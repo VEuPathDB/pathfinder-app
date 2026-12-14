@@ -31,8 +31,13 @@ EXPLORE_GENE_RECORD_RULE = (
 
 EXPLORE_RESEARCH_READS = (
     "## Literature and web search\n"
-    "Search the literature with ``research_literature_search`` and the web with "
-    "``research_web_search``."
+    "Search the literature with ``research_literature_search``, read open-access "
+    "full text (such as methods, cutoffs, and tables) with ``research_read_paper`` "
+    "by DOI, PMID, PMCID, or URL, and search the web with ``research_web_search``. "
+    "Only open-access papers indexed in Europe PMC or served cleanly as open-access "
+    "HTML have full text; if ``research_read_paper`` reports ``paywalled``, "
+    "``publisher_blocked``, or ``abstract_only``, do not retry the paper with "
+    "``research_web_search``; report the access limit and rely only on the abstract shown."
 )
 
 EXPLORE_OFF_TOPIC_REDIRECT = (

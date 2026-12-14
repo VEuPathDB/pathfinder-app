@@ -104,8 +104,7 @@ Cross-thread memory and external research tools.
 
 - ``search_memory`` -- Search the user's cross-thread memory semantically.
 - ``remember`` -- Store an explicit memory for this user.
-- ``research_web_search`` / ``research_literature_search`` -- Web and
-  literature search, served by the research tool server.
+- ``research_web_search`` / ``research_literature_search`` / ``research_read_paper`` -- Web search, literature search, and open-access paper full-text reading, served by the research tool server.
 
 Deferred Tools and Approvals
 ----------------------------

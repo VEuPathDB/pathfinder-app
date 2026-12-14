@@ -95,6 +95,7 @@ export const TOOL_LABELS: Record<string, string> = {
   // Research, served by the research tool source
   research_web_search: "Web search",
   research_literature_search: "Literature search",
+  research_read_paper: "Read paper",
 };
 
 /**

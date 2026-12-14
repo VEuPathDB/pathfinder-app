@@ -14,21 +14,21 @@ The literature and web search clients no longer live in this application. They
 are served over MCP by **`veupathdb-research-mcp`**, a second entry point of the
 `veupathdb-mcp` distribution (`python -m veupathdb_mcp.research`), on port 8110.
 One repository, one lock, one image repository with two build targets: `wdk`
-serves seventeen WDK tools on 8100 and `research` serves `web_search` and
-`literature_search` on 8110.
+serves seventeen WDK tools on 8100 and `research` serves `web_search`,
+`literature_search`, and `read_paper` on 8110.
 
 Strategist consumes them the way it consumes every served tool: an
 `AdmissionRecord` with `source_id` `veupathdb-research-mcp`, part namespace
 `research` and a 60 second budget (`platform/tool_sources.py`), and a
 `ToolSourceDeclaration` named `research` on the assistant
 (`assistants/strategist_spec.py`). The runtime prefixes a source's tools with
-the declaration's name, so the model calls `research_web_search` and
-`research_literature_search`.
+the declaration's name, so the model calls `research_web_search`,
+`research_literature_search`, and `research_read_paper`.
 
 The declaration is not `required`. A deployment that configures no endpoint or
-no credential admits nothing, the turn runs without those two tools, and
+no credential admits nothing, the turn runs without those tools, and
 Explore and the single agent are pinned that literature and web search are unavailable
-this turn, in place of the lines that name the two tools. Each declared source a
+this turn, in place of the lines that name those tools. Each declared source a
 turn does not resolve is counted under `strategist_tool_source_errors_total` stage
 `unresolved` and logged as a warning with its source id and the reason (`not
 admitted` or `did not open`) by `ai/capabilities/screened_sources.py`. That is what mock

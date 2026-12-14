@@ -34,8 +34,9 @@ EXPECTED_COUNTS: dict[str, int] = {
     "veupathdb": 6,
     "orthomcl": 5,
     "trichdb": 2,
+    "helminthdb": 2,
 }
-TOTAL_SEEDS = 78
+TOTAL_SEEDS = 80
 _NODE_COUNT = re.compile(r"\b(\d+)-node\b")
 
 
