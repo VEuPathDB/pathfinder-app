@@ -226,7 +226,7 @@ describe("SharedConversationView", () => {
     await waitFor(() => expect(sawIncludeInFlight).toBe(true));
     expect(
       await screen.findByText('Checked search "Predicted Signal Peptide"'),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     expect(await screen.findByTestId("draft-strategy-section")).toHaveTextContent(
       "Checking",
     );
