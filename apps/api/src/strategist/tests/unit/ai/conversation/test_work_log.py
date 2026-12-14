@@ -77,14 +77,34 @@ def test_a_running_call_names_its_target_from_its_arguments() -> None:
         _wire(
             ToolInputAvailableChunk(
                 tool_call_id="c1",
-                tool_name="search_for_searches",
-                input={"query": "kinases", "reason": "to see it"},
+                tool_name="lookup_phyletic_codes",
+                input={"query": "Plasmodium", "reason": "Find clade code"},
             )
         )
     )
 
     assert _lines(shown) == [
-        ("Running a search lookup: kinases", None, "to see it", "running")
+        (
+            "Looking up species codes for a taxon: Plasmodium",
+            None,
+            "Find clade code",
+            "running",
+        )
+    ]
+
+
+def test_generic_search_lookup_promotes_reason_into_action() -> None:
+    log = WorkLog()
+    _called(
+        log,
+        "c1",
+        "search_for_searches",
+        {"query": "secretion signalp", "reason": "Find secreted proteins"},
+    )
+    running = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="[]")))
+
+    assert _lines(running) == [
+        ("Searched catalog: Find secreted proteins", None, None, "ok")
     ]
 
 

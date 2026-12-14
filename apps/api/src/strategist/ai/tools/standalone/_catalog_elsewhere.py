@@ -35,6 +35,10 @@ class _OtherSiteExperiment(CamelModel):
     dataset_id: str
     similarity: float
     line: str
+    name: str = ""
+    organism: str = ""
+    assay: str = ""
+    attribution: str = ""
 
 
 class _OtherSites(CamelModel):
@@ -71,15 +75,19 @@ def with_other_sites(
                 dataset_id=card.dataset_id,
                 similarity=round(match.similarity, 2),
                 line=card.model_copy(update={"site_id": ""}).line(),
+                name=card.name,
+                organism=card.organism,
+                assay=card.assay,
+                attribution=card.attribution,
             )
         )
     if not unseen:
         return own
     block = _OtherSites(
         note=(
-            f"Experiments on other VEuPathDB sites. None can be bound on {site_id}. "
-            f"Each one's condition, stage or organism can be named in a search on "
-            f"{site_id}."
+            "Datasets on other VEuPathDB sites (for reference or orthology context). "
+            f"None can be bound on {site_id}. Each one's condition, stage or "
+            f"organism can be named in a search on {site_id}."
         ),
         experiments=unseen,
     )
@@ -194,5 +202,5 @@ async def read_experiment(
         orthology=await _orthology_route(site_id, card.site_id),
     )
     return with_summary(
-        read, action=f"Read the experiment {card.name}", result=card.line(), ctx=ctx
+        read, action=f"Read the dataset {card.name}", result=card.line(), ctx=ctx
     )

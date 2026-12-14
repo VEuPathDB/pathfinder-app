@@ -20,8 +20,9 @@ from strategist.tests.unit.ai.tools.conftest import agent_run_context, summary_o
 
 _QUERY = "sporozoite RNA-Seq time course"
 _NOTE = (
-    "Experiments on other VEuPathDB sites. None can be bound on plasmodb. Each "
-    "one's condition, stage or organism can be named in a search on plasmodb."
+    "Datasets on other VEuPathDB sites (for reference or orthology context). None "
+    "can be bound on plasmodb. Each one's condition, stage or organism can be "
+    "named in a search on plasmodb."
 )
 
 
@@ -102,6 +103,10 @@ async def test_the_own_site_list_is_the_prefix_and_other_sites_follow(
                             "Transcriptome of 48 hours in vitro infection "
                             "(Isaza et al.)"
                         ),
+                        "name": "Transcriptome of 48 hours in vitro infection",
+                        "organism": "Cryptosporidium parvum Iowa II",
+                        "assay": "RNASeq",
+                        "attribution": "Isaza et al.",
                     },
                     {
                         "site": "toxodb",
@@ -112,6 +117,13 @@ async def test_the_own_site_list_is_the_prefix_and_other_sites_follow(
                             "bradyzoite transcriptomes at 28, 90, 120 days post "
                             "infection (Garfoot et al.)"
                         ),
+                        "name": (
+                            "Mouse brain bradyzoite transcriptomes at 28, 90, "
+                            "120 days post infection"
+                        ),
+                        "organism": "Toxoplasma gondii ME49",
+                        "assay": "RNASeq",
+                        "attribution": "Garfoot et al.",
                     },
                 ],
             }
@@ -174,19 +186,24 @@ async def test_an_unavailable_index_says_other_sites_were_not_read(
 
 
 @pytest.mark.asyncio
-async def test_the_summary_names_the_own_site_and_counts_the_others(
+async def test_the_summary_names_the_goal_and_counts_the_others(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _serve(monkeypatch, [CRYPTO, TOXO])
     ctx = agent_run_context(agent_state=AgentToolState())
 
     chunk = summary_of(
-        await search_for_searches(ctx, query=_QUERY, record_type="transcript")
+        await search_for_searches(
+            ctx,
+            query=_QUERY,
+            record_type="transcript",
+            criterion="sporozoite expression",
+        )
     )
 
     assert (chunk.data["action"], chunk.data["result"]) == (
-        f"Looked up searches on PlasmoDB for {_QUERY}",
-        "2 searches; related experiments on 2 other sites (for reference)",
+        "Searched catalog: sporozoite expression",
+        "2 searches; 2 related datasets on 2 other sites",
     )
 
 
@@ -201,6 +218,7 @@ async def test_one_other_site_is_counted_in_the_singular(
         await search_for_searches(ctx, query=_QUERY, record_type="transcript")
     )
 
-    assert chunk.data["result"] == (
-        "2 searches; related experiments on 1 other site (for reference)"
+    assert (chunk.data["action"], chunk.data["result"]) == (
+        "Searched available searches",
+        "2 searches; 1 related dataset on 1 other site",
     )

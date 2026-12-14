@@ -84,7 +84,7 @@ describe("ShareDialog", () => {
     expect(puts).toEqual([
       {
         public: false,
-        allowCopy: false,
+        allowCopy: true,
         includeContext: true,
       },
     ]);
@@ -111,7 +111,7 @@ describe("ShareDialog", () => {
     expect(puts).toEqual([
       {
         public: true,
-        allowCopy: true,
+        allowCopy: false,
         includeContext: true,
       },
     ]);
@@ -238,7 +238,7 @@ describe("ShareDialog", () => {
     expect(puts).toEqual([
       {
         public: false,
-        allowCopy: false,
+        allowCopy: true,
         includeContext: true,
       },
     ]);

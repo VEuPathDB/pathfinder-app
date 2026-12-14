@@ -120,9 +120,10 @@ async def read_my_strategies(
         saved=sum(summary.is_saved for summary in summaries),
         strategies=[AccountStrategy.of(s) for s in summaries[:_STRATEGIES_READ]],
     )
+    where = "" if site == ctx.deps.site_id else f" on {site}"
     return with_summary(
         read,
-        action=f"Read your strategies on {site}",
+        action=f"Read your strategies{where}",
         result=f"{read.total:,} {'strategy' if read.total == 1 else 'strategies'}, {read.saved} saved",
         ctx=ctx,
     )

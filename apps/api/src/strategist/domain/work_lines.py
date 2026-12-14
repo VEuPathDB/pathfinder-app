@@ -141,10 +141,23 @@ class WorkLine(CamelModel):
 
     @classmethod
     def of(cls, call: WorkCall) -> WorkLine:
+        action = call.action
+        reason: str | None = call.reason or None
+        if (
+            action in ("Searched available searches", "Searching available searches")
+            and reason
+        ):
+            prefix = (
+                "Searching catalog: "
+                if action.startswith("Searching")
+                else "Searched catalog: "
+            )
+            action = f"{prefix}{reason}"
+            reason = None
         return cls(
-            action=call.action,
+            action=action,
             result=call.result,
-            reason=call.reason or None,
+            reason=reason,
             status=call.status,
             call_ids=[call.call_id],
             waiting=call.shown_wait,

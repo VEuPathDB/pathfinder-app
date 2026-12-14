@@ -160,7 +160,7 @@ function SharedOpen({
           className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
         >
           <Eye className="size-3" aria-hidden />
-          Read-only
+          {head.allowCopy ? "Shared" : "Read-only"}
         </span>
         {head.allowCopy && !head.turnInFlight ? (
           <CopyAction

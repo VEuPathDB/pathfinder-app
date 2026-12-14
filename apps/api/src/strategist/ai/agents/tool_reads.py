@@ -12,18 +12,17 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "search_for_searches": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
-            verb="Ran",
-            one="a search lookup",
-            doing="Running",
-            base="Run",
-            named_by="query",
+            verb="Searched",
+            one="available searches",
+            doing="Searching",
+            base="Search",
         ),
     ),
     "read_experiment": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Read",
-            one="an experiment",
+            one="a dataset",
             doing="Reading",
             base="Read",
         ),

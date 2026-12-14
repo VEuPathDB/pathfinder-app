@@ -47,6 +47,7 @@ from strategist.domain.strategy.draft import (
     DraftEntry,
     DraftSampleRecord,
     DraftStepSummary,
+    redundant_commit_reason,
 )
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.evidence.comparisons import run_probe_search
@@ -340,8 +341,12 @@ async def commit_strategy(
     each committed step's live WDK count against the draft prediction.
     """
     require_draft(ctx.deps.drafts, draft_handle)
-    ask_before_replacing(ctx)
     tree, expected_counts = ctx.deps.drafts.materialize_for_commit(draft_handle)
+    if (
+        reason := redundant_commit_reason(ctx.deps.drafts, draft_handle, tree)
+    ) is not None:
+        raise ModelRetry(reason)
+    ask_before_replacing(ctx)
     inner = inner_context(ctx)
     written = await written_tree(inner, tree, description=description)
     if written is None:

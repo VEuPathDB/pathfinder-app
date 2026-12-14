@@ -215,6 +215,29 @@ class TestCombineSanityFlags:
         assert [(f.kind, f.severity) for f in unchanged] == [("no_op_filter", "warn")]
         assert removed_one == []
 
+    def test_union_no_op_filter_when_zero_records_added(self) -> None:
+        subset_union = combine_sanity_flags(
+            operator=CombineOp.UNION,
+            left_count=294,
+            right_count=124,
+            combined_count=294,
+            left_organisms=["Pf3D7"],
+            right_organisms=["Pf3D7"],
+        )
+        added_union = combine_sanity_flags(
+            operator=CombineOp.UNION,
+            left_count=294,
+            right_count=124,
+            combined_count=310,
+            left_organisms=["Pf3D7"],
+            right_organisms=["Pf3D7"],
+        )
+        assert [(f.kind, f.severity) for f in subset_union] == [
+            ("no_op_filter", "warn")
+        ]
+        assert "0 new records" in subset_union[0].message
+        assert added_union == []
+
 
 class TestReconciliationFlags:
     def test_flags_missing_and_mismatched_counts(self) -> None:

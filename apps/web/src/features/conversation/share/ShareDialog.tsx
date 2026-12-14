@@ -32,7 +32,7 @@ const EVERYTHING_SHOWN =
 
 const NO_SETTINGS: ShareSettings = {
   public: false,
-  allowCopy: false,
+  allowCopy: true,
   includeContext: true,
 };
 
@@ -99,8 +99,8 @@ export function ShareDialog({
         <DialogHeader>
           <DialogTitle>Share this conversation</DialogTitle>
           <DialogDescription>
-            People with the link see this conversation as it continues. They cannot send
-            messages or change your strategy.
+            People with the link see this conversation as it continues without editing
+            your copy, and can copy it into their own account when allowed below.
           </DialogDescription>
           <p className="text-sm font-medium">{EVERYTHING_SHOWN}</p>
         </DialogHeader>

@@ -10,7 +10,6 @@ from assistant_core.platform.types import JSONObject
 from pydantic import ConfigDict, model_validator
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.wdk import get_site
 from veupathdb_mcp import ToolErrorPayload, catalog
 from veupathdb_mcp.catalog import (
     SearchMatch,
@@ -95,6 +94,11 @@ async def search_for_searches(
             for. When no search states it, the turn records it as a criterion
             this site has no search for.
     """
+    search_action = (
+        f"Searched catalog: {criterion.strip()}"
+        if criterion and criterion.strip()
+        else "Searched available searches"
+    )
     try:
         matches = await catalog.search_for_searches(
             ctx.deps.site_id,
@@ -107,7 +111,7 @@ async def search_for_searches(
     except VagueSearchQueryError as exc:
         return with_summary(
             [cast("JSONObject", exc.rejection.model_dump(exclude_none=True))],
-            action=f"Looked up searches for {query}",
+            action=search_action,
             result="Too vague to rank searches",
             ctx=ctx,
             status="warn",
@@ -161,13 +165,14 @@ async def search_for_searches(
             others = len({entry.site_id for entry in shown})
             if others:
                 sites = "site" if others == 1 else "sites"
+                datasets = "dataset" if len(shown) == 1 else "datasets"
                 summary += (
-                    f"; related experiments on {others} other {sites} (for reference)"
+                    f"; {len(shown)} related {datasets} on {others} other {sites}"
                 )
             status = "ok" if found else "empty"
     return with_summary(
         results,
-        action=f"Looked up searches on {get_site(ctx.deps.site_id).name} for {query}",
+        action=search_action,
         result=summary,
         ctx=ctx,
         status=status,

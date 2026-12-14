@@ -66,7 +66,7 @@ def test_each_call_draws_between_the_thoughts_around_it() -> None:
 
     assert _drawn(written) == {
         "work-lines-c1": [("Listed the columns of records or a step", ["c1"])],
-        "work-lines-c2": [("Ran a search lookup", ["c2"])],
+        "work-lines-c2": [("Searched available searches", ["c2"])],
         "work-lines-c3": [("Built the strategy", ["c3"])],
     }
 
@@ -100,7 +100,7 @@ def test_reads_no_action_follows_stay_where_they_ran() -> None:
 
     assert _drawn(written) == {
         "work-lines-c1": [("Listed the columns of records or a step", ["c1"])],
-        "work-lines-c2": [("Ran a search lookup", ["c2"])],
+        "work-lines-c2": [("Searched available searches", ["c2"])],
     }
 
 

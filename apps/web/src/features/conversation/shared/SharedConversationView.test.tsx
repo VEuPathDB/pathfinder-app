@@ -133,7 +133,7 @@ const WITH_CONTEXT: SharedConversation = {
 };
 
 describe("SharedConversationView", () => {
-  it("shows the thread under its name, marked read-only", async () => {
+  it("shows the thread under its name, marked read-only when copy is off", async () => {
     serve();
     show();
 
@@ -143,6 +143,16 @@ describe("SharedConversationView", () => {
     expect(screen.getByRole("heading", { name: HEAD.name })).toBeInTheDocument();
     expect(screen.getByTestId("shared-read-only")).toHaveTextContent("Read-only");
     expect(screen.getByText("Which kinases sit on chromosome 3?")).toBeInTheDocument();
+  });
+
+  it("marks a copyable shared thread as Shared instead of Read-only", async () => {
+    serve({ head: { ...HEAD, allowCopy: true } });
+    show();
+
+    expect(
+      await screen.findByText("Twelve kinases sit on chromosome 3."),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("shared-read-only")).toHaveTextContent("Shared");
   });
 
   it("offers no control that acts on the thread", async () => {

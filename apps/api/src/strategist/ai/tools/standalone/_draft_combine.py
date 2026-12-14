@@ -48,6 +48,15 @@ def fold_combine(
         )
     ]
 
+    seen_flags: set[tuple[str, str]] = set()
+
+    def _add_flags(batch: list[DraftFlag]) -> None:
+        for flag in batch:
+            key = (flag.kind, flag.message)
+            if key not in seen_flags:
+                seen_flags.add(key)
+                flags.append(flag)
+
     for idx, side in enumerate(sides[1:], start=1):
         prev_count = len(genes)
         if use_keys:
@@ -73,13 +82,15 @@ def fold_combine(
             )
         )
         is_last = idx == len(sides) - 1
-        flags = combine_sanity_flags(
-            operator=op,
-            left_count=prev_count,
-            right_count=len(side.gene_ids),
-            combined_count=after_count,
-            left_organisms=organisms,
-            right_organisms=side.organisms,
+        _add_flags(
+            combine_sanity_flags(
+                operator=op,
+                left_count=prev_count,
+                right_count=len(side.gene_ids),
+                combined_count=after_count,
+                left_organisms=organisms,
+                right_organisms=side.organisms,
+            )
         )
         organisms = list(dict.fromkeys([*organisms, *side.organisms]))
         ast = StrategyStepNode(
@@ -93,13 +104,15 @@ def fold_combine(
             secondary_input=side.ast,
         )
     if len(sides) > _PAIR_COUNT and op != CombineOp.UNION and len(genes) > 0:
-        flags = combine_sanity_flags(
-            operator=op,
-            left_count=len(sides[0].gene_ids),
-            right_count=len(sides[-1].gene_ids),
-            combined_count=len(genes),
-            left_organisms=sides[0].organisms,
-            right_organisms=sides[-1].organisms,
+        _add_flags(
+            combine_sanity_flags(
+                operator=op,
+                left_count=len(sides[0].gene_ids),
+                right_count=len(sides[-1].gene_ids),
+                combined_count=len(genes),
+                left_organisms=sides[0].organisms,
+                right_organisms=sides[-1].organisms,
+            )
         )
     return ast, keys, genes, flags, funnel
 

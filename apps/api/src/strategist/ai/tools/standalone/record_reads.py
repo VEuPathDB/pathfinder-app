@@ -187,9 +187,10 @@ async def list_columns(
             f"{count_noun(len(listed_rec.columns), 'column')}, "
             f"{count_noun(len(listed_rec.tables), 'table')}"
         )
+        where = "" if site == ctx.deps.site_id else f" on {site}"
         return with_summary(
             listed_rec,
-            action=f"Read the columns of {record_type} on {site}",
+            action=f"Read the columns of {record_type}{where}",
             result=shown_text,
             ctx=ctx,
         )
@@ -268,9 +269,10 @@ async def read_records(
         except UnreadableRecordError as exc:
             raise CallRefused(str(exc)) from exc
         ctx.deps.turn_markers.record_table_read(_table_facts(table))
+        where = "" if site == ctx.deps.site_id else f" on {site}"
         return with_summary(
             table,
-            action=f"Read {table.search_display_name} on {site}",
+            action=f"Read {table.search_display_name}{where}",
             result=f"{count_noun(len(table.rows), 'row')} of {table.matched_rows}",
             ctx=ctx,
         )

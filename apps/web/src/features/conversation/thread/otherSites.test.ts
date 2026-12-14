@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SiteResponse } from "@strategist/shared";
 
-import { otherSiteExperiments, placeExperiment } from "./otherSites";
+import {
+  localSearchMatches,
+  otherSiteExperiments,
+  parseDatasetDisplay,
+  placeExperiment,
+} from "./otherSites";
 
 const OWN = [
   { name: "GenesByRNASeqEvidence", displayName: "RNA-Seq evidence" },
@@ -66,9 +71,9 @@ describe("otherSiteExperiments", () => {
 });
 
 describe("placeExperiment", () => {
-  it("names the site and links the dataset record page on a site the app holds", () => {
+  it("names the site without parenthetical taxonomy and links the dataset page", () => {
     expect(placeExperiment(TOXO, [TOXODB])).toEqual({
-      siteName: "ToxoDB (Toxoplasma)",
+      siteName: "ToxoDB",
       recordUrl: "https://qa.toxodb.org/toxo.qa/app/record/dataset/DS_0a1b2c",
     });
   });
@@ -77,6 +82,72 @@ describe("placeExperiment", () => {
     expect(placeExperiment(CRYPTO, [TOXODB])).toEqual({
       siteName: "cryptodb",
       recordUrl: null,
+    });
+  });
+});
+
+describe("localSearchMatches", () => {
+  it("keeps scored searches when scoring is present and deduplicates by name", () => {
+    const scored = [
+      {
+        name: "GenesByRNASeqEvidence",
+        displayName: "RNA-Seq evidence",
+        semanticSimilarity: 0.72,
+      },
+      {
+        name: "GenesByRNASeqEvidence",
+        displayName: "RNA-Seq evidence",
+        semanticSimilarity: 0.72,
+      },
+      { name: "GenesByText", displayName: "Text search" },
+      { otherSites: { experiments: [TOXO] } },
+    ];
+    expect(localSearchMatches(scored)).toEqual([
+      {
+        name: "GenesByRNASeqEvidence",
+        displayName: "RNA-Seq evidence",
+        description: "",
+      },
+    ]);
+    expect(localSearchMatches(OWN)).toEqual([
+      {
+        name: "GenesByRNASeqEvidence",
+        displayName: "RNA-Seq evidence",
+        description: "",
+      },
+      { name: "GenesByText", displayName: "Text search", description: "" },
+    ]);
+  });
+});
+
+describe("parseDatasetDisplay", () => {
+  it("prefers structured name, organism, assay, and attribution fields", () => {
+    expect(
+      parseDatasetDisplay({
+        site: "hostdb",
+        datasetId: "DS_1",
+        line: "legacy",
+        name: "Erythrocyte Phosphoproteome",
+        organism: "Homo sapiens REF",
+        assay: "Protein expression",
+        attribution: "Lasonder et al.",
+      }),
+    ).toEqual({
+      title: "Erythrocyte Phosphoproteome (Lasonder et al.)",
+      subtitle: "Homo sapiens REF | Protein expression",
+    });
+  });
+
+  it("parses legacy Organism | Assay | Title strings when structured fields are absent", () => {
+    expect(
+      parseDatasetDisplay({
+        site: "toxodb",
+        datasetId: "DS_2",
+        line: "Toxoplasma gondii ME49 | Protein expression | TAILS peptides (Coffey et al.)",
+      }),
+    ).toEqual({
+      title: "TAILS peptides (Coffey et al.)",
+      subtitle: "Toxoplasma gondii ME49 | Protein expression",
     });
   });
 });

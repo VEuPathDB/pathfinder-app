@@ -92,13 +92,14 @@ function show(
   calls: MessagePart[] = CALLS,
   flags: { raw?: boolean } = {},
   status: ChatHelpers["status"] = "ready",
+  sites: SiteResponse[] = [],
 ) {
   useSettingsStore.setState({ showRawToolCalls: flags.raw ?? false });
   const messages = [turn([...calls, work(lines)])];
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(sitesOptions().queryKey, [] as SiteResponse[]);
+  client.setQueryData(sitesOptions().queryKey, sites);
   return render(
     <QueryClientProvider client={client}>
       <ChatHelpersProvider value={chatOf(messages, status)}>
@@ -386,28 +387,84 @@ describe("a group of a turn's work", () => {
     );
   });
 
-  it("opens the related experiments of other sites under a line", async () => {
+  it("opens local searches and the 2-column other-site datasets table under a lookup line", async () => {
+    const hostSite: SiteResponse = {
+      id: "hostdb",
+      name: "HostDB",
+      displayName: "HostDB (Hosts)",
+      baseUrl: "https://qa.hostdb.org/host.qa/service",
+      projectId: "HostDB",
+      isPortal: false,
+      siteOrigin: "https://qa.hostdb.org",
+      signInUrl: "https://qa.hostdb.org/host.qa/app/user/login",
+      pageUrl: "https://qa.hostdb.org/host.qa/app/strategist",
+      available: true,
+      unavailableReason: null,
+      offersAudits: false,
+    };
     const found = tool("search_for_searches", "call_find", {
       output: [
         {
+          name: "GenesWithSignalPeptide",
+          displayName: "Predicted Signal Peptide",
+          semanticSimilarity: 0.81,
+        },
+        {
           otherSites: {
             experiments: [
-              { site: "cryptodb", datasetId: "DS_9f8e7d", line: "Oocyst stress" },
+              {
+                site: "hostdb",
+                datasetId: "DS_9f8e7d",
+                line: "Homo sapiens REF | Protein expression | Erythrocyte Phosphoproteome (Lasonder et al.)",
+                name: "Erythrocyte Phosphoproteome",
+                organism: "Homo sapiens REF",
+                assay: "Protein expression",
+                attribution: "Lasonder et al.",
+              },
+              {
+                site: "toxodb",
+                datasetId: "DS_legacy",
+                line: "Toxoplasma gondii ME49 | Protein expression | TAILS peptides (Coffey et al.)",
+              },
             ],
           },
         },
       ],
     });
-    show([{ ...SEARCHED, callIds: ["call_find"] }], [found]);
-
-    await userEvent.click(screen.getByRole("button", { name: "Related experiments" }));
-
-    expect(screen.getByTestId("trace-row-other-sites")).toHaveTextContent(
-      "Oocyst stress",
+    show(
+      [
+        {
+          ...SEARCHED,
+          result: "1 search; 2 related datasets on 2 other sites",
+          callIds: ["call_find"],
+        },
+      ],
+      [found],
+      {},
+      "ready",
+      [hostSite],
     );
+
+    await userEvent.click(screen.getByRole("button", { name: "Search results" }));
+
+    const local = screen.getByTestId("trace-row-local-searches");
+    expect(local).toHaveTextContent("Predicted Signal Peptide");
+    const otherSites = screen.getByTestId("trace-row-other-sites");
+    expect(otherSites).toHaveTextContent("Datasets on other sites (2)");
+    expect(otherSites).toHaveTextContent("HostDB");
+    expect(otherSites).not.toHaveTextContent("HostDB (Hosts)");
+    expect(otherSites).toHaveTextContent(
+      "Erythrocyte Phosphoproteome (Lasonder et al.)",
+    );
+    expect(otherSites).toHaveTextContent("TAILS peptides (Coffey et al.)");
+    const link = within(otherSites).getByRole("link", {
+      name: /Erythrocyte Phosphoproteome/,
+    });
+    expect(link.className).not.toContain("underline ");
+    expect(link.className).toContain("hover:underline");
   });
 
-  it("folds consecutive completed catalog lookups into one expandable cluster unless raw mode is on", async () => {
+  it("folds consecutive completed catalog lookups into a container header unless raw mode is on", async () => {
     const calls: MessagePart[] = [
       tool("get_record_types", "c1"),
       tool("search_for_searches", "c2"),
@@ -447,7 +504,8 @@ describe("a group of a turn's work", () => {
     show(lines, calls);
 
     const cluster = screen.getByTestId("catalog-lookup-cluster");
-    expect(cluster).toHaveTextContent("Explored available searches · 3 lookups");
+    expect(cluster).toHaveTextContent("Explored available searches");
+    expect(cluster).toHaveTextContent("3 lookups");
     expect(screen.getAllByTestId("work-line")).toHaveLength(1);
 
     await userEvent.click(
@@ -596,5 +654,40 @@ describe("a group of a turn's work", () => {
     expect(combineCard).toHaveTextContent("Transmembrane Domain Count");
     expect(combineCard).toHaveTextContent("130 genes");
     expect(combineCard).toHaveTextContent("27.1% kept");
+  });
+
+  it("shows category icons without checkmarks on ok rows and places accessible attention icons before text", () => {
+    show(
+      [
+        {
+          action: "Searched catalog: secretory predictions",
+          result: "10 searches",
+          reason: null,
+          status: "ok",
+          callIds: ["call_find"],
+        },
+        {
+          action: "Checked search",
+          result: "0 genes",
+          reason: null,
+          status: "empty",
+          callIds: ["call_count"],
+        },
+      ],
+      CALLS,
+    );
+
+    const [okStatus, emptyStatus] = screen.getAllByTestId("work-line-status");
+    if (okStatus === undefined || emptyStatus === undefined) {
+      throw new Error("Expected two work-line-status elements");
+    }
+    expect(okStatus.getAttribute("data-status")).toBe("ok");
+    expect(within(okStatus).queryByRole("img")).toBeNull();
+    expect(okStatus.querySelector(".lucide-search")).not.toBeNull();
+    expect(okStatus.querySelector(".lucide-check")).toBeNull();
+
+    expect(emptyStatus.getAttribute("data-status")).toBe("empty");
+    expect(emptyStatus.querySelector(".lucide-search")).not.toBeNull();
+    expect(within(emptyStatus).getByRole("img", { name: "No results" })).toBeVisible();
   });
 });

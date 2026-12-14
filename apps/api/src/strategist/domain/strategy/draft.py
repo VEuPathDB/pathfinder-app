@@ -217,6 +217,23 @@ def combine_sanity_flags(
                 ),
             )
         )
+    elif (
+        operator == CombineOp.UNION
+        and left_count > 0
+        and right_count > 0
+        and combined_count == left_count
+    ):
+        flags.append(
+            DraftFlag(
+                kind="no_op_filter",
+                severity="warn",
+                message=(
+                    f"Union added 0 new records to the left step "
+                    f"({left_count:,} kept; right holds {right_count:,}, already a subset). "
+                    "Dropping the redundant branch avoids duplicating the strategy."
+                ),
+            )
+        )
     return flags
 
 
@@ -375,6 +392,41 @@ class DraftWorkspace:
         return _visit(entry.ast), expected
 
 
+def redundant_commit_reason(
+    workspace: DraftWorkspace, handle: str, tree: StrategyStepNode
+) -> str | None:
+    """Reject a committed tree containing a UNION whose right branch added 0 records."""
+    nodes = walk(tree)
+    clone_count = sum(1 for node in nodes if "_copy_" in node.id)
+    for node in nodes:
+        base_id = node.id.split("_copy_", 1)[0]
+        entry = workspace.entries.get(base_id)
+        if entry is None:
+            continue
+        summary = entry.summary
+        if (
+            summary.kind == "combine"
+            and summary.operator == CombineOp.UNION
+            and summary.added_count == 0
+            and (summary.total_count or 0) > 0
+        ):
+            left_ref = summary.left_handle or handle
+            clone_note = (
+                f" and forces {clone_count} duplicated subtree step(s)"
+                if clone_count > 0
+                else ""
+            )
+            return (
+                f"Cannot commit draft '{handle}': UNION step '{summary.handle}' "
+                f"({summary.label}) adds 0 new records to '{left_ref}' "
+                f"({summary.total_count:,} genes){clone_note}. WDK strategies are "
+                f"strict trees, so unioning a subset back into its superset is a "
+                f"no-op that duplicates steps. Commit '{left_ref}' directly instead "
+                "and describe the stricter subset or follow-up tier in your reply."
+            )
+    return None
+
+
 __all__ = [
     "DraftEntry",
     "DraftFlag",
@@ -387,4 +439,5 @@ __all__ = [
     "combine_sanity_flags",
     "leaf_sanity_flags",
     "reconciliation_flags",
+    "redundant_commit_reason",
 ]

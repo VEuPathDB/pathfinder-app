@@ -7,18 +7,48 @@ Read the record types | 24 record types
 Identify gene record type on this site
 [Searching ToxoDB for genes]
 I think I’m looking into ToxoDB since I'm focused on the target Toxo genes. I should explore my search options further. I need to check for an organism search and see if there’s a way to find SignalP and ortholog information. This could definitely help me narrow down my search and get more targeted results for what I'm studying! Let's dig into those resources and see what I can find.
-[Explored available searches · 2 lookups]
-Looked up searches on ToxoDB for genes from Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 | [Related experiments]
+[Explored available searches | 2 lookups]
+Looked up searches on ToxoDB for genes from Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7
 Find organism filter and ortholog gene searches
-10 searches; related experiments on 1 other site (for reference)
-Plasmodium berghei ANKA and 11 more | Genomes and Annotation | Gene ID Mapping File (VEuPathDB) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_ec4e781af7> | PlasmoDB (Plasmodium)
-Looked up searches on ToxoDB for signal peptide prediction | [Related experiments]
+[10 searches; related experiments on 1 other site (for reference)]
+Matching searches (10)
+Transform by Orthology
+T. gondii ME49 Stage-specific RNA-sequencing in Toxoplasma gondii RNA-Seq (percentile)
+T. gondii ME49 Full life-cycle transcriptome of T. gondii changes in sense and antisense transcripts
+T. gondii ME49 Full life-cycle transcriptome of T. gondii RNA-Seq (percentile)
+T. gondii ME49 Comparative proteomics of 4 SAG1 KO clones by iTop3 Proteomics (direct confidence comparison)
+T. gondii ME49 Comparative proteomics of 4 SAG1 KO clones by iLFQ Proteomics (direct confidence comparison)
+T. gondii ME49 Comparative proteomics of 4 SAG1 KO clones by iTop3 Proteomics (direct comparison)
+T. gondii ME49 Comparative proteomics of 4 SAG1 KO clones by iLFQ Proteomics (direct comparison)
+Orthology Phylogenetic Profile
+Gene List (My Datasets)
+Datasets on other sites (1)
+For reference or orthology comparison; these datasets run on their own VEuPathDB site.
+Site | Dataset
+PlasmoDB | Gene ID Mapping File (VEuPathDB) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_ec4e781af7>
+Plasmodium berghei ANKA and 11 more | Genomes and Annotation
+Looked up searches on ToxoDB for signal peptide prediction
 Find signal peptide gene search
-10 searches; related experiments on 1 other site (for reference)
-Plasmodium falciparum 3D7 | Protein targeting and localization | HT motif for protein export to the erythrocyte membrane. (Kasturi Haldar) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_619dc832de> | PlasmoDB (Plasmodium)
+[10 searches; related experiments on 1 other site (for reference)]
+Matching searches (10)
+Predicted Signal Peptide
+AlphaFold Predictions
+Epitope Presence (IEDB)
+Transmembrane Domain Count
+TgPRU delta KU80 Nanopore RNA-Seq
+Mass Spec. Evidence
+Protein Motif Pattern
+BLAST
+Gene Type
+Orthology Phylogenetic Profile
+Datasets on other sites (1)
+For reference or orthology comparison; these datasets run on their own VEuPathDB site.
+Site | Dataset
+PlasmoDB | HT motif for protein export to the erythrocyte membrane. (Kasturi Haldar) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_619dc832de>
+Plasmodium falciparum 3D7 | Protein targeting and localization
 [Evaluating organism constraints]
 I need to consider that each search might require an organism parameter. Should I include an ortholog requirement when cross-referencing sites? The GenesByOrthologPattern allows for profile clade codes, but I suspect I need specificity for the P. falciparum 3D7 genome profile. The Toxo site can help query for orthology presence in organisms as well. I want to inspect the overviews of the signal peptide and ortholog pattern, including organism parameters in any generic searches.
-[Explored available searches · 3 lookups]
+[Explored available searches | 3 lookups]
 Read the search Predicted Signal Peptide | 2 parameters
 Read signal peptide search parameters
 Read the search Orthology Phylogenetic Profile | 3 parameters
@@ -48,7 +78,7 @@ Recheck normalized orthology-profile value
 I need to suggest two options for changing the SignalP versions, which seems sensible. Each row should show a concrete change. I must check the current step ID for the graph, which is step_ac7ccbaa. I'll use the change_value parameters for versions 5.0 and 4.1, targeting that step. The user didn't ask for optional next actions, so I'll stick to what's required. I wonder if I should update the row label to "Compare prediction with SignalP-5.0" along with the code action.
 Evaluating code lookup
 I should have called the lookup for phyletic codes! I need to determine the code values that match the species. We guessed some codes, but the policy says never to guess. I must use lookup_phyletic_codes for Toxoplasma ME49 and P. falciparum 3D7 to get the correct options. Next, I'll verify the values and update them if needed. I also have no cost constraints yet, so let's check out parallel lookup options.
-[Explored available searches · 2 lookups]
+[Explored available searches | 2 lookups]
 Looked up phyletic codes for Toxoplasma gondii ME49; Plasmodium falciparum 3D7 | 20 codes
 Confirm exact ME49 and 3D7 orthology codes
 Read the options of Version | 3 options

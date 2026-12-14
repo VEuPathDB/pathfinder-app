@@ -63,7 +63,7 @@ export function Thought({
         onClick={toggle}
         className={cn(
           LINE,
-          "w-full justify-between gap-2 text-left font-medium text-foreground",
+          "w-full justify-between gap-2 text-left font-semibold text-foreground",
         )}
       >
         <ModelLine moving={false} text={title} />

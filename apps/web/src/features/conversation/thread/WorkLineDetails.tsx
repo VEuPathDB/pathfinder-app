@@ -135,7 +135,7 @@ function AnchorSummary({
 }): ReactElement | null {
   if (held.length === 0 && notHeld.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px]">
       {held.length > 0 && (
         <span className="text-success">{`Includes anchors: ${held.join(", ")}`}</span>
       )}
@@ -172,11 +172,11 @@ function ProbeCard({ probes }: { probes: readonly ProbeEntry[] }): ReactElement 
             <div className="flex items-start gap-2">
               <ProbeIcon entry={probe} />
               <div className="min-w-0 flex-1">
-                <span className="text-xs font-medium text-foreground">
+                <span className="text-[13px] font-medium text-foreground">
                   {displayName}
                 </span>
                 {distinctGoal && (
-                  <span className="ml-1.5 text-xs text-foreground/75">
+                  <span className="ml-1.5 text-[13px] text-foreground/75">
                     {`(${probe.label})`}
                   </span>
                 )}
@@ -195,18 +195,18 @@ function ProbeCard({ probes }: { probes: readonly ProbeEntry[] }): ReactElement 
               </span>
             </div>
             {probe.parameterSummary != null && probe.parameterSummary !== "" && (
-              <p className="pl-5 text-xs text-foreground/75">
+              <p className="pl-5 text-[13px] text-foreground/75">
                 {probe.parameterSummary}
               </p>
             )}
             {probe.error != null && probe.error !== "" && (
-              <p className="pl-5 text-xs text-destructive">{probe.error}</p>
+              <p className="pl-5 text-[13px] text-destructive">{probe.error}</p>
             )}
             {flags.map((flag, fIdx) => (
               <p
                 key={`${flag.kind}-${fIdx}`}
                 className={cn(
-                  "pl-5 text-xs",
+                  "pl-5 text-[13px]",
                   flag.severity === "error" ? "text-destructive" : "text-warning",
                 )}
               >
@@ -240,7 +240,7 @@ function CombineCard({ combined }: { combined: CombineResult }): ReactElement {
           {funnel.map((step, idx) => (
             <li
               key={`${step.label}-${idx}`}
-              className="flex flex-wrap items-center gap-1.5 text-xs"
+              className="flex flex-wrap items-center gap-1.5 text-[13px]"
             >
               <span className="font-medium text-foreground">{step.label}</span>
               <span className="text-foreground/75 tabular-nums">
@@ -268,7 +268,7 @@ function CombineCard({ combined }: { combined: CombineResult }): ReactElement {
         <p
           key={`${flag.kind}-${idx}`}
           className={cn(
-            "text-xs",
+            "text-[13px]",
             flag.severity === "error" ? "text-destructive" : "text-warning",
           )}
         >

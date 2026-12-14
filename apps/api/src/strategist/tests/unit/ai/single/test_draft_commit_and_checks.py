@@ -7,7 +7,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from pydantic_ai import ApprovalRequired, RunContext
+from pydantic_ai import ApprovalRequired, ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 from veupathdb.domain.parameters import MultiPickValue, StringValue
@@ -348,3 +348,62 @@ async def test_commit_strategy_commits_dag_draft_reusing_leaves_across_branches(
     assert len(_chunks(out.metadata, "data-graph-snapshot")) == 1
     [snap] = _chunks(out.metadata, "data-draft-snapshot")
     assert snap.data["committed"] is True
+
+
+async def test_commit_strategy_refuses_zero_added_union_before_calling_wdk(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = install_stub_api(monkeypatch)
+    _patch_simple_probe(
+        monkeypatch,
+        {
+            "Accessible": _probed(["G1", "G2", "G3"]),
+            "Epitope": _probed(["G1", "G2"]),
+            "Conserved": _probed(["G1"]),
+        },
+    )
+    session = StrategySession(site_id="plasmodb")
+    graph = StrategyGraph(graph_id="g1", name="Vaccine", site_id="plasmodb")
+    graph.record_type = "transcript"
+    session.graph = graph
+
+    ctx = lead_run_context(strategy_session=session)
+    await probe_search(
+        ctx,
+        [
+            VariantInput(label="Accessible", search_name="GenesByText", parameters={}),
+            VariantInput(label="Epitope", search_name="GenesByText", parameters={}),
+            VariantInput(label="Conserved", search_name="GenesByText", parameters={}),
+        ],
+    )
+    epitope_tier = returned(
+        await combine_drafts(
+            ctx, ["d1", "d2"], CombineOp.INTERSECT, label="Epitope tier"
+        ),
+        CombineDraftsResult,
+    )
+    strict_tier = returned(
+        await combine_drafts(
+            ctx,
+            [epitope_tier.handle, "d3"],
+            CombineOp.INTERSECT,
+            label="Strict tier",
+        ),
+        CombineDraftsResult,
+    )
+    redundant_union = returned(
+        await combine_drafts(
+            ctx,
+            [epitope_tier.handle, strict_tier.handle],
+            CombineOp.UNION,
+            label="Redundant union",
+        ),
+        CombineDraftsResult,
+    )
+    assert redundant_union.added_count == 0
+
+    with pytest.raises(ModelRetry, match="adds 0 new records"):
+        await commit_strategy(ctx, redundant_union.handle, description="Redundant")
+
+    assert ctx.deps.drafts.committed is False
+    assert api.created_searches() == []

@@ -80,7 +80,7 @@ def test_the_reads_before_a_build_each_say_what_they_read() -> None:
 
     assert _facts(calls) == [
         "Listed the columns of records or a step",
-        "Ran a search lookup",
+        "Searched available searches",
         "Read records",
         "Read the details of a search",
         "Read the parameters of a search",

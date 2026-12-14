@@ -65,22 +65,33 @@ function CatalogLookupCluster({
 }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
-    <div data-testid="catalog-lookup-cluster" className="py-0.5 text-sm">
+    <div
+      data-testid="catalog-lookup-cluster"
+      className="rounded-lg border border-border/60 bg-muted/20 text-sm"
+    >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-6 items-center gap-2 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/35"
       >
+        <span className="flex min-w-0 items-center gap-2">
+          <Search aria-hidden className="size-4 shrink-0 text-foreground/65" />
+          <span className="truncate">Explored available searches</span>
+          <span className="shrink-0 text-xs font-normal text-foreground/70">
+            {`${lines.length} ${countNoun("lookup", lines.length)}`}
+          </span>
+        </span>
         <ChevronRight
           aria-hidden
-          className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
+          className={cn(
+            "size-4 shrink-0 text-foreground/60 transition-transform",
+            open && "rotate-90",
+          )}
         />
-        <Search aria-hidden className="size-3.5 shrink-0 text-foreground/60" />
-        <span>{`Explored available searches · ${lines.length} ${countNoun("lookup", lines.length)}`}</span>
       </button>
       {open && (
-        <div className="pl-4">
+        <div className="mx-1.5 mb-1.5 space-y-1 rounded-md bg-background/60 px-2.5 py-1">
           {lines.map((line) => (
             <WorkLineRow
               key={line.callIds.join(" ")}

@@ -329,3 +329,28 @@ async def test_same_step_combine_drafts_run_sequentially_without_racing(
     assert [part.outcome for part in returns] == ["success", "success"]
     assert max_active == 1
     assert ctx.deps.drafts.get("d5") is not None
+
+
+async def test_multi_input_union_preserves_zero_added_no_op_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "A": _probed(["G1", "G2"]),
+            "B": _probed(["G1"]),
+            "C": _probed(["G3"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(
+        ctx, [_search_input("A"), _search_input("B"), _search_input("C")]
+    )
+
+    out = await combine_drafts(
+        ctx, ["d1", "d2", "d3"], CombineOp.UNION, label="With subset middle"
+    )
+    res = returned(out, CombineDraftsResult)
+
+    assert res.combined_count == 3
+    assert any(flag.kind == "no_op_filter" for flag in res.flags)
