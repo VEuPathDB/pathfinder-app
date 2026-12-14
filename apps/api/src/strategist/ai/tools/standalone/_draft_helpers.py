@@ -46,6 +46,8 @@ class ProbeSearchEntry(CamelModel):
 
     handle: str | None = None
     label: str
+    search_display_name: str | None = None
+    parameter_summary: str | None = None
     total_count: int | None = None
     genome_percent: float | None = None
     read_to_cap: bool = False
@@ -324,14 +326,14 @@ def draft_parameter_summary(spec: VariantSpec, probed: ProbedSearch) -> str | No
         rendered = plain_value(value).strip()
         if not rendered or rendered.casefold() == "n/a":
             continue
-        items.append(
-            named_value(_human_param_name(name), summarize_list_value(rendered))
-        )
+        shown = spec.shown_name(name)
+        label = _human_param_name(name) if shown == name else shown
+        items.append(named_value(label, summarize_list_value(rendered)))
     if not items:
         return None
-    shown = items[:_SHOWN_DRAFT_PARAMS]
-    rest = len(items) - len(shown)
-    joined = "; ".join(shown)
+    shown_items = items[:_SHOWN_DRAFT_PARAMS]
+    rest = len(items) - len(shown_items)
+    joined = "; ".join(shown_items)
     return f"{joined}; +{rest} more" if rest > 0 else joined
 
 
@@ -342,6 +344,7 @@ def store_probed_draft(
     check_gene_ids: list[str] | None,
 ) -> tuple[DraftEntry, ProbeSearchEntry]:
     handle = workspace.next_handle()
+    param_summary = draft_parameter_summary(spec, probed)
     ast_node = StrategyStepNode(
         id=handle,
         search_name=spec.search_name,
@@ -353,12 +356,13 @@ def store_probed_draft(
         kind="leaf",
         label=spec.label,
         search_name=spec.search_name,
+        search_display_name=spec.search_display_name,
         record_type=spec.record_type,
         total_count=probed.total_count,
         genome_percent=probed.genome_percent,
         read_to_cap=probed.read_to_cap,
         parameters=probed.effective_params,
-        parameter_summary=draft_parameter_summary(spec, probed),
+        parameter_summary=param_summary,
         flags=probed.flags,
         sample_genes=probed.sample_genes,
         organisms=probed.organisms,
@@ -375,6 +379,8 @@ def store_probed_draft(
     entry = ProbeSearchEntry(
         handle=handle,
         label=spec.label,
+        search_display_name=spec.search_display_name,
+        parameter_summary=param_summary,
         total_count=probed.total_count,
         genome_percent=probed.genome_percent,
         read_to_cap=probed.read_to_cap,

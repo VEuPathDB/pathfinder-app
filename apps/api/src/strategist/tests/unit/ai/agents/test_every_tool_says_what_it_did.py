@@ -55,10 +55,10 @@ def test_draft_tools_say_what_they_did() -> None:
         *_facts(_calls("diff_steps")),
         *_facts(_calls("commit_strategy")),
     ] == [
-        "Probed searches",
-        "Combined drafts",
+        "Checked searches",
+        "Combined steps",
         "Compared gene sets",
-        "Committed the strategy",
+        "Saved the strategy",
     ]
 
 

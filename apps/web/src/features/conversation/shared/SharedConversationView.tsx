@@ -129,8 +129,11 @@ function SharedOpen({
   signInUrl: string;
 }) {
   useSiteTheme(head.siteId);
+  const snapshotCursor = head.turnInFlight
+    ? (head.liveCursor ?? head.cursor)
+    : head.cursor;
   const messages = useQuery({
-    ...sharedMessagesOptions(token, password, head.cursor),
+    ...sharedMessagesOptions(token, password, snapshotCursor, head.turnInFlight),
     placeholderData: keepPreviousData,
   });
   const [shown, setShown] = useState(messages.data);
@@ -184,10 +187,10 @@ function SharedOpen({
           </Centered>
         ) : (
           <SharedThread
-            key={thread.cursor}
             id={`shared-${token}`}
             messages={thread.messages}
             rail={rail}
+            turnInFlight={head.turnInFlight}
           />
         )}
       </div>
@@ -202,9 +205,10 @@ function SharedOpen({
       {head.turnInFlight ? (
         <p
           data-testid="shared-answering"
-          className="border-t border-border px-4 py-2 text-xs text-muted-foreground"
+          className="border-t border-border px-4 py-2 text-xs text-foreground/80"
         >
-          The conversation is answering. The reply shows here when it is done.
+          This conversation is answering live. Work and draft steps appear here as they
+          run.
         </p>
       ) : null}
     </div>

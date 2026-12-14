@@ -153,7 +153,7 @@ export function StrategyChangeLine({
       data-testid="strategy-change-line"
       data-count={change.countAfter ?? ""}
       className={cn(
-        "mt-3 flex flex-col overflow-hidden rounded-lg border bg-muted text-[0.8125rem] text-muted-foreground",
+        "mt-3 flex flex-col overflow-hidden rounded-lg border bg-muted text-sm text-foreground",
         now ? "border-border" : "border-border/60",
       )}
     >
@@ -172,9 +172,11 @@ export function StrategyChangeLine({
             )}
           />
           <Headline change={change} />
-          <span className="shrink-0 font-mono text-xs">{counts(change)}</span>
+          <span className="shrink-0 font-mono text-xs text-foreground/80">
+            {counts(change)}
+          </span>
           {now && (
-            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">
+            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
               now
             </span>
           )}
@@ -188,7 +190,7 @@ export function StrategyChangeLine({
               data-testid="strategy-change-preview"
               aria-pressed={isViewing}
               onClick={togglePreview}
-              className="h-6 gap-1 px-1.5 text-xs font-normal text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 px-1.5 text-xs font-normal text-foreground/75 hover:text-foreground"
             >
               <History className="size-3" aria-hidden />
               <span>{isViewing ? "Viewing" : "Inspect"}</span>

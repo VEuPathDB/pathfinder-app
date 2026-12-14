@@ -5951,6 +5951,16 @@
             }
           },
           {
+            "name": "includeInFlight",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Includeinflight"
+            }
+          },
+          {
             "name": "X-Share-Password",
             "in": "header",
             "required": false,
@@ -17105,6 +17115,11 @@
             "type": "integer",
             "title": "Cursor"
           },
+          "liveCursor": {
+            "type": "integer",
+            "title": "Livecursor",
+            "default": 0
+          },
           "turnInFlight": {
             "type": "boolean",
             "title": "Turninflight"
@@ -21960,6 +21975,17 @@
               }
             ],
             "title": "Searchname"
+          },
+          "searchDisplayName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searchdisplayname"
           },
           "recordType": {
             "default": "transcript",

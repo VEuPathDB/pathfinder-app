@@ -22,10 +22,10 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "commit_strategy": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(
-            verb="Committed",
+            verb="Saved",
             one="the strategy",
-            doing="Committing",
-            base="Commit",
+            doing="Saving",
+            base="Save",
         ),
     ),
     "open_eda_analysis": ToolDeclaration(

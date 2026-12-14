@@ -11,7 +11,8 @@ import { useState } from "react";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { cn } from "@/lib/utils/cn";
 import { humanizeParamKey } from "@/lib/utils/humanizeParamKey";
-import { operatorBadge } from "@/lib/utils/operatorBadge";
+
+import { plainCombineVerb } from "@/lib/utils/operatorBadge";
 
 export type GeneUrlFn = (geneId: string) => string | undefined;
 
@@ -84,7 +85,7 @@ function SampleGenesList({
         type="button"
         onClick={() => setExpanded((open) => !open)}
         aria-expanded={expanded}
-        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground"
       >
         <ChevronDown
           aria-hidden
@@ -97,7 +98,7 @@ function SampleGenesList({
           {genes.map((gene) => {
             const href = geneUrl?.(gene.geneId);
             return (
-              <li key={gene.geneId} className="text-xs text-muted-foreground">
+              <li key={gene.geneId} className="text-xs text-foreground/80">
                 {href !== undefined ? (
                   <a
                     href={href}
@@ -134,17 +135,29 @@ export function DraftStepRow({
   step,
   active,
   muted = false,
+  statusBadge,
+  inputLabels,
+  stepOrder,
   geneUrl,
 }: {
   step: DraftStepSummary;
   active: boolean;
   muted?: boolean;
+  statusBadge?: "in-strategy" | "set-aside";
+  inputLabels?: readonly string[];
+  stepOrder?: number;
   geneUrl?: GeneUrlFn;
 }) {
   const paramSummary =
     step.parameterSummary != null && step.parameterSummary !== ""
       ? step.parameterSummary
       : formatDraftParams(step.parameters);
+  const searchDisplayName =
+    step.searchDisplayName != null &&
+    step.searchDisplayName !== "" &&
+    step.searchDisplayName !== step.label
+      ? step.searchDisplayName
+      : null;
   const deltaLabel = combineDeltaLabel(step);
   const genomeLabel =
     typeof step.genomePercent === "number"
@@ -155,48 +168,73 @@ export function DraftStepRow({
   );
   const flags = step.flags ?? [];
   const sampleGenes = step.sampleGenes ?? [];
+  const combineInputs =
+    inputLabels !== undefined && inputLabels.length > 0
+      ? inputLabels.join(" + ")
+      : null;
   return (
     <div
       data-testid={`draft-step-${step.handle}`}
       className={cn(
-        "flex flex-col gap-1 rounded-md border px-2 py-1.5 transition-colors",
+        "flex flex-col gap-1 rounded-md border px-2.5 py-2 transition-colors",
         active
           ? "border-primary/40 bg-primary/5"
           : muted
-            ? "border-transparent opacity-75"
-            : "border-transparent hover:bg-muted/40",
+            ? "border-border/50 bg-muted/20"
+            : "border-border/50 hover:bg-muted/30",
       )}
     >
-      <div className="flex items-center gap-1.5">
-        <span aria-hidden className="flex w-4 shrink-0 items-center justify-start">
+      <div className="flex items-start gap-2">
+        <span aria-hidden className="mt-1 flex w-4 shrink-0 items-center justify-start">
           {step.kind === "combine" && step.operator != null ? (
             <VennIcon operator={step.operator} width={16} />
+          ) : stepOrder !== undefined ? (
+            <span className="text-xs font-semibold tabular-nums text-primary">
+              {`${stepOrder}.`}
+            </span>
           ) : (
             <span className="inline-block size-2 rounded-full bg-[hsl(var(--kind-leaf))]" />
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-          {step.label}
-        </span>
-        {step.kind === "combine" && step.operator != null && (
-          <span
-            aria-hidden
-            className="shrink-0 rounded bg-muted px-1 py-0.5 text-xs font-semibold leading-none text-muted-foreground"
-          >
-            {operatorBadge(step.operator)}
+        <div className="min-w-0 flex-1">
+          {searchDisplayName !== null && (
+            <p className="truncate text-xs font-medium text-primary/90">
+              {searchDisplayName}
+            </p>
+          )}
+          <p className="truncate text-sm font-medium text-foreground">{step.label}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {step.kind === "combine" && step.operator != null && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground/85">
+              {plainCombineVerb(step.operator)}
+            </span>
+          )}
+          {statusBadge === "in-strategy" && (
+            <span className="rounded bg-success/10 px-1.5 py-0.5 text-xs font-medium text-success">
+              In strategy
+            </span>
+          )}
+          {statusBadge === "set-aside" && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+              Set aside
+            </span>
+          )}
+          <span className="text-sm font-semibold tabular-nums text-foreground">
+            {formatDraftCount(step)}
           </span>
-        )}
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {formatDraftCount(step)}
-        </span>
+        </div>
       </div>
-      {(metaParts.length > 0 || paramSummary !== null) && (
-        <div className="flex flex-col gap-0.5 pl-5.5">
+      {(combineInputs !== null || metaParts.length > 0 || paramSummary !== null) && (
+        <div className="flex flex-col gap-0.5 pl-6">
+          {combineInputs !== null && (
+            <p className="text-xs text-foreground/80">{combineInputs}</p>
+          )}
           {metaParts.length > 0 && (
-            <p className="text-xs text-muted-foreground">{metaParts.join(" · ")}</p>
+            <p className="text-xs text-foreground/75">{metaParts.join(" · ")}</p>
           )}
           {paramSummary !== null && (
-            <p className="truncate text-xs text-muted-foreground" title={paramSummary}>
+            <p className="truncate text-xs text-foreground/75" title={paramSummary}>
               {paramSummary}
             </p>
           )}

@@ -34,7 +34,7 @@ const GLYPHS: readonly (readonly [TraceRowStatus, string])[] = [
   ["empty", "text-warning"],
   ["warn", "text-warning"],
   ["error", "text-destructive"],
-  ["corrected", "text-muted-foreground"],
+  ["corrected", "text-foreground/75"],
   ["denied", "text-muted-foreground"],
   ["awaiting-approval", "text-warning"],
   ["stopped", "text-muted-foreground"],

@@ -13,9 +13,10 @@ import { formatElapsed, useNowSeconds } from "../content/statusClock";
 import { auditReportLink } from "./auditReportLink";
 import { otherSiteExperiments } from "./otherSites";
 import { RelatedExperiments } from "./RelatedExperiments";
-import { LINE_TONES } from "./traceGlyphs";
+import { LINE_TONES, WORK_STATUS_GLYPHS, WorkCategoryIcon } from "./traceGlyphs";
 import { TraceRow } from "./TraceRow";
 import type { TraceRowView } from "./traceTypes";
+import { WorkLineDetails } from "./WorkLineDetails";
 import { shownStatus, type TurnEnd } from "./workLines";
 
 export interface WorkLineRowProps {
@@ -122,29 +123,57 @@ export function WorkLineRow({
     end,
     rows.map((row) => row.toolName),
   );
+  const glyph = WORK_STATUS_GLYPHS[status];
+  const StatusIcon = glyph.Icon;
+  const toolNames = rows.map((row) => row.toolName);
   const tone = LINE_TONES[status];
   const reason = line.reason ?? "";
   const result = line.result ?? "";
+  const inlineResult =
+    status !== "running" &&
+    result !== "" &&
+    result.length <= 36 &&
+    !result.includes("\n");
   const rawCalls = showRaw && rows.length > 0;
   return (
-    <div data-testid="work-line" className="py-0.5 text-sm">
-      <div className="flex min-h-6 items-baseline gap-2.5">
+    <div data-testid="work-line" className="py-1 text-sm">
+      <div className="flex min-h-6 items-start gap-2">
         <span
           data-testid="work-line-status"
           data-status={status}
           aria-hidden
-          className={cn("mt-1.5 size-1.5 shrink-0 rounded-full bg-current", tone.mark)}
+          className={cn(
+            "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center",
+            glyph.className,
+          )}
+        >
+          <StatusIcon className="size-3.5" />
+        </span>
+        <WorkCategoryIcon
+          toolNames={toolNames}
+          className="mt-1 size-3.5 shrink-0 text-foreground/60"
         />
-        <span data-testid="work-line-words" className="min-w-0">
-          <span data-testid="work-line-text" className={tone.text}>
+        <span data-testid="work-line-words" className="min-w-0 flex-1">
+          <span data-testid="work-line-text" className={cn("font-medium", tone.text)}>
             {line.action}
           </span>
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-2">
+          {inlineResult && (
+            <span
+              data-testid="work-line-result"
+              className={cn(
+                "rounded-md bg-muted px-2 py-0.5 text-xs font-medium tabular-nums",
+                tone.result,
+              )}
+            >
+              {result}
+            </span>
+          )}
           {report !== null && (
             <Link
               href={report.href}
-              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              className="text-xs font-medium text-primary underline underline-offset-2 hover:text-primary/80"
             >
               {report.label}
             </Link>
@@ -166,7 +195,7 @@ export function WorkLineRow({
       {reason !== "" && (
         <p
           data-testid="work-line-reason"
-          className="pl-5 text-xs text-muted-foreground"
+          className="mt-0.5 pl-6 text-xs text-foreground/75"
         >
           {reason}
         </p>
@@ -174,12 +203,14 @@ export function WorkLineRow({
       {status === "running" ? (
         <Running since={since} wait={line.waiting ?? null} />
       ) : (
-        result !== "" && (
+        result !== "" &&
+        !inlineResult && (
           <Tucked testId="work-line-result" className={tone.result}>
             {result}
           </Tucked>
         )
       )}
+      {status !== "running" && <WorkLineDetails rows={rows} />}
       {relatedOpen && <RelatedExperiments experiments={related} />}
       {open && rawCalls && (
         <div className="pl-5">

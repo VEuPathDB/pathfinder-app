@@ -37,6 +37,7 @@ const HEAD: SharedConversation = {
   includeContext: false,
   strategyRevision: "",
   cursor: 7,
+  liveCursor: 7,
   turnInFlight: false,
 };
 
@@ -162,13 +163,74 @@ describe("SharedConversationView", () => {
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
   });
 
-  it("says when the owner's conversation is answering", async () => {
-    serve({ head: { ...HEAD, turnInFlight: true } });
+  it("says when the owner's conversation is answering and streams live work and draft steps", async () => {
+    let sawIncludeInFlight = false;
+    const liveChunks = [
+      ...CHUNKS.slice(0, 1),
+      { type: "start", messageId: "a-live" },
+      { type: "reasoning-start", id: "r-live" },
+      {
+        type: "reasoning-delta",
+        id: "r-live",
+        delta: "**Checking localization**\n\nTesting secretion searches.",
+      },
+      { type: "reasoning-end", id: "r-live" },
+      {
+        type: "data-work-lines",
+        id: "w-live",
+        data: {
+          lines: [
+            {
+              action: 'Checked search "Predicted Signal Peptide"',
+              result: "479 genes",
+              reason: "Find secreted proteins",
+              status: "ok",
+              callIds: [],
+            },
+          ],
+        },
+      },
+      {
+        type: "data-draft-snapshot",
+        id: "d-live",
+        data: {
+          activeHandle: "d1",
+          committed: false,
+          steps: [
+            {
+              handle: "d1",
+              kind: "leaf",
+              label: "Secretory proteins",
+              searchDisplayName: "Predicted Signal Peptide",
+              totalCount: 479,
+            },
+          ],
+        },
+      },
+    ];
+    serve({
+      head: { ...WITH_CONTEXT, liveCursor: 12, turnInFlight: true },
+    });
+    server.use(
+      http.get(`${API}/snapshot`, ({ request }) => {
+        const url = new URL(request.url);
+        sawIncludeInFlight = url.searchParams.get("includeInFlight") === "true";
+        return HttpResponse.json({ chunks: liveChunks, cursor: 12 });
+      }),
+    );
     show();
 
     expect(await screen.findByTestId("shared-answering")).toHaveTextContent(
-      "The conversation is answering. The reply shows here when it is done.",
+      "This conversation is answering live. Work and draft steps appear here as they run.",
     );
+    await waitFor(() => expect(sawIncludeInFlight).toBe(true));
+    expect(
+      await screen.findByText('Checked search "Predicted Signal Peptide"'),
+    ).toBeVisible();
+    expect(await screen.findByTestId("draft-strategy-section")).toHaveTextContent(
+      "Checking",
+    );
+    expect(screen.getByTestId("draft-step-d1")).toHaveTextContent("Secretory proteins");
   });
 
   it("asks for the password and opens the thread with it", async () => {

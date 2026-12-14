@@ -19,3 +19,18 @@ export function operatorBadge(operator: string): string {
       return operator;
   }
 }
+
+const COMBINE_VERBS: Record<string, string> = {
+  INTERSECT: "Intersect",
+  UNION: "Union",
+  MINUS: "Subtract",
+  RMINUS: "Subtract left",
+  LONLY: "Keep left only",
+  RONLY: "Keep right only",
+  COLOCATE: "Colocate",
+};
+
+/** Return a plain-English verb label for a WDK combine operator. */
+export function plainCombineVerb(operator: string): string {
+  return COMBINE_VERBS[operator] ?? operator;
+}

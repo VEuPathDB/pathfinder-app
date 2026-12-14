@@ -1,13 +1,19 @@
 import type { DraftStepSummary } from "@strategist/shared";
 
-export interface DraftTreeNode {
+export interface TestedSearchEntry {
   step: DraftStepSummary;
-  children: DraftTreeNode[];
+  inStrategy: boolean;
 }
 
-export interface DraftTreeLayout {
-  roots: DraftTreeNode[];
-  explored: DraftStepSummary[];
+export interface DraftCandidateCombine {
+  step: DraftStepSummary;
+  inputLabels: string[];
+}
+
+export interface DraftWorkspaceView {
+  candidateCombines: DraftCandidateCombine[];
+  testedSearches: TestedSearchEntry[];
+  alternativeCombines: DraftStepSummary[];
 }
 
 export function draftChildHandles(step: DraftStepSummary): string[] {
@@ -19,45 +25,55 @@ export function draftChildHandles(step: DraftStepSummary): string[] {
   );
 }
 
-/** Group drafted steps into the active tree (leading to activeHandle) and any
- * unrelated side branches explored outside that funnel. */
-export function buildDraftTree(
+/** Separate individual searches tested from the chronological combine funnel
+ * leading to the current candidate strategy. */
+export function buildDraftWorkspaceView(
   steps: readonly DraftStepSummary[],
   activeHandle?: string | null,
-): DraftTreeLayout {
-  if (steps.length === 0) return { roots: [], explored: [] };
+): DraftWorkspaceView {
+  if (steps.length === 0) {
+    return { candidateCombines: [], testedSearches: [], alternativeCombines: [] };
+  }
 
   const byHandle = new Map(steps.map((step) => [step.handle, step]));
-  const hasCombine = steps.some((step) => step.kind === "combine");
-  if (!hasCombine) {
-    return {
-      roots: steps.map((step) => ({ step, children: [] })),
-      explored: [],
-    };
-  }
-
-  const rootStep =
-    (activeHandle != null ? byHandle.get(activeHandle) : undefined) ??
-    [...steps].reverse().find((step) => step.kind === "combine") ??
-    steps.at(-1);
-  if (rootStep === undefined) return { roots: [], explored: [] };
-
+  const candidateCombines: DraftCandidateCombine[] = [];
   const activeSet = new Set<string>();
-  function buildNode(handle: string): DraftTreeNode | null {
-    if (activeSet.has(handle)) return null;
-    const step = byHandle.get(handle);
-    if (step === undefined) return null;
-    activeSet.add(handle);
-    const children = draftChildHandles(step)
-      .map((childHandle) => buildNode(childHandle))
-      .filter((node): node is DraftTreeNode => node !== null);
-    return { step, children };
+
+  const rootCombine =
+    (activeHandle != null && byHandle.get(activeHandle)?.kind === "combine"
+      ? byHandle.get(activeHandle)
+      : undefined) ?? [...steps].reverse().find((step) => step.kind === "combine");
+
+  if (rootCombine !== undefined) {
+    const visit = (handle: string): void => {
+      if (activeSet.has(handle)) return;
+      const step = byHandle.get(handle);
+      if (step === undefined) return;
+      activeSet.add(handle);
+      const childHandles = draftChildHandles(step);
+      for (const childHandle of childHandles) {
+        visit(childHandle);
+      }
+      if (step.kind === "combine") {
+        candidateCombines.push({
+          step,
+          inputLabels: childHandles.map((h) => byHandle.get(h)?.label ?? h),
+        });
+      }
+    };
+    visit(rootCombine.handle);
   }
 
-  const rootNode = buildNode(rootStep.handle);
-  const explored = steps.filter((step) => !activeSet.has(step.handle));
-  return {
-    roots: rootNode === null ? [] : [rootNode],
-    explored,
-  };
+  const testedSearches = steps
+    .filter((step) => step.kind !== "combine")
+    .map((step) => ({
+      step,
+      inStrategy: activeSet.has(step.handle),
+    }));
+
+  const alternativeCombines = steps.filter(
+    (step) => step.kind === "combine" && !activeSet.has(step.handle),
+  );
+
+  return { candidateCombines, testedSearches, alternativeCombines };
 }

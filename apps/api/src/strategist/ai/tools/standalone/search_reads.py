@@ -17,6 +17,7 @@ from strategist.ai.tools.standalone._variant_targets import (
 )
 from strategist.domain.refusal import Check, Problems, RefusalKey
 from strategist.platform.refusals import ProblemsRefusal
+from strategist.services.experiment.published_names import published_names
 from strategist.services.experiment.variant_comparison import (
     VariantInput,
     VariantSpec,
@@ -86,7 +87,10 @@ async def resolved_search(
     [spec] = await resolve(
         ctx.deps.runtime.strategy_session, [search], ctx.deps.resolving()
     )
-    return spec
+    published = await published_names(ctx.deps.site_id, record_type, search.search_name)
+    if not published.label:
+        return spec
+    return spec.model_copy(update={"search_display_name": published.label})
 
 
 async def build_search(

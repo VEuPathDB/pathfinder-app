@@ -1,10 +1,15 @@
 import {
   Ban,
+  BarChart2,
+  BookOpen,
   Check,
   CircleDashed,
   CircleSlash,
+  Database,
+  GitMerge,
   Loader2,
   RotateCcw,
+  Search,
   ShieldAlert,
   TriangleAlert,
   X,
@@ -24,16 +29,124 @@ export interface TraceGlyph {
  * something never read the same, so the silent zero stays visible.
  */
 export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
-  running: { Icon: Loader2, className: "animate-spin text-muted-foreground" },
+  running: { Icon: Loader2, className: "animate-spin text-primary" },
   ok: { Icon: Check, className: "text-success" },
   empty: { Icon: CircleSlash, className: "text-warning" },
   warn: { Icon: TriangleAlert, className: "text-warning" },
   error: { Icon: X, className: "text-destructive" },
-  corrected: { Icon: RotateCcw, className: "text-muted-foreground" },
+  corrected: { Icon: RotateCcw, className: "text-foreground/75" },
   denied: { Icon: Ban, className: "text-muted-foreground" },
   "awaiting-approval": { Icon: ShieldAlert, className: "text-warning" },
   stopped: { Icon: CircleDashed, className: "text-muted-foreground" },
 };
+
+export const WORK_STATUS_GLYPHS: Record<ShownStatus, TraceGlyph> = {
+  running: { Icon: Loader2, className: "animate-spin text-primary" },
+  waiting: { Icon: Loader2, className: "animate-spin text-warning" },
+  ok: { Icon: Check, className: "text-success" },
+  empty: { Icon: CircleSlash, className: "text-warning" },
+  warn: { Icon: TriangleAlert, className: "text-warning" },
+  corrected: { Icon: RotateCcw, className: "text-foreground/75" },
+  failed: { Icon: X, className: "text-destructive" },
+  declined: { Icon: Ban, className: "text-warning" },
+  stopped: { Icon: CircleDashed, className: "text-muted-foreground" },
+};
+
+const SEARCH_TOOLS = new Set([
+  "probe_search",
+  "search_for_searches",
+  "get_search_overview",
+  "get_parameter_options",
+  "lookup_phyletic_codes",
+  "write_phyletic_expression",
+  "read_experiment",
+  "count_search",
+  "genes_in_search",
+]);
+
+const STRATEGY_TOOLS = new Set([
+  "combine_drafts",
+  "commit_strategy",
+  "build_strategy",
+  "check_strategy",
+  "undo_last_change",
+  "suggest_next_steps",
+  "get_strategy",
+  "get_live_strategy_state",
+  "clear_strategy",
+  "delete_step",
+  "insert_saved_strategy",
+  "add_step_filter",
+  "update_combine_operator",
+  "update_leaf_params",
+  "update_step_metadata",
+  "map_orthologs",
+]);
+
+const LITERATURE_TOOLS = new Set([
+  "research_web_search",
+  "research_literature_search",
+  "research_read_paper",
+  "propose_readings",
+]);
+
+const ANALYSIS_TOOLS = new Set([
+  "count_by_column",
+  "compare_variants_scored",
+  "diff_steps",
+  "build_control_set",
+  "separate_controls",
+  "adopt_separating_strategy",
+  "run_control_tests_on_step",
+  "optimize_search_parameters",
+  "run_enrichment",
+  "search_eda_studies",
+  "describe_eda_study",
+  "open_eda_analysis",
+  "set_eda_filters",
+  "preview_eda_subset",
+  "run_eda_compute",
+  "create_eda_step",
+  "ask_eda_cut",
+  "read_eda_statistics",
+  "run_eda_dimensionality_reduction",
+]);
+
+type WorkCategory = "search" | "strategy" | "literature" | "analysis" | "data";
+
+function toolCategory(toolNames: readonly string[]): WorkCategory | null {
+  for (const name of toolNames) {
+    if (SEARCH_TOOLS.has(name)) return "search";
+    if (STRATEGY_TOOLS.has(name)) return "strategy";
+    if (LITERATURE_TOOLS.has(name)) return "literature";
+    if (ANALYSIS_TOOLS.has(name)) return "analysis";
+    if (name !== "") return "data";
+  }
+  return null;
+}
+
+export function WorkCategoryIcon({
+  toolNames,
+  className,
+}: {
+  toolNames: readonly string[];
+  className?: string;
+}) {
+  switch (toolCategory(toolNames)) {
+    case "search":
+      return <Search aria-hidden className={className} />;
+    case "strategy":
+      return <GitMerge aria-hidden className={className} />;
+    case "literature":
+      return <BookOpen aria-hidden className={className} />;
+    case "analysis":
+      return <BarChart2 aria-hidden className={className} />;
+    case "data":
+      return <Database aria-hidden className={className} />;
+    case null:
+      return null;
+  }
+}
 
 export interface LineTone {
   mark: string;
@@ -41,16 +154,17 @@ export interface LineTone {
   result: string;
 }
 
-const PLAIN = "text-foreground/80";
+const PLAIN = "text-foreground";
+const READABLE = "text-foreground/80";
 const MUTED = "text-muted-foreground";
 
 export const LINE_TONES: Record<ShownStatus, LineTone> = {
-  running: { mark: `animate-pulse ${MUTED}`, text: PLAIN, result: MUTED },
-  waiting: { mark: "animate-pulse text-warning", text: PLAIN, result: MUTED },
-  ok: { mark: MUTED, text: PLAIN, result: MUTED },
-  empty: { mark: "text-warning", text: PLAIN, result: MUTED },
-  warn: { mark: "text-warning", text: PLAIN, result: MUTED },
-  corrected: { mark: MUTED, text: PLAIN, result: MUTED },
+  running: { mark: "animate-pulse text-primary", text: PLAIN, result: READABLE },
+  waiting: { mark: "animate-pulse text-warning", text: PLAIN, result: READABLE },
+  ok: { mark: "text-success", text: PLAIN, result: READABLE },
+  empty: { mark: "text-warning", text: PLAIN, result: READABLE },
+  warn: { mark: "text-warning", text: PLAIN, result: READABLE },
+  corrected: { mark: "text-foreground/75", text: PLAIN, result: READABLE },
   failed: {
     mark: "text-destructive",
     text: "text-destructive",

@@ -238,7 +238,7 @@ export function AssistantMessage() {
               data-testid="activity-trace-toggle"
               aria-expanded={activityOpen}
               onClick={() => setActivityOpen(!activityOpen)}
-              className="inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
             >
               <ChevronRight
                 aria-hidden

@@ -2,7 +2,7 @@
 
 import { useAuiState } from "@assistant-ui/react";
 import type { UIMessage } from "ai";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { buildTrace } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
@@ -70,13 +70,14 @@ function CatalogLookupCluster({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-6 items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="flex min-h-6 items-center gap-2 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground"
       >
         <ChevronRight
           aria-hidden
           className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
         />
-        <span>{`Checked catalog · ${lines.length} ${countNoun("lookup", lines.length)}`}</span>
+        <Search aria-hidden className="size-3.5 shrink-0 text-foreground/60" />
+        <span>{`Explored available searches · ${lines.length} ${countNoun("lookup", lines.length)}`}</span>
       </button>
       {open && (
         <div className="pl-4">
@@ -159,7 +160,7 @@ export function TurnUsageLine(): ReactElement | null {
     <p
       data-testid="trace-usage"
       title="This turn"
-      className="mt-2 font-mono text-[0.6875rem] tabular-nums text-muted-foreground"
+      className="mt-2 font-mono text-xs tabular-nums text-foreground/75"
     >
       {usageLine(usage)}
     </p>

@@ -9,7 +9,9 @@ from uuid import UUID
 from assistant_core.conversation.authz import assert_owner
 from assistant_core.conversation.event_stream import (
     EventsSnapshot,
+    fetch_chunks_after,
     fetch_snapshot_chunks,
+    latest_event,
     latest_snapshot_boundary,
 )
 from assistant_core.persistence.models import Conversation
@@ -79,6 +81,7 @@ class SharedConversation(CamelModel):
     include_context: bool
     strategy_revision: str
     cursor: int
+    live_cursor: int = 0
     turn_in_flight: bool
 
 
@@ -218,6 +221,8 @@ async def read_shared(
     session: AsyncSession, *, token: str, password: str
 ) -> SharedConversation:
     share, conversation = await _opened(session, token, password)
+    latest = await latest_event(conversation.id)
+    live_cursor = latest[0] if latest is not None else 0
     return SharedConversation(
         name=conversation.name,
         site_id=conversation.site_id,
@@ -232,6 +237,7 @@ async def read_shared(
             else ""
         ),
         cursor=await latest_snapshot_boundary(conversation.id),
+        live_cursor=live_cursor,
         turn_in_flight=await turn_is_in_flight(
             session, conversation_id=conversation.id, user_id=conversation.user_id
         ),
@@ -239,9 +245,16 @@ async def read_shared(
 
 
 async def shared_snapshot(
-    session: AsyncSession, *, token: str, password: str
+    session: AsyncSession,
+    *,
+    token: str,
+    password: str,
+    include_in_flight: bool = False,
 ) -> EventsSnapshot:
     _, conversation = await _opened(session, token, password)
+    if include_in_flight:
+        cursor, chunks = await fetch_chunks_after(conversation.id, 0)
+        return EventsSnapshot(cursor=cursor, chunks=chunks)
     return await fetch_snapshot_chunks(conversation.id)
 
 

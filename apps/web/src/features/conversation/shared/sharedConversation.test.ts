@@ -5,7 +5,10 @@ import { APIError } from "@/lib/api/http";
 import type { SharedConversation } from "@strategist/shared/generated/types/SharedConversation";
 
 import {
+  SHARED_LIVE_POLL_MS,
   SHARED_POLL_MS,
+  sharedHeadOptions,
+  sharedMessagesOptions,
   sharedPollAfter,
   sharedRailSource,
   sharedRefusalOf,
@@ -59,6 +62,15 @@ describe("sharedPollAfter", () => {
 
   it("stops polling a link that is gone or locked", () => {
     expect([sharedPollAfter(GONE), sharedPollAfter(LOCKED)]).toEqual([false, false]);
+  });
+
+  it("polls faster when the shared conversation has a turn in flight", () => {
+    const headOpts = sharedHeadOptions("tok-1", null);
+    expect(headOpts.refetchInterval).toBeTypeOf("function");
+    const msgOpts = sharedMessagesOptions("tok-1", null, 9, true);
+    expect(msgOpts.staleTime).toBe(0);
+    expect(msgOpts.queryKey).toContain(true);
+    expect(SHARED_LIVE_POLL_MS).toBe(1500);
   });
 });
 

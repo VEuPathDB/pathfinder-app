@@ -126,15 +126,16 @@ describe("DraftStrategySection", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("nests active combine inputs, groups explored side branches, and links sample genes", async () => {
-    const TREE_SNAPSHOT: DraftSnapshot = {
+  it("separates candidate strategy combines, tested searches with status badges, and alternative combinations", async () => {
+    const WORKSPACE_SNAPSHOT: DraftSnapshot = {
       activeHandle: "c1",
       committed: false,
       steps: [
         {
           handle: "d1",
           kind: "leaf",
-          label: "Signal peptide",
+          label: "Secretory proteins",
+          searchDisplayName: "Predicted Signal Peptide",
           totalCount: 479,
           parameters: { organism: "raw_org" },
           parameterSummary: "Organism: Plasmodium falciparum 3D7",
@@ -144,6 +145,7 @@ describe("DraftStrategySection", () => {
           handle: "d2",
           kind: "leaf",
           label: "TM domains",
+          searchDisplayName: "Transmembrane Domain Count",
           totalCount: 1107,
         },
         {
@@ -161,34 +163,52 @@ describe("DraftStrategySection", () => {
           totalCount: 132,
           keptPercent: 27.6,
         },
+        {
+          handle: "c_alt",
+          kind: "combine",
+          label: "Other merge",
+          operator: "UNION",
+          inputHandles: ["d1", "d_alt"],
+          totalCount: 1200,
+        },
       ],
     };
     render(
       <DraftStrategySection
-        snapshot={TREE_SNAPSHOT}
+        snapshot={WORKSPACE_SNAPSHOT}
         geneUrl={(id) => `https://qa.plasmodb.org/plasmo.qa/app/record/gene/${id}`}
       />,
     );
 
-    const activeCombine = screen.getByTestId("draft-step-c1");
-    expect(activeCombine).toHaveTextContent("AND");
+    const candidate = screen.getByTestId("draft-candidate-strategy");
+    const activeCombine = within(candidate).getByTestId("draft-step-c1");
+    expect(activeCombine).toHaveTextContent("Intersect");
+    expect(activeCombine).toHaveTextContent("Secretory proteins + TM domains");
     expect(activeCombine).toHaveTextContent("27.6% kept");
 
-    const children = screen.getByTestId("draft-children-c1");
-    expect(within(children).getByTestId("draft-step-d1")).toHaveTextContent(
+    const tested = screen.getByTestId("draft-tested-searches");
+    expect(within(tested).getByTestId("draft-step-d1")).toHaveTextContent(
+      "Predicted Signal Peptide",
+    );
+    expect(within(tested).getByTestId("draft-step-d1")).toHaveTextContent(
       "Organism: Plasmodium falciparum 3D7",
     );
-    expect(within(children).getByTestId("draft-step-d1")).not.toHaveTextContent(
+    expect(within(tested).getByTestId("draft-step-d1")).toHaveTextContent(
+      "In strategy",
+    );
+    expect(within(tested).getByTestId("draft-step-d1")).not.toHaveTextContent(
       "raw_org",
     );
-    expect(within(children).getByTestId("draft-step-d2")).toBeVisible();
-
-    const exploredGroup = screen.getByTestId("draft-explored-group");
-    expect(within(exploredGroup).queryByTestId("draft-step-d_alt")).toBeNull();
-    await userEvent.click(
-      within(exploredGroup).getByRole("button", { name: /Explored \(1\)/ }),
+    expect(within(tested).getByTestId("draft-step-d_alt")).toHaveTextContent(
+      "Set aside",
     );
-    expect(within(exploredGroup).getByTestId("draft-step-d_alt")).toBeVisible();
+
+    const altGroup = screen.getByTestId("draft-explored-group");
+    expect(within(altGroup).queryByTestId("draft-step-c_alt")).toBeNull();
+    await userEvent.click(
+      within(altGroup).getByRole("button", { name: /Other combinations tried \(1\)/ }),
+    );
+    expect(within(altGroup).getByTestId("draft-step-c_alt")).toBeVisible();
 
     await userEvent.click(
       within(screen.getByTestId("draft-step-d1")).getByRole("button", {

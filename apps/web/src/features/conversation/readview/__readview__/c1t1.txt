@@ -1,30 +1,23 @@
 Find Plasmodium falciparum 3D7 genes with a predicted signal peptide and no ortholog in any fungal genome.
 [Copy] | [Edit]
-[Activity · 7 actions · 1 note]
+[Show work · 7 steps · 1 thought]
 [Searching for peptide patterns]
 I need to explore how to build and search for signal peptides while excluding fungal genomes. I wonder if I should look into PlasmoDB since it's relevant, though it might not be the clearest option for conversation. It seems like I need to identify the tools for conducting these searches and find the appropriate record types. Overall, there's a lot to uncover in this process!
-[Checked catalog · 5 lookups]
-Read the record types
+[Explored available searches · 5 lookups]
+Read the record types | 24 record types
 Identify the site's gene record type
-24 record types
-Looked up searches on PlasmoDB for genes with predicted signal peptide
+Looked up searches on PlasmoDB for genes with predicted signal peptide | 10 searches
 Find signal peptide gene search
-10 searches
-Looked up searches on PlasmoDB for genes with no ortholog in fungal genomes
+Looked up searches on PlasmoDB for genes with no ortholog in fungal genomes | 10 searches
 Find ortholog pattern search to exclude fungi
-10 searches
-Read the search Predicted Signal Peptide
+Read the search Predicted Signal Peptide | 2 parameters
 Read signal peptide search parameters
-2 parameters
-Read the search Orthology Phylogenetic Profile
+Read the search Orthology Phylogenetic Profile | 3 parameters
 Read ortholog profile parameters
-3 parameters
-Built the strategy
+Built the strategy | 2 steps, 375 genes
 Find 3D7 signal-peptide genes lacking fungal orthologs
-2 steps, 375 genes
-Checked the strategy against the request
+Checked the strategy against the request | Matches the request
 Verify organism, prediction version, fungal exclusion, and intersection
-Matches the request
 Built the strategy for Plasmodium falciparum 3D7: it intersects genes predicted to have a signal peptide with genes whose orthology profile excludes the Fungi clade. The current SignalP-6.0 prediction is used. The result contains 375 genes.
 You can switch the signal-peptide prediction to SignalP-5.0 or SignalP-4.1 using the options below.
 [Built the strategy | 2 steps · 375 | now]

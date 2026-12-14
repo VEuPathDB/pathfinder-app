@@ -16,7 +16,11 @@ _REASON_LIMIT: Final = 80
 _REASON_SCHEMA: Final[dict[str, Any]] = {
     "type": "string",
     "maxLength": _REASON_LIMIT,
-    "description": "Why you make this call, in a few plain words.",
+    "description": (
+        "Plain-English explanation for the researcher of why you are making "
+        "this call. Name real searches or biological goals, never internal "
+        "handles or jargon."
+    ),
 }
 _ARGS: Final = TypeAdapter(dict[str, Any])
 

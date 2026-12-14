@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from assistant_core.persistence.models import Conversation
+from assistant_core.persistence.models import Conversation, ConversationEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import ASGIApp
 
@@ -308,3 +308,45 @@ async def test_two_first_links_at_once_make_one_link(
 
     assert [first.status_code, second.status_code] == [200, 200]
     assert first.json()["share"]["token"] == second.json()["share"]["token"]
+
+
+async def test_shared_live_cursor_and_in_flight_snapshot_include_streaming_chunks(
+    app: ASGIApp,
+    authed_client: httpx.AsyncClient,
+    authed_user_id: UUID,
+    session_maker: async_sessionmaker[AsyncSession],
+) -> None:
+    thread = await seed_thread(session_maker, authed_user_id)
+    made = (
+        await authed_client.put(
+            share_path(thread), json={"public": True, "allowCopy": False}
+        )
+    ).json()
+    token = made["share"]["token"]
+    async with session_maker() as session:
+        session.add_all(
+            ConversationEvent(conversation_id=thread, chunk=chunk)
+            for chunk in (
+                {"type": "start", "messageId": "m-live"},
+                {"type": "reasoning-start", "id": "r-live"},
+                {
+                    "type": "reasoning-delta",
+                    "id": "r-live",
+                    "delta": "Checking localization filters.",
+                },
+            )
+        )
+        await session.commit()
+
+    async with anonymous(app) as viewer:
+        head = (await viewer.get(f"/api/v1/shared/{token}")).json()
+        completed_only = (await viewer.get(f"/api/v1/shared/{token}/snapshot")).json()
+        live = (
+            await viewer.get(f"/api/v1/shared/{token}/snapshot?includeInFlight=true")
+        ).json()
+
+    assert head["cursor"] == completed_only["cursor"]
+    assert head["liveCursor"] > head["cursor"]
+    assert live["cursor"] == head["liveCursor"]
+    assert len(live["chunks"]) == len(completed_only["chunks"]) + 3
+    assert live["chunks"][-1]["delta"] == "Checking localization filters."

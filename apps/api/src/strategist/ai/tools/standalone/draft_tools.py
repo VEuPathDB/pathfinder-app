@@ -56,9 +56,29 @@ from strategist.services.strategies.reconcile_draft import reconcile_committed_d
 
 _MAX_PROBE_BATCH = 8
 _PAIR_COUNT = 2
+_SHOWN_BATCH_ENTRIES = 3
 _HTTP_BAD_REQUEST = 400
 _HTTP_UNPROCESSABLE = 422
 _HTTP_SERVER_ERROR = 500
+_COMBINE_VERBS: dict[CombineOp, str] = {
+    CombineOp.INTERSECT: "Intersected",
+    CombineOp.UNION: "Unioned",
+    CombineOp.MINUS: "Subtracted",
+}
+
+
+def _batch_probe_result_line(entries: list[ProbeSearchEntry]) -> str:
+    parts: list[str] = []
+    for entry in entries[:_SHOWN_BATCH_ENTRIES]:
+        shown = entry.search_display_name or entry.label
+        if entry.total_count is None:
+            parts.append(f"{shown}: failed")
+        else:
+            parts.append(f"{shown}: {entry.total_count:,}")
+    extra = len(entries) - len(parts)
+    if extra > 0:
+        parts.append(f"+{extra} more")
+    return ", ".join(parts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,15 +188,16 @@ async def probe_search(
     has_warn = has_error or any(bool(e.flags) for e in entries)
     if len(stored_entries) == 1 and len(entries) == 1:
         only = entries[0]
-        action = f"Probed {only.label}"
+        shown = only.search_display_name or only.label
+        action = f'Checked search "{shown}"'
         count = only.total_count or 0
         res_line = counted_records(count, stored_entries[0].summary.record_type)
         status: ToolSummaryStatus = (
             "empty" if count == 0 else ("warn" if has_warn else "ok")
         )
     else:
-        action = f"Probed {len(entries)} searches"
-        res_line = f"{len(stored_entries)} of {len(entries)} drafted"
+        action = f"Checked {len(entries)} searches"
+        res_line = _batch_probe_result_line(entries)
         status = "warn" if has_warn else "ok"
     return with_summary(
         ProbeBatchResult(probes=entries, overlaps=overlaps),
@@ -289,15 +310,21 @@ async def combine_drafts(
     status: ToolSummaryStatus = (
         "empty" if combined_count == 0 else ("warn" if flags else "ok")
     )
+    verb = _COMBINE_VERBS.get(op, "Combined")
     action = (
-        f"Combined {sides[0].label} and {sides[1].label}"
+        f"{verb} {sides[0].label} and {sides[1].label}"
         if len(sides) == _PAIR_COUNT
-        else f"Combined {len(sides)} drafts: {effective_label}"
+        else f"{verb} {len(sides)} steps: {effective_label}"
     )
+    res_line = counted_records(combined_count, sides[-1].record_type)
+    if kept_percent is not None and combined_count > 0:
+        res_line = f"{res_line} ({kept_percent:.0f}% kept)"
+    elif added_count is not None:
+        res_line = f"{res_line} (+{added_count:,})"
     return with_summary(
         result,
         action=action,
-        result=counted_records(combined_count, sides[-1].record_type),
+        result=res_line,
         ctx=ctx,
         status=status,
         extra=[draft_snapshot_chunk(ctx.deps.drafts, active_handle=handle)],
@@ -330,7 +357,7 @@ async def commit_strategy(
     }
     return with_summary(
         payload,
-        action="Built the strategy",
+        action="Saved the strategy",
         result=written.size,
         ctx=ctx,
         status=written.status,

@@ -15,9 +15,9 @@ afterEach(() => {
 });
 
 describe("Thinking", () => {
-  it("shows the model's icon and the word, and the seconds once the turn goes quiet", () => {
+  it("shows the thinking icon and label, and the seconds once the turn goes quiet", () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
-    render(<Thinking since={currentSeconds()} provider="anthropic" />);
+    render(<Thinking since={currentSeconds()} />);
     const line = screen.getByTestId("thinking-line");
     const early = line.textContent;
 
@@ -28,38 +28,24 @@ describe("Thinking", () => {
     expect([
       early,
       line.textContent,
-      [...line.querySelectorAll("[data-testid]")].map((node) =>
-        node.getAttribute("data-provider"),
-      ),
-    ]).toEqual(["Thinking...", "Thinking, 12s", ["anthropic"]]);
+      line.querySelectorAll("[data-testid='thinking-icon']").length,
+    ]).toEqual(["Thinking...", "Thinking, 12s", 1]);
   });
 });
 
 describe("Thought", () => {
-  it("marks a finished thought with the icon of the model that wrote it", () => {
-    render(<Thought texts={[SUMMARY]} provider="openai" />);
+  it("marks a finished thought with the thinking icon", () => {
+    render(<Thought texts={[SUMMARY]} />);
 
     const button = screen.getByRole("button");
     expect([
       button.textContent,
-      [...button.querySelectorAll("[data-testid]")].map((node) =>
-        node.getAttribute("data-provider"),
-      ),
-    ]).toEqual(["Calculating expected overlap", ["openai"]]);
-  });
-
-  it("draws the title alone when the model is unknown", () => {
-    render(<Thought texts={[SUMMARY]} provider={null} />);
-
-    const button = screen.getByRole("button");
-    expect([button.textContent, button.querySelectorAll("svg").length]).toEqual([
-      "Calculating expected overlap",
-      0,
-    ]);
+      button.querySelectorAll("[data-testid='thinking-icon']").length,
+    ]).toEqual(["Calculating expected overlap", 1]);
   });
 
   it("opens a finished summary as markdown by default and folds it on click", async () => {
-    render(<Thought texts={[SUMMARY]} provider={null} />);
+    render(<Thought texts={[SUMMARY]} />);
     const toggle = screen.getByRole("button", { name: /Calculating expected overlap/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await screen.findByText("The two lists share 41 genes.");
@@ -75,12 +61,7 @@ describe("Thought", () => {
   });
 
   it("names thinking with no title by its first sentence and renders it open whole", () => {
-    render(
-      <Thought
-        texts={["Weighing the filter. It keeps blood stages."]}
-        provider={null}
-      />,
-    );
+    render(<Thought texts={["Weighing the filter. It keeps blood stages."]} />);
 
     expect([
       screen.getByRole("button").textContent,
@@ -91,7 +72,7 @@ describe("Thought", () => {
   it("shows angle-bracket placeholders as written", async () => {
     const text =
       '**Offering rows**\n\nI\'ll keep the labels in the "Set <param> to <value> in <step>" format.';
-    render(<Thought texts={[text]} provider={null} />);
+    render(<Thought texts={[text]} />);
 
     await screen.findByText(/Set <param> to <value> in <step>/);
     expect(screen.getByTestId("thinking-body")).toHaveTextContent(

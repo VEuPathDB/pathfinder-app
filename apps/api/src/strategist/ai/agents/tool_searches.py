@@ -9,17 +9,17 @@ SEARCH_TOOLS: Final[dict[str, ToolDeclaration]] = {
     "probe_search": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
         words=ToolWords(
-            verb="Probed",
+            verb="Checked",
             one="searches",
-            doing="Probing",
-            base="Probe",
+            doing="Checking",
+            base="Check",
         ),
     ),
     "combine_drafts": ToolDeclaration(
         effect=ToolEffect.SEARCHES,
         words=ToolWords(
             verb="Combined",
-            one="drafts",
+            one="steps",
             doing="Combining",
             base="Combine",
             named_by="label",

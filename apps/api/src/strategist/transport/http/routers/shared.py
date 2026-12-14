@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from assistant_core.conversation.event_stream import EventsSnapshot
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 
 from strategist.assistants.copies import copy_rewrite
 from strategist.services.conversations.responses import ConversationResponse
@@ -43,9 +43,18 @@ async def get_shared(
     summary="The completed history of a shared conversation.",
 )
 async def get_shared_snapshot(
-    token: str, session: DBSession, password: SharePassword = ""
+    token: str,
+    session: DBSession,
+    password: SharePassword = "",
+    *,
+    include_in_flight: Annotated[bool, Query(alias="includeInFlight")] = False,
 ) -> EventsSnapshot:
-    return await shared_snapshot(session, token=token, password=password)
+    return await shared_snapshot(
+        session,
+        token=token,
+        password=password,
+        include_in_flight=include_in_flight,
+    )
 
 
 @router.get(

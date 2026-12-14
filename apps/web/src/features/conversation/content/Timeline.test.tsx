@@ -402,15 +402,8 @@ describe("a turn's thoughts", () => {
       order(),
       screen.getAllByText(/^Thinking\.\.\./).length,
       screen.getByTestId("thinking-line").textContent,
-      screen
-        .getAllByTestId("model-icon")
-        .map((node) => node.getAttribute("data-provider")),
-    ]).toEqual([
-      ["thought: Building a strategy for records"],
-      1,
-      "Thinking...",
-      ["openai", "openai"],
-    ]);
+      screen.getAllByTestId("thinking-icon").length,
+    ]).toEqual([["thought: Building a strategy for records"], 1, "Thinking...", 2]);
   });
 
   it("keeps a turn status other than thinking as the one live line", () => {

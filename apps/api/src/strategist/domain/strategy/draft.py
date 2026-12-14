@@ -67,6 +67,7 @@ class DraftStepSummary(CamelModel):
     kind: Literal["leaf", "combine"]
     label: str
     search_name: str | None = None
+    search_display_name: str | None = None
     record_type: str = "transcript"
     operator: CombineOp | None = None
     left_handle: str | None = None

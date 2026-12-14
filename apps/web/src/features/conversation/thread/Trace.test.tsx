@@ -140,7 +140,7 @@ describe("a group of a turn's work", () => {
     const reason = screen.getByTestId("work-line-reason");
     expect([
       reason.textContent,
-      reason.className.includes("text-muted-foreground"),
+      reason.className.includes("text-foreground/75"),
       screen.getByTestId("work-line-text").contains(reason),
       screen.getByTestId("work-line-result").textContent,
     ]).toEqual(["Resolve ME49 and 3D7 genome codes", true, false, "479 genes"]);
@@ -171,13 +171,13 @@ describe("a group of a turn's work", () => {
     ).toEqual(["479 genes"]);
   });
 
-  it("marks each line with a dot", () => {
+  it("marks each line with a status icon", () => {
     show([SEARCHED, BUILT]);
 
     expect(
       screen
         .getAllByTestId("work-line-status")
-        .map((node) => node.className.includes("rounded-full")),
+        .map((node) => node.querySelector("svg") !== null),
     ).toEqual([true, true]);
   });
 
@@ -246,7 +246,7 @@ describe("a group of a turn's work", () => {
       ...before,
       screen.getAllByTestId("trace-row").map((node) => node.textContent),
     ]).toEqual([
-      "Searched PlasmoDB: Genes with a signal peptide2 callsto find secreted candidates479 genes",
+      "Searched PlasmoDB: Genes with a signal peptide479 genes2 callsto find secreted candidates",
       "2 calls",
       ["Find searches", "Count a search"],
     ]);
@@ -350,7 +350,7 @@ describe("a group of a turn's work", () => {
     const mark = screen.getByTestId("work-line-status");
     expect([mark.getAttribute("data-status"), mark.className]).toEqual([
       "running",
-      expect.stringContaining("animate-pulse"),
+      expect.stringContaining("animate-spin"),
     ]);
     expect(screen.getByTestId("work-line-text")).toHaveTextContent(
       "Searching PlasmoDB",
@@ -447,10 +447,82 @@ describe("a group of a turn's work", () => {
     show(lines, calls);
 
     const cluster = screen.getByTestId("catalog-lookup-cluster");
-    expect(cluster).toHaveTextContent("Checked catalog · 3 lookups");
+    expect(cluster).toHaveTextContent("Explored available searches · 3 lookups");
     expect(screen.getAllByTestId("work-line")).toHaveLength(1);
 
-    await userEvent.click(screen.getByRole("button", { name: /Checked catalog/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /Explored available searches/ }),
+    );
     expect(screen.getAllByTestId("work-line")).toHaveLength(4);
+  });
+
+  it("renders inline probe cards and combine funnel breakdowns under work lines", () => {
+    const calls: MessagePart[] = [
+      tool("probe_search", "call_probe", {
+        output: {
+          probes: [
+            {
+              label: "secretory proteins",
+              searchDisplayName: "Predicted Signal Peptide",
+              parameterSummary:
+                "Organism: Plasmodium falciparum 3D7 · Version: SignalP-6.0",
+              totalCount: 479,
+            },
+          ],
+        },
+      }),
+      tool("combine_drafts", "call_combine", {
+        output: {
+          label: "Shortlist",
+          operator: "INTERSECT",
+          inputCounts: [479, 1626],
+          combinedCount: 132,
+          funnel: [
+            {
+              label: "Secretory proteins",
+              inputCount: 479,
+              cumulativeCount: 479,
+            },
+            {
+              label: "Expressed in merozoites",
+              inputCount: 1626,
+              cumulativeCount: 132,
+              keptPercent: 27.6,
+            },
+          ],
+        },
+      }),
+    ];
+    show(
+      [
+        {
+          action: 'Checked search "Predicted Signal Peptide"',
+          result: "479 genes",
+          reason: "Profile secretion signal candidates",
+          status: "ok",
+          callIds: ["call_probe"],
+        },
+        {
+          action: "Intersected Secretory proteins and Expressed in merozoites",
+          result: "132 genes",
+          reason: "Narrow down to merozoite-stage candidates",
+          status: "ok",
+          callIds: ["call_combine"],
+        },
+      ],
+      calls,
+    );
+
+    const probeCard = screen.getByTestId("work-line-probe-details");
+    expect(probeCard).toHaveTextContent("Predicted Signal Peptide");
+    expect(probeCard).toHaveTextContent(
+      "Organism: Plasmodium falciparum 3D7 · Version: SignalP-6.0",
+    );
+    expect(probeCard).toHaveTextContent("479 genes");
+
+    const combineCard = screen.getByTestId("work-line-combine-details");
+    expect(combineCard).toHaveTextContent("Secretory proteins");
+    expect(combineCard).toHaveTextContent("132 genes");
+    expect(combineCard).toHaveTextContent("27.6% kept");
   });
 });

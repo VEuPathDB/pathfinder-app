@@ -141,7 +141,7 @@ describe("humanizeToolName", () => {
     expect(humanizeToolName("list_columns")).toBe("List columns");
     expect(humanizeToolName("read_records")).toBe("Read records");
     expect(humanizeToolName("read_genes")).toBe("Read genes");
-    expect(humanizeToolName("diff_steps")).toBe("Diff gene sets");
+    expect(humanizeToolName("diff_steps")).toBe("Compare gene sets");
   });
 
   it("title-cases retired rename_strategy via fallback", () => {

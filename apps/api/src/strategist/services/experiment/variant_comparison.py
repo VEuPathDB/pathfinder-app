@@ -79,6 +79,7 @@ class VariantSpec(CamelModel):
 
     label: str
     search_name: str
+    search_display_name: str | None = None
     parameters: dict[str, ParamValue]
     record_type: str
     display_names: dict[str, str] = Field(default_factory=dict)

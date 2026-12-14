@@ -7,7 +7,6 @@ import {
 } from "@assistant-ui/react";
 import { useState, type ReactElement } from "react";
 import { z } from "zod";
-import type { ModelProvider } from "@strategist/shared";
 
 import { MessageResponse } from "@/components/ai-elements/message";
 import { textOnlyRemarkPlugins } from "@/lib/markdown/htmlAsText";
@@ -19,52 +18,41 @@ import { ModelLine } from "./ModelLine";
 import { statusLineWith, useNowSeconds } from "./statusClock";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { thoughtHeading } from "./thoughtHeading";
-import { shownProvider, turnModelOf } from "./turnModel";
 import { drawsNothing, thoughtRun } from "./thoughtRun";
 import { CollapsibleTraceItem, useTurnActivityCollapsed } from "./turnActivityContext";
 
-const LINE = "flex min-h-6 items-baseline gap-2 text-sm text-muted-foreground";
+const LINE = "flex min-h-6 items-center gap-2 text-sm text-foreground/85";
 
-export function Thinking({
-  since,
-  provider,
-}: {
-  since: number;
-  provider: ModelProvider | null;
-}): ReactElement {
+export function Thinking({ since }: { since: number }): ReactElement {
   const now = useNowSeconds();
   return (
     <div data-testid="thinking-line" className={LINE}>
-      <ModelLine
-        provider={provider}
-        moving
-        text={statusLineWith(THINKING_LABEL, now - since)}
-      />
+      <ModelLine moving text={statusLineWith(THINKING_LABEL, now - since)} />
     </div>
   );
 }
 
-export function Thought({
-  texts,
-  provider,
-}: {
-  texts: readonly string[];
-  provider: ModelProvider | null;
-}): ReactElement {
+export function Thought({ texts }: { texts: readonly string[] }): ReactElement {
   const [open, setOpen] = useState(true);
   const { title, body } = thoughtHeading(texts);
   return (
-    <div data-testid="thought">
+    <div
+      data-testid="thought"
+      className="rounded-r-md border-l-2 border-primary/40 bg-muted/40 py-2 pl-3 pr-2.5"
+    >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={cn(LINE, "w-full text-left hover:text-foreground")}
+        className={cn(LINE, "w-full text-left font-medium text-foreground")}
       >
-        <ModelLine provider={provider} moving={false} text={title} />
+        <ModelLine moving={false} text={title} />
       </button>
       {open && body !== "" && (
-        <div data-testid="thinking-body" className="pl-5 text-xs text-muted-foreground">
+        <div
+          data-testid="thinking-body"
+          className="mt-1.5 pl-5 text-sm leading-relaxed text-foreground/90"
+        >
           <MessageResponse remarkPlugins={textOnlyRemarkPlugins}>
             {body}
           </MessageResponse>
@@ -91,15 +79,14 @@ export const ThinkingLine: ReasoningMessagePartComponent = ({ status }) => {
   const since = useLiveSince();
   const run = useThoughtRun();
   const collapsed = useTurnActivityCollapsed();
-  const provider = useAuiState((s) => shownProvider(turnModelOf(s.message.content)));
   const thoughtLive = useAuiState((s) => selectThoughtLive(s.message));
   if (status.type === "running" && thoughtLive) {
-    return <Thinking since={since} provider={provider} />;
+    return <Thinking since={since} />;
   }
   if (run === null) return null;
   return (
     <CollapsibleTraceItem collapsed={collapsed}>
-      <Thought texts={run} provider={provider} />
+      <Thought texts={run} />
     </CollapsibleTraceItem>
   );
 };

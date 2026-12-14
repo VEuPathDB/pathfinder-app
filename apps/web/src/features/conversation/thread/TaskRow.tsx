@@ -61,25 +61,22 @@ export function TaskRow({
     <div data-testid="task-row">
       <div className="flex h-8 items-center gap-2">
         <Badge outcome={outcome} pct={pct} />
-        <span className="truncate text-[0.8125rem] text-foreground">{label}</span>
+        <span className="truncate text-sm font-medium text-foreground">{label}</span>
         {running && estimatedSeconds !== null && (
-          <span
-            data-testid="task-row-elapsed"
-            className="text-xs text-muted-foreground"
-          >
+          <span data-testid="task-row-elapsed" className="text-xs text-foreground/75">
             ~{estimatedSeconds} s
           </span>
         )}
         <span
           data-testid="task-row-status"
-          className="ml-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums"
+          className="ml-auto min-w-0 truncate text-xs text-foreground/75 tabular-nums"
         >
           {amountOf(outcome, percent, summary)}
         </span>
       </div>
       <div data-testid="data-task-progress" className="text-xs">
         {running && message !== null && (
-          <div className="text-muted-foreground">{message}</div>
+          <div className="text-foreground/75">{message}</div>
         )}
         <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-muted">
           <div

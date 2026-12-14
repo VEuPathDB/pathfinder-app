@@ -15,6 +15,7 @@ import { analysisSnapshotOf } from "@/state/eda";
 import type { RailSource } from "../rail/railSource";
 
 export const SHARED_POLL_MS = 4000;
+export const SHARED_LIVE_POLL_MS = 1500;
 
 export type SharedRefusal = "gone" | "locked" | "failed";
 
@@ -48,7 +49,10 @@ export function sharedHeadOptions(token: string, password: string | null) {
   return queryOptions({
     queryKey: ["shared", token, password] as const,
     queryFn: () => getShared(token, passwordHeader(password)),
-    refetchInterval: (query) => sharedPollAfter(query.state.error),
+    refetchInterval: (query) =>
+      query.state.error === null && query.state.data?.turnInFlight === true
+        ? SHARED_LIVE_POLL_MS
+        : sharedPollAfter(query.state.error),
     retry: sharedRetry,
     retryDelay: RETRY_DELAY_MS,
   });
@@ -58,18 +62,29 @@ export function sharedMessagesOptions(
   token: string,
   password: string | null,
   cursor: number,
+  includeInFlight = false,
 ) {
   return queryOptions({
-    queryKey: ["shared", token, password, "snapshot", cursor] as const,
+    queryKey: ["shared", token, password, "snapshot", cursor, includeInFlight] as const,
     queryFn: async (): Promise<{ cursor: number; messages: UIMessage[] }> => ({
       cursor,
       messages: reduceSnapshot(
-        (await getSharedSnapshot(token, passwordHeader(password))).chunks,
+        (
+          await getSharedSnapshot(
+            token,
+            includeInFlight ? { includeInFlight: true } : undefined,
+            passwordHeader(password),
+          )
+        ).chunks,
       ),
     }),
-    staleTime: Infinity,
+    staleTime: includeInFlight ? 0 : Infinity,
     refetchInterval: (query) =>
-      query.state.status === "error" ? SHARED_POLL_MS : false,
+      includeInFlight
+        ? SHARED_LIVE_POLL_MS
+        : query.state.status === "error"
+          ? SHARED_POLL_MS
+          : false,
     retry: sharedRetry,
     retryDelay: RETRY_DELAY_MS,
   });

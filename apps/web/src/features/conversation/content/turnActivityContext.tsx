@@ -60,11 +60,12 @@ export function summarizeTurnActivity(
 
   const hasTrace = workCount > 0 || thoughtCount > 0;
   const segments: string[] = [];
-  if (workCount > 0) segments.push(`${workCount} ${countNoun("action", workCount)}`);
+  if (workCount > 0) segments.push(`${workCount} ${countNoun("step", workCount)}`);
   if (thoughtCount > 0) {
-    segments.push(`${thoughtCount} ${countNoun("note", thoughtCount)}`);
+    segments.push(`${thoughtCount} ${countNoun("thought", thoughtCount)}`);
   }
-  const label = segments.length > 0 ? `Activity · ${segments.join(" · ")}` : "Activity";
+  const label =
+    segments.length > 0 ? `Show work · ${segments.join(" · ")}` : "Show work";
   return { hasTrace, hasReply, label };
 }
 

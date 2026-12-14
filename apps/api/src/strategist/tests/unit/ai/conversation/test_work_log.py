@@ -228,7 +228,7 @@ def test_talk_between_calls_opens_a_new_group() -> None:
 
     assert _groups([*first, *second]) == {
         "work-lines-c1": [("Read the strategy", "ok")],
-        "work-lines-c2": [("Probed searches", "ok")],
+        "work-lines-c2": [("Checked searches", "ok")],
     }
 
 
