@@ -39,12 +39,15 @@ interface EdaSlice {
   binding: EdaBinding | null;
   analysis: EdaAnalysisSnapshot | null;
   viz: Record<string, EdaViz>;
+  vizHistory: EdaViz[];
+  activeVizIndex: number;
   volcanoThresholds: VolcanoThresholds;
 }
 
 export interface EdaState extends EdaSlice {
   applyAnalysisState: (payload: EdaAnalysisState) => void;
   applyViz: (payload: EdaViz) => void;
+  selectViz: (index: number) => void;
   reset: () => void;
 }
 
@@ -52,8 +55,59 @@ const INITIAL: EdaSlice = {
   binding: null,
   analysis: null,
   viz: {},
+  vizHistory: [],
+  activeVizIndex: 0,
   volcanoThresholds: DEFAULT_THRESHOLDS,
 };
+
+function thresholdsFromViz(payload: EdaViz): VolcanoThresholds | null {
+  const effectSize = payload.effectSizeThreshold ?? null;
+  const significance = payload.significanceThreshold ?? null;
+  const direction = payload.effectDirection ?? null;
+  if (effectSize === null || significance === null || direction === null) return null;
+  return {
+    effectSizeThreshold: effectSize,
+    significanceThreshold: significance,
+    direction,
+  };
+}
+
+function vizIdentityKey(payload: EdaViz): string {
+  if (payload.artifactId != null && payload.artifactId !== "") {
+    return `artifact:${payload.artifactId}`;
+  }
+  const a = payload.comparison?.groupA.join("|") ?? "";
+  const b = payload.comparison?.groupB.join("|") ?? "";
+  return `${payload.analysisId}:${payload.chart}:${a}::${b}:${payload.caption ?? ""}`;
+}
+
+function upsertVizHistory(
+  history: readonly EdaViz[],
+  payload: EdaViz,
+): {
+  next: EdaViz[];
+  insertedIndex: number | null;
+} {
+  const key = vizIdentityKey(payload);
+  const existing = history.findIndex((item) => vizIdentityKey(item) === key);
+  if (existing < 0) {
+    const next = [...history, payload];
+    return { next, insertedIndex: next.length - 1 };
+  }
+  const prev = history[existing]!;
+  // Keep loaded points/ids if a hydrated copy updates or a compact copy replays.
+  const merged =
+    prev.points.length > 0 && payload.points.length === 0
+      ? {
+          ...payload,
+          points: prev.points,
+          retainedUpIds: prev.retainedUpIds,
+          retainedDownIds: prev.retainedDownIds,
+        }
+      : payload;
+  const next = history.map((item, idx) => (idx === existing ? merged : item));
+  return { next, insertedIndex: null };
+}
 
 /** A part supersedes the state it holds unless it names an older revision of
  * the same analysis. */
@@ -100,28 +154,42 @@ export const useEdaStore = createStore<EdaState>("EdaStore", (set) => ({
           analysisId: payload.analysisId,
         },
         analysis: analysisSnapshotOf(payload),
-        ...(switched ? { viz: {}, volcanoThresholds: DEFAULT_THRESHOLDS } : {}),
+        ...(switched
+          ? {
+              viz: {},
+              vizHistory: [],
+              activeVizIndex: 0,
+              volcanoThresholds: DEFAULT_THRESHOLDS,
+            }
+          : {}),
       };
     }),
 
   applyViz: (payload) =>
     set((s) => {
       if (s.analysis?.analysisId !== payload.analysisId) return s;
-      const effectSize = payload.effectSizeThreshold ?? null;
-      const significance = payload.significanceThreshold ?? null;
-      const direction = payload.effectDirection ?? null;
-      const adopt = effectSize !== null && significance !== null && direction !== null;
+      const { next, insertedIndex } = upsertVizHistory(s.vizHistory, payload);
+      const nextIndex = insertedIndex ?? s.activeVizIndex;
+      const active = next[nextIndex] ?? payload;
+      const thresholds = thresholdsFromViz(active);
       return {
-        viz: { ...s.viz, [payload.chart]: payload },
-        ...(adopt
-          ? {
-              volcanoThresholds: {
-                effectSizeThreshold: effectSize,
-                significanceThreshold: significance,
-                direction,
-              },
-            }
-          : {}),
+        viz: { ...s.viz, [active.chart]: active },
+        vizHistory: next,
+        activeVizIndex: nextIndex,
+        ...(thresholds !== null ? { volcanoThresholds: thresholds } : {}),
+      };
+    }),
+
+  selectViz: (index) =>
+    set((s) => {
+      if (index < 0 || index >= s.vizHistory.length) return s;
+      const selected = s.vizHistory[index];
+      if (selected === undefined) return s;
+      const thresholds = thresholdsFromViz(selected);
+      return {
+        activeVizIndex: index,
+        viz: { ...s.viz, [selected.chart]: selected },
+        ...(thresholds !== null ? { volcanoThresholds: thresholds } : {}),
       };
     }),
 

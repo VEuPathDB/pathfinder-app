@@ -44,13 +44,15 @@ export function YourDatasets({ siteId, onPick }: YourDatasetsProps) {
           {toUserMessage(datasets.error, "Could not read your datasets")}
         </p>
       ) : null}
-      <ul className="mt-2 divide-y divide-border">
-        {rows.map((dataset) => (
-          <OwnDatasetRow key={dataset.vdiId} dataset={dataset} onPick={onPick} />
-        ))}
-      </ul>
+      {rows.length > 0 ? (
+        <ul className="mt-2 divide-y divide-border/50 overflow-hidden rounded-md border border-border/60 bg-background">
+          {rows.map((dataset) => (
+            <OwnDatasetRow key={dataset.vdiId} dataset={dataset} onPick={onPick} />
+          ))}
+        </ul>
+      ) : null}
       {datasets.data !== undefined && rows.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-xs text-foreground/75">
           {`No datasets of yours on ${siteShortName(siteId)}.`}
         </p>
       ) : null}
@@ -66,12 +68,11 @@ function OwnDatasetRow({
   onPick: (datasetId: string) => void;
 }) {
   const datasetId = dataset.state === "installed" ? dataset.datasetId : null;
-  const tone =
-    dataset.state === "failed" ? "text-destructive" : "text-muted-foreground";
+  const tone = dataset.state === "failed" ? "text-destructive" : "text-foreground/75";
   const detail = (
     <>
-      <span className="block truncate text-sm">{dataset.name}</span>
-      <span className={`mt-0.5 block text-[0.6875rem] ${tone}`}>
+      <span className="block truncate text-sm text-foreground">{dataset.name}</span>
+      <span className={`mt-0.5 block text-xs ${tone}`}>
         {dataset.message ?? STATE_TEXT[dataset.state]}
       </span>
     </>

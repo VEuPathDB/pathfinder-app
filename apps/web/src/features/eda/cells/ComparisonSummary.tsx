@@ -6,7 +6,7 @@ import { useEdaStore } from "@/state/eda";
 
 import { CellShell } from "./CellShell";
 
-const MUTED = "text-xs text-muted-foreground";
+const MUTED = "text-xs text-foreground/75";
 
 function comparisonSentence(compute: EdaComputeSummary): string {
   return `${compute.method} compares ${compute.groupA.join(", ")} (group A) with ${compute.groupB.join(", ")} (group B) on ${compute.comparatorVariable}, reading ${compute.valueVariable} per ${compute.identifierVariable}.`;
@@ -22,7 +22,10 @@ export function ComparisonSummary() {
           No comparison has run on this analysis. Ask for one in the conversation.
         </p>
       ) : (
-        <p data-testid="eda-comparison-sentence" className="text-xs">
+        <p
+          data-testid="eda-comparison-sentence"
+          className="text-[13px] leading-relaxed text-foreground"
+        >
           {comparisonSentence(compute)}
         </p>
       )}

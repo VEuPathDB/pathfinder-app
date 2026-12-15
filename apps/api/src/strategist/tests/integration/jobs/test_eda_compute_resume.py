@@ -49,6 +49,7 @@ from strategist.services.eda.binding import (
     bind_conversation_analysis,
     bound_conversation_analysis,
 )
+from strategist.services.eda.viz_artifacts import load_owned_viz_artifact
 from strategist.tests._support.second_assistant import (
     HELPER,
     build_initial_state,
@@ -450,9 +451,15 @@ async def test_the_volcano_reaches_conversation_events_after_the_state(
     assert data["totalPoints"] == _eda_wire.FIXTURE_ROWS
     assert data["retainedPoints"] == _eda_wire.FIXTURE_RETAINED
     assert data["comparison"] == {"groupA": ["normal"], "groupB": ["febrile"]}
-    assert data["points"][0]["retained"] is True
-    # The persisted row keeps the null, so the card can count the unplaced gene.
-    assert len(data["points"]) == _eda_wire.FIXTURE_ROWS
-    assert [p["pointId"] for p in data["points"] if p["pValue"] is None] == [
+    assert data["points"] == []
+    artifact_id = UUID(data["artifactId"])
+    async with async_session_factory() as session:
+        artifact = await load_owned_viz_artifact(
+            session, artifact_id=artifact_id, user_id=user_id
+        )
+    assert artifact.points[0].retained is True
+    # The persisted artifact keeps the null, so the card counts the unplaced gene.
+    assert len(artifact.points) == _eda_wire.FIXTURE_ROWS
+    assert [p.point_id for p in artifact.points if p.p_value is None] == [
         "PF3D7_MIT04200",
     ]

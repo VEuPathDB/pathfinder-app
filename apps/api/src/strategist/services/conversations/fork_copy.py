@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -13,6 +13,7 @@ from strategist.services.conversations.fork_ids import (
     IdMint,
     rewrite_message_ids_in_chunk,
     rewrite_scratchpad_ids_in_chunk,
+    rewrite_viz_artifact_id_in_chunk,
 )
 
 
@@ -20,6 +21,7 @@ from strategist.services.conversations.fork_ids import (
 class EventRewrite:
     note_id_map: dict[str, str]
     messages: IdMint
+    viz_artifact_id_map: dict[str, str] = field(default_factory=dict)
 
 
 async def copy_conversation_events(
@@ -47,6 +49,7 @@ async def copy_conversation_events(
     inserts: list[dict[str, Any]] = []
     for row in rows.mappings():
         chunk = rewrite_scratchpad_ids_in_chunk(dict(row["chunk"]), rewrite.note_id_map)
+        chunk = rewrite_viz_artifact_id_in_chunk(chunk, rewrite.viz_artifact_id_map)
         chunk = rewrite_message_ids_in_chunk(chunk, messages)
         inserts.append(
             {

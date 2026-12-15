@@ -140,8 +140,8 @@ wheels = [
 
 [[package]]
 name = "assistant-core"
-version = "0.9.0b27"
-source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b27#26d5a75c4e4ed8e57a6d76db18062aab5433995e" }
+version = "0.9.0b28"
+source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b28#8069ec3760a00a46bb63cb59bf93832e2b0eab41" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -3913,7 +3913,7 @@ wheels = [
 
 [[package]]
 name = "strategist-api"
-version = "0.9.1a54"
+version = "0.9.1a55"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -3984,7 +3984,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.18.0" },
-    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b27" },
+    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b28" },
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "cachetools", specifier = ">=7.0.5" },
     { name = "cryptography", specifier = ">=50.0.0" },

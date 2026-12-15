@@ -11,7 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
@@ -451,5 +451,50 @@ describe("VizCell draws the plot the store holds", () => {
         "boxplot plots are not available from this comparison",
       );
     });
+  });
+
+  it("switches across multiple comparisons in vizHistory and hydrates compact artifacts", async () => {
+    const first = {
+      ...VOLCANO,
+      artifactId: "art-1",
+      comparison: { groupA: ["Egg"], groupB: ["Cercariae"] },
+    };
+    const secondCompact = {
+      ...VOLCANO,
+      artifactId: "art-2",
+      comparison: { groupA: ["Egg"], groupB: ["Adult"] },
+      points: [],
+      retainedUpIds: [],
+      retainedDownIds: [],
+      retainedUpCount: 1,
+      retainedDownCount: 0,
+    };
+    useEdaStore.getState().applyViz(first);
+    useEdaStore.getState().applyViz(secondCompact);
+
+    server.use(
+      http.get(`${BASE}/api/v1/eda/viz/art-2`, () =>
+        HttpResponse.json({
+          points: VOLCANO.points,
+          retainedUpIds: VOLCANO.retainedUpIds,
+          retainedDownIds: VOLCANO.retainedDownIds,
+        }),
+      ),
+    );
+
+    render(<VizCell siteId="plasmodb" conversationId="conv-1" />, {
+      wrapper: appQueryClientWrapper(),
+    });
+
+    expect(screen.getByTestId("eda-viz-switcher")).toBeInTheDocument();
+    expect(screen.getByTestId("eda-viz-tab-0")).toHaveTextContent("Cercariae vs Egg");
+    expect(screen.getByTestId("eda-viz-tab-1")).toHaveTextContent("Adult vs Egg");
+    await waitFor(() => {
+      expect(screen.getByTestId("eda-viz-volcano")).toHaveAttribute("role", "img");
+    });
+
+    fireEvent.click(screen.getByTestId("eda-viz-tab-0"));
+    expect(screen.getByTestId("eda-viz-tab-0")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("eda-viz-cell")).toHaveTextContent("Group B: Cercariae");
   });
 });

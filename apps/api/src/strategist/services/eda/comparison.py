@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from veupathdb.domain import validate_compute_config
 from veupathdb.eda import (
     EdaAnalysisDescriptor,
@@ -11,8 +14,16 @@ from veupathdb.eda import (
     differential_expression_computations,
 )
 
+from strategist.persistence.repositories.conversation_analysis import eda_analysis_lock
 from strategist.services.eda.authoring import SubsetRejectedError, patch_analysis
 from strategist.services.eda.catalog import get_study_detail_for_dataset
+
+
+@asynccontextmanager
+async def analysis_patch_lock(analysis_id: str) -> AsyncIterator[None]:
+    """Serialize analysis computation updates for one EDA analysis."""
+    async with eda_analysis_lock(analysis_id):
+        yield
 
 
 def with_comparison(

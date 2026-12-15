@@ -250,7 +250,7 @@ describe("EdaWorkbench", () => {
     );
   });
 
-  it("renders no form control, only the study's own link and the two actions", async () => {
+  it("renders no form control, only the study's own link and the two actions in the header", async () => {
     reads(COMPARED);
     volcano();
     const { container } = render(
@@ -260,14 +260,21 @@ describe("EdaWorkbench", () => {
     expect(container.querySelectorAll("input, select, textarea")).toHaveLength(0);
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Change study",
-      "Export as step",
-    ]);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Back to conversation",
-      "Open in PlasmoDB",
-    ]);
+    const header = screen.getByTestId("eda-workbench-header");
+    expect(
+      within(header)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Change study", "Export as step"]);
+    expect(
+      within(header)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Back to conversation", "Open in PlasmoDB"]);
+    const cellLinks = within(screen.getByTestId("eda-viz-cell")).queryAllByRole("link");
+    for (const link of cellLinks) {
+      expect(link.getAttribute("href")).toContain("/app/record/gene/");
+    }
   });
 
   it("opens the recorded analysis on the site's own page, in a new tab", async () => {

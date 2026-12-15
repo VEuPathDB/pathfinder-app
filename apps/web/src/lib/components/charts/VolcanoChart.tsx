@@ -41,20 +41,20 @@ export function VolcanoChart(props: VolcanoChartProps) {
 
   const option: EChartsOption = {
     animation: false,
-    grid: { left: 56, right: 16, top: 24, bottom: 44 },
+    grid: { left: 58, right: 20, top: 36, bottom: 48 },
     xAxis: {
       type: "value",
       name: model.xAxis.name,
       nameLocation: "middle",
-      nameGap: 26,
+      nameGap: 28,
     },
     yAxis: {
       type: "value",
       name: model.yAxis.name,
       nameLocation: "middle",
-      nameGap: 40,
+      nameGap: 42,
     },
-    legend: { top: 0, right: 0, icon: "circle" },
+    legend: { top: 0, right: 0, icon: "circle", itemWidth: 8, itemHeight: 8 },
     tooltip: { trigger: "item", formatter: volcanoTooltip },
     dataZoom: [
       { type: "inside", xAxisIndex: 0 },
@@ -65,7 +65,7 @@ export function VolcanoChart(props: VolcanoChartProps) {
         type: "scatter" as const,
         name: s.name,
         data: s.data,
-        symbolSize: 4,
+        symbolSize: 5,
         large: true,
         largeThreshold: 2000,
         itemStyle: s.itemStyle,
@@ -98,7 +98,7 @@ export function VolcanoChart(props: VolcanoChartProps) {
       {model.droppedRowCount > 0 && (
         <p
           data-testid={`${props.testId}-dropped`}
-          className="mt-1 text-[0.6875rem] text-muted-foreground"
+          className="mt-1.5 text-xs text-foreground/75"
         >
           {model.droppedRowCount === 1
             ? "1 point without a p-value was not plotted"

@@ -100,6 +100,7 @@ EDA_COMPUTE = declare_durable_tool(
     estimated_duration_seconds=_ESTIMATED_SECONDS,
     chunks_from_result=_compute_chunks_from_result,
     label_from_args=_compute_label,
+    max_concurrent_per_thread=3,
 )
 
 
@@ -139,9 +140,15 @@ async def run_eda_compute(
     """Run differential expression on the open EDA analysis, on the worker.
 
     This compares two groups of samples and reports, per gene, an effect size
-    and a p-value. It runs in the background: the turn ends cleanly, the
-    researcher sees progress, and you are called again with the result when it
-    finishes. That can take a minute or several.
+    and a p-value. It runs in the background (up to 3 concurrently per conversation;
+    each job takes roughly 30-90s on the compute cluster): the turn ends
+    cleanly, the researcher sees progress, and you are called again with the
+    result when the batch finishes.
+
+    Planning restraint for multi-group studies: when a factor has more than
+    3 groups, do NOT launch all pairwise ``N choose 2`` contrasts in one turn.
+    Start with PCA or 1-3 biologically motivated focal or pooled contrasts,
+    and confirm before running a large pairwise matrix.
 
     Use it when the question is a comparison - "up in febrile samples",
     "different between the mutant and the wild type", "responds to heat shock".

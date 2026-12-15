@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import type { EdaDistributionSeries, EdaSubsetPreview } from "@strategist/shared";
 
 import { HistogramChart } from "@/lib/components/charts/HistogramChart";
@@ -14,8 +15,7 @@ import { plotCaption } from "./plotCaptions";
 // The chart's grid reserves 64px for its axes, so the plot area is the
 // height minus that; 220 matches the collapsed volcano.
 const HISTOGRAM_HEIGHT = 220;
-const MUTED = "text-[0.6875rem] text-muted-foreground";
-const SUMMARY = `cursor-pointer ${MUTED}`;
+const READOUT = "text-xs text-foreground/75";
 const MULTIVALUED_NOTE =
   "one record can carry several values, so these counts do not add up to the subset size";
 
@@ -46,7 +46,7 @@ export function DataEdaSubsetPreview({ data }: { data: EdaSubsetPreview }) {
         <div className="text-xs">
           {series !== null ? <DistributionReadouts series={series} /> : null}
           {note.length > 0 ? (
-            <p data-testid="data-eda-subset-note" className={`mt-1 ${MUTED}`}>
+            <p data-testid="data-eda-subset-note" className={`mt-1.5 ${READOUT}`}>
               {note}
             </p>
           ) : null}
@@ -61,7 +61,7 @@ export function DataEdaSubsetPreview({ data }: { data: EdaSubsetPreview }) {
 function Distribution({ series }: { series: EdaDistributionSeries }) {
   const name = variableName(series);
   return (
-    <div className="mt-2">
+    <div className="mt-2 overflow-hidden rounded-md border border-border/60 bg-background p-3">
       <HistogramChart
         series={[{ name, labels: series.labels, values: series.values }]}
         barMode="stack"
@@ -80,7 +80,7 @@ function Distribution({ series }: { series: EdaDistributionSeries }) {
 function DistributionReadouts({ series }: { series: EdaDistributionSeries }) {
   const missing = series.numMissingCases > 0;
   const coverage = (
-    <p data-testid="data-eda-subset-coverage" className={`mt-1 ${MUTED}`}>
+    <p data-testid="data-eda-subset-coverage" className={`mt-1.5 ${READOUT}`}>
       {`${String(series.numVarValues)} of ${String(series.subsetSize)} records have a value`}
       {missing ? `, ${String(series.numMissingCases)} missing` : ""}
     </p>
@@ -88,20 +88,28 @@ function DistributionReadouts({ series }: { series: EdaDistributionSeries }) {
 
   return (
     <>
-      <details className="mt-1">
-        <summary className={SUMMARY}>Bin counts</summary>
-        <ul className={`mt-1 flex flex-wrap gap-x-3 ${MUTED}`}>
-          {series.labels.map((label, index) => (
-            <li key={label} data-testid={`data-eda-subset-bin-${String(index)}`}>
-              {`${label} ${(series.values[index] ?? 0).toLocaleString()}`}
-            </li>
-          ))}
-        </ul>
-        {missing ? null : coverage}
+      <details className="group mt-2 overflow-hidden rounded-md border border-border/60 bg-background">
+        <summary className="flex cursor-pointer items-center gap-1.5 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground [&::marker]:content-none">
+          <ChevronRight
+            className="size-3.5 shrink-0 text-foreground/75 transition-transform group-open:rotate-90"
+            aria-hidden
+          />
+          Bin counts
+        </summary>
+        <div className="px-3 py-2">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-foreground tabular-nums">
+            {series.labels.map((label, index) => (
+              <li key={label} data-testid={`data-eda-subset-bin-${String(index)}`}>
+                {`${label} ${(series.values[index] ?? 0).toLocaleString()}`}
+              </li>
+            ))}
+          </ul>
+          {missing ? null : coverage}
+        </div>
       </details>
       {missing ? coverage : null}
       {series.isMultiValued ? (
-        <p data-testid="data-eda-subset-multivalued" className={`mt-1 ${MUTED}`}>
+        <p data-testid="data-eda-subset-multivalued" className={`mt-1.5 ${READOUT}`}>
           {MULTIVALUED_NOTE}
         </p>
       ) : null}

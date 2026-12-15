@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from pydantic import TypeAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
@@ -15,13 +17,11 @@ from strategist.domain.eda_parts import (
     EdaStatisticsPart,
     EdaSubsetPreviewPart,
     EdaVizPart,
-    EdaVolcanoPoint,
 )
 from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.services.eda.authoring import SubsetPreview, distribution_series
 from strategist.services.eda.compute import VolcanoView
-
-_MAX_VIZ_POINTS = 4000
+from strategist.services.eda.viz_artifacts import volcano_points_for_plot
 
 # A direction the chart cannot draw is refused here, not rendered wrong.
 _EFFECT_DIRECTION: TypeAdapter[EdaEffectDirection] = TypeAdapter(EdaEffectDirection)
@@ -104,33 +104,58 @@ def eda_viz_chunk(
     view: VolcanoView,
     comparison: EdaComparison,
     caption: str = "",
+    artifact_id: UUID | None = None,
 ) -> DataChunk:
-    """The volcano, capped so one message does not carry every gene.
+    """The volcano chunk: compact with an artifact reference, or inline points.
 
-    The retained ids are the export, so they are never capped.
+    When ``artifact_id`` is present, the full point cloud and retained id lists
+    live in ``eda_viz_artifacts`` and load on demand instead of bloating the
+    conversation event log.
     """
-    ordered = sorted(view.points, key=lambda point: not point.retained)
-    payload = EdaVizPart(
-        dataset_id=dataset_id,
-        analysis_id=analysis_id,
-        chart="volcano",
-        effect_size_label=view.effect_size_label,
-        effect_size_threshold=effect_size_threshold,
-        significance_threshold=significance_threshold,
-        effect_direction=_EFFECT_DIRECTION.validate_python(effect_direction),
-        total_points=view.total_points,
-        points=[
-            EdaVolcanoPoint.model_validate(point, from_attributes=True)
-            for point in ordered[:_MAX_VIZ_POINTS]
-        ],
-        retained_up_ids=view.retained_up_ids,
-        retained_down_ids=view.retained_down_ids,
-        caption=caption,
-        comparison=comparison,
-    )
+    direction = _EFFECT_DIRECTION.validate_python(effect_direction)
+    if artifact_id is not None:
+        payload = EdaVizPart(
+            dataset_id=dataset_id,
+            analysis_id=analysis_id,
+            chart="volcano",
+            effect_size_label=view.effect_size_label,
+            effect_size_threshold=effect_size_threshold,
+            significance_threshold=significance_threshold,
+            effect_direction=direction,
+            total_points=view.total_points,
+            points=[],
+            retained_up_ids=[],
+            retained_down_ids=[],
+            artifact_id=str(artifact_id),
+            retained_up_count=len(view.retained_up_ids),
+            retained_down_count=len(view.retained_down_ids),
+            caption=caption,
+            comparison=comparison,
+        )
+    else:
+        payload = EdaVizPart(
+            dataset_id=dataset_id,
+            analysis_id=analysis_id,
+            chart="volcano",
+            effect_size_label=view.effect_size_label,
+            effect_size_threshold=effect_size_threshold,
+            significance_threshold=significance_threshold,
+            effect_direction=direction,
+            total_points=view.total_points,
+            points=volcano_points_for_plot(view),
+            retained_up_ids=view.retained_up_ids,
+            retained_down_ids=view.retained_down_ids,
+            caption=caption,
+            comparison=comparison,
+        )
+    dumped = payload.model_dump(by_alias=True, mode="json")
+    if artifact_id is None:
+        dumped.pop("artifactId", None)
+        dumped.pop("retainedUpCount", None)
+        dumped.pop("retainedDownCount", None)
     return DataChunk(
         type="data-eda.viz",
-        data=payload.model_dump(by_alias=True, mode="json"),
+        data=dumped,
     )
 
 

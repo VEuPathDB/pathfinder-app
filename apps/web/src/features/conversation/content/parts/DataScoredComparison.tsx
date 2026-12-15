@@ -68,7 +68,9 @@ function Name({
     <span className="flex items-baseline gap-1.5">
       <span className="font-medium">{variant.label}</span>
       {isWinner ? (
-        <span className="text-[0.625rem] font-medium text-primary">winner</span>
+        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+          winner
+        </span>
       ) : null}
     </span>
   );
@@ -135,9 +137,7 @@ export function DataScoredComparison({ data }: { data: ScoredComparison }) {
       caption={caption(data)}
       exhibit={{ kind: "table", number: tableNumberFor(chat.messages, data) }}
     >
-      <p className="mb-3 text-[0.6875rem] text-muted-foreground">
-        {`ranked by ${data.objective}`}
-      </p>
+      <p className="mb-3 text-xs text-foreground/75">{`ranked by ${data.objective}`}</p>
       <ExhibitTable columns={COLUMNS} rows={rows(data)} notes={notes(data)} />
     </Figure>
   );

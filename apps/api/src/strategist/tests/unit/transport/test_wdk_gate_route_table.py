@@ -51,6 +51,7 @@ GATED: frozenset[tuple[str, str]] = frozenset(
         # the analysis user goes through WDK.
         ("GET", "/api/v1/eda/studies"),
         ("POST", "/api/v1/eda/viz"),
+        ("GET", "/api/v1/eda/viz/{artifact_id}"),
         ("GET", "/api/v1/conversations/{conversation_id}/eda"),
         ("PATCH", "/api/v1/conversations/{conversation_id}/eda"),
         # The researcher's own datasets live in their VEuPathDB workspace.

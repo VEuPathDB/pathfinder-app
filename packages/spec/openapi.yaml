@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a54
+  version: 0.9.1a55
 paths:
   /health:
     get:
@@ -1745,6 +1745,57 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/eda/viz/{artifact_id}:
+    get:
+      tags:
+      - eda
+      summary: Get Eda Viz Artifact
+      description: Read one stored differential-expression plot payload for the thread owner.
+      operationId: get_eda_viz_artifact_api_v1_eda_viz__artifact_id__get
+      security:
+      - APIKeyCookie: []
+      - HTTPBearer: []
+      - APIKeyHeader: []
+      parameters:
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Artifact Id
+      - name: siteId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 50
+          - type: 'null'
+          title: Siteid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EdaVizArtifactPayload'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Not Found
+          content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
@@ -3688,6 +3739,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SharedContext'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/shared/{token}/eda/viz/{artifact_id}:
+    get:
+      tags:
+      - shared
+      summary: One stored plot payload of a shared conversation.
+      operationId: get_shared_eda_viz_artifact_api_v1_shared__token__eda_viz__artifact_id__get
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Token
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Artifact Id
+      - name: X-Share-Password
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: X-Share-Password
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EdaVizArtifactPayload'
         '422':
           description: Validation Error
           content:
@@ -5967,6 +6067,30 @@ components:
         Unbinding an unbound thread answers 200 with a null analysis; the only
 
         404 in the handler is the ownership check.'
+    EdaVizArtifactPayload:
+      properties:
+        points:
+          items:
+            $ref: '#/components/schemas/EdaVolcanoPoint'
+          type: array
+          title: Points
+        retainedUpIds:
+          items:
+            type: string
+          type: array
+          title: Retainedupids
+        retainedDownIds:
+          items:
+            type: string
+          type: array
+          title: Retaineddownids
+      type: object
+      required:
+      - points
+      - retainedUpIds
+      - retainedDownIds
+      title: EdaVizArtifactPayload
+      description: Points and retained gene lists for one lazily loaded differential expression plot.
     EdaVizPointResponse:
       properties:
         pointId:
@@ -6071,6 +6195,36 @@ components:
       - comparison
       - retainedPoints
       title: EdaVizResponse
+    EdaVolcanoPoint:
+      properties:
+        pointId:
+          type: string
+          title: Pointid
+        effectSize:
+          type: number
+          title: Effectsize
+        pValue:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Pvalue
+        adjustedPValue:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Adjustedpvalue
+        retained:
+          type: boolean
+          title: Retained
+      type: object
+      required:
+      - pointId
+      - effectSize
+      - pValue
+      - adjustedPValue
+      - retained
+      title: EdaVolcanoPoint
+      description: One gene on the volcano. A point may carry no p-value.
     ErrorTypeSection:
       properties:
         errorType:
@@ -14968,6 +15122,24 @@ components:
             $ref: '#/components/schemas/EdaVolcanoPoint'
           title: Points
           type: array
+        artifactId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Reference to stored plot points and retained gene ids when omitted from the inline event payload.
+          title: Artifactid
+        retainedUpCount:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          title: Retainedupcount
+        retainedDownCount:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          title: Retaineddowncount
         caption:
           default: ''
           description: One sentence the model wrote about the plot. Empty when it wrote none, and the figure is then captioned
@@ -14997,36 +15169,6 @@ components:
       - points
       - retainedPoints
       title: EdaVizPart
-      type: object
-    EdaVolcanoPoint:
-      description: One gene on the volcano. A point may carry no p-value.
-      properties:
-        pointId:
-          title: Pointid
-          type: string
-        effectSize:
-          title: Effectsize
-          type: number
-        pValue:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Pvalue
-        adjustedPValue:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Adjustedpvalue
-        retained:
-          title: Retained
-          type: boolean
-      required:
-      - pointId
-      - effectSize
-      - pValue
-      - adjustedPValue
-      - retained
-      title: EdaVolcanoPoint
       type: object
     FollowUpRow:
       properties:

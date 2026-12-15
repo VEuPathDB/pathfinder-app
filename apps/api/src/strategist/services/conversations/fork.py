@@ -15,6 +15,9 @@ from strategist.persistence.repositories.checkpoint_rows import (
     copy_checkpoints,
     rewrite_channels,
 )
+from strategist.persistence.repositories.eda_viz_artifact import (
+    copy_viz_artifacts_for_fork,
+)
 from strategist.persistence.repositories.strategy_revision import (
     StrategyRevisionRepository,
 )
@@ -214,6 +217,12 @@ async def _thread_from(
         target_conversation_id=new_conv_id,
         cutoff=next_message_ts,
     )
+    viz_artifact_id_map = await copy_viz_artifacts_for_fork(
+        session,
+        source_conversation_id=source_conversation_id,
+        target_conversation_id=new_conv_id,
+        cutoff=next_message_ts,
+    )
 
     messages = IdMint()
     # Each copy keeps its source created_at, because revert cuts on that value.
@@ -237,6 +246,7 @@ async def _thread_from(
         rewrite=EventRewrite(
             note_id_map=note_id_map,
             messages=messages,
+            viz_artifact_id_map=viz_artifact_id_map,
         ),
     )
     await StrategyRevisionRepository(session).copy_prefix(

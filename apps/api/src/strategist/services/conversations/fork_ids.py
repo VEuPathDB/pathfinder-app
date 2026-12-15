@@ -6,6 +6,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _TURN_WITHDRAWN = "data-turn-withdrawn"
+_EDA_VIZ = "data-eda.viz"
 _SCRATCHPAD_TOOL_PART_TYPES = frozenset(
     {
         "tool-note",
@@ -139,3 +140,19 @@ def rewrite_note_ids_in_payload(
     if isinstance(payload, list):
         return [rewrite_note_ids_in_payload(item, id_map) for item in payload]
     return payload
+
+
+def rewrite_viz_artifact_id_in_chunk(
+    chunk: dict[str, Any],
+    id_map: dict[str, str],
+) -> dict[str, Any]:
+    """Swap an EDA volcano artifact id on a copied ``data-eda.viz`` chunk."""
+    if not id_map or chunk.get("type") != _EDA_VIZ:
+        return chunk
+    data = chunk.get("data")
+    if not isinstance(data, dict):
+        return chunk
+    old_id = data.get("artifactId")
+    if not isinstance(old_id, str) or old_id not in id_map:
+        return chunk
+    return {**chunk, "data": {**data, "artifactId": id_map[old_id]}}

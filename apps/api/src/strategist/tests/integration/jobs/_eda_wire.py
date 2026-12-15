@@ -7,7 +7,8 @@ document, plus the thread binding the worker impl reads the analysis through.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from itertools import count
 from typing import Any
@@ -27,7 +28,7 @@ from veupathdb.eda import (
 from veupathdb.testing.eda_fixtures import FIXTURE_DIR
 
 from strategist.domain.eda_thread import ConversationAnalysisView
-from strategist.jobs.impls import eda_thread_io
+from strategist.jobs.impls import eda_compute_impl, eda_thread_io
 from strategist.services.eda import authoring, binding, compute_jobs
 from strategist.tests._support.eda_wire import (
     DE_ENTITY_SIZES,
@@ -231,9 +232,20 @@ def install(
         chunks.append(chunk)
         return len(chunks)
 
+    @asynccontextmanager
+    async def no_patch_lock(analysis_id: str) -> AsyncIterator[None]:
+        del analysis_id
+        yield
+
+    async def no_artifact(*, conversation_id: UUID, view: Any) -> UUID | None:
+        del conversation_id, view
+        return None
+
     if not real_binding:
         monkeypatch.setattr(eda_thread_io, "bound_conversation_analysis", bound)
         monkeypatch.setattr(eda_thread_io, "bump_analysis_revision", bump)
         monkeypatch.setattr(eda_thread_io, "append_chunk", record)
+        monkeypatch.setattr(eda_compute_impl, "analysis_patch_lock", no_patch_lock)
+        monkeypatch.setattr(eda_compute_impl, "_persist_volcano_artifact", no_artifact)
     monkeypatch.setattr(compute_jobs, "POLL_SECONDS", 0.0)
     return Wire(client=client, calls=calls, store=store, chunks=chunks)

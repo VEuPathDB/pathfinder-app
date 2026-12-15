@@ -158,7 +158,7 @@ function notes(data: ControlTestResults): ExhibitNote[] {
 function Criterion({ parameter }: { parameter: TestedParameter }): ReactElement {
   return (
     <div className="flex gap-1.5">
-      <dt className="shrink-0 text-muted-foreground">{`${parameter.label}:`}</dt>
+      <dt className="shrink-0 text-foreground/75">{`${parameter.label}:`}</dt>
       <dd className="min-w-0 break-words text-foreground">{parameter.value}</dd>
     </div>
   );
@@ -177,9 +177,9 @@ function testedLine(data: ControlTestResults): string {
 function TestedStep({ data }: { data: ControlTestResults }): ReactNode {
   const parameters = data.targetParameters ?? [];
   return (
-    <dl className="mb-3 space-y-0.5 text-[0.6875rem] leading-relaxed">
+    <dl className="mb-3 space-y-1 text-xs leading-relaxed">
       <div className="flex gap-1.5">
-        <dt className="shrink-0 text-muted-foreground">Tested step:</dt>
+        <dt className="shrink-0 text-foreground/75">Tested step:</dt>
         <dd className="min-w-0 text-foreground">{testedLine(data)}</dd>
       </div>
       {parameters.map((parameter) => (

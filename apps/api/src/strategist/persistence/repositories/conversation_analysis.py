@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from assistant_core.platform.db import get_engine
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,9 +22,30 @@ __all__ = [
     "ConversationAnalysesRepository",
     "bind_analysis_row",
     "bump_analysis_row",
+    "eda_analysis_lock",
     "read_analysis_row",
     "unbind_analysis_row",
 ]
+
+
+@asynccontextmanager
+async def eda_analysis_lock(analysis_id: str) -> AsyncIterator[None]:
+    """Serialize WDK analysis PATCH writes across concurrent workers."""
+    key = f"eda_analysis:{analysis_id}"
+    async with get_engine().connect() as connection:
+        await connection.execute(
+            text("SELECT pg_advisory_lock(hashtextextended(:name, 0))"),
+            {"name": key},
+        )
+        await connection.commit()
+        try:
+            yield
+        finally:
+            await connection.execute(
+                text("SELECT pg_advisory_unlock(hashtextextended(:name, 0))"),
+                {"name": key},
+            )
+            await connection.commit()
 
 
 async def read_analysis_row(

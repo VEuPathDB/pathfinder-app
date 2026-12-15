@@ -248,7 +248,6 @@ def _viz_chunk(
     caption: str | None = None,
     comparison: EdaComparison | None = None,
 ) -> DataChunk:
-    extra = {} if caption is None else {"caption": caption}
     return eda_viz_chunk(
         dataset_id="DS_e973eadd57",
         analysis_id=ANALYSIS_ID,
@@ -257,7 +256,7 @@ def _viz_chunk(
         effect_direction=effect_direction,
         view=view,
         comparison=comparison or EdaComparison(group_a=["normal"], group_b=["febrile"]),
-        **extra,
+        caption="" if caption is None else caption,
     )
 
 
@@ -300,6 +299,32 @@ def test_the_viz_chunk_carries_the_caption_the_model_wrote() -> None:
 def test_the_viz_chunk_leaves_the_caption_empty_when_unset() -> None:
     chunk = _viz_chunk(view=_view([]))
     assert chunk.data["caption"] == ""
+
+
+def test_compact_viz_chunk_with_artifact_omits_points_and_keeps_totals() -> None:
+    artifact_id = uuid4()
+    points = [_point(i, retained=True) for i in range(4)]
+    points.append(_point(10, retained=True, effect=-2.0))
+    points.append(_point(11, retained=False))
+    chunk = eda_viz_chunk(
+        dataset_id="DS_e973eadd57",
+        analysis_id=ANALYSIS_ID,
+        effect_size_threshold=1.0,
+        significance_threshold=0.05,
+        effect_direction="upAndDown",
+        view=_view(points),
+        comparison=EdaComparison(group_a=["normal"], group_b=["febrile"]),
+        artifact_id=artifact_id,
+    )
+    assert chunk.data["artifactId"] == str(artifact_id)
+    assert chunk.data["points"] == []
+    assert chunk.data["retainedUpIds"] == []
+    assert chunk.data["retainedDownIds"] == []
+    assert chunk.data["retainedUpCount"] == 4
+    assert chunk.data["retainedDownCount"] == 1
+    assert chunk.data["retainedPoints"] == 5
+    parsed = EdaVizPart.model_validate(chunk.data)
+    assert parsed.retained_points == 5
 
 
 def test_the_viz_chunk_names_the_labels_of_both_groups() -> None:

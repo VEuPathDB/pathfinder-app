@@ -69,13 +69,19 @@ function StatisticsFigure({ data }: { data: EdaStatisticsPart }) {
       <div className="space-y-3">
         {data.table !== null ? <CountTable table={data.table} /> : null}
         {data.boxes.length > 0 ? (
-          <BoxplotChart
-            boxes={data.boxes}
-            height={BOXPLOT_HEIGHT}
-            testId="eda-statistics-boxplot"
-          />
+          <div className="overflow-hidden rounded-md border border-border/60 bg-background p-3">
+            <BoxplotChart
+              boxes={data.boxes}
+              height={BOXPLOT_HEIGHT}
+              testId="eda-statistics-boxplot"
+            />
+          </div>
         ) : null}
-        {data.trend !== null ? <TrendChart trend={data.trend} /> : null}
+        {data.trend !== null ? (
+          <div className="overflow-hidden rounded-md border border-border/60 bg-background p-3">
+            <TrendChart trend={data.trend} />
+          </div>
+        ) : null}
         {data.rows.length > 0 ? <StatisticRows rows={data.rows} /> : null}
       </div>
     </Figure>

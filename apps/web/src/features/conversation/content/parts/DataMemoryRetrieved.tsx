@@ -86,18 +86,18 @@ function RecalledMemories({ data }: { data: RecalledMemoriesPayload }) {
       title="Recalled memories"
       caption={`${count.toLocaleString()} ${count === 1 ? "memory" : "memories"}`}
     >
-      <div className="text-xs">
-        <ul className="space-y-0.5">
+      <div className="rounded-md border border-border/60 bg-background px-3 py-2 text-[13px]">
+        <ul className="space-y-1">
           {memories.map((mem) => (
             <li key={mem.key} className="flex min-w-0 items-baseline gap-2">
-              <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[0.625rem]">
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80">
                 {MEMORY_KIND_LABELS[mem.kind].one}
               </span>
               <MemoryName memory={mem} />
               {repeated.has(mem.name) && (
                 <span
                   data-testid="memory-written"
-                  className="shrink-0 text-muted-foreground"
+                  className="shrink-0 text-xs text-foreground/75"
                 >
                   {new Date(mem.createdAt).toLocaleString(undefined, WRITTEN)}
                 </span>

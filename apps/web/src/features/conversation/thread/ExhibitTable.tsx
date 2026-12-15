@@ -33,8 +33,8 @@ interface ExhibitTableProps {
   pageSize?: number;
 }
 
-const HEAD = "border-b border-border px-3 py-1.5 font-medium text-foreground";
-const CELL = "px-3 py-1.5 align-baseline text-foreground";
+const HEAD = "border-b border-border px-3 py-2 text-xs font-medium text-foreground/75";
+const CELL = "px-3 py-2 align-baseline text-[13px] text-foreground";
 
 function align(column: ExhibitColumn): string {
   return column.numeric === true ? "text-right tabular-nums" : "text-left";
@@ -61,13 +61,13 @@ export function ExhibitTable({
         role="region"
         aria-label={`Table: ${columns.map((column) => column.head).join(", ")}`}
         tabIndex={0}
-        className="overflow-x-auto"
+        className="overflow-x-auto rounded-md border border-border/60 bg-background"
       >
         <table
           data-testid={testId}
-          className="mx-auto w-full border-collapse border-t border-b border-border text-xs"
+          className="mx-auto w-full border-collapse border-t border-b border-border text-[13px]"
         >
-          <thead>
+          <thead className="bg-muted/40">
             <tr>
               {columns.map((column) => (
                 <th

@@ -78,7 +78,7 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
           <div className="flex min-w-0 items-center gap-2">
             {analysis.analysisUrl !== null ? (
               <>
-                <span className="min-w-0 truncate text-xs text-muted-foreground">
+                <span className="min-w-0 truncate text-xs text-foreground/75">
                   {`Edit on ${siteShortName(analysis.siteId)}; this tab shows what the site holds.`}
                 </span>
                 <OpenInSiteLink href={analysis.analysisUrl} siteId={analysis.siteId} />
@@ -134,7 +134,7 @@ function WorkbenchTitle({
       {displayName !== "" && displayName !== studyDisplayName ? (
         <span
           data-testid="eda-workbench-subtitle"
-          className="truncate text-xs text-muted-foreground"
+          className="truncate text-xs text-foreground/75"
         >
           {displayName}
         </span>
@@ -168,7 +168,7 @@ function WorkbenchBody({
     return (
       <div
         data-testid="eda-binding-error"
-        className="rounded-md border border-border bg-card p-3 text-xs text-destructive"
+        className="rounded-md border border-border/60 bg-background p-3.5 text-[13px] text-destructive"
       >
         <p>{toUserMessage(error, READ_FAILED)}</p>
         <div className="mt-2 flex items-center gap-2">

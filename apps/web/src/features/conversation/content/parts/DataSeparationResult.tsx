@@ -31,15 +31,15 @@ function Cell({
   return (
     <div
       data-testid={`separation-cell-${name}`}
-      className="min-w-0 rounded-md border border-border bg-background/60 p-2"
+      className="min-w-0 rounded-md border border-border/60 bg-background p-2.5"
     >
-      <p className="text-[0.6875rem] text-muted-foreground">{label}</p>
+      <p className="text-xs text-foreground/75">{label}</p>
       <p data-testid="separation-count" className="font-mono text-base font-medium">
         {ids.length}
       </p>
       <p
         data-testid="separation-ids"
-        className="mt-1 max-h-20 overflow-y-auto break-words font-mono text-[0.625rem] leading-relaxed text-muted-foreground"
+        className="mt-1 max-h-20 overflow-y-auto break-words font-mono text-xs leading-relaxed text-foreground/75"
       >
         {ids.join(", ")}
       </p>
@@ -140,7 +140,7 @@ function Measured({ report }: { report: SeparationReport }): ReactElement {
       {hidden > 0 && (
         <p
           data-testid="separation-measured-more"
-          className="text-[0.6875rem] text-muted-foreground"
+          className="text-xs text-foreground/75"
         >
           {hidden} more measured searches are not shown.
         </p>
@@ -160,7 +160,7 @@ function Unresolved({ report }: { report: SeparationReport }): ReactElement {
         <p
           key={kind}
           data-testid="separation-unresolved"
-          className="break-words text-[0.6875rem] text-foreground"
+          className="break-words text-xs text-foreground"
         >
           {ids.length} {kind} the site does not know: {ids.join(", ")}
         </p>
@@ -209,28 +209,22 @@ function OfferBody({
     <div className="space-y-3">
       <Matrix offer={offer} />
       {root != null && (
-        <ul data-testid="separation-tree" className="list-disc pl-4 text-[0.6875rem]">
+        <ul data-testid="separation-tree" className="list-disc pl-4 text-xs">
           <TreeNode node={root} titles={titles} />
         </ul>
       )}
       <Criteria offer={offer} />
       {!offer.predictedMatchesRead && (
-        <p
-          data-testid="separation-predicted"
-          className="text-[0.6875rem] text-foreground"
-        >
+        <p data-testid="separation-predicted" className="text-xs text-foreground">
           The site&apos;s read of the tree differs from what the measured searches
           predicted.
         </p>
       )}
-      <p className="text-[0.6875rem] text-muted-foreground">
+      <p className="text-xs text-foreground/75">
         p = {offer.enrichment.pValue.toExponential(2)} that chance returns this many
         positives among the returned controls
       </p>
-      <p
-        data-testid="separation-informative"
-        className="text-[0.6875rem] text-muted-foreground"
-      >
+      <p data-testid="separation-informative" className="text-xs text-foreground/75">
         {report.informativeCount} of {report.measured.length} measured searches tell the
         positives from the negatives
       </p>
@@ -254,23 +248,20 @@ export function DataSeparationResult({
           <p
             key={sentence}
             data-testid="separation-shortfall"
-            className="text-[0.6875rem] text-foreground"
+            className="text-xs text-foreground"
           >
             {sentence}
           </p>
         ))}
         <Measured report={data} />
-        <ul className="text-[0.6875rem] text-muted-foreground">
+        <ul className="text-xs text-foreground/75">
           {skippedRows(data).map((row) => (
             <li key={row} data-testid="separation-skipped">
               {row}
             </li>
           ))}
         </ul>
-        <p
-          data-testid="separation-requests"
-          className="text-[0.6875rem] text-muted-foreground"
-        >
+        <p data-testid="separation-requests" className="text-xs text-foreground/75">
           {data.chargedRequests} of {data.budget} requests
         </p>
       </div>

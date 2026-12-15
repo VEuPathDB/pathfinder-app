@@ -34,10 +34,14 @@ from strategist.jobs.impls.eda_thread_io import (
     append_part,
     bound_study,
 )
-from strategist.services.eda.comparison import apply_computation
+from strategist.services.eda.comparison import (
+    analysis_patch_lock,
+    apply_computation,
+)
 from strategist.services.eda.compute import (
     DEFAULT_VOLCANO_CUT,
     RetainedSummary,
+    VolcanoView,
     comparison_of,
     lookup_job,
     read_statistics,
@@ -47,6 +51,7 @@ from strategist.services.eda.compute import (
 from strategist.services.eda.compute_jobs import refusal_of, settled_job
 from strategist.services.eda.direction import sign_sentence
 from strategist.services.eda.group_samples import group_samples, too_few_samples
+from strategist.services.eda.viz_artifacts import store_viz_artifact
 
 _COMPUTE_NAME = "differentialexpression"
 
@@ -107,6 +112,14 @@ def compared_computation(
     )
 
 
+async def _persist_volcano_artifact(
+    *,
+    conversation_id: UUID,
+    view: VolcanoView,
+) -> UUID | None:
+    return await store_viz_artifact(conversation_id=conversation_id, view=view)
+
+
 async def _announce_volcano(
     *,
     conversation_id: UUID,
@@ -116,15 +129,21 @@ async def _announce_volcano(
     caption: str,
 ) -> None:
     """Put the plot of the default cut on the thread, beside the state."""
+    view = volcano_view(statistics, thresholds=DEFAULT_VOLCANO_CUT)
+    artifact_id = await _persist_volcano_artifact(
+        conversation_id=conversation_id,
+        view=view,
+    )
     chunk = eda_viz_chunk(
         dataset_id=binding.dataset_id,
         analysis_id=binding.analysis_id,
         effect_size_threshold=DEFAULT_VOLCANO_CUT.effect_size_threshold,
         significance_threshold=DEFAULT_VOLCANO_CUT.significance_threshold,
         effect_direction=DEFAULT_VOLCANO_CUT.effect_direction,
-        view=volcano_view(statistics, thresholds=DEFAULT_VOLCANO_CUT),
+        view=view,
         comparison=comparison_of(config),
         caption=caption,
+        artifact_id=artifact_id,
     )
     await append_part(conversation_id=conversation_id, chunk=chunk)
 
@@ -267,17 +286,18 @@ async def run_eda_compute_impl(
         effect_size_threshold=DEFAULT_VOLCANO_CUT.effect_size_threshold,
         significance_threshold=DEFAULT_VOLCANO_CUT.significance_threshold,
     )
-    updated = await apply_computation(
-        binding.site_id,
-        analysis_id=binding.analysis_id,
-        dataset_id=binding.dataset_id,
-        computation=compared_computation(
-            job.job_id, config, effect_size_label=statistics.effect_size_label
-        ),
-    )
-    await announce_analysis(
-        conversation_id=conversation_id, bound=bound, analysis=updated
-    )
+    async with analysis_patch_lock(binding.analysis_id):
+        updated = await apply_computation(
+            binding.site_id,
+            analysis_id=binding.analysis_id,
+            dataset_id=binding.dataset_id,
+            computation=compared_computation(
+                job.job_id, config, effect_size_label=statistics.effect_size_label
+            ),
+        )
+        await announce_analysis(
+            conversation_id=conversation_id, bound=bound, analysis=updated
+        )
     await _announce_volcano(
         conversation_id=conversation_id,
         binding=binding,

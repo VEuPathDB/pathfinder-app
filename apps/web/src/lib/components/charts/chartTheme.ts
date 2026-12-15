@@ -76,20 +76,27 @@ export interface ChartTheme {
   textStyle: { color: string; fontFamily: string; fontSize: number };
   valueAxis: {
     axisLine: { lineStyle: { color: string } };
-    axisLabel: { color: string };
-    splitLine: { lineStyle: { color: string } };
+    axisLabel: { color: string; fontSize: number };
+    nameTextStyle: { color: string; fontSize: number };
+    splitLine: { lineStyle: { color: string; type: "dashed" } };
   };
   categoryAxis: {
     axisLine: { lineStyle: { color: string } };
-    axisLabel: { color: string };
+    axisLabel: { color: string; fontSize: number };
+    nameTextStyle: { color: string; fontSize: number };
     splitLine: { show: boolean };
   };
   tooltip: {
     backgroundColor: string;
     borderColor: string;
+    borderWidth: number;
+    padding: [number, number];
     textStyle: { color: string; fontSize: number };
   };
-  legend: { textStyle: { color: string } };
+  legend: {
+    itemGap: number;
+    textStyle: { color: string; fontSize: number };
+  };
 }
 
 export function buildChartTheme(tokens: ChartTokens): ChartTheme {
@@ -99,23 +106,30 @@ export function buildChartTheme(tokens: ChartTokens): ChartTheme {
     textStyle: {
       color: tokens.foreground,
       fontFamily: "var(--font-sans)",
-      fontSize: 11,
+      fontSize: 12,
     },
     valueAxis: {
       axisLine: { lineStyle: { color: tokens.border } },
-      axisLabel: { color: tokens.mutedForeground },
-      splitLine: { lineStyle: { color: tokens.border } },
+      axisLabel: { color: tokens.mutedForeground, fontSize: 12 },
+      nameTextStyle: { color: tokens.mutedForeground, fontSize: 12 },
+      splitLine: { lineStyle: { color: tokens.border, type: "dashed" } },
     },
     categoryAxis: {
       axisLine: { lineStyle: { color: tokens.border } },
-      axisLabel: { color: tokens.mutedForeground },
+      axisLabel: { color: tokens.mutedForeground, fontSize: 12 },
+      nameTextStyle: { color: tokens.mutedForeground, fontSize: 12 },
       splitLine: { show: false },
     },
     tooltip: {
       backgroundColor: tokens.card,
       borderColor: tokens.border,
-      textStyle: { color: tokens.foreground, fontSize: 11 },
+      borderWidth: 1,
+      padding: [8, 10],
+      textStyle: { color: tokens.foreground, fontSize: 12 },
     },
-    legend: { textStyle: { color: tokens.mutedForeground } },
+    legend: {
+      itemGap: 14,
+      textStyle: { color: tokens.mutedForeground, fontSize: 12 },
+    },
   };
 }

@@ -25,6 +25,7 @@ import {
   sharedRailSource,
   sharedRefusalOf,
 } from "./sharedConversation";
+import { SharedAccessProvider } from "./sharedAccessContext";
 import { SharedThread } from "./SharedThread";
 
 export function SharedConversationView({
@@ -186,12 +187,14 @@ function SharedOpen({
             )}
           </Centered>
         ) : (
-          <SharedThread
-            id={`shared-${token}`}
-            messages={thread.messages}
-            rail={rail}
-            turnInFlight={head.turnInFlight}
-          />
+          <SharedAccessProvider value={{ token, password }}>
+            <SharedThread
+              id={`shared-${token}`}
+              messages={thread.messages}
+              rail={rail}
+              turnInFlight={head.turnInFlight}
+            />
+          </SharedAccessProvider>
         )}
       </div>
       {messages.isError && thread !== undefined ? (

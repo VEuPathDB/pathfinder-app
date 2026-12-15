@@ -42,18 +42,18 @@ export function ScatterChart(props: ScatterChartProps) {
 
   const option: EChartsOption = {
     animation: false,
-    grid: { left: 56, right: 16, top: 24, bottom: 44 },
+    grid: { left: 58, right: 20, top: 36, bottom: 48 },
     xAxis: {
       type: "value",
       name: model.xAxisName,
       nameLocation: "middle",
-      nameGap: 26,
+      nameGap: 28,
     },
     yAxis: {
       type: "value",
       name: model.yAxisName,
       nameLocation: "middle",
-      nameGap: 40,
+      nameGap: 42,
     },
     ...(model.series.length + (model.line === null ? 0 : 1) > 1
       ? { legend: { top: 0, right: 0, icon: "circle" } }
@@ -76,10 +76,10 @@ export function ScatterChart(props: ScatterChartProps) {
         type: "scatter" as const,
         name: s.name,
         data: s.points,
-        symbolSize: 6,
+        symbolSize: 7,
         large: true,
         largeThreshold: 2000,
-        itemStyle: { color: s.color, opacity: 0.75 },
+        itemStyle: { color: s.color, opacity: 0.78 },
       })),
       ...(model.line === null
         ? []
@@ -110,7 +110,7 @@ export function ScatterChart(props: ScatterChartProps) {
       {model.droppedPointCount > 0 && (
         <p
           data-testid={`${props.testId}-dropped`}
-          className="mt-1 text-[0.6875rem] text-muted-foreground"
+          className="mt-1.5 text-xs text-foreground/75"
         >
           {model.droppedPointCount === 1
             ? "1 point with a missing coordinate was not plotted"

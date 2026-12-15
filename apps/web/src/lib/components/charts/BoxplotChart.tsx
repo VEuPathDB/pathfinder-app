@@ -39,7 +39,7 @@ export function BoxplotChart(props: BoxplotChartProps) {
 
   const option: EChartsOption = {
     animation: false,
-    grid: { left: 56, right: 16, top: 24, bottom: 40 },
+    grid: { left: 58, right: 20, top: 32, bottom: 44 },
     xAxis: { type: "category", data: labels, axisTick: { show: false } },
     yAxis: { type: "value" },
     ...(means.length > 0 ? { legend: { top: 0, right: 0, data: [MEAN] } } : {}),
@@ -65,6 +65,7 @@ export function BoxplotChart(props: BoxplotChartProps) {
         itemStyle: {
           color: tokens.card,
           borderColor: tokens.series[0] ?? UNRESOLVED_SERIES_COLOR,
+          borderWidth: 1.5,
         },
       },
       {

@@ -39,6 +39,7 @@ async def test_calling_the_tool_creates_a_task_and_defers_a_job(
     compute_ctx: RunContext[LeadDeps],
     dispatch: DurableDispatch,
 ) -> None:
+    assert eda_compute.EDA_COMPUTE.max_concurrent_per_thread == 3
     created, deferred = dispatch.created, dispatch.deferred
 
     with pytest.raises(CallDeferred):

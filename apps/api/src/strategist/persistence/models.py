@@ -510,6 +510,28 @@ class Export(Base):
     )
 
 
+class EdaVizArtifact(Base):
+    """Compressed volcano plot payload referenced by compact data-eda.viz parts."""
+
+    __tablename__ = "eda_viz_artifacts"
+
+    id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), primary_key=True, default=uuid4
+    )
+    conversation_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    payload: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+
 STAGED = "staged"
 PROMOTED = "promoted"
 

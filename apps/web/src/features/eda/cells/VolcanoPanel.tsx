@@ -1,11 +1,19 @@
 "use client";
 
-import type { EdaViz } from "@strategist/shared";
+import { useContext, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
+import { Check, Copy } from "lucide-react";
+import type { EdaViz, SiteResponse } from "@strategist/shared";
 
+import { Button } from "@/components/ui/button";
+import { sitesOptions } from "@/lib/api/sites";
 import { VolcanoChart } from "@/lib/components/charts/VolcanoChart";
-import { sideCounts, volcanoCutSentence } from "@/lib/eda/comparison";
+import { groupName, sideCounts, volcanoCutSentence } from "@/lib/eda/comparison";
 import { selectedGenes } from "@/lib/eda/volcanoSelection";
+import { resolveSite } from "@/lib/sites/currentSite";
+import { geneRecordUrl } from "@/lib/sites/siteAppUrl";
 import { useEdaStore } from "@/state/eda";
+import { useSessionStore } from "@/state/useSessionStore";
 
 import {
   formatEffectSize,
@@ -14,23 +22,49 @@ import {
   READOUT_LIMIT,
 } from "./vizReadout";
 
-const CHART_HEIGHT = 260;
+const CHART_HEIGHT = 320;
+type SideFilter = "all" | "up" | "down";
 
 export function VolcanoPanel({ payload }: { payload: EdaViz }) {
   const thresholds = useEdaStore((s) => s.volcanoThresholds);
+  const analysisUrl = useEdaStore((s) => s.analysis?.analysisUrl ?? null);
+  const siteId = useEdaStore((s) => s.analysis?.siteId ?? null);
+  const selectedSite = useSessionStore((s) => s.selectedSite);
+  const queryClient = useContext(QueryClientContext);
+  const sites =
+    queryClient?.getQueryData<SiteResponse[]>(sitesOptions().queryKey) ?? [];
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const activeSite =
+    sites.length > 0 ? resolveSite(sites, origin, siteId ?? selectedSite) : null;
+
+  const [sideFilter, setSideFilter] = useState<SideFilter>("all");
+  const [copied, setCopied] = useState(false);
+
   const points = payload.points;
   const genes = selectedGenes(payload, thresholds);
   const selected = genes.selected;
+  const filtered =
+    sideFilter === "up" ? genes.up : sideFilter === "down" ? genes.down : selected;
   const byId = pointsById(points);
-  const listed = selected.slice(0, READOUT_LIMIT);
+  const listed = filtered.slice(0, READOUT_LIMIT);
+  const groupB = groupName(payload.comparison, "B");
+  const groupA = groupName(payload.comparison, "A");
+
+  const copyIds = () => {
+    void navigator.clipboard.writeText(filtered.join(", "));
+    setCopied(true);
+    window.setTimeout(() => {
+      setCopied(false);
+    }, 1500);
+  };
 
   return (
     <div className="space-y-3">
-      <p data-testid="eda-volcano-cut" className="text-xs text-muted-foreground">
+      <p data-testid="eda-volcano-cut" className="text-xs text-foreground/75">
         {volcanoCutSentence(thresholds, payload.comparison)}
       </p>
-      <div className="flex flex-col gap-3 lg:flex-row">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <div className="min-w-0 flex-1 rounded-md border border-border/60 bg-background p-3">
           <VolcanoChart
             points={points}
             thresholds={thresholds}
@@ -40,42 +74,106 @@ export function VolcanoPanel({ payload }: { payload: EdaViz }) {
             testId="eda-viz-volcano"
           />
         </div>
-        <div className="w-full shrink-0 lg:w-80">
-          <p
-            data-testid="eda-volcano-selection"
-            className="text-xs text-muted-foreground"
-          >
+        <div className="w-full shrink-0 space-y-2.5 lg:w-96">
+          <p data-testid="eda-volcano-selection" className="text-xs text-foreground/75">
             {`${selected.length.toLocaleString()} ${selected.length === 1 ? "gene" : "genes"} selected (${sideCounts(payload.comparison, thresholds.direction, { up: genes.up.length, down: genes.down.length })}), ${payload.retainedPoints.toLocaleString()} of ${payload.totalPoints.toLocaleString()} retained by the comparison`}
           </p>
-          <table className="mt-2 w-full text-left text-[0.6875rem]">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="font-normal">Gene</th>
-                <th className="font-normal">Effect</th>
-                <th className="font-normal">p</th>
-              </tr>
-            </thead>
-            <tbody>
-              {listed.map((pointId) => {
-                const point = byId.get(pointId);
-                return (
-                  <tr key={pointId} data-testid={`eda-volcano-gene-${pointId}`}>
-                    <td className="pr-2 font-mono">{pointId}</td>
-                    <td className="pr-2">
-                      {point === undefined ? "" : formatEffectSize(point.effectSize)}
-                    </td>
-                    <td>{point === undefined ? "" : formatPValue(point.pValue)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {selected.length > READOUT_LIMIT ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: "all", label: `All (${selected.length.toLocaleString()})` },
+                  {
+                    id: "up",
+                    label: `Higher in ${groupB} (${genes.up.length.toLocaleString()})`,
+                  },
+                  {
+                    id: "down",
+                    label: `Higher in ${groupA} (${genes.down.length.toLocaleString()})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <Button
+                  key={tab.id}
+                  type="button"
+                  size="xs"
+                  variant={sideFilter === tab.id ? "secondary" : "ghost"}
+                  aria-pressed={sideFilter === tab.id}
+                  onClick={() => setSideFilter(tab.id)}
+                  className="max-w-44 truncate text-xs"
+                >
+                  {tab.label}
+                </Button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              aria-label="Copy selected gene ids"
+              data-testid="eda-volcano-copy"
+              disabled={filtered.length === 0}
+              onClick={copyIds}
+              className="gap-1.5 text-xs"
+            >
+              {copied ? (
+                <Check className="size-3.5" aria-hidden />
+              ) : (
+                <Copy className="size-3.5" aria-hidden />
+              )}
+              <span>{copied ? "Copied" : "Copy IDs"}</span>
+            </Button>
+          </div>
+          <div className="overflow-hidden rounded-md border border-border/60 bg-background">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="border-b border-border/50 bg-muted/40 text-xs text-foreground/75">
+                <tr>
+                  <th className="px-2.5 py-1.5 font-medium">Gene</th>
+                  <th className="px-2.5 py-1.5 text-right font-medium">Effect</th>
+                  <th className="px-2.5 py-1.5 text-right font-medium">p</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50 tabular-nums">
+                {listed.map((pointId) => {
+                  const point = byId.get(pointId);
+                  const href = geneRecordUrl(pointId, {
+                    site: activeSite,
+                    analysisUrl,
+                  });
+                  return (
+                    <tr key={pointId} data-testid={`eda-volcano-gene-${pointId}`}>
+                      <td className="px-2.5 py-1.5 font-mono">
+                        {href !== null ? (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary underline-offset-2 hover:underline"
+                          >
+                            {pointId}
+                          </a>
+                        ) : (
+                          pointId
+                        )}
+                      </td>
+                      <td className="px-2.5 py-1.5 text-right">
+                        {point === undefined ? "" : formatEffectSize(point.effectSize)}
+                      </td>
+                      <td className="px-2.5 py-1.5 text-right">
+                        {point === undefined ? "" : formatPValue(point.pValue)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {filtered.length > READOUT_LIMIT ? (
             <p
               data-testid="eda-volcano-readout-cap"
-              className="mt-1 text-[0.6875rem] text-muted-foreground"
+              className="text-xs text-foreground/75"
             >
-              {`The first ${READOUT_LIMIT.toLocaleString()} of ${selected.length.toLocaleString()} selected genes are listed.`}
+              {`The first ${READOUT_LIMIT.toLocaleString()} of ${filtered.length.toLocaleString()} selected genes are listed.`}
             </p>
           ) : null}
         </div>

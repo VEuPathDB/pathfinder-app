@@ -15,7 +15,7 @@ import { isNewestAnalysisState } from "./analysisStateParts";
 import { useReadOnlyThread } from "../../readOnlyThread";
 import { entityCountCaption } from "./entityCounts";
 
-const MUTED = "text-[0.6875rem] text-muted-foreground";
+const SUBDUED = "text-xs text-foreground/75";
 
 export function DataEdaAnalysisState({ data }: { data: EdaAnalysisState }) {
   useHydrateEdaPart({ kind: "analysis-state", data });
@@ -43,32 +43,36 @@ export function DataEdaAnalysisState({ data }: { data: EdaAnalysisState }) {
         </span>
       }
     >
-      <div className="text-xs">
-        <div className={`min-w-0 ${MUTED}`}>{data.displayName}</div>
-
-        {data.filterSummaries.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {data.filterSummaries.map((summary, index) => (
-              <span
-                key={index}
-                data-testid={`data-eda-filter-chip-${String(index)}`}
-                className="rounded-full bg-muted/50 px-2 py-0.5 text-[0.6875rem]"
-              >
-                {summary}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div className={`mt-2 ${MUTED}`}>No filters yet</div>
-        )}
-        {hiddenFilters > 0 ? (
-          <div data-testid="data-eda-filter-overflow" className={`mt-1 ${MUTED}`}>
-            {`${hiddenFilters.toLocaleString()} more ${hiddenFilters === 1 ? "filter" : "filters"}`}
-          </div>
-        ) : null}
-
-        <div className={`mt-2 ${MUTED}`}>
-          {`${data.numComputations.toLocaleString()} ${data.numComputations === 1 ? "computation" : "computations"}`}
+      <div className="overflow-hidden rounded-md border border-border/60 bg-background">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-3 py-1.5">
+          <span className="min-w-0 truncate text-xs font-medium text-foreground">
+            {data.displayName}
+          </span>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80 tabular-nums">
+            {`${data.numComputations.toLocaleString()} ${data.numComputations === 1 ? "computation" : "computations"}`}
+          </span>
+        </div>
+        <div className="p-3">
+          {data.filterSummaries.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {data.filterSummaries.map((summary, index) => (
+                <span
+                  key={index}
+                  data-testid={`data-eda-filter-chip-${String(index)}`}
+                  className="rounded-full border border-border/60 bg-muted/50 px-2.5 py-0.5 text-xs text-foreground"
+                >
+                  {summary}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className={SUBDUED}>No filters yet</div>
+          )}
+          {hiddenFilters > 0 ? (
+            <div data-testid="data-eda-filter-overflow" className={`mt-1.5 ${SUBDUED}`}>
+              {`${hiddenFilters.toLocaleString()} more ${hiddenFilters === 1 ? "filter" : "filters"}`}
+            </div>
+          ) : null}
         </div>
       </div>
     </Figure>

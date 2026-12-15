@@ -233,6 +233,14 @@ class EdaRetainedSides(CamelModel):
         return len(self.retained_up_ids) + len(self.retained_down_ids)
 
 
+class EdaVizArtifactPayload(CamelModel):
+    """Points and retained gene lists for one lazily loaded differential expression plot."""
+
+    points: list[EdaVolcanoPoint]
+    retained_up_ids: list[str]
+    retained_down_ids: list[str]
+
+
 class EdaVizPart(EdaRetainedSides):
     """Server-computed plot data, sized for one chart."""
 
@@ -245,6 +253,15 @@ class EdaVizPart(EdaRetainedSides):
     effect_direction: EdaEffectDirection | None
     total_points: int = Field(ge=0)
     points: list[EdaVolcanoPoint]
+    artifact_id: str | None = Field(
+        default=None,
+        description=(
+            "Reference to stored plot points and retained gene ids when omitted "
+            "from the inline event payload."
+        ),
+    )
+    retained_up_count: int | None = Field(default=None, ge=0)
+    retained_down_count: int | None = Field(default=None, ge=0)
     caption: str = Field(
         default="",
         description=(
@@ -260,6 +277,12 @@ class EdaVizPart(EdaRetainedSides):
             "that carry none."
         ),
     )
+
+    @computed
+    def retained_points(self) -> int:
+        if self.retained_up_count is not None and self.retained_down_count is not None:
+            return self.retained_up_count + self.retained_down_count
+        return len(self.retained_up_ids) + len(self.retained_down_ids)
 
 
 EdaStatisticKind = Literal["two_by_two", "contingency", "boxplot", "trend"]

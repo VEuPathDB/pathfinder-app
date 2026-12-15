@@ -239,7 +239,7 @@ already owns the machinery. The mapping, naming the real mechanisms:
 |---|---|
 | 1. The agent calls `run_eda_compute` | `@durable_agent_tool(EDA_COMPUTE)` over the declaration in `ai/tools/standalone/eda_compute.py`; `platform/durable_worker.py` records the tool name and defers through `assistant_core.tasks.decorator` |
 | 2. A task row is created | `assistant_core.tasks.service.create_background_task(...)` -> `background_tasks` |
-| 3. A job is deferred | `task_app().configure_task(name=tool.job_name, queue=DURABLE_TASK_QUEUE, lock=str(conversation_id))`. The lock is the conversation, so the resume takes the same lock a chat turn takes |
+| 3. A job is deferred | `task_app().configure_task(name=tool.job_name, queue=DURABLE_TASK_QUEUE, lock=...)`. Default tools lock `str(conversation_id)` sequentially; `run_eda_compute` sets `max_concurrent_per_thread=3` for bounded slot locks (`<conversation_id>:slot:<k>`), and `analysis_patch_lock` serializes analysis PATCH writes |
 | 4. The run defers | the decorator records a `DurableDeferral` on the agent's deps and raises `CallDeferred`; the run ends with `DeferredToolRequests`, the node parks a `PendingDurableCall` (every durable call of the step, per CLAUDE.md's Durable Background Tasks), and `AsyncPostgresSaver` checkpoints the thread. No `interrupt()`, no node replay |
 | 5. The turn ends cleanly | `data-background-task-started` inside the turn, `finishReason: "other"` (CLAUDE.md, Durable Background Tasks) |
 | 6. The worker runs the real body | `jobs/impls/eda_compute_impl.py`, bound by `register_durable_impl(EDA_COMPUTE, ...)` in `jobs/impls/__init__.py::register_all_tools`; dispatched by `assistant_core.tasks.runner` |

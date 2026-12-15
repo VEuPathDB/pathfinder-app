@@ -99,6 +99,7 @@ document the site had already changed. The row holds the binding and its revisio
 changes the upstream document between two reads and requires the second to carry the edit,
 with no write from Strategist. `apps/web/src/features/eda/EdaWorkbench.test.tsx` requires the
 tab to render no input, select or textarea, only "Change study" and "Export as step" as
-buttons, the site link with the recorded analysis's href, and a fresh read of the analysis and
-of its figure on every mount. `apps/web/e2e/feature/thread-surgery/eda-branching.spec.ts`
+header actions beside the site link with the recorded analysis's href (allowing read-only local
+view controls and gene record links inside the figure cell), and a fresh read of the analysis
+and of its figure on every mount. `apps/web/e2e/feature/thread-surgery/eda-branching.spec.ts`
 writes a subset through the site's own EDA service and requires the tab to show it.

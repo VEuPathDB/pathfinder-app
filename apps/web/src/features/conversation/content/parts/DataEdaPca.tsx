@@ -43,18 +43,30 @@ function PcaFigure({ data, xAxis, yAxis }: PcaFigureProps) {
       caption={plotCaption(data.caption ?? "", study, counts)}
       exhibit={{ kind: "figure", number: figureNumberFor(chat.messages, data) }}
     >
-      <ScatterChart
-        series={data.series.map((group) => ({
-          name: group.label,
-          x: group.x,
-          y: group.y,
-          pointIds: group.sampleIds,
-        }))}
-        xAxis={xAxis}
-        yAxis={yAxis}
-        height={PCA_HEIGHT}
-        testId="eda-pca-scatter"
-      />
+      <div className="overflow-hidden rounded-md border border-border/60 bg-background">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-3 py-1.5">
+          <span className="text-xs font-medium text-foreground/75">
+            {`${xAxis.displayName} vs ${yAxis.displayName}`}
+          </span>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80 tabular-nums">
+            {counts}
+          </span>
+        </div>
+        <div className="p-3">
+          <ScatterChart
+            series={data.series.map((group) => ({
+              name: group.label,
+              x: group.x,
+              y: group.y,
+              pointIds: group.sampleIds,
+            }))}
+            xAxis={xAxis}
+            yAxis={yAxis}
+            height={PCA_HEIGHT}
+            testId="eda-pca-scatter"
+          />
+        </div>
+      </div>
     </Figure>
   );
 }

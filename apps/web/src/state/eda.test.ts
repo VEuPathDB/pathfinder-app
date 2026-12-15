@@ -245,5 +245,55 @@ describe("useEdaStore thresholds and reset", () => {
     expect(state.analysis).toBe(null);
     expect(state.binding).toBe(null);
     expect(state.viz).toEqual({});
+    expect(state.vizHistory).toEqual([]);
+    expect(state.activeVizIndex).toBe(0);
+  });
+});
+
+describe("useEdaStore multi-comparison history and hydration", () => {
+  it("tracks distinct comparisons in vizHistory and switches active selection with selectViz", () => {
+    useEdaStore.getState().applyAnalysisState(ANALYSIS_STATE);
+    const compA = {
+      ...VIZ,
+      artifactId: "art-a",
+      comparison: { groupA: ["Egg"], groupB: ["Cercariae"] },
+      effectSizeThreshold: 1,
+    };
+    const compB = {
+      ...VIZ,
+      artifactId: "art-b",
+      comparison: { groupA: ["Egg"], groupB: ["Adult"] },
+      effectSizeThreshold: 2.5,
+    };
+    useEdaStore.getState().applyViz(compA);
+    useEdaStore.getState().applyViz(compB);
+
+    expect(useEdaStore.getState().vizHistory).toHaveLength(2);
+    expect(useEdaStore.getState().activeVizIndex).toBe(1);
+    expect(useEdaStore.getState().volcanoThresholds.effectSizeThreshold).toBe(2.5);
+
+    useEdaStore.getState().selectViz(0);
+    expect(useEdaStore.getState().activeVizIndex).toBe(0);
+    expect(useEdaStore.getState().viz["volcano"]?.artifactId).toBe("art-a");
+    expect(useEdaStore.getState().volcanoThresholds.effectSizeThreshold).toBe(1);
+  });
+
+  it("keeps hydrated artifact points when a compact copy replays without clearing active selection", () => {
+    useEdaStore.getState().applyAnalysisState(ANALYSIS_STATE);
+    const full = { ...VIZ, artifactId: "art-1" };
+    const compact = {
+      ...VIZ,
+      artifactId: "art-1",
+      points: [],
+      retainedUpIds: [],
+      retainedDownIds: [],
+    };
+    useEdaStore.getState().applyViz(full);
+    useEdaStore.getState().applyViz(compact);
+
+    expect(useEdaStore.getState().vizHistory[0]?.points).toHaveLength(1);
+    expect(useEdaStore.getState().vizHistory[0]?.retainedUpIds).toEqual([
+      "PF3D7_0100200",
+    ]);
   });
 });

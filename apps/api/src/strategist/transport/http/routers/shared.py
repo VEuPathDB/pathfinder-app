@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from assistant_core.conversation.event_stream import EventsSnapshot
 from fastapi import APIRouter, Depends, Header, Query
 
 from strategist.assistants.copies import copy_rewrite
+from strategist.domain.eda_parts import EdaVizArtifactPayload
 from strategist.services.conversations.responses import ConversationResponse
 from strategist.services.conversations.shared_context import SharedContext
 from strategist.services.conversations.sharing import (
@@ -15,6 +17,7 @@ from strategist.services.conversations.sharing import (
     shared_context,
     shared_snapshot,
 )
+from strategist.services.eda.viz_artifacts import load_shared_viz_artifact
 from strategist.transport.http.deps import (
     CurrentUser,
     DBSession,
@@ -66,6 +69,25 @@ async def get_shared_context(
     token: str, session: DBSession, password: SharePassword = ""
 ) -> SharedContext:
     return await shared_context(session, token=token, password=password)
+
+
+@router.get(
+    "/{token}/eda/viz/{artifact_id}",
+    response_model=EdaVizArtifactPayload,
+    summary="One stored plot payload of a shared conversation.",
+)
+async def get_shared_eda_viz_artifact(
+    token: str,
+    artifact_id: UUID,
+    session: DBSession,
+    password: SharePassword = "",
+) -> EdaVizArtifactPayload:
+    return await load_shared_viz_artifact(
+        session,
+        token=token,
+        password=password,
+        artifact_id=artifact_id,
+    )
 
 
 @router.post(

@@ -20,10 +20,14 @@ vi.mock("@/lib/components/charts/echartsRegistry", () => ({
   }),
 }));
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { server } from "../../../../../vitest.msw-setup";
 import type { ReactElement, ReactNode } from "react";
 import type { EdaViz } from "@strategist/shared";
 
 import { useEdaStore } from "@/state/eda";
+import { SharedAccessProvider } from "../../shared/sharedAccessContext";
 import {
   ChatHelpersProvider,
   type ChatHelpers,
@@ -490,5 +494,145 @@ describe("DataEdaViz both sides of a comparison", () => {
     fireEvent.click(screen.getByTestId("eda-viz-copy-gene-ids-down"));
     const copied = (writeText.mock.calls[0]?.[0] as string).split(", ");
     expect([copied.length, copied[0]]).toEqual([1138, "DN0000"]);
+  });
+});
+
+describe("DataEdaViz multi-plot batch, lazy artifact load, and gene links", () => {
+  it("keeps the first plot open and collapses secondary plots in the same message", () => {
+    const first: EdaViz = { ...EDA_VOLCANO_VIZ_FIXTURE, caption: "First comparison" };
+    const second: EdaViz = { ...EDA_VOLCANO_VIZ_FIXTURE, caption: "Second comparison" };
+    const chat = {
+      messages: [
+        {
+          id: "m-1",
+          role: "assistant",
+          parts: [
+            { type: "data-eda.viz", data: first },
+            { type: "data-eda.viz", data: second },
+          ],
+        },
+      ],
+      status: "ready",
+    } as unknown as ChatHelpers;
+
+    renderBare(
+      <ChatHelpersProvider value={chat}>
+        <DataEdaViz data={first} />
+        <DataEdaViz data={second} />
+      </ChatHelpersProvider>,
+    );
+
+    expect(screen.getAllByTestId("eda-viz-volcano")).toHaveLength(1);
+    const expandButton = screen.getByRole("button", { name: "Expand plot" });
+    fireEvent.click(expandButton);
+    expect(screen.getAllByTestId("eda-viz-volcano")).toHaveLength(2);
+  });
+
+  it("lazy-loads compact artifact points over the owner and shared routes", async () => {
+    const compact: EdaViz = {
+      ...EDA_VOLCANO_VIZ_FIXTURE,
+      points: [],
+      retainedUpIds: [],
+      retainedDownIds: [],
+      retainedUpCount: 1,
+      retainedDownCount: 0,
+      artifactId: "art-1",
+    };
+    const artifactBody = {
+      artifactId: "art-1",
+      points: EDA_VOLCANO_VIZ_FIXTURE.points,
+      retainedUpIds: EDA_VOLCANO_VIZ_FIXTURE.retainedUpIds,
+      retainedDownIds: EDA_VOLCANO_VIZ_FIXTURE.retainedDownIds,
+    };
+    server.use(
+      http.get("http://localhost:3000/strategist/api/v1/eda/viz/art-1", () =>
+        HttpResponse.json(artifactBody),
+      ),
+      http.get(
+        "http://localhost:3000/strategist/api/v1/shared/tok-1/eda/viz/art-1",
+        ({ request }) => {
+          expect(request.headers.get("X-Share-Password")).toBe("pw-1");
+          return HttpResponse.json(artifactBody);
+        },
+      ),
+    );
+
+    const ownerClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { unmount } = renderBare(
+      <QueryClientProvider client={ownerClient}>
+        <ChatHelpersProvider value={STUB_CHAT}>
+          <DataEdaViz data={compact} />
+        </ChatHelpersProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Loading plot points...")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId("eda-viz-volcano")).toHaveAttribute("role", "img");
+    });
+    expect(useEdaStore.getState().vizHistory[0]?.points).toHaveLength(
+      EDA_VOLCANO_VIZ_FIXTURE.points.length,
+    );
+    unmount();
+
+    useEdaStore.getState().reset();
+    useEdaStore.getState().applyAnalysisState(EDA_ANALYSIS_STATE_FIXTURE);
+    const sharedClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    renderBare(
+      <QueryClientProvider client={sharedClient}>
+        <SharedAccessProvider value={{ token: "tok-1", password: "pw-1" }}>
+          <ChatHelpersProvider value={STUB_CHAT}>
+            <DataEdaViz data={compact} />
+          </ChatHelpersProvider>
+        </SharedAccessProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("eda-viz-volcano")).toHaveAttribute("role", "img");
+    });
+  });
+
+  it("renders retained gene ids as links into the analysis site", () => {
+    const withSite: EdaViz = { ...EDA_VOLCANO_VIZ_FIXTURE };
+    const chat = {
+      messages: [
+        {
+          id: "m-site",
+          role: "assistant",
+          parts: [
+            {
+              type: "data-eda.analysis-state",
+              data: {
+                ...EDA_ANALYSIS_STATE_FIXTURE,
+                analysisUrl:
+                  "https://qa.plasmodb.org/plasmo.qa/app/workspace/analyses/DS_e973eadd57/new",
+              },
+            },
+            { type: "data-eda.viz", data: withSite },
+          ],
+        },
+      ],
+      status: "ready",
+    } as unknown as ChatHelpers;
+
+    renderBare(
+      <ChatHelpersProvider value={chat}>
+        <DataEdaViz data={withSite} />
+      </ChatHelpersProvider>,
+    );
+
+    const summary = screen
+      .getByText("Gene ids higher in group B (1)")
+      .closest("summary");
+    expect(summary).not.toBeNull();
+    fireEvent.click(summary as HTMLElement);
+    const link = screen.getByRole("link", { name: "PF3D7_0100200" });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_0100200",
+    );
   });
 });

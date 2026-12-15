@@ -4,7 +4,7 @@ import { useEdaStore } from "@/state/eda";
 
 import { CellShell } from "./CellShell";
 
-const MUTED = "text-[0.6875rem] text-muted-foreground";
+const MUTED = "text-xs text-foreground/75";
 
 /** The subset the analysis holds, as text. The site's notebook edits it. */
 export function SubsetSummary() {
@@ -20,7 +20,7 @@ export function SubsetSummary() {
             <li
               key={index}
               data-testid={`eda-filter-chip-${String(index)}`}
-              className="rounded-full border border-border bg-muted px-2 py-0.5 text-[0.6875rem]"
+              className="rounded-full border border-border/60 bg-muted/60 px-2.5 py-0.5 text-xs text-foreground"
             >
               {summary}
             </li>
@@ -32,11 +32,11 @@ export function SubsetSummary() {
         </p>
       )}
       {hidden > 0 ? (
-        <p data-testid="eda-subset-filter-overflow" className={`mt-1 ${MUTED}`}>
+        <p data-testid="eda-subset-filter-overflow" className={`mt-1.5 ${MUTED}`}>
           {`${hidden.toLocaleString()} more ${hidden === 1 ? "filter" : "filters"}`}
         </p>
       ) : null}
-      <ul className="mt-3 space-y-0.5 text-xs">
+      <ul className="mt-3 space-y-1 text-[13px] text-foreground tabular-nums">
         {analysis.entityCounts.map((row) => (
           <li key={row.entityId} data-testid={`eda-entity-count-${row.entityId}`}>
             {`${row.count.toLocaleString()} of ${row.unfilteredCount.toLocaleString()} ${row.entityDisplayName}`}

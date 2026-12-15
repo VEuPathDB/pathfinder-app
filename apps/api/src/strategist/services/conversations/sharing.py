@@ -190,7 +190,7 @@ async def stop_sharing(
     await session.commit()
 
 
-async def _opened(
+async def opened_share(
     session: AsyncSession, token: str, password: str
 ) -> tuple[ConversationShare, Conversation]:
     found = (
@@ -220,7 +220,7 @@ async def _opened(
 async def read_shared(
     session: AsyncSession, *, token: str, password: str
 ) -> SharedConversation:
-    share, conversation = await _opened(session, token, password)
+    share, conversation = await opened_share(session, token, password)
     latest = await latest_event(conversation.id)
     live_cursor = latest[0] if latest is not None else 0
     return SharedConversation(
@@ -251,7 +251,7 @@ async def shared_snapshot(
     password: str,
     include_in_flight: bool = False,
 ) -> EventsSnapshot:
-    _, conversation = await _opened(session, token, password)
+    _, conversation = await opened_share(session, token, password)
     if include_in_flight:
         cursor, chunks = await fetch_chunks_after(conversation.id, 0)
         return EventsSnapshot(cursor=cursor, chunks=chunks)
@@ -261,7 +261,7 @@ async def shared_snapshot(
 async def shared_context(
     session: AsyncSession, *, token: str, password: str
 ) -> SharedContext:
-    share, conversation = await _opened(session, token, password)
+    share, conversation = await opened_share(session, token, password)
     if not share.include_context:
         raise ForbiddenError(
             code=ErrorCode.SHARE_CONTEXT_NOT_SHARED,
@@ -295,7 +295,7 @@ async def copy_shared(
     user_id: UUID,
     rewrite_for: Callable[[str], ChannelRewrite | None],
 ) -> ConversationResponse:
-    share, conversation = await _opened(session, token, password)
+    share, conversation = await opened_share(session, token, password)
     rewrite = rewrite_for(conversation.assistant_id)
     if not share.allow_copy or rewrite is None:
         raise ForbiddenError(
@@ -321,6 +321,7 @@ __all__ = [
     "ShareState",
     "SharedConversation",
     "copy_shared",
+    "opened_share",
     "read_shared",
     "renew_password",
     "set_share",

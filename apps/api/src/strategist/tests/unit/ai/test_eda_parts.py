@@ -115,7 +115,13 @@ def test_the_analysis_state_link_is_optional_because_the_log_holds_parts_without
 # A plot's caption is written by the model, so a producer can have none.
 _OPTIONAL_ON_THE_WIRE = {
     EdaSubsetPreviewPart: {"caption"},
-    EdaVizPart: {"caption", "comparison"},
+    EdaVizPart: {
+        "caption",
+        "comparison",
+        "artifactId",
+        "retainedUpCount",
+        "retainedDownCount",
+    },
     EdaPcaPart: {"caption"},
     EdaStatisticsPart: {"caption"},
 }

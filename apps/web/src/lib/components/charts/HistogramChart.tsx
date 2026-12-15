@@ -27,13 +27,13 @@ export function HistogramChart(props: HistogramChartProps) {
 
   const option: EChartsOption = {
     animation: false,
-    grid: { left: 52, right: 16, top: 24, bottom: 40 },
+    grid: { left: 54, right: 20, top: 32, bottom: 44 },
     xAxis: { type: "category", data: model.categories, axisTick: { show: false } },
     yAxis: {
       type: "value",
       name: model.valueLabel,
       nameLocation: "middle",
-      nameGap: 38,
+      nameGap: 40,
     },
     tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
     ...(model.series.length > 1
@@ -44,7 +44,11 @@ export function HistogramChart(props: HistogramChartProps) {
       name: s.name,
       data: s.values,
       barCategoryGap: "0%",
-      itemStyle: { color: s.color, opacity: overlay ? 0.7 : 1 },
+      itemStyle: {
+        color: s.color,
+        opacity: overlay ? 0.7 : 1,
+        borderRadius: [3, 3, 0, 0],
+      },
       ...(overlay ? { barGap: "-100%" } : {}),
       ...(s.stack !== null ? { stack: s.stack } : {}),
     })),

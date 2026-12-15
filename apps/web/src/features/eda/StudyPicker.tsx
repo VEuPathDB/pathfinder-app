@@ -84,7 +84,7 @@ interface PickerBodyProps {
 function PickerBody({ siteId, query, search, onRetry, onPick }: PickerBodyProps) {
   if (query.length < MIN_QUERY) {
     return (
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-foreground/75">
         Type at least 2 characters to search studies.
       </p>
     );
@@ -111,13 +111,17 @@ function PickerBody({ siteId, query, search, onRetry, onPick }: PickerBodyProps)
   const studies = search.data === undefined ? [] : search.data.studies;
   if (search.data !== undefined && studies.length === 0) {
     return (
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-foreground/75">
         {`No study on ${siteShortName(siteId)} matches ${query}.`}
       </p>
     );
   }
+  if (studies.length === 0) return null;
   return (
-    <ul data-testid="eda-study-results" className="mt-3 divide-y divide-border">
+    <ul
+      data-testid="eda-study-results"
+      className="mt-3 divide-y divide-border/50 overflow-hidden rounded-md border border-border/60 bg-background"
+    >
       {studies.map((study) => (
         <StudyRow
           key={study.datasetId}
@@ -150,8 +154,10 @@ function StudyRow({
         aria-describedby={notHere !== null ? notHereId : undefined}
         className="w-full px-2 py-2 text-left hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
       >
-        <span className="block truncate text-sm">{study.displayName}</span>
-        <span className="mt-0.5 block text-[0.6875rem] text-muted-foreground">
+        <span className="block truncate text-sm text-foreground">
+          {study.displayName}
+        </span>
+        <span className="mt-0.5 block text-xs text-foreground/75">
           {shortName !== "" ? <span className="mr-2">{shortName}</span> : null}
           <span className="mr-2 font-mono">{study.datasetId}</span>
           {sourceType !== "" ? <span className="mr-2">{sourceType}</span> : null}
@@ -166,7 +172,7 @@ function StudyRow({
         <p
           id={notHereId}
           data-testid={notHereId}
-          className="px-2 pb-2 text-[0.6875rem] text-muted-foreground"
+          className="px-2 pb-2 text-xs text-foreground/75"
         >
           {notHere}
         </p>

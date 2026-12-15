@@ -76,10 +76,13 @@ a read-only view of the analysis the agent built, over our own EDA client:
   the tab links. The editing cells that copied the notebook were removed
   ([Strategist shows what the AI did](../decisions/strategist-shows-what-the-ai-did-and-the-site-edits.md)).
 - **Visualization cell**: renders the server-computed data with our own
-  ECharts components, in `apps/web/src/features/eda/cells/VizCell.tsx`; EDA
-  sends data, not images, so we are not importing web-monorepo React. The
-  `data-eda.viz` part carries a point cloud, so volcano and scatter render
-  and histogram, bar and boxplot get a named notice instead.
+  ECharts components, in `apps/web/src/features/eda/cells/VizCell.tsx` (with
+  a multi-comparison switcher across `vizHistory`); EDA sends data, not images,
+  so we are not importing web-monorepo React. Persisted `data-eda.viz` chunks
+  reference compressed `eda_viz_artifacts` rows (`artifactId` + summary counts)
+  and lazy-load full point clouds over `GET /api/v1/eda/viz/{artifact_id}` (or
+  the shared route), so volcano and scatter render while histogram, bar and
+  boxplot get a named notice instead.
 - **Export as step**: serializes the notebook state to `eda_analysis_spec` and
   inserts a `GenesByEdaSubset` / `GenesByEdaVizWithCompute` step into the
   current strategy, in `apps/web/src/features/eda/ExportStepButton.tsx` and
@@ -88,8 +91,9 @@ a read-only view of the analysis the agent built, over our own EDA client:
   thread with no strategy the export begins one.
 - **Persistence**: saves through `/users/{uid}/analyses/{project}` so analyses
   are visible on the VEuPathDB site too. Upstream stays the SSOT for user
-  artifacts, as with strategies; Strategist stores only the
-  `conversation_analyses` binding and its revision counter.
+  artifacts, as with strategies; Strategist stores the `conversation_analyses`
+  binding/revision counter plus compressed plot payloads in `eda_viz_artifacts`
+  (cloned on conversation fork/copy).
 
 Upstream's notebook presets (`differentialExpression`, `wgcnaCorrelation`,
 `antibodyArray` in `web-monorepo/packages/libs/eda/src/lib/notebook/`) encode

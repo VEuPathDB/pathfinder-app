@@ -33,10 +33,7 @@ export function ExportStepButton({ conversationId }: { conversationId: string })
         Export as step
       </Button>
       {!canExportRows ? (
-        <p
-          data-testid="eda-export-blocked"
-          className="text-[0.6875rem] text-muted-foreground"
-        >
+        <p data-testid="eda-export-blocked" className="text-xs text-foreground/75">
           This study cannot export genes as a step.
         </p>
       ) : null}

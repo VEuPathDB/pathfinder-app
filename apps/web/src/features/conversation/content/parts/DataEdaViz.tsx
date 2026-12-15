@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronsDownUp, ChevronsUpDown, Copy } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import type { UIMessage } from "ai";
 import type { EdaViz } from "@strategist/shared";
 import { edaVizPartSchema } from "@strategist/shared/generated/zod/edaVizPartSchema";
 
@@ -10,33 +11,38 @@ import { Figure } from "@/features/conversation/thread/Figure";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { ScatterChart } from "@/lib/components/charts/ScatterChart";
 import { VolcanoChart } from "@/lib/components/charts/VolcanoChart";
-import type {
-  EdaScatterSeries,
-  VolcanoThresholds,
-} from "@/lib/components/charts/types";
-import {
-  comparisonLine,
-  groupName,
-  sideCounts,
-  VOLCANO_SIDES,
-  type VolcanoSideKey,
-} from "@/lib/eda/comparison";
-import { selectedGenes } from "@/lib/eda/volcanoSelection";
+import type { VolcanoThresholds } from "@/lib/components/charts/types";
+import { comparisonLine, sideCounts } from "@/lib/eda/comparison";
 import { useEdaStore, useHydrateEdaPart } from "@/state/eda";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { StalePartNotice } from "../StalePartNotice";
 import { isCurrentWire } from "../currentWire";
 import { analysisSiteLinkFor, studyNameFor } from "./analysisStateParts";
+import { ArtifactPlotFrame, scatterSeries, VizReadouts } from "./DataEdaVizDetails";
 import { figureNumberFor } from "./figureNumbers";
 import { plotCaption } from "./plotCaptions";
 
 const COLLAPSED_HEIGHT = 220;
 const EXPANDED_HEIGHT = 480;
-const GENE_LIST_LIMIT = 12;
-const MUTED = "text-[0.6875rem] text-muted-foreground";
-const READOUT = `mt-1 ${MUTED}`;
-const SUMMARY = `cursor-pointer ${MUTED}`;
+
+function messageVizStats(
+  messages: readonly UIMessage[],
+  data: EdaViz,
+): { count: number; isFirst: boolean } {
+  for (const message of messages) {
+    const vizParts: EdaViz[] = [];
+    for (const part of message.parts) {
+      if (part.type !== "data-eda.viz" || !("data" in part)) continue;
+      vizParts.push(part.data as EdaViz);
+    }
+    const index = vizParts.findIndex((item) => item === data);
+    if (index >= 0) {
+      return { count: vizParts.length, isFirst: index === 0 };
+    }
+  }
+  return { count: 1, isFirst: true };
+}
 
 export function DataEdaViz({ data }: { data: unknown }) {
   if (!isCurrentWire(edaVizPartSchema, data)) {
@@ -48,48 +54,113 @@ export function DataEdaViz({ data }: { data: unknown }) {
 function EdaVizFigure({ data }: { data: EdaViz }) {
   useHydrateEdaPart({ kind: "viz", data });
   const thresholds = useEdaStore((s) => s.volcanoThresholds);
+  const [hydratedViz, setHydratedViz] = useState<EdaViz | null>(null);
+  const storeViz = useEdaStore((s) =>
+    data.artifactId == null
+      ? undefined
+      : s.vizHistory.find((entry) => entry.artifactId === data.artifactId),
+  );
+  const resolved =
+    hydratedViz !== null && hydratedViz.points.length > 0
+      ? hydratedViz
+      : storeViz !== undefined && storeViz.points.length > 0
+        ? storeViz
+        : data;
   const chat = useChatHelpers();
+  const msgStats = messageVizStats(chat.messages, data);
+  const secondaryInBatch = msgStats.count > 1 && !msgStats.isFirst;
+  const [openedBatchPlot, setOpenedBatchPlot] = useState(false);
   const [expanded, setExpanded] = useState(true);
+  const plotVisible = !secondaryInBatch || openedBatchPlot;
   const height = expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT;
-  const study = studyNameFor(chat.messages, data.analysisId);
-  const siteLink = analysisSiteLinkFor(chat.messages, data.analysisId);
-  const retained = `${data.retainedPoints.toLocaleString()} of ${data.totalPoints.toLocaleString()} genes retained: ${sideCounts(data.comparison, data.effectDirection ?? "upAndDown", { up: data.retainedUpIds.length, down: data.retainedDownIds.length })}`;
+  const study = studyNameFor(chat.messages, resolved.analysisId);
+  const siteLink = analysisSiteLinkFor(chat.messages, resolved.analysisId);
+  const upCount =
+    resolved.retainedUpIds.length > 0
+      ? resolved.retainedUpIds.length
+      : (resolved.retainedUpCount ?? 0);
+  const downCount =
+    resolved.retainedDownIds.length > 0
+      ? resolved.retainedDownIds.length
+      : (resolved.retainedDownCount ?? 0);
+  const retained = `${resolved.retainedPoints.toLocaleString()} of ${resolved.totalPoints.toLocaleString()} genes retained: ${sideCounts(resolved.comparison, resolved.effectDirection ?? "upAndDown", { up: upCount, down: downCount })}`;
+
+  const togglePlot = () => {
+    if (!plotVisible) {
+      setOpenedBatchPlot(true);
+      setExpanded(true);
+    } else {
+      setExpanded(!expanded);
+    }
+  };
 
   return (
     <Figure
       testId="data-eda-viz"
-      title={data.effectSizeLabel}
-      caption={plotCaption(data.caption ?? "", study, retained)}
+      title={resolved.effectSizeLabel}
+      caption={plotCaption(resolved.caption ?? "", study, retained)}
       exhibit={{ kind: "figure", number: figureNumberFor(chat.messages, data) }}
-      footer={<VizReadouts data={data} thresholds={thresholds} />}
+      footer={
+        <VizReadouts
+          data={resolved}
+          thresholds={thresholds}
+          analysisUrl={siteLink?.href ?? null}
+          siteId={siteLink?.siteId ?? null}
+        />
+      }
       action={
         siteLink !== null ? (
           <OpenInSiteLink href={siteLink.href} siteId={siteLink.siteId} />
         ) : null
       }
     >
-      <div>
-        {data.comparison != null ? (
-          <p data-testid="eda-viz-comparison" className={MUTED}>
-            {comparisonLine(data.comparison)}
-          </p>
-        ) : null}
-        <div className="flex justify-end">
+      <div className="overflow-hidden rounded-md border border-border/60 bg-background">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {resolved.comparison != null ? (
+              <p
+                data-testid="eda-viz-comparison"
+                className="text-xs font-medium text-foreground"
+              >
+                {comparisonLine(resolved.comparison)}
+              </p>
+            ) : (
+              <span className="text-xs font-medium text-foreground/75">
+                {resolved.chart === "volcano" ? "Volcano plot" : "Scatter plot"}
+              </span>
+            )}
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80 tabular-nums">
+              {`${resolved.retainedPoints.toLocaleString()} retained`}
+            </span>
+          </div>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={expanded ? "Collapse plot" : "Expand plot"}
-            onClick={() => setExpanded(!expanded)}
+            aria-label={plotVisible && expanded ? "Collapse plot" : "Expand plot"}
+            onClick={togglePlot}
           >
-            {expanded ? (
+            {plotVisible && expanded ? (
               <ChevronsDownUp className="size-3.5" aria-hidden />
             ) : (
               <ChevronsUpDown className="size-3.5" aria-hidden />
             )}
           </Button>
         </div>
-        <VizPlot data={data} height={height} thresholds={thresholds} />
+        {plotVisible ? (
+          <div className="p-3">
+            {resolved.artifactId != null && resolved.points.length === 0 ? (
+              <ArtifactPlotFrame
+                data={resolved}
+                artifactId={resolved.artifactId}
+                enabled={plotVisible}
+                onHydrated={setHydratedViz}
+              />
+            ) : (
+              <VizPlot data={resolved} height={height} thresholds={thresholds} />
+            )}
+          </div>
+        ) : null}
       </div>
     </Figure>
   );
@@ -104,7 +175,7 @@ interface VizBodyProps {
 function VizPlot({ data, height, thresholds }: VizBodyProps) {
   if (data.points.length === 0) {
     return (
-      <p data-testid="data-eda-viz-empty" className={READOUT}>
+      <p data-testid="data-eda-viz-empty" className="text-xs text-foreground/75">
         This comparison returned no points.
       </p>
     );
@@ -135,151 +206,12 @@ function VizPlot({ data, height, thresholds }: VizBodyProps) {
     case "bar":
     case "boxplot":
       return (
-        <p data-testid="data-eda-viz-unsupported-chart" className={READOUT}>
+        <p
+          data-testid="data-eda-viz-unsupported-chart"
+          className="text-xs text-foreground/75"
+        >
           {`${data.chart} plots are not available from this comparison, which returns one point per gene.`}
         </p>
       );
   }
-}
-
-/** The readouts and disclosures that belong under the caption. A chart the
- * thread cannot draw has none. */
-function VizReadouts({
-  data,
-  thresholds,
-}: {
-  data: EdaViz;
-  thresholds: VolcanoThresholds;
-}) {
-  if (data.points.length === 0) return null;
-  switch (data.chart) {
-    case "volcano":
-      return <VolcanoReadouts data={data} thresholds={thresholds} />;
-    case "scatter":
-      return (
-        <p data-testid="eda-viz-scatter-count" className={READOUT}>
-          {`${scatterSeries(data).x.length.toLocaleString()} of ${data.totalPoints.toLocaleString()} points plotted`}
-        </p>
-      );
-    case "histogram":
-    case "bar":
-    case "boxplot":
-      return null;
-  }
-}
-
-function VolcanoReadouts({
-  data,
-  thresholds,
-}: {
-  data: EdaViz;
-  thresholds: VolcanoThresholds;
-}) {
-  const genes = selectedGenes(data, thresholds);
-  const count = genes.selected.length;
-
-  return (
-    <>
-      <p data-testid="eda-viz-volcano-selection" className={READOUT}>
-        {`${count.toLocaleString()} ${count === 1 ? "gene" : "genes"} selected at these thresholds: ${sideCounts(data.comparison, thresholds.direction, { up: genes.up.length, down: genes.down.length })}`}
-      </p>
-      {VOLCANO_SIDES.map((side) => (
-        <GeneIds
-          key={side.key}
-          ids={genes[side.key]}
-          side={side.key}
-          name={groupName(data.comparison, side.group)}
-        />
-      ))}
-    </>
-  );
-}
-
-function GeneIds({
-  ids,
-  side,
-  name,
-}: {
-  ids: readonly string[];
-  side: VolcanoSideKey;
-  name: string;
-}) {
-  if (ids.length === 0) return null;
-  const listed = ids.slice(0, GENE_LIST_LIMIT);
-  const hidden = ids.length - listed.length;
-  return (
-    <details className="mt-1">
-      <summary className={`${SUMMARY} [&::marker]:content-none`}>
-        <span className="inline-flex items-center gap-1">
-          {`Gene ids higher in ${name} (${ids.length.toLocaleString()})`}
-          <CopyGeneIds
-            ids={ids}
-            label={`Copy gene ids higher in ${name}`}
-            testId={`eda-viz-copy-gene-ids-${side}`}
-          />
-        </span>
-      </summary>
-      <p data-testid={`eda-viz-volcano-genes-${side}`} className={READOUT}>
-        {hidden > 0
-          ? `${listed.join(", ")} and ${hidden.toLocaleString()} more`
-          : listed.join(", ")}
-      </p>
-    </details>
-  );
-}
-
-/** One scatter series in volcano coordinates. A point with no usable p-value
- * has no y and is left out. */
-function scatterSeries(data: EdaViz): EdaScatterSeries {
-  const x: number[] = [];
-  const y: number[] = [];
-  const pointIds: string[] = [];
-  for (const point of data.points) {
-    const pValue = point.pValue;
-    if (pValue === null || !Number.isFinite(pValue) || pValue <= 0) continue;
-    x.push(point.effectSize);
-    y.push(-Math.log10(pValue));
-    pointIds.push(point.pointId);
-  }
-  return { name: "Genes", x, y, pointIds };
-}
-
-/** Copies every selected gene id, comma separated. The label flips to a
- * check for a moment so the click answers itself. */
-function CopyGeneIds({
-  ids,
-  label,
-  testId,
-}: {
-  ids: readonly string[];
-  label: string;
-  testId: string;
-}) {
-  const [copied, setCopied] = useState(false);
-  const copy = (event: React.MouseEvent) => {
-    // A summary click toggles the disclosure; copying must not.
-    event.preventDefault();
-    event.stopPropagation();
-    void navigator.clipboard.writeText(ids.join(", "));
-    setCopied(true);
-    window.setTimeout(() => {
-      setCopied(false);
-    }, 1500);
-  };
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-xs"
-      aria-label={label}
-      data-testid={testId}
-      onClick={copy}
-    >
-      {copied ? (
-        <Check className="size-3" aria-hidden />
-      ) : (
-        <Copy className="size-3" aria-hidden />
-      )}
-    </Button>
-  );
 }

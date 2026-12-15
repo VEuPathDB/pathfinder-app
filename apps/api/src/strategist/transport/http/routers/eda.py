@@ -8,6 +8,7 @@ from uuid import UUID
 from assistant_core.conversation.authz import assert_owner
 from fastapi import APIRouter, Depends, Query
 
+from strategist.domain.eda_parts import EdaVizArtifactPayload
 from strategist.services.eda.binding import (
     bind_analysis,
     bound_conversation_analysis,
@@ -22,6 +23,7 @@ from strategist.services.eda.compute import (
     bound_volcano,
     stored_volcano_cut,
 )
+from strategist.services.eda.viz_artifacts import load_owned_viz_artifact
 from strategist.transport.http.deps import (
     AvailableSite,
     CurrentUser,
@@ -107,6 +109,20 @@ async def read_eda_viz(
             for point in view.points
         ],
         comparison=analysis_comparison(analysis),
+    )
+
+
+@studies_router.get("/viz/{artifact_id}", response_model=EdaVizArtifactPayload)
+async def get_eda_viz_artifact(
+    artifact_id: UUID,
+    session: DBSession,
+    user_id: CurrentUser,
+) -> EdaVizArtifactPayload:
+    """Read one stored differential-expression plot payload for the thread owner."""
+    return await load_owned_viz_artifact(
+        session,
+        artifact_id=artifact_id,
+        user_id=user_id,
     )
 
 
