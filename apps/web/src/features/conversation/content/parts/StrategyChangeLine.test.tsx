@@ -314,7 +314,7 @@ describe("StrategyChangeLine", () => {
 
     const lines = screen.getAllByTestId("strategy-change-line");
     for (const line of lines) {
-      expect(line).toHaveClass("rounded-lg", "border", "bg-muted");
+      expect(line).toHaveClass("rounded-lg", "border", "bg-muted/35");
       expect(line).not.toHaveClass("bg-card");
     }
     expect(lines.at(-1)).toHaveClass("border-border");

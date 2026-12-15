@@ -62,26 +62,3 @@ export function thoughtRun(
   }
   return texts;
 }
-
-/** True when no later non-empty reasoning part exists after this contiguous run. */
-export function isLatestThoughtRun(
-  parts: readonly Part[],
-  index: number,
-  quiet: (part: Part) => boolean,
-): boolean {
-  let end = index;
-  for (let at = index + 1; at < parts.length; at += 1) {
-    const part = parts[at];
-    if (part === undefined) continue;
-    if (part.type === "reasoning" && part.text.trim() !== "") {
-      end = at;
-    } else if (!quiet(part)) {
-      break;
-    }
-  }
-  for (let at = end + 1; at < parts.length; at += 1) {
-    const part = parts[at];
-    if (part?.type === "reasoning" && part.text.trim() !== "") return false;
-  }
-  return true;
-}

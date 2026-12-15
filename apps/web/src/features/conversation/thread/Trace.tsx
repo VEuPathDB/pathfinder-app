@@ -2,13 +2,12 @@
 
 import { useAuiState } from "@assistant-ui/react";
 import type { UIMessage } from "ai";
-import { ChevronRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import { buildTrace } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
 import type { WorkLine, WorkLines } from "@strategist/shared";
 
-import { cn } from "@/lib/utils/cn";
 import { countNoun } from "@/lib/utils/countNoun";
 
 import { answeredInALaterMessage } from "../content/parts/cardAnswers";
@@ -19,6 +18,7 @@ import {
 } from "../content/turnActivityContext";
 import { useChatHelpers, type ChatHelpers } from "../runtime/chatHelpersContext";
 import { resolveCrossPartLookupRun, splitWorkLinesWithLookups } from "./lookupGroups";
+import { TimelineRow } from "./TimelineRow";
 import type { TraceRowView } from "./traceTypes";
 import { turnUsageOf, usageLine } from "./turnUsage";
 import { useThreadDevMode } from "./useThreadDevMode";
@@ -56,43 +56,34 @@ function CatalogLookupCluster({
   end,
   showRaw,
   since,
+  showConnector,
 }: {
   lines: readonly WorkLine[];
   calls: ReadonlyMap<string, TraceRowView>;
   end: TurnEnd;
   showRaw: boolean;
   since: number;
+  showConnector: boolean;
 }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
-    <div
-      data-testid="catalog-lookup-cluster"
-      className="rounded-lg border border-border/60 bg-muted/20 text-sm"
-    >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/35"
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <Search aria-hidden className="size-4 shrink-0 text-foreground/65" />
-          <span className="truncate">Explored available searches</span>
-          <span className="shrink-0 text-xs font-normal text-foreground/70">
-            {`${lines.length} ${countNoun("lookup", lines.length)}`}
-          </span>
+    <TimelineRow
+      testId="catalog-lookup-cluster"
+      tone="neutral"
+      icon={<Search aria-hidden className="size-4" />}
+      title="Explored available searches"
+      trailing={
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80 tabular-nums">
+          {`${lines.length} ${countNoun("lookup", lines.length)}`}
         </span>
-        <ChevronRight
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 text-foreground/60 transition-transform",
-            open && "rotate-90",
-          )}
-        />
-      </button>
+      }
+      open={open}
+      onToggle={() => setOpen(!open)}
+      showConnector={showConnector}
+    >
       {open && (
-        <div className="mx-1.5 mb-1.5 space-y-1 rounded-md bg-background/60 px-2.5 py-1">
-          {lines.map((line) => (
+        <div className="space-y-0">
+          {lines.map((line, idx) => (
             <WorkLineRow
               key={line.callIds.join(" ")}
               line={line}
@@ -100,11 +91,12 @@ function CatalogLookupCluster({
               end={end}
               showRaw={showRaw}
               since={since}
+              showConnector={idx < lines.length - 1}
             />
           ))}
         </div>
       )}
-    </div>
+    </TimelineRow>
   );
 }
 
@@ -134,8 +126,8 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
 
   return (
     <CollapsibleTraceItem collapsed={collapsed}>
-      <div data-testid="work-group" className="space-y-1">
-        {segments.map((segment) =>
+      <div data-testid="work-group" className="space-y-0">
+        {segments.map((segment, idx) =>
           segment.kind === "cluster" ? (
             <CatalogLookupCluster
               key={`cluster-${segment.lines.map((l) => l.callIds.join("-")).join("_")}`}
@@ -144,6 +136,7 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
               end={end}
               showRaw={dev.showRaw}
               since={since}
+              showConnector={idx < segments.length - 1}
             />
           ) : (
             <WorkLineRow
@@ -153,6 +146,7 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
               end={end}
               showRaw={dev.showRaw}
               since={since}
+              showConnector={idx < segments.length - 1}
             />
           ),
         )}
@@ -171,7 +165,7 @@ export function TurnUsageLine(): ReactElement | null {
     <p
       data-testid="trace-usage"
       title="This turn"
-      className="mt-2 font-mono text-xs tabular-nums text-foreground/75"
+      className="mt-2 font-mono text-xs text-foreground/75 tabular-nums"
     >
       {usageLine(usage)}
     </p>

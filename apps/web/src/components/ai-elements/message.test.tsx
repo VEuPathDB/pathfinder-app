@@ -16,8 +16,8 @@ describe("a message's blocks", () => {
     const body = container.firstElementChild;
     if (!(body instanceof HTMLElement)) throw new Error("the content drew nothing");
     const tokens = body.className.split(/\s+/);
-    expect(tokens).toContain("gap-3");
-    expect(tokens.filter((token) => token.startsWith("gap-"))).toEqual(["gap-3"]);
+    expect(tokens).toContain("gap-4");
+    expect(tokens.filter((token) => token.startsWith("gap-"))).toEqual(["gap-4"]);
   });
 
   it("share that gap with the message's own action bar", () => {
@@ -28,7 +28,7 @@ describe("a message's blocks", () => {
     );
     const root = container.firstElementChild;
     if (!(root instanceof HTMLElement)) throw new Error("the message drew nothing");
-    expect(root.className.split(/\s+/)).toContain("gap-3");
+    expect(root.className.split(/\s+/)).toContain("gap-4");
   });
 });
 

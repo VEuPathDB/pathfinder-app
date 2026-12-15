@@ -99,12 +99,33 @@ def test_generic_search_lookup_promotes_reason_into_action() -> None:
         log,
         "c1",
         "search_for_searches",
-        {"query": "secretion signalp", "reason": "Find secreted proteins"},
+        {"query": "secretion signalp", "reason": "find secreted proteins"},
     )
     running = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="[]")))
 
+    assert _lines(running) == [("Find secreted proteins", None, None, "ok")]
+
+
+def test_smart_apostrophes_in_tool_reason_stay_intact() -> None:
+    log = WorkLog()
+    _called(
+        log,
+        "c1",
+        "probe_search",
+        {
+            "searchName": "A",
+            "reason": f"I{chr(0x2019)}m checking localization searches before combining",
+        },
+    )
+    running = log.saw(_wire(ToolOutputAvailableChunk(tool_call_id="c1", output="0")))
+
     assert _lines(running) == [
-        ("Searched catalog: Find secreted proteins", None, None, "ok")
+        (
+            "Checked searches",
+            None,
+            "I'm checking localization searches before combining",
+            "ok",
+        )
     ]
 
 

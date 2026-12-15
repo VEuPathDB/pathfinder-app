@@ -2,9 +2,10 @@
 
 import { useAuiState } from "@assistant-ui/react";
 
+import { TimelineRow } from "../thread/TimelineRow";
 import { selectStatusLabel } from "./liveLine";
 import { useLiveSince } from "./liveClock";
-import { ModelLine } from "./ModelLine";
+import { ModelLine, ThinkingIcon } from "./ModelLine";
 import { statusLineWith, useNowSeconds } from "./statusClock";
 
 export function AssistantThinkingPlaceholder() {
@@ -13,8 +14,11 @@ export function AssistantThinkingPlaceholder() {
   const now = useNowSeconds();
   if (label === null) return null;
   return (
-    <div data-testid="assistant-status" className="py-0.5 text-sm text-foreground/85">
-      <ModelLine moving text={statusLineWith(label, now - since)} />
-    </div>
+    <TimelineRow
+      testId="assistant-status"
+      tone="thought"
+      icon={<ThinkingIcon />}
+      title={<ModelLine moving text={statusLineWith(label, now - since)} />}
+    />
   );
 }

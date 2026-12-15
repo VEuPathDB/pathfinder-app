@@ -195,7 +195,7 @@ describe("DataBackgroundTaskStarted", () => {
     ]);
 
     const card = screen.getByTestId("data-background-task-started");
-    expect(card.className.split(/\s+/)).toContain("gap-3");
+    expect(card.className.split(/\s+/)).toContain("gap-4");
     expect(screen.getAllByTestId("task-row")[0]?.className).toBe("");
   });
 

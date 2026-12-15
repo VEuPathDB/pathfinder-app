@@ -310,7 +310,7 @@ describe("a turn's thoughts", () => {
     ]);
   });
 
-  it("opens thoughts with no line between them by default and toggles closed on click", async () => {
+  it("collapses thoughts by default, opens merged run on click, and folds back on second click", async () => {
     render(
       <Thread
         content={[
@@ -324,6 +324,13 @@ describe("a turn's thoughts", () => {
       />,
     );
 
+    const toggle = screen.getByRole("button", {
+      name: /Building a strategy for records/,
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("thinking-body")).toBeNull();
+
+    await userEvent.click(toggle);
     const body = screen.getByTestId("thinking-body");
     await within(body).findByText("I will exclude the fungi.");
     expect(
@@ -341,9 +348,7 @@ describe("a turn's thoughts", () => {
       ].join(""),
     );
 
-    await userEvent.click(
-      screen.getByRole("button", { name: /Building a strategy for records/ }),
-    );
+    await userEvent.click(toggle);
     expect(screen.queryByTestId("thinking-body")).toBeNull();
   });
 

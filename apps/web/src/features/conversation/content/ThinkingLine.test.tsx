@@ -34,19 +34,25 @@ describe("Thinking", () => {
 });
 
 describe("Thought", () => {
-  it("marks a finished thought with the thinking icon", () => {
+  it("marks a finished thought with the thinking icon and defaults collapsed", () => {
     render(<Thought texts={[SUMMARY]} />);
 
+    const thought = screen.getByTestId("thought");
     const button = screen.getByRole("button");
     expect([
       button.textContent,
-      button.querySelectorAll("[data-testid='thinking-icon']").length,
-    ]).toEqual(["Calculating expected overlap", 1]);
+      button.getAttribute("aria-expanded"),
+      thought.querySelectorAll("[data-testid='thinking-icon']").length,
+      screen.queryAllByTestId("thinking-body").length,
+    ]).toEqual(["Calculating expected overlap", "false", 1, 0]);
   });
 
-  it("opens a finished summary as markdown by default and folds it on click", async () => {
+  it("opens a finished summary as markdown on click and folds it on second click", async () => {
     render(<Thought texts={[SUMMARY]} />);
     const toggle = screen.getByRole("button", { name: /Calculating expected overlap/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    await userEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await screen.findByText("The two lists share 41 genes.");
     expect(screen.getByTestId("thinking-body")).toHaveTextContent(
@@ -60,13 +66,16 @@ describe("Thought", () => {
     ]).toEqual(["false", []]);
   });
 
-  it("names thinking with no title by its first sentence and renders it open whole", () => {
+  it("names thinking with no title by its first sentence and renders it whole when opened", async () => {
     render(<Thought texts={["Weighing the filter. It keeps blood stages."]} />);
 
-    expect([
-      screen.getByRole("button").textContent,
-      screen.getByTestId("thinking-body").textContent,
-    ]).toEqual(["Weighing the filter.", "Weighing the filter. It keeps blood stages."]);
+    const toggle = screen.getByRole("button");
+    expect(toggle.textContent).toBe("Weighing the filter.");
+
+    await userEvent.click(toggle);
+    expect(screen.getByTestId("thinking-body").textContent).toBe(
+      "Weighing the filter. It keeps blood stages.",
+    );
   });
 
   it("shows angle-bracket placeholders as written", async () => {
@@ -74,27 +83,10 @@ describe("Thought", () => {
       '**Offering rows**\n\nI\'ll keep the labels in the "Set <param> to <value> in <step>" format.';
     render(<Thought texts={[text]} />);
 
+    await userEvent.click(screen.getByRole("button", { name: /Offering rows/ }));
     await screen.findByText(/Set <param> to <value> in <step>/);
     expect(screen.getByTestId("thinking-body")).toHaveTextContent(
       'I\'ll keep the labels in the "Set <param> to <value> in <step>" format.',
     );
-  });
-
-  it("auto-collapses an earlier thought when superseded and preserves manual toggles", async () => {
-    const view = render(<Thought texts={[SUMMARY]} isLatest />);
-    const toggle = screen.getByRole("button", { name: /Calculating expected overlap/ });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("thinking-body")).toBeInTheDocument();
-
-    view.rerender(<Thought texts={[SUMMARY]} isLatest={false} />);
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryAllByTestId("thinking-body")).toHaveLength(0);
-
-    await userEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("thinking-body")).toBeInTheDocument();
-
-    view.rerender(<Thought texts={[SUMMARY]} isLatest={false} />);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
   });
 });

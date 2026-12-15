@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import { sitesOptions } from "@/lib/api/sites";
 import { hostingSite } from "@/lib/sites/hostingSite";
@@ -14,6 +14,8 @@ import {
   type OtherSiteExperiment,
 } from "./otherSites";
 
+const LOCAL_PREVIEW_LIMIT = 5;
+
 export function RelatedExperiments({
   localSearches = [],
   experiments = [],
@@ -23,45 +25,73 @@ export function RelatedExperiments({
   experiments: readonly OtherSiteExperiment[];
   currentSiteName?: string | null;
 }): ReactElement | null {
+  const [showAllLocal, setShowAllLocal] = useState(false);
   const { data: sites = [] } = useQuery(sitesOptions());
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const siteLabel =
     currentSiteName ??
     (origin !== "" ? (hostingSite(sites, origin)?.name ?? null) : null);
   if (localSearches.length === 0 && experiments.length === 0) return null;
+
+  const visibleLocal = showAllLocal
+    ? localSearches
+    : localSearches.slice(0, LOCAL_PREVIEW_LIMIT);
+  const hasMoreLocal = localSearches.length > LOCAL_PREVIEW_LIMIT;
+
   return (
-    <div data-testid="search-lookup-results" className="mt-2 space-y-3 pl-6">
+    <div data-testid="search-lookup-results" className="space-y-3">
       {localSearches.length > 0 && (
-        <section data-testid="trace-row-local-searches">
-          <h4 className="text-xs font-semibold text-foreground/80">
+        <section
+          data-testid="trace-row-local-searches"
+          className="overflow-hidden rounded-md border border-border/60 bg-background"
+        >
+          <h4 className="bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground/75">
             {siteLabel !== null && siteLabel !== ""
               ? `${siteLabel} searches (${localSearches.length})`
               : `Matching searches (${localSearches.length})`}
           </h4>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-[13px] text-foreground/90">
-            {localSearches.map((match) => (
-              <li key={match.name}>{match.displayName}</li>
+          <ol className="divide-y divide-border/50 text-[13px] text-foreground">
+            {visibleLocal.map((match, idx) => (
+              <li key={match.name} className="flex items-baseline gap-2.5 px-3 py-1.5">
+                <span className="w-5 shrink-0 text-right text-xs text-foreground/60 tabular-nums">
+                  {`${idx + 1}.`}
+                </span>
+                <span className="min-w-0 flex-1">{match.displayName}</span>
+              </li>
             ))}
           </ol>
+          {hasMoreLocal && (
+            <button
+              type="button"
+              onClick={() => setShowAllLocal(!showAllLocal)}
+              className="w-full bg-muted/25 px-3 py-1.5 text-left text-xs font-medium text-primary transition-colors hover:bg-muted/50"
+            >
+              {showAllLocal
+                ? "Show fewer"
+                : `Show all ${localSearches.length} searches`}
+            </button>
+          )}
         </section>
       )}
       {experiments.length > 0 && (
         <section data-testid="trace-row-other-sites">
-          <h4 className="text-xs font-semibold text-foreground/80">
-            {`Datasets on other sites (${experiments.length})`}
-          </h4>
-          <p className="mt-0.5 text-xs text-foreground/70">
-            For reference or orthology comparison; these datasets run on their own
-            VEuPathDB site.
-          </p>
-          <div className="mt-1.5 overflow-hidden rounded-md border border-border/60">
+          <div className="overflow-hidden rounded-md border border-border/60 bg-background">
+            <div className="bg-muted/40 px-3 py-1.5">
+              <h4 className="text-xs font-medium text-foreground/75">
+                {`Datasets on other sites (${experiments.length})`}
+              </h4>
+              <p className="mt-0.5 text-xs text-foreground/75">
+                For reference or orthology comparison; these datasets run on their own
+                VEuPathDB site.
+              </p>
+            </div>
             <table className="w-full border-collapse text-left text-[13px]">
               <thead>
-                <tr className="bg-muted/40 text-xs font-medium text-foreground/70">
-                  <th scope="col" className="px-2.5 py-1.5 font-medium">
+                <tr className="bg-muted/25 text-xs font-medium text-foreground/75">
+                  <th scope="col" className="px-3 py-1.5 font-medium">
                     Site
                   </th>
-                  <th scope="col" className="px-2.5 py-1.5 font-medium">
+                  <th scope="col" className="px-3 py-1.5 font-medium">
                     Dataset
                   </th>
                 </tr>
@@ -72,10 +102,10 @@ export function RelatedExperiments({
                   const { title, subtitle } = parseDatasetDisplay(experiment);
                   return (
                     <tr key={experiment.datasetId}>
-                      <td className="px-2.5 py-1.5 align-top font-medium whitespace-nowrap text-foreground">
+                      <td className="px-3 py-2 align-top font-medium whitespace-nowrap text-foreground">
                         {siteName}
                       </td>
-                      <td className="px-2.5 py-1.5 align-top">
+                      <td className="px-3 py-2 align-top">
                         {recordUrl === null ? (
                           <span className="font-medium text-foreground">{title}</span>
                         ) : (

@@ -86,10 +86,13 @@ export function TurnSummary(): ReactElement | null {
         data-testid="turn-summary-toggle"
         aria-expanded={open}
         onClick={toggle}
-        className="flex h-7 w-full items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+        className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-muted/50 hover:text-foreground"
       >
         <ChevronRight
-          className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")}
+          className={cn(
+            "size-4 shrink-0 text-foreground/60 transition-transform",
+            open && "rotate-90",
+          )}
           aria-hidden
         />
         <span data-testid="turn-summary-label">{labelOf(sections)}</span>

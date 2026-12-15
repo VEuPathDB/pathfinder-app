@@ -65,11 +65,11 @@ function Row({
         size="sm"
         disabled={!clickable}
         onClick={onClick}
-        className="h-auto w-full items-start justify-start gap-2 px-2 py-1.5 text-left font-normal whitespace-normal"
+        className="h-auto w-full items-start justify-start gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-normal whitespace-normal hover:bg-muted/50"
       >
         <CornerDownRight
           data-testid="follow-up-arrow"
-          className="mt-0.5 size-3.5 text-muted-foreground"
+          className="mt-0.5 size-4 text-muted-foreground"
           aria-hidden
         />
         <span className="min-w-0 flex-1">

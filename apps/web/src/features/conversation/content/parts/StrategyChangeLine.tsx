@@ -153,7 +153,7 @@ export function StrategyChangeLine({
       data-testid="strategy-change-line"
       data-count={change.countAfter ?? ""}
       className={cn(
-        "mt-3 flex flex-col overflow-hidden rounded-lg border bg-muted text-sm text-foreground",
+        "mt-3 flex flex-col overflow-hidden rounded-lg border bg-muted/35 text-sm text-foreground",
         now ? "border-border" : "border-border/60",
       )}
     >
@@ -167,7 +167,7 @@ export function StrategyChangeLine({
           <ChevronRight
             aria-hidden
             className={cn(
-              "size-3.5 shrink-0 transition-transform",
+              "size-4 shrink-0 text-foreground/60 transition-transform",
               open && "rotate-90",
             )}
           />

@@ -6,34 +6,24 @@ I need to explore how to build and search for signal peptides while excluding fu
 [Explored available searches | 5 lookups]
 Read the record types | 24 record types
 Identify the site's gene record type
-Looked up searches on PlasmoDB for genes with predicted signal peptide
+[Looked up searches on PlasmoDB for genes with predicted signal peptide | 10 searches]
 Find signal peptide gene search
-[10 searches]
 Matching searches (10)
-Predicted Signal Peptide
-Pfal 3D7 Predicted 3D Structure
-Exported Protein
-Epitope Presence (IEDB)
-AlphaFold Predictions
-Transmembrane Domain Count
-Mass Spec. Evidence
-Gene Lists from Pexel motif analysis of protein export to the erythrocyte membrane.
-P. knowlesi H essential genes via piggyBac screen Phenotype
-Gene Lists from HT motif for protein export to the erythrocyte membrane.
-Looked up searches on PlasmoDB for genes with no ortholog in fungal genomes
+1. | Predicted Signal Peptide
+2. | Pfal 3D7 Predicted 3D Structure
+3. | Exported Protein
+4. | Epitope Presence (IEDB)
+5. | AlphaFold Predictions
+[Show all 10 searches]
+[Looked up searches on PlasmoDB for genes with no ortholog in fungal genomes | 10 searches]
 Find ortholog pattern search to exclude fungi
-[10 searches]
 Matching searches (10)
-Orthology Phylogenetic Profile
-Transform by Orthology
-AlphaFold Predictions
-Pfal 3D7 Predicted 3D Structure
-Predicted Signal Peptide
-P. knowlesi H essential genes via piggyBac screen Phenotype
-Epitope Presence (IEDB)
-P. vivax P01 Transcriptome of P. vivax salivary gland sporozoites RNA-Seq (percentile)
-P. berghei ANKA Transcriptome during early and mid-stage P. berghei liver infection RNA-Seq (percentile)
-transcript ID
+1. | Orthology Phylogenetic Profile
+2. | Transform by Orthology
+3. | AlphaFold Predictions
+4. | Pfal 3D7 Predicted 3D Structure
+5. | Predicted Signal Peptide
+[Show all 10 searches]
 Read the search Predicted Signal Peptide | 2 parameters
 Read signal peptide search parameters
 Read the search Orthology Phylogenetic Profile | 3 parameters

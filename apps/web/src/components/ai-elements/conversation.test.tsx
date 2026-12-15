@@ -35,8 +35,8 @@ describe("the thread's message list", () => {
     const list = container.firstElementChild;
     if (!(list instanceof HTMLElement)) throw new Error("the list drew nothing");
     const tokens = list.className.split(/\s+/);
-    expect(tokens).toContain("gap-3");
-    expect(tokens.filter((token) => token.startsWith("gap-"))).toEqual(["gap-3"]);
+    expect(tokens).toContain("gap-4");
+    expect(tokens.filter((token) => token.startsWith("gap-"))).toEqual(["gap-4"]);
   });
 });
 

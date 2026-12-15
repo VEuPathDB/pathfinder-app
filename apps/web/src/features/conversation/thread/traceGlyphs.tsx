@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { TraceRowStatus } from "@veupathdb/assistant-client";
 
+import type { TimelineNodeTone } from "./TimelineRow";
 import type { ShownStatus } from "./workLines";
 
 export interface TraceGlyph {
@@ -200,4 +201,16 @@ export const LINE_TONES: Record<ShownStatus, LineTone> = {
     pill: WARN_PILL,
   },
   stopped: { mark: MUTED, text: MUTED, result: MUTED, pill: NEUTRAL_PILL },
+};
+
+export const TIMELINE_TONES: Record<ShownStatus, TimelineNodeTone> = {
+  running: "running",
+  waiting: "waiting",
+  ok: "neutral",
+  empty: "warn",
+  warn: "warn",
+  corrected: "muted",
+  failed: "failed",
+  declined: "warn",
+  stopped: "muted",
 };

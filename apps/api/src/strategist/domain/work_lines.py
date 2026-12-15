@@ -147,12 +147,7 @@ class WorkLine(CamelModel):
             action in ("Searched available searches", "Searching available searches")
             and reason
         ):
-            prefix = (
-                "Searching catalog: "
-                if action.startswith("Searching")
-                else "Searched catalog: "
-            )
-            action = f"{prefix}{reason}"
+            action = reason[:1].upper() + reason[1:]
             reason = None
         return cls(
             action=action,

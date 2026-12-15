@@ -349,10 +349,10 @@ describe("a group of a turn's work", () => {
     });
 
     const mark = screen.getByTestId("work-line-status");
-    expect([mark.getAttribute("data-status"), mark.className]).toEqual([
-      "running",
-      expect.stringContaining("animate-spin"),
-    ]);
+    expect([
+      mark.getAttribute("data-status"),
+      mark.querySelector(".animate-spin") !== null,
+    ]).toEqual(["running", true]);
     expect(screen.getByTestId("work-line-text")).toHaveTextContent(
       "Searching PlasmoDB",
     );
@@ -445,7 +445,11 @@ describe("a group of a turn's work", () => {
       [hostSite],
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Search results" }));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: /Searched PlasmoDB: Genes with a signal peptide/,
+      }),
+    );
 
     const local = screen.getByTestId("trace-row-local-searches");
     expect(local).toHaveTextContent("Predicted Signal Peptide");
@@ -656,7 +660,7 @@ describe("a group of a turn's work", () => {
     expect(combineCard).toHaveTextContent("27.1% kept");
   });
 
-  it("shows category icons without checkmarks on ok rows and places accessible attention icons before text", () => {
+  it("shows one category icon on ok nodes and one attention icon on flagged nodes", () => {
     show(
       [
         {
@@ -687,7 +691,80 @@ describe("a group of a turn's work", () => {
     expect(okStatus.querySelector(".lucide-check")).toBeNull();
 
     expect(emptyStatus.getAttribute("data-status")).toBe("empty");
-    expect(emptyStatus.querySelector(".lucide-search")).not.toBeNull();
+    expect(emptyStatus.querySelector(".lucide-search")).toBeNull();
     expect(within(emptyStatus).getByRole("img", { name: "No results" })).toBeVisible();
+  });
+
+  it("caps local search matches at 5 with a show-all toggle and suppresses redundant probe summaries", async () => {
+    const matches = Array.from({ length: 7 }, (_, idx) => ({
+      name: `Search_${idx + 1}`,
+      displayName: `Candidate Search ${idx + 1}`,
+      semanticSimilarity: 0.9 - idx * 0.05,
+    }));
+    const probeOutput = {
+      probes: [
+        {
+          label: "low variation",
+          searchDisplayName: "Short Variant Characteristics",
+          parameterSummary: "Organism: Plasmodium falciparum 3D7",
+          totalCount: 960,
+        },
+        {
+          label: "conserved",
+          searchDisplayName: "Orthology Phylogenetic Profile",
+          parameterSummary: "Included: 8 genomes",
+          totalCount: 5095,
+        },
+      ],
+    };
+    show(
+      [
+        {
+          action: "Find candidate searches",
+          result: "7 searches",
+          reason: null,
+          status: "ok",
+          callIds: ["call_find"],
+        },
+        {
+          action: "Checked 2 searches",
+          result:
+            "Short Variant Characteristics: 960, Orthology Phylogenetic Profile: 5,095",
+          reason: "Compare cutoffs",
+          status: "ok",
+          callIds: ["call_probe"],
+        },
+      ],
+      [
+        tool("search_for_searches", "call_find", { output: matches }),
+        tool("probe_search", "call_probe", { output: probeOutput }),
+      ],
+    );
+
+    const probeTable = screen.getByTestId("work-line-probe-details");
+    expect(probeTable.querySelector(".lucide-check")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Short Variant Characteristics: 960, Orthology Phylogenetic Profile: 5,095",
+      ),
+    ).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Find candidate searches/ }),
+    );
+    const localSection = screen.getByTestId("trace-row-local-searches");
+    expect(within(localSection).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(localSection).queryByText("Candidate Search 7")).toBeNull();
+
+    await userEvent.click(
+      within(localSection).getByRole("button", { name: "Show all 7 searches" }),
+    );
+    expect(within(localSection).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(localSection).getByText("Candidate Search 7")).toBeVisible();
+
+    await userEvent.click(
+      within(localSection).getByRole("button", { name: "Show fewer" }),
+    );
+    expect(within(localSection).getAllByRole("listitem")).toHaveLength(5);
   });
 });
