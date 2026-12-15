@@ -20,6 +20,8 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets.function import FunctionToolset
+from veupathdb.domain.parameters import VocabOption, entries_or_refusal
+from veupathdb.errors import ValidationError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.agent import build_single_agent
@@ -384,4 +386,87 @@ def test_a_sign_in_that_timed_out_says_the_site_did_not_answer() -> None:
     assert (
         refusal.detail
         == "Could not connect to toxodb (the site did not answer in time)."
+    )
+
+
+def _bad_vocab_error() -> Exception:
+    try:
+        entries_or_refusal(
+            "organism",
+            [
+                VocabOption(
+                    value="Plasmodium falciparum 3D7",
+                    display="Plasmodium falciparum 3D7",
+                ),
+                VocabOption(
+                    value="Plasmodium falciparum Dd2",
+                    display="Plasmodium falciparum Dd2",
+                ),
+            ],
+            ["Plasmodium falciparum"],
+        )
+    except ValidationError as exc:
+        return exc
+    pytest.fail("entries_or_refusal did not raise")
+
+
+@pytest.mark.asyncio
+async def test_service_refusal_retry_turns_veupathdb_validation_error_into_retry() -> (
+    None
+):
+    error = _bad_vocab_error()
+    with pytest.raises(ModelRetry) as caught:
+        await _route(error, {"organism": "Plasmodium falciparum"})
+
+    message = str(caught.value)
+    assert "Plasmodium falciparum 3D7" in message
+
+
+@pytest.mark.foreign_tool_names("test tool raises VEuPathDB VocabularyEntryError")
+@pytest.mark.asyncio
+async def test_keyed_refusal_toolset_charges_veupathdb_validation_error() -> None:
+    def _refusing_lookup(organism: str) -> str:
+        del organism
+        raise _bad_vocab_error()
+
+    deps = _deps()
+    toolsets = [
+        KeyedRefusalToolset(wrapped=FunctionToolset[LeadDeps](tools=[_refusing_lookup]))
+    ]
+    agent: Agent[LeadDeps, str] = Agent(
+        streamed(
+            lambda messages, info: (
+                ModelResponse(parts=[TextPart(content="corrected")])
+                if any(isinstance(p, ToolReturnPart) for m in messages for p in m.parts)
+                else ModelResponse(
+                    parts=[
+                        ToolCallPart(
+                            tool_name="_refusing_lookup",
+                            args={"organism": "Plasmodium falciparum"},
+                        )
+                    ]
+                )
+            )
+        ),
+        deps_type=LeadDeps,
+        toolsets=toolsets,
+        capabilities=agent_capabilities([], toolsets=toolsets),
+        retries=1,
+    )
+
+    result = await agent.run("lookup organism", deps=deps)
+
+    assert result.output == "corrected"
+    (refused,) = [
+        part
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+    assert "Plasmodium falciparum 3D7" in str(refused.content)
+    assert (
+        deps.refusal_book.ledger.used(
+            RefusalKey(check="_refusing_lookup", parameter="organism")
+        )
+        == 1
     )

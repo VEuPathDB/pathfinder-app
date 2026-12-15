@@ -18,7 +18,7 @@ import { ModelLine, ThinkingIcon } from "./ModelLine";
 import { statusLineWith, useNowSeconds } from "./statusClock";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { thoughtHeading } from "./thoughtHeading";
-import { drawsNothing, thoughtRun } from "./thoughtRun";
+import { drawsNothing, isLatestThoughtRun, thoughtRun } from "./thoughtRun";
 import { CollapsibleTraceItem, useTurnActivityCollapsed } from "./turnActivityContext";
 
 export function Thinking({ since }: { since: number }): ReactElement {
@@ -33,16 +33,32 @@ export function Thinking({ since }: { since: number }): ReactElement {
   );
 }
 
-export function Thought({ texts }: { texts: readonly string[] }): ReactElement {
-  const [open, setOpen] = useState(false);
+export function Thought({
+  texts,
+  autoOpen = false,
+}: {
+  texts: readonly string[];
+  autoOpen?: boolean;
+}): ReactElement {
+  const [open, setOpen] = useState(autoOpen);
+  const [prevAutoOpen, setPrevAutoOpen] = useState(autoOpen);
+  const [manual, setManual] = useState(false);
+  if (autoOpen !== prevAutoOpen) {
+    setPrevAutoOpen(autoOpen);
+    if (!manual) setOpen(autoOpen);
+  }
   const { title, body } = thoughtHeading(texts);
+  const toggle = () => {
+    setManual(true);
+    setOpen(!open);
+  };
   return (
     <TimelineRow
       testId="thought"
       tone="thought"
       icon={<ThinkingIcon />}
       open={open}
-      onToggle={() => setOpen(!open)}
+      onToggle={toggle}
       title={<ModelLine moving={false} text={title} />}
     >
       {open && body !== "" && (
@@ -61,7 +77,7 @@ export function Thought({ texts }: { texts: readonly string[] }): ReactElement {
 
 const PART_AT = z.object({ type: z.literal("index"), index: z.number() });
 
-function useThoughtRun(): string[] | null {
+function useThoughtState(): { run: string[] | null; autoOpen: boolean } {
   const aui = useAui();
   const chat = useChatHelpers();
   const { index } = PART_AT.parse(aui.part.query);
@@ -69,12 +85,15 @@ function useThoughtRun(): string[] | null {
   const live = useAuiState((s) => s.message.status?.type === "running");
   const quiet = (part: Parameters<typeof drawsNothing>[0]) =>
     drawsNothing(part, chat.messages);
-  return thoughtRun(parts, index, live ? parts.length - 1 : -1, quiet);
+  return {
+    run: thoughtRun(parts, index, live ? parts.length - 1 : -1, quiet),
+    autoOpen: live && isLatestThoughtRun(parts, index, quiet),
+  };
 }
 
 export const ThinkingLine: ReasoningMessagePartComponent = ({ status }) => {
   const since = useLiveSince();
-  const run = useThoughtRun();
+  const { run, autoOpen } = useThoughtState();
   const collapsed = useTurnActivityCollapsed();
   const thoughtLive = useAuiState((s) => selectThoughtLive(s.message));
   if (status.type === "running" && thoughtLive) {
@@ -83,7 +102,7 @@ export const ThinkingLine: ReasoningMessagePartComponent = ({ status }) => {
   if (run === null) return null;
   return (
     <CollapsibleTraceItem collapsed={collapsed}>
-      <Thought texts={run} />
+      <Thought texts={run} autoOpen={autoOpen} />
     </CollapsibleTraceItem>
   );
 };

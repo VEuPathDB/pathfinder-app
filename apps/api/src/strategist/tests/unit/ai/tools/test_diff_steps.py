@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from pydantic_ai import ModelRetry, RunContext
-from veupathdb.domain.parameters import StringValue
+from veupathdb.domain.parameters import StringValue, VocabOption, entries_or_refusal
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 from veupathdb.errors import WDKError
 from veupathdb.wdk.ai_expression import AiExpressionStatus, AiExpressionSummary
@@ -18,12 +18,14 @@ from strategist.ai.tools.standalone import record_reads
 from strategist.ai.tools.standalone.diff_steps import StepDiffResult, diff_steps
 from strategist.ai.tools.standalone.gene import ReadGenesResult, read_genes
 from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
+from strategist.domain.refusal import Check, RefusalKey
 from strategist.domain.strategy.draft import (
     DraftEntry,
     DraftSampleRecord,
     DraftStepSummary,
 )
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
+from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.gene_records import read as gene_read
 from strategist.services.gene_records.read import GeneRecordSummary
 from strategist.services.gene_sets.step_genes import StepIds
@@ -247,3 +249,44 @@ async def test_list_columns_and_read_records_mode_validation() -> None:
 
     with pytest.raises(ModelRetry, match="Pass either wdk_step_id or record_type"):
         await record_reads.list_columns(ctx)
+
+
+async def test_read_genes_turns_vocabulary_entry_error_into_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _bad_organism(
+        _site: str,
+        query: str,
+        *,
+        organism: str | None = None,
+        limit: int = 10,
+        about: object = None,
+    ) -> GeneSearchResult:
+        del query, limit, about
+        entries_or_refusal(
+            "organism",
+            [
+                VocabOption(
+                    value="Plasmodium falciparum 3D7",
+                    display="Plasmodium falciparum 3D7",
+                ),
+                VocabOption(
+                    value="Plasmodium falciparum Dd2",
+                    display="Plasmodium falciparum Dd2",
+                ),
+            ],
+            [organism or ""],
+        )
+        return GeneSearchResult(records=[], total_count=0)
+
+    monkeypatch.setattr(gene_mod, "lookup_genes_by_text", _bad_organism)
+    ctx = lead_run_context()
+
+    with pytest.raises(ProblemsRefusal) as caught:
+        await read_genes(ctx, query="AMA1", organism="Plasmodium falciparum")
+
+    assert "Plasmodium falciparum 3D7" in str(caught.value)
+    assert caught.value.closing == "Nothing was read."
+    assert [problem.key for problem in caught.value.problems.found] == [
+        RefusalKey(check=Check.STATED_VALUE, parameter="organism")
+    ]

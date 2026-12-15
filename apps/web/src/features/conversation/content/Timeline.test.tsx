@@ -545,4 +545,51 @@ describe("a turn's thoughts", () => {
 
     expect(order()).toEqual(["Here"]);
   });
+
+  it("keeps only the most recent settled thought expanded while running and collapses all when finished", async () => {
+    const firstTurn = [
+      thought(PLANNED),
+      lookup("call_types", "get_record_types"),
+      group("work-lines-call_types", [readLine("Read the record types", "call_types")]),
+    ];
+    const view = render(<Thread content={firstTurn} running status="streaming" />);
+    const firstToggle = screen.getByRole("button", {
+      name: /Building a strategy for records/,
+    });
+    expect(firstToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("thinking-body")).toHaveTextContent(
+      "I need the record types first.",
+    );
+
+    const secondTurn = [
+      ...firstTurn,
+      thought(SEARCHED_FOR),
+      lookup("call_find", "search_for_searches"),
+      group("work-lines-call_find", [readLine("Ran a search lookup", "call_find")]),
+    ];
+    view.rerender(<Thread content={secondTurn} running status="streaming" />);
+    const secondToggle = screen.getByRole("button", {
+      name: /Searching for gene patterns/,
+    });
+    expect(firstToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(secondToggle.getAttribute("aria-expanded")).toBe("true");
+    const bodies = screen.getAllByTestId("thinking-body");
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toHaveTextContent("An ortholog pattern search fits.");
+
+    view.rerender(
+      <Thread
+        content={[...secondTurn, text("Here are the genes")]}
+        running={false}
+        status="ready"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("activity-trace-toggle"));
+    expect(
+      screen
+        .getByRole("button", { name: /Searching for gene patterns/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(screen.queryAllByTestId("thinking-body")).toHaveLength(0);
+  });
 });

@@ -6,6 +6,7 @@ from collections.abc import AsyncIterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
+import veupathdb.errors
 from assistant_core.capabilities.refused_calls import CallRefused, MarkRefusedCalls
 from assistant_core.graph.tool_summary import summary_chunks
 from assistant_core.platform.observability import ReasoningEffortOnSpan
@@ -43,6 +44,7 @@ from strategist.domain.refusal import (
 from strategist.platform.declined import DeclinedRequests
 from strategist.platform.durable_worker import DurableCallsRefused
 from strategist.platform.errors import AppError, ProviderKeyError
+from strategist.platform.library_refusals import library_problems
 from strategist.platform.model_attempts import WholeResponsesOnly, model_retries
 from strategist.platform.refusal_keys import (
     argument_problems,
@@ -130,6 +132,9 @@ class ServiceRefusalRetry(AbstractCapability[AgentDepsT]):
         error: Exception,
     ) -> Any:
         del ctx, call, tool_def
+        if isinstance(error, veupathdb.errors.ValidationError):
+            msg = f"{error.code}: {error}"
+            raise ModelRetry(msg) from error
         if not isinstance(error, AppError) or not the_model_can_correct(error):
             raise error
         raise ModelRetry(refusal_retry_message(args, error)) from error
@@ -247,7 +252,9 @@ def last_answer(ctx: RunContext[Any]) -> bool:
 
 
 def _refused_problems(
-    tool: ToolDefinition, args: dict[str, Any], error: ModelRetry | AppError
+    tool: ToolDefinition,
+    args: dict[str, Any],
+    error: ModelRetry | AppError | veupathdb.errors.ValidationError,
 ) -> Problems:
     key = call_key(tool, args)
     match error:
@@ -255,6 +262,8 @@ def _refused_problems(
             return problems_of_retry(error, key)
         case AppError() if the_model_can_correct(error):
             return Problems.one(key, refusal_retry_message(args, error))
+        case veupathdb.errors.ValidationError():
+            return library_problems(error, key)
         case _:
             raise error
 
@@ -309,7 +318,7 @@ class KeyedRefusalToolset[DepsT: KeepsRefusals](WrapperToolset[DepsT]):
         book = ctx.deps.refusal_book
         try:
             result = await self.wrapped.call_tool(name, tool_args, ctx, tool)
-        except (ModelRetry, AppError) as error:
+        except (ModelRetry, AppError, veupathdb.errors.ValidationError) as error:
             raise answered(
                 book,
                 _refused_problems(tool.tool_def, tool_args, error),

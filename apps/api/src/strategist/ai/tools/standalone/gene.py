@@ -10,7 +10,7 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
-from veupathdb.errors import VEuPathDBError
+from veupathdb.errors import ValidationError, VEuPathDBError
 from veupathdb_mcp.gene_lookup import GeneSearchResult, lookup_genes_by_text
 from veupathdb_mcp.wdk import GeneExpressionSummary, get_gene_expression_summary
 
@@ -18,6 +18,9 @@ from strategist.ai.tools.standalone.gene_record import (
     GeneRecordReader,
     to_read_record,
 )
+from strategist.domain.refusal import Check, RefusalKey
+from strategist.platform.library_refusals import library_problems
+from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.gene_records import read
 from strategist.services.gene_records.read import GeneRecordSummary
 
@@ -141,7 +144,8 @@ async def read_genes(
     Args:
         gene_ids: 1 to 25 gene IDs on this site, e.g. ``['PF3D7_1133400']``.
         query: Free-text gene lookup query (e.g. ``'PfAP2-G'`` or ``'Pfs25'``).
-        organism: Optional organism filter for ``query`` lookups.
+        organism: Optional exact organism/strain name on this site (for example,
+            ``'Plasmodium falciparum 3D7'``), or omit to search across organisms.
         limit: Max search hits when ``query`` is used (default 10, max 50).
         include_expression: Also fetch the site's cached expression summary
             for each gene in ``gene_ids``.
@@ -161,13 +165,19 @@ async def read_genes(
     if not query:
         msg = "Pass gene_ids (1-25 IDs) to read records or query to look up genes."
         raise ModelRetry(msg)
-    found = await lookup_genes_by_text(
-        ctx.deps.site_id,
-        query,
-        organism=organism,
-        limit=max(1, min(limit, 50)),
-        about=ctx.deps.resolving(),
-    )
+    try:
+        found = await lookup_genes_by_text(
+            ctx.deps.site_id,
+            query,
+            organism=organism,
+            limit=max(1, min(limit, 50)),
+            about=ctx.deps.resolving(),
+        )
+    except ValidationError as exc:
+        raise ProblemsRefusal(
+            library_problems(exc, RefusalKey(check=Check.STATED_VALUE)),
+            "Nothing was read.",
+        ) from exc
     return with_summary(
         ReadGenesResult(mode="lookup", search=found),
         action=f"Looked up genes for {query}",
