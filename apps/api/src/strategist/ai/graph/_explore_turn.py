@@ -25,6 +25,7 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.exchanges import Exchange, approval_card
 from strategist.domain.modes import EXPLORE_PHASE
+from strategist.domain.strategy.draft_checkpoint import serialize_draft_workspace
 
 
 @dataclass(frozen=True)
@@ -136,6 +137,11 @@ def explore_state_delta(
     spent: SpendMeter,
     memories: list[MemoryValue],
 ) -> dict[str, Any]:
+    deps.state.domain.parked_drafts = (
+        serialize_draft_workspace(deps.drafts)
+        if parked is not None and deps.drafts.order
+        else None
+    )
     delta: dict[str, Any] = {
         "domain": deps.state.domain,
         "retrieved_memories": memories,

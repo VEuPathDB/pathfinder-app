@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from strategist.ai.single.descriptions import CONSULT_DESCRIPTION
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 
 
@@ -110,3 +111,32 @@ def test_mid_turn_tool_unlocking_is_stated() -> None:
     ]
 
     assert [fact for fact in facts if fact not in text] == []
+
+
+def test_clarifying_question_policy_guides_open_forks_without_blocking_defaults() -> (
+    None
+):
+    text = _flat(SINGLE_INSTRUCTIONS)
+    tools_section = text.split("## How a turn goes")[0]
+    assert "consult_user" in tools_section
+    assert "asking only when nothing sensible can be built" not in text
+    for phrase in (
+        "Clarifying questions:",
+        "investigate cheap facts yourself",
+        "materially different strategies",
+        "recommended default on each",
+        "build straight through without asking",
+        "Never re-ask once answered or skipped",
+    ):
+        assert phrase in text
+
+    consult = _flat(CONSULT_DESCRIPTION)
+    assert "a value with no sensible default" not in consult
+    assert "cannot go on without" not in consult
+    for phrase in (
+        "materially different strategies",
+        "Check the site catalog first",
+        "recommended default",
+        "Do not use this when the request is already clear",
+    ):
+        assert phrase in consult

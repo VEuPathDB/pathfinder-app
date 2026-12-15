@@ -36,6 +36,7 @@ from strategist.domain.separation import SeparationOffer
 from strategist.domain.statistic_facts import StatisticFact
 from strategist.domain.strategy.build_outcome import BuiltCounts
 from strategist.domain.strategy.computed_groups import HeldComparison
+from strategist.domain.strategy.draft_checkpoint import SerializedDraftWorkspace
 from strategist.domain.strategy.question_options import PickTail, TailRule
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.reading_plan import OfferedReading
@@ -89,6 +90,8 @@ class StrategyDomainState(BaseModel):
     control_sets: list[NamedControlSet] = Field(default_factory=list)
     follow_ups: FollowUpRows = Field(default_factory=FollowUpRows)
     replacements_asked: dict[str, str] = Field(default_factory=dict)
+    # In-progress draft workspace kept only while the turn is parked on a card or task.
+    parked_drafts: SerializedDraftWorkspace | None = None
 
     def for_another_account(self) -> StrategyDomainState:
         return self.model_copy(
@@ -100,6 +103,7 @@ class StrategyDomainState(BaseModel):
                 "shown_memories": [],
                 "follow_ups": self.follow_ups.replaced_by(()),
                 "replacements_asked": {},
+                "parked_drafts": None,
             }
         )
 
@@ -114,6 +118,7 @@ class StrategyDomainState(BaseModel):
         self.tail_picks = {}
         self.separation_offers = {}
         self.control_sets = []
+        self.parked_drafts = None
 
     def record_zero_results(self, graph: StrategyGraph, counts: BuiltCounts) -> None:
         known = {entry.search_name for entry in self.zero_result_history}

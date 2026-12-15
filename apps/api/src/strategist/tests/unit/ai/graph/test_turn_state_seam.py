@@ -68,6 +68,7 @@ DOMAIN_FIELDS = {
     "control_sets",
     "follow_ups",
     "replacements_asked",
+    "parked_drafts",
 }
 
 STRATEGY_RESOURCES = {

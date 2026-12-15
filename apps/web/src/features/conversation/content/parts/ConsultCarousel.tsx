@@ -19,6 +19,7 @@ import {
   answersOf,
   isAnswered,
   movedTo,
+  recommendedAnswersOf,
   toggled,
   withNote,
 } from "./consultDraft";
@@ -49,20 +50,23 @@ export function ConsultCarousel({
   const current = q ? draft.answers[q.id] : undefined;
   const currentAnswered = q ? isAnswered(q, current) : true;
   const isLast = index >= questions.length - 1;
+  const recommended = recommendedAnswersOf(questions, draft);
 
   const go = (next: number) => onDraft(movedTo(draft, questions, next));
 
   return (
     <div
       data-testid="consult-carousel"
-      className="space-y-3 rounded-xl border border-border bg-card p-3"
+      className="space-y-3.5 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
-        <HelpCircle className="size-4 text-muted-foreground" aria-hidden />A few
-        questions before I build the plan
+        <HelpCircle className="size-4 text-muted-foreground" aria-hidden />
+        {questions.length === 1
+          ? "A quick question to narrow this down"
+          : "A few questions to narrow this down"}
         <span
           data-testid="consult-place"
-          className="ml-auto text-[0.6875rem] text-muted-foreground tabular-nums"
+          className="ml-auto text-[13px] text-foreground/65 tabular-nums"
         >
           {index + 1} of {questions.length}
         </span>
@@ -101,7 +105,7 @@ export function ConsultCarousel({
           </AnimatePresence>
         </div>
 
-        <div className="mt-2.5 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
             type="button"
             size="sm"
@@ -122,6 +126,17 @@ export function ConsultCarousel({
           >
             Skip these questions
           </Button>
+          {recommended !== null && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleConsultSubmit(chat, pending, recommended)}
+              data-testid="consult-use-recommended"
+            >
+              Use recommended
+            </Button>
+          )}
           {isLast ? (
             <Button
               type="button"
@@ -164,15 +179,17 @@ function ConsultSlide({
 }) {
   const chosen = answer?.labels ?? [];
   return (
-    <div data-testid="consult-slide" className="space-y-2">
-      <p className="text-sm font-medium text-foreground">{question.prompt}</p>
+    <div data-testid="consult-slide" className="space-y-2.5">
+      <p className="text-sm leading-snug font-medium text-foreground">
+        {question.prompt}
+      </p>
       {question.context != null && question.context !== "" && (
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-[13px] leading-relaxed text-foreground/75">
           {question.context}
         </p>
       )}
       {question.kind !== "free_text" && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {(question.options ?? []).map((opt) => {
             const isChosen = chosen.includes(opt.label);
             return (
@@ -201,7 +218,7 @@ function ConsultSlide({
                   >
                     {isChosen && <Check className="size-3" aria-hidden />}
                   </span>
-                  <span className="text-xs font-medium text-foreground">
+                  <span className="text-sm font-medium text-foreground">
                     {opt.label}
                   </span>
                   {opt.recommended === true && (
@@ -211,7 +228,7 @@ function ConsultSlide({
                   )}
                 </div>
                 {opt.description != null && opt.description !== "" && (
-                  <p className="mt-1 pl-6 text-[0.6875rem] text-muted-foreground">
+                  <p className="mt-1 pl-6 text-[13px] leading-relaxed text-foreground/70">
                     {opt.description}
                   </p>
                 )}

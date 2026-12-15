@@ -39,6 +39,7 @@ def _clicked_row(
     state: PipelineState, row_id: str
 ) -> Command[Literal["single", "apply_row"]] | None:
     domain = rebuilt_state(state).domain
+    domain.parked_drafts = None
     row = domain.follow_ups.open(row_id)
     if row is None:
         return None
@@ -66,6 +67,7 @@ async def route_turn_node(
     writer = get_stream_writer()
     meter = SpendMeter()
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
+    handed.domain.parked_drafts = None
 
     async def charge() -> None:
         await charge_spend(

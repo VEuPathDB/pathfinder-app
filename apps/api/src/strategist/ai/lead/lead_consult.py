@@ -19,7 +19,7 @@ async def consult_user(
     *,
     reply: CardReply,
 ) -> ToolReturn[list[UserQuestionAnswer]]:
-    """Ask the researcher a question the turn cannot go on without.
+    """Ask the researcher structured clarifying questions and pause the turn until answered.
 
     A question a tool recorded is asked exactly as recorded: its prompt and
     its option labels. This pauses the turn; the answers come back to you.

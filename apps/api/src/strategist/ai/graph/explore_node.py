@@ -82,6 +82,8 @@ from strategist.ai.single.model import LeadModelContext, resolve_explore_model_c
 from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.reply_note import render_note
+from strategist.domain.strategy.draft import DraftWorkspace
+from strategist.domain.strategy.draft_checkpoint import restore_draft_workspace
 from strategist.platform.model_catalog import compaction_target
 from strategist.platform.model_keys import turn_paid_by
 from strategist.platform.tiers import EXPLORE_ROLE
@@ -285,6 +287,15 @@ class _Seat:
     held: Callable[[LeadDeps], bool]
 
 
+def restored_drafts(state: PipelineState, *, fresh: bool) -> DraftWorkspace:
+    """Keep prior draft handles only when resuming a parked pause in this turn."""
+    return (
+        DraftWorkspace()
+        if fresh
+        else restore_draft_workspace(state.domain.parked_drafts)
+    )
+
+
 async def _run_explore_turn(
     state: PipelineState, runtime: Runtime[Context], seat: _Seat
 ) -> Command[Literal["finalize_turn"]]:
@@ -303,6 +314,7 @@ async def _run_explore_turn(
         runtime=context,
         retrieved_memories=memories,
         linked_pages=await read_linked_pages(state.user_prompt),
+        drafts=restored_drafts(state, fresh=fresh),
     )
     if fresh:
         state.domain.record_request_text(state.user_prompt)

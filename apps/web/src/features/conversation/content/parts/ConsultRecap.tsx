@@ -47,20 +47,20 @@ export function ConsultRecapView({ recap }: { recap: ConsultRecap }) {
   return (
     <div
       data-testid="consult-recap"
-      className="space-y-2.5 rounded-xl border border-border bg-card p-3"
+      className="space-y-2.5 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
         <HelpCircle className="size-4 text-muted-foreground" aria-hidden />
         Your answers
       </div>
-      <ul data-testid="consult-recap-pairs" className="space-y-3 text-xs">
+      <ul data-testid="consult-recap-pairs" className="space-y-3 text-sm">
         {recap.questions.map((q) => (
           <li key={q.id} className="space-y-1 leading-snug">
             <p data-testid="consult-recap-question" className="text-foreground">
-              <span className="font-medium text-muted-foreground">Q:</span> {q.prompt}
+              <span className="font-medium text-foreground/65">Q:</span> {q.prompt}
             </p>
             <p data-testid="consult-recap-answer" className="text-foreground">
-              <span className="font-medium text-muted-foreground">A:</span>{" "}
+              <span className="font-medium text-foreground/65">A:</span>{" "}
               {answerText(answerByQuestion.get(q.id))}
             </p>
           </li>
@@ -74,15 +74,15 @@ export function ConsultSetAsideView({ questions }: { questions: ConsultQuestion[
   return (
     <div
       data-testid="consult-set-aside"
-      className="space-y-2 rounded-xl border border-border bg-card p-3"
+      className="space-y-2 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
         <HelpCircle className="size-4 text-muted-foreground" aria-hidden />
         You answered in your next message.
       </div>
-      <ul className="space-y-1 text-xs">
+      <ul className="space-y-1.5 text-[13px]">
         {questions.map((q) => (
-          <li key={q.id} className="leading-snug text-muted-foreground">
+          <li key={q.id} className="leading-snug text-foreground/75">
             {q.prompt}
           </li>
         ))}

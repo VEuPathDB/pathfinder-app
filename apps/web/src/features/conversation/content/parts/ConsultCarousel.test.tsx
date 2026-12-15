@@ -258,3 +258,114 @@ describe("the consult card can be skipped", () => {
     expect(useConsultAnswersStore.getState().byApprovalId).toEqual({});
   });
 });
+
+function recommendedPendingMessage(count: 1 | 2): UIMessage {
+  const questions = [
+    {
+      id: "stage",
+      kind: "single_choice",
+      prompt: "Which life stage should I prioritize?",
+      options: [
+        { label: "Asexual blood stage", recommended: true },
+        { label: "Transmission stages" },
+      ],
+      allowNotes: true,
+    },
+    {
+      id: "variation",
+      kind: "single_choice",
+      prompt: "Should candidates be conserved or polymorphic?",
+      options: [
+        { label: "Low variation (conserved)", recommended: true },
+        { label: "High variation (immune pressure)" },
+      ],
+      allowNotes: true,
+    },
+  ].slice(0, count);
+  return {
+    id: "m1",
+    role: "assistant",
+    parts: [
+      {
+        type: "tool-consult_user",
+        toolCallId: "call_rec_1",
+        state: "approval-requested",
+        approval: { id: "approval-rec" },
+        input: { questions },
+      },
+    ] as UIMessage["parts"],
+  };
+}
+
+function RecommendedCarousel({
+  count,
+  chat = chatStub(),
+}: {
+  count: 1 | 2;
+  chat?: ChatHelpers;
+}) {
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  return (
+    <ConsultCarousel
+      pending={pendingOf(recommendedPendingMessage(count))}
+      chat={chat}
+      draft={draft}
+      onDraft={setDraft}
+    />
+  );
+}
+
+describe("one-click recommended defaults", () => {
+  beforeEach(() => {
+    useConsultAnswersStore.setState({ byApprovalId: {} });
+  });
+
+  it("hides Use recommended when an unanswered question has no recommended default", () => {
+    renderCarousel();
+    expect(screen.getByTestId("consult-skip")).toHaveTextContent(
+      "Skip these questions",
+    );
+    expect(screen.queryByTestId("consult-use-recommended")).toBe(null);
+  });
+
+  it("uses singular vs plural headers based on question count", () => {
+    const { rerender } = render(<RecommendedCarousel count={1} />);
+    expect(screen.getByTestId("consult-carousel")).toHaveTextContent(
+      "A quick question to narrow this down",
+    );
+    rerender(<RecommendedCarousel count={2} />);
+    expect(screen.getByTestId("consult-carousel")).toHaveTextContent(
+      "A few questions to narrow this down",
+    );
+  });
+
+  it("submits recommended answers while preserving custom picks already chosen", () => {
+    const addToolApprovalResponse = vi.fn();
+    render(
+      <RecommendedCarousel
+        count={2}
+        chat={{ ...chatStub(), addToolApprovalResponse }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Transmission stages" }));
+    fireEvent.click(screen.getByTestId("consult-use-recommended"));
+
+    expect(addToolApprovalResponse.mock.calls).toEqual([
+      [{ id: "approval-rec", approved: true }],
+    ]);
+    expect(useConsultAnswersStore.getState().answersFor("approval-rec")).toEqual([
+      {
+        questionId: "stage",
+        prompt: "Which life stage should I prioritize?",
+        chosenLabels: ["Transmission stages"],
+        note: "",
+      },
+      {
+        questionId: "variation",
+        prompt: "Should candidates be conserved or polymorphic?",
+        chosenLabels: ["Low variation (conserved)"],
+        note: "",
+      },
+    ]);
+  });
+});

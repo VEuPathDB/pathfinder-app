@@ -15,7 +15,7 @@ All on plasmodb unless stated. A refusal the code renders is matched word for wo
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | New conversation | Send `Find drug targets that are expressed in the blood stage, do not vary much between isolates, and have no human equivalent.` | A question card `A few questions before I build the plan` with a counter `1 / <n>`; questions on the expression evidence, how strict "do not vary much" is, and what "no human equivalent" means; options with a `RECOMMENDED` (CSS) badge; `Back` / `Next` / `Submit` |
+| 1 | New conversation | Send `Find drug targets that are expressed in the blood stage, do not vary much between isolates, and have no human equivalent.` | A question card `A few questions to narrow this down` with a counter `1 of <n>`; questions on the expression evidence, how strict "do not vary much" is, and what "no human equivalent" means; options with a `RECOMMENDED` (CSS) badge; `Back` / `Use recommended` / `Next` / `Submit` |
 | 2 | Strategy panel | Read | `No strategy built yet` |
 | 3 | Question card | Answer each, `Submit` | `Your answers` recap with `Q:` / `A:` lines; the turn goes on to build from the original request plus the answers |
 

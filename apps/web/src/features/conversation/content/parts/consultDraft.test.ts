@@ -7,6 +7,7 @@ import {
   answersOf,
   isAnswered,
   movedTo,
+  recommendedAnswersOf,
   takesTypedNotes,
   toggled,
   typedAnswer,
@@ -152,5 +153,76 @@ describe("takesTypedNotes", () => {
 
   it("refuses typed words on a question that takes no note", () => {
     expect(takesTypedNotes(QUESTIONS, movedTo(EMPTY_DRAFT, QUESTIONS, 1))).toBe(false);
+  });
+});
+
+describe("recommendedAnswersOf", () => {
+  const recSingle: ConsultQuestion = {
+    id: "stage",
+    kind: "single_choice",
+    prompt: "Which stage?",
+    options: [{ label: "Blood stage", recommended: true }, { label: "Gametocyte" }],
+    allowNotes: true,
+  };
+  const recMulti: ConsultQuestion = {
+    id: "evidence",
+    kind: "multi_choice",
+    prompt: "Which localization evidence?",
+    options: [
+      { label: "Signal peptide", recommended: true },
+      { label: "Transmembrane", recommended: true },
+      { label: "GPI anchor" },
+    ],
+    allowNotes: false,
+  };
+
+  it("collects recommended options across single and multi choice questions", () => {
+    expect(recommendedAnswersOf([recSingle, recMulti], EMPTY_DRAFT)).toEqual([
+      {
+        questionId: "stage",
+        prompt: "Which stage?",
+        chosenLabels: ["Blood stage"],
+        note: "",
+      },
+      {
+        questionId: "evidence",
+        prompt: "Which localization evidence?",
+        chosenLabels: ["Signal peptide", "Transmembrane"],
+        note: "",
+      },
+    ]);
+  });
+
+  it("preserves already-answered questions and fills remaining recommended defaults", () => {
+    const custom = toggled(EMPTY_DRAFT, recSingle, "Gametocyte");
+    expect(recommendedAnswersOf([recSingle, recMulti], custom)).toEqual([
+      {
+        questionId: "stage",
+        prompt: "Which stage?",
+        chosenLabels: ["Gametocyte"],
+        note: "",
+      },
+      {
+        questionId: "evidence",
+        prompt: "Which localization evidence?",
+        chosenLabels: ["Signal peptide", "Transmembrane"],
+        note: "",
+      },
+    ]);
+  });
+
+  it("returns null when every question is already answered", () => {
+    const done = toggled(
+      toggled(EMPTY_DRAFT, recSingle, "Gametocyte"),
+      recMulti,
+      "Signal peptide",
+    );
+    expect(allAnswered([recSingle, recMulti], done)).toBe(true);
+    expect(recommendedAnswersOf([recSingle, recMulti], done)).toBe(null);
+  });
+
+  it("returns null when any unanswered question lacks a recommended option", () => {
+    expect(recommendedAnswersOf([recSingle, ORGANISMS], EMPTY_DRAFT)).toBe(null);
+    expect(recommendedAnswersOf([recSingle, ELSE], EMPTY_DRAFT)).toBe(null);
   });
 });

@@ -116,3 +116,44 @@ export function answersOf(
     };
   });
 }
+
+function defaultLabelsFor(question: ConsultQuestion): string[] | null {
+  if (question.kind === "free_text") return null;
+  const recs = (question.options ?? [])
+    .filter((option) => option.recommended === true)
+    .map((option) => option.label);
+  if (question.kind === "multi_choice") return recs.length > 0 ? recs : null;
+  const first = recs[0];
+  return first === undefined ? null : [first];
+}
+
+/** Collect full answers by keeping existing picks and filling unanswered slides
+ *  with their recommended options, or return null when any open slide lacks one. */
+export function recommendedAnswersOf(
+  questions: readonly ConsultQuestion[],
+  draft: ConsultDraft,
+): UserQuestionAnswer[] | null {
+  if (questions.length === 0 || allAnswered(questions, draft)) return null;
+  const resolved: UserQuestionAnswer[] = [];
+  for (const question of questions) {
+    const existing = draft.answers[question.id];
+    if (isAnswered(question, existing)) {
+      resolved.push({
+        questionId: question.id,
+        prompt: question.prompt,
+        chosenLabels: existing?.labels ?? [],
+        note: existing?.note ?? "",
+      });
+      continue;
+    }
+    const defaults = defaultLabelsFor(question);
+    if (defaults === null) return null;
+    resolved.push({
+      questionId: question.id,
+      prompt: question.prompt,
+      chosenLabels: defaults,
+      note: existing?.note ?? "",
+    });
+  }
+  return resolved;
+}

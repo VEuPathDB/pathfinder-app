@@ -289,11 +289,11 @@ class DraftWorkspace:
     entries: dict[str, DraftEntry] = field(default_factory=dict)
     order: list[str] = field(default_factory=list)
     committed: bool = False
-    _counter: int = 0
+    counter: int = 0
 
     def next_handle(self) -> str:
-        self._counter += 1
-        return f"d{self._counter}"
+        self.counter += 1
+        return f"d{self.counter}"
 
     def add(self, entry: DraftEntry) -> DraftEntry:
         handle = entry.summary.handle
