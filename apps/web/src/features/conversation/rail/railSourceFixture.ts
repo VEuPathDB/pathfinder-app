@@ -6,7 +6,6 @@ export function railSourceFixture(overrides: Partial<RailSource> = {}): RailSour
     siteId: "plasmodb",
     strategy: null,
     study: null,
-    activeTasks: [],
     owner: {
       conversationId: "conv-1",
       strategy: {

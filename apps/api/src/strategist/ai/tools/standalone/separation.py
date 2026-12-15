@@ -3,13 +3,14 @@ tells known positive genes from known negatives, every score a WDK count."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Annotated, Any
 from uuid import UUID
 
 from assistant_core.graph.tool_summary import summary_chunks
 from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.tools import ToolPrepareFunc
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
@@ -62,10 +63,30 @@ def _separation_chunks_from_result(
 
 ADOPT_TOOL = "adopt_separating_strategy"
 
+
+class _SeparationLabelArgs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    positive_controls: list[str] = Field(default_factory=list)
+    negative_controls: list[str] = Field(default_factory=list)
+    mode: str = ""
+
+
+def _separation_label(kwargs: Mapping[str, Any]) -> str | None:
+    parsed = _SeparationLabelArgs.model_validate(kwargs)
+    pos = len(parsed.positive_controls)
+    neg = len(parsed.negative_controls)
+    if not pos and not neg:
+        return None
+    mode = f" ({parsed.mode.strip()})" if parsed.mode.strip() else ""
+    return f"Separate controls: {pos} positives vs {neg} negatives{mode}"
+
+
 SEPARATION = declare_durable_tool(
     tool_name="separate_controls",
     estimated_duration_seconds=300,
     chunks_from_result=_separation_chunks_from_result,
+    label_from_args=_separation_label,
 )
 
 

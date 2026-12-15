@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -18,6 +19,7 @@ from strategist.domain.eda_parts import EdaComparison
 from strategist.platform.durable_worker import durable_agent_tool
 
 _ESTIMATED_SECONDS = 120
+_MAX_INLINE_GROUP_LABELS = 2
 
 
 class EdaVariableSpecIn(CamelModel):
@@ -66,10 +68,38 @@ def _compute_chunks_from_result(
     )
 
 
+class _ComputeLabelArgs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    group_a_labels: list[str] = Field(default_factory=list)
+    group_b_labels: list[str] = Field(default_factory=list)
+    caption: str = ""
+
+
+def _group_side(labels: list[str]) -> str:
+    clean = [label.strip() for label in labels if label.strip()]
+    if not clean:
+        return ""
+    if len(clean) <= _MAX_INLINE_GROUP_LABELS:
+        return ", ".join(clean)
+    return f"{clean[0]} (+{len(clean) - 1} more)"
+
+
+def _compute_label(kwargs: Mapping[str, Any]) -> str | None:
+    parsed = _ComputeLabelArgs.model_validate(kwargs)
+    side_a = _group_side(parsed.group_a_labels)
+    side_b = _group_side(parsed.group_b_labels)
+    if side_a and side_b:
+        return f"Differential expression: {side_a} vs {side_b}"
+    caption = parsed.caption.strip()
+    return f"Differential expression: {caption}" if caption else None
+
+
 EDA_COMPUTE = declare_durable_tool(
     tool_name="run_eda_compute",
     estimated_duration_seconds=_ESTIMATED_SECONDS,
     chunks_from_result=_compute_chunks_from_result,
+    label_from_args=_compute_label,
 )
 
 

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Mapping
+from functools import wraps
 from typing import Annotated, Any, Final
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from assistant_core.graph.tool_summary import summary_chunks
 from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
-from pydantic import ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk, DataChunk
@@ -19,6 +20,7 @@ from veupathdb.domain.parameters import ParamValue
 from strategist.ai.graph.turn_records import ControlTestRun
 from strategist.ai.lead.card_reply import CardReply
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone._result_step import result_named
 from strategist.ai.tools.standalone._step_read import held_wdk_step, read_as
 from strategist.ai.tools.standalone.saved_control_sets import (
     unattached_set,
@@ -173,11 +175,69 @@ NO_SET_ATTACHED: Final = (
     "ids as a control set, or attaches a saved set the researcher names."
 )
 
+
+class _SweepLabelArgs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    step_name: str = ""
+    parameters: list[str] | None = None
+
+
+def _sweep_label(kwargs: Mapping[str, Any]) -> str | None:
+    parsed = _SweepLabelArgs.model_validate(kwargs)
+    step = parsed.step_name.strip()
+    params = [p.strip() for p in (parsed.parameters or []) if p.strip()]
+    detail = ", ".join(params)
+    if step and detail:
+        return f"Optimize parameters: {step} ({detail})"
+    target = step or detail
+    return f"Optimize parameters: {target}" if target else None
+
+
 PARAMETER_SWEEP = declare_durable_tool(
     tool_name="optimize_search_parameters",
     estimated_duration_seconds=900,
     chunks_from_result=_sweep_chunks_from_result,
+    label_from_args=_sweep_label,
 )
+
+
+def _with_sweep_names(
+    deferred: Callable[..., Awaitable[dict[str, Any]]],
+) -> Callable[..., Awaitable[dict[str, Any]]]:
+    @wraps(deferred)
+    async def tool(
+        ctx: RunContext[LeadDeps],
+        *,
+        reply: CardReply,
+        wdk_step_id: int,
+        control_set_id: str,
+        parameters: list[str] | None = None,
+        budget: Annotated[
+            int, Field(ge=SWEEP_BUDGET_MIN, le=SWEEP_BUDGET_MAX)
+        ] = SWEEP_BUDGET,
+    ) -> dict[str, Any]:
+        step_name = result_named(ctx.deps.runtime.strategy_session, wdk_step_id)
+        control_set_name = next(
+            (
+                c.name
+                for c in ctx.deps.state.domain.control_sets
+                if c.id == control_set_id
+            ),
+            "",
+        )
+        return await deferred(
+            ctx,
+            reply=reply,
+            wdk_step_id=wdk_step_id,
+            control_set_id=control_set_id,
+            parameters=parameters,
+            budget=budget,
+            step_name=step_name,
+            control_set_name=control_set_name,
+        )
+
+    return tool
 
 
 async def sweep_can_run(
@@ -227,6 +287,7 @@ async def sweep_can_run(
         raise ModelRetry(msg)
 
 
+@_with_sweep_names
 @durable_agent_tool(PARAMETER_SWEEP)
 async def optimize_search_parameters(
     ctx: RunContext[LeadDeps],

@@ -50,7 +50,7 @@ Measured today: the reply was right (52 of 80, 38 of 40 excluded, the two negati
 | Step | Where | Do | Expect |
 |---|---|---|---|
 | 1 | The V2 conversation | Send `Optimize the SignalP version of the signal peptide search to recover as many of my positive controls as possible while returning as few of my negative controls as possible.` | An approval card `Optimize parameters needs your approval before it runs.`, `Deny` / `Approve` |
-| 2 | Approval card | `Approve` | Task row `Optimize parameters` with `~900 s` and a percent; the right rail `Review` lists it under `Working now` |
+| 2 | Approval card | `Approve` | Task row `Optimize parameters` with `~900 s` and a percent |
 | 3 | Thread, when done | Read | A figure `Scored variants` (`Table <n>`), headers `Variant`, `MCC`, `F1`, `Precision`, `Sensitivity`, `Balanced accuracy`, the `winner` badge on SignalP-4.1 (76 of 80, 1 of 40, 572 genes), then SignalP-5.0, then SignalP-6.0 |
 
 Measured today: the sweep never ran in six turns over two conversations; the approved call carried no controls and failed with `At least one of positive_controls or negative_controls must be provided.` (FND-8, blocker).

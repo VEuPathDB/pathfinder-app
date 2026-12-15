@@ -3,7 +3,7 @@
 import type { DraftSnapshot, Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
 import { Bookmark, History, RefreshCw, Workflow } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { use } from "react";
 
 import { QueryClientContext, useQuery, type QueryClient } from "@tanstack/react-query";
@@ -12,7 +12,6 @@ import { CompactStrategyView } from "@/features/strategy/graph/components/Compac
 import { sitesOptions } from "@/lib/api/sites";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
-import { useEntrance } from "@/lib/motion";
 import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { countNoun } from "@/lib/utils/countNoun";
 import { useRightRailStore } from "@/state/useRightRailStore";
@@ -23,7 +22,6 @@ import { NotesFold } from "./NotesFold";
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
 import { latestDraftSnapshot, previewModelOf } from "./strategyPreview";
-import { WorkingNow } from "./WorkingNow";
 
 export function StrategyPanel({
   source,
@@ -34,7 +32,7 @@ export function StrategyPanel({
   messages?: readonly UIMessage[];
   isStreaming?: boolean;
 }) {
-  const { strategy, siteId, activeTasks, owner } = source;
+  const { strategy, siteId, owner } = source;
   const actions = owner?.strategy ?? null;
   const previewRevision = useRightRailStore((s) => s.previewRevision);
   const clearPreviewRevision = useRightRailStore((s) => s.clearPreviewRevision);
@@ -56,11 +54,6 @@ export function StrategyPanel({
     draftSnapshot.committed !== true &&
     (draftSnapshot.steps?.length ?? 0) > 0 &&
     (isStreaming || !hasSteps);
-  const slide = useEntrance({
-    initial: { height: 0, opacity: 0 },
-    exit: { height: 0, opacity: 0 },
-    transition: { type: "spring", stiffness: 420, damping: 40 },
-  });
 
   return (
     <RailPanelShell
@@ -87,18 +80,6 @@ export function StrategyPanel({
         ) : null
       }
     >
-      <AnimatePresence initial={false}>
-        {activeTasks.length > 0 && (
-          <motion.div
-            key="working"
-            {...slide}
-            animate={{ height: "auto", opacity: 1 }}
-            className="overflow-hidden"
-          >
-            <WorkingNow tasks={activeTasks} />
-          </motion.div>
-        )}
-      </AnimatePresence>
       {hasDraftSteps && (
         <SiteAwareDraftSection
           siteId={siteId}

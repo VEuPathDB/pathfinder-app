@@ -141,9 +141,17 @@ async def test_the_step_test_defers_the_id_of_the_saved_set(
     assert [row["args"] for row in dispatch.created] == [
         {
             "args": [],
-            "kwargs": {"wdk_step_id": _STEP, "control_set_id": _SAVED.control_set_id},
+            "kwargs": {
+                "wdk_step_id": _STEP,
+                "control_set_id": _SAVED.control_set_id,
+                "step_name": "the result",
+                "control_set_name": _SAVED.name,
+            },
         }
     ]
+    assert dispatch.chunks[0]["chunk"]["data"]["label"] == (
+        f"Run control tests: the result ({_SAVED.name})"
+    )
     assert reads.asked == [(_SAVED.control_set_id, "plasmodb", ctx.deps.user_id)]
 
 

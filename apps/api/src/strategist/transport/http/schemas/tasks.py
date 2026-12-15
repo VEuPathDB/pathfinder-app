@@ -18,6 +18,7 @@ class TaskListItem(CamelModel):
     status: TaskStatus
     estimated_duration_seconds: int
     created_at: datetime
+    label: str | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
     latest_percent: float | None = None

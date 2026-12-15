@@ -1,6 +1,6 @@
 """The control tests VERIFY runs on a built step or on a search of its own."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from functools import wraps
 from typing import Any, NoReturn
 from uuid import UUID
@@ -10,7 +10,7 @@ from assistant_core.graph.tool_summary import summary_chunks, with_summary
 from assistant_core.platform.logging import get_logger
 from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
-from pydantic import JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -19,6 +19,7 @@ from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 from strategist.ai.graph.runtime import AgentDeps
 from strategist.ai.graph.stream_events import control_test_results_event
 from strategist.ai.graph.turn_records import ControlTestRun, ControlTestTarget
+from strategist.ai.tools.standalone._result_step import result_named
 from strategist.ai.tools.standalone.control_counts import ControlCounts
 from strategist.ai.tools.standalone.control_repeats import (
     RepeatedControlTest,
@@ -172,7 +173,11 @@ def _answered_from_this_message(
         )
         if held is None:
             return await deferred(
-                ctx, wdk_step_id=wdk_step_id, control_set_id=saved.control_set_id
+                ctx,
+                wdk_step_id=wdk_step_id,
+                control_set_id=saved.control_set_id,
+                step_name=result_named(ctx.deps.strategy_session, wdk_step_id),
+                control_set_name=saved.name,
             )
         markers = ctx.deps.turn_markers
         target = ControlTestTarget(
@@ -199,10 +204,28 @@ def _answered_from_this_message(
     return tool
 
 
+class _ControlTestLabelArgs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    step_name: str = ""
+    control_set_name: str = ""
+
+
+def _control_test_label(kwargs: Mapping[str, Any]) -> str | None:
+    parsed = _ControlTestLabelArgs.model_validate(kwargs)
+    step = parsed.step_name.strip()
+    controls = parsed.control_set_name.strip()
+    if step and controls:
+        return f"Run control tests: {step} ({controls})"
+    target = step or controls
+    return f"Run control tests: {target}" if target else None
+
+
 CONTROL_TESTS = declare_durable_tool(
     tool_name="run_control_tests_on_step",
     estimated_duration_seconds=180,
     chunks_from_result=_control_test_chunks_from_result,
+    label_from_args=_control_test_label,
 )
 
 

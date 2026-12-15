@@ -200,7 +200,7 @@ describe("StrategyPanel consolidated rail sections", () => {
     route.pathname = "/conversation/conv-1";
   });
 
-  it("reads no notes or tasks of a conversation not created yet", async () => {
+  it("reads no notes of a conversation not created yet", async () => {
     route.pathname = "/conversation";
     const asked: string[] = [];
     server.use(
@@ -208,46 +208,12 @@ describe("StrategyPanel consolidated rail sections", () => {
         asked.push(request.url);
         return HttpResponse.json([]);
       }),
-      http.get(`${API}/conv-1/tasks`, ({ request }) => {
-        asked.push(request.url);
-        return HttpResponse.json({ tasks: [] });
-      }),
     );
 
     render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(asked).toEqual([]);
-  });
-
-  it("renders WorkingNow when active tasks exist and hides it when idle", async () => {
-    server.use(
-      http.get(`${API}/conv-1/tasks`, () =>
-        HttpResponse.json({
-          tasks: [
-            {
-              taskId: "11111111-2222-4333-8444-555555555555",
-              toolName: "run_control_tests_on_step",
-              status: "running",
-              estimatedDurationSeconds: 120,
-              createdAt: "2026-11-09T00:00:00Z",
-              error: null,
-              latestPercent: null,
-              latestMessage: "Testing the controls",
-            },
-          ],
-        }),
-      ),
-    );
-    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
-    expect(await screen.findByText("Testing the controls")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Working now" })).toBeInTheDocument();
-  });
-
-  it("hides Working now when idle", () => {
-    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
-    expect(screen.getByText("No strategy built yet")).toBeVisible();
-    expect(screen.queryByText("Working now")).toBeNull();
   });
 
   it("renders DraftStrategySection while streaming or empty and hides stale drafts when settled", () => {

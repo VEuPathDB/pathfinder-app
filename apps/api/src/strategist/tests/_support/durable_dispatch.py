@@ -29,10 +29,11 @@ class _App:
 
 @dataclass(slots=True)
 class DurableDispatch:
-    """The task rows a call created, and the jobs it deferred."""
+    """The task rows a call created, the jobs it deferred, and the chunks emitted."""
 
     created: list[dict[str, Any]] = field(default_factory=list)
     deferred: list[dict[str, Any]] = field(default_factory=list)
+    chunks: list[dict[str, Any]] = field(default_factory=list)
 
 
 def capture_durable_dispatch(monkeypatch: pytest.MonkeyPatch) -> DurableDispatch:
@@ -45,5 +46,5 @@ def capture_durable_dispatch(monkeypatch: pytest.MonkeyPatch) -> DurableDispatch
 
     monkeypatch.setattr(decorator, "create_background_task", create)
     monkeypatch.setattr(service, "task_app", lambda: _App(dispatch.deferred))
-    monkeypatch.setattr(decorator, "get_stream_writer", lambda: lambda _payload: None)
+    monkeypatch.setattr(decorator, "get_stream_writer", lambda: dispatch.chunks.append)
     return dispatch

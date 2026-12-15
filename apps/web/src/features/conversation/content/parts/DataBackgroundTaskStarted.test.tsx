@@ -94,6 +94,72 @@ describe("DataBackgroundTaskStarted", () => {
     expect(screen.getByTestId("task-row-elapsed")).toHaveTextContent("~120 s");
   });
 
+  it("prefers the wire label over the static tool name", () => {
+    renderCard([], {
+      started: {
+        taskId: "t1",
+        toolName: "run_eda_compute",
+        estimatedDurationSeconds: 120,
+        label: "Differential expression: Egg vs Miracidia",
+      },
+    });
+    expect(screen.getByTestId("data-background-task-started")).toHaveTextContent(
+      "Differential expression: Egg vs Miracidia",
+    );
+  });
+
+  it("suffixes the wire label with the lane on a fan-out task", () => {
+    renderCard(
+      [
+        progressPart({
+          taskId: "t1",
+          percent: 0.4,
+          message: "Trying v1",
+          toolSpecific: { variantId: "v1" },
+        }),
+      ],
+      {
+        started: {
+          taskId: "t1",
+          toolName: "optimize_search_parameters",
+          estimatedDurationSeconds: 900,
+          label: "Optimize parameters: TMHMM",
+        },
+      },
+    );
+    expect(screen.getByTestId("task-row")).toHaveTextContent(
+      "Optimize parameters: TMHMM - v1",
+    );
+  });
+
+  it("falls back to the humanized tool name when the wire label is null", () => {
+    renderCard([], {
+      started: {
+        taskId: "t1",
+        toolName: "run_eda_compute",
+        estimatedDurationSeconds: 120,
+        label: null,
+      },
+    });
+    expect(screen.getByTestId("data-background-task-started")).toHaveTextContent(
+      "Run differential expression",
+    );
+  });
+
+  it("falls back to the humanized tool name when the wire label is empty", () => {
+    renderCard([], {
+      started: {
+        taskId: "t1",
+        toolName: "run_eda_compute",
+        estimatedDurationSeconds: 120,
+        label: "",
+      },
+    });
+    expect(screen.getByTestId("data-background-task-started")).toHaveTextContent(
+      "Run differential expression",
+    );
+  });
+
   it("drives the progress bar from the message's own progress part", () => {
     renderCard([
       progressPart({ taskId: "t1", percent: 0.6, message: "Comparing controls" }),

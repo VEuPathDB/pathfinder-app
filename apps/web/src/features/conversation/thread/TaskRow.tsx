@@ -61,7 +61,9 @@ export function TaskRow({
     <div data-testid="task-row">
       <div className="flex h-8 items-center gap-2">
         <Badge outcome={outcome} pct={pct} />
-        <span className="truncate text-sm font-medium text-foreground">{label}</span>
+        <span className="truncate text-sm font-medium text-foreground" title={label}>
+          {label}
+        </span>
         {running && estimatedSeconds !== null && (
           <span data-testid="task-row-elapsed" className="text-xs text-foreground/75">
             ~{estimatedSeconds} s

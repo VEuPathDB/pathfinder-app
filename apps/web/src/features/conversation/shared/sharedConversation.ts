@@ -117,7 +117,6 @@ export function sharedRailSource(
     siteId: head.siteId,
     strategy: toStrategy(context.strategy),
     study: context.study === null ? null : analysisSnapshotOf(context.study),
-    activeTasks: [],
     owner: null,
   };
 }

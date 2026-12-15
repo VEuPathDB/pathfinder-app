@@ -19,7 +19,6 @@ describe("computeRailActivity", () => {
       message("m1", "user", ["text"]),
       message("m2", "assistant", [
         "draft-snapshot",
-        "background-task-started",
         "scratchpad-updated",
         "memory-retrieved",
         "text",
@@ -29,7 +28,7 @@ describe("computeRailActivity", () => {
       activity.hasUserMessage,
       activity.strategyActivityCount,
       activity.studyCount,
-    ]).toEqual([true, 4, 0]);
+    ]).toEqual([true, 3, 0]);
   });
 
   it("reports no user message for an assistant-only conversation", () => {

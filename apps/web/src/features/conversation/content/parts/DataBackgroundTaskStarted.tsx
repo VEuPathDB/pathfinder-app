@@ -28,7 +28,10 @@ export function DataBackgroundTaskStarted({ data }: { data: BackgroundTaskStarte
   const chat = useChatHelpers();
   const { lanes, completed } = taskLifecycle(chat.messages, data.taskId, { laneOf });
 
-  const tool = humanizeToolName(data.toolName);
+  const tool =
+    data.label != null && data.label !== ""
+      ? data.label
+      : humanizeToolName(data.toolName);
   const result =
     completed?.status === "success" ? taskResult(chat.messages, data.taskId) : null;
   const rows = orderedLanes(lanes).map(([lane, progress], index) => (

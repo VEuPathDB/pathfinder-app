@@ -8,7 +8,6 @@ export interface RailActivity {
 
 const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
   "data-draft-snapshot": "strategyActivityCount",
-  "data-background-task-started": "strategyActivityCount",
   "data-scratchpad-updated": "strategyActivityCount",
   "data-memory-retrieved": "strategyActivityCount",
   "data-memory-saved": "strategyActivityCount",

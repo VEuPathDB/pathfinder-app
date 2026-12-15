@@ -93,7 +93,6 @@ describe("sharedRailSource", () => {
       key: "shared:tok-1",
       siteId: "plasmodb",
       owner: null,
-      activeTasks: [],
     });
     expect(source.strategy?.steps.map((step) => step.estimatedSize)).toEqual([
       41, 1204, 12,

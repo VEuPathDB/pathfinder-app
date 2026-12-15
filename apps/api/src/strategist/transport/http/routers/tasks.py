@@ -56,6 +56,7 @@ async def list_tasks(
             status=_STATUS.validate_python(task.status),
             estimated_duration_seconds=task.estimated_duration_seconds,
             created_at=task.created_at,
+            label=task.label,
             started_at=task.started_at,
             completed_at=task.completed_at,
             latest_percent=latest[task.id].percent if task.id in latest else None,

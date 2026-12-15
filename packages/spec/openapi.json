@@ -3,7 +3,7 @@
   "info": {
     "title": "VEuPathDB Strategist API",
     "description": "VEuPathDB Strategy Builder Chatbot API",
-    "version": "0.9.1a53"
+    "version": "0.9.1a54"
   },
   "paths": {
     "/health": {
@@ -18888,6 +18888,17 @@
             "format": "date-time",
             "title": "Createdat"
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
           "startedAt": {
             "anyOf": [
               {
@@ -20919,6 +20930,17 @@
           "estimatedDurationSeconds": {
             "title": "Estimateddurationseconds",
             "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
           }
         },
         "required": [

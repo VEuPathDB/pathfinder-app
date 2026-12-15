@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from functools import wraps
 from typing import Any
 from uuid import UUID
@@ -8,6 +8,7 @@ from uuid import UUID
 from assistant_core.graph.tool_summary import summary_chunks
 from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import RunContext
 from pydantic_ai.ui.vercel_ai.response_types import BaseChunk
 from veupathdb_mcp.wdk.enrichment import (
@@ -47,10 +48,41 @@ def enrichment_chunks_from_result(
     )
 
 
+_ENRICHMENT_LABELS: dict[str, str] = {
+    "go_process": "GO process",
+    "go_function": "GO function",
+    "go_component": "GO component",
+    "pathway": "Pathway",
+    "word": "Word",
+}
+
+
+class _EnrichmentLabelArgs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    step_name: str = ""
+    analyses: list[str] = Field(default_factory=list)
+    organism: str | None = None
+
+
+def _enrichment_label(kwargs: Mapping[str, Any]) -> str | None:
+    parsed = _EnrichmentLabelArgs.model_validate(kwargs)
+    names = [_ENRICHMENT_LABELS.get(kind, kind) for kind in parsed.analyses if kind]
+    subset = 0 < len(names) < len(ALL_ENRICHMENT_ANALYSIS_TYPES)
+    prefix = f"Enrichment ({', '.join(names)})" if subset else "Enrichment"
+    step = parsed.step_name.strip()
+    org = (parsed.organism or "").strip()
+    target = f"{step} ({org})" if step and org else step or org
+    if target:
+        return f"{prefix}: {target}"
+    return prefix if subset else None
+
+
 ENRICHMENT = declare_durable_tool(
     tool_name="run_enrichment",
     estimated_duration_seconds=180,
     chunks_from_result=enrichment_chunks_from_result,
+    label_from_args=_enrichment_label,
 )
 
 

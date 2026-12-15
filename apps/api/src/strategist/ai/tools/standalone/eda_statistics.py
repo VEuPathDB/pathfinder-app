@@ -3,6 +3,7 @@ dimensionality reduction and the synchronous pass-through statistics."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Literal
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from assistant_core.graph.tool_summary import summary_chunks, with_summary
 from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.tasks.declaration import declare_durable_tool
 from assistant_core.tasks.decorator import DurableOutcome
-from pydantic import ConfigDict
+from pydantic import BaseModel, ConfigDict
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
@@ -73,10 +74,22 @@ def _pca_chunks_from_result(
     )
 
 
+class _PcaLabelArgs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    caption: str = ""
+
+
+def _pca_label(kwargs: Mapping[str, Any]) -> str | None:
+    caption = _PcaLabelArgs.model_validate(kwargs).caption.strip()
+    return f"PCA: {caption}" if caption else None
+
+
 EDA_PCA = declare_durable_tool(
     tool_name="run_eda_dimensionality_reduction",
     estimated_duration_seconds=_ESTIMATED_SECONDS,
     chunks_from_result=_pca_chunks_from_result,
+    label_from_args=_pca_label,
 )
 
 

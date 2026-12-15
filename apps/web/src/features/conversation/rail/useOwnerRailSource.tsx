@@ -1,7 +1,6 @@
 "use client";
 
 import type { Step, Strategy } from "@strategist/shared";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,10 +11,7 @@ import { useRemoveStepsMutation } from "@/features/strategy/mutations/useRemoveS
 import { useSaveSubstrategyMutation } from "@/features/strategy/mutations/useSaveSubstrategyMutation";
 import { edaTabUrl } from "@/lib/routes";
 import { useEdaStore } from "@/state/eda";
-import { useConversationExists } from "@/state/useConversationExists";
-import { useRightRailStore } from "@/state/useRightRailStore";
 
-import { isActiveTask, tasksListOptions } from "../api/tasks";
 import type { RailSource, StrategyActions } from "./railSource";
 import { SaveSubstrategyDialog } from "./SaveSubstrategyDialog";
 
@@ -104,11 +100,6 @@ export function useOwnerRailSource({
   siteId: string;
 }): RailSource {
   const router = useRouter();
-  const exists = useConversationExists(conversationId);
-  const strategyOpen = useRightRailStore((s) => s.openPanel === "strategy");
-  const tasks =
-    useQuery({ ...tasksListOptions(conversationId), enabled: exists && strategyOpen })
-      .data?.tasks ?? [];
   const study = useEdaStore((s) => s.analysis);
   const strategyActions = useStrategyActions(conversationId, strategy, siteId);
   return {
@@ -116,7 +107,6 @@ export function useOwnerRailSource({
     siteId,
     strategy,
     study,
-    activeTasks: tasks.filter((t) => isActiveTask(t.status)),
     owner: {
       conversationId,
       strategy: strategyActions,

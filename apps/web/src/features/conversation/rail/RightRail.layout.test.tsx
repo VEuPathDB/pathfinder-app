@@ -53,7 +53,7 @@ const TASK_STARTED: UIMessage[] = [
   {
     id: "m1",
     role: "assistant",
-    parts: [{ type: "data-background-task-started", data: {} }],
+    parts: [{ type: "data-draft-snapshot", data: {} }],
   },
 ];
 
