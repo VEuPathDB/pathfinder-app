@@ -46,7 +46,9 @@ class ProbeSearchEntry(CamelModel):
 
     handle: str | None = None
     label: str
+    search_name: str | None = None
     search_display_name: str | None = None
+    record_type: str = "transcript"
     parameter_summary: str | None = None
     total_count: int | None = None
     genome_percent: float | None = None
@@ -379,7 +381,9 @@ def store_probed_draft(
     entry = ProbeSearchEntry(
         handle=handle,
         label=spec.label,
+        search_name=spec.search_name,
         search_display_name=spec.search_display_name,
+        record_type=spec.record_type,
         parameter_summary=param_summary,
         total_count=probed.total_count,
         genome_percent=probed.genome_percent,

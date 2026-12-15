@@ -19,6 +19,7 @@ const localSearchSchema = z.object({
   name: z.string(),
   displayName: z.string(),
   description: z.string().optional(),
+  recordType: z.string().optional(),
   relevance: z.number().optional(),
   semanticSimilarity: z.number().optional(),
   decisionProbability: z.number().optional(),
@@ -28,6 +29,7 @@ export interface LocalSearchMatch {
   name: string;
   displayName: string;
   description: string;
+  recordType: string;
 }
 
 const otherSitesEntrySchema = z.object({
@@ -75,6 +77,7 @@ export function localSearchMatches(output: unknown): LocalSearchMatch[] {
     name: item.name,
     displayName: item.displayName,
     description: item.description ?? "",
+    recordType: item.recordType ?? "transcript",
   }));
 }
 

@@ -1,6 +1,8 @@
+import "@fontsource-variable/inter";
+import "@fontsource/roboto/400.css";
+import "@fontsource/roboto/500.css";
+import "@fontsource/roboto/700.css";
 import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
 import "@/styles/globals.css";
 import "streamdown/styles.css";
 import { BRAND_ICONS } from "@/lib/brand";
@@ -18,11 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning>
       <body className="h-full overflow-hidden bg-background text-foreground font-sans antialiased">
         <ErrorBoundary>
           <Providers>

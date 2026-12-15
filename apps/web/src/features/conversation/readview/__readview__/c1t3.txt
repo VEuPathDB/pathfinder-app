@@ -53,8 +53,8 @@ SignalP-5.0 called a broader predicted-signal-peptide set than SignalP-6.0: 649 
 With the fungal-ortholog exclusion still applied, the strategy returned 498 genes with SignalP-5.0; the earlier SignalP-6.0 result was 375 genes. The strategy remains set to SignalP-5.0. You can switch it to SignalP-6.0 or keep the current setting below.
 [Switch the signal-peptide prediction to SignalP-6.0Set Version to SignalP-6.0 in Predicted signal peptide in 3D7 (SignalP-5.0)]
 [Keep SignalP-5.0 as the current predictionSet Version to SignalP-5.0 in Predicted signal peptide in 3D7 (SignalP-5.0)]
-[Summary · 498 genes]
-A. Strategy
+[Details · 498 genes]
+Strategy
 Predicted signal peptide in 3D7 (SignalP-5.0) | 649 genes
 No ortholog in Fungi | 2,632 genes
 3D7 signal peptide, no fungal ortholog | 498 genes

@@ -7,6 +7,7 @@ import type { ResearchSourcesPayload, TurnFacts } from "@strategist/shared";
 import { turnFactsSchema } from "@strategist/shared/generated/zod/turnFactsSchema";
 
 import { cn } from "@/lib/utils/cn";
+import { countNoun } from "@/lib/utils/countNoun";
 
 import {
   LATEST_ONLY,
@@ -17,10 +18,9 @@ import {
   type SummaryKind,
 } from "../content/summaryParts";
 import { factsShowAnything } from "../content/parts/DataFacts";
+import { dedupeResearchSources } from "../content/parts/DataResearchSources";
 import { protocolPart, type StructuralPart } from "../parts";
 import { FigureSectionContext } from "./figureSection";
-
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 interface Section {
   kind: SummaryKind;
@@ -33,11 +33,26 @@ function drawn(kind: SummaryKind, data: unknown): unknown {
       const facts = turnFactsSchema.safeParse(data).data;
       return facts !== undefined && factsShowAnything(facts) ? facts : null;
     }
-    case "data-research.sources":
-      return ((data as ResearchSourcesPayload).sources ?? []).length > 0 ? data : null;
+    case "data-research.sources": {
+      const payload = data as ResearchSourcesPayload;
+      const deduped = dedupeResearchSources(payload.sources ?? []);
+      return deduped.length > 0 ? { query: payload.query, sources: deduped } : null;
+    }
     case "data-eda.analysis-state":
       return data;
   }
+}
+
+function mergedSourcesSection(
+  items: readonly ResearchSourcesPayload[],
+): Section | null {
+  const deduped = dedupeResearchSources(items.flatMap((item) => item.sources ?? []));
+  if (deduped.length === 0) return null;
+  const query = items.map((item) => item.query).find((q) => q.trim() !== "") ?? "";
+  return {
+    kind: "data-research.sources",
+    data: { query, sources: deduped } satisfies ResearchSourcesPayload,
+  };
 }
 
 function sectionsOf(content: readonly StructuralPart[]): Section[] {
@@ -51,6 +66,10 @@ function sectionsOf(content: readonly StructuralPart[]): Section[] {
   }
   return SUMMARY_KINDS.flatMap((kind) => {
     const all = found.get(kind) ?? [];
+    if (kind === "data-research.sources") {
+      const merged = mergedSourcesSection(all as ResearchSourcesPayload[]);
+      return merged === null ? [] : [merged];
+    }
     return (LATEST_ONLY.has(kind) ? all.slice(-1) : all).map((data) => ({
       kind,
       data,
@@ -59,13 +78,25 @@ function sectionsOf(content: readonly StructuralPart[]): Section[] {
 }
 
 function labelOf(sections: readonly Section[]): string {
+  const sourceSection = sections.find(
+    (section) => section.kind === "data-research.sources",
+  )?.data as ResearchSourcesPayload | undefined;
+  const sourceCount = sourceSection?.sources?.length ?? 0;
+
+  if (sections.length === 1 && sections[0]?.kind === "data-research.sources") {
+    return `Sources (${sourceCount.toLocaleString()})`;
+  }
+
   const facts = [...sections].reverse().find((section) => section.kind === "data-facts")
     ?.data as TurnFacts | undefined;
-  const parts = ["Summary"];
+  const parts = ["Details"];
   if (facts?.showsStrategy === true && facts.sizeText != null) {
     parts.push(facts.sizeText);
   }
   if (facts?.caveatsText != null) parts.push(facts.caveatsText);
+  if (sourceCount > 0) {
+    parts.push(`${sourceCount.toLocaleString()} ${countNoun("source", sourceCount)}`);
+  }
   return parts.join(" · ");
 }
 
@@ -75,12 +106,13 @@ export function TurnSummary(): ReactElement | null {
   const [furled, setFurled] = useState(true);
   const sections = sectionsOf(content);
   if (sections.length === 0) return null;
+  const toggleLabel = labelOf(sections);
   const toggle = () => {
     if (!open) setFurled(false);
     setOpen(!open);
   };
   return (
-    <section data-testid="turn-summary" aria-label="Summary" className="mt-2">
+    <section data-testid="turn-summary" aria-label={toggleLabel} className="mt-2">
       <button
         type="button"
         data-testid="turn-summary-toggle"
@@ -95,7 +127,7 @@ export function TurnSummary(): ReactElement | null {
           )}
           aria-hidden
         />
-        <span data-testid="turn-summary-label">{labelOf(sections)}</span>
+        <span data-testid="turn-summary-label">{toggleLabel}</span>
       </button>
       <div
         className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
@@ -111,7 +143,7 @@ export function TurnSummary(): ReactElement | null {
           <div
             data-testid="turn-summary-body"
             data-columns="1"
-            className="turn-summary-body flex flex-col gap-6 pt-3 pb-1"
+            className="turn-summary-body flex flex-col gap-3 pt-2.5 pb-1"
           >
             {sections.map((section, index) => {
               const Component = summaryComponents[section.kind] as (props: {
@@ -121,10 +153,11 @@ export function TurnSummary(): ReactElement | null {
                 <div
                   key={`${section.kind}-${String(index)}`}
                   data-testid="summary-section"
+                  className="overflow-hidden rounded-md border border-border/60 bg-card p-3"
                 >
                   <FigureSectionContext
                     value={{
-                      letter: LETTERS[index] ?? String(index + 1),
+                      letter: "",
                       title: SECTION_TITLES[section.kind],
                     }}
                   >

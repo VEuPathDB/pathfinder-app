@@ -11,8 +11,12 @@ const DraftFlagSchema = z.object({
 const ProbeEntrySchema = z
   .object({
     label: z.string(),
+    searchName: z.string().nullable().optional(),
+    search_name: z.string().nullable().optional(),
     searchDisplayName: z.string().nullable().optional(),
     search_display_name: z.string().nullable().optional(),
+    recordType: z.string().optional(),
+    record_type: z.string().optional(),
     parameterSummary: z.string().nullable().optional(),
     parameter_summary: z.string().nullable().optional(),
     totalCount: z.number().nullable().optional(),
@@ -28,7 +32,9 @@ const ProbeEntrySchema = z
   })
   .transform((raw) => ({
     label: raw.label,
+    searchName: raw.searchName ?? raw.search_name ?? null,
     searchDisplayName: raw.searchDisplayName ?? raw.search_display_name ?? null,
+    recordType: raw.recordType ?? raw.record_type ?? "transcript",
     parameterSummary: raw.parameterSummary ?? raw.parameter_summary ?? null,
     totalCount: raw.totalCount ?? raw.total_count ?? null,
     readToCap: raw.readToCap ?? raw.read_to_cap ?? false,

@@ -49,6 +49,7 @@ from strategist.domain.strategy.draft import (
     DraftStepSummary,
     redundant_commit_reason,
 )
+from strategist.domain.strategy.draft_guardrails import duplicated_subtree_commit_reason
 from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.evidence.comparisons import run_probe_search
 from strategist.services.experiment.draft_probe import ProbedSearch
@@ -345,6 +346,8 @@ async def commit_strategy(
     if (
         reason := redundant_commit_reason(ctx.deps.drafts, draft_handle, tree)
     ) is not None:
+        raise ModelRetry(reason)
+    if (reason := duplicated_subtree_commit_reason(draft_handle, tree)) is not None:
         raise ModelRetry(reason)
     ask_before_replacing(ctx)
     inner = inner_context(ctx)

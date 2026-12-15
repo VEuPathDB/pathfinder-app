@@ -1,9 +1,15 @@
 "use client";
 
-import { AlertTriangle, CircleSlash, X } from "lucide-react";
+import type { SiteResponse } from "@strategist/shared";
+import { AlertTriangle, CircleSlash, ExternalLink, X } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
+import { siteSearchUrl } from "@/lib/sites/siteAppUrl";
 import { cn } from "@/lib/utils/cn";
+import { plainCombineVerb } from "@/lib/utils/operatorBadge";
+
+import { AnchorSummary } from "./ReferenceGenes";
 
 import type {
   CombineResult,
@@ -56,27 +62,13 @@ function ProbeCountPill({ entry }: { entry: ProbeEntry }): ReactElement {
   );
 }
 
-function AnchorSummary({
-  held,
-  notHeld,
+function ProbeTable({
+  probes,
+  activeSite,
 }: {
-  held: readonly string[];
-  notHeld: readonly string[];
-}): ReactElement | null {
-  if (held.length === 0 && notHeld.length === 0) return null;
-  return (
-    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-      {held.length > 0 && (
-        <span className="text-success">{`Includes anchors: ${held.join(", ")}`}</span>
-      )}
-      {notHeld.length > 0 && (
-        <span className="text-warning">{`Dropped anchors: ${notHeld.join(", ")}`}</span>
-      )}
-    </div>
-  );
-}
-
-function ProbeTable({ probes }: { probes: readonly ProbeEntry[] }): ReactElement {
+  probes: readonly ProbeEntry[];
+  activeSite?: SiteResponse | null | undefined;
+}): ReactElement {
   return (
     <div
       data-testid="work-line-probe-details"
@@ -104,11 +96,33 @@ function ProbeTable({ probes }: { probes: readonly ProbeEntry[] }): ReactElement
               probe.searchDisplayName !== "" &&
               probe.searchDisplayName !== probe.label;
             const flags = probe.flags;
+            const searchUrl =
+              activeSite !== undefined &&
+              activeSite !== null &&
+              probe.searchName != null &&
+              probe.searchName !== ""
+                ? siteSearchUrl(activeSite, probe.recordType, probe.searchName)
+                : null;
             return (
               <tr key={`${probe.label}-${idx}`}>
                 <td className="px-3 py-2 align-top">
                   <div>
-                    <span className="font-medium text-foreground">{displayName}</span>
+                    {searchUrl === null ? (
+                      <span className="font-medium text-foreground">{displayName}</span>
+                    ) : (
+                      <a
+                        href={searchUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+                      >
+                        {displayName}
+                        <ExternalLink
+                          className="ml-1 inline size-3 align-baseline opacity-60"
+                          aria-hidden
+                        />
+                      </a>
+                    )}
                     {distinctGoal && (
                       <span className="ml-1.5 text-foreground/75">
                         {`(${probe.label})`}
@@ -141,6 +155,7 @@ function ProbeTable({ probes }: { probes: readonly ProbeEntry[] }): ReactElement
                   <AnchorSummary
                     held={probe.heldAnchors}
                     notHeld={probe.notHeldAnchors}
+                    activeSite={activeSite}
                   />
                 </td>
                 <td className="px-3 py-2 text-right align-top whitespace-nowrap">
@@ -155,7 +170,13 @@ function ProbeTable({ probes }: { probes: readonly ProbeEntry[] }): ReactElement
   );
 }
 
-function CombineTable({ combined }: { combined: CombineResult }): ReactElement {
+function CombineTable({
+  combined,
+  activeSite,
+}: {
+  combined: CombineResult;
+  activeSite?: SiteResponse | null | undefined;
+}): ReactElement {
   const funnel = combined.funnel;
   const held = combined.heldAnchors;
   const notHeld = combined.notHeldAnchors;
@@ -167,6 +188,17 @@ function CombineTable({ combined }: { combined: CombineResult }): ReactElement {
       data-testid="work-line-combine-details"
       className="overflow-hidden rounded-md border border-border/60 bg-background"
     >
+      <div className="flex items-center gap-2 bg-muted/40 px-3 py-1.5 text-xs">
+        <VennIcon operator={combined.operator} width={18} />
+        <span className="font-medium text-foreground/75">
+          {plainCombineVerb(combined.operator)}
+        </span>
+        {combined.label !== "" && (
+          <span className="min-w-0 truncate font-medium text-foreground">
+            {combined.label}
+          </span>
+        )}
+      </div>
       {funnel.length > 0 && (
         <table className="w-full border-collapse text-left text-[13px]">
           <thead>
@@ -219,7 +251,7 @@ function CombineTable({ combined }: { combined: CombineResult }): ReactElement {
               <span>{flag.message}</span>
             </p>
           ))}
-          <AnchorSummary held={held} notHeld={notHeld} />
+          <AnchorSummary held={held} notHeld={notHeld} activeSite={activeSite} />
         </div>
       )}
     </div>
@@ -228,10 +260,14 @@ function CombineTable({ combined }: { combined: CombineResult }): ReactElement {
 
 export function WorkLineDetails({
   details,
+  activeSite,
 }: {
   details: ParsedWorkLineDetails | null;
+  activeSite?: SiteResponse | null | undefined;
 }): ReactElement | null {
   if (details === null) return null;
-  if (details.kind === "probes") return <ProbeTable probes={details.probes} />;
-  return <CombineTable combined={details.combined} />;
+  if (details.kind === "probes") {
+    return <ProbeTable probes={details.probes} activeSite={activeSite} />;
+  }
+  return <CombineTable combined={details.combined} activeSite={activeSite} />;
 }

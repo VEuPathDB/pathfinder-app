@@ -114,6 +114,8 @@ async def test_draft_tool_summaries_use_display_names_and_plain_english(
     [single_summary] = _chunks(single.metadata, "data-tool-summary")
     assert single_summary.data["action"] == 'Checked search "Predicted Signal Peptide"'
     assert single_summary.data["result"] == "3 genes"
+    assert returned(single, ProbeBatchResult).probes[0].search_name == "GenesByText"
+    assert returned(single, ProbeBatchResult).probes[0].record_type == "transcript"
     assert (
         returned(single, ProbeBatchResult).probes[0].search_display_name
         == "Predicted Signal Peptide"

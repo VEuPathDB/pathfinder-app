@@ -69,8 +69,12 @@
 
   /* -- Font family -- */
   --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    "Roboto", "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-heading:
+    "Inter Variable", "Inter", "Roboto", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* -- Animations -- */
   --animate-fade-in: fade-in var(--duration-normal) var(--ease-default);
@@ -85,43 +89,43 @@
    format `@theme inline`, `chartTheme.ts` and `statusTokens.test.ts` all read.
    The OKLch beside each triple is the space the next palette edit happens in. */
 :root {
-  /* -- Semantic colors (shadcn-compatible) -- */
-  --background: 210 22% 98%; /* oklch(98.4% 0.002 248) */
-  --foreground: 215 42% 12%; /* oklch(22.6% 0.033 257) */
+  /* -- Semantic colors (CoreUI neutral grays + WCAG AA status tokens) -- */
+  --background: 0 0% 98%; /* #FAFAFA */
+  --foreground: 0 0% 15%; /* #262626 */
 
-  --card: 0 0% 100%; /* oklch(100% 0 0) */
-  --card-foreground: 215 42% 12%; /* oklch(22.6% 0.033 257) */
+  --card: 0 0% 100%; /* #FFFFFF */
+  --card-foreground: 0 0% 15%;
 
-  --popover: 0 0% 100%; /* oklch(100% 0 0) */
-  --popover-foreground: 215 42% 12%; /* oklch(22.6% 0.033 257) */
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 15%;
 
   --primary: 193 68% 35%; /* oklch(54.5% 0.092 222) */
-  --primary-foreground: 0 0% 100%; /* oklch(100% 0 0) */
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 22% 95%; /* oklch(96.1% 0.005 248) */
-  --secondary-foreground: 215 42% 12%; /* oklch(22.6% 0.033 257) */
+  --secondary: 0 0% 95%; /* #F2F2F2 */
+  --secondary-foreground: 0 0% 15%;
 
-  --muted: 210 20% 95%; /* oklch(96.1% 0.004 248) */
-  --muted-foreground: 215 16% 40%; /* oklch(49.6% 0.035 257) */
+  --muted: 0 0% 95%;
+  --muted-foreground: 0 0% 36%;
 
-  --accent: 210 22% 93%; /* oklch(94.5% 0.007 248) */
-  --accent-foreground: 215 42% 12%; /* oklch(22.6% 0.033 257) */
+  --accent: 0 0% 93%;
+  --accent-foreground: 0 0% 15%;
 
   /* Status tokens are the SSOT for bad/good/warn UI; components must not
      hardcode red/emerald/amber. Each one carries WCAG AA (4.5:1) as TEXT on
      every app surface and on its own /15 tint, and as white-on-solid for
      badges. `statusTokens.test.ts` holds the thresholds. */
   --destructive: 9 80% 37%; /* oklch(48.7% 0.168 32) */
-  --destructive-foreground: 0 0% 100%; /* oklch(100% 0 0) */
+  --destructive-foreground: 0 0% 100%;
 
   --success: 142 50% 27%; /* oklch(46.0% 0.099 152) */
-  --success-foreground: 0 0% 100%; /* oklch(100% 0 0) */
+  --success-foreground: 0 0% 100%;
 
   --warning: 32 85% 28%; /* oklch(47.2% 0.104 62) */
-  --warning-foreground: 0 0% 100%; /* oklch(100% 0 0) */
+  --warning-foreground: 0 0% 100%;
 
-  --border: 212 20% 89%; /* oklch(91.2% 0.010 252) */
-  --input: 212 20% 84%; /* oklch(87.2% 0.015 252) */
+  --border: 0 0% 85%; /* #D9D9D9 */
+  --input: 0 0% 80%;
   --ring: 193 68% 42%; /* oklch(62.1% 0.106 222) */
 
   /* -- Step-kind accent colors (strategy graph) -- */
@@ -148,10 +152,10 @@
   --chart-positive: 160 65% 27%; /* oklch(49.2% 0.095 165) */
   --chart-negative: 355 70% 45%; /* oklch(53.0% 0.194 24) */
 
-  --sidebar: 210 22% 95%; /* oklch(96.1% 0.005 248) */
+  --sidebar: 0 0% 95%;
 
   /* -- Radius -- */
-  --radius: 0.625rem;
+  --radius: 0.375rem;
 
   /* -- Motion -- */
   --duration-fast: 150ms;
@@ -168,40 +172,40 @@
    correct thread without a repaint. This block must stay AFTER `:root`, or
    `statusTokens.test.ts` measures these values instead of the light ones. */
 :root[data-theme="dark"] {
-  --background: 215 28% 9%; /* oklch(19.8% 0.017 257) */
-  --foreground: 210 20% 92%; /* oklch(93.7% 0.007 248) */
+  --background: 0 0% 9%;
+  --foreground: 0 0% 93%;
 
-  --card: 215 25% 12%; /* oklch(23.0% 0.020 257) */
-  --card-foreground: 210 20% 92%; /* oklch(93.7% 0.007 248) */
+  --card: 0 0% 12%;
+  --card-foreground: 0 0% 93%;
 
-  --popover: 215 25% 13%; /* oklch(24.0% 0.021 257) */
-  --popover-foreground: 210 20% 92%; /* oklch(93.7% 0.007 248) */
+  --popover: 0 0% 13%;
+  --popover-foreground: 0 0% 93%;
 
   --primary: 193 65% 58%; /* oklch(74.2% 0.107 219) */
-  --primary-foreground: 215 28% 9%; /* oklch(19.8% 0.017 257) */
+  --primary-foreground: 0 0% 9%;
 
-  --secondary: 215 22% 16%; /* oklch(27.1% 0.022 257) */
-  --secondary-foreground: 210 20% 92%; /* oklch(93.7% 0.007 248) */
+  --secondary: 0 0% 16%;
+  --secondary-foreground: 0 0% 93%;
 
-  --muted: 215 22% 15%; /* oklch(26.1% 0.021 257) */
-  --muted-foreground: 215 15% 65%; /* oklch(71.3% 0.026 257) */
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 66%;
 
-  --accent: 215 22% 18%; /* oklch(29.1% 0.025 257) */
-  --accent-foreground: 210 20% 92%; /* oklch(93.7% 0.007 248) */
+  --accent: 0 0% 18%;
+  --accent-foreground: 0 0% 93%;
 
   /* `darkStatusTokens.test.ts` holds the thresholds for these three. The
      foreground is dark here, not white, so a solid badge stays legible. */
-  --destructive: 6 75% 73%; /* oklch(75.0% 0.115 27) */
-  --destructive-foreground: 215 28% 9%; /* oklch(19.8% 0.017 257) */
+  --destructive: 6 75% 74%; /* oklch(75.8% 0.112 27) */
+  --destructive-foreground: 0 0% 9%;
 
   --success: 142 45% 60%; /* oklch(75.7% 0.122 154) */
-  --success-foreground: 215 28% 9%; /* oklch(19.8% 0.017 257) */
+  --success-foreground: 0 0% 9%;
 
   --warning: 38 80% 62%; /* oklch(80.0% 0.132 79) */
-  --warning-foreground: 215 28% 9%; /* oklch(19.8% 0.017 257) */
+  --warning-foreground: 0 0% 9%;
 
-  --border: 215 20% 22%; /* oklch(33.1% 0.027 257) */
-  --input: 215 20% 26%; /* oklch(36.8% 0.031 257) */
+  --border: 0 0% 23%;
+  --input: 0 0% 27%;
   --ring: 193 65% 55%; /* oklch(72.6% 0.112 220) */
 
   --kind-leaf: 160 55% 58%; /* oklch(77.6% 0.122 168) */
@@ -225,7 +229,7 @@
   --chart-positive: 160 55% 58%; /* oklch(77.6% 0.122 168) */
   --chart-negative: 355 80% 70%; /* oklch(70.8% 0.151 17) */
 
-  --sidebar: 215 26% 11%; /* oklch(21.9% 0.019 257) */
+  --sidebar: 0 0% 11%;
 
   --shadow-card:
     inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.2),
@@ -257,6 +261,13 @@
     line-height: 1.5;
     font-feature-settings: "cv01", "ss03";
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
   }
 
   * {

@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import type { TraceRowStatus } from "@veupathdb/assistant-client";
 
+import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
+
 import type { TimelineNodeTone } from "./TimelineRow";
 import type { ShownStatus } from "./workLines";
 
@@ -136,6 +138,9 @@ export function WorkCategoryIcon({
   toolNames: readonly string[];
   className?: string;
 }) {
+  if (toolNames.includes("map_orthologs")) {
+    return <TransformIcon width={16} />;
+  }
   switch (toolCategory(toolNames)) {
     case "search":
       return <Search aria-hidden className={className} />;

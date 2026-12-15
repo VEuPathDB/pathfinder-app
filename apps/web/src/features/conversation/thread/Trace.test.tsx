@@ -651,13 +651,113 @@ describe("a group of a turn's work", () => {
     const probeCard = screen.getByTestId("work-line-probe-details");
     expect(probeCard).toHaveTextContent("Predicted Signal Peptide");
     expect(probeCard).toHaveTextContent("479 genes");
-    expect(probeCard).toHaveTextContent("Includes anchors: PF3D7_0304600");
-    expect(probeCard).toHaveTextContent("Dropped anchors: PF3D7_1335900");
+    expect(probeCard).toHaveTextContent("Reference genes included: PF3D7_0304600");
+    expect(probeCard).toHaveTextContent("Reference genes dropped: PF3D7_1335900");
 
     const combineCard = screen.getByTestId("work-line-combine-details");
     expect(combineCard).toHaveTextContent("Transmembrane Domain Count");
     expect(combineCard).toHaveTextContent("130 genes");
     expect(combineCard).toHaveTextContent("27.1% kept");
+  });
+
+  it("links searches and reference genes to the active genomics site", async () => {
+    const plasmo: SiteResponse = {
+      id: "plasmodb",
+      name: "PlasmoDB",
+      displayName: "PlasmoDB (Plasmodium)",
+      baseUrl: "https://qa.plasmodb.org/plasmo.qa/service",
+      projectId: "PlasmoDB",
+      isPortal: false,
+      siteOrigin: "https://qa.plasmodb.org",
+      signInUrl: "https://qa.plasmodb.org/plasmo.qa/app/user/login",
+      pageUrl: "https://qa.plasmodb.org/plasmo.qa/app/strategist",
+      available: true,
+      unavailableReason: null,
+      offersAudits: false,
+    };
+    const { useSessionStore } = await import("@/state/useSessionStore");
+    useSessionStore.setState({ selectedSite: "plasmodb" });
+
+    const calls: MessagePart[] = [
+      tool("search_for_searches", "call_find_links", {
+        output: [
+          {
+            name: "GenesWithSignalPeptide",
+            displayName: "Predicted Signal Peptide",
+            recordType: "transcript",
+            relevance: 0.91,
+          },
+        ],
+      }),
+      tool("probe_search", "call_probe_links", {
+        output: {
+          probes: [
+            {
+              label: "secretory",
+              searchName: "GenesWithSignalPeptide",
+              searchDisplayName: "Predicted Signal Peptide",
+              recordType: "transcript",
+              totalCount: 479,
+              heldAnchors: ["PF3D7_0304600"],
+              notHeldAnchors: ["PF3D7_1335900"],
+            },
+          ],
+        },
+      }),
+    ];
+    show(
+      [
+        {
+          action: "Searched catalog: secretion",
+          result: "1 search",
+          reason: null,
+          status: "ok",
+          callIds: ["call_find_links"],
+        },
+        {
+          action: 'Checked search "Predicted Signal Peptide"',
+          result: "479 genes",
+          reason: null,
+          status: "ok",
+          callIds: ["call_probe_links"],
+        },
+      ],
+      calls,
+      {},
+      "ready",
+      [plasmo],
+    );
+
+    const probeCard = screen.getByTestId("work-line-probe-details");
+    expect(
+      within(probeCard).getByRole("link", { name: "Predicted Signal Peptide" }),
+    ).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/search/transcript/GenesWithSignalPeptide",
+    );
+    expect(
+      within(probeCard).getByRole("link", { name: "PF3D7_0304600" }),
+    ).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_0304600",
+    );
+    expect(
+      within(probeCard).getByRole("link", { name: "PF3D7_1335900" }),
+    ).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_1335900",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Searched catalog: secretion/ }),
+    );
+    const localCard = screen.getByTestId("trace-row-local-searches");
+    expect(
+      within(localCard).getByRole("link", { name: "Predicted Signal Peptide" }),
+    ).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/search/transcript/GenesWithSignalPeptide",
+    );
   });
 
   it("shows one category icon on ok nodes and one attention icon on flagged nodes", () => {

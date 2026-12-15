@@ -215,12 +215,37 @@ describe("TurnSummary", () => {
     });
   });
 
-  it("names the result and the caveats on its toggle", () => {
+  it("names the result, caveats, and source count on the Details toggle", () => {
     render(<Thread content={[FACTS, SOURCES, REPLY]} />);
 
     expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
-      "Summary · 288 genes · 2 caveats",
+      "Details · 288 genes · 2 caveats · 1 source",
     );
+  });
+
+  it("uses Sources (N) as the toggle label when the message only cites sources", () => {
+    render(<Thread content={[SOURCES, REPLY]} />);
+
+    expect(screen.getByTestId("turn-summary-label")).toHaveTextContent("Sources (1)");
+  });
+
+  it("merges and deduplicates multiple source calls into one Sources table", () => {
+    const secondSources = {
+      type: "data-research.sources" as const,
+      data: {
+        query: "",
+        sources: [
+          { id: "s1b", url: "https://example.org/a", title: "A paper" },
+          { id: "s2", url: "https://doi.org/10.1000/xyz", title: "Second paper" },
+        ],
+      },
+    };
+    render(<Thread content={[SOURCES, secondSources, REPLY]} />);
+
+    expect(screen.getByTestId("turn-summary-label")).toHaveTextContent("Sources (2)");
+    expect(headings()).toEqual(["Sources (2)"]);
+    expect(screen.getAllByTestId("data-research-sources")).toHaveLength(1);
+    expect(screen.getByText("Second paper")).toBeInTheDocument();
   });
 
   it("names the last result when the message holds several", () => {
@@ -240,14 +265,14 @@ describe("TurnSummary", () => {
     render(<Thread content={[FACTS, REPLY, later]} />);
 
     expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
-      "Summary · 2 genes",
+      "Details · 2 genes",
     );
   });
 
-  it("letters its sections in one fixed order, whatever order they arrived in", () => {
+  it("orders its sections cleanly without A./B. prefixes", () => {
     render(<Thread content={[SOURCES, FACTS, REPLY]} />);
 
-    expect(headings()).toEqual(["A. Strategy", "B. Sources"]);
+    expect(headings()).toEqual(["Strategy", "Sources (1)"]);
   });
 
   it("draws no section for the strategy's graph snapshot", () => {
@@ -263,7 +288,7 @@ describe("TurnSummary", () => {
     };
     render(<Thread content={[snapshot, FACTS, REPLY]} />);
 
-    expect(headings()).toEqual(["A. Strategy"]);
+    expect(headings()).toEqual(["Strategy"]);
     expect(screen.queryAllByTestId("data-graph-snapshot")).toHaveLength(0);
   });
 
@@ -326,7 +351,7 @@ describe("TurnSummary", () => {
       within(summary).queryAllByRole("link").length,
     ]).toEqual([2, 0, 0, 0, 0]);
     expect(screen.getByTestId("turn-summary-label")).toHaveTextContent(
-      "Summary · 2 caveats",
+      "Details · 2 caveats",
     );
   });
 

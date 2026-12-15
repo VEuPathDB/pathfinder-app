@@ -10,3 +10,15 @@ export function currentSiteId(
   const host = origin === null ? undefined : hostingSite(sites, origin);
   return host?.id ?? configuredSite;
 }
+
+export function resolveSite(
+  sites: readonly SiteResponse[],
+  origin: string | null,
+  fallbackSiteId: string,
+): SiteResponse | null {
+  if (origin !== null && origin !== "") {
+    const hosted = hostingSite(sites, origin);
+    if (hosted !== undefined) return hosted;
+  }
+  return sites.find((site) => site.id === fallbackSiteId) ?? null;
+}

@@ -13,7 +13,7 @@ const AA_NORMAL_TEXT = 4.5;
 /** `hover:bg-primary/90` on the default button variant. */
 const HOVER_ALPHA = 0.9;
 
-const DARK_GROUND: Rgb = hslToRgb(215, 28, 9);
+const DARK_GROUND: Rgb = hslToRgb(0, 0, 9);
 
 /** plasmodb's brand hex #634697 is hsl(261 37% 43%). */
 const PLASMODB_BRAND_LIGHTNESS = 43;
@@ -94,7 +94,7 @@ describe("applySiteTheme on the dark ground", () => {
     applySiteTheme("plasmodb");
     const foreground = written("--primary-foreground");
     const primary = written("--primary");
-    expect(foreground).toEqual([215, 28, 9]);
+    expect(foreground).toEqual([0, 0, 9]);
     expect(
       contrast(hslToRgb(...foreground), hslToRgb(...primary)),
     ).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);

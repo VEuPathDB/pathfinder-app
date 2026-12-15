@@ -76,7 +76,7 @@ const LIGHT_GROUND: Ground = {
 };
 
 const DARK_GROUND: Ground = {
-  foreground: [215, 28, 9],
+  foreground: [0, 0, 9],
 };
 
 /** WCAG AA for normal text, with a small margin. */

@@ -1,14 +1,19 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactElement, type ReactNode } from "react";
 import type { WorkLine } from "@strategist/shared";
 
 import { Shimmer } from "@/components/ai-elements/shimmer";
+import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { humanizeToolName } from "@/features/conversation/toolNames";
+import { sitesOptions } from "@/lib/api/sites";
+import { resolveSite } from "@/lib/sites/currentSite";
 import { cn } from "@/lib/utils/cn";
 import { countNoun } from "@/lib/utils/countNoun";
+import { useSessionStore } from "@/state/useSessionStore";
 
 import { formatElapsed, useNowSeconds } from "../content/statusClock";
 import { auditReportLink } from "./auditReportLink";
@@ -111,6 +116,10 @@ export function WorkLineRow({
 }: WorkLineRowProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
+  const { data: sites = [] } = useQuery(sitesOptions());
+  const selectedSite = useSessionStore((s) => s.selectedSite);
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const activeSite = resolveSite(sites, origin, selectedSite);
   const rows = line.callIds.flatMap((id) => calls.get(id) ?? []);
   const toolNames = rows.map((row) => row.toolName);
   const report = rows.map(auditReportLink).find((link) => link !== null) ?? null;
@@ -139,7 +148,11 @@ export function WorkLineRow({
   const nodeIcon = isInFlight ? (
     <StatusIcon className="size-4 animate-spin" aria-hidden />
   ) : status === "ok" ? (
-    <WorkCategoryIcon toolNames={toolNames} className="size-4" />
+    details?.kind === "combine" ? (
+      <VennIcon operator={details.combined.operator} width={18} />
+    ) : (
+      <WorkCategoryIcon toolNames={toolNames} className="size-4" />
+    )
   ) : (
     <span
       role="img"
@@ -252,7 +265,7 @@ export function WorkLineRow({
     >
       {hasExpandedContent && (
         <div className="space-y-2.5">
-          <WorkLineDetails details={details} />
+          <WorkLineDetails details={details} activeSite={activeSite} />
           {lookupOpen && hasLookupResults && (
             <RelatedExperiments localSearches={localSearches} experiments={related} />
           )}

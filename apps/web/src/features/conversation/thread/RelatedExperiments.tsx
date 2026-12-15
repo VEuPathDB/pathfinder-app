@@ -5,7 +5,9 @@ import { ExternalLink } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import { sitesOptions } from "@/lib/api/sites";
-import { hostingSite } from "@/lib/sites/hostingSite";
+import { resolveSite } from "@/lib/sites/currentSite";
+import { siteSearchUrl } from "@/lib/sites/siteAppUrl";
+import { useSessionStore } from "@/state/useSessionStore";
 
 import {
   parseDatasetDisplay,
@@ -27,10 +29,10 @@ export function RelatedExperiments({
 }): ReactElement | null {
   const [showAllLocal, setShowAllLocal] = useState(false);
   const { data: sites = [] } = useQuery(sitesOptions());
+  const selectedSite = useSessionStore((s) => s.selectedSite);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const siteLabel =
-    currentSiteName ??
-    (origin !== "" ? (hostingSite(sites, origin)?.name ?? null) : null);
+  const activeSite = resolveSite(sites, origin, selectedSite);
+  const siteLabel = currentSiteName ?? activeSite?.name ?? null;
   if (localSearches.length === 0 && experiments.length === 0) return null;
 
   const visibleLocal = showAllLocal
@@ -56,7 +58,24 @@ export function RelatedExperiments({
                 <span className="w-5 shrink-0 text-right text-xs text-foreground/60 tabular-nums">
                   {`${idx + 1}.`}
                 </span>
-                <span className="min-w-0 flex-1">{match.displayName}</span>
+                <span className="min-w-0 flex-1">
+                  {activeSite === null ? (
+                    match.displayName
+                  ) : (
+                    <a
+                      href={siteSearchUrl(activeSite, match.recordType, match.name)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-foreground underline-offset-2 hover:text-primary hover:underline"
+                    >
+                      {match.displayName}
+                      <ExternalLink
+                        className="ml-1 inline size-3 align-baseline opacity-60"
+                        aria-hidden
+                      />
+                    </a>
+                  )}
+                </span>
               </li>
             ))}
           </ol>

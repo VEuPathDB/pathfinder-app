@@ -107,6 +107,7 @@ describe("localSearchMatches", () => {
         name: "GenesByRNASeqEvidence",
         displayName: "RNA-Seq evidence",
         description: "",
+        recordType: "transcript",
       },
     ]);
     expect(localSearchMatches(OWN)).toEqual([
@@ -114,8 +115,14 @@ describe("localSearchMatches", () => {
         name: "GenesByRNASeqEvidence",
         displayName: "RNA-Seq evidence",
         description: "",
+        recordType: "transcript",
       },
-      { name: "GenesByText", displayName: "Text search", description: "" },
+      {
+        name: "GenesByText",
+        displayName: "Text search",
+        description: "",
+        recordType: "transcript",
+      },
     ]);
   });
 });

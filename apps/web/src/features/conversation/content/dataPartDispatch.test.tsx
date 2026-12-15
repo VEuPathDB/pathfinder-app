@@ -252,7 +252,7 @@ describe("message dispatch", () => {
     );
     const card = screen.getByTestId("data-eda-analysis-state");
     expect(within(card).getByTestId("figure-title").closest("h3")?.textContent).toBe(
-      "A. Rodent malaria phenotypes",
+      "Rodent malaria phenotypes",
     );
     expect(card).toHaveTextContent("berghei subset");
     expect(card).toHaveTextContent("2 computations");

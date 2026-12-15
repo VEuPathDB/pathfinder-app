@@ -4,6 +4,7 @@ import type { Step } from "@strategist/shared";
 import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
 import { inferStepKind } from "@/features/strategy/graph/kind";
 import { orphanRoots } from "@/features/strategy/graph/orphans";
 import { stepName } from "@/features/strategy/graph/utils/stepTitle";
@@ -67,10 +68,14 @@ function OrphanRow({ step }: { step: Step }) {
         data-testid={`compact-orphan-row-${step.id}`}
         className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs"
       >
-        <span
-          aria-hidden
-          className={cn("inline-block size-2 shrink-0 rounded-full", dot)}
-        />
+        {kind === "transform" ? (
+          <TransformIcon width={14} />
+        ) : (
+          <span
+            aria-hidden
+            className={cn("inline-block size-2 shrink-0 rounded-full", dot)}
+          />
+        )}
         <span className="flex-1 truncate">{stepName(step)}</span>
       </div>
     </li>

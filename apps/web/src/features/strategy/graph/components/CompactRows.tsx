@@ -4,6 +4,7 @@ import type { Step, StepMark } from "@strategist/shared";
 import { useState } from "react";
 
 import { CompactRowKebab } from "@/features/strategy/graph/components/CompactRowKebab";
+import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
 import { cn } from "@/lib/utils/cn";
@@ -190,15 +191,17 @@ function StepRowLabel({
         {/* One fixed-width column so every label starts at the same x and the
             indentation is what reads as hierarchy. */}
         <span aria-hidden className="flex w-4 shrink-0 items-center justify-start">
-          {operator === "" ? (
+          {operator !== "" ? (
+            <VennIcon operator={operator} width={16} />
+          ) : step.kind === "transform" ? (
+            <TransformIcon width={16} />
+          ) : (
             <span
               className={cn(
                 "inline-block size-2 rounded-full",
                 KIND_DOT[step.kind] ?? "bg-muted",
               )}
             />
-          ) : (
-            <VennIcon operator={operator} width={16} />
           )}
         </span>
         <span
