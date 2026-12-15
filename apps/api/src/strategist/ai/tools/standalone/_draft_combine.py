@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
@@ -21,10 +23,47 @@ from strategist.domain.strategy.draft import (
 )
 
 _PAIR_COUNT = 2
+_MAX_INTERMEDIATE_LABEL_CHARS = 100
+
+
+def _join_plain_english(names: list[str], conjunction: str) -> str:
+    if len(names) <= _PAIR_COUNT:
+        return f" {conjunction} ".join(names)
+    return f"{', '.join(names[:-1])}, {conjunction} {names[-1]}"
+
+
+def _intermediate_combine_label(
+    sides: Sequence[CombineSide],
+    op: CombineOp,
+    idx: int,
+    step_labels: Sequence[str] | None,
+) -> str:
+    label_pos = idx - 1
+    if step_labels and label_pos < len(step_labels):
+        explicit = step_labels[label_pos].strip()
+        if explicit:
+            return explicit
+    names = [side.label for side in sides[: idx + 1]]
+    if op == CombineOp.UNION:
+        joined = _join_plain_english(names, "or")
+        fallback = f"{sides[0].label} + {idx} more ({sides[idx].label})"
+    elif op == CombineOp.INTERSECT:
+        joined = _join_plain_english(names, "and")
+        fallback = f"{sides[0].label} + {idx} filters ({sides[idx].label})"
+    else:
+        tail = ", ".join(names[1:])
+        joined = f"{names[0]} minus {tail}"
+        fallback = f"{sides[0].label} minus {idx} sets ({sides[idx].label})"
+    return joined if len(joined) <= _MAX_INTERMEDIATE_LABEL_CHARS else fallback
 
 
 def fold_combine(
-    sides: list[CombineSide], op: CombineOp, handle: str, final_label: str
+    sides: list[CombineSide],
+    op: CombineOp,
+    handle: str,
+    final_label: str,
+    *,
+    step_labels: Sequence[str] | None = None,
 ) -> tuple[
     StrategyStepNode,
     frozenset[tuple[str, ...]],
@@ -98,7 +137,7 @@ def fold_combine(
             search_name=COMBINE_SEARCH_NAME,
             display_name=final_label
             if is_last
-            else f"{sides[0].label} {op.value} ... ({idx + 1})",
+            else _intermediate_combine_label(sides, op, idx, step_labels),
             operator=op,
             primary_input=ast,
             secondary_input=side.ast,

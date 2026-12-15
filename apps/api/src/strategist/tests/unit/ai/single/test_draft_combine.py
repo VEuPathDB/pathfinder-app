@@ -354,3 +354,63 @@ async def test_multi_input_union_preserves_zero_added_no_op_warning(
 
     assert res.combined_count == 3
     assert any(flag.kind == "no_op_filter" for flag in res.flags)
+
+
+async def test_nary_combine_names_intermediate_steps_plainly_without_part_numbers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(
+        monkeypatch,
+        {
+            "Signal peptide": _probed(["G1", "G2"]),
+            "ExportPred": _probed(["G2", "G3"]),
+            "Transmembrane": _probed(["G3", "G4"]),
+            "RBC membrane": _probed(["G1", "G4"]),
+        },
+    )
+    ctx = lead_run_context()
+    await probe_search(
+        ctx,
+        [
+            _search_input("Signal peptide"),
+            _search_input("ExportPred"),
+            _search_input("Transmembrane"),
+            _search_input("RBC membrane"),
+        ],
+    )
+
+    unioned = returned(
+        await combine_drafts(
+            ctx,
+            ["d1", "d2", "d3", "d4"],
+            CombineOp.UNION,
+            label="Localization pool",
+        ),
+        CombineDraftsResult,
+    )
+    root = ctx.deps.drafts.get(unioned.handle)
+    assert root is not None
+    assert root.ast.display_name == "Localization pool"
+    mid2 = root.ast.primary_input
+    assert mid2 is not None
+    assert mid2.display_name == "Signal peptide, ExportPred, or Transmembrane"
+    mid1 = mid2.primary_input
+    assert mid1 is not None
+    assert mid1.display_name == "Signal peptide or ExportPred"
+
+    custom = returned(
+        await combine_drafts(
+            ctx,
+            ["d1", "d2", "d3", "d4"],
+            CombineOp.INTERSECT,
+            label="All localization",
+            step_labels=["Secreted core", "Core plus TM"],
+        ),
+        CombineDraftsResult,
+    )
+    custom_root = ctx.deps.drafts.get(custom.handle)
+    assert custom_root is not None
+    assert custom_root.ast.primary_input is not None
+    assert custom_root.ast.primary_input.display_name == "Core plus TM"
+    assert custom_root.ast.primary_input.primary_input is not None
+    assert custom_root.ast.primary_input.primary_input.display_name == "Secreted core"

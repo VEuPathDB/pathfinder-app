@@ -163,6 +163,8 @@ async def test_commit_strategy_asks_before_replacing_reconciles_drift_and_emits_
 
     out = await commit_strategy(ctx, "d1", description="Kinase genes")
     assert isinstance(out.return_value, dict)
+    assert out.return_value["wdkRootStepId"] == next(iter(api.wdk.steps))
+    assert out.return_value["wdkRootStepId"] != out.return_value["wdkStrategyId"]
     assert out.return_value["reconciliation"]["matched"] is False
     assert out.return_value["reconciliation"]["diffs"] == {"d1": [2, 99]}
     assert ctx.deps.drafts.committed is True

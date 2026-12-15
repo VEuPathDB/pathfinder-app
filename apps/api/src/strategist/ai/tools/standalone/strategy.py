@@ -48,13 +48,19 @@ logger = get_logger(__name__)
 
 
 def _build_outcome_payload(
-    outcome: BuildOutcome, graph: StrategyGraph, url: str | None, counts: BuiltCounts
+    outcome: BuildOutcome,
+    graph: StrategyGraph,
+    url: str | None,
+    counts: BuiltCounts,
+    *,
+    wdk_root_step_id: int | None = None,
 ) -> JSONObject:
     """Serializes a build outcome into the tool response payload, with the link
     and the counts of the strategy the session holds now."""
     payload: JSONObject = {
         "ok": outcome.fully_succeeded,
         "wdkStrategyId": outcome.wdk_strategy_id,
+        "wdkRootStepId": wdk_root_step_id,
         "wdkUrl": url,
         "rootCount": counts.root_count,
         "countedIn": counted_in(graph.record_type),
@@ -184,8 +190,13 @@ async def written_tree(
     size, status = count_summary(
         graph.site_step_count(), counts.root_count, graph.record_type
     )
+    wdk_root_step_id = (
+        session.sync_state.wdk_root_step_id if session.sync_state is not None else None
+    )
     return WrittenTree(
-        payload=_build_outcome_payload(outcome, graph, url, counts),
+        payload=_build_outcome_payload(
+            outcome, graph, url, counts, wdk_root_step_id=wdk_root_step_id
+        ),
         chunks=chunks,
         size=size,
         status=status,

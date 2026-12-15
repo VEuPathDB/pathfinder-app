@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-from dataclasses import dataclass
 from typing import Annotated
 
 from assistant_core.graph.stream_events import ToolSummaryStatus
@@ -13,7 +11,6 @@ from pydantic import Field
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.messages import ToolReturn
 from veupathdb.domain.strategy import CombineOp
-from veupathdb.errors import VEuPathDBError, WDKError
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
@@ -34,14 +31,16 @@ from strategist.ai.tools.standalone._draft_helpers import (
     pairwise_overlaps,
     require_draft,
     resolve_combine_sides,
-    store_probed_draft,
+)
+from strategist.ai.tools.standalone._draft_reuse import (
+    batch_probe_result_line,
+    run_deduped_probe_batch,
 )
 from strategist.ai.tools.standalone.search_reads import build_search
 from strategist.ai.tools.standalone.strategy import written_tree
 from strategist.ai.tools.standalone.strategy_refusals import no_graph
 from strategist.ai.tools.standalone.stream_parts import draft_snapshot_chunk
 from strategist.domain.count_words import counted_records
-from strategist.domain.gene_homes import TRANSCRIPT_RECORD_CLASS
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.draft import (
     DraftEntry,
@@ -50,84 +49,17 @@ from strategist.domain.strategy.draft import (
     redundant_commit_reason,
 )
 from strategist.domain.strategy.draft_guardrails import duplicated_subtree_commit_reason
-from strategist.platform.refusals import ProblemsRefusal
 from strategist.services.evidence.comparisons import run_probe_search
-from strategist.services.experiment.draft_probe import ProbedSearch
-from strategist.services.experiment.variant_comparison import VariantInput, VariantSpec
+from strategist.services.experiment.variant_comparison import VariantInput
 from strategist.services.strategies.reconcile_draft import reconcile_committed_draft
 
 _MAX_PROBE_BATCH = 8
 _PAIR_COUNT = 2
-_SHOWN_BATCH_ENTRIES = 3
-_HTTP_BAD_REQUEST = 400
-_HTTP_UNPROCESSABLE = 422
-_HTTP_SERVER_ERROR = 500
 _COMBINE_VERBS: dict[CombineOp, str] = {
     CombineOp.INTERSECT: "Intersected",
     CombineOp.UNION: "Unioned",
     CombineOp.MINUS: "Subtracted",
 }
-
-
-def _batch_probe_result_line(entries: list[ProbeSearchEntry]) -> str:
-    parts: list[str] = []
-    for entry in entries[:_SHOWN_BATCH_ENTRIES]:
-        shown = entry.search_display_name or entry.label
-        if entry.total_count is None:
-            parts.append(f"{shown}: failed")
-        else:
-            parts.append(f"{shown}: {entry.total_count:,}")
-    extra = len(entries) - len(parts)
-    if extra > 0:
-        parts.append(f"+{extra} more")
-    return ", ".join(parts)
-
-
-@dataclass(frozen=True, slots=True)
-class _ProbedItem:
-    spec: VariantSpec
-    probed: ProbedSearch
-
-
-@dataclass(frozen=True, slots=True)
-class _FailedProbe:
-    error: str
-    exc: Exception
-
-
-async def _run_one_probe(
-    ctx: RunContext[LeadDeps],
-    search: VariantInput,
-    *,
-    sample_limit: int,
-    extra_columns: tuple[str, ...],
-) -> _ProbedItem | _FailedProbe:
-    probing = False
-    try:
-        spec = await build_search(ctx, search, record_type=TRANSCRIPT_RECORD_CLASS)
-        probing = True
-        probed = await run_probe_search(
-            ctx.deps.site_id,
-            spec,
-            sample_limit=sample_limit,
-            extra_columns=extra_columns,
-        )
-    except WDKError as exc:
-        if exc.status in {_HTTP_BAD_REQUEST, _HTTP_UNPROCESSABLE}:
-            return _FailedProbe(error=str(exc), exc=exc)
-        if probing and exc.status == _HTTP_SERVER_ERROR:
-            return _FailedProbe(
-                error=(
-                    f"Temporary probe failed on the site (HTTP {exc.status}); "
-                    "materialize this search with build_strategy instead of "
-                    "retrying probe_search."
-                ),
-                exc=exc,
-            )
-        raise
-    except (ModelRetry, VEuPathDBError) as exc:
-        return _FailedProbe(error=str(exc), exc=exc)
-    return _ProbedItem(spec=spec, probed=probed)
 
 
 async def probe_search(
@@ -142,6 +74,10 @@ async def probe_search(
     """Run 1 to 8 searches concurrently without creating strategy steps, keeping
     each result in this turn's draft workspace.
 
+    When a requested search matches an already-probed draft with identical
+    parameters (and no new ``extra_columns``), reuses the cached draft and
+    re-evaluates ``check_gene_ids`` in memory instead of re-querying WDK.
+
     Inspect counts, genome percentage, organism spread, sample genes, anchor
     checks, pairwise overlaps, and sanity flags before combining or committing.
 
@@ -152,36 +88,15 @@ async def probe_search(
             each probed draft.
         sample_limit: Max sample genes returned per probe (0 to 20, default 12).
     """
-    cols = tuple(extra_columns or ())
-    outcomes = await asyncio.gather(
-        *(
-            _run_one_probe(ctx, search, sample_limit=sample_limit, extra_columns=cols)
-            for search in searches
-        )
+    entries, stored_entries, last_handle = await run_deduped_probe_batch(
+        ctx,
+        searches,
+        build_fn=build_search,
+        probe_fn=run_probe_search,
+        extra_columns=tuple(extra_columns or ()),
+        check_gene_ids=check_gene_ids,
+        sample_limit=sample_limit,
     )
-    entries: list[ProbeSearchEntry] = []
-    stored_entries: list[DraftEntry] = []
-    failed_probes: list[_FailedProbe] = []
-    last_handle: str | None = None
-    for search, outcome in zip(searches, outcomes, strict=True):
-        if isinstance(outcome, _FailedProbe):
-            failed_probes.append(outcome)
-            entries.append(ProbeSearchEntry(label=search.label, error=outcome.error))
-            continue
-        draft_entry, entry = store_probed_draft(
-            ctx.deps.drafts, outcome.spec, outcome.probed, check_gene_ids
-        )
-        last_handle = draft_entry.summary.handle
-        stored_entries.append(draft_entry)
-        entries.append(entry)
-
-    if not stored_entries:
-        if len(failed_probes) == 1 and isinstance(
-            failed_probes[0].exc, ProblemsRefusal
-        ):
-            raise failed_probes[0].exc
-        errors = "; ".join(f"{e.label}: {e.error}" for e in entries if e.error)
-        raise ModelRetry(errors)
 
     overlaps = (
         pairwise_overlaps(stored_entries) if len(stored_entries) >= _PAIR_COUNT else []
@@ -199,7 +114,7 @@ async def probe_search(
         )
     else:
         action = f"Checked {len(entries)} searches"
-        res_line = _batch_probe_result_line(entries)
+        res_line = batch_probe_result_line(entries)
         status = "warn" if has_warn else "ok"
     return with_summary(
         ProbeBatchResult(probes=entries, overlaps=overlaps),
@@ -217,6 +132,7 @@ async def combine_drafts(
     operator: CombineOp,
     *,
     label: str | None = None,
+    step_labels: list[str] | None = None,
     check_gene_ids: list[str] | None = None,
     extra_columns: list[str] | None = None,
     sample_limit: Annotated[int, Field(ge=0, le=MAX_SAMPLE_CAP)] = SAMPLE_LIMIT,
@@ -224,14 +140,16 @@ async def combine_drafts(
     """Combine two or more drafted steps locally using INTERSECT, UNION, or MINUS.
 
     Pass 3+ handles in one call for same-operator UNION or INTERSECT chains;
-    ``funnel`` reports the cumulative count after every input handle.
+    ``funnel`` reports the cumulative count after every input handle. Optionally
+    pass ``step_labels`` (``len(handles) - 2`` plain-English names) for the
+    intermediate steps; omit to generate cumulative plain-English names.
     """
     op = normalize_combine_op(operator)
     sides = await resolve_combine_sides(ctx, handles)
     handle = ctx.deps.drafts.next_handle()
     effective_label = label or f" {op.value} ".join(side.label for side in sides)
     combined_ast, combined_keys, combined_genes, flags, funnel = fold_combine(
-        sides, op, handle, effective_label
+        sides, op, handle, effective_label, step_labels=step_labels
     )
 
     input_counts = [len(side.gene_ids) for side in sides]
