@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -38,6 +39,7 @@ from strategist.tests._support.eda_wire import (
     PHENOTYPE_STUDY,
 )
 from strategist.tests._support.tool_returns import returned
+from strategist.tests.unit.ai.tools.conftest import summary_of
 
 
 def _pinned(ctx: RunContext[LeadDeps]) -> list[EdaFilterSheetEntry]:
@@ -199,6 +201,19 @@ async def test_a_first_call_with_no_filters_returns_the_sheet(
         "Send the whole filters array back, then call preview_study_subset."
     )
     assert _pinned(lead_ctx)
+
+
+async def test_reading_filter_sheet_summary_is_ok(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", phenotype_study)
+    monkeypatch.setattr(eda_analysis, "study_description", no_description)
+    monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
+    answer = await eda_analysis.set_study_filters(
+        replace(lead_ctx, tool_call_id="call-sheet-1"),
+        dataset_id=PHENOTYPE_DATASET,
+    )
+    assert summary_of(answer).data["status"] == "ok"
 
 
 async def test_the_sheet_names_the_exact_filter_type_per_variable(

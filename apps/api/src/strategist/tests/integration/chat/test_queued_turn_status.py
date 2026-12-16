@@ -138,3 +138,61 @@ async def test_the_finished_turn_replays_the_queued_status(
         "Starting the turn",
         "Thinking...",
     ]
+
+
+async def test_an_approval_resume_records_the_answer_before_the_worker_runs(
+    chat_client: httpx.AsyncClient,
+    patch_app_db_engine: None,
+    db_cleaner: None,
+    in_memory_jobs: InMemoryConnector,
+) -> None:
+    """An approval resume persists data-tool-approval before the worker runs."""
+    del patch_app_db_engine, db_cleaner
+    conversation_id = uuid4()
+    assistant_id = str(uuid4())
+    call_id = "call_consult_queued"
+    body = {
+        "trigger": "submit-message",
+        "id": assistant_id,
+        "messages": [
+            {
+                "id": assistant_id,
+                "role": "assistant",
+                "parts": [
+                    {
+                        "type": "tool-consult_user",
+                        "toolCallId": call_id,
+                        "state": "approval-responded",
+                        "input": {"questions": []},
+                        "approval": {"id": call_id, "approved": True},
+                    }
+                ],
+            }
+        ],
+        "conversationId": str(conversation_id),
+        "siteId": "plasmodb",
+        "mode": "auto",
+    }
+
+    post = asyncio.create_task(
+        chat_client.post("/api/v1/chat", json=body, timeout=30.0),
+    )
+    try:
+        await asyncio.wait_for(
+            wait_until_chat_turn_deferred(in_memory_jobs),
+            timeout=10.0,
+        )
+        events = await _persisted_events(conversation_id)
+    finally:
+        post.cancel()
+        await asyncio.gather(post, return_exceptions=True)
+
+    assert [chunk["type"] for _, chunk in events] == [
+        "data-turn-status",
+        "data-tool-approval",
+    ]
+    assert events[-1][1]["data"] == {
+        "toolCallId": call_id,
+        "approvalId": call_id,
+        "approved": True,
+    }

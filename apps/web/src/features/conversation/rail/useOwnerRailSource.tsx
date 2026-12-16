@@ -1,92 +1,29 @@
 "use client";
 
-import type { Step, Strategy } from "@strategist/shared";
+import type { Strategy } from "@strategist/shared";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { InsertSavedDialog } from "@/features/saved/InsertSavedDialog";
-import { stepName } from "@/features/strategy/graph/utils/stepTitle";
 import { useRefreshStepCountsMutation } from "@/features/strategy/mutations/useRefreshStepCountsMutation";
 import { useRemoveStepsMutation } from "@/features/strategy/mutations/useRemoveStepsMutation";
-import { useSaveSubstrategyMutation } from "@/features/strategy/mutations/useSaveSubstrategyMutation";
 import { studyTabUrl } from "@/lib/routes";
 import { useEdaStore } from "@/state/eda";
 
 import type { RailSource, StrategyActions } from "./railSource";
-import { SaveSubstrategyDialog } from "./SaveSubstrategyDialog";
 
 function useStrategyActions(
   conversationId: string,
   strategy: Strategy | null,
   siteId: string,
 ): StrategyActions {
-  const [saveStepId, setSaveStepId] = useState<string | null>(null);
-  const [insertTarget, setInsertTarget] = useState<string | null>(null);
-  const [insertOpen, setInsertOpen] = useState(false);
-  const saveMutation = useSaveSubstrategyMutation({
-    conversationId: strategy?.id ?? "",
-    siteId,
-    onSuccess: () => setSaveStepId(null),
-  });
   const removeSteps = useRemoveStepsMutation({ conversationId, siteId });
   const refreshCounts = useRefreshStepCountsMutation({
     conversationId: strategy?.id ?? "",
     siteId,
   });
-  const stepOf = (stepId: string | null): Step | null =>
-    stepId === null ? null : (strategy?.steps.find((s) => s.id === stepId) ?? null);
-  const saveTargetStep = stepOf(saveStepId);
-  const insertTargetStep = stepOf(insertTarget);
 
   return {
     refresh: { run: () => refreshCounts.mutate(), pending: refreshCounts.isPending },
-    saveStep: setSaveStepId,
-    insertSavedAt: (stepId) => {
-      setInsertTarget(stepId);
-      setInsertOpen(true);
-    },
-    insertSavedAsRoot: () => {
-      setInsertTarget(null);
-      setInsertOpen(true);
-    },
     removeSteps: (stepIds) => removeSteps.mutate(stepIds),
-    dialogs: (
-      <>
-        {insertOpen && (
-          <InsertSavedDialog
-            open
-            onOpenChange={setInsertOpen}
-            conversationId={conversationId}
-            siteId={siteId}
-            targetStepName={
-              insertTargetStep === null ? null : stepName(insertTargetStep)
-            }
-          />
-        )}
-        {strategy != null && (
-          <SaveSubstrategyDialog
-            open={saveStepId != null}
-            onOpenChange={(o) => {
-              if (!o) setSaveStepId(null);
-            }}
-            defaultName={
-              saveTargetStep?.displayName ??
-              saveTargetStep?.searchName ??
-              "Saved strategy"
-            }
-            isSaving={saveMutation.isPending}
-            onConfirm={(input) => {
-              if (saveStepId == null) return;
-              saveMutation.mutate({
-                stepId: saveStepId,
-                name: input.name,
-                description: input.description === "" ? null : input.description,
-              });
-            }}
-          />
-        )}
-      </>
-    ),
   };
 }
 

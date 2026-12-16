@@ -53,7 +53,7 @@ export function DataMemorySaved({ data }: { data: unknown }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="font-medium text-foreground">{label}</span>
-          <span className="rounded bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <span className="rounded bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
             {MEMORY_KIND_LABELS[valid.kind].one}
           </span>
         </div>
@@ -63,7 +63,7 @@ export function DataMemorySaved({ data }: { data: unknown }) {
               type="button"
               disabled={undoMutation.isPending || undone}
               onClick={() => undoMutation.mutate()}
-              className="rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {undoMutation.isPending ? "Undoing..." : undone ? "Undone" : "Undo"}
             </button>
@@ -71,7 +71,7 @@ export function DataMemorySaved({ data }: { data: unknown }) {
               <button
                 type="button"
                 onClick={() => focusMemory(valid.key, valid.kind)}
-                className="rounded px-1.5 py-0.5 text-[11px] font-medium text-primary hover:underline"
+                className="rounded px-1.5 py-0.5 text-xs font-medium text-primary hover:underline"
               >
                 Manage
               </button>

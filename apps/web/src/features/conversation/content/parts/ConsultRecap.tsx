@@ -7,7 +7,7 @@ import type { ConsultQuestion } from "@strategist/shared/generated/types/Consult
 import type { UserQuestionAnswer } from "@strategist/shared/generated/types/UserQuestionAnswer";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
-import { isOpenCard } from "./cardAnswers";
+import { answeredInALaterMessage, isOpenCard } from "./cardAnswers";
 import {
   type ConsultRecap,
   findConsultRecap,
@@ -23,7 +23,11 @@ export function ConsultRecord({ toolCallId }: { toolCallId: string }) {
   if (message.parts.find(isConsultCall)?.toolCallId !== toolCallId) return null;
   if (isOpenCard(chat.messages, toolCallId)) return null;
   const setAside = findPendingConsult(message);
-  if (setAside !== null && setAside.questions.length > 0) {
+  if (
+    setAside !== null &&
+    setAside.questions.length > 0 &&
+    answeredInALaterMessage(chat.messages, message.id)
+  ) {
     return <ConsultSetAsideView questions={setAside.questions} />;
   }
   const recap = findConsultRecap(message);
@@ -80,7 +84,7 @@ export function ConsultSetAsideView({ questions }: { questions: ConsultQuestion[
         <HelpCircle className="size-4 text-muted-foreground" aria-hidden />
         You answered in your next message.
       </div>
-      <ul className="space-y-1.5 text-[13px]">
+      <ul className="space-y-1.5 text-sm">
         {questions.map((q) => (
           <li key={q.id} className="leading-snug text-foreground/75">
             {q.prompt}

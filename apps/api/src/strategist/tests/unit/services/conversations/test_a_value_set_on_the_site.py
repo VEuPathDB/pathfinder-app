@@ -24,6 +24,8 @@ from strategist.tests.unit.services.conversations._site_edit_doubles import (
     the_site,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByExportPred")
+
 
 class TestAValueSetOnTheSite:
     async def test_the_refresh_stores_the_sites_value_beside_its_count(

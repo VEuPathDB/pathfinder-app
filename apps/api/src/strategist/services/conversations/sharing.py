@@ -37,7 +37,7 @@ from strategist.services.conversations.fork import (
 from strategist.services.conversations.new_thread import settle_new_thread
 from strategist.services.conversations.responses import (
     ConversationResponse,
-    build_conversation_response,
+    build_conversation_response_with_sheets,
     conversation_strategy_revision,
 )
 from strategist.services.conversations.shared_context import (
@@ -267,7 +267,7 @@ async def shared_context(
             code=ErrorCode.SHARE_CONTEXT_NOT_SHARED,
             title="This link does not share the strategy",
         )
-    detail = build_conversation_response(
+    detail = await build_conversation_response_with_sheets(
         conversation,
         await ConversationRepository(session).get_strategy(conversation.id),
         kept=await thread_mode_of(session, conversation.id),

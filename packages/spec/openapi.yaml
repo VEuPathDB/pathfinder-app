@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a56
+  version: 0.9.1a57
 paths:
   /health:
     get:
@@ -4645,6 +4645,12 @@ components:
             pattern: ^r[0-9]{1,9}$
           - type: 'null'
           title: Rowid
+        focusStepId:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Focusstepid
         phaseModels:
           additionalProperties:
             type: string
@@ -11444,6 +11450,20 @@ components:
       - cursor
       - turnInFlight
       title: SharedConversation
+    ShownParameter:
+      properties:
+        name:
+          type: string
+          title: Name
+        value:
+          type: string
+          title: Value
+      type: object
+      required:
+      - name
+      - value
+      title: ShownParameter
+      description: One user-facing step setting with its WDK display name and label.
     SideVerdict:
       type: string
       enum:
@@ -11870,6 +11890,13 @@ components:
             type: array
           - type: 'null'
           title: Analyses
+        shownParameters:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ShownParameter'
+            type: array
+          - type: 'null'
+          title: Shownparameters
       type: object
       required:
       - id
@@ -14843,6 +14870,12 @@ components:
           default: ''
           title: Caption
           type: string
+        taskId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Background task that produced this plot, when run on the worker.
+          title: Taskid
         sampleCount:
           readOnly: true
           title: Samplecount
@@ -15151,6 +15184,12 @@ components:
           - $ref: '#/components/schemas/EdaComparison'
           - type: 'null'
           description: The two groups the plot compares. The thread log holds plots that carry none.
+        taskId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Background task that produced this plot, when run on the worker.
+          title: Taskid
         retainedPoints:
           readOnly: true
           title: Retainedpoints

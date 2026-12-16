@@ -5,12 +5,14 @@ import type {
   EdaSubsetPreview,
   EdaViz,
 } from "@strategist/shared";
+import { backgroundTaskStartedSchema } from "@strategist/shared/generated/zod/backgroundTaskStartedSchema";
 import { edaPcaPartSchema } from "@strategist/shared/generated/zod/edaPcaPartSchema";
 import { edaStatisticsPartSchema } from "@strategist/shared/generated/zod/edaStatisticsPartSchema";
 import { edaVizPartSchema } from "@strategist/shared/generated/zod/edaVizPartSchema";
 
 import { isCurrentWire } from "../currentWire";
 import { statisticExhibitKind } from "./statisticExhibit";
+import { hasOwningTask, taskFigureParts } from "./taskFigures";
 
 const SUBSET_PREVIEW = "data-eda.subset-preview";
 const VIZ = "data-eda.viz";
@@ -42,14 +44,25 @@ function plotOf(type: string, data: unknown): Plot | null {
   }
 }
 
-/** The thread's plots, in emission order. */
+/** The thread's plots, in rendered slot order (paired task plots at their task). */
 function plotsOf(messages: readonly UIMessage[]): Plot[] {
   const plots: Plot[] = [];
   for (const message of messages) {
     for (const part of message.parts) {
       if (!("data" in part)) continue;
+      if (part.type === "data-background-task-started") {
+        const started = backgroundTaskStartedSchema.safeParse(part.data);
+        if (started.success) {
+          for (const owned of taskFigureParts(messages, started.data.taskId)) {
+            plots.push(owned.data);
+          }
+        }
+        continue;
+      }
       const plot = plotOf(part.type, part.data);
-      if (plot !== null) plots.push(plot);
+      if (plot === null) continue;
+      const taskId = "taskId" in plot ? plot.taskId : null;
+      if (!hasOwningTask(messages, taskId)) plots.push(plot);
     }
   }
   return plots;

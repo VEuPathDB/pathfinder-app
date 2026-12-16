@@ -5,7 +5,7 @@ import { format } from "echarts/core";
 import type { EdaComparison } from "@strategist/shared/generated/types/EdaComparison";
 
 import { EChart } from "./EChart";
-import { readChartTokens } from "./chartTheme";
+import { readChartTokens, useChartThemeVersion } from "./chartTheme";
 import { buildVolcanoOption } from "./volcano.options";
 import type { VolcanoPointInput, VolcanoThresholds } from "./types";
 
@@ -30,6 +30,7 @@ export interface VolcanoChartProps {
 }
 
 export function VolcanoChart(props: VolcanoChartProps) {
+  useChartThemeVersion();
   const tokens = readChartTokens();
   const model = buildVolcanoOption({
     points: props.points,

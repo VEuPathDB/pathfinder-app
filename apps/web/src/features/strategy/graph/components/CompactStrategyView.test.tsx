@@ -402,4 +402,130 @@ describe("CompactStrategyView step details", () => {
       "Missing GO term",
     );
   });
+
+  it("prefers shownParameters and hides internal eda_* fallback keys", () => {
+    const WITH_SHOWN: Strategy = {
+      ...SIMPLE_STRATEGY,
+      steps: [
+        {
+          id: "step_shown",
+          kind: "search",
+          displayName: "Genes by gene list",
+          searchName: "GenesByGeneList",
+          recordType: "gene",
+          parameters: {
+            gene_list_dataset: {
+              type: "single-pick-vocabulary",
+              value: "raw_internal_id",
+            },
+          },
+          shownParameters: [
+            { name: "Organism", value: "Plasmodium falciparum 3D7" },
+            { name: "Gene list dataset", value: "RBC membrane HT motif" },
+          ],
+          isFiltered: false,
+          estimatedSize: 316,
+        },
+        {
+          id: "step_eda_legacy",
+          kind: "search",
+          displayName: "Genes that differ",
+          searchName: "GenesByEdaSubset_DS_abc",
+          recordType: "gene",
+          parameters: {
+            eda_dataset_id: { type: "string", value: "DS_abc" },
+            eda_analysis_spec: { type: "string", value: '{"studyId":"DS_abc"}' },
+          },
+          isFiltered: false,
+          estimatedSize: 42,
+        },
+      ],
+      rootStepId: "step_shown",
+    };
+
+    render(<CompactStrategyView strategy={WITH_SHOWN} showDetails />);
+
+    const shownRow = screen.getByTestId("compact-step-row-step_shown");
+    expect(
+      within(shownRow).getByTestId("compact-step-params-step_shown"),
+    ).toHaveTextContent(
+      "Organism: Plasmodium falciparum 3D7 · Gene list dataset: RBC membrane HT motif",
+    );
+    expect(shownRow).not.toHaveTextContent("raw_internal_id");
+
+    render(
+      <CompactStrategyView
+        strategy={{ ...WITH_SHOWN, rootStepId: "step_eda_legacy" }}
+        showDetails
+      />,
+    );
+    expect(screen.queryByTestId("compact-step-params-step_eda_legacy")).toBeNull();
+  });
+
+  it("marks the selected step and its highlighted substrategy steps", () => {
+    const COMBINE: Strategy = {
+      ...SIMPLE_STRATEGY,
+      steps: [
+        {
+          id: "s1",
+          kind: "search",
+          displayName: "Search A",
+          searchName: "GenesByTaxon",
+          recordType: "gene",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 100,
+        },
+        {
+          id: "s2",
+          kind: "search",
+          displayName: "Search B",
+          searchName: "GenesByText",
+          recordType: "gene",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 50,
+        },
+        {
+          id: "c1",
+          kind: "combine",
+          displayName: "Combined",
+          searchName: "__combine__",
+          recordType: "gene",
+          operator: "INTERSECT",
+          primaryInputStepId: "s1",
+          secondaryInputStepId: "s2",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 12,
+        },
+      ],
+      rootStepId: "c1",
+    };
+
+    const onSelect = vi.fn();
+    render(
+      <CompactStrategyView
+        strategy={COMBINE}
+        stepSelection={{
+          selectedId: "c1",
+          highlightedIds: new Set(["c1", "s1", "s2"]),
+          onSelect,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByTestId("compact-step-row-c1").closest("[data-focused]"),
+    ).toHaveAttribute("data-focused", "self");
+    expect(
+      screen.getByTestId("compact-step-row-s1").closest("[data-focused]"),
+    ).toHaveAttribute("data-focused", "subtree");
+    expect(
+      screen.getByTestId("compact-step-row-s2").closest("[data-focused]"),
+    ).toHaveAttribute("data-focused", "subtree");
+
+    fireEvent.click(screen.getByTestId("compact-step-select-s1"));
+    expect(onSelect).toHaveBeenCalledWith("s1");
+  });
 });

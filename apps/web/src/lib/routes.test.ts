@@ -10,7 +10,6 @@ import {
   helpUrl,
   isChatPath,
   newChatUrl,
-  savedUrl,
   studyTabUrl,
   yourDataUrl,
 } from "./routes";
@@ -19,7 +18,6 @@ describe("route builders", () => {
   it("name no site, since the website that frames Strategist decides it", () => {
     expect(chatRoot()).toBe("/conversation");
     expect(chatUrl("c1")).toBe("/conversation/c1");
-    expect(savedUrl()).toBe("/saved");
   });
 
   it("opens a new conversation with the assistant it names", () => {
@@ -69,7 +67,7 @@ describe("isChatPath", () => {
   });
 
   it("fails for the other pages", () => {
-    expect(isChatPath("/saved")).toBe(false);
+    expect(isChatPath("/help")).toBe(false);
     expect(isChatPath("/audits")).toBe(false);
     expect(isChatPath("/conversations")).toBe(false);
   });

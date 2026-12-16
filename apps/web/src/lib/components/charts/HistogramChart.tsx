@@ -4,8 +4,10 @@ import type { EChartsOption } from "echarts";
 
 import { EChart } from "./EChart";
 import { buildCategoryOption } from "./category.options";
-import { readChartTokens } from "./chartTheme";
+import { readChartTokens, useChartThemeVersion } from "./chartTheme";
 import type { EdaCategorySeries } from "./types";
+
+const INTERVAL_BIN = /^[([][^,]+,[^,]+[)\]]$/;
 
 export interface HistogramChartProps {
   series: readonly EdaCategorySeries[];
@@ -17,6 +19,7 @@ export interface HistogramChartProps {
 }
 
 export function HistogramChart(props: HistogramChartProps) {
+  useChartThemeVersion();
   const model = buildCategoryOption({
     series: props.series,
     stacked: props.barMode === "stack",
@@ -24,11 +27,36 @@ export function HistogramChart(props: HistogramChartProps) {
     tokens: readChartTokens(),
   });
   const overlay = props.barMode === "overlay" && model.series.length > 1;
+  const isContinuousBins =
+    model.categories.length > 0 &&
+    model.categories.every((label) => INTERVAL_BIN.test(label.trim()));
+  const maxLabelLength = model.categories.reduce(
+    (max, label) => Math.max(max, label.length),
+    0,
+  );
+  const denseCategories =
+    !isContinuousBins && (model.categories.length > 5 || maxLabelLength > 14);
 
   const option: EChartsOption = {
     animation: false,
-    grid: { left: 54, right: 20, top: 32, bottom: 44 },
-    xAxis: { type: "category", data: model.categories, axisTick: { show: false } },
+    grid: denseCategories
+      ? { left: 54, right: 20, top: 32, bottom: 24, containLabel: true }
+      : { left: 54, right: 20, top: 32, bottom: 44 },
+    xAxis: {
+      type: "category",
+      data: model.categories,
+      axisTick: { show: false },
+      ...(denseCategories
+        ? {
+            axisLabel: {
+              interval: 0,
+              rotate: 30,
+              width: 120,
+              overflow: "truncate",
+            },
+          }
+        : {}),
+    },
     yAxis: {
       type: "value",
       name: model.valueLabel,
@@ -43,7 +71,7 @@ export function HistogramChart(props: HistogramChartProps) {
       type: "bar" as const,
       name: s.name,
       data: s.values,
-      barCategoryGap: "0%",
+      barCategoryGap: isContinuousBins ? "0%" : "28%",
       itemStyle: {
         color: s.color,
         opacity: overlay ? 0.7 : 1,

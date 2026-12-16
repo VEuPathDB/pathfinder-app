@@ -131,7 +131,7 @@ async def open_study_analysis(
     )
     return with_summary(
         opened,
-        action=f"Opened the study {state.display_name}",
+        action=f"Opened the study {state.study_display_name or state.display_name}",
         ctx=ctx,
         extra=analysis_state_chunks_if_changed(state, domain=ctx.deps.state.domain),
     )
@@ -208,7 +208,6 @@ async def set_study_filters(
             action="Read the filters of the study",
             result=f"{variables} filters to choose from",
             ctx=ctx,
-            status="warn",
         )
     try:
         state = await apply_filters(

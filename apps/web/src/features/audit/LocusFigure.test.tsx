@@ -125,10 +125,11 @@ describe("the locus of a missing gene", () => {
       );
     };
     const [found, overlap] = [values(fill("found")), values(fill("overlap"))];
-    expect(found).toHaveLength(2);
-    expect(overlap).toHaveLength(2);
-    expect(found[0]).not.toBe(overlap[0]);
-    expect(found[1]).not.toBe(overlap[1]);
+    expect(found).toHaveLength(4);
+    expect(overlap).toHaveLength(4);
+    for (let i = 0; i < 4; i += 1) {
+      expect(found[i]).not.toBe(overlap[i]);
+    }
   });
 
   it("adds a gene model that overlaps the span", () => {

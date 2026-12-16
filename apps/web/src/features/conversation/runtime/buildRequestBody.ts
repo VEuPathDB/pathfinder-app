@@ -18,6 +18,7 @@ export interface BuildChatRequestBodyArgs {
   baseBody: Record<string, unknown> | undefined;
   phaseModels?: PhaseModelMap;
   phaseReasoning?: PhaseReasoningMap;
+  focusStepId?: string;
   /** Set only on the message that creates the thread: an existing thread
    *  keeps the assistant it was created with, and another id is refused. */
   assistantId?: string;
@@ -61,6 +62,7 @@ export function buildChatRequestBody(
     extra: {
       siteId: args.siteId,
       assistantId: args.assistantId,
+      focusStepId: args.focusStepId,
       phaseModels: args.phaseModels,
       phaseReasoning: args.phaseReasoning,
     },

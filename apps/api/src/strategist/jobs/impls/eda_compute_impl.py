@@ -127,6 +127,7 @@ async def _announce_volcano(
     statistics: VolcanoStatsResponse,
     config: EdaDifferentialExpressionConfig,
     caption: str,
+    task_id: str,
 ) -> None:
     """Put the plot of the default cut on the thread, beside the state."""
     view = volcano_view(statistics, thresholds=DEFAULT_VOLCANO_CUT)
@@ -144,6 +145,7 @@ async def _announce_volcano(
         comparison=comparison_of(config),
         caption=caption,
         artifact_id=artifact_id,
+        task_id=task_id,
     )
     await append_part(conversation_id=conversation_id, chunk=chunk)
 
@@ -228,7 +230,7 @@ async def run_eda_compute_impl(
     **_extra: Any,
 ) -> dict[str, Any]:
     """Drive one differential-expression job and summarise its statistics."""
-    del context, task_id, memory_store
+    del context, memory_store
     bound = await bound_study(conversation_id=conversation_id)
     binding = bound.binding
     config = _config(
@@ -304,6 +306,7 @@ async def run_eda_compute_impl(
         statistics=statistics,
         config=config,
         caption=caption,
+        task_id=str(task_id),
     )
     await progress.update(percent=1.0, message="Compute complete")
     return compute_result(

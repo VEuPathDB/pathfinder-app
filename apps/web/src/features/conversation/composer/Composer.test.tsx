@@ -586,4 +586,14 @@ describe("a card waiting on the researcher docks on the composer", () => {
     });
     expect(screen.getByTestId("send-button")).toBeEnabled();
   });
+
+  it("hides the docked card while the thread is running", async () => {
+    renderComposer(true, { hangingRuntime: true, messages: [DELETE_ASKS] });
+    fireEvent.change(screen.getByTestId("message-input"), {
+      target: { value: "still running" },
+    });
+    fireEvent.click(screen.getByTestId("send-button"));
+    await waitFor(() => expect(screen.getByTestId("stop-button")).toBeInTheDocument());
+    expect(screen.queryByTestId("docked-card")).toBeNull();
+  });
 });

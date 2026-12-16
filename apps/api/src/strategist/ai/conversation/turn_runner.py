@@ -44,6 +44,7 @@ from strategist.ai.conversation._turn_helpers import (
     _extract_chunk,
     build_turn_start,
     clicked_row_input,
+    focused_step_input,
     resolve_site_id,
 )
 from strategist.ai.conversation.line_waits import LineWaits
@@ -227,6 +228,7 @@ async def _run_turn_with_context(
     graph_input = {
         **turn_input(spec.build_initial_state(turn_start)),
         **clicked_row_input(body, turn_start),
+        **focused_step_input(body, turn_start),
     }
 
     title_task: asyncio.Task[str] | None = None

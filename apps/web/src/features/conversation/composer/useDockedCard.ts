@@ -28,8 +28,9 @@ export function useDockedCard(): DockedCard {
   const chat = useChatHelpers();
   const aui = useAui();
   const text = useAuiState((s) => s.composer.text);
+  const isRunning = useAuiState((s) => s.thread.isRunning);
   const [drafts, setDrafts] = useState<Record<string, ConsultDraft>>({});
-  const card = openCards(chat.messages)[0] ?? null;
+  const card = isRunning ? null : (openCards(chat.messages)[0] ?? null);
   const draft = card === null ? EMPTY_DRAFT : (drafts[card.approvalId] ?? EMPTY_DRAFT);
 
   const setDraft = (next: ConsultDraft): void => {

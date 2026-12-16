@@ -3,11 +3,28 @@ import { reasoningEffortSchema } from "@strategist/shared/generated/zod/reasonin
 import { z } from "zod";
 import { pickableOnly, type PickableRole } from "@/lib/models/phaseRoles";
 import {
+  applyColorPalette,
+  applyContrastMode,
+  applyContentWidth,
   applyTextScale,
+  applyThemeMode,
+  clampTextScale,
+  COLOR_PALETTES,
+  type ColorPalette,
+  CONTENT_WIDTHS,
+  type ContentWidth,
+  CONTRAST_MODES,
+  type ContrastMode,
+  DEFAULT_COLOR_PALETTE,
+  DEFAULT_CONTENT_WIDTH,
+  DEFAULT_CONTRAST_MODE,
   DEFAULT_TEXT_SCALE,
-  TEXT_SCALES,
-  type TextScale,
-} from "@/lib/textScale";
+  DEFAULT_THEME_MODE,
+  MAX_TEXT_SCALE,
+  MIN_TEXT_SCALE,
+  THEME_MODES,
+  type ThemeMode,
+} from "@/lib/displaySettings";
 import { createPersistedStore } from "./middleware";
 import { useLeftSidebarStore, useRightRailStore } from "./useRightRailStore";
 
@@ -21,12 +38,20 @@ interface SettingsState {
   firstRunHintDismissed: boolean;
   phaseModels: PhaseModelMap;
   phaseReasoning: PhaseReasoningMap;
-  textScale: TextScale;
+  textScale: number;
+  contentWidth: ContentWidth;
+  theme: ThemeMode;
+  contrast: ContrastMode;
+  colorPalette: ColorPalette;
 
   setShowRawToolCalls: (show: boolean) => void;
   setShowTokenUsage: (show: boolean) => void;
   setDeleteFromWdk: (v: boolean) => void;
-  setTextScale: (scale: TextScale) => void;
+  setTextScale: (scale: number) => void;
+  setContentWidth: (width: ContentWidth) => void;
+  setTheme: (theme: ThemeMode) => void;
+  setContrast: (contrast: ContrastMode) => void;
+  setColorPalette: (palette: ColorPalette) => void;
   dismissFirstRunHint: () => void;
   setPhaseModel: (role: PickableRole, id: string | null) => void;
   setPhaseReasoning: (role: PickableRole, effort: ReasoningEffort | null) => void;
@@ -42,6 +67,10 @@ const DEFAULTS = {
   phaseModels: {} as PhaseModelMap,
   phaseReasoning: {} as PhaseReasoningMap,
   textScale: DEFAULT_TEXT_SCALE,
+  contentWidth: DEFAULT_CONTENT_WIDTH,
+  theme: DEFAULT_THEME_MODE,
+  contrast: DEFAULT_CONTRAST_MODE,
+  colorPalette: DEFAULT_COLOR_PALETTE,
 };
 
 // The fields a browser keeps. A stored pick for a role the researcher cannot
@@ -57,8 +86,15 @@ const storedSettings = z.object({
     .transform(pickableOnly)
     .default({}),
   textScale: z
-    .union(TEXT_SCALES.map((scale) => z.literal(scale)))
+    .number()
+    .int()
+    .min(MIN_TEXT_SCALE)
+    .max(MAX_TEXT_SCALE)
     .catch(DEFAULTS.textScale),
+  contentWidth: z.enum(CONTENT_WIDTHS).catch(DEFAULTS.contentWidth),
+  theme: z.enum(THEME_MODES).catch(DEFAULTS.theme),
+  contrast: z.enum(CONTRAST_MODES).catch(DEFAULTS.contrast),
+  colorPalette: z.enum(COLOR_PALETTES).catch(DEFAULTS.colorPalette),
 });
 
 function withoutKey<V>(
@@ -78,7 +114,11 @@ export const useSettingsStore = createPersistedStore<SettingsState>(
     setShowRawToolCalls: (show) => set({ showRawToolCalls: show }),
     setShowTokenUsage: (show) => set({ showTokenUsage: show }),
     setDeleteFromWdk: (v) => set({ deleteFromWdk: v }),
-    setTextScale: (scale) => set({ textScale: scale }),
+    setTextScale: (scale) => set({ textScale: clampTextScale(scale) }),
+    setContentWidth: (contentWidth) => set({ contentWidth }),
+    setTheme: (theme) => set({ theme }),
+    setContrast: (contrast) => set({ contrast }),
+    setColorPalette: (colorPalette) => set({ colorPalette }),
     dismissFirstRunHint: () => set({ firstRunHintDismissed: true }),
     setPhaseModel: (role, id) =>
       set((state) => ({
@@ -116,6 +156,18 @@ export const useSettingsStore = createPersistedStore<SettingsState>(
 
 if (typeof document !== "undefined") {
   useSettingsStore.subscribe((s) => s.textScale, applyTextScale, {
+    fireImmediately: true,
+  });
+  useSettingsStore.subscribe((s) => s.contentWidth, applyContentWidth, {
+    fireImmediately: true,
+  });
+  useSettingsStore.subscribe((s) => s.theme, applyThemeMode, {
+    fireImmediately: true,
+  });
+  useSettingsStore.subscribe((s) => s.contrast, applyContrastMode, {
+    fireImmediately: true,
+  });
+  useSettingsStore.subscribe((s) => s.colorPalette, applyColorPalette, {
     fireImmediately: true,
   });
 }

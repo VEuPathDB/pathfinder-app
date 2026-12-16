@@ -635,4 +635,42 @@ describe("DataEdaViz multi-plot batch, lazy artifact load, and gene links", () =
       "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_0100200",
     );
   });
+
+  it("defers standalone rendering to its owning background task when paired", () => {
+    const paired: EdaViz = { ...EDA_VOLCANO_VIZ_FIXTURE, taskId: "task-volcano" };
+    const chat = {
+      messages: [
+        {
+          id: "m-paired",
+          role: "assistant",
+          parts: [
+            {
+              type: "data-background-task-started",
+              data: {
+                taskId: "task-volcano",
+                toolName: "run_study_comparison",
+                estimatedDurationSeconds: 120,
+              },
+            },
+            { type: "data-eda.viz", data: paired },
+          ],
+        },
+      ],
+      status: "ready",
+    } as unknown as ChatHelpers;
+
+    const { container } = renderBare(
+      <ChatHelpersProvider value={chat}>
+        <DataEdaViz data={paired} />
+      </ChatHelpersProvider>,
+    );
+    expect(container.innerHTML).toBe("");
+
+    renderBare(
+      <ChatHelpersProvider value={chat}>
+        <DataEdaViz data={paired} inlineForTask />
+      </ChatHelpersProvider>,
+    );
+    expect(screen.getByTestId("data-eda-viz")).toBeInTheDocument();
+  });
 });

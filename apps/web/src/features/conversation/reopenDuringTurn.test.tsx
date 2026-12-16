@@ -166,4 +166,213 @@ describe("a thread reopened while its turn runs", () => {
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
     expect(tails).toEqual([]);
   });
+
+  it("keeps an answered consult closed while reattaching and resolves to its recap", async () => {
+    const CONSULT_MSG_ID = "22222222-2222-4222-8222-222222222222";
+    const CALL_ID = "call_consult_1";
+    const QUESTION = "Which organisms should I include?";
+    const ANSWER = "Plasmodium falciparum 3D7";
+    const TURN1 = [
+      PROMPT,
+      { type: "start", messageId: CONSULT_MSG_ID },
+      { type: "start-step" },
+      { type: "tool-input-start", toolCallId: CALL_ID, toolName: "consult_user" },
+      {
+        type: "tool-input-available",
+        toolCallId: CALL_ID,
+        toolName: "consult_user",
+        input: {
+          questions: [
+            {
+              id: "org",
+              kind: "single_choice",
+              prompt: QUESTION,
+              options: [{ label: ANSWER }],
+              allowNotes: false,
+            },
+          ],
+        },
+      },
+      { type: "tool-approval-request", approvalId: CALL_ID, toolCallId: CALL_ID },
+      { type: "finish-step" },
+      { type: "finish", finishReason: "other" },
+      { type: "done" },
+    ];
+    let releaseTail = () => {};
+    const tailReady = new Promise<void>((resolve) => {
+      releaseTail = resolve;
+    });
+    const RESUMED_FRAMES = [
+      { type: "start", messageId: CONSULT_MSG_ID },
+      {
+        type: "data-tool-approval",
+        id: CALL_ID,
+        data: { toolCallId: CALL_ID, approvalId: CALL_ID, approved: true },
+      },
+      { type: "tool-input-start", toolCallId: CALL_ID, toolName: "consult_user" },
+      {
+        type: "tool-input-available",
+        toolCallId: CALL_ID,
+        toolName: "consult_user",
+        input: {
+          questions: [
+            {
+              id: "org",
+              kind: "single_choice",
+              prompt: QUESTION,
+              options: [{ label: ANSWER }],
+              allowNotes: false,
+            },
+          ],
+        },
+      },
+      {
+        type: "tool-output-available",
+        toolCallId: CALL_ID,
+        output: [
+          { questionId: "org", prompt: QUESTION, chosenLabels: [ANSWER], note: "" },
+        ],
+      },
+      { type: "finish", finishReason: "stop" },
+    ]
+      .map(
+        (chunk, idx) =>
+          `id: ${String(CURSOR + idx + 1)}\ndata: ${JSON.stringify(chunk)}\n\n`,
+      )
+      .join("")
+      .concat(`id: ${String(CURSOR + 20)}\ndata: [DONE]\n\n`);
+
+    const base = `${CONVERSATIONS}/${conversationId}`;
+    server.use(
+      http.get(base, () => HttpResponse.json({ ...STRATEGY, id: conversationId })),
+      http.get(`${base}/events/snapshot`, () =>
+        HttpResponse.json({
+          chunks: TURN1,
+          cursor: CURSOR,
+          openMessage: { messageId: CONSULT_MSG_ID, after: 1 },
+        }),
+      ),
+      http.get(`${CONVERSATIONS}/:id/events`, async ({ params }) => {
+        if (params["id"] !== conversationId) {
+          return new HttpResponse(null, { status: 204 });
+        }
+        await tailReady;
+        const turn1Frames = TURN1.slice(1, -1)
+          .map(
+            (chunk, idx) =>
+              `id: ${String(idx + 2)}\ndata: ${JSON.stringify(chunk)}\n\n`,
+          )
+          .join("");
+        return new HttpResponse(turn1Frames + RESUMED_FRAMES, {
+          headers: { "content-type": "text/event-stream" },
+        });
+      }),
+    );
+
+    renderThread();
+
+    expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
+    expect(screen.queryByTestId("docked-card")).toBeNull();
+
+    releaseTail();
+
+    expect(await screen.findByTestId("consult-recap")).toHaveTextContent(ANSWER);
+    expect(screen.queryByTestId("docked-card")).toBeNull();
+  });
+
+  it("refetches the snapshot when the tail answers 204 after a consult turn finished in flight", async () => {
+    const CONSULT_MSG_ID = "22222222-2222-4222-8222-222222222222";
+    const CALL_ID = "call_consult_204";
+    const QUESTION = "Which stages should be compared?";
+    const ANSWER = "Egg vs Miracidia";
+    const TURN1 = [
+      PROMPT,
+      { type: "start", messageId: CONSULT_MSG_ID },
+      { type: "start-step" },
+      { type: "tool-input-start", toolCallId: CALL_ID, toolName: "consult_user" },
+      {
+        type: "tool-input-available",
+        toolCallId: CALL_ID,
+        toolName: "consult_user",
+        input: {
+          questions: [
+            {
+              id: "stage",
+              kind: "single_choice",
+              prompt: QUESTION,
+              options: [{ label: ANSWER }],
+              allowNotes: false,
+            },
+          ],
+        },
+      },
+      { type: "tool-approval-request", approvalId: CALL_ID, toolCallId: CALL_ID },
+      { type: "finish-step" },
+      { type: "finish", finishReason: "other" },
+      { type: "done" },
+    ];
+    const TURN2 = [
+      { type: "start", messageId: CONSULT_MSG_ID },
+      {
+        type: "data-tool-approval",
+        id: CALL_ID,
+        data: { toolCallId: CALL_ID, approvalId: CALL_ID, approved: true },
+      },
+      { type: "tool-input-start", toolCallId: CALL_ID, toolName: "consult_user" },
+      {
+        type: "tool-input-available",
+        toolCallId: CALL_ID,
+        toolName: "consult_user",
+        input: {
+          questions: [
+            {
+              id: "stage",
+              kind: "single_choice",
+              prompt: QUESTION,
+              options: [{ label: ANSWER }],
+              allowNotes: false,
+            },
+          ],
+        },
+      },
+      {
+        type: "tool-output-available",
+        toolCallId: CALL_ID,
+        output: [
+          { questionId: "stage", prompt: QUESTION, chosenLabels: [ANSWER], note: "" },
+        ],
+      },
+      { type: "finish", finishReason: "stop" },
+      { type: "done" },
+    ];
+    let snapshotCalls = 0;
+    const base = `${CONVERSATIONS}/${conversationId}`;
+    server.use(
+      http.get(base, () => HttpResponse.json({ ...STRATEGY, id: conversationId })),
+      http.get(`${base}/events/snapshot`, () => {
+        snapshotCalls += 1;
+        if (snapshotCalls === 1) {
+          return HttpResponse.json({
+            chunks: TURN1,
+            cursor: CURSOR,
+            openMessage: { messageId: CONSULT_MSG_ID, after: 1 },
+          });
+        }
+        return HttpResponse.json({
+          chunks: [...TURN1, ...TURN2],
+          cursor: CURSOR + 50,
+        });
+      }),
+      http.get(
+        `${CONVERSATIONS}/:id/events`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+
+    renderThread();
+
+    expect(await screen.findByTestId("consult-recap")).toHaveTextContent(ANSWER);
+    expect(screen.queryByTestId("docked-card")).toBeNull();
+    expect(snapshotCalls).toBe(2);
+  });
 });

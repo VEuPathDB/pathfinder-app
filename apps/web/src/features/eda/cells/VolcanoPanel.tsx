@@ -125,7 +125,7 @@ export function VolcanoPanel({ payload }: { payload: EdaViz }) {
             </Button>
           </div>
           <div className="overflow-hidden rounded-md border border-border/60 bg-background">
-            <table className="w-full border-collapse text-left text-[13px]">
+            <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-border/50 bg-muted/40 text-xs text-foreground/75">
                 <tr>
                   <th className="px-2.5 py-1.5 font-medium">Gene</th>

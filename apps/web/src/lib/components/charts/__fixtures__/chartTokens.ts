@@ -32,6 +32,7 @@ export const DISTINCT_CHART_TOKENS: ChartTokens = {
   border: hslFromTriple(INK_TRIPLES.border),
   card: hslFromTriple(INK_TRIPLES.card),
   background: hslFromTriple(INK_TRIPLES.background),
+  fontScale: 1,
 };
 
 const DOCUMENT_TOKENS: Record<string, string> = {

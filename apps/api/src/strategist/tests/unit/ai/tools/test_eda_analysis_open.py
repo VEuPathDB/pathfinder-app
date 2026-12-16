@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -44,6 +45,7 @@ from strategist.tests._support.eda_wire import (
     wire_eda_client,
 )
 from strategist.tests._support.tool_returns import returned
+from strategist.tests.unit.ai.tools.conftest import summary_of
 
 
 @pytest.fixture(autouse=True)
@@ -127,6 +129,33 @@ async def test_open_eda_analysis_creates_the_analysis_and_binds_the_conversation
     ] == [
         (PHENOTYPE_DATASET, record_page_url("plasmodb", "dataset", PHENOTYPE_DATASET))
     ]
+
+
+async def test_open_study_analysis_summary_uses_full_study_title(
+    monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
+) -> None:
+    async def open_it(_site: str, *, dataset_id: str, display_name: str) -> str:
+        del dataset_id, display_name
+        return ANALYSIS_ID
+
+    async def noop_bind(**_kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr(binding, "open_analysis", open_it)
+    monkeypatch.setattr(binding, "bind_conversation_analysis", noop_bind)
+    monkeypatch.setattr(binding, "read_analysis", read_analysis_detail)
+    _serve_study(monkeypatch, phenotype_study)
+
+    ctx = replace(lead_ctx, tool_call_id="call-open-1")
+    answer = await eda_analysis.open_study_analysis(
+        ctx,
+        dataset_id=PHENOTYPE_DATASET,
+        purpose="Short label trimmed at fifty chars on the server",
+    )
+    assert (
+        summary_of(answer).data["action"]
+        == "Opened the study Rodent malaria phenotypes"
+    )
 
 
 async def test_open_eda_analysis_cuts_a_long_purpose_before_the_wire(

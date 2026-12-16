@@ -250,6 +250,35 @@ describe("findToolApproval", () => {
     expect(view?.asked).toBe(moved);
   });
 
+  it("reads recorded approval even while the tool part is still approval-requested", () => {
+    const approvedView = findToolApproval(
+      [
+        assistantMessage([
+          pendingPart("tool-build_strategy"),
+          {
+            type: "data-tool-approval",
+            data: { toolCallId: "call-1", approvalId: "appr-1", approved: true },
+          },
+        ]),
+      ],
+      "call-1",
+    );
+    const deniedView = findToolApproval(
+      [
+        assistantMessage([
+          pendingPart("tool-build_strategy"),
+          {
+            type: "data-tool-approval",
+            data: { toolCallId: "call-1", approvalId: "appr-1", approved: false },
+          },
+        ]),
+      ],
+      "call-1",
+    );
+    expect(approvedView?.decision).toBe("approved");
+    expect(deniedView?.decision).toBe("denied");
+  });
+
   it("reads a question with its result as one line", () => {
     const view = findToolApproval(
       [

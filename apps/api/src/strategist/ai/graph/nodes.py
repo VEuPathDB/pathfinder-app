@@ -147,4 +147,6 @@ async def finalize_turn_node(
     domain_update = _domain_update(runtime.context, state)
     if domain_update:
         update["domain"] = state.domain.model_copy(update=domain_update)
+    if state.focused_step is not None:
+        update["focused_step"] = None
     return Command(goto=_END, update=update or None)

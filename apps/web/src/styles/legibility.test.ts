@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -113,4 +114,30 @@ describe("the rail's progress tabs", () => {
       );
     });
   }
+});
+
+describe("responsive rem typography", () => {
+  it("uses no hardcoded px font classes in production components", () => {
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const offenders: string[] = [];
+    const scan = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === "generated" || entry.name === "node_modules") continue;
+          scan(full);
+          continue;
+        }
+        if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.(ts|tsx)$/.test(entry.name)) {
+          continue;
+        }
+        const source = readFileSync(full, "utf8");
+        if (/\b(?:sm:|md:|lg:|xl:)?text-\[\d+px\]/.test(source)) {
+          offenders.push(full.slice(root.length));
+        }
+      }
+    };
+    scan(root);
+    expect(offenders).toEqual([]);
+  });
 });

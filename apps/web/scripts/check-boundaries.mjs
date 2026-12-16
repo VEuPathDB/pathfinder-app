@@ -141,7 +141,7 @@ function isAllowedFeatureImport(specifier, selfFeature) {
 // not constrain it, and this map says so. An exception admits the whole tree of
 // the target.
 const CROSS_FEATURE_EXCEPTIONS = new Map([
-  ["conversation", new Set(["settings", "strategy", "saved"])],
+  ["conversation", new Set(["settings", "strategy"])],
 ]);
 
 /** Layers that may not import a higher layer, keyed by src/ subdirectory. */

@@ -1,20 +1,17 @@
 "use client";
 
-import { Bookmark, CircleHelp, MessageCircle, PanelLeft, Settings } from "lucide-react";
+import { CircleHelp, MessageCircle, PanelLeft, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ACTIVE_PILL } from "@/lib/components/activePill";
-import { chatRoot, helpUrl, savedUrl } from "@/lib/routes";
+import { chatRoot, helpUrl } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 import { usePhoneBarStore } from "@/state/usePhoneBarStore";
 import { useLeftSidebarStore } from "@/state/useRightRailStore";
 
-const PLACES = [
-  { href: chatRoot(), icon: MessageCircle, label: "Conversation" },
-  { href: savedUrl(), icon: Bookmark, label: "Saved strategies" },
-];
+const PLACES = [{ href: chatRoot(), icon: MessageCircle, label: "Conversation" }];
 
 const TAP = "size-11 shrink-0";
 

@@ -2,11 +2,18 @@
  * @vitest-environment jsdom
  */
 import type { UIMessage } from "ai";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { ConsultRecapView } from "./ConsultRecap";
+vi.mock("@assistant-ui/react", () => ({
+  useAuiState: (select: (s: { message: { id: string } }) => unknown) =>
+    select({ message: { id: "m1" } }),
+}));
+
+import { ChatHelpersProvider } from "../../runtime/chatHelpersContext";
+import { ConsultRecapView, ConsultRecord } from "./ConsultRecap";
 import { findConsultRecap, type ConsultRecap } from "./consultData";
+import { chatHelpersFor } from "./threadFixture";
 
 const PROMPT =
   "For a febrile-versus-normal differential test, should I retain both " +
@@ -106,5 +113,69 @@ describe("ConsultRecapView", () => {
     const text = screen.getByTestId("consult-recap").textContent;
     expect(text).toBe(`Your answersQ: ${PROMPT}A: -`);
     expect(text).not.toMatch(/[^\x20-\x7e]/);
+  });
+});
+
+function pendingConsultMessage(extraParts: UIMessage["parts"] = []): UIMessage {
+  return {
+    id: "m1",
+    role: "assistant",
+    parts: [
+      {
+        type: "tool-consult_user",
+        toolCallId: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+        state: "approval-requested",
+        approval: { id: "call_N1NVJP9yWQgucA4I5LWpfvbH" },
+        input: {
+          questions: [
+            {
+              id: "comparison_scope",
+              kind: "single_choice",
+              prompt: PROMPT,
+              options: [{ label: CHOSEN }, { label: "Febrile-only subset" }],
+              allowNotes: true,
+            },
+          ],
+        },
+      },
+      ...extraParts,
+    ],
+  };
+}
+
+describe("ConsultRecord", () => {
+  it("renders nothing when a recorded approval closed the card before output arrives", () => {
+    const msg = pendingConsultMessage([
+      {
+        type: "data-tool-approval",
+        id: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+        data: {
+          toolCallId: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+          approvalId: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+          approved: true,
+        },
+      },
+    ]);
+    const { container } = render(
+      <ChatHelpersProvider value={chatHelpersFor([msg])}>
+        <ConsultRecord toolCallId="call_N1NVJP9yWQgucA4I5LWpfvbH" />
+      </ChatHelpersProvider>,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders set-aside notice when answered in a later user message", () => {
+    const msg = pendingConsultMessage();
+    const reply: UIMessage = {
+      id: "u2",
+      role: "user",
+      parts: [{ type: "text", text: "Retain both please" }],
+    };
+    render(
+      <ChatHelpersProvider value={chatHelpersFor([msg, reply])}>
+        <ConsultRecord toolCallId="call_N1NVJP9yWQgucA4I5LWpfvbH" />
+      </ChatHelpersProvider>,
+    );
+    expect(screen.getByTestId("consult-set-aside")).toBeInTheDocument();
   });
 });

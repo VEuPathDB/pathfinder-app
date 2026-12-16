@@ -394,10 +394,11 @@ async def test_a_completed_compute_puts_the_volcano_after_the_analysis_state(
 ) -> None:
     """The card draws the default cut, and the state names its revision first."""
     installed = wire("complete")
+    tid = uuid4()
 
     await run_eda_compute_impl(
         context=worker_context,
-        task_id=uuid4(),
+        task_id=tid,
         conversation_id=uuid4(),
         progress=_Progress(),
         memory_store=None,
@@ -410,6 +411,7 @@ async def test_a_completed_compute_puts_the_volcano_after_the_analysis_state(
         "data-eda.viz",
     ]
     data = installed.chunks[1]["data"]
+    assert data["taskId"] == str(tid)
     assert data["chart"] == "volcano"
     assert data["analysisId"] == _eda_wire.ANALYSIS
     assert data["datasetId"] == _eda_wire.DATASET

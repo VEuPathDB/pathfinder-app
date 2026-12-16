@@ -121,8 +121,9 @@ _OPTIONAL_ON_THE_WIRE = {
         "artifactId",
         "retainedUpCount",
         "retainedDownCount",
+        "taskId",
     },
-    EdaPcaPart: {"caption"},
+    EdaPcaPart: {"caption", "taskId"},
     EdaStatisticsPart: {"caption"},
 }
 

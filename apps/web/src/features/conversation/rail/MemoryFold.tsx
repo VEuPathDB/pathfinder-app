@@ -155,7 +155,7 @@ export function MemoryFold({
                     {mem.name}
                   </span>
                 )}
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {MEMORY_KIND_LABELS[mem.kind].one}
                 </span>
               </li>

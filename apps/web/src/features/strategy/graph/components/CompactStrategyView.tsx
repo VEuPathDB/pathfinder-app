@@ -3,6 +3,7 @@
 import type { StepMark, Strategy } from "@strategist/shared";
 
 import { CompactDisconnectedSection } from "@/features/strategy/graph/components/CompactDisconnectedSection";
+import type { StepSelection } from "@/features/strategy/graph/components/CompactRows";
 import { PipelineStagesView } from "@/features/strategy/graph/components/CompactTree";
 import { findOrphanSteps } from "@/features/strategy/graph/orphans";
 import { buildPipelineStages } from "@/features/strategy/graph/utils/compactLayout";
@@ -11,9 +12,7 @@ interface CompactStrategyViewProps {
   strategy: Strategy | null;
   marks?: ReadonlyMap<string, StepMark>;
   showDetails?: boolean;
-  /** Optional row-level actions surfaced via a kebab menu. */
-  onSaveStep?: (stepId: string) => void;
-  onInsertSavedAt?: (stepId: string) => void;
+  stepSelection?: StepSelection;
   onRemoveOrphans?: (stepIds: string[]) => void;
 }
 
@@ -21,8 +20,7 @@ export function CompactStrategyView({
   strategy,
   marks,
   showDetails = false,
-  onSaveStep,
-  onInsertSavedAt,
+  stepSelection,
   onRemoveOrphans,
 }: CompactStrategyViewProps) {
   if (strategy == null) return null;
@@ -65,8 +63,7 @@ export function CompactStrategyView({
             allSteps={strategy.steps}
             showDetails={showDetails}
             {...(marks !== undefined && { marks })}
-            {...(onSaveStep !== undefined && { onSaveStep })}
-            {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+            {...(stepSelection !== undefined && { stepSelection })}
           />
         </ol>
       )}

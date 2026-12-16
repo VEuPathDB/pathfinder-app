@@ -10,11 +10,7 @@ export function railSourceFixture(overrides: Partial<RailSource> = {}): RailSour
       conversationId: "conv-1",
       strategy: {
         refresh: { run: () => undefined, pending: false },
-        saveStep: () => undefined,
-        insertSavedAt: () => undefined,
-        insertSavedAsRoot: () => undefined,
         removeSteps: () => undefined,
-        dialogs: null,
       },
       openStudy: () => undefined,
     },

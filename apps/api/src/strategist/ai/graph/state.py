@@ -28,7 +28,7 @@ from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.domain.evidence import NamedControlSet
 from strategist.domain.exchanges import Exchange, kept_exchanges
-from strategist.domain.follow_ups import ClickedRow, FollowUpRows
+from strategist.domain.follow_ups import ClickedRow, FocusedStep, FollowUpRows
 from strategist.domain.memory import MemoryKind
 from strategist.domain.modes import PARKED_PHASES, ThreadMode
 from strategist.domain.record_facts import SourceFact
@@ -271,6 +271,7 @@ class PipelineState(TurnState):
         default_factory=StrategyDomainState
     )
     clicked_row: ClickedRow | None = None
+    focused_step: FocusedStep | None = None
 
     @property
     def clicked_row_id(self) -> str | None:
@@ -278,6 +279,13 @@ class PipelineState(TurnState):
         if clicked is None or clicked.message_id != self.user_message_id:
             return None
         return clicked.row_id
+
+    @property
+    def focused_step_id(self) -> str | None:
+        focused = self.focused_step
+        if focused is None or focused.message_id != self.user_message_id:
+            return None
+        return focused.step_id
 
     @property
     def turn_markers(self) -> TurnMarkers:

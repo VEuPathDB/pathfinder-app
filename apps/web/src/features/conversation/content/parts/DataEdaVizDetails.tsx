@@ -108,7 +108,7 @@ export function GeneIdsDisclosure({
       </summary>
       <p
         data-testid={`eda-viz-volcano-genes-${side}`}
-        className="px-3 py-2 text-[13px] leading-relaxed text-foreground"
+        className="px-3 py-2 text-sm leading-relaxed text-foreground"
       >
         {listed.map((geneId, index) => {
           const href = geneRecordUrl(geneId, { site, analysisUrl });

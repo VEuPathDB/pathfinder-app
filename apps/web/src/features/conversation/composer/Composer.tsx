@@ -29,6 +29,7 @@ import {
   useAttachmentRefusal,
 } from "./ComposerAttachments";
 import { DockedCardView } from "./DockedCardView";
+import { FocusedStepChip } from "./FocusedStepChip";
 import { PaymentBanners, useComposerBlock } from "./QuotaExhaustedBanner";
 import { useDockedCard } from "./useDockedCard";
 import { SIGN_IN_TO_BUILD, useVeupathdbSignedIn } from "./useVeupathdbSignedIn";
@@ -159,6 +160,10 @@ export function Composer({
       />
       <PaymentBanners conversationId={conversationId} />
       <DockedCardView docked={docked} />
+      <FocusedStepChip
+        conversationId={conversationId}
+        steps={conversationDetail?.steps ?? []}
+      />
       <div
         className="flex flex-col gap-1.5 rounded-xl border border-border bg-background shadow-xs transition-[border-color,box-shadow] focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/15 aria-disabled:opacity-60"
         aria-disabled={blocked}

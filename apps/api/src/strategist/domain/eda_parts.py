@@ -277,6 +277,10 @@ class EdaVizPart(EdaRetainedSides):
             "that carry none."
         ),
     )
+    task_id: str | None = Field(
+        default=None,
+        description="Background task that produced this plot, when run on the worker.",
+    )
 
     @computed
     def retained_points(self) -> int:
@@ -338,6 +342,10 @@ class EdaPcaPart(CamelModel):
     axes: list[EdaPcaAxis] = Field(min_length=2, max_length=2)
     series: list[EdaPcaSeries]
     caption: str = ""
+    task_id: str | None = Field(
+        default=None,
+        description="Background task that produced this plot, when run on the worker.",
+    )
 
     @computed
     def sample_count(self) -> int:

@@ -64,7 +64,7 @@ export function DataResearchSources({ data }: { data: ResearchSourcesPayload }) 
       caption={null}
     >
       <div className="overflow-hidden rounded-md border border-border/60 bg-background">
-        <table className="w-full border-collapse text-left text-[13px]">
+        <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="bg-muted/40 text-xs font-medium text-foreground/75">
               <th scope="col" className="px-3 py-1.5 font-medium">

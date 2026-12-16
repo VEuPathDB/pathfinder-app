@@ -2,4 +2,5 @@
  * inside a message. Blocks set no outer margin of their own. */
 export const THREAD_BLOCK_GAP = "gap-4";
 
-export const THREAD_COLUMN = "mx-auto w-full max-w-3xl px-4";
+export const THREAD_COLUMN =
+  "mx-auto w-full max-w-[var(--thread-max-width,64rem)] px-4";

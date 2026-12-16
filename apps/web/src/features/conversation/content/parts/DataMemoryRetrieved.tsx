@@ -86,7 +86,7 @@ function RecalledMemories({ data }: { data: RecalledMemoriesPayload }) {
       title="Recalled memories"
       caption={`${count.toLocaleString()} ${count === 1 ? "memory" : "memories"}`}
     >
-      <div className="rounded-md border border-border/60 bg-background px-3 py-2 text-[13px]">
+      <div className="rounded-md border border-border/60 bg-background px-3 py-2 text-sm">
         <ul className="space-y-1">
           {memories.map((mem) => (
             <li key={mem.key} className="flex min-w-0 items-baseline gap-2">

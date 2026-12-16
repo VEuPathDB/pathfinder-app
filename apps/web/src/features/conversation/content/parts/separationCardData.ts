@@ -45,15 +45,23 @@ export function findAdoption(
     const input = adoptionInputSchema.safeParse(part.input);
     const offer = input.success ? offerOf(messages, input.data.task_id) : null;
     if (offer === null) return null;
-    const waiting = part.state === "approval-requested";
+    const recorded = recordedApproval(messages, toolCallId);
+    const waiting = part.state === "approval-requested" && recorded === null;
     const question = askedLine(messages, toolCallId, waiting) ?? offer.question;
     if (part.state === "approval-requested") {
-      return answeredInALaterMessage(messages, messageId)
-        ? { offer, question, decision: "answered" }
-        : { offer, question, decision: "pending", approvalId: part.approval.id };
+      if (answeredInALaterMessage(messages, messageId)) {
+        return { offer, question, decision: "answered" };
+      }
+      if (recorded !== null) {
+        return {
+          offer,
+          question,
+          decision: recorded.approved ? "accepted" : "declined",
+        };
+      }
+      return { offer, question, decision: "pending", approvalId: part.approval.id };
     }
-    const approved =
-      part.approval?.approved ?? recordedApproval(messages, toolCallId)?.approved;
+    const approved = part.approval?.approved ?? recorded?.approved;
     const decision = answeredDecision(part.state, approved);
     if (decision === null) return null;
     return approved === undefined

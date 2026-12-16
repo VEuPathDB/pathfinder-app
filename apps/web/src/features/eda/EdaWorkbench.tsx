@@ -168,7 +168,7 @@ function WorkbenchBody({
     return (
       <div
         data-testid="eda-binding-error"
-        className="rounded-md border border-border/60 bg-background p-3.5 text-[13px] text-destructive"
+        className="rounded-md border border-border/60 bg-background p-3.5 text-sm text-destructive"
       >
         <p>{toUserMessage(error, READ_FAILED)}</p>
         <div className="mt-2 flex items-center gap-2">

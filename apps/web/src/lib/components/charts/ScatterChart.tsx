@@ -4,7 +4,7 @@ import type { EChartsOption, TooltipComponentFormatterCallbackParams } from "ech
 import { format } from "echarts/core";
 
 import { EChart } from "./EChart";
-import { readChartTokens } from "./chartTheme";
+import { readChartTokens, useChartThemeVersion } from "./chartTheme";
 import { buildScatterOption } from "./scatter.options";
 import type { EdaAxisLabel, EdaScatterSeries } from "./types";
 
@@ -31,6 +31,7 @@ function readPoint(
 }
 
 export function ScatterChart(props: ScatterChartProps) {
+  useChartThemeVersion();
   const tokens = readChartTokens();
   const model = buildScatterOption({
     series: props.series,

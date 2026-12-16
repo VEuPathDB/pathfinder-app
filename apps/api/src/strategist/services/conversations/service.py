@@ -42,7 +42,7 @@ from strategist.services.conversations.fork import ForkError, fork_conversation
 from strategist.services.conversations.new_thread import settle_new_thread
 from strategist.services.conversations.responses import (
     ConversationResponse,
-    build_conversation_response,
+    build_conversation_response_with_sheets,
     build_conversation_summaries,
 )
 from strategist.services.conversations.result_export import export_the_result
@@ -129,7 +129,7 @@ class ConversationService:
                 title="Strategy not found",
             )
         conversation, strategy = refreshed
-        return build_conversation_response(
+        return await build_conversation_response_with_sheets(
             conversation,
             strategy,
             kept=await thread_mode_of(self._session, conversation.id),
@@ -151,7 +151,7 @@ class ConversationService:
         total_tokens, total_cost = await MessagesRepository(
             self._session,
         ).sum_usage_for_conversation(conversation.id)
-        return build_conversation_response(
+        return await build_conversation_response_with_sheets(
             conversation,
             strategy,
             kept=await thread_mode_of(self._session, conversation.id),
@@ -189,7 +189,7 @@ class ConversationService:
                 title="Strategy not found",
             )
         updated, strategy = found
-        return build_conversation_response(
+        return await build_conversation_response_with_sheets(
             updated,
             strategy,
             kept=await thread_mode_of(self._session, updated.id),

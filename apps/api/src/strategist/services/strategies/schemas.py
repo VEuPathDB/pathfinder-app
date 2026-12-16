@@ -14,6 +14,11 @@ from veupathdb.domain.strategy import (
 from strategist.domain.strategy.build_outcome import citable_count
 from strategist.domain.strategy.combine_naming import step_label
 from strategist.domain.strategy.record_class_check import step_class_of
+from strategist.domain.strategy.shown_parameters import (
+    Sheets,
+    ShownParameter,
+    shown_parameters_of,
+)
 from strategist.domain.strategy.step_rationale import AnalysisRationale, StepRationale
 from strategist.domain.strategy.step_status import StepStatus, step_status
 from strategist.domain.strategy.step_words import StepWords
@@ -47,6 +52,7 @@ class StepFields(StepSettings):
     wdk_push_error: str | None = None
     validation: StepValidation | None = None
     analyses: list[StepAnalysis] | None = None
+    shown_parameters: list[ShownParameter] | None = None
 
 
 class StepResponse(StepFields):
@@ -71,9 +77,12 @@ def step_response(
     record_type: str | None,
     words: StepWords,
     sync: SyncStateProtocol | None,
+    sheets: Sheets | None = None,
 ) -> StepResponse:
     wdk_step_id = sync.wdk_step_ids.get(step.id) if sync else None
     validation = sync.step_validations.get(step.id) if sync else None
+    rationale = step_rationale_of(words, step)
+    shown_parameters = shown_parameters_of(step, sheets, rationale=rationale)
     return StepResponse.model_validate(
         {
             **settings_of(step).model_dump(),
@@ -81,7 +90,7 @@ def step_response(
             "kind": step.kind.value,
             "display_name": step_label(step),
             "criterion_text": words.criterion_texts.get(step.id),
-            "rationale": step_rationale_of(words, step),
+            "rationale": rationale,
             "record_type": step_class_of(steps, step.id) or record_type,
             "primary_input_step_id": step.primary_input_id,
             "secondary_input_step_id": step.secondary_input_id,
@@ -103,5 +112,6 @@ def step_response(
             "wdk_push_error": sync.wdk_push_errors.get(step.id) if sync else None,
             "validation": validation,
             "analyses": step.analyses or None,
+            "shown_parameters": shown_parameters,
         }
     )

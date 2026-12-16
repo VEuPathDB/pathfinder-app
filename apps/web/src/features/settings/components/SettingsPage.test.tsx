@@ -12,6 +12,9 @@ import type { SettingsTab } from "@/state/useSettingsModalStore";
 import { SettingsPage } from "./SettingsPage";
 
 vi.mock("./settings/ModelSettings", () => ({ ModelSettings: () => <p>Model body</p> }));
+vi.mock("./settings/DisplaySettings", () => ({
+  DisplaySettings: () => <p>Display body</p>,
+}));
 vi.mock("./settings/ProviderKeySettings", () => ({
   ProviderKeySettings: () => <p>Keys body</p>,
 }));
@@ -63,6 +66,7 @@ describe("SettingsPage tabs", () => {
     expect(screen.getByRole("tablist")).toBeInTheDocument();
     expect(tabs.map((t) => t.textContent)).toEqual([
       "Model",
+      "Display",
       "Provider keys",
       "Data",
       "Memory",
@@ -86,7 +90,7 @@ describe("SettingsPage tabs", () => {
     const data = screen.getByRole("tab", { name: "Data" });
     expect(document.activeElement).toBe(data);
     expect(screen.getAllByRole("tab").map((t) => t.tabIndex)).toEqual([
-      -1, -1, 0, -1, -1, -1,
+      -1, -1, -1, 0, -1, -1, -1,
     ]);
   });
 
@@ -101,11 +105,9 @@ describe("SettingsPage tabs", () => {
 
     screen.getByRole("tab", { name: "Model" }).focus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(selectedTab()).toBe("Provider keys");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("Keys body");
-    expect(document.activeElement).toBe(
-      screen.getByRole("tab", { name: "Provider keys" }),
-    );
+    expect(selectedTab()).toBe("Display");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Display body");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Display" }));
 
     await userEvent.keyboard("{ArrowUp}{ArrowUp}");
     expect(selectedTab()).toBe("Advanced");

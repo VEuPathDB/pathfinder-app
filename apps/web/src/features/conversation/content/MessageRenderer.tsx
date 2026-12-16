@@ -65,7 +65,7 @@ function ReplyText() {
       <MarkdownTextPrimitive
         remarkPlugins={markdownRemarkPlugins}
         components={replyMarkdownComponents}
-        className="prose prose-sm sm:text-[15px] max-w-none leading-7 break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+        className="prose prose-sm sm:text-[0.9375rem] max-w-none leading-7 break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
       />
     </VouchedLinks>
   );
@@ -238,7 +238,7 @@ export function AssistantMessage() {
               data-testid="activity-trace-toggle"
               aria-expanded={activityOpen}
               onClick={() => setActivityOpen(!activityOpen)}
-              className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-muted/50 hover:text-foreground"
+              className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted/50 hover:text-foreground"
             >
               <ChevronRight
                 aria-hidden

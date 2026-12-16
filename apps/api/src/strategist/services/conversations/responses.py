@@ -12,7 +12,7 @@ from uuid import UUID
 from assistant_core.persistence.models import Conversation
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import Field
-from veupathdb.domain.strategy import StrategyAst, flatten_tree
+from veupathdb.domain.strategy import StepKind, StrategyAst, flatten_tree
 from veupathdb.errors import SiteNotFoundError
 
 from strategist.domain.modes import KeptThreadMode, ThreadMode
@@ -21,6 +21,7 @@ from strategist.domain.strategy.revision import (
     strategy_revision,
     strategy_revision_of_raw,
 )
+from strategist.domain.strategy.shown_parameters import Sheets
 from strategist.domain.strategy.step_words import StepWords
 from strategist.domain.unread import Unread
 from strategist.persistence.models import ConversationStrategyView
@@ -30,6 +31,10 @@ from strategist.persistence.repositories.conversation_strategy import (
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.services.strategies.result_list import result_list_url
 from strategist.services.strategies.schemas import StepResponse, step_response
+from strategist.services.strategies.sheet_params import (
+    catalog_parameters_of_searches,
+    read_sheets,
+)
 from strategist.services.strategies.sync_state import WDKSyncState
 
 
@@ -79,7 +84,33 @@ def _compute_wdk_url(
         return None
 
 
-def derive_steps_from_strategy_ast(payload: StrategyAst | None) -> list[StepResponse]:
+async def resolve_step_sheets(
+    site_id: str, payload: StrategyAst | None
+) -> Sheets | None:
+    """Resolve parameter sheets from the cached site catalog for non-combine steps."""
+    if not site_id or payload is None:
+        return None
+    steps = flatten_tree(payload.root)
+    for detached in payload.detached_roots:
+        steps.update(flatten_tree(detached))
+    search_names = {
+        step.search_name
+        for step in steps.values()
+        if step.kind is not StepKind.COMBINE and step.search_name
+    }
+    if not search_names:
+        return {}
+    reads = await catalog_parameters_of_searches(
+        site_id=site_id, search_names=search_names
+    )
+    return read_sheets(reads)
+
+
+def derive_steps_from_strategy_ast(
+    payload: StrategyAst | None,
+    *,
+    sheets: Sheets | None = None,
+) -> list[StepResponse]:
     """Every step the strategy tree should draw, including ones not yet combined.
 
     Detached components are part of what the researcher is working on even
@@ -105,6 +136,7 @@ def derive_steps_from_strategy_ast(payload: StrategyAst | None) -> list[StepResp
             record_type=payload.record_type,
             words=words,
             sync=sync,
+            sheets=sheets,
         )
         for step in steps.values()
     ]
@@ -139,6 +171,7 @@ def build_conversation_response(
     kept: KeptThreadMode,
     total_tokens: int = 0,
     total_cost_usd: Decimal | None = None,
+    sheets: Sheets | None = None,
 ) -> ConversationResponse:
     """Build a detail-view ``ConversationResponse`` from a ``Conversation``."""
     unreadable: str | None = None
@@ -159,7 +192,7 @@ def build_conversation_response(
         assistant_id=conversation.assistant_id,
         site_id=conversation.site_id,
         record_type=strategy.record_type,
-        steps=derive_steps_from_strategy_ast(payload),
+        steps=derive_steps_from_strategy_ast(payload, sheets=sheets),
         root_step_id=root_step_id,
         wdk_strategy_id=strategy.wdk_strategy_id,
         wdk_strategy_created_here=strategy.wdk_strategy_created_here,
@@ -176,6 +209,32 @@ def build_conversation_response(
         strategy_revision=strategy_revision_of_raw(strategy.strategy_ast),
         strategy_unreadable=unreadable,
         mode=kept.mode,
+    )
+
+
+async def build_conversation_response_with_sheets(
+    conversation: Conversation,
+    strategy: ConversationStrategyView,
+    *,
+    kept: KeptThreadMode,
+    total_tokens: int = 0,
+    total_cost_usd: Decimal | None = None,
+) -> ConversationResponse:
+    """Build a detail-view ``ConversationResponse`` with WDK parameter sheets."""
+    payload: StrategyAst | None = None
+    match parse_strategy_ast(strategy.strategy_ast):
+        case StrategyAst() as parsed:
+            payload = parsed
+        case _:
+            pass
+    sheets = await resolve_step_sheets(conversation.site_id, payload)
+    return build_conversation_response(
+        conversation,
+        strategy,
+        kept=kept,
+        total_tokens=total_tokens,
+        total_cost_usd=total_cost_usd,
+        sheets=sheets,
     )
 
 

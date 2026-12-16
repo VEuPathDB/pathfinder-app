@@ -5,7 +5,9 @@ from __future__ import annotations
 from assistant_core.graph.emit import emit_chunk
 from assistant_core.graph.tool_summary import with_summary
 from assistant_core.memory.deadline import MemoryStoreTimeoutError
+from assistant_core.platform.pydantic_base import CamelModel
 from langgraph.config import get_stream_writer
+from pydantic import ConfigDict
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ToolReturn
 
@@ -18,6 +20,7 @@ from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.tools.standalone import memory_tools
 from strategist.ai.tools.standalone.memory_tools import KIND_LABELS
 from strategist.domain.memory import MemoryKind
+from strategist.domain.strategy.step_subtree import serialize_step_subtree
 
 _MEMORY_OFF = (
     "Cross-thread memory is turned off on this account. Let the researcher know "
@@ -76,6 +79,35 @@ async def search_memory(
     return memory_tools.recalled_return(ctx, recalled)
 
 
+class _StrategyStepRef(CamelModel):
+    model_config = ConfigDict(extra="ignore")
+
+    step_id: str | None = None
+
+
+def _resolve_strategy_content(
+    ctx: RunContext[LeadDeps],
+    kind: MemoryKind,
+    content: dict[str, object],
+) -> tuple[dict[str, object], str | None]:
+    saved = dict(content)
+    ref_step_id = _StrategyStepRef.model_validate(saved).step_id
+    target_step_id = (
+        ref_step_id
+        if ref_step_id is not None
+        else (ctx.deps.state.focused_step_id if kind == "strategy" else None)
+    )
+    if target_step_id is None:
+        return saved, None
+    graph = ctx.deps.strategy_session.get_graph(None)
+    if graph is None or target_step_id not in graph.steps:
+        if ref_step_id is not None:
+            return saved, target_step_id
+        return saved, None
+    saved["subtree"] = serialize_step_subtree(graph, target_step_id)
+    return saved, None
+
+
 async def remember(
     ctx: RunContext[LeadDeps],
     kind: MemoryKind,
@@ -95,6 +127,9 @@ async def remember(
     ``preference`` entries are keyed by ``name``: when updating an existing
     preference, reuse its exact ``name`` so it replaces instead of duplicating.
     ``gene_set_note`` records a note about an existing set and creates no set.
+    For ``strategy``, include ``step_id`` in ``content`` (or save while a step is
+    focused) to attach the structured search/parameter and combine subtree for
+    that step or substrategy.
 
     Args:
         kind: Memory kind: ``preference`` (standing instruction pinned on every
@@ -104,7 +139,8 @@ async def remember(
         name: Short, recall-friendly title (e.g. ``Default organism``).
         summary: One concise sentence shown on the saved chip and in Settings.
         content: Structured facts, identifiers, or parameter values a later turn
-            can act on directly.
+            can act on directly. Pass ``{"step_id": "<step_id>"}`` with
+            ``kind="strategy"`` to attach that step or substrategy subtree.
         tags: Retrieval tags such as organism, assay, or stage (max 8). The site
             ID is recorded separately, so do not repeat it as a tag.
     """
@@ -116,13 +152,22 @@ async def remember(
             ctx=ctx,
             status="warn",
         )
+    saved_content, missing_step_id = _resolve_strategy_content(ctx, kind, content)
+    if missing_step_id is not None:
+        return with_summary(
+            f"Step {missing_step_id!r} is not in the current strategy.",
+            action="Saved to memory",
+            result="Step not found",
+            ctx=ctx,
+            status="warn",
+        )
     try:
         written = await memory_tools.store_memory(
             inner_context(ctx),
             kind=kind,
             name=name,
             summary=summary,
-            content=content,
+            content=saved_content,
             tags=tags,
             source_conversation_id=ctx.deps.state.conversation_id,
         )

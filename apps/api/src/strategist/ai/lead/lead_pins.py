@@ -11,9 +11,11 @@ from pydantic_ai import RunContext
 from strategist.ai.agents.pinned_sheets import blocks_within_budget
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.eda_parts import EdaFilterSheetEntry, OpenEdaSheet
+from strategist.domain.strategy.step_subtree import describe_focused_step
 
 __all__ = [
     "pinned_eda_sheet",
+    "pinned_focused_step",
     "pinned_memory_index",
     "pinned_user_prompt",
 ]
@@ -98,3 +100,24 @@ def pinned_user_prompt(ctx: RunContext[LeadDeps]) -> str | None:
     if not prompt:
         return None
     return f"## User's latest message\n{prompt}"
+
+
+def pinned_focused_step(ctx: RunContext[LeadDeps]) -> str | None:
+    step_id = ctx.deps.state.focused_step_id
+    if not step_id:
+        return None
+    graph = ctx.deps.strategy_session.get_graph(None)
+    if graph is None:
+        return None
+    summary = describe_focused_step(graph, step_id)
+    if not summary:
+        return None
+    return (
+        "## Focused step or substrategy\n"
+        "The researcher selected this step in the strategy view when sending this "
+        "message. Treat questions, edits, or save requests as targeting this "
+        "step/substrategy unless they clearly name another part of the strategy. "
+        "If they ask to save or remember it for future conversations, call "
+        f'remember(kind="strategy", ..., content={{"step_id": "{step_id}"}}).'
+        f"\n\n{summary}"
+    )

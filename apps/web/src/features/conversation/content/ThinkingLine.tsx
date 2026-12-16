@@ -64,7 +64,7 @@ export function Thought({
       {open && body !== "" && (
         <div
           data-testid="thinking-body"
-          className="text-[13px] leading-relaxed text-foreground/80"
+          className="text-sm leading-relaxed text-foreground/80"
         >
           <MessageResponse remarkPlugins={textOnlyRemarkPlugins}>
             {body}

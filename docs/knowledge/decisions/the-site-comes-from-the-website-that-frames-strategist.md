@@ -68,7 +68,6 @@ website that does not frame its own Strategist, would bring a choice of site bac
 `apps/web/src/app/(app)/layout.test.tsx` requires the portal's website to stay the portal
 with a conversation of another site open, the notice for that conversation on every
 website, and the configured site on a host no site names.
-`apps/web/src/app/components/AppNavRail.test.tsx` requires no site control on the rail.
 `apps/web/src/app/(app)/audits/page.test.tsx` requires the site's `siteId` on the audits
 read on a component site's website, and none on the portal's.
 `apps/web/src/app/help/HelpRoute.test.tsx` requires the Help page to name the site and no

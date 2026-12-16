@@ -94,7 +94,7 @@ describe("useAutoCollapsePanels", () => {
   });
 
   it("keeps a drawer the reader opened through a resize that leaves it floating", () => {
-    setViewport(980);
+    setViewport(940);
     useLeftSidebarStore.setState({ collapsed: true });
     useRightRailStore.getState().closePanel();
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
@@ -102,7 +102,7 @@ describe("useAutoCollapsePanels", () => {
       useRightRailStore.getState().openPanelId(CONVERSATION, "strategy", {});
     });
 
-    setViewport(960);
+    setViewport(920);
     act(() => {
       window.dispatchEvent(new Event("resize"));
     });
@@ -114,7 +114,7 @@ describe("useAutoCollapsePanels", () => {
     useLeftSidebarStore.setState({ collapsed: true });
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
 
-    setViewport(980);
+    setViewport(940);
     act(() => {
       window.dispatchEvent(new Event("resize"));
     });

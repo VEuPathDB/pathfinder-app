@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A strategy is edited in chat or on the site
-description: Strategist has no hand editor. A strategy changes through chat, where the agent writes through the one commit path, or on the VEuPathDB website, which the next turn reads as an outside change. The sidebar keeps its tree, Save as reusable, Remove orphans (the one route edit, a step delete), the count refresh and the site link; inserting a saved strategy and exporting an EDA analysis send a chat message, so the model places the step. A hand editor inside Strategist was rejected.
+description: Strategist has no hand editor. A strategy changes through chat, where the agent writes through the one commit path, or on the VEuPathDB website, which the next turn reads as an outside change. The sidebar keeps its tree, step/substrategy click-to-focus in composer, Remove orphans (the one route edit, a step delete), the count refresh and the site link; exporting an EDA analysis sends a chat message, and asking to save a step or substrategy stores structured strategy memory across threads. A hand editor inside Strategist was rejected.
 tags: [product, strategy, frontend, site-alignment]
 generated: { by: claude-code/opus-5.5, at: 2026-11-29T00:00:00Z }
 status: stable
@@ -32,8 +32,7 @@ The catalog reads and the dataset save stay in the libraries, where the agent's 
 
 # What stays in the sidebar
 
-- The strategy tree, read only.
-- **Save as reusable**, `POST /conversations/{id}/save-substrategy`.
+- The strategy tree, read only, with click-to-focus on any step or substrategy (`focusStepId`).
 - **Remove orphans**, a step delete. `POST /conversations/{id}/operations` takes `deleteStep`
   and nothing else; any other operation kind is a 422
   ([a step delete is refused while a writer holds a tree](a-canvas-edit-is-refused-while-a-writer-holds-a-tree.md)).
@@ -42,9 +41,10 @@ The catalog reads and the dataset save stay in the libraries, where the agent's 
 
 # What goes through chat
 
-**Inserting a saved strategy.** The Saved Strategies page, the sidebar and the empty panel
-send one message that names the saved strategy, and the step it should join when the
-researcher picked one. The agent's `insert_saved_strategy` places it.
+**Remembering and reusing steps or substrategies.** Clicking a step in the Strategy panel focuses
+that step or substrategy in the composer (`focusStepId`). Asking Strategist to remember it saves
+a structured `kind="strategy"` memory (`remember(kind="strategy", step_id=...)`) that later threads
+recall via `search_memory` without a separate `/saved` page.
 
 **Exporting an EDA analysis.** "Export as step" sends one message that asks for the volcano
 cut, or the subset's genes, as a step. The agent's `create_eda_step` places it.

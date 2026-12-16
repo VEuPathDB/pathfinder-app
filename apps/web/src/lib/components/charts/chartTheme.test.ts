@@ -29,6 +29,7 @@ const RETIRED_LIGHT_SERIES = "215 70% 50%";
 
 afterEach(() => {
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.style.fontSize = "";
   for (const name of Object.keys(DARK_TOKENS)) {
     document.documentElement.style.removeProperty(name);
   }
@@ -112,5 +113,17 @@ describe("buildChartTheme", () => {
     const theme = buildChartTheme(DISTINCT_CHART_TOKENS);
     expect(theme.tooltip.backgroundColor).toBe(DISTINCT_CHART_TOKENS.card);
     expect(theme.tooltip.borderColor).toBe(DISTINCT_CHART_TOKENS.border);
+  });
+
+  it("scales all chart font sizes from the document root display size", () => {
+    document.documentElement.style.fontSize = "150%";
+    const tokens = readChartTokens();
+    expect(tokens.fontScale).toBe(1.5);
+    const theme = buildChartTheme(tokens);
+    expect(theme.textStyle.fontSize).toBe(18);
+    expect(theme.valueAxis.axisLabel.fontSize).toBe(18);
+    expect(theme.categoryAxis.axisLabel.fontSize).toBe(18);
+    expect(theme.tooltip.textStyle.fontSize).toBe(18);
+    expect(theme.legend.textStyle.fontSize).toBe(18);
   });
 });

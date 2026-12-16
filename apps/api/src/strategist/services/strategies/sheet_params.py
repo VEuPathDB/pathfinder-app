@@ -183,6 +183,15 @@ async def parameters_of_searches(
     return await _parameters_read(site_id, search_names, read_search_definition)
 
 
+async def catalog_parameters_of_searches(
+    *,
+    site_id: str,
+    search_names: Collection[str],
+) -> SheetReads:
+    """Every parameter of every search from the cached site catalog."""
+    return await _parameters_read(site_id, search_names, catalog_search_definition)
+
+
 def _bindable(sheet: list[ParameterInfo] | Unread) -> list[ParameterInfo] | Unread:
     match sheet:
         case Unread():

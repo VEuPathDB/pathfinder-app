@@ -90,17 +90,13 @@ Today: plasmodb 142 (pass). toxodb and vectorbase build `isSyntenic=yes` (69 and
 | 2 | Reply | Read | Says 67 P. falciparum 3D7 genes and why the way back is needed. Measured: 67, 9 steps, 205 s, $0.114 |
 | 3 | Control | The same with `isSyntenic=no` answers 73; a result of 73 means synteny was dropped (the `WDK-MAP-009` measurement) | - |
 
-## S7 - A saved strategy used in another conversation - plasmodb
+## S7 - Focusing a step or substrategy and remembering it across chats - plasmodb
 
 | Step | Where | Do | Expect |
 |---|---|---|---|
-| 1 | The S2 conversation, right rail `Strategy` | The root step's menu, `Save as reusable...` | Dialog `Save as reusable strategy`, field `Name`; save as `UAT saved S7` |
-| 2 | Nav rail `Saved strategies` | Read | h1 `Saved strategies`; row `UAT saved S7`, meta `3 steps`, `116 genes` (joined by a middle dot) |
-| 3 | Row | `Use in a new conversation` | A new conversation opens with one message naming `UAT saved S7`; the reply builds its 3 steps, 116 genes |
-| 4 | A new empty conversation, right rail `Strategy` | `Insert saved strategy`, pick `UAT saved S7`, `Insert` | One message naming `UAT saved S7` is sent; the reply builds its steps as the strategy's first steps |
-| 5 | Nav rail `Saved strategies` | Read the row | Badge `Used in 2 conversations` (CSS uppercase) |
-| 6 | Row | `Delete saved strategy` while other conversations use it | The row reads `Used in 2 conversations`; the delete button is disabled and its title reads `Used in 2 conversations; remove it from them before deleting it.`; the row stays |
-| 7 | Cleanup | Delete the two consuming conversations (F7 step 4), then `Delete saved strategy` | A dialog `Delete "UAT saved S7"?` reads `This also deletes the strategy on PlasmoDB, and Strategist cannot restore it.`; `Delete` gives toast `Saved strategy deleted` and the row leaves the list |
+| 1 | The S2 conversation, right rail `Strategy` | Click the root combine step row | The step and feeding substrategy highlight (`data-focused`); composer shows `Substrategy (3 steps)` chip |
+| 2 | Composer | Send `Remember this substrategy as UAT saved S7` | Model calls `remember(kind="strategy", step_id=...)` and saves structured subtree JSON to memory |
+| 3 | A new empty conversation | Send `Rebuild my UAT saved S7 substrategy` | Model recalls via `search_memory` and builds the 3 steps from the stored subtree |
 
 ## S8 - A strategy made on the site, opened in Strategist - plasmodb
 

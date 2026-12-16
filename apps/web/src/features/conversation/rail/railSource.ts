@@ -1,15 +1,10 @@
 import type { Strategy } from "@strategist/shared";
-import type { ReactNode } from "react";
 
 import type { EdaAnalysisSnapshot } from "@/state/eda";
 
 export interface StrategyActions {
   refresh: { run: () => void; pending: boolean };
-  saveStep: (stepId: string) => void;
-  insertSavedAt: (stepId: string) => void;
-  insertSavedAsRoot: () => void;
   removeSteps: (stepIds: string[]) => void;
-  dialogs: ReactNode;
 }
 
 export interface OwnerRail {

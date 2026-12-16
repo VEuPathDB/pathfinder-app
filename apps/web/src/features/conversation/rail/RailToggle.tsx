@@ -1,13 +1,21 @@
 "use client";
 
+import { CircleHelp, PanelLeftOpen, Settings, SquarePen } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import Link from "next/link";
 import { Fragment, useId } from "react";
 import { createPortal } from "react-dom";
+import { useMediaQuery } from "usehooks-ts";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { DisplaySizeControl } from "@/features/settings/components/DisplaySizeControl";
+import { PHONE_QUERY } from "@/lib/layout/viewport";
 import { useEntrance } from "@/lib/motion";
+import { chatRoot, helpUrl } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 import { usePhoneBarStore } from "@/state/usePhoneBarStore";
+import { useLeftSidebarStore } from "@/state/useRightRailStore";
+import { useSettingsModalStore } from "@/state/useSettingsModalStore";
 
 import { ShareButton } from "../share/ShareButton";
 import type { RailSource } from "./railSource";
@@ -92,6 +100,12 @@ export function RailToggle({
   const visiblePanels = panels.filter((panel) => !panel.open);
   const owner = source.owner;
   const phoneSlot = usePhoneBarStore((s) => s.slot);
+  const leftCollapsed = useLeftSidebarStore((s) => s.collapsed);
+  const toggleLeft = useLeftSidebarStore((s) => s.toggle);
+  const openSettings = useSettingsModalStore((s) => s.open);
+  const onPhone = useMediaQuery(PHONE_QUERY);
+  const showCollapsedDesktopControls = showHeader && leftCollapsed && !onPhone;
+
   return (
     <MotionConfig reducedMotion="user">
       <header
@@ -102,19 +116,77 @@ export function RailToggle({
           phoneSlot !== null && "max-sm:hidden",
         )}
       >
-        {showHeader && title != null && title !== "" ? (
-          <h1 className="min-w-0 truncate text-sm font-medium text-foreground">
-            {title}
-          </h1>
-        ) : (
-          <span aria-hidden />
-        )}
+        <div className="flex min-w-0 items-center gap-1.5">
+          {showCollapsedDesktopControls && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleLeft}
+                data-testid="sidebar-open-button"
+                aria-label="Open conversation sidebar"
+                title="Open conversation sidebar"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </Button>
+              <Link
+                href={chatRoot()}
+                data-testid="conversations-new-button"
+                aria-label="New conversation"
+                title="New conversation"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                  "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <SquarePen className="h-4 w-4" aria-hidden />
+              </Link>
+            </>
+          )}
+          {showHeader && title != null && title !== "" ? (
+            <h1 className="min-w-0 truncate text-sm font-medium text-foreground">
+              {title}
+            </h1>
+          ) : (
+            !showCollapsedDesktopControls && <span aria-hidden />
+          )}
+        </div>
         <div
           className={cn(
             "ml-auto flex items-center gap-1.5",
             phoneSlot !== null && "max-sm:hidden",
           )}
         >
+          {showCollapsedDesktopControls && (
+            <div className="flex items-center gap-1">
+              <DisplaySizeControl side="bottom" align="end" />
+              <Link
+                href={helpUrl()}
+                aria-label="Help"
+                title="Help"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                  "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <CircleHelp className="h-4 w-4" aria-hidden />
+              </Link>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => openSettings()}
+                aria-label="Settings"
+                title="Settings"
+                data-testid="settings-button"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <Settings className="h-4 w-4" aria-hidden />
+              </Button>
+            </div>
+          )}
           {owner !== null && (
             <ShareButton conversationId={owner.conversationId} onPhone={false} />
           )}

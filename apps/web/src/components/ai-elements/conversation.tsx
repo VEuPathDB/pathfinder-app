@@ -47,7 +47,7 @@ export const ConversationScrollButton = ({
     <ThreadPrimitive.ScrollToBottom asChild>
       <Button
         className={cn(
-          "absolute bottom-3 right-4 rounded-full border-border/80 bg-background/95 shadow-sm backdrop-blur-xs",
+          "absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border-border/80 bg-background/95 shadow-sm backdrop-blur-xs",
           // The primitive disables itself at the bottom of the thread.
           "disabled:pointer-events-none disabled:invisible",
           className,

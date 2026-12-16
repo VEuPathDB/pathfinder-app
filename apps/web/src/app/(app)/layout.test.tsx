@@ -37,9 +37,43 @@ vi.mock("@/app/hooks/useSidebarResize", () => ({
     startDragging: vi.fn(),
   }),
 }));
-vi.mock("@/features/sidebar/components/ConversationSidebar", () => ({
-  ConversationSidebar: () => <div data-testid="conversation-sidebar" />,
-}));
+vi.mock("@/features/sidebar/components/ConversationSidebar", async () => {
+  const { SidebarFooter } = await import("@/features/sidebar/components/SidebarFooter");
+  return {
+    ConversationSidebar: ({
+      displayControl,
+      offersAudits,
+      onOpenSettings,
+      showFooter = true,
+      onCollapse,
+    }: {
+      displayControl?: React.ReactNode;
+      offersAudits?: boolean;
+      onOpenSettings?: () => void;
+      showFooter?: boolean;
+      onCollapse?: () => void;
+    }) => (
+      <div data-testid="conversation-sidebar">
+        {onCollapse !== undefined && (
+          <button
+            type="button"
+            data-testid="sidebar-collapse-button"
+            onClick={onCollapse}
+          >
+            Collapse conversation sidebar
+          </button>
+        )}
+        {showFooter && (
+          <SidebarFooter
+            displayControl={displayControl}
+            {...(offersAudits !== undefined && { offersAudits })}
+            onOpenSettings={onOpenSettings ?? (() => {})}
+          />
+        )}
+      </div>
+    ),
+  };
+});
 vi.mock("@/features/settings/components/SettingsPage", () => ({
   SettingsPage: ({ open, tab }: { open: boolean; tab: string }) => (
     <div data-testid="settings-page" data-open={String(open)} data-tab={tab} />
@@ -176,10 +210,11 @@ describe("AppShellLayout for a session the website has not signed in", () => {
     expect(container.querySelectorAll("input[type='password']")).toHaveLength(0);
   });
 
-  it("draws the nav rail beside the content once the session is signed in", () => {
+  it("draws the sidebar beside the content once the session is signed in", () => {
     drawSession(true);
 
-    expect(screen.getByRole("link", { name: "Conversation" })).toBeInTheDocument();
+    expect(screen.getByTestId("conversation-sidebar")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Help" })).toBeInTheDocument();
     expect(screen.getByTestId("routed-content")).toBeInTheDocument();
     expect(screen.queryByTestId("signed-out-notice")).not.toBeInTheDocument();
     expect(screen.getByTestId("data-notice")).toBeInTheDocument();
@@ -217,7 +252,7 @@ describe("AppShellLayout for a session the website has not signed in", () => {
     address.query = "embedded=true";
     drawSession(true);
 
-    expect(screen.getByRole("link", { name: "Conversation" })).toBeInTheDocument();
+    expect(screen.getByTestId("conversation-sidebar")).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Go to conversation" }),
     ).not.toBeInTheDocument();
@@ -230,14 +265,15 @@ describe("AppShellLayout settings modal", () => {
     cleanup();
     vi.unstubAllGlobals();
     act(() => {
+      useLeftSidebarStore.setState({ collapsed: false });
       useMemoryFocusStore.getState().clearFocus();
       useSettingsModalStore.setState({ isOpen: false, tab: "model" });
     });
     address.path = "/conversation";
   });
 
-  it("opens from the gear beside Help in the left rail", async () => {
-    address.path = "/saved";
+  it("opens from the gear beside Help in the sidebar footer", async () => {
+    address.path = "/audits";
     drawSession(true);
     expect(screen.getByTestId("settings-page")).toHaveAttribute("data-open", "false");
     const help = screen.getByRole("link", { name: "Help" });
@@ -250,10 +286,28 @@ describe("AppShellLayout settings modal", () => {
     expect(screen.getByTestId("settings-page")).toHaveAttribute("data-tab", "model");
   });
 
-  it("keeps one gear, in the left rail, on a conversation", () => {
-    address.path = "/conversation";
+  it("keeps one gear on a conversation and moves controls to the top bar when collapsed", async () => {
+    address.path = "/audits";
     drawSession(true);
 
+    expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
+
+    await userEvent.click(screen.getByTestId("sidebar-collapse-button"));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("conversation-sidebar")).toBeNull(),
+    );
+    const header = screen.getByTestId("collapsed-shell-header");
+    expect(within(header).getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(within(header).getByRole("link", { name: "Help" })).toBeVisible();
+    expect(within(header).getByRole("button", { name: "Display size" })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
+
+    await userEvent.click(screen.getByTestId("sidebar-open-button"));
+    await waitFor(() =>
+      expect(screen.getByTestId("conversation-sidebar")).toBeVisible(),
+    );
+    expect(screen.queryByTestId("collapsed-shell-header")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
   });
 
@@ -369,10 +423,11 @@ describe("AppShellLayout on a site that does not answer", () => {
     );
   }
 
-  it("keeps the nav rail and replaces the content with the notice", () => {
+  it("keeps the sidebar controls and replaces the content with the notice", () => {
     draw("veupathdb");
 
-    expect(screen.getByRole("link", { name: "Conversation" })).toBeInTheDocument();
+    expect(screen.getByTestId("conversation-sidebar")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Help" })).toBeInTheDocument();
     expect(screen.getByText("Couldn't reach VEuPathDB")).toBeInTheDocument();
     expect(screen.getByTestId("site-unavailable-notice")).toBeInTheDocument();
     expect(screen.queryByTestId("routed-content")).not.toBeInTheDocument();
@@ -443,7 +498,7 @@ describe("AppShellLayout when the sign-in status is refused", () => {
     await drawWithoutStatus();
 
     expect(await screen.findByTestId("site-unavailable-notice")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Conversation" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Help" })).toBeInTheDocument();
     expect(screen.getByTestId("conversation-sidebar")).toBeInTheDocument();
     expect(screen.queryByTestId("routed-content")).not.toBeInTheDocument();
     expect(screen.queryByText("Application error")).not.toBeInTheDocument();

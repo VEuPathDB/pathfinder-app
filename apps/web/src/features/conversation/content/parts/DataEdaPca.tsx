@@ -13,14 +13,25 @@ import { isCurrentWire } from "../currentWire";
 import { studyNameFor } from "./analysisStateParts";
 import { figureNumberFor } from "./figureNumbers";
 import { plotCaption } from "./plotCaptions";
+import { hasOwningTask } from "./taskFigures";
 
 const PCA_HEIGHT = 320;
 
-export function DataEdaPca({ data }: { data: unknown }) {
+export function DataEdaPca({
+  data,
+  inlineForTask = false,
+}: {
+  data: unknown;
+  inlineForTask?: boolean;
+}) {
+  const chat = useChatHelpers();
   const part = isCurrentWire(edaPcaPartSchema, data) ? data : null;
   const [xAxis, yAxis] = part?.axes ?? [];
   if (part === null || xAxis === undefined || yAxis === undefined) {
-    return <StalePartNotice subject="A plot" />;
+    return inlineForTask ? null : <StalePartNotice subject="A plot" />;
+  }
+  if (!inlineForTask && hasOwningTask(chat.messages, part.taskId)) {
+    return null;
   }
   return <PcaFigure data={part} xAxis={xAxis} yAxis={yAxis} />;
 }

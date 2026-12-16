@@ -84,7 +84,7 @@ function Listed({
       {open && (
         <ul
           data-testid="gene-moves-ids"
-          className="max-h-40 overflow-y-auto pl-2 font-mono text-[11px] break-all"
+          className="max-h-40 overflow-y-auto pl-2 font-mono text-xs break-all"
         >
           {ids.map((id) => (
             <li key={id}>

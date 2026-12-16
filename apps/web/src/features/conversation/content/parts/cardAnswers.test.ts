@@ -100,6 +100,28 @@ describe("openCards", () => {
       "call_consult",
     ]);
   });
+
+  it("closes a card once a data-tool-approval event is recorded for its call", () => {
+    const withRecorded: UIMessage = {
+      id: "m1",
+      role: "assistant",
+      parts: [
+        ...TWO_ASKED.parts,
+        {
+          type: "data-tool-approval",
+          id: "approval-consult",
+          data: {
+            toolCallId: "call_consult",
+            approvalId: "approval-consult",
+            approved: true,
+          },
+        },
+      ],
+    };
+    expect(openCards([withRecorded]).map((card) => card.toolCallId)).toEqual([
+      "call_delete",
+    ]);
+  });
 });
 
 describe("isOpenCard", () => {
@@ -110,6 +132,26 @@ describe("isOpenCard", () => {
   it("is false once the call is answered", () => {
     expect(isOpenCard([DELETE_ANSWERED], "call_delete")).toBe(false);
     expect(isOpenCard([TWO_ASKED, TYPED], "call_delete")).toBe(false);
+  });
+
+  it("is false when data-tool-approval is recorded for its call", () => {
+    const withRecorded: UIMessage = {
+      id: "m1",
+      role: "assistant",
+      parts: [
+        ...TWO_ASKED.parts,
+        {
+          type: "data-tool-approval",
+          id: "approval-consult",
+          data: {
+            toolCallId: "call_consult",
+            approvalId: "approval-consult",
+            approved: true,
+          },
+        },
+      ],
+    };
+    expect(isOpenCard([withRecorded], "call_consult")).toBe(false);
   });
 
   it("is false for a call the thread does not hold", () => {

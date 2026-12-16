@@ -118,7 +118,7 @@ export function TurnSummary(): ReactElement | null {
         data-testid="turn-summary-toggle"
         aria-expanded={open}
         onClick={toggle}
-        className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-muted/50 hover:text-foreground"
+        className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground/75 transition-colors hover:bg-muted/50 hover:text-foreground"
       >
         <ChevronRight
           className={cn(

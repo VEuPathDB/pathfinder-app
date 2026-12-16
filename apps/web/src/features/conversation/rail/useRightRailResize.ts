@@ -5,7 +5,6 @@ import {
   MAX_RIGHT_PANEL_WIDTH_PX,
   MIN_CHAT_WIDTH_PX,
   MIN_RIGHT_PANEL_WIDTH_PX,
-  NAV_RAIL_WIDTH_PX,
   SIDEBAR_SEPARATOR_PX,
 } from "@/lib/layout/dock";
 import { useLeftSidebarDrawn } from "@/state/useDockLayout";
@@ -25,8 +24,7 @@ export function useRightRailResize() {
     const rect = container.getBoundingClientRect();
     const leftState = useLeftSidebarStore.getState();
     const leftOccupied =
-      (leftDrawn ? NAV_RAIL_WIDTH_PX : 0) +
-      (leftDrawn && !leftState.collapsed ? leftState.width + SIDEBAR_SEPARATOR_PX : 0);
+      leftDrawn && !leftState.collapsed ? leftState.width + SIDEBAR_SEPARATOR_PX : 0;
     const room = rect.width - leftOccupied - SIDEBAR_SEPARATOR_PX - MIN_CHAT_WIDTH_PX;
     const widest = Math.max(
       MIN_RIGHT_PANEL_WIDTH_PX,

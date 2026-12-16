@@ -38,14 +38,14 @@ describe("dockLayout", () => {
   });
 
   it("floats a lone panel that would leave the chat under 600px", () => {
-    expect(dockLayout(input({ viewport: 980, leftOpen: false }))).toEqual({
+    expect(dockLayout(input({ viewport: 959, leftOpen: false }))).toEqual({
       leftFloats: false,
       rightFloats: true,
     });
   });
 
   it("docks a lone panel that leaves the chat 600px", () => {
-    expect(dockLayout(input({ viewport: 1004, leftOpen: false }))).toEqual({
+    expect(dockLayout(input({ viewport: 960, leftOpen: false }))).toEqual({
       leftFloats: false,
       rightFloats: false,
     });
@@ -62,7 +62,7 @@ describe("dockLayout", () => {
 });
 
 describe("a page that draws no left side", () => {
-  it("gives the chat the nav rail's width and ignores a stored open sidebar", () => {
+  it("ignores a stored open sidebar when leftDrawn is false", () => {
     expect(
       dockLayout(input({ viewport: 960, leftDrawn: false, lastOpened: "right" })),
     ).toEqual({ leftFloats: false, rightFloats: false });

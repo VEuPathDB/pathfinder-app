@@ -66,16 +66,17 @@ describe("the thread scroll surface", () => {
     expect(props["turnAnchor"]).not.toBe("top");
   });
 
-  it("keeps its own rail, which takes no room of its own above the composer", () => {
+  it("keeps its own rail, centered without taking room above the composer", () => {
     render(<ConversationScrollButton />);
     const rail = screen.getByTestId("conversation-scroll-rail");
     const tokens = rail.className.split(/\s+/);
     expect(tokens).toContain("relative");
     expect(tokens).toContain("h-0");
-    expect(
-      rail.contains(
-        screen.getByRole("button", { name: "Scroll to the latest message" }),
-      ),
-    ).toBe(true);
+    const button = screen.getByRole("button", { name: "Scroll to the latest message" });
+    const buttonTokens = button.className.split(/\s+/);
+    expect(buttonTokens).toContain("left-1/2");
+    expect(buttonTokens).toContain("-translate-x-1/2");
+    expect(buttonTokens).not.toContain("right-4");
+    expect(rail.contains(button)).toBe(true);
   });
 });

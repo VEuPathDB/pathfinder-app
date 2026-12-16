@@ -53,8 +53,7 @@ export function PipelineStagesView({
   allSteps,
   marks,
   showDetails = false,
-  onSaveStep,
-  onInsertSavedAt,
+  stepSelection,
 }: StageListProps) {
   return (
     <>
@@ -73,8 +72,7 @@ export function PipelineStagesView({
               allSteps={allSteps}
               showDetails={showDetails}
               {...(marks !== undefined && { marks })}
-              {...(onSaveStep !== undefined && { onSaveStep })}
-              {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+              {...(stepSelection !== undefined && { stepSelection })}
             />
           );
         }
@@ -90,8 +88,7 @@ export function PipelineStagesView({
                 {...(marks !== undefined && {
                   mark: marks.get(stage.step.id) ?? "kept",
                 })}
-                {...(onSaveStep !== undefined && { onSaveStep })}
-                {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+                {...(stepSelection !== undefined && { stepSelection })}
               />
             </li>
           );
@@ -108,8 +105,7 @@ export function PipelineStagesView({
               allSteps={allSteps}
               showDetails={showDetails}
               {...(marks !== undefined && { marks })}
-              {...(onSaveStep !== undefined && { onSaveStep })}
-              {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+              {...(stepSelection !== undefined && { stepSelection })}
             />
           </ol>
         );
@@ -141,8 +137,7 @@ export function PipelineStagesView({
               {...(marks !== undefined && {
                 mark: marks.get(stage.combine.id) ?? "kept",
               })}
-              {...(onSaveStep !== undefined && { onSaveStep })}
-              {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+              {...(stepSelection !== undefined && { stepSelection })}
             />
           </li>
         );
@@ -157,8 +152,7 @@ export function CompactTreeRow({
   allSteps,
   marks,
   showDetails = false,
-  onSaveStep,
-  onInsertSavedAt,
+  stepSelection,
 }: TreeRowProps) {
   const savedName =
     node.step.expandedStrategyId != null && node.step.expandedName != null
@@ -170,8 +164,7 @@ export function CompactTreeRow({
         step={node.step}
         showDetails={showDetails}
         {...(marks !== undefined && { mark: marks.get(node.step.id) ?? "kept" })}
-        {...(onSaveStep !== undefined && { onSaveStep })}
-        {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+        {...(stepSelection !== undefined && { stepSelection })}
       />
       {node.children.length > 0 && (
         <ChildList
@@ -180,8 +173,7 @@ export function CompactTreeRow({
           savedName={savedName}
           showDetails={showDetails}
           {...(marks !== undefined && { marks })}
-          {...(onSaveStep !== undefined && { onSaveStep })}
-          {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+          {...(stepSelection !== undefined && { stepSelection })}
         />
       )}
     </li>
@@ -194,8 +186,7 @@ function ChildList({
   marks,
   savedName,
   showDetails = false,
-  onSaveStep,
-  onInsertSavedAt,
+  stepSelection,
 }: TreeRowProps & { savedName: string | null }) {
   const list = (
     <ol
@@ -209,8 +200,7 @@ function ChildList({
           allSteps={allSteps}
           showDetails={showDetails}
           {...(marks !== undefined && { marks })}
-          {...(onSaveStep !== undefined && { onSaveStep })}
-          {...(onInsertSavedAt !== undefined && { onInsertSavedAt })}
+          {...(stepSelection !== undefined && { stepSelection })}
         />
       ))}
     </ol>

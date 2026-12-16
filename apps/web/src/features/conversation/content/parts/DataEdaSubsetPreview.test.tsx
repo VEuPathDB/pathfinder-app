@@ -228,6 +228,74 @@ describe("DataEdaSubsetPreview", () => {
       "Temperature has 40 bins, the first 10 are shown",
     );
   });
+
+  it("prefixes an all-lowercase field like label with the entity name", () => {
+    render(
+      <DataEdaSubsetPreview
+        data={{
+          ...EDA_SUBSET_PREVIEW_FIXTURE,
+          distribution: {
+            ...DISTRIBUTION,
+            variableId: "EUPATH_0000001",
+            variableDisplayName: "label",
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("figure-title")).toHaveTextContent("Sample label");
+    expect(screen.getByTestId("data-eda-subset-histogram")).toHaveAttribute(
+      "aria-label",
+      "Sample label distribution over the subset",
+    );
+  });
+
+  it("formats snake-case lowercase metadata fields with the entity name", () => {
+    render(
+      <DataEdaSubsetPreview
+        data={{
+          ...EDA_SUBSET_PREVIEW_FIXTURE,
+          distribution: {
+            ...DISTRIBUTION,
+            variableId: "life_stage",
+            variableDisplayName: "life_stage",
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("figure-title")).toHaveTextContent("Sample life stage");
+  });
+
+  it("deduplicates the entity prefix on lowercase metadata fields", () => {
+    render(
+      <DataEdaSubsetPreview
+        data={{
+          ...EDA_SUBSET_PREVIEW_FIXTURE,
+          distribution: {
+            ...DISTRIBUTION,
+            variableId: "sample_type",
+            variableDisplayName: "sample_type",
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("figure-title")).toHaveTextContent("Sample type");
+  });
+
+  it("keeps properly cased names such as Temperature and pH verbatim", () => {
+    render(
+      <DataEdaSubsetPreview
+        data={{
+          ...EDA_SUBSET_PREVIEW_FIXTURE,
+          distribution: {
+            ...DISTRIBUTION,
+            variableId: "ph_var",
+            variableDisplayName: "pH",
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("figure-title")).toHaveTextContent("pH");
+  });
 });
 
 describe("the histogram's plot area", () => {

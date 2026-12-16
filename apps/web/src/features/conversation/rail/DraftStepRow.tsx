@@ -20,11 +20,15 @@ function truncateValue(value: string, maxLength = 32): string {
   return value.length > maxLength ? `${value.slice(0, maxLength - 3)}...` : value;
 }
 
+const HIDDEN_DRAFT_PARAM_KEYS = new Set(["eda_dataset_id", "eda_analysis_spec"]);
+
 function formatDraftParams(
   parameters: Record<string, string> | undefined,
 ): string | null {
   if (parameters == null) return null;
-  const entries = Object.entries(parameters).filter(([, v]) => v.trim() !== "");
+  const entries = Object.entries(parameters).filter(
+    ([k, v]) => !HIDDEN_DRAFT_PARAM_KEYS.has(k) && v.trim() !== "",
+  );
   if (entries.length === 0) return null;
   const shown = entries
     .slice(0, 2)

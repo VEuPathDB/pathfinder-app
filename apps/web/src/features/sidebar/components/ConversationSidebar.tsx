@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   AlertTriangle,
   Archive,
   ChevronRight,
   FolderOpen,
+  PanelLeftClose,
   RefreshCw,
   RotateCcw,
   SquarePen,
@@ -31,12 +32,26 @@ import { useConversationSidebarActions } from "@/features/sidebar/hooks/useConve
 import { ConversationList } from "@/features/sidebar/components/ConversationList";
 import { DeleteConversationModal } from "@/features/sidebar/components/DeleteConversationModal";
 import { OpenWdkStrategyDialog } from "@/features/sidebar/components/OpenWdkStrategyDialog";
+import { SidebarFooter } from "@/features/sidebar/components/SidebarFooter";
+import { useSettingsModalStore } from "@/state/useSettingsModalStore";
 
 interface ConversationSidebarProps {
   siteId: string;
+  onCollapse?: () => void;
+  displayControl?: ReactNode;
+  offersAudits?: boolean;
+  onOpenSettings?: () => void;
+  showFooter?: boolean;
 }
 
-export function ConversationSidebar({ siteId }: ConversationSidebarProps) {
+export function ConversationSidebar({
+  siteId,
+  onCollapse,
+  displayControl,
+  offersAudits = false,
+  onOpenSettings,
+  showFooter = true,
+}: ConversationSidebarProps) {
   const reportError = (message: string) => toast.error(message);
 
   const [showDismissed, setShowDismissed] = useState(false);
@@ -51,6 +66,19 @@ export function ConversationSidebar({ siteId }: ConversationSidebarProps) {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-2 py-3">
       <div className="flex items-center gap-1">
+        {onCollapse !== undefined && (
+          <Button
+            data-testid="sidebar-collapse-button"
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onCollapse}
+            aria-label="Collapse conversation sidebar"
+            title="Collapse conversation sidebar"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </Button>
+        )}
         <Input
           data-testid="conversations-search-input"
           value={data.query}
@@ -180,6 +208,16 @@ export function ConversationSidebar({ siteId }: ConversationSidebarProps) {
             </div>
           )}
         </div>
+      )}
+
+      {showFooter && (
+        <SidebarFooter
+          displayControl={displayControl}
+          offersAudits={offersAudits}
+          onOpenSettings={
+            onOpenSettings ?? (() => useSettingsModalStore.getState().open())
+          }
+        />
       )}
 
       <OpenWdkStrategyDialog

@@ -28,7 +28,7 @@ describe("PhoneBar", () => {
       within(bar)
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label")),
-    ).toEqual(["Conversation", "Saved strategies", "Help"]);
+    ).toEqual(["Conversation", "Help"]);
   });
 
   it("opens the conversation list", async () => {

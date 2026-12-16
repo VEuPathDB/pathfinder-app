@@ -52,7 +52,7 @@ export function RelatedExperiments({
               ? `${siteLabel} searches (${localSearches.length})`
               : `Matching searches (${localSearches.length})`}
           </h4>
-          <ol className="divide-y divide-border/50 text-[13px] text-foreground">
+          <ol className="divide-y divide-border/50 text-sm text-foreground">
             {visibleLocal.map((match, idx) => (
               <li key={match.name} className="flex items-baseline gap-2.5 px-3 py-1.5">
                 <span className="w-5 shrink-0 text-right text-xs text-foreground/60 tabular-nums">
@@ -104,7 +104,7 @@ export function RelatedExperiments({
                 VEuPathDB site.
               </p>
             </div>
-            <table className="w-full border-collapse text-left text-[13px]">
+            <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="bg-muted/25 text-xs font-medium text-foreground/75">
                   <th scope="col" className="px-3 py-1.5 font-medium">

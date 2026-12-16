@@ -217,7 +217,7 @@ export function MemoryEditor({
               rows={4}
               value={contentText}
               onChange={(e) => setContentText(e.target.value)}
-              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px]"
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs"
             />
             {jsonInvalid && (
               <p className="text-destructive">Content must be a valid JSON object.</p>

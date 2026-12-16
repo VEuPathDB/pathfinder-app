@@ -36,7 +36,7 @@ from strategist.platform.errors import (
 from strategist.services.conversations.authz import get_owned_thread
 from strategist.services.conversations.responses import (
     ConversationResponse,
-    build_conversation_response,
+    build_conversation_response_with_sheets,
     build_conversation_summary,
 )
 from strategist.services.conversations.thread_busy import (
@@ -196,7 +196,7 @@ async def apply_operation(
                 title="Strategy not found after commit",
             )
         conversation, strategy = refreshed
-        return build_conversation_response(
+        return await build_conversation_response_with_sheets(
             conversation,
             strategy,
             kept=await thread_mode_of(locked, conversation.id),
@@ -271,7 +271,7 @@ async def refresh_counts(
                 title="Strategy not found after the count refresh",
             )
         conversation, strategy = refreshed
-        return build_conversation_response(
+        return await build_conversation_response_with_sheets(
             conversation,
             strategy,
             kept=await thread_mode_of(locked, conversation.id),

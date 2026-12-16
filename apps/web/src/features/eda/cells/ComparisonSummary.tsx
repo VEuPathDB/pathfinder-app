@@ -24,7 +24,7 @@ export function ComparisonSummary() {
       ) : (
         <p
           data-testid="eda-comparison-sentence"
-          className="text-[13px] leading-relaxed text-foreground"
+          className="text-sm leading-relaxed text-foreground"
         >
           {comparisonSentence(compute)}
         </p>

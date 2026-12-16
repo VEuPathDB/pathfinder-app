@@ -36,7 +36,7 @@ export function SubsetSummary() {
           {`${hidden.toLocaleString()} more ${hidden === 1 ? "filter" : "filters"}`}
         </p>
       ) : null}
-      <ul className="mt-3 space-y-1 text-[13px] text-foreground tabular-nums">
+      <ul className="mt-3 space-y-1 text-sm text-foreground tabular-nums">
         {analysis.entityCounts.map((row) => (
           <li key={row.entityId} data-testid={`eda-entity-count-${row.entityId}`}>
             {`${row.count.toLocaleString()} of ${row.unfilteredCount.toLocaleString()} ${row.entityDisplayName}`}

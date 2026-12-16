@@ -40,7 +40,17 @@ type BarSeries = {
 };
 
 type BarOption = {
-  xAxis: { type: string; data: string[] };
+  grid?: { containLabel?: boolean };
+  xAxis: {
+    type: string;
+    data: string[];
+    axisLabel?: {
+      interval?: number;
+      rotate?: number;
+      width?: number;
+      overflow?: string;
+    };
+  };
   yAxis: { name: string };
   series: BarSeries[];
 };
@@ -166,5 +176,39 @@ describe("HistogramChart", () => {
     );
     expect(option.series.map((s) => s.stack)).toEqual(["total", "total"]);
     expect("barGap" in (option.series[0] ?? {})).toBe(false);
+  });
+
+  it("spaces categorical bars and keeps dense category labels readable", async () => {
+    const categorical = [
+      {
+        name: "All",
+        labels: [
+          "Cercariae female",
+          "Cercariae male",
+          "Egg mixed",
+          "Juvenile worm 26 day female",
+          "Miracidia mixed",
+          "Primary sporocyst 5 day mixed",
+        ],
+        values: [5, 5, 5, 5, 5, 5],
+      },
+    ];
+    const option = await optionFor(
+      <HistogramChart
+        series={categorical}
+        barMode="overlay"
+        valueLabel="Records"
+        height={180}
+        testId="eda-categorical"
+      />,
+    );
+    expect(option.series[0]?.barCategoryGap).toBe("28%");
+    expect(option.grid?.containLabel).toBe(true);
+    expect(option.xAxis.axisLabel).toEqual({
+      interval: 0,
+      rotate: 30,
+      width: 120,
+      overflow: "truncate",
+    });
   });
 });

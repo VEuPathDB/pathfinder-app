@@ -212,6 +212,7 @@ _SHARED_PINS = [
     "pinned_memory_index",
     "pinned_user_prompt",
     "pinned_linked_pages",
+    "pinned_focused_step",
     "pinned_eda_sheet",
     "pinned_research_reads",
     "pinned_gene_record_rule",

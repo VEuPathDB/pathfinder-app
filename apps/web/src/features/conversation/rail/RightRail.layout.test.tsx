@@ -109,7 +109,7 @@ describe("the rail's panel buttons", () => {
 
 describe("the rail panel floats over the thread when the chat would drop below 600px", () => {
   it("floats as a drawer with a backdrop that closes it", async () => {
-    setViewportWidth(980);
+    setViewportWidth(940);
     useLeftSidebarStore.setState({ collapsed: true });
     useRightRailStore.setState({ openPanel: "strategy" });
     renderRail("conv-1", []);
@@ -178,3 +178,20 @@ function OwnerRailPanels({ conversationId }: { conversationId: string }) {
     </>
   );
 }
+
+describe("RailToggle collapsed desktop controls", () => {
+  it("shows Open sidebar, New conversation, Display size, Help, and Settings when sidebar is collapsed", () => {
+    setViewportWidth(1280);
+    useLeftSidebarStore.setState({ collapsed: true });
+    renderRail("conv-1", []);
+
+    const header = screen.getByTestId("thread-header");
+    expect(within(header).getByTestId("sidebar-open-button")).toBeVisible();
+    expect(within(header).getByTestId("conversations-new-button")).toBeVisible();
+    expect(within(header).getByRole("button", { name: "Display size" })).toBeVisible();
+    expect(within(header).getByRole("link", { name: "Help" })).toBeVisible();
+    expect(within(header).getByRole("button", { name: "Settings" })).toBeVisible();
+
+    useLeftSidebarStore.setState({ collapsed: false });
+  });
+});

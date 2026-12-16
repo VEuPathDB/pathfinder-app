@@ -1,5 +1,7 @@
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 
+import { recordedApproval } from "./callRecords";
+
 export function answeredInALaterMessage(
   messages: readonly UIMessage[],
   messageId: string,
@@ -23,7 +25,9 @@ export function openCards(messages: readonly UIMessage[]): OpenCard[] {
     answeredInALaterMessage(messages, message.id)
       ? []
       : message.parts.flatMap((part) =>
-          isToolUIPart(part) && part.state === "approval-requested"
+          isToolUIPart(part) &&
+          part.state === "approval-requested" &&
+          recordedApproval(messages, part.toolCallId) === null
             ? [
                 {
                   messageId: message.id,

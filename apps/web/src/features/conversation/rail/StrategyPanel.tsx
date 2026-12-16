@@ -2,7 +2,7 @@
 
 import type { DraftSnapshot, Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
-import { Bookmark, History, RefreshCw, Workflow } from "lucide-react";
+import { History, RefreshCw, Workflow } from "lucide-react";
 import { motion } from "motion/react";
 import { use } from "react";
 
@@ -15,6 +15,7 @@ import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { countNoun } from "@/lib/utils/countNoun";
 import { useRightRailStore } from "@/state/useRightRailStore";
+import { subtreeStepIds, useSelectedStepStore } from "@/state/useSelectedStepStore";
 
 import { DraftStrategySection } from "./DraftStrategySection";
 import { MemoryFold } from "./MemoryFold";
@@ -36,6 +37,9 @@ export function StrategyPanel({
   const actions = owner?.strategy ?? null;
   const previewRevision = useRightRailStore((s) => s.previewRevision);
   const clearPreviewRevision = useRightRailStore((s) => s.clearPreviewRevision);
+  const selectedConversationId = useSelectedStepStore((s) => s.conversationId);
+  const selectedStepId = useSelectedStepStore((s) => s.stepId);
+  const toggleStep = useSelectedStepStore((s) => s.toggleStep);
   const activePreview =
     previewRevision !== null && previewRevision.conversationId === source.key
       ? previewRevision.change
@@ -45,6 +49,24 @@ export function StrategyPanel({
       ? previewModelOf(activePreview, strategy, siteId, source.key)
       : null;
   const shownStrategy = preview?.strategy ?? strategy;
+  const activeSelectedStepId =
+    owner !== null &&
+    preview === null &&
+    selectedConversationId === owner.conversationId
+      ? selectedStepId
+      : null;
+  const highlightedIds = subtreeStepIds(
+    shownStrategy?.steps ?? [],
+    activeSelectedStepId,
+  );
+  const stepSelection =
+    owner !== null && preview === null
+      ? {
+          selectedId: highlightedIds.size > 0 ? activeSelectedStepId : null,
+          highlightedIds,
+          onSelect: (stepId: string) => toggleStep(owner.conversationId, stepId),
+        }
+      : undefined;
   const hasSteps = shownStrategy != null && shownStrategy.steps.length > 0;
   const wdkUrl = preview === null ? (strategy?.wdkUrl ?? null) : null;
   const draftSnapshot = latestDraftSnapshot(messages);
@@ -131,10 +153,9 @@ export function StrategyPanel({
               strategy={shownStrategy}
               showDetails
               {...(preview !== null && { marks: preview.marks })}
+              {...(stepSelection !== undefined && { stepSelection })}
               {...(preview === null &&
                 actions !== null && {
-                  onSaveStep: actions.saveStep,
-                  onInsertSavedAt: actions.insertSavedAt,
                   onRemoveOrphans: actions.removeSteps,
                 })}
             />
@@ -145,31 +166,12 @@ export function StrategyPanel({
           <RailEmptyState
             icon={<Workflow className="h-8 w-8" aria-hidden />}
             heading="No strategy built yet"
-            description={
-              actions === null
-                ? "Ask a question to build and check a strategy here."
-                : "Ask a question to build and check a strategy here, or start from one you saved."
-            }
-            {...(actions !== null && {
-              action: (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={actions.insertSavedAsRoot}
-                  data-testid="rail-strategy-insert-saved"
-                >
-                  <Bookmark className="size-3" aria-hidden />
-                  Insert saved strategy
-                </Button>
-              ),
-            })}
+            description="Ask a question to build and check a strategy here."
           />
         </div>
       ) : null}
       {owner !== null && <NotesFold conversationId={owner.conversationId} />}
       <MemoryFold messages={messages} manageable={owner !== null} />
-      {actions?.dialogs}
     </RailPanelShell>
   );
 }

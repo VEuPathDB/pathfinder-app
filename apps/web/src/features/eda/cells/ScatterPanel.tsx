@@ -84,7 +84,7 @@ export function ScatterPanel({ payload }: { payload: EdaViz }) {
         <div className="overflow-hidden rounded-md border border-border/60 bg-background">
           <table
             data-testid="eda-viz-scatter-table"
-            className="w-full border-collapse text-left text-[13px]"
+            className="w-full border-collapse text-left text-sm"
           >
             <thead className="border-b border-border/50 bg-muted/40 text-xs text-foreground/75">
               <tr>

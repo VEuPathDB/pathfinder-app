@@ -32,7 +32,7 @@ describe("useConversationId", () => {
   });
 
   it("is null on a path that names no conversation", () => {
-    route.pathname = "/saved";
+    route.pathname = "/help";
     expect(renderHook(() => useConversationId()).result.current).toBe(null);
   });
 });

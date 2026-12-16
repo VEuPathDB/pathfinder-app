@@ -19,10 +19,19 @@ const READOUT = "text-xs text-foreground/75";
 const MULTIVALUED_NOTE =
   "one record can carry several values, so these counts do not add up to the subset size";
 
-function variableName(series: EdaDistributionSeries): string {
-  return series.variableDisplayName.length > 0
-    ? series.variableDisplayName
-    : series.variableId;
+function distributionTitle(
+  series: EdaDistributionSeries,
+  entityCounts: EdaSubsetPreview["entityCounts"],
+): string {
+  const display = series.variableDisplayName.trim();
+  const raw = (display.length > 0 ? display : series.variableId).trim();
+  if (/[A-Z]/.test(raw)) return raw;
+  const cleaned = raw.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const entity = entityCounts[0]?.entityDisplayName.trim() ?? "";
+  if (entity.length > 0 && !cleaned.toLowerCase().startsWith(entity.toLowerCase())) {
+    return `${entity} ${cleaned}`;
+  }
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 export function DataEdaSubsetPreview({ data }: { data: EdaSubsetPreview }) {
@@ -31,6 +40,7 @@ export function DataEdaSubsetPreview({ data }: { data: EdaSubsetPreview }) {
   const series = data.distribution;
   const counts = entityCountCaption(data.entityCounts);
   const study = studyNameFor(chat.messages, data.analysisId);
+  const title = series !== null ? distributionTitle(series, data.entityCounts) : null;
   const base =
     series !== null
       ? `${counts}, ${series.numVarValues.toLocaleString()} values`
@@ -39,7 +49,7 @@ export function DataEdaSubsetPreview({ data }: { data: EdaSubsetPreview }) {
   return (
     <Figure
       testId="data-eda-subset-preview"
-      title={series !== null ? variableName(series) : null}
+      title={title}
       caption={plotCaption(data.caption ?? "", study, base)}
       exhibit={{ kind: "figure", number: figureNumberFor(chat.messages, data) }}
       footer={
@@ -53,13 +63,20 @@ export function DataEdaSubsetPreview({ data }: { data: EdaSubsetPreview }) {
         </div>
       }
     >
-      {series !== null ? <Distribution series={series} /> : null}
+      {series !== null && title !== null ? (
+        <Distribution series={series} name={title} />
+      ) : null}
     </Figure>
   );
 }
 
-function Distribution({ series }: { series: EdaDistributionSeries }) {
-  const name = variableName(series);
+function Distribution({
+  series,
+  name,
+}: {
+  series: EdaDistributionSeries;
+  name: string;
+}) {
   return (
     <div className="mt-2 overflow-hidden rounded-md border border-border/60 bg-background p-3">
       <HistogramChart
@@ -97,7 +114,7 @@ function DistributionReadouts({ series }: { series: EdaDistributionSeries }) {
           Bin counts
         </summary>
         <div className="px-3 py-2">
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-foreground tabular-nums">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground tabular-nums">
             {series.labels.map((label, index) => (
               <li key={label} data-testid={`data-eda-subset-bin-${String(index)}`}>
                 {`${label} ${(series.values[index] ?? 0).toLocaleString()}`}

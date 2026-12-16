@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Modal } from "@/lib/components/Modal";
 import type { SettingsTab } from "@/state/useSettingsModalStore";
 import { DataSettings } from "./settings/DataSettings";
+import { DisplaySettings } from "./settings/DisplaySettings";
 import { AdvancedSettings } from "./settings/AdvancedSettings";
 import { MemorySettings } from "./settings/MemorySettings";
 import { ModelSettings } from "./settings/ModelSettings";
@@ -12,6 +13,7 @@ import { ProviderKeySettings } from "./settings/ProviderKeySettings";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "model", label: "Model" },
+  { id: "display", label: "Display" },
   { id: "keys", label: "Provider keys" },
   { id: "data", label: "Data" },
   { id: "memory", label: "Memory" },
@@ -83,6 +85,8 @@ function TabBody({ tab, siteId }: { tab: SettingsTab; siteId: string }) {
   switch (tab) {
     case "model":
       return <ModelSettings />;
+    case "display":
+      return <DisplaySettings />;
     case "keys":
       return <ProviderKeySettings />;
     case "data":

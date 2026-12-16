@@ -4,13 +4,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { listScratchpadNotesQueryOptions } from "@strategist/shared/generated/hooks/useListScratchpadNotes";
-import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import type { DraftSnapshot, Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
 import { http, HttpResponse } from "msw";
 
 import { MEMORY_SETTING_QUERY_KEY } from "@/lib/api/memories";
 import { useRightRailStore } from "@/state/useRightRailStore";
+import { useSelectedStepStore } from "@/state/useSelectedStepStore";
 import { server } from "../../../../vitest.msw-setup";
 
 const fetchSpy = vi.fn();
@@ -86,50 +86,23 @@ describe("StrategyPanel (read-only rail)", () => {
     expect(screen.queryByRole("button", { name: "Open editor" })).toBeNull();
   });
 
-  it("offers Insert saved strategy when there is nothing built yet", () => {
-    renderPanel(null);
-    expect(screen.getByTestId("rail-strategy-insert-saved")).toBeVisible();
-  });
-
-  it("Insert saved strategy asks the chat to start from the picked one", async () => {
-    renderPanel(null);
-    fireEvent.click(screen.getByTestId("rail-strategy-insert-saved"));
-    await userEvent.click(await screen.findByTestId("insert-saved-pick-11"));
-    await userEvent.click(screen.getByTestId("insert-saved-confirm"));
-    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
-      conversationId: "conv-1",
-      content: 'Start the strategy from my saved strategy "Alpha set".',
-    });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("Insert saved here asks the chat to combine the picked one with the step", async () => {
+  it("selects and toggles a step in the owner strategy panel", () => {
+    useSelectedStepStore.getState().clearStep();
     renderPanel(STRATEGY);
-    await userEvent.click(screen.getByTestId("compact-step-kebab-step_1"));
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: /Insert saved here/ }),
-    );
-    await userEvent.click(await screen.findByTestId("insert-saved-pick-11"));
-    await userEvent.click(screen.getByTestId("insert-saved-confirm"));
-    expect(useSessionStore.getState().pendingUserSubmission).toEqual({
+
+    fireEvent.click(screen.getByTestId("compact-step-select-step_1"));
+    expect(useSelectedStepStore.getState()).toMatchObject({
       conversationId: "conv-1",
-      content: 'Combine my saved strategy "Alpha set" with the step "Genes by taxon".',
+      stepId: "step_1",
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("compact-step-select-step_1"));
+    expect(useSelectedStepStore.getState()).toMatchObject({
+      conversationId: null,
+      stepId: null,
+    });
   });
 });
-
-const SAVED = {
-  id: "saved-a",
-  name: "Alpha set",
-  siteId: "plasmodb",
-  recordType: "transcript",
-  isSaved: true,
-  wdkStrategyId: 11,
-  stepCount: 2,
-  createdAt: "2026-01-01T00:00:00Z",
-  updatedAt: "2026-01-01T00:00:00Z",
-};
 
 function renderPanel(strategy: Strategy | null): void {
   const qc = new QueryClient({
@@ -137,7 +110,6 @@ function renderPanel(strategy: Strategy | null): void {
       queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
     },
   });
-  qc.setQueryData(listStrategiesQueryOptions({ siteId: "plasmodb" }).queryKey, [SAVED]);
   qc.setQueryData(listScratchpadNotesQueryOptions("conv-1").queryKey, []);
   qc.setQueryData(MEMORY_SETTING_QUERY_KEY, { enabled: true });
   render(

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   resetAllPersistedSettings,
   usesDefaultModels,
@@ -17,6 +17,14 @@ beforeEach(() => {
   useSettingsStore.getState().resetToDefaults();
 });
 
+afterEach(() => {
+  document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-contrast");
+  document.documentElement.removeAttribute("data-palette");
+  document.documentElement.style.fontSize = "";
+  document.documentElement.style.removeProperty("--thread-max-width");
+});
+
 describe("state/useSettingsStore", () => {
   it("has correct defaults", () => {
     const s = useSettingsStore.getState();
@@ -26,6 +34,33 @@ describe("state/useSettingsStore", () => {
     expect(s.phaseModels).toEqual({});
     expect(s.phaseReasoning).toEqual({});
     expect(s.textScale).toBe(100);
+    expect(s.contentWidth).toBe("wide");
+    expect(s.theme).toBe("light");
+    expect(s.contrast).toBe("normal");
+    expect(s.colorPalette).toBe("default");
+  });
+
+  it("supports custom display scales between 80% and 200%", () => {
+    useSettingsStore.getState().setTextScale(175);
+    expect(useSettingsStore.getState().textScale).toBe(175);
+    expect(document.documentElement.style.fontSize).toBe("175%");
+    useSettingsStore.getState().setTextScale(300);
+    expect(useSettingsStore.getState().textScale).toBe(200);
+    useSettingsStore.getState().setTextScale(50);
+    expect(useSettingsStore.getState().textScale).toBe(80);
+  });
+
+  it("applies content width, theme, high contrast, and color-vision-safe palette", () => {
+    useSettingsStore.getState().setContentWidth("full");
+    expect(document.documentElement.style.getPropertyValue("--thread-max-width")).toBe(
+      "100%",
+    );
+    useSettingsStore.getState().setTheme("dark");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    useSettingsStore.getState().setContrast("high");
+    expect(document.documentElement.getAttribute("data-contrast")).toBe("high");
+    useSettingsStore.getState().setColorPalette("colorblind");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("colorblind");
   });
 
   it("setTextScale writes the root font size and persists it", () => {

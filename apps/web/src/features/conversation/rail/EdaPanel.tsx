@@ -24,7 +24,7 @@ export function EdaPanel({ source }: { source: RailSource }) {
                     ? analysis.studyDisplayName
                     : analysis.datasetId}
                 </h3>
-                <p className="text-[13px] text-foreground/75">{analysis.displayName}</p>
+                <p className="text-sm text-foreground/75">{analysis.displayName}</p>
               </div>
               <p className="text-xs tabular-nums text-foreground/75">
                 {`${countOf(analysis.numFilters, "filter", "filters")} · ${countOf(analysis.numComputations, "computation", "computations")}`}

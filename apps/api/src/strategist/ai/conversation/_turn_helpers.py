@@ -19,7 +19,7 @@ from strategist.ai.conversation.request_body import (
     ChatRequestBody,
     UserQuestionAnswersPayload,
 )
-from strategist.domain.follow_ups import ClickedRow
+from strategist.domain.follow_ups import ClickedRow, FocusedStep
 
 
 def resolve_site_id(
@@ -39,7 +39,7 @@ def resolve_site_id(
     raise ValueError(msg)
 
 
-def _extract_approval_responses(
+def extract_approval_responses(
     incoming: ChatRequestBody,
 ) -> dict[str, ToolApprovalResponded]:
     return dict(iter_tool_approval_responses(incoming.messages))
@@ -93,7 +93,7 @@ def build_turn_start(
         user_message_id=None if resume else incoming.last_user_message_id,
         user_prompt="" if resume else incoming.last_user_text,
         user_files=() if resume else tuple(incoming.last_user_files),
-        approval_responses=_extract_approval_responses(incoming),
+        approval_responses=extract_approval_responses(incoming),
         user_question_answers=_extract_user_question_answers(incoming),
     )
 
@@ -106,6 +106,18 @@ def clicked_row_input(
     return {
         "clicked_row": ClickedRow(
             row_id=incoming.row_id, message_id=start.user_message_id
+        )
+    }
+
+
+def focused_step_input(
+    incoming: ChatRequestBody, start: TurnStart
+) -> dict[str, FocusedStep]:
+    if not incoming.focus_step_id or start.user_message_id is None:
+        return {}
+    return {
+        "focused_step": FocusedStep(
+            step_id=incoming.focus_step_id, message_id=start.user_message_id
         )
     }
 

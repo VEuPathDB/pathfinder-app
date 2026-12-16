@@ -1,21 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Final
 
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict, Field, computed_field
 from veupathdb.domain.parameters import (
-    PHYLETIC_EXPRESSION_PARAM,
     ParamValue,
-    PhyleticExpression,
     PhyleticTree,
-    summarize_expression,
-    to_wire,
 )
 from veupathdb.domain.strategy import CombineOp, StrategyAst, StrategyStepNode
-from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.domain.count_words import counted
 from strategist.domain.named_value import named_value
@@ -29,16 +24,15 @@ from strategist.domain.strategy.ast_diff import (
 from strategist.domain.strategy.build_outcome import citable_count
 from strategist.domain.strategy.combine_naming import given_by_a_researcher, step_label
 from strategist.domain.strategy.combine_words import combine_words
-from strategist.domain.strategy.value_binding import filter_words, plain_value
-from strategist.domain.strategy.value_label import value_label
-from strategist.domain.strategy.value_text import summarize_list_value
+from strategist.domain.strategy.shown_parameters import (
+    INPUT_PARAM_KINDS,
+    Sheets,
+    StepParameterLabels,
+)
 
 STRATEGY_CHANGE_PART: Final = "data-strategy-change"
-_INPUT_KINDS: Final = frozenset({"input-step", "input-dataset", "held"})
 _COMBINE: Final = "Combine"
 _ARROW: Final = "->"
-
-type Sheets = Mapping[str, Sequence[ParameterInfo]]
 
 
 class ChangeKind(StrEnum):
@@ -174,57 +168,10 @@ def _is_search(node: StrategyStepNode) -> bool:
     return node.infer_kind() != "combine"
 
 
-class _Labels:
-    def __init__(
-        self, node: StrategyStepNode, sheets: Sheets, tree: PhyleticTree | None
-    ) -> None:
-        self.tree = tree
-        self.sheet = list(sheets.get(node.search_name, ()))
-        self.infos = {info.name: info for info in self.sheet}
-        self.shown = {
-            name: value
-            for name, value in node.parameters.items()
-            if value.type not in _INPUT_KINDS
-        }
-
-    def shown_in_order(self, names: set[str]) -> list[str]:
-        listed = [info.name for info in self.sheet if info.name in names]
-        return [
-            name
-            for name in [*listed, *sorted(names - set(listed))]
-            if self._visible(name)
-        ]
-
-    def _visible(self, name: str) -> bool:
-        info = self.infos.get(name)
-        return info is None or (info.is_visible and not info.site_set)
-
-    def name(self, name: str) -> str:
-        info = self.infos.get(name)
-        return name if info is None else info.display_name
-
-    def value(self, name: str) -> str | None:
-        value: ParamValue | None = self.shown.get(name)
-        if value is None:
-            return None
-        if name == PHYLETIC_EXPRESSION_PARAM and self.tree is not None:
-            parsed = PhyleticExpression.parse(to_wire(value))
-            return summarize_expression(parsed, self.tree)
-        info = self.infos.get(name)
-        if info is not None and value.type == "filter":
-            result = filter_words(value, info)
-        else:
-            label = "" if info is None else value_label(value, info, self.sheet)
-            result = label or plain_value(value)
-        if not result or result.strip().casefold() == "n/a":
-            return None
-        return summarize_list_value(result)
-
-
 def _added_settings(
     node: StrategyStepNode, sheets: Sheets, tree: PhyleticTree | None
 ) -> tuple[SettingMove, ...]:
-    labels = _Labels(node, sheets, tree)
+    labels = StepParameterLabels(node, sheets, tree)
     return tuple(
         SettingMove(name=labels.name(name), after=after)
         for name in labels.shown_in_order(set(node.parameters))
@@ -247,7 +194,10 @@ def _changed_settings(
                 after=combine_words(node.operator),
             ),
         )
-    old, new = _Labels(was, sheets, tree), _Labels(node, sheets, tree)
+    old, new = (
+        StepParameterLabels(was, sheets, tree),
+        StepParameterLabels(node, sheets, tree),
+    )
     moves: list[SettingMove] = []
     for name in new.shown_in_order(set(diff.moved_parameters())):
         before, after = old.value(name), new.value(name)
@@ -353,7 +303,7 @@ def _version_step(ast: StrategyAst, diff: StepDiff) -> VersionStep:
         secondary_input_step_id=node.secondary_input_id,
         estimated_size=_count(ast, node.id),
         parameters={
-            k: v for k, v in node.parameters.items() if v.type not in _INPUT_KINDS
+            k: v for k, v in node.parameters.items() if v.type not in INPUT_PARAM_KINDS
         },
         mark=diff.mark,
     )

@@ -132,6 +132,27 @@ describe("figureNumberFor", () => {
     expect(figureNumberFor(messages, VOLCANO)).toBe(1);
     expect(figureNumberFor(messages, { ...VOLCANO })).toBe(1);
   });
+
+  it("numbers durable-task figures in task-row order even if outputs arrive out of order", () => {
+    const first = { ...VOLCANO, effectSizeLabel: "Contrast 1", taskId: "task-1" };
+    const second = { ...VOLCANO, effectSizeLabel: "Contrast 2", taskId: "task-2" };
+    const messages = messagesOf([
+      threadPart("data-background-task-started", {
+        taskId: "task-1",
+        toolName: "run_study_comparison",
+        estimatedDurationSeconds: 120,
+      }),
+      threadPart("data-background-task-started", {
+        taskId: "task-2",
+        toolName: "run_study_comparison",
+        estimatedDurationSeconds: 120,
+      }),
+      vizPart(second),
+      vizPart(first),
+    ]);
+    expect(figureNumberFor(messages, first)).toBe(1);
+    expect(figureNumberFor(messages, second)).toBe(2);
+  });
 });
 
 describe("the thread's numbered figure captions", () => {

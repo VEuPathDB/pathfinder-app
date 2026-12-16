@@ -3,6 +3,16 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+
+vi.mock("@/lib/components/charts/echartsRegistry", () => ({
+  initChart: () => ({
+    setOption: vi.fn(),
+    resize: vi.fn(),
+    dispose: vi.fn(),
+    isDisposed: () => false,
+  }),
+}));
+
 import type { UIMessage } from "ai";
 import type {
   BackgroundTaskStarted,
@@ -14,6 +24,7 @@ import {
   ChatHelpersProvider,
   type ChatHelpers,
 } from "../../runtime/chatHelpersContext";
+import { EDA_VOLCANO_VIZ_FIXTURE } from "./edaPartFixtures";
 import { DataBackgroundTaskStarted } from "./DataBackgroundTaskStarted";
 
 const STARTED = {
@@ -430,5 +441,37 @@ describe("a separation run sketches what it is building", () => {
       "Run control tests",
     );
     expect(screen.queryAllByTestId("separation-sketch")).toHaveLength(0);
+  });
+});
+
+describe("durable comparison task pairs its output figure underneath its row", () => {
+  it("renders the matching volcano plot beneath its completed task row", () => {
+    const compareStarted: BackgroundTaskStarted = {
+      taskId: "t1",
+      toolName: "run_study_comparison",
+      estimatedDurationSeconds: 120,
+      label: "Differential expression: A vs B",
+    };
+    renderCard(
+      [
+        completedPart({ taskId: "t1", status: "success" }),
+        {
+          type: "data-eda.viz",
+          data: { ...EDA_VOLCANO_VIZ_FIXTURE, taskId: "t1" },
+        },
+        {
+          type: "data-eda.viz",
+          data: { ...EDA_VOLCANO_VIZ_FIXTURE, taskId: "t2", effectSizeLabel: "Other" },
+        },
+      ],
+      { started: compareStarted },
+    );
+
+    const completed = screen.getByTestId("data-task-completed");
+    expect(within(completed).getByTestId("data-eda-viz")).toBeInTheDocument();
+    expect(within(completed).getByTestId("figure-caption")).toHaveTextContent(
+      "Figure 1.",
+    );
+    expect(screen.queryAllByTestId("data-eda-viz")).toHaveLength(1);
   });
 });

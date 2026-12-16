@@ -133,20 +133,21 @@ def _wire(
 
 
 async def _run(**overrides: Any) -> dict[str, Any]:
-    return await run_eda_dimensionality_reduction_impl(
-        context=Context(
+    defaults: dict[str, Any] = {
+        "context": Context(
             site_id="plasmodb",
             user_id=uuid4(),
             strategy_session=StrategySession(site_id="plasmodb"),
             db_session_factory=no_database,
             cancel_event=asyncio.Event(),
         ),
-        task_id=uuid4(),
-        conversation_id=uuid4(),
-        progress=_Progress(),
-        memory_store=None,
-        **(_ARGS | overrides),
-    )
+        "task_id": uuid4(),
+        "conversation_id": uuid4(),
+        "progress": _Progress(),
+        "memory_store": None,
+        **_ARGS,
+    }
+    return await run_eda_dimensionality_reduction_impl(**(defaults | overrides))
 
 
 async def test_the_result_is_the_statistic_the_lead_references(
@@ -228,8 +229,9 @@ async def test_the_samples_reach_the_thread_after_the_analysis_state(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     thread, _store = _wire(monkeypatch)
+    tid = uuid4()
 
-    await _run()
+    await _run(task_id=tid)
 
     assert [chunk["type"] for chunk in thread.chunks] == [
         "data-eda.analysis-state",
@@ -238,6 +240,7 @@ async def test_the_samples_reach_the_thread_after_the_analysis_state(
     pca = thread.chunks[1]
     assert pca["id"] == _ID
     data = pca["data"]
+    assert data["taskId"] == str(tid)
     assert data["axes"] == [
         {"variableId": "PC1", "displayName": "PC 1 (54.35% variance)"},
         {"variableId": "PC2", "displayName": "PC 2 (12.79% variance)"},

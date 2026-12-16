@@ -34,7 +34,7 @@ interface ExhibitTableProps {
 }
 
 const HEAD = "border-b border-border px-3 py-2 text-xs font-medium text-foreground/75";
-const CELL = "px-3 py-2 align-baseline text-[13px] text-foreground";
+const CELL = "px-3 py-2 align-baseline text-sm text-foreground";
 
 function align(column: ExhibitColumn): string {
   return column.numeric === true ? "text-right tabular-nums" : "text-left";
@@ -65,7 +65,7 @@ export function ExhibitTable({
       >
         <table
           data-testid={testId}
-          className="mx-auto w-full border-collapse border-t border-b border-border text-[13px]"
+          className="mx-auto w-full border-collapse border-t border-b border-border text-sm"
         >
           <thead className="bg-muted/40">
             <tr>

@@ -64,9 +64,9 @@ in the whole window, with the page the researcher was on as its `destination`.
 A logout in the website header leaves no registered token in the cookie, so
 the next Strategist request is refused and the notice returns.
 
-**One layout, inside the website's page.** The web app has no top bar and no
-embedded variant, since the website's header names the product. The rail
-(`apps/web/src/app/components/AppNavRail.tsx`) carries the sections, help and settings, and the Strategist mark sits at the bottom of
+**One layout, inside the website's page.** The web app has no standalone site wrapper and no
+embedded variant, since the website's header names the product. The collapsible conversation sidebar
+footer (`apps/web/src/features/sidebar/components/SidebarFooter.tsx`, mirrored in the compact header when collapsed) carries Display size, Help, Settings, and Audits when offered, and the Strategist mark sits at the bottom of
 the conversation's right rail (`apps/web/src/lib/components/StrategistMark.tsx`). When the parent window has the same origin, a
 route change posts `{ type: "strategist:location", path }` to it
 (`apps/web/src/lib/frameBridge.ts`), so the website page keeps its address bar

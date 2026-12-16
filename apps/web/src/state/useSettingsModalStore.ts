@@ -1,6 +1,7 @@
 import { createStore } from "./middleware";
 
-export type SettingsTab = "model" | "keys" | "data" | "memory" | "privacy" | "advanced";
+export type SettingsTab =
+  "model" | "display" | "keys" | "data" | "memory" | "privacy" | "advanced";
 
 interface SettingsModalState {
   isOpen: boolean;

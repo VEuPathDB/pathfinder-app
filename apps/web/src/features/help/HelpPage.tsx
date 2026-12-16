@@ -144,8 +144,9 @@ export function HelpPage({ siteId }: { siteId: string | null }) {
       <InfoSection id="saving" title="Saving and exporting">
         <InfoList>
           <li>
-            Saved strategies, in the left bar, lists the strategies you saved with Save
-            as reusable. You can insert them into any conversation.
+            Click any step in the Strategy panel to focus that step or substrategy in
+            the composer, then ask Strategist to inspect, edit, or remember it across
+            conversations.
           </li>
           <li>
             A gene set appears as a card in the conversation. From the card you can
@@ -159,7 +160,9 @@ export function HelpPage({ siteId }: { siteId: string | null }) {
           <li>
             Type /import in the message box to make a gene set from gene IDs you paste.
           </li>
-          <li>Audits, in the left bar, lists the gene-model audits on your account.</li>
+          <li>
+            Audits, in the sidebar footer, lists the gene-model audits on your account.
+          </li>
         </InfoList>
       </InfoSection>
 

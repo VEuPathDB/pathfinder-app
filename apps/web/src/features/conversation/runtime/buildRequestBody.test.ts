@@ -246,6 +246,31 @@ describe("the row a click names", () => {
   });
 });
 
+describe("the focused step a turn carries", () => {
+  it("attaches focusStepId when set and omits it otherwise", () => {
+    const withFocus = buildChatRequestBody({
+      conversationId: "c1",
+      siteId: "plasmodb",
+      id: "x",
+      trigger: "submit-message",
+      messages: [],
+      baseBody: undefined,
+      focusStepId: "step_3",
+    });
+    expect(withFocus["focusStepId"]).toBe("step_3");
+
+    const withoutFocus = buildChatRequestBody({
+      conversationId: "c1",
+      siteId: "plasmodb",
+      id: "x",
+      trigger: "submit-message",
+      messages: [],
+      baseBody: undefined,
+    });
+    expect("focusStepId" in withoutFocus).toBe(false);
+  });
+});
+
 describe("the files a turn carries", () => {
   const png = {
     type: "file" as const,

@@ -278,6 +278,22 @@ describe.skipIf(recorded === null)("the separation card", () => {
     expect(screen.getByTestId("separation-decision").textContent).toBe("You said yes.");
   });
 
+  it("reads the recorded approval while the tool part is still approval-requested", () => {
+    renderCard(
+      PENDING,
+      [],
+      [
+        threadPart("data-tool-approval", {
+          toolCallId: CALL_ID,
+          approvalId: "approval-9",
+          approved: false,
+        }),
+      ],
+    );
+
+    expect(screen.getByTestId("separation-decision").textContent).toBe("You said no.");
+  });
+
   it("reads no card when no result carries the task", () => {
     const other: ThreadPart = { ...PENDING, input: { task_id: "another-task" } };
 

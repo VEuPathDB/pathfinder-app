@@ -15,7 +15,10 @@ import { humanizeToolName } from "@/features/conversation/toolNames";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { taskResult } from "../../thread/taskExhibit";
+import { DataEdaPca } from "./DataEdaPca";
+import { DataEdaViz } from "./DataEdaViz";
 import { SeparationSketch } from "./SeparationSketch";
+import { taskFigureParts } from "./taskFigures";
 
 const laneSchema = z.object({ variantId: z.string() });
 
@@ -34,6 +37,8 @@ export function DataBackgroundTaskStarted({ data }: { data: BackgroundTaskStarte
       : humanizeToolName(data.toolName);
   const result =
     completed?.status === "success" ? taskResult(chat.messages, data.taskId) : null;
+  const figures =
+    completed?.status === "success" ? taskFigureParts(chat.messages, data.taskId) : [];
   const rows = orderedLanes(lanes).map(([lane, progress], index) => (
     <TaskRow
       key={lane ?? "task"}
@@ -64,6 +69,13 @@ export function DataBackgroundTaskStarted({ data }: { data: BackgroundTaskStarte
           className={`flex flex-col ${THREAD_BLOCK_GAP}`}
         >
           {rows}
+          {figures.map((fig, index) =>
+            fig.kind === "viz" ? (
+              <DataEdaViz key={`viz-${String(index)}`} data={fig.data} inlineForTask />
+            ) : (
+              <DataEdaPca key={`pca-${String(index)}`} data={fig.data} inlineForTask />
+            ),
+          )}
         </div>
       )}
     </div>

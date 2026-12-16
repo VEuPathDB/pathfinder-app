@@ -23,6 +23,8 @@ from strategist.tests.unit.services.conversations._site_edit_doubles import (
     wired,
 )
 
+pytestmark = pytest.mark.unrecorded_searches("GenesByExportPred", "GenesBySignalP")
+
 
 class TestAShapeChangedOnTheSite:
     async def test_a_step_removed_on_the_site_leaves_the_stored_graph(

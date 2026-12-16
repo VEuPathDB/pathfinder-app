@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CircleHelp, PanelLeftOpen, Settings } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMediaQuery } from "usehooks-ts";
 
-import { AppNavRail } from "@/app/components/AppNavRail";
 import { AppShellError } from "@/app/components/AppShellError";
 import { ConversationElsewhereNotice } from "@/app/components/ConversationElsewhereNotice";
 import { FrameLocationReporter } from "@/app/components/FrameLocationReporter";
@@ -24,7 +25,9 @@ import { useSiteAccess } from "@/app/hooks/useSiteAccess";
 import { useSitePages } from "@/app/hooks/useSitePages";
 import { useSystemConfig } from "@/app/hooks/useSystemConfig";
 import { useWebsitePage } from "@/app/hooks/useWebsitePage";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DataNotice } from "@/features/help/DataNotice";
+import { DisplaySizeControl } from "@/features/settings/components/DisplaySizeControl";
 import { SettingsPage } from "@/features/settings/components/SettingsPage";
 import { ConversationSidebar } from "@/features/sidebar/components/ConversationSidebar";
 import { useSiteTheme } from "@/lib/sites/useSiteTheme";
@@ -32,7 +35,7 @@ import { QueryBoundary } from "@/lib/components/QueryBoundary";
 import { useEntrance } from "@/lib/motion";
 import { NarrowBackdrop } from "@/lib/components/NarrowBackdrop";
 import { PHONE_QUERY } from "@/lib/layout/viewport";
-import { conversationIdFromPath } from "@/lib/routes";
+import { conversationIdFromPath, helpUrl, isChatPath } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 import { LeftSidebarDrawn, useDockLayout } from "@/state/useDockLayout";
 import { useLeftSidebarStore } from "@/state/useRightRailStore";
@@ -105,19 +108,20 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </>
     );
   }
+  const showCollapsedDesktopHeader =
+    leftCollapsed &&
+    !onPhone &&
+    (!isChatPath(pathname) ||
+      pathname.endsWith("/study") ||
+      siteDown ||
+      showsElsewhere);
+
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
       <QueryErrorToasts />
       {signInGate}
 
       <div ref={layoutRef} className="relative flex min-h-0 flex-1 overflow-hidden">
-        <AppNavRail
-          offersAudits={offersAudits}
-          onToggleSidebar={toggleLeft}
-          sidebarExpanded={!leftCollapsed}
-          onOpenSettings={() => modals.openSettings()}
-        />
-
         <AnimatePresence initial={false}>
           {!leftCollapsed && (
             <motion.div
@@ -127,14 +131,25 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               className={cn(
                 "h-full shrink-0 overflow-hidden bg-sidebar",
                 leftFloats &&
-                  "absolute inset-y-0 left-11 z-40 max-w-[calc(100%-5.5rem)] border-r border-border shadow-xl max-sm:left-0 max-sm:max-w-[calc(100%-3rem)]",
+                  "absolute inset-y-0 left-0 z-40 max-w-[calc(100%-3rem)] border-r border-border shadow-xl",
               )}
             >
               <div
                 style={{ width: sidebarWidth }}
                 className={cn("h-full", leftFloats && "w-full!")}
               >
-                <ConversationSidebar siteId={selectedSite} />
+                <ConversationSidebar
+                  siteId={selectedSite}
+                  onCollapse={toggleLeft}
+                  offersAudits={offersAudits}
+                  showFooter={!onPhone}
+                  onOpenSettings={() => modals.openSettings()}
+                  displayControl={
+                    !onPhone ? (
+                      <DisplaySizeControl side="top" align="start" />
+                    ) : undefined
+                  }
+                />
               </div>
             </motion.div>
           )}
@@ -144,7 +159,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           <NarrowBackdrop
             label="Close conversations"
             onClose={toggleLeft}
-            className="left-11 right-0 max-sm:left-0"
+            className="left-0 right-0"
           />
         )}
 
@@ -159,6 +174,51 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {showCollapsedDesktopHeader && (
+            <header
+              data-testid="collapsed-shell-header"
+              className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-card px-4"
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleLeft}
+                data-testid="sidebar-open-button"
+                aria-label="Open conversation sidebar"
+                title="Open conversation sidebar"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-1">
+                <DisplaySizeControl side="bottom" align="end" />
+                <Link
+                  href={helpUrl()}
+                  aria-label="Help"
+                  title="Help"
+                  className={cn(
+                    buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                    "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <CircleHelp className="h-4 w-4" aria-hidden />
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => modals.openSettings()}
+                  aria-label="Settings"
+                  title="Settings"
+                  data-testid="settings-button"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <Settings className="h-4 w-4" aria-hidden />
+                </Button>
+              </div>
+            </header>
+          )}
           <SiteAvailabilityGate siteId={selectedSite} down={siteDown}>
             {showsElsewhere ? (
               <ConversationElsewhereNotice

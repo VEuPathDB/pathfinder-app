@@ -28,6 +28,7 @@ import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
 import { railMayOpenItself, useLeftSidebarDrawn } from "@/state/useDockLayout";
 import { useFirstMessageStore } from "@/state/useFirstMessageStore";
 import { useRightRailStore } from "@/state/useRightRailStore";
+import { useSelectedStepStore } from "@/state/useSelectedStepStore";
 import { useSessionStore } from "@/state/useSessionStore";
 
 import { conversationCursors } from "../api/assistantClient";
@@ -57,6 +58,8 @@ interface UseChatRuntimeArgs {
   resume?: boolean;
   /** The snapshot ended at a prompt, so the thread has a turn to follow. */
   turnInFlight?: boolean;
+  /** Re-reads the snapshot when a reattach tail advances nothing. */
+  refetchSnapshot?: () => Promise<{ messages: UIMessage[]; cursor: number }>;
   /** The assistant this thread runs under. */
   assistantId?: string;
 }
@@ -66,6 +69,7 @@ export function useChatRuntime({
   initialMessages,
   resume = false,
   turnInFlight = false,
+  refetchSnapshot,
   assistantId,
 }: UseChatRuntimeArgs): {
   runtime: ReturnType<typeof useAISDKRuntime<UIMessage>>;
@@ -92,12 +96,20 @@ export function useChatRuntime({
       prepareSendMessagesRequest: async ({ id, messages, trigger, body }) => {
         const siteId = useSessionStore.getState().selectedSite;
         const picks = picksForTheTurn(queryClient);
+        const selected = useSelectedStepStore.getState();
+        const focusStepId =
+          selected.conversationId === conversationId && selected.stepId !== null
+            ? selected.stepId
+            : undefined;
         useFirstMessageStore.getState().rememberFirstMessage(conversationId, messages);
         const begun = await beginConversation(conversationId, {
           siteId,
           ...(assistantId !== undefined && { assistantId }),
         });
         if (begun.isNew) invalidateConversationList();
+        if (focusStepId !== undefined) {
+          useSelectedStepStore.getState().clearStep();
+        }
         return {
           body: buildChatRequestBody({
             conversationId,
@@ -106,6 +118,7 @@ export function useChatRuntime({
             trigger,
             messages,
             baseBody: body as Record<string, unknown> | undefined,
+            ...(focusStepId !== undefined && { focusStepId }),
             phaseModels: picks.models,
             phaseReasoning: picks.reasoning,
             // A thread keeps the assistant it was created with, so only the
@@ -211,11 +224,20 @@ export function useChatRuntime({
 
   // A tail on an idle thread ends a turn started meanwhile, so a thread reads
   // only while it holds no stream of its own.
-  useQuery({
+  const reattachQuery = useQuery({
     queryKey: [...reattachKey(conversationId), turnToFollow, delivered],
     queryFn: async () => {
+      const before = conversationCursors.read(conversationId);
       await resumeDurableThread(chatApi, transport);
-      setDelivered(conversationCursors.read(conversationId));
+      let after = conversationCursors.read(conversationId);
+      if (after === before && refetchSnapshot !== undefined) {
+        const fresh = await refetchSnapshot();
+        if (fresh.cursor > before) {
+          chatApi.setMessages(fresh.messages);
+          after = fresh.cursor;
+        }
+      }
+      setDelivered(after);
       setSnapshotTurn(false);
       return turnToFollow;
     },
@@ -226,7 +248,7 @@ export function useChatRuntime({
   });
 
   const { reader } = useReaderModel(assistantId ?? DEFAULT_ASSISTANT_ID);
-  const reading = following && chatApi.status === "ready";
+  const reading = (following || reattachQuery.isFetching) && chatApi.status === "ready";
   const runtime = useAISDKRuntime(
     reading ? { ...chatApi, status: "submitted" } : chatApi,
     {

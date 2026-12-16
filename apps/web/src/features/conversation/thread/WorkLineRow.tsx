@@ -73,7 +73,7 @@ function Elapsed({ since }: { since: number }): ReactElement {
   return (
     <p
       data-testid="work-line-elapsed"
-      className="mt-0.5 text-[13px] text-muted-foreground tabular-nums"
+      className="mt-0.5 text-sm text-muted-foreground tabular-nums"
     >
       {formatElapsed(now - since)}
     </p>
@@ -82,10 +82,7 @@ function Elapsed({ since }: { since: number }): ReactElement {
 
 function Waiting({ wait }: { wait: string }): ReactElement {
   return (
-    <p
-      data-testid="work-line-waiting"
-      className="mt-0.5 text-[13px] text-muted-foreground"
-    >
+    <p data-testid="work-line-waiting" className="mt-0.5 text-sm text-muted-foreground">
       <Shimmer as="span" duration={1.2}>
         {wait}
       </Shimmer>
@@ -215,7 +212,7 @@ export function WorkLineRow({
         {reason !== "" && (
           <p
             data-testid="work-line-reason"
-            className="mt-0.5 text-[13px] leading-relaxed text-foreground/75"
+            className="mt-0.5 text-sm leading-relaxed text-foreground/75"
           >
             {reason}
           </p>
@@ -230,7 +227,7 @@ export function WorkLineRow({
           showTuckedResult && (
             <p
               data-testid="work-line-result"
-              className={cn("mt-0.5 text-[13px]", tone.result)}
+              className={cn("mt-0.5 text-sm", tone.result)}
             >
               {result}
             </p>

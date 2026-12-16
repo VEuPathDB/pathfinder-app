@@ -85,14 +85,14 @@ describe("reportLocation", () => {
     const website = page(ORIGIN);
     const frame = page(ORIGIN, website.win);
 
-    for (const path of ["/saved", "/saved", "/conversation", "/saved"]) {
+    for (const path of ["/help", "/help", "/conversation", "/help"]) {
       reportLocation(frame.win, path);
     }
 
     expect(website.postMessage.mock.calls.map(([message]) => message)).toEqual([
-      { type: "strategist:location", path: "/saved" },
+      { type: "strategist:location", path: "/help" },
       { type: "strategist:location", path: "/conversation" },
-      { type: "strategist:location", path: "/saved" },
+      { type: "strategist:location", path: "/help" },
     ]);
   });
 });

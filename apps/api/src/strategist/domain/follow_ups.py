@@ -332,3 +332,12 @@ class ClickedRow(CamelModel):
 
     row_id: str
     message_id: UUID
+
+
+class FocusedStep(CamelModel):
+    """Step or substrategy selected in the strategy rail when submitting a turn."""
+
+    model_config = ConfigDict(frozen=True)
+
+    step_id: str
+    message_id: UUID

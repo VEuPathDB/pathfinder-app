@@ -99,15 +99,17 @@ export function findToolApproval(
   for (const message of messages) {
     for (const part of message.parts) {
       if (!isToolUIPart(part) || part.toolCallId !== toolCallId) continue;
+      const recorded = recordedAnswer(messages, toolCallId);
       const answer =
         part.approval === undefined
-          ? recordedAnswer(messages, toolCallId)
+          ? recorded
           : {
               approvalId: part.approval.id,
               decision:
-                part.state === "approval-requested" &&
-                answeredInALaterMessage(messages, message.id)
-                  ? "answered"
+                part.state === "approval-requested"
+                  ? answeredInALaterMessage(messages, message.id)
+                    ? "answered"
+                    : (recorded?.decision ?? decisionOf(part))
                   : decisionOf(part),
             };
       if (answer === null) continue;
@@ -115,7 +117,11 @@ export function findToolApproval(
         ...answer,
         toolName: getToolName(part),
         input: part.input,
-        asked: askedLine(messages, toolCallId, part.state === "approval-requested"),
+        asked: askedLine(
+          messages,
+          toolCallId,
+          part.state === "approval-requested" && recorded === null,
+        ),
         auditStart: auditStartCardOf(messages, toolCallId),
       };
     }

@@ -9,6 +9,7 @@ import { ErrorBoundary } from "react-error-boundary";
 
 import type { Strategy } from "@strategist/shared";
 import { resolveAssistantId } from "@/lib/assistants";
+import { assistantClient } from "@/features/conversation/api/assistantClient";
 import { conversationSnapshotOptions } from "@/features/conversation/api/conversationSnapshot";
 import { chatRoot } from "@/lib/routes";
 import { useSessionStore } from "@/state/useSessionStore";
@@ -111,6 +112,9 @@ function ChatViewBody({
     resume: resumable,
     turnInFlight,
     initialMessages,
+    ...(resumable && {
+      refetchSnapshot: () => assistantClient.snapshot(conversationId),
+    }),
     assistantId,
   });
   const source = useOwnerRailSource({ conversationId, strategy, siteId });

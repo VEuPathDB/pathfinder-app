@@ -105,6 +105,7 @@ def eda_viz_chunk(
     comparison: EdaComparison,
     caption: str = "",
     artifact_id: UUID | None = None,
+    task_id: str | None = None,
 ) -> DataChunk:
     """The volcano chunk: compact with an artifact reference, or inline points.
 
@@ -131,6 +132,7 @@ def eda_viz_chunk(
             retained_down_count=len(view.retained_down_ids),
             caption=caption,
             comparison=comparison,
+            task_id=task_id,
         )
     else:
         payload = EdaVizPart(
@@ -147,8 +149,11 @@ def eda_viz_chunk(
             retained_down_ids=view.retained_down_ids,
             caption=caption,
             comparison=comparison,
+            task_id=task_id,
         )
     dumped = payload.model_dump(by_alias=True, mode="json")
+    if task_id is None:
+        dumped.pop("taskId", None)
     if artifact_id is None:
         dumped.pop("artifactId", None)
         dumped.pop("retainedUpCount", None)
@@ -162,10 +167,13 @@ def eda_viz_chunk(
 def eda_pca_chunk(part: EdaPcaPart) -> DataChunk:
     """The samples on the first two components. The id is the statistic's, so a
     second read of the same reduction in one message replaces the first."""
+    dumped = part.model_dump(by_alias=True, mode="json")
+    if part.task_id is None:
+        dumped.pop("taskId", None)
     return DataChunk(
         type="data-eda.pca",
         id=part.statistic_id,
-        data=part.model_dump(by_alias=True, mode="json"),
+        data=dumped,
     )
 
 

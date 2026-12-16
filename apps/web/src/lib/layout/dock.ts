@@ -1,4 +1,3 @@
-export const NAV_RAIL_WIDTH_PX = 44;
 export const SIDEBAR_SEPARATOR_PX = 1;
 export const MIN_CHAT_WIDTH_PX = 600;
 export const SIDEBAR_WIDTH_PX = 264;
@@ -26,7 +25,6 @@ export interface DockLayout {
 function chatWidth(input: DockInput, left: boolean, right: boolean): number {
   return (
     input.viewport -
-    (input.leftDrawn ? NAV_RAIL_WIDTH_PX : 0) -
     (left ? input.leftWidth + SIDEBAR_SEPARATOR_PX : 0) -
     (right ? input.rightWidth : 0)
   );

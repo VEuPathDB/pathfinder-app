@@ -66,7 +66,7 @@ export function ConsultCarousel({
           : "A few questions to narrow this down"}
         <span
           data-testid="consult-place"
-          className="ml-auto text-[13px] text-foreground/65 tabular-nums"
+          className="ml-auto text-sm text-foreground/65 tabular-nums"
         >
           {index + 1} of {questions.length}
         </span>
@@ -184,9 +184,7 @@ function ConsultSlide({
         {question.prompt}
       </p>
       {question.context != null && question.context !== "" && (
-        <p className="text-[13px] leading-relaxed text-foreground/75">
-          {question.context}
-        </p>
+        <p className="text-sm leading-relaxed text-foreground/75">{question.context}</p>
       )}
       {question.kind !== "free_text" && (
         <div className="space-y-2">
@@ -228,7 +226,7 @@ function ConsultSlide({
                   )}
                 </div>
                 {opt.description != null && opt.description !== "" && (
-                  <p className="mt-1 pl-6 text-[13px] leading-relaxed text-foreground/70">
+                  <p className="mt-1 pl-6 text-sm leading-relaxed text-foreground/70">
                     {opt.description}
                   </p>
                 )}

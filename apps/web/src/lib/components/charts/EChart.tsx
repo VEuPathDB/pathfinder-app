@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { EChartsType } from "echarts/core";
 import type { EChartsOption } from "echarts";
 
+import { useChartThemeVersion } from "./chartTheme";
 import { initChart } from "./echartsRegistry";
 
 export interface EChartProps {
@@ -14,6 +15,7 @@ export interface EChartProps {
 }
 
 export function EChart({ option, height, ariaLabel, testId }: EChartProps) {
+  const themeVersion = useChartThemeVersion();
   const [instance, setInstance] = useState<EChartsType | null>(null);
   const [applied, setApplied] = useState<EChartsOption | null>(null);
 
@@ -44,6 +46,7 @@ export function EChart({ option, height, ariaLabel, testId }: EChartProps) {
 
   return (
     <div
+      key={themeVersion}
       ref={mount}
       data-testid={testId}
       role="img"

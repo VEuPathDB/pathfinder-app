@@ -16,6 +16,7 @@ from strategist.ai.capabilities.tool_reasons import ToolReasons
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
     pinned_eda_sheet,
+    pinned_focused_step,
     pinned_memory_index,
     pinned_user_prompt,
 )
@@ -162,6 +163,7 @@ def build_single_agent() -> ExploreAgent:
         pinned_memory_index,
         pinned_user_prompt,
         pinned_linked_pages,
+        pinned_focused_step,
         pinned_eda_sheet,
         pinned_research_reads,
         pinned_gene_record_rule,

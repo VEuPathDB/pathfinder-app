@@ -8,6 +8,7 @@ from assistant_core.conversation.event_writer import (
     ChatEventWriter,
     append_user_message_once,
 )
+from assistant_core.graph.approvals import approval_answer_events
 from assistant_core.graph.stream_events import turn_status_event
 from assistant_core.persistence.repositories.message import MessagesRepository
 from assistant_core.platform.db import async_session_factory
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.ai.capabilities.security import scan_user_input
+from strategist.ai.conversation._turn_helpers import extract_approval_responses
 from strategist.ai.conversation.event_tail import event_tail
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.jobs.payloads import ChatTurnPayload
@@ -127,6 +129,8 @@ async def _enqueue_turn(
             message_id=body.last_user_message_id,
             parts=body.last_user_parts,
         )
+    elif begun.is_new:
+        await session.commit()
 
     after = await latest_turn_boundary(body.conversation_id)
 
@@ -139,16 +143,22 @@ async def _enqueue_turn(
     )
     # The status is persisted before the job exists, so it can never land after
     # the worker's first chunk.
-    await ChatEventWriter(
+    writer = ChatEventWriter(
         conversation_id=body.conversation_id,
         turn_id=turn_id,
-    ).write(
+    )
+    await writer.write(
         turn_status_event(label="Queued").model_dump(
             by_alias=True,
             mode="json",
             exclude_none=True,
         ),
     )
+    if body.is_approval_resume:
+        for answer in approval_answer_events(extract_approval_responses(body)):
+            await writer.write(
+                answer.model_dump(by_alias=True, mode="json", exclude_none=True),
+            )
     await defer_chat_turn(
         conversation_id=body.conversation_id,
         payload=payload.model_dump(mode="json", by_alias=True),

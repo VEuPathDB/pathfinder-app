@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 import { hslFromTriple } from "@/lib/color/hsl";
 
 import { UNRESOLVED_SERIES_COLOR } from "./unresolved";
@@ -11,6 +13,7 @@ export interface ChartTokens {
   border: string;
   card: string;
   background: string;
+  fontScale: number;
 }
 
 /** An unresolved ink role inherits the color of the text around the chart. */
@@ -37,7 +40,22 @@ export const CHART_TOKEN_FALLBACKS: ChartTokens = {
   border: UNRESOLVED_INK,
   card: UNRESOLVED_SURFACE,
   background: UNRESOLVED_SURFACE,
+  fontScale: 1,
 };
+
+export function readFontScale(): number {
+  if (typeof document === "undefined") return 1;
+  const inline = document.documentElement.style.fontSize.trim();
+  if (inline.endsWith("%")) {
+    const pct = Number.parseFloat(inline);
+    if (Number.isFinite(pct) && pct > 0) return pct / 100;
+  }
+  const computed = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  if (Number.isFinite(computed) && computed > 0) return computed / 16;
+  return 1;
+}
 
 function resolve(
   style: CSSStyleDeclaration | null,
@@ -67,7 +85,54 @@ export function readChartTokens(): ChartTokens {
     border: resolve(style, "--border", CHART_TOKEN_FALLBACKS.border),
     card: resolve(style, "--card", CHART_TOKEN_FALLBACKS.card),
     background: resolve(style, "--background", CHART_TOKEN_FALLBACKS.background),
+    fontScale: readFontScale(),
   };
+}
+
+let themeVersion = 0;
+const themeListeners = new Set<() => void>();
+let rootObserver: MutationObserver | null = null;
+
+function subscribeThemeChanges(listener: () => void): () => void {
+  themeListeners.add(listener);
+  if (
+    typeof document !== "undefined" &&
+    typeof MutationObserver !== "undefined" &&
+    rootObserver === null
+  ) {
+    rootObserver = new MutationObserver(() => {
+      themeVersion += 1;
+      for (const fn of themeListeners) fn();
+    });
+    rootObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-contrast", "data-palette", "style"],
+    });
+  }
+  return () => {
+    themeListeners.delete(listener);
+    if (themeListeners.size === 0 && rootObserver !== null) {
+      rootObserver.disconnect();
+      rootObserver = null;
+    }
+  };
+}
+
+function getThemeVersion(): number {
+  return themeVersion;
+}
+
+function getServerThemeVersion(): number {
+  return 0;
+}
+
+/** Re-renders chart callers whenever document theme, contrast, palette, or root scale changes. */
+export function useChartThemeVersion(): number {
+  return useSyncExternalStore(
+    subscribeThemeChanges,
+    getThemeVersion,
+    getServerThemeVersion,
+  );
 }
 
 export interface ChartTheme {
@@ -100,24 +165,25 @@ export interface ChartTheme {
 }
 
 export function buildChartTheme(tokens: ChartTokens): ChartTheme {
+  const fontSize = Math.round(12 * tokens.fontScale);
   return {
     color: tokens.series,
     backgroundColor: "transparent",
     textStyle: {
       color: tokens.foreground,
       fontFamily: "var(--font-sans)",
-      fontSize: 12,
+      fontSize,
     },
     valueAxis: {
       axisLine: { lineStyle: { color: tokens.border } },
-      axisLabel: { color: tokens.mutedForeground, fontSize: 12 },
-      nameTextStyle: { color: tokens.mutedForeground, fontSize: 12 },
+      axisLabel: { color: tokens.mutedForeground, fontSize },
+      nameTextStyle: { color: tokens.mutedForeground, fontSize },
       splitLine: { lineStyle: { color: tokens.border, type: "dashed" } },
     },
     categoryAxis: {
       axisLine: { lineStyle: { color: tokens.border } },
-      axisLabel: { color: tokens.mutedForeground, fontSize: 12 },
-      nameTextStyle: { color: tokens.mutedForeground, fontSize: 12 },
+      axisLabel: { color: tokens.mutedForeground, fontSize },
+      nameTextStyle: { color: tokens.mutedForeground, fontSize },
       splitLine: { show: false },
     },
     tooltip: {
@@ -125,11 +191,11 @@ export function buildChartTheme(tokens: ChartTokens): ChartTheme {
       borderColor: tokens.border,
       borderWidth: 1,
       padding: [8, 10],
-      textStyle: { color: tokens.foreground, fontSize: 12 },
+      textStyle: { color: tokens.foreground, fontSize },
     },
     legend: {
       itemGap: 14,
-      textStyle: { color: tokens.mutedForeground, fontSize: 12 },
+      textStyle: { color: tokens.mutedForeground, fontSize },
     },
   };
 }

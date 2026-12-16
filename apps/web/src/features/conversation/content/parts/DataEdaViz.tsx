@@ -22,6 +22,7 @@ import { analysisSiteLinkFor, studyNameFor } from "./analysisStateParts";
 import { ArtifactPlotFrame, scatterSeries, VizReadouts } from "./DataEdaVizDetails";
 import { figureNumberFor } from "./figureNumbers";
 import { plotCaption } from "./plotCaptions";
+import { hasOwningTask } from "./taskFigures";
 
 const COLLAPSED_HEIGHT = 220;
 const EXPANDED_HEIGHT = 480;
@@ -44,14 +45,30 @@ function messageVizStats(
   return { count: 1, isFirst: true };
 }
 
-export function DataEdaViz({ data }: { data: unknown }) {
+export function DataEdaViz({
+  data,
+  inlineForTask = false,
+}: {
+  data: unknown;
+  inlineForTask?: boolean;
+}) {
+  const chat = useChatHelpers();
   if (!isCurrentWire(edaVizPartSchema, data)) {
-    return <StalePartNotice subject="A plot" />;
+    return inlineForTask ? null : <StalePartNotice subject="A plot" />;
   }
-  return <EdaVizFigure data={data} />;
+  if (!inlineForTask && hasOwningTask(chat.messages, data.taskId)) {
+    return null;
+  }
+  return <EdaVizFigure data={data} inlineForTask={inlineForTask} />;
 }
 
-function EdaVizFigure({ data }: { data: EdaViz }) {
+function EdaVizFigure({
+  data,
+  inlineForTask,
+}: {
+  data: EdaViz;
+  inlineForTask: boolean;
+}) {
   useHydrateEdaPart({ kind: "viz", data });
   const thresholds = useEdaStore((s) => s.volcanoThresholds);
   const [hydratedViz, setHydratedViz] = useState<EdaViz | null>(null);
@@ -68,7 +85,7 @@ function EdaVizFigure({ data }: { data: EdaViz }) {
         : data;
   const chat = useChatHelpers();
   const msgStats = messageVizStats(chat.messages, data);
-  const secondaryInBatch = msgStats.count > 1 && !msgStats.isFirst;
+  const secondaryInBatch = !inlineForTask && msgStats.count > 1 && !msgStats.isFirst;
   const [openedBatchPlot, setOpenedBatchPlot] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const plotVisible = !secondaryInBatch || openedBatchPlot;

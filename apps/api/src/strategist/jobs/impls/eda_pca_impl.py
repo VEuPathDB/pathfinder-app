@@ -52,7 +52,7 @@ async def run_eda_dimensionality_reduction_impl(
     **_extra: Any,
 ) -> dict[str, Any]:
     """Drive one reduction job and place the samples on its components."""
-    del context, task_id, memory_store
+    del context, memory_store
     bound = await bound_study(conversation_id=conversation_id)
     config = EdaDimensionalityReductionConfig.model_validate(
         {
@@ -115,6 +115,7 @@ async def run_eda_dimensionality_reduction_impl(
         axes=pca_axes(components),
         series=pca_series(samples, study_label=bound.entry.display_name),
         caption=caption,
+        task_id=str(task_id),
     )
     await announce_analysis(
         conversation_id=conversation_id, bound=bound, analysis=updated
