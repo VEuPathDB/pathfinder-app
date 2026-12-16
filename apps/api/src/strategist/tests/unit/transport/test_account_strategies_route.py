@@ -26,6 +26,10 @@ def _summary(
         record_class_name="TranscriptRecordClasses.TranscriptRecordClass",
         estimated_size=132,
         is_saved=True,
+        is_valid=True,
+        description="Kinase candidates",
+        name_of_first_step="Genes by Text Search",
+        leaf_and_transform_step_count=3,
         is_deleted=is_deleted,
         last_modified=last_modified,
     )
@@ -75,6 +79,11 @@ async def test_the_account_strategies_answer_newest_first(
     assert listed[0].name == "secreted proteins"
     assert listed[0].estimated_size == 132
     assert listed[0].is_saved is True
+    assert listed[0].record_type == "TranscriptRecordClasses.TranscriptRecordClass"
+    assert listed[0].step_count == 3
+    assert listed[0].name_of_first_step == "Genes by Text Search"
+    assert listed[0].description == "Kinase candidates"
+    assert listed[0].is_valid is True
 
 
 async def test_the_listing_carries_only_what_the_picker_draws(
@@ -91,6 +100,11 @@ async def test_the_listing_carries_only_what_the_picker_draws(
         "estimatedSize",
         "isSaved",
         "lastModified",
+        "recordType",
+        "stepCount",
+        "nameOfFirstStep",
+        "description",
+        "isValid",
     }
 
 

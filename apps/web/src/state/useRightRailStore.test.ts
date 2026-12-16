@@ -126,6 +126,17 @@ describe("useRightRailStore", () => {
     expect(useRightRailStore.getState().openPanel).toBe(null);
   });
 
+  it("openPanelId records autoOpenedConversation for strategy so autoOpen does not reopen it", () => {
+    useRightRailStore
+      .getState()
+      .openPanelId("c1", "strategy", { strategyStepCount: 1 });
+    expect(useRightRailStore.getState().autoOpenedConversation).toBe("c1");
+
+    useRightRailStore.getState().closePanel();
+    useRightRailStore.getState().autoOpen("c1", "strategy");
+    expect(useRightRailStore.getState().openPanel).toBeNull();
+  });
+
   it("autoOpen opens strategy once per conversation", () => {
     useRightRailStore.getState().autoOpen("c1", "strategy");
     expect(useRightRailStore.getState().openPanel).toBe("strategy");

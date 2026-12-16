@@ -59,12 +59,19 @@ export function handleConsultSubmit(
   submitAnswers(chat, CONSULT_TOOL_NAME, pending.approvalId, answers);
 }
 
-/** Skipping declines the consult with no answers, the way a no declines a card. */
+export const CONSULT_SKIP_REASON =
+  "The researcher skipped these questions. Proceed using your recommended defaults and do not ask again.";
+
+/** Skipping declines the consult with an explicit skip reason and no answers. */
 export function handleConsultSkip(
   chat: ChatHelpersForApproval,
   pending: { approvalId: string },
 ): void {
-  answerCard(chat, CONSULT_TOOL_NAME, { id: pending.approvalId, approved: false });
+  answerCard(chat, CONSULT_TOOL_NAME, {
+    id: pending.approvalId,
+    approved: false,
+    reason: CONSULT_SKIP_REASON,
+  });
 }
 
 /**

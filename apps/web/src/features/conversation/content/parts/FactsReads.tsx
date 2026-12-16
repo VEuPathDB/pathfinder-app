@@ -1,54 +1,95 @@
 "use client";
 
 import type { ReactElement } from "react";
-import type { ReadFact, ListedRecord, MembershipFact } from "@strategist/shared";
+import type { ReadFact, MembershipFact } from "@strategist/shared";
+
+import { ExhibitTable } from "@/features/conversation/thread/ExhibitTable";
 
 import { RecordLink, Titled } from "./FactsRecords";
 
-function LinkedIds({
-  title,
-  ids,
-  records,
-}: {
-  title: string;
-  ids: readonly string[];
-  records: readonly ListedRecord[];
-}): ReactElement | null {
-  if (ids.length === 0) return null;
-  const pages = new Map(records.map((record) => [record.recordId, record.url]));
-  return (
-    <li className="text-xs">
-      <span className="text-muted-foreground">{title}: </span>
-      {ids.map((id, index) => {
-        const url = pages.get(id);
-        return (
-          <span key={id}>
-            {index === 0 ? null : ", "}
-            {url === undefined ? id : <RecordLink url={url} text={id} />}
-          </span>
-        );
-      })}
-    </li>
-  );
+interface MergedMembershipRow {
+  label: string;
+  held: string[];
+  notHeld: string[];
+  unread: string[];
+  pages: Map<string, string>;
 }
 
-function Membership({ fact }: { fact: MembershipFact }): ReactElement {
-  const records = fact.records ?? [];
-  const held = fact.held ?? [];
-  const unread = fact.unread ?? [];
-  const judged = new Set([...held, ...unread]);
-  const notHeld = records
-    .map((record) => record.recordId)
-    .filter((id) => !judged.has(id));
-  const label = fact.searchLabel;
+function mergeMemberships(
+  memberships: readonly MembershipFact[],
+): MergedMembershipRow[] {
+  const byLabel = new Map<
+    string,
+    {
+      label: string;
+      held: Set<string>;
+      unread: Set<string>;
+      asked: Set<string>;
+      pages: Map<string, string>;
+    }
+  >();
+
+  for (const fact of memberships) {
+    const label = fact.searchLabel;
+    let group = byLabel.get(label);
+    if (group === undefined) {
+      group = {
+        label,
+        held: new Set<string>(),
+        unread: new Set<string>(),
+        asked: new Set<string>(),
+        pages: new Map<string, string>(),
+      };
+      byLabel.set(label, group);
+    }
+    for (const record of fact.records ?? []) {
+      group.asked.add(record.recordId);
+      group.pages.set(record.recordId, record.url);
+    }
+    for (const id of fact.held ?? []) {
+      group.held.add(id);
+      group.unread.delete(id);
+    }
+    for (const id of fact.unread ?? []) {
+      if (!group.held.has(id)) group.unread.add(id);
+    }
+  }
+
+  return [...byLabel.values()].map((group) => {
+    const notHeld = [...group.asked].filter(
+      (id) => !group.held.has(id) && !group.unread.has(id),
+    );
+    return {
+      label: group.label,
+      held: [...group.held],
+      notHeld,
+      unread: [...group.unread],
+      pages: group.pages,
+    };
+  });
+}
+
+function LinkedIdList({
+  ids,
+  pages,
+}: {
+  ids: readonly string[];
+  pages: ReadonlyMap<string, string>;
+}): ReactElement {
+  if (ids.length === 0) {
+    return <span className="text-muted-foreground">None</span>;
+  }
   return (
-    <Titled title={`Asked of ${label}`} testId="facts-membership">
-      <ul>
-        <LinkedIds title={`Held by ${label}`} ids={held} records={records} />
-        <LinkedIds title={`Not held by ${label}`} ids={notHeld} records={records} />
-        <LinkedIds title={`Past the read of ${label}`} ids={unread} records={records} />
-      </ul>
-    </Titled>
+    <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs">
+      {ids.map((id) => {
+        const url = pages.get(id);
+        return url === undefined ? (
+          <span key={id}>{id}</span>
+        ) : (
+          <RecordLink key={id} url={url} text={id} />
+        );
+      })}
+    </div>
   );
 }
 
@@ -56,10 +97,37 @@ export function MembershipFacts({
   memberships,
 }: {
   memberships: readonly MembershipFact[];
-}): ReactElement[] {
-  return memberships.map((fact, index) => (
-    <Membership key={`${fact.searchLabel}-${String(index)}`} fact={fact} />
-  ));
+}): ReactElement | null {
+  const rows = mergeMemberships(memberships);
+  if (rows.length === 0) return null;
+  const showNotChecked = rows.some((row) => row.unread.length > 0);
+  const columns = [
+    { head: "Step" },
+    { head: "In step" },
+    { head: "Not in step" },
+    ...(showNotChecked ? [{ head: "Not checked" }] : []),
+  ];
+  return (
+    <Titled title="Step membership checks" testId="facts-membership">
+      <ExhibitTable
+        columns={columns}
+        rows={rows.map((row) => ({
+          key: row.label,
+          testId: "facts-membership-row",
+          cells: [
+            <span key="step" className="text-xs font-medium text-foreground">
+              {row.label}
+            </span>,
+            <LinkedIdList key="held" ids={row.held} pages={row.pages} />,
+            <LinkedIdList key="notHeld" ids={row.notHeld} pages={row.pages} />,
+            ...(showNotChecked
+              ? [<LinkedIdList key="unread" ids={row.unread} pages={row.pages} />]
+              : []),
+          ],
+        }))}
+      />
+    </Titled>
+  );
 }
 
 export function ReadFacts({ reads }: { reads: readonly ReadFact[] }): ReactElement[] {

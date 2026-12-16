@@ -1,9 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+import type { Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("next/navigation", () => ({
@@ -40,10 +41,14 @@ function makeChat(messages: UIMessage[], id: string): ChatHelpers {
   };
 }
 
-function renderRail(conversationId: string, messages: UIMessage[]): void {
+function renderRail(
+  conversationId: string,
+  messages: UIMessage[],
+  strategy: Strategy | null = null,
+): void {
   render(
     <ChatHelpersProvider value={makeChat(messages, conversationId)}>
-      <OwnerRail conversationId={conversationId} />
+      <OwnerRail conversationId={conversationId} strategy={strategy} />
     </ChatHelpersProvider>,
   );
 }
@@ -162,18 +167,30 @@ describe("the rail's buttons on a phone", () => {
   });
 });
 
-function OwnerRail({ conversationId }: { conversationId: string }) {
+function OwnerRail({
+  conversationId,
+  strategy,
+}: {
+  conversationId: string;
+  strategy: Strategy | null;
+}) {
   return (
     <LeftSidebarDrawn value>
-      <OwnerRailPanels conversationId={conversationId} />
+      <OwnerRailPanels conversationId={conversationId} strategy={strategy} />
     </LeftSidebarDrawn>
   );
 }
 
-function OwnerRailPanels({ conversationId }: { conversationId: string }) {
+function OwnerRailPanels({
+  conversationId,
+  strategy,
+}: {
+  conversationId: string;
+  strategy: Strategy | null;
+}) {
   const source = useOwnerRailSource({
     conversationId,
-    strategy: null,
+    strategy,
     siteId: "plasmodb",
   });
   return (
@@ -214,5 +231,59 @@ describe("RailToggle desktop utility controls", () => {
     ).toBeVisible();
 
     useLeftSidebarStore.setState({ collapsed: false });
+  });
+});
+
+describe("RightRail auto-open", () => {
+  const COMMITTED_STRATEGY: Strategy = {
+    id: "conv-1",
+    name: "Signal peptide",
+    siteId: "plasmodb",
+    recordType: "transcript",
+    rootStepId: "s-1",
+    isSaved: false,
+    wdkUrl: null,
+    wdkStrategyId: null,
+    createdAt: "2026-11-23T00:00:00Z",
+    updatedAt: "2026-11-23T00:00:00Z",
+    steps: [
+      {
+        id: "s-1",
+        kind: "search",
+        displayName: "Predicted Signal Peptide",
+        searchName: "GenesWithSignalPeptide",
+        recordType: "transcript",
+        parameters: {},
+        isFiltered: false,
+        estimatedSize: 479,
+        wdkStepId: null,
+      },
+    ],
+  };
+
+  it("stays closed on a conversation with messages and a draft when no strategy is committed", async () => {
+    setViewportWidth(1440);
+    renderRail("conv-1", [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Find genes" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        parts: [{ type: "data-draft-snapshot", data: {} }],
+      },
+    ]);
+
+    await Promise.resolve();
+    expect(useRightRailStore.getState().openPanel).toBe(null);
+    expect(screen.queryByTestId("rail-panel")).toBe(null);
+  });
+
+  it("opens Strategy once when the conversation holds a committed strategy", async () => {
+    setViewportWidth(1440);
+    renderRail("conv-1", [], COMMITTED_STRATEGY);
+
+    await waitFor(() => {
+      expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    });
+    expect(screen.getByTestId("rail-panel")).toBeInTheDocument();
   });
 });

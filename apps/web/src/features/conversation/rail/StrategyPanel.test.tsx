@@ -86,6 +86,16 @@ describe("StrategyPanel (read-only rail)", () => {
     expect(screen.queryByRole("button", { name: "Open editor" })).toBeNull();
   });
 
+  it("opens the horizontal diagram dialog when clicking Horizontal view", () => {
+    render(
+      <OwnerPanel strategy={STRATEGY} siteId="plasmodb" conversationId="conv-1" />,
+    );
+    fireEvent.click(screen.getByTestId("rail-strategy-horizontal"));
+    const pipeline = screen.getByTestId("horizontal-strategy-pipeline");
+    expect(pipeline).toBeVisible();
+    expect(pipeline).toHaveTextContent("Genes by taxon");
+  });
+
   it("selects and toggles a step in the owner strategy panel", () => {
     useSelectedStepStore.getState().clearStep();
     renderPanel(STRATEGY);

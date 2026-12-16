@@ -19,6 +19,8 @@ import { formatElapsed, useNowSeconds } from "../content/statusClock";
 import { auditReportLink } from "./auditReportLink";
 import { localSearchMatches, otherSiteExperiments } from "./otherSites";
 import { RelatedExperiments } from "./RelatedExperiments";
+import { formatResearchBadge, parseResearchResults } from "./researchResults";
+import { ResearchResultsTable } from "./ResearchResultsTable";
 import { TimelineRow } from "./TimelineRow";
 import {
   LINE_TONES,
@@ -112,7 +114,7 @@ export function WorkLineRow({
   showConnector = false,
 }: WorkLineRowProps): ReactElement {
   const [open, setOpen] = useState(false);
-  const [lookupOpen, setLookupOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const { data: sites = [] } = useQuery(sitesOptions());
   const selectedSite = useSessionStore((s) => s.selectedSite);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -127,6 +129,8 @@ export function WorkLineRow({
   const hasLookupResults = localSearches.length > 0 || related.length > 0;
   const status = shownStatus(line.status, end, toolNames);
   const details = status !== "running" ? parseWorkLineDetails(rows) : null;
+  const research = status !== "running" ? parseResearchResults(rows) : null;
+  const hasResearch = research !== null;
   const glyph = WORK_STATUS_GLYPHS[status];
   const StatusIcon = glyph.Icon;
   const isInFlight = status === "running" || status === "waiting";
@@ -134,9 +138,11 @@ export function WorkLineRow({
   const reason = line.reason ?? "";
   const result = line.result ?? "";
   const canToggleLookup = hasLookupResults && status !== "running";
+  const canToggleDetails = (hasLookupResults || hasResearch) && status !== "running";
   const inlineResult =
     status !== "running" &&
     !hasLookupResults &&
+    !hasResearch &&
     result !== "" &&
     result.length <= 36 &&
     !result.includes("\n");
@@ -163,9 +169,11 @@ export function WorkLineRow({
 
   const badgeText = canToggleLookup
     ? formatLookupBadge(localSearches.length, related.length) || result
-    : inlineResult
-      ? result
-      : "";
+    : research !== null
+      ? formatResearchBadge(research)
+      : inlineResult
+        ? result
+        : "";
 
   const trailing =
     badgeText !== "" ? (
@@ -202,6 +210,7 @@ export function WorkLineRow({
   const showTuckedResult =
     status !== "running" &&
     !hasLookupResults &&
+    !hasResearch &&
     result !== "" &&
     !inlineResult &&
     details === null;
@@ -237,7 +246,9 @@ export function WorkLineRow({
     ) : null;
 
   const hasExpandedContent =
-    details !== null || (lookupOpen && hasLookupResults) || (open && rawCalls);
+    details !== null ||
+    (detailsOpen && (hasLookupResults || hasResearch)) ||
+    (open && rawCalls);
 
   return (
     <TimelineRow
@@ -256,16 +267,17 @@ export function WorkLineRow({
       trailing={trailing}
       actions={actions}
       subtitle={subtitle}
-      open={canToggleLookup ? lookupOpen : false}
-      onToggle={canToggleLookup ? () => setLookupOpen(!lookupOpen) : undefined}
+      open={canToggleDetails ? detailsOpen : false}
+      onToggle={canToggleDetails ? () => setDetailsOpen(!detailsOpen) : undefined}
       showConnector={showConnector}
     >
       {hasExpandedContent && (
         <div className="space-y-2.5">
           <WorkLineDetails details={details} activeSite={activeSite} />
-          {lookupOpen && hasLookupResults && (
+          {detailsOpen && hasLookupResults && (
             <RelatedExperiments localSearches={localSearches} experiments={related} />
           )}
+          {detailsOpen && hasResearch && <ResearchResultsTable results={research} />}
           {open && rawCalls && (
             <div>
               {rows.map((row) => (

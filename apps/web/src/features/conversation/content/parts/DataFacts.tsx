@@ -155,7 +155,7 @@ export function DataFacts({ data }: { data: TurnFacts }): ReactElement {
       />
       <CountFacts rows={data.countRows} />
       <RecordsTable title="Records read" sources={sources} testId="facts-source" />
-      <ListedTables listed={data.listed ?? []} />
+      <ListedTables listed={data.listed ?? []} sources={sources} />
       <OrthologTables sources={sources} />
       <MoreValueTables sources={sources} />
       <MembershipFacts memberships={data.memberships ?? []} />

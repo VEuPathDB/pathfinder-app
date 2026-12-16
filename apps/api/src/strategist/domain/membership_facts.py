@@ -54,9 +54,9 @@ class MembershipFact(CamelModel):
     def lines(self) -> list[str]:
         label = self.search_label
         rows = (
-            (f"Held by {label}", self.held),
-            (f"Not held by {label}", self.not_held()),
-            (f"Past the read of {label}", self.unread),
+            (f"In {label}", self.held),
+            (f"Not in {label}", self.not_held()),
+            (f"Not checked in {label}", self.unread),
         )
         return [f"{title}: {', '.join(ids)}" for title, ids in rows if ids]
 

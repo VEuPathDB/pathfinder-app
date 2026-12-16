@@ -6,6 +6,7 @@ import { getToolName, isStaticToolUIPart, type ToolUIPart, type UIMessage } from
 import { z } from "zod";
 
 import { CONSULT_TOOL_NAME } from "../../rail/consultActions";
+import { recordedApproval } from "./callRecords";
 import type { OpenCard } from "./cardAnswers";
 
 export interface PendingConsult {
@@ -53,6 +54,26 @@ export function findPendingConsult(message: UIMessage): PendingConsult | null {
   for (const part of message.parts) {
     if (isConsultCall(part) && part.state === "approval-requested") {
       return { approvalId: part.approval.id, questions: questionsOf(part.input) };
+    }
+  }
+  return null;
+}
+
+export function findSkippedConsult(
+  message: UIMessage,
+  messages: readonly UIMessage[] = [message],
+): ConsultQuestion[] | null {
+  for (const part of message.parts) {
+    if (!isConsultCall(part)) continue;
+    const approved =
+      part.state === "approval-responded" ? part.approval.approved : undefined;
+    const recorded = recordedApproval(messages, part.toolCallId);
+    if (
+      answeredDecision(part.state, approved) === "declined" ||
+      recorded?.approved === false
+    ) {
+      const questions = questionsOf(part.input);
+      return questions.length > 0 ? questions : null;
     }
   }
   return null;

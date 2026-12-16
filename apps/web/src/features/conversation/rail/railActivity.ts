@@ -3,7 +3,6 @@ import type { UIMessage } from "ai";
 export interface RailActivity {
   strategyActivityCount: number;
   studyCount: number;
-  hasUserMessage: boolean;
 }
 
 const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
@@ -20,10 +19,8 @@ export function computeRailActivity(messages: readonly UIMessage[]): RailActivit
   const activity: RailActivity = {
     strategyActivityCount: 0,
     studyCount: 0,
-    hasUserMessage: false,
   };
   for (const message of messages) {
-    if (message.role === "user") activity.hasUserMessage = true;
     for (const part of message.parts) {
       const key = PART_TO_KEY[part.type];
       if (key !== undefined) activity[key] += 1;

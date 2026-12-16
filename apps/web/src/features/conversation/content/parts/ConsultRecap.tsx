@@ -12,6 +12,7 @@ import {
   type ConsultRecap,
   findConsultRecap,
   findPendingConsult,
+  findSkippedConsult,
   isConsultCall,
 } from "./consultData";
 
@@ -22,6 +23,10 @@ export function ConsultRecord({ toolCallId }: { toolCallId: string }) {
   if (message?.role !== "assistant") return null;
   if (message.parts.find(isConsultCall)?.toolCallId !== toolCallId) return null;
   if (isOpenCard(chat.messages, toolCallId)) return null;
+  const skipped = findSkippedConsult(message, chat.messages);
+  if (skipped !== null) {
+    return <ConsultSkippedView questions={skipped} />;
+  }
   const setAside = findPendingConsult(message);
   if (
     setAside !== null &&
@@ -74,15 +79,23 @@ export function ConsultRecapView({ recap }: { recap: ConsultRecap }) {
   );
 }
 
-export function ConsultSetAsideView({ questions }: { questions: ConsultQuestion[] }) {
+function ConsultQuestionNotice({
+  testId,
+  heading,
+  questions,
+}: {
+  testId: string;
+  heading: string;
+  questions: ConsultQuestion[];
+}) {
   return (
     <div
-      data-testid="consult-set-aside"
+      data-testid={testId}
       className="space-y-2 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
         <HelpCircle className="size-4 text-muted-foreground" aria-hidden />
-        You answered in your next message.
+        {heading}
       </div>
       <ul className="space-y-1.5 text-sm">
         {questions.map((q) => (
@@ -92,5 +105,25 @@ export function ConsultSetAsideView({ questions }: { questions: ConsultQuestion[
         ))}
       </ul>
     </div>
+  );
+}
+
+export function ConsultSetAsideView({ questions }: { questions: ConsultQuestion[] }) {
+  return (
+    <ConsultQuestionNotice
+      testId="consult-set-aside"
+      heading="You answered in your next message."
+      questions={questions}
+    />
+  );
+}
+
+export function ConsultSkippedView({ questions }: { questions: ConsultQuestion[] }) {
+  return (
+    <ConsultQuestionNotice
+      testId="consult-skipped"
+      heading="Skipped questions (using defaults)"
+      questions={questions}
+    />
   );
 }

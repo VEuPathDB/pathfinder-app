@@ -22,11 +22,14 @@ const KIND_DOT: Record<string, string> = {
   transform: "bg-[hsl(var(--kind-transform))]",
 };
 
+export type StepRowVariant = "card" | "branch" | "checkpoint";
+
 export interface StepRowProps extends RowActions {
   step: CompactStep;
   mark?: StepMark;
   showDetails?: boolean;
   isCheckpoint?: boolean;
+  variant?: StepRowVariant;
 }
 
 const MARK_ROW: Record<StepMark, string> = {
@@ -34,6 +37,12 @@ const MARK_ROW: Record<StepMark, string> = {
   changed: "border border-warning/40 bg-warning/10",
   rewired: "border border-primary/35 bg-primary/5",
   kept: "border border-transparent",
+};
+
+const VARIANT_ROW: Record<StepRowVariant, string> = {
+  card: "rounded-lg border-border/80 bg-card shadow-2xs",
+  branch: "rounded-md border-border/70 bg-card",
+  checkpoint: "rounded-lg border-border bg-secondary/60",
 };
 
 export interface StepSelectModifiers {
@@ -60,8 +69,11 @@ export function CompactStepRow({
   mark = "kept",
   showDetails = false,
   isCheckpoint = false,
+  variant,
   stepSelection,
 }: StepRowProps) {
+  const resolvedVariant: StepRowVariant =
+    variant ?? (isCheckpoint ? "checkpoint" : "card");
   const isSelected =
     stepSelection !== undefined &&
     (stepSelection.selectedIds?.has(step.id) ?? stepSelection.selectedId === step.id);
@@ -76,7 +88,11 @@ export function CompactStepRow({
       className={cn(
         "flex items-center gap-1 rounded-md transition-colors",
         MARK_ROW[mark],
-        isCheckpoint && mark === "kept" && "border-border/50 bg-muted/40",
+        mark === "kept" && VARIANT_ROW[resolvedVariant],
+        mark === "kept" &&
+          resolvedVariant === "card" &&
+          step.kind === "transform" &&
+          "border-l-2 border-l-[hsl(var(--kind-transform))]",
         isSelected && "border-primary bg-primary/12 ring-1 ring-primary/30",
         inSubtree && "border-primary/40 bg-primary/5",
       )}
@@ -85,6 +101,7 @@ export function CompactStepRow({
         step={step}
         showDetails={showDetails}
         isSelected={isSelected}
+        variant={resolvedVariant}
         {...(stepSelection !== undefined && { stepSelection })}
       />
     </div>
@@ -95,11 +112,13 @@ function StepRowLabel({
   step,
   showDetails,
   isSelected,
+  variant,
   stepSelection,
 }: {
   step: CompactStep;
   showDetails: boolean;
   isSelected: boolean;
+  variant: StepRowVariant;
   stepSelection?: StepSelection;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -161,7 +180,14 @@ function StepRowLabel({
           {statusBadge.label}
         </span>
       )}
-      <span className="text-xs tabular-nums text-muted-foreground">
+      <span
+        className={cn(
+          "shrink-0 rounded-full tabular-nums",
+          variant === "checkpoint"
+            ? "border border-border/80 bg-background px-2 py-0.5 text-xs font-semibold text-foreground"
+            : "bg-muted/70 px-1.5 py-0.5 text-xs font-medium text-foreground/85",
+        )}
+      >
         {typeof liveCount === "number" ? liveCount.toLocaleString() : "..."}
       </span>
     </>

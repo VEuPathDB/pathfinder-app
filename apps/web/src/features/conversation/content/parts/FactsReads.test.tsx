@@ -35,13 +35,19 @@ describe("the facts a read without a strategy step shows", () => {
     ]);
   });
 
-  it("draws which asked genes a search holds, each linked to its page", () => {
+  it("draws merged step membership checks in a table with linked genes", () => {
     const records = ["PF3D7_1315100", "PF3D7_0500900", "PF3D7_1444500"].map((id) => ({
       recordId: id,
       url: `${PLASMO_RECORD}/${id}`,
     }));
     const data: TurnFacts = facts({
       memberships: [
+        {
+          searchLabel: "Signal peptide",
+          records: records.slice(0, 2),
+          held: ["PF3D7_1315100"],
+          unread: [],
+        },
         {
           searchLabel: "Signal peptide",
           records,
@@ -53,13 +59,15 @@ describe("the facts a read without a strategy step shows", () => {
     render(<DataFacts data={data} />);
 
     const membership = screen.getByTestId("facts-membership");
-    const rows = within(membership)
-      .getAllByRole("listitem")
-      .map((row) => row.textContent);
-    expect(rows).toEqual([
-      "Held by Signal peptide: PF3D7_1315100",
-      "Not held by Signal peptide: PF3D7_0500900",
-      "Past the read of Signal peptide: PF3D7_1444500",
+    expect(membership).toHaveTextContent("Step membership checks");
+    const rows = within(membership).getAllByTestId("facts-membership-row");
+    expect(rows).toHaveLength(1);
+    const cells = [...rows[0]!.querySelectorAll("td")].map((td) => td.textContent);
+    expect(cells).toEqual([
+      "Signal peptide",
+      "PF3D7_1315100",
+      "PF3D7_0500900",
+      "PF3D7_1444500",
     ]);
     expect(
       within(membership)

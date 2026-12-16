@@ -21,6 +21,11 @@ class WdkStrategyListItem(CamelModel):
     is_saved: bool = False
     # WDK writes a local date-time with no zone, so the newest sorts last.
     last_modified: str = ""
+    record_type: str | None = None
+    step_count: int = 0
+    name_of_first_step: str = ""
+    description: str = ""
+    is_valid: bool = True
 
 
 @router.get(
@@ -41,6 +46,11 @@ async def list_account_strategies(siteId: AvailableSite) -> list[WdkStrategyList
             estimated_size=summary.estimated_size,
             is_saved=summary.is_saved,
             last_modified=summary.last_modified,
+            record_type=summary.record_class_name,
+            step_count=summary.leaf_and_transform_step_count,
+            name_of_first_step=summary.name_of_first_step,
+            description=summary.description,
+            is_valid=summary.is_valid,
         )
         for summary in await account_strategies(siteId)
     ]

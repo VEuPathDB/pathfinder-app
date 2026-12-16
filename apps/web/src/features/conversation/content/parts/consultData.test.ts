@@ -1,7 +1,12 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 
-import { findConsultRecap, findPendingConsult, pendingConsultOf } from "./consultData";
+import {
+  findConsultRecap,
+  findPendingConsult,
+  findSkippedConsult,
+  pendingConsultOf,
+} from "./consultData";
 
 function assistant(parts: UIMessage["parts"]): UIMessage {
   return { id: "m1", role: "assistant", parts };
@@ -138,5 +143,33 @@ describe("findConsultRecap", () => {
       },
     ]);
     expect(findConsultRecap(message)).toBe(null);
+  });
+});
+
+describe("findSkippedConsult", () => {
+  it("reads questions from a denied consult tool part", () => {
+    const message = assistant([
+      {
+        type: "tool-consult_user",
+        toolCallId: "call-1",
+        state: "output-denied",
+        approval: { id: "a", approved: false, reason: "Skipped" },
+        input: { questions: [{ id: "q1", prompt: "Threshold?" }] },
+      },
+    ]);
+    expect(findSkippedConsult(message)?.map((q) => q.prompt)).toEqual(["Threshold?"]);
+  });
+
+  it("returns null when approved", () => {
+    const message = assistant([
+      {
+        type: "tool-consult_user",
+        toolCallId: "call-1",
+        state: "approval-responded",
+        approval: { id: "a", approved: true },
+        input: { questions: [{ id: "q1", prompt: "Threshold?" }] },
+      },
+    ]);
+    expect(findSkippedConsult(message)).toBe(null);
   });
 });

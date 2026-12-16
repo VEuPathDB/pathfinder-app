@@ -16,7 +16,6 @@ import { useRightRailStore } from "@/state/useRightRailStore";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { shouldAutoOpenRail } from "./autoOpenRail";
 import { EdaPanel } from "./EdaPanel";
-import { computeRailActivity } from "./railActivity";
 import type { RailSource } from "./railSource";
 import { StrategyPanel } from "./StrategyPanel";
 import { useRightRailResize } from "./useRightRailResize";
@@ -32,7 +31,6 @@ export function RightRail({ source }: { source: RailSource }) {
   const leftDrawn = useLeftSidebarDrawn();
   const chat = useChatHelpers();
   const isStreaming = chat.status === "submitted" || chat.status === "streaming";
-  const activity = computeRailActivity(chat.messages);
   const { anchorRef, rightWidth, isDragging, startDragging } = useRightRailResize();
 
   const [autoOpenChecked, setAutoOpenChecked] = useState<string | null>(null);
@@ -48,7 +46,7 @@ export function RightRail({ source }: { source: RailSource }) {
   });
   if (
     shouldAutoOpenRail({
-      hasUserMessage: activity.hasUserMessage,
+      hasCommittedStrategy: (source.strategy?.steps.length ?? 0) > 0,
       conversationId: source.key,
       autoOpenedConversation,
       autoOpenChecked,

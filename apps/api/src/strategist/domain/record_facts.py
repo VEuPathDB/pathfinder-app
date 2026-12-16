@@ -15,6 +15,7 @@ class OrthologFact(CamelModel):
 
     gene_id: str
     organism: str = ""
+    url: str = ""
 
 
 class SourceFact(CamelModel):
@@ -59,7 +60,12 @@ class SourceFact(CamelModel):
                 "organism": redact(self.organism),
                 "values": [redact(value) for value in self.values],
                 "orthologs": [
-                    o.model_copy(update={"organism": redact(o.organism)})
+                    o.model_copy(
+                        update={
+                            "organism": redact(o.organism),
+                            "url": redact(o.url),
+                        }
+                    )
                     for o in self.orthologs
                 ],
                 "step_name": redact(self.step_name),

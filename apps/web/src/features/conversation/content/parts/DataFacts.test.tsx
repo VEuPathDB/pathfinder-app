@@ -333,13 +333,16 @@ describe("DataFacts", () => {
 
     expect(screen.getByTestId("facts-source")).toHaveTextContent("12 orthologs");
     const table = screen.getByTestId("facts-orthologs");
-    expect(table).toHaveTextContent("Orthologs of AFUN020124");
+    expect(table).toHaveTextContent("Orthologs (12)");
     expect(within(table).getAllByTestId("facts-ortholog")).toHaveLength(10);
+    expect(
+      within(table).getByRole("link", { name: "AGAP009200" }).getAttribute("href"),
+    ).toBe("https://qa.vectorbase.org/vectorbase.qa/app/record/gene/AGAP009200");
     fireEvent.click(within(table).getByRole("button", { name: "Next page" }));
     expect(
       within(table)
         .getAllByTestId("facts-ortholog")
-        .map((row) => row.firstChild?.textContent),
+        .map((row) => row.querySelectorAll("td")[1]?.textContent),
     ).toEqual(["AGAP009210", "AGAP009211"]);
   });
 
@@ -406,7 +409,7 @@ describe("DataFacts", () => {
     );
 
     const listed = screen.getByTestId("facts-listed");
-    expect(listed).toHaveTextContent("Listed from Text search");
+    expect(listed).toHaveTextContent("Genes from Text search (2)");
     expect(
       within(listed)
         .getAllByRole("link")
@@ -415,6 +418,39 @@ describe("DataFacts", () => {
       ["HHA_208730", `${TOXO_RECORD}/HHA_208730`],
       ["HHA_208740", `${TOXO_RECORD}/HHA_208740`],
     ]);
+  });
+
+  it("enriches listed genes with product and organism when those records were also read", () => {
+    render(
+      <DataFacts
+        data={facts({
+          showsStrategy: true,
+          sources: [
+            {
+              url: `${TOXO_RECORD}/HHA_208730`,
+              recordId: "HHA_208730",
+              product: "rhoptry kinase",
+              organism: "Hammondia hammondi",
+            },
+          ],
+          listed: [
+            {
+              stepId: "step_hha",
+              stepName: "Text search",
+              records: [
+                { recordId: "HHA_208730", url: `${TOXO_RECORD}/HHA_208730` },
+                { recordId: "HHA_208740", url: `${TOXO_RECORD}/HHA_208740` },
+              ],
+            },
+          ],
+        })}
+      />,
+    );
+
+    const listed = screen.getByTestId("facts-listed");
+    expect(listed).toHaveTextContent("rhoptry kinase");
+    expect(listed).toHaveTextContent("Hammondia hammondi");
+    expect(listed).toHaveTextContent("--");
   });
 
   it("shows a record's other words beside its product", () => {

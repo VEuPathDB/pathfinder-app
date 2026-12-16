@@ -8,13 +8,13 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import { Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { siteShortName, type SiteResponse } from "@strategist/shared";
 import { openStrategy } from "@strategist/shared/generated/hooks/useOpenStrategy";
 import { listAccountStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListAccountStrategies";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
-import type { WdkStrategyListItem } from "@strategist/shared/generated/types/WdkStrategyListItem";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,16 +26,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toUserMessage } from "@/lib/api/errors";
 import { sitesOptions } from "@/lib/api/sites";
 import { chatUrl } from "@/lib/routes";
 import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { cn } from "@/lib/utils/cn";
-import { formatSidebarTime } from "@/lib/utils/formatRelativeTime";
 import {
   readWdkStrategyEntry,
   type WdkStrategyEntry,
 } from "@/features/conversation/openStrategy/wdkStrategyRef";
+
+import { matchesStrategyFilter, StrategyPickerList } from "./StrategyPickerList";
 
 const NOTICE_ID = "open-wdk-strategy-notice-text";
 
@@ -43,11 +45,6 @@ interface OpenWdkStrategyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   siteId: string;
-}
-
-function matches(item: WdkStrategyListItem, filter: string): boolean {
-  const wanted = filter.trim().toLowerCase();
-  return wanted === "" || item.name.toLowerCase().includes(wanted);
 }
 
 /** An example link, on the site the researcher works on. */
@@ -72,11 +69,15 @@ export function OpenWdkStrategyDialog({
 }: OpenWdkStrategyDialogProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [tab, setTab] = useState<"list" | "link">("list");
+  const [pickedId, setPickedId] = useState<number | null>(null);
   const [entry, setEntry] = useState("");
   const [filter, setFilter] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
+
   const { data: sites } = useSuspenseQuery(sitesOptions());
   const read = readWdkStrategyEntry(entry, siteId, sites);
-  const wdkStrategyId = read.kind === "thisSite" ? read.wdkStrategyId : null;
+  const parsedEntryId = read.kind === "thisSite" ? read.wdkStrategyId : null;
   const notice = entryNotice(read);
   const site = siteShortName(siteId);
 
@@ -85,7 +86,13 @@ export function OpenWdkStrategyDialog({
     enabled: open && siteId !== "",
     meta: { shownInline: true },
   });
-  const offered = (listing.data ?? []).filter((item) => matches(item, filter));
+  const allStrategies = listing.data ?? [];
+  const savedCount = allStrategies.filter((item) => item.isSaved === true).length;
+  const offered = allStrategies.filter((item) =>
+    matchesStrategyFilter(item, filter, savedOnly),
+  );
+
+  const selectedId = tab === "list" ? pickedId : parsedEntryId;
 
   const importStrategy = useMutation({
     mutationFn: (id: number) => openStrategy({ siteId, wdkStrategyId: id }),
@@ -93,6 +100,7 @@ export function OpenWdkStrategyDialog({
       await queryClient.invalidateQueries({
         queryKey: listStrategiesQueryOptions({ siteId }).queryKey,
       });
+      setPickedId(null);
       setEntry("");
       setFilter("");
       onOpenChange(false);
@@ -107,53 +115,123 @@ export function OpenWdkStrategyDialog({
       }),
   });
 
+  const handleOpenSelected = (id: number | null) => {
+    if (id !== null && !importStrategy.isPending) importStrategy.mutate(id);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg" data-testid="open-wdk-strategy-dialog">
+      <DialogContent className="sm:max-w-xl" data-testid="open-wdk-strategy-dialog">
         <DialogHeader>
           <DialogTitle>Open a VEuPathDB strategy</DialogTitle>
           <DialogDescription>
-            Pick one of your {site} strategies, or paste a strategy&apos;s link or its
-            numeric id. Strategist opens a conversation that holds it.
+            Bring an existing {site} strategy into a conversation to explore or extend
+            it.
           </DialogDescription>
         </DialogHeader>
-        <input
-          type="text"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter your strategies..."
-          aria-label="Filter your strategies"
-          data-testid="open-wdk-strategy-filter"
-          className="h-8 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
-        <div className="max-h-64 overflow-auto rounded-md border border-border">
-          <StrategyRows
-            site={site}
-            isPending={listing.isPending}
-            error={listing.error}
-            offered={offered}
-            pickedId={wdkStrategyId}
-            onPick={(id) => setEntry(String(id))}
-          />
-        </div>
-        <Input
-          value={entry}
-          onChange={(event) => setEntry(event.target.value)}
-          placeholder={exampleLink(sites, siteId)}
-          aria-label="Strategy link or id"
-          aria-describedby={notice === null ? undefined : NOTICE_ID}
-          data-testid="open-wdk-strategy-input"
-        />
-        {notice !== null && (
-          <p
-            id={NOTICE_ID}
-            className="text-sm text-destructive"
-            role="status"
-            data-testid="open-wdk-strategy-notice"
-          >
-            {notice}
-          </p>
-        )}
+
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value === "link" ? "link" : "list")}
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="list">{`My ${site} strategies`}</TabsTrigger>
+            <TabsTrigger value="link">Paste link or ID</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="list" className="mt-3 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-48 flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
+                <input
+                  type="text"
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                  placeholder="Filter by name or first step..."
+                  aria-label="Filter your strategies"
+                  data-testid="open-wdk-strategy-filter"
+                  className="h-8 w-full rounded-md border border-input bg-transparent pr-3 pl-8 text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div
+                role="group"
+                aria-label="Strategy saved filter"
+                className="inline-flex rounded-md border border-border bg-muted/30 p-0.5 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSavedOnly(false)}
+                  aria-pressed={!savedOnly}
+                  className={cn(
+                    "rounded px-2.5 py-1 font-medium transition-colors",
+                    !savedOnly
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {`All (${allStrategies.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSavedOnly(true)}
+                  aria-pressed={savedOnly}
+                  className={cn(
+                    "rounded px-2.5 py-1 font-medium transition-colors",
+                    savedOnly
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {`Saved (${savedCount})`}
+                </button>
+              </div>
+            </div>
+            <div className="max-h-72 overflow-auto rounded-md border border-border bg-card">
+              <StrategyPickerList
+                site={site}
+                isPending={listing.isPending}
+                error={listing.error}
+                offered={offered}
+                totalCount={allStrategies.length}
+                pickedId={pickedId}
+                onPick={setPickedId}
+                onOpenNow={handleOpenSelected}
+              />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="link" className="mt-3 space-y-2.5">
+            <label
+              htmlFor="open-wdk-strategy-entry"
+              className="block text-sm font-medium text-foreground"
+            >
+              {`${site} strategy URL or numeric ID`}
+            </label>
+            <Input
+              id="open-wdk-strategy-entry"
+              value={entry}
+              onChange={(event) => setEntry(event.target.value)}
+              placeholder={exampleLink(sites, siteId)}
+              aria-label="Strategy link or id"
+              aria-describedby={notice === null ? undefined : NOTICE_ID}
+              data-testid="open-wdk-strategy-input"
+            />
+            {notice !== null && (
+              <p
+                id={NOTICE_ID}
+                className="text-sm text-destructive"
+                role="status"
+                data-testid="open-wdk-strategy-notice"
+              >
+                {notice}
+              </p>
+            )}
+          </TabsContent>
+        </Tabs>
+
         <DialogFooter>
           <Button
             type="button"
@@ -165,88 +243,15 @@ export function OpenWdkStrategyDialog({
           </Button>
           <Button
             type="button"
-            onClick={() => {
-              if (wdkStrategyId !== null) importStrategy.mutate(wdkStrategyId);
-            }}
-            disabled={wdkStrategyId === null}
+            onClick={() => handleOpenSelected(selectedId)}
+            disabled={selectedId === null}
             loading={importStrategy.isPending}
             data-testid="open-wdk-strategy-confirm"
           >
-            {importStrategy.isPending ? "Opening..." : "Open"}
+            {importStrategy.isPending ? "Opening..." : "Open in Strategist"}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
-
-interface StrategyRowsProps {
-  site: string;
-  isPending: boolean;
-  /** The listing's failure, shown in place of the rows. */
-  error: unknown;
-  offered: WdkStrategyListItem[];
-  pickedId: number | null;
-  onPick: (wdkStrategyId: number) => void;
-}
-
-function StrategyRows({
-  site,
-  isPending,
-  error,
-  offered,
-  pickedId,
-  onPick,
-}: StrategyRowsProps) {
-  if (error != null) {
-    return (
-      <RowNotice>
-        Your {site} strategies could not be read: {toUserMessage(error)}
-      </RowNotice>
-    );
-  }
-  if (isPending) {
-    return <RowNotice>Loading your {site} strategies...</RowNotice>;
-  }
-  if (offered.length === 0) {
-    return <RowNotice>No strategies on {site} yet.</RowNotice>;
-  }
-  return (
-    <ul className="divide-y divide-border">
-      {offered.map((item) => (
-        <li key={item.wdkStrategyId}>
-          <button
-            type="button"
-            onClick={() => onPick(item.wdkStrategyId)}
-            className={cn(
-              "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left hover:bg-muted/50",
-              pickedId === item.wdkStrategyId && "bg-primary/10",
-            )}
-            data-testid={`open-wdk-strategy-pick-${item.wdkStrategyId}`}
-          >
-            <span className="w-full truncate text-sm font-medium">{item.name}</span>
-            <span className="text-xs text-muted-foreground">
-              {resultCount(item.estimatedSize)}
-              {modifiedAt(item.lastModified)}
-              {item.isSaved === true ? " · Saved" : ""}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function modifiedAt(lastModified: string | undefined): string {
-  const shown = lastModified == null ? "" : formatSidebarTime(lastModified);
-  return shown === "" ? "" : ` · ${shown}`;
-}
-
-function resultCount(estimatedSize: number | null | undefined): string {
-  if (estimatedSize == null) return "size unknown";
-  return `${estimatedSize.toLocaleString()} ${estimatedSize === 1 ? "result" : "results"}`;
-}
-
-function RowNotice({ children }: { children: React.ReactNode }) {
-  return <p className="p-4 text-center text-sm text-muted-foreground">{children}</p>;
 }

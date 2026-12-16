@@ -1,5 +1,5 @@
 interface AutoOpenInput {
-  hasUserMessage: boolean;
+  hasCommittedStrategy: boolean;
   conversationId: string;
   autoOpenedConversation: string | null;
   autoOpenChecked: string | null;
@@ -7,13 +7,13 @@ interface AutoOpenInput {
 
 /** Whether the rail opens itself on Strategy for this conversation. */
 export function shouldAutoOpenRail({
-  hasUserMessage,
+  hasCommittedStrategy,
   conversationId,
   autoOpenedConversation,
   autoOpenChecked,
 }: AutoOpenInput): boolean {
   return (
-    hasUserMessage &&
+    hasCommittedStrategy &&
     autoOpenedConversation !== conversationId &&
     autoOpenChecked !== conversationId
   );

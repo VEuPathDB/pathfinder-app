@@ -601,5 +601,14 @@ describe("CompactStrategyView step details", () => {
     const container = screen.getByTestId("nested-substrategy-container");
     expect(container).toHaveTextContent("Export signals");
     expect(container).toHaveTextContent("SignalP");
+
+    const toggle = within(container).getByRole("button", { name: /Export signals/ });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(container).queryByText("SignalP")).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(container).getByText("SignalP")).toBeVisible();
   });
 });

@@ -165,6 +165,7 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
       markOpened("right");
       set((s) => ({
         openPanel: panel,
+        ...(panel === "strategy" ? { autoOpenedConversation: conversationId } : {}),
         lastSeen: withMarkers(s.lastSeen, conversationId, markers),
       }));
     },

@@ -141,8 +141,8 @@ def test_a_membership_check_shows_the_genes_held_and_not_held() -> None:
     facts = TurnFacts(memberships=[membership])
 
     assert facts.lines() == [
-        "Held by Signal peptide: TcIL3000_0_01550, TcIL3000_0_34210",
-        "Not held by Signal peptide: TcIL3000_0_26385",
+        "In Signal peptide: TcIL3000_0_01550, TcIL3000_0_34210",
+        "Not in Signal peptide: TcIL3000_0_26385",
     ]
     assert facts.record_ids() == asked
     assert [

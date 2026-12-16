@@ -255,8 +255,16 @@ def test_a_records_orthologs_are_a_list_of_their_own() -> None:
     (source,) = [s for s in turn_facts(deps).sources if s.record_id == "AFUN020124"]
     assert source.values == ["InR", "chromosome 2R"]
     assert source.orthologs == [
-        OrthologFact(gene_id="AGAP009262", organism="Anopheles gambiae PEST"),
-        OrthologFact(gene_id="ACOM035497", organism="Anopheles coluzzii Mali-NIH"),
+        OrthologFact(
+            gene_id="AGAP009262",
+            organism="Anopheles gambiae PEST",
+            url="https://qa.vectorbase.org/vectorbase.qa/app/record/gene/AGAP009262",
+        ),
+        OrthologFact(
+            gene_id="ACOM035497",
+            organism="Anopheles coluzzii Mali-NIH",
+            url="https://qa.vectorbase.org/vectorbase.qa/app/record/gene/ACOM035497",
+        ),
     ]
     assert "ACOM035497, Anopheles coluzzii Mali-NIH" in source.described()
 

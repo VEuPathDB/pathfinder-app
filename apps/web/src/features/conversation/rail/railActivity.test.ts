@@ -24,21 +24,14 @@ describe("computeRailActivity", () => {
         "text",
       ]),
     ]);
-    expect([
-      activity.hasUserMessage,
-      activity.strategyActivityCount,
-      activity.studyCount,
-    ]).toEqual([true, 3, 0]);
+    expect([activity.strategyActivityCount, activity.studyCount]).toEqual([3, 0]);
   });
 
-  it("reports no user message for an assistant-only conversation", () => {
+  it("counts strategy activity without a user message", () => {
     const activity = computeRailActivity([
       message("m1", "assistant", ["memory-retrieved"]),
     ]);
-    expect([activity.hasUserMessage, activity.strategyActivityCount]).toEqual([
-      false,
-      1,
-    ]);
+    expect([activity.strategyActivityCount, activity.studyCount]).toEqual([1, 0]);
   });
 
   it("counts every eda part toward study", () => {

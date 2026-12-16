@@ -867,4 +867,70 @@ describe("a group of a turn's work", () => {
     );
     expect(within(localSection).getAllByRole("listitem")).toHaveLength(5);
   });
+
+  it("shows paper and page counts on research search work lines and expands their link tables", async () => {
+    show(
+      [
+        {
+          action: "Ran a literature search: PIESP2",
+          result: null,
+          reason: null,
+          status: "ok",
+          callIds: ["call_lit"],
+        },
+        {
+          action: "Ran a web search: PlasmoDB surface",
+          result: null,
+          reason: null,
+          status: "ok",
+          callIds: ["call_web"],
+        },
+      ],
+      [
+        tool("research_literature_search", "call_lit", {
+          output: {
+            query: "PIESP2",
+            results: [
+              {
+                title: "PIESP2 surface antigen",
+                year: 2023,
+                journal: "mSphere",
+                authors: ["Smith A"],
+                doi: "10.1128/msphere.001",
+              },
+            ],
+          },
+        }),
+        tool("research_web_search", "call_web", {
+          output: {
+            query: "PlasmoDB surface",
+            results: [
+              {
+                title: "PlasmoDB Gene Record",
+                url: "https://qa.plasmodb.org/gene",
+                snippet: "Surface annotation details.",
+              },
+            ],
+          },
+        }),
+      ],
+    );
+
+    const results = screen.getAllByTestId("work-line-result");
+    expect(results.map((node) => node.textContent)).toEqual(["1 paper", "1 result"]);
+    expect(screen.queryByTestId("work-line-literature-results")).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Ran a literature search/ }),
+    );
+    expect(screen.getByTestId("work-line-literature-results")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "PIESP2 surface antigen" }),
+    ).toHaveAttribute("href", "https://doi.org/10.1128/msphere.001");
+
+    await userEvent.click(screen.getByRole("button", { name: /Ran a web search/ }));
+    expect(screen.getByTestId("work-line-web-results")).toHaveTextContent(
+      "qa.plasmodb.org",
+    );
+  });
 });

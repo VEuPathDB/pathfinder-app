@@ -164,6 +164,29 @@ describe("ConsultRecord", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("renders skipped notice when the consult was skipped locally or via recorded denial", () => {
+    const denied = pendingConsultMessage([
+      {
+        type: "data-tool-approval",
+        id: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+        data: {
+          toolCallId: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+          approvalId: "call_N1NVJP9yWQgucA4I5LWpfvbH",
+          approved: false,
+          reason: "The user skipped these questions.",
+        },
+      },
+    ]);
+    render(
+      <ChatHelpersProvider value={chatHelpersFor([denied])}>
+        <ConsultRecord toolCallId="call_N1NVJP9yWQgucA4I5LWpfvbH" />
+      </ChatHelpersProvider>,
+    );
+    const skipped = screen.getByTestId("consult-skipped");
+    expect(skipped).toHaveTextContent("Skipped questions (using defaults)");
+    expect(skipped).toHaveTextContent(PROMPT);
+  });
+
   it("renders set-aside notice when answered in a later user message", () => {
     const msg = pendingConsultMessage();
     const reply: UIMessage = {

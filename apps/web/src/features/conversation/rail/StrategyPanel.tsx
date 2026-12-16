@@ -2,13 +2,14 @@
 
 import type { DraftSnapshot, Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
-import { History, RefreshCw, Workflow } from "lucide-react";
+import { History, Maximize2, RefreshCw, Workflow } from "lucide-react";
 import { motion } from "motion/react";
-import { use } from "react";
+import { use, useState } from "react";
 
 import { QueryClientContext, useQuery, type QueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CompactStrategyView } from "@/features/strategy/graph/components/CompactStrategyView";
+import { HorizontalStrategyDialog } from "@/features/strategy/graph/components/HorizontalStrategyDialog";
 import { sitesOptions } from "@/lib/api/sites";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
@@ -52,6 +53,7 @@ export function StrategyPanel({
     rootStepId: shownStrategy?.rootStepId,
     enabled: owner !== null && preview === null,
   });
+  const [diagramOpen, setDiagramOpen] = useState(false);
   const hasSteps = shownStrategy != null && shownStrategy.steps.length > 0;
   const wdkUrl = preview === null ? (strategy?.wdkUrl ?? null) : null;
   const draftSnapshot = latestDraftSnapshot(messages);
@@ -120,11 +122,21 @@ export function StrategyPanel({
           )}
           <div className="flex flex-col gap-2.5 border-b border-border px-4 py-4">
             <Headline strategy={shownStrategy} />
-            {actions !== null && wdkUrl != null && wdkUrl !== "" && (
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                data-testid="rail-strategy-horizontal"
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setDiagramOpen(true)}
+              >
+                <Maximize2 className="size-3" aria-hidden />
+                Horizontal view
+              </Button>
+              {actions !== null && wdkUrl != null && wdkUrl !== "" && (
                 <OpenInSiteLink href={wdkUrl} siteId={siteId} opens="strategy" />
-              </div>
-            )}
+              )}
+            </div>
           </div>
           <motion.div
             key={
@@ -155,6 +167,17 @@ export function StrategyPanel({
           />
         </div>
       ) : null}
+      {shownStrategy !== null && shownStrategy.steps.length > 0 && (
+        <HorizontalStrategyDialog
+          open={diagramOpen}
+          onOpenChange={setDiagramOpen}
+          strategy={shownStrategy}
+          siteId={siteId}
+          wdkUrl={actions !== null ? wdkUrl : null}
+          {...(preview !== null && { marks: preview.marks })}
+          {...(stepSelection !== undefined && { stepSelection })}
+        />
+      )}
       {owner !== null && <NotesFold conversationId={owner.conversationId} />}
       <MemoryFold messages={messages} manageable={owner !== null} />
     </RailPanelShell>

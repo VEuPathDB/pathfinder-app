@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a59
+  version: 0.9.1a60
 paths:
   /health:
     get:
@@ -13663,6 +13663,27 @@ components:
           type: string
           title: Lastmodified
           default: ''
+        recordType:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recordtype
+        stepCount:
+          type: integer
+          title: Stepcount
+          default: 0
+        nameOfFirstStep:
+          type: string
+          title: Nameoffirststep
+          default: ''
+        description:
+          type: string
+          title: Description
+          default: ''
+        isValid:
+          type: boolean
+          title: Isvalid
+          default: true
       type: object
       required:
       - wdkStrategyId
@@ -15855,6 +15876,10 @@ components:
         organism:
           default: ''
           title: Organism
+          type: string
+        url:
+          default: ''
+          title: Url
           type: string
       required:
       - geneId

@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { useConsultAnswersStore } from "@/state/useConsultAnswersStore";
 
+import { CONSULT_SKIP_REASON } from "../../rail/consultActions";
 import { buildChatRequestBody } from "../../runtime/buildRequestBody";
 import {
   ChatHelpersProvider,
@@ -253,7 +254,7 @@ describe("the consult card can be skipped", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip these questions" }));
 
     expect(addToolApprovalResponse.mock.calls).toEqual([
-      [{ id: "approval-1", approved: false }],
+      [{ id: "approval-1", approved: false, reason: CONSULT_SKIP_REASON }],
     ]);
     expect(useConsultAnswersStore.getState().byApprovalId).toEqual({});
   });

@@ -1,12 +1,16 @@
 "use client";
 
 import type { Step, StepMark } from "@strategist/shared";
-import { Bookmark, Layers } from "lucide-react";
 
 import {
   CompactStepRow,
   type RowActions,
+  type StepRowVariant,
 } from "@/features/strategy/graph/components/CompactRows";
+import {
+  combinePreposition,
+  CompactSubstrategyGroup,
+} from "@/features/strategy/graph/components/CompactSubstrategyGroup";
 import {
   buildPipelineStagesFromNode,
   type PipelineStage,
@@ -19,6 +23,7 @@ interface TreeRowProps extends RowActions {
   allSteps: Step[];
   marks?: ReadonlyMap<string, StepMark>;
   showDetails?: boolean;
+  rowVariant?: StepRowVariant;
 }
 
 interface StageListProps extends RowActions {
@@ -26,6 +31,7 @@ interface StageListProps extends RowActions {
   allSteps: Step[];
   marks?: ReadonlyMap<string, StepMark>;
   showDetails?: boolean;
+  rowVariant?: StepRowVariant;
 }
 
 function SpineConnector({ spaced = false }: { spaced?: boolean }) {
@@ -50,6 +56,7 @@ export function PipelineStagesView({
   allSteps,
   marks,
   showDetails = false,
+  rowVariant = "card",
   stepSelection,
 }: StageListProps) {
   return (
@@ -68,6 +75,7 @@ export function PipelineStagesView({
               node={stage.node}
               allSteps={allSteps}
               showDetails={showDetails}
+              rowVariant={rowVariant}
               {...(marks !== undefined && { marks })}
               {...(stepSelection !== undefined && { stepSelection })}
             />
@@ -81,6 +89,7 @@ export function PipelineStagesView({
               <CompactStepRow
                 step={stage.step}
                 isCheckpoint
+                variant="card"
                 showDetails={showDetails}
                 {...(marks !== undefined && {
                   mark: marks.get(stage.step.id) ?? "kept",
@@ -95,52 +104,55 @@ export function PipelineStagesView({
         const childList = (
           <ol
             data-testid={`compact-children-${stage.combine.id}`}
-            className="flex flex-col gap-0.5"
+            className="flex flex-col gap-1"
           >
             <PipelineStagesView
               stages={incomingStages}
               allSteps={allSteps}
               showDetails={showDetails}
+              rowVariant="branch"
               {...(marks !== undefined && { marks })}
               {...(stepSelection !== undefined && { stepSelection })}
             />
           </ol>
         );
 
+        const incomingBody =
+          stage.expandedName !== null ? (
+            <CompactSubstrategyGroup
+              testId={
+                stage.isSavedSubstrategy
+                  ? "saved-substrategy-container"
+                  : "nested-substrategy-container"
+              }
+              isSavedSubstrategy={stage.isSavedSubstrategy}
+              name={stage.expandedName}
+              geneCount={stage.incoming.step.source.estimatedSize}
+            >
+              {childList}
+            </CompactSubstrategyGroup>
+          ) : stage.incoming.children.length > 0 ? (
+            <div className="rounded-md border border-border/60 bg-background/60 p-1">
+              {childList}
+            </div>
+          ) : (
+            childList
+          );
+
         return (
           <li key={stageKey(stage)}>
-            <div
-              className={cn(
-                "ml-4 border-l border-border py-1.5 pl-3",
-                operatorChanged && "pt-2.5",
-              )}
-            >
-              {stage.expandedName !== null ? (
-                <section
-                  data-testid={
-                    stage.isSavedSubstrategy
-                      ? "saved-substrategy-container"
-                      : "nested-substrategy-container"
-                  }
-                  className="rounded-md border border-dashed border-primary/40 bg-primary/5 p-1.5"
-                >
-                  <header className="mb-1 flex items-center gap-2 px-1 text-xs font-medium text-primary">
-                    {stage.isSavedSubstrategy ? (
-                      <Bookmark className="size-3" aria-hidden />
-                    ) : (
-                      <Layers className="size-3" aria-hidden />
-                    )}
-                    <span className="truncate font-semibold">{stage.expandedName}</span>
-                  </header>
-                  {childList}
-                </section>
-              ) : (
-                childList
-              )}
+            <SpineConnector spaced={operatorChanged} />
+            <div className="rounded-lg border border-border/75 bg-muted/25 p-1.5">
+              <div className="px-1 pb-1 text-xs font-medium text-muted-foreground">
+                {combinePreposition(stage.combine.operator)}
+              </div>
+              {incomingBody}
             </div>
+            <div aria-hidden className="ml-4 h-2 w-px bg-border" />
             <CompactStepRow
               step={stage.combine}
               isCheckpoint
+              variant="checkpoint"
               showDetails={showDetails}
               {...(marks !== undefined && {
                 mark: marks.get(stage.combine.id) ?? "kept",
@@ -160,6 +172,7 @@ export function CompactTreeRow({
   allSteps,
   marks,
   showDetails = false,
+  rowVariant = "card",
   stepSelection,
 }: TreeRowProps) {
   const savedName =
@@ -170,6 +183,7 @@ export function CompactTreeRow({
     <li>
       <CompactStepRow
         step={node.step}
+        variant={rowVariant}
         showDetails={showDetails}
         {...(marks !== undefined && { mark: marks.get(node.step.id) ?? "kept" })}
         {...(stepSelection !== undefined && { stepSelection })}
@@ -199,7 +213,7 @@ function ChildList({
   const list = (
     <ol
       data-testid={`compact-children-${node.step.id}`}
-      className="flex flex-col gap-0.5"
+      className="flex flex-col gap-1"
     >
       {node.children.map((child) => (
         <CompactTreeRow
@@ -207,6 +221,7 @@ function ChildList({
           node={child}
           allSteps={allSteps}
           showDetails={showDetails}
+          rowVariant="branch"
           {...(marks !== undefined && { marks })}
           {...(stepSelection !== undefined && { stepSelection })}
         />
@@ -219,16 +234,14 @@ function ChildList({
       {savedName == null ? (
         list
       ) : (
-        <section
-          data-testid="saved-substrategy-container"
-          className="rounded-md border border-dashed border-primary/40 bg-primary/5 p-1.5"
+        <CompactSubstrategyGroup
+          testId="saved-substrategy-container"
+          isSavedSubstrategy
+          name={savedName}
+          geneCount={node.step.source.estimatedSize}
         >
-          <header className="mb-1 flex items-center gap-2 px-1 text-xs font-medium text-primary">
-            <Bookmark className="size-3" aria-hidden />
-            <span className="truncate font-semibold">{savedName}</span>
-          </header>
           {list}
-        </section>
+        </CompactSubstrategyGroup>
       )}
     </div>
   );

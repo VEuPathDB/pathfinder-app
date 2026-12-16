@@ -8,6 +8,7 @@ const recordProductEvent = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/productEvents", () => ({ recordProductEvent }));
 
 import {
+  CONSULT_SKIP_REASON,
   handleAdoptionAnswer,
   handleConsultSkip,
   handleConsultSubmit,
@@ -37,7 +38,7 @@ describe("a skipped consult", () => {
     useConsultAnswersStore.setState({ byApprovalId: {} });
   });
 
-  it("declines the approval with no reason and records no answers", () => {
+  it("declines the approval with an explicit skip reason and records no answers", () => {
     const addToolApprovalResponse = vi.fn();
 
     handleConsultSkip(
@@ -46,7 +47,7 @@ describe("a skipped consult", () => {
     );
 
     expect(addToolApprovalResponse.mock.calls).toEqual([
-      [{ id: "approval-7", approved: false }],
+      [{ id: "approval-7", approved: false, reason: CONSULT_SKIP_REASON }],
     ]);
     expect(useConsultAnswersStore.getState().byApprovalId).toEqual({});
   });

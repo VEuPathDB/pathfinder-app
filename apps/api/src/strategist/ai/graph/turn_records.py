@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
 from typing import Literal
+from urllib.parse import quote
 from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
@@ -82,10 +83,25 @@ class ReadRecord(CamelModel):
             organism=self.organism,
             values=self.words(),
             orthologs=[
-                OrthologFact(gene_id=gene_id, organism=organism)
+                OrthologFact(
+                    gene_id=gene_id,
+                    organism=organism,
+                    url=_ortholog_url(self.url, self.record_id, gene_id),
+                )
                 for gene_id, organism in self.ortholog_pairs()
             ],
         )
+
+
+def _ortholog_url(record_url: str, record_id: str, ortholog_id: str) -> str:
+    """Link an ortholog to the same site's gene record page when the base path is known."""
+    if not record_url or not record_id or not ortholog_id:
+        return ""
+    for candidate in (quote(record_id, safe=""), record_id):
+        suffix = f"/{candidate}"
+        if record_url.endswith(suffix):
+            return f"{record_url[: -len(candidate)]}{quote(ortholog_id, safe='')}"
+    return ""
 
 
 class ZeroResultStep(CamelModel):

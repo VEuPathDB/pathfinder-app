@@ -40,13 +40,23 @@ const LISTED = [
     estimatedSize: 1043,
     isSaved: true,
     lastModified: "2026-09-14T17:31:02",
+    recordType: "TranscriptRecordClasses.TranscriptRecordClass",
+    stepCount: 3,
+    nameOfFirstStep: "Genes with Signal Peptide",
+    description: "Secreted vaccine candidates",
+    isValid: true,
   },
   {
     wdkStrategyId: 214626001,
-    name: "gametocyte markers",
-    estimatedSize: 132,
+    name: "Unnamed Search Strategy",
+    estimatedSize: null,
     isSaved: false,
     lastModified: "2026-09-10T08:00:00",
+    recordType: "TranscriptRecordClasses.TranscriptRecordClass",
+    stepCount: 2,
+    nameOfFirstStep: "gametocyte markers",
+    description: "",
+    isValid: true,
   },
 ];
 
@@ -105,12 +115,14 @@ function renderDialog(open = true, siteId = "plasmodb") {
 }
 
 describe("the VEuPathDB strategy import dialog", () => {
-  it("offers the account's strategies in the order the route answers", async () => {
+  it("offers strategies with record type and step count and omits unknown sizes", async () => {
     renderDialog();
 
     const first = await screen.findByTestId("open-wdk-strategy-pick-214626640");
     expect(first).toHaveTextContent("secreted proteins");
     expect(first).toHaveTextContent("1,043 results");
+    expect(first).toHaveTextContent("Genes");
+    expect(first).toHaveTextContent("3 strategy steps");
     expect(first).toHaveTextContent("Saved");
 
     const rows = screen.getAllByTestId(/^open-wdk-strategy-pick-/);
@@ -119,9 +131,11 @@ describe("the VEuPathDB strategy import dialog", () => {
       "open-wdk-strategy-pick-214626001",
     ]);
 
-    const second = within(screen.getByTestId("open-wdk-strategy-pick-214626001"));
-    expect(second.getByText(/132 results/)).toBeVisible();
-    expect(second.queryByText(/Saved/)).toBeNull();
+    const secondEl = screen.getByTestId("open-wdk-strategy-pick-214626001");
+    expect(secondEl).toHaveTextContent("gametocyte markers");
+    expect(secondEl).toHaveTextContent("2 strategy steps");
+    expect(within(secondEl).queryByText(/size unknown/i)).toBeNull();
+    expect(within(secondEl).queryByText(/Saved/)).toBeNull();
     expect([...new Set(reads)]).toEqual([
       "http://localhost:3000/strategist/api/v1/sites/plasmodb/strategies",
     ]);
@@ -152,7 +166,7 @@ describe("the VEuPathDB strategy import dialog", () => {
     expect(routerPushMock.mock.calls).toEqual([[chatUrl("conv-9")]]);
   });
 
-  it("narrows the list to the strategies whose name the filter matches", async () => {
+  it("narrows the list by query and Saved filter", async () => {
     renderDialog();
     await screen.findByTestId("open-wdk-strategy-pick-214626640");
 
@@ -160,6 +174,12 @@ describe("the VEuPathDB strategy import dialog", () => {
 
     expect(screen.queryByTestId("open-wdk-strategy-pick-214626640")).toBeNull();
     expect(screen.getByTestId("open-wdk-strategy-pick-214626001")).toBeInTheDocument();
+
+    await userEvent.clear(screen.getByTestId("open-wdk-strategy-filter"));
+    await userEvent.click(screen.getByRole("button", { name: "Saved (1)" }));
+
+    expect(screen.getByTestId("open-wdk-strategy-pick-214626640")).toBeInTheDocument();
+    expect(screen.queryByTestId("open-wdk-strategy-pick-214626001")).toBeNull();
   });
 
   it("still takes a pasted link when the account holds no strategy", async () => {
@@ -168,6 +188,7 @@ describe("the VEuPathDB strategy import dialog", () => {
 
     expect(await screen.findByText("No strategies on PlasmoDB yet.")).toBeVisible();
 
+    await userEvent.click(screen.getByRole("tab", { name: "Paste link or ID" }));
     await userEvent.type(
       screen.getByTestId("open-wdk-strategy-input"),
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/214626640",
@@ -184,6 +205,7 @@ describe("the VEuPathDB strategy import dialog", () => {
   it("shows an example link on the site the researcher works on", async () => {
     renderDialog(true, "toxodb");
 
+    await userEvent.click(screen.getByRole("tab", { name: "Paste link or ID" }));
     expect(await screen.findByTestId("open-wdk-strategy-input")).toHaveAttribute(
       "placeholder",
       "https://qa.toxodb.org/toxo.qa/app/workspace/strategies/214626640",
@@ -194,6 +216,7 @@ describe("the VEuPathDB strategy import dialog", () => {
     renderDialog();
     await screen.findByTestId("open-wdk-strategy-pick-214626640");
 
+    await userEvent.click(screen.getByRole("tab", { name: "Paste link or ID" }));
     await userEvent.type(
       screen.getByTestId("open-wdk-strategy-input"),
       "https://qa.toxodb.org/toxo.qa/app/workspace/strategies/330528343",
@@ -210,6 +233,7 @@ describe("the VEuPathDB strategy import dialog", () => {
     renderDialog();
     await screen.findByTestId("open-wdk-strategy-pick-214626640");
 
+    await userEvent.click(screen.getByRole("tab", { name: "Paste link or ID" }));
     await userEvent.type(
       screen.getByTestId("open-wdk-strategy-input"),
       "https://q2.plasmodb.org/plasmo.qa/app/workspace/strategies/7",
@@ -225,6 +249,7 @@ describe("the VEuPathDB strategy import dialog", () => {
     renderDialog();
     await screen.findByTestId("open-wdk-strategy-pick-214626640");
 
+    await userEvent.click(screen.getByRole("tab", { name: "Paste link or ID" }));
     await userEvent.type(
       screen.getByTestId("open-wdk-strategy-input"),
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/strategies/214626640",
@@ -246,6 +271,7 @@ describe("the VEuPathDB strategy import dialog", () => {
     expect(
       await screen.findByText("Your PlasmoDB strategies could not be read: no"),
     ).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Paste link or ID" }));
     expect(screen.getByTestId("open-wdk-strategy-input")).toBeEnabled();
   });
 
