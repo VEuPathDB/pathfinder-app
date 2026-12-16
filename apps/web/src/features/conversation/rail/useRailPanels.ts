@@ -1,5 +1,6 @@
 import { FlaskConical, Workflow, type LucideIcon } from "lucide-react";
 
+import { countStrategySteps } from "@/lib/strategy/stepCount";
 import {
   lastSeenFor,
   useRightRailStore,
@@ -33,7 +34,7 @@ export function useRailPanels(source: RailSource): RailPanelButton[] {
   const togglePanel = useRightRailStore((s) => s.togglePanel);
   const studyOpen = source.study !== null;
   const activity = computeRailActivity(useChatHelpers().messages);
-  const strategyStepCount = source.strategy?.steps.length ?? 0;
+  const strategyStepCount = countStrategySteps(source.strategy?.steps ?? []);
   const hasUpdate: Record<RightRailPanel, boolean> = {
     strategy:
       lastSeen.strategyStepCount !== strategyStepCount ||

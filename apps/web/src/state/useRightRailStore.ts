@@ -11,20 +11,28 @@ import {
 
 import { createPersistedStore, createStore } from "./middleware";
 
+export type ParkedSide = { side: "left" } | { side: "right"; panel: RightRailPanel };
+
 interface SideOrderState {
   lastOpened: Side | null;
+  parkedSide: ParkedSide | null;
   markOpened: (side: Side) => void;
+  setParkedSide: (parked: ParkedSide | null) => void;
 }
 
 export const useSideOrderStore = createStore<SideOrderState>(
   "SideOrderStore",
   (set) => ({
     lastOpened: null,
+    parkedSide: null,
     markOpened: (side) => set({ lastOpened: side }),
+    setParkedSide: (parkedSide) => set({ parkedSide }),
   }),
 );
 
 const markOpened = (side: Side): void => useSideOrderStore.getState().markOpened(side);
+const setParkedSide = (parked: ParkedSide | null): void =>
+  useSideOrderStore.getState().setParkedSide(parked);
 
 export const RIGHT_RAIL_PANELS = ["strategy", "study"] as const;
 
@@ -107,11 +115,29 @@ interface RightRailState {
     panel: RightRailPanel,
     markers: Partial<LastSeen>,
   ) => void;
-  closePanel: () => void;
+  closePanel: (options?: { restoreParked?: boolean }) => void;
   setRightWidth: (width: number) => void;
   autoOpen: (conversationId: string, panel: RightRailPanel) => void;
   setPreviewRevision: (conversationId: string, change: StrategyChange) => void;
   clearPreviewRevision: () => void;
+}
+
+function parkLeftBeforeOpeningRight(): void {
+  if (!useLeftSidebarStore.getState().collapsed) {
+    setParkedSide({ side: "left" });
+    useLeftSidebarStore.setState({ collapsed: true });
+    return;
+  }
+  setParkedSide(null);
+}
+
+function finishClosingRight(restoreParked: boolean): void {
+  const parked = useSideOrderStore.getState().parkedSide;
+  setParkedSide(null);
+  if (restoreParked && parked?.side === "left") {
+    markOpened("left");
+    useLeftSidebarStore.setState({ collapsed: false });
+  }
 }
 
 function withMarkers(
@@ -135,6 +161,7 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
     previewRevision: null,
 
     openPanelId: (conversationId, panel, markers) => {
+      if (get().openPanel === null) parkLeftBeforeOpeningRight();
       markOpened("right");
       set((s) => ({
         openPanel: panel,
@@ -146,8 +173,10 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
       const current = get().openPanel;
       if (current === panel) {
         set({ openPanel: null, previewRevision: null });
+        finishClosingRight(true);
         return;
       }
+      if (current === null) parkLeftBeforeOpeningRight();
       markOpened("right");
       set((s) => ({
         openPanel: panel,
@@ -155,7 +184,15 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
       }));
     },
 
-    closePanel: () => set({ openPanel: null, previewRevision: null }),
+    closePanel: (options) => {
+      const restore = options?.restoreParked !== false;
+      if (get().openPanel === null) {
+        if (!restore) setParkedSide(null);
+        return;
+      }
+      set({ openPanel: null, previewRevision: null });
+      finishClosingRight(restore);
+    },
 
     setRightWidth: (width) =>
       set({
@@ -167,7 +204,10 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
 
     autoOpen: (conversationId, panel) => {
       if (get().autoOpenedConversation === conversationId) return;
-      if (get().openPanel === null) markOpened("right");
+      if (get().openPanel === null) {
+        parkLeftBeforeOpeningRight();
+        markOpened("right");
+      }
       set((s) => ({
         autoOpenedConversation: conversationId,
         openPanel: s.openPanel ?? panel,
@@ -189,9 +229,13 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
     merge: (stored, current) => {
       const parsed = STORED.safeParse(stored);
       if (!parsed.success) return current;
+      const openPanel = retiredPanel(parsed.data.openPanel);
+      if (openPanel !== null) {
+        useLeftSidebarStore.setState({ collapsed: true });
+      }
       return {
         ...current,
-        openPanel: retiredPanel(parsed.data.openPanel),
+        openPanel,
         lastSeen: parsed.data.lastSeen,
         autoOpenedConversation: parsed.data.autoOpenedConversation,
       };
@@ -203,8 +247,27 @@ interface LeftSidebarState {
   collapsed: boolean;
   width: number;
   toggle: () => void;
-  setCollapsed: (value: boolean) => void;
+  setCollapsed: (value: boolean, options?: { restoreParked?: boolean }) => void;
   setWidth: (width: number) => void;
+}
+
+function parkRightBeforeOpeningLeft(): void {
+  const openPanel = useRightRailStore.getState().openPanel;
+  if (openPanel !== null) {
+    setParkedSide({ side: "right", panel: openPanel });
+    useRightRailStore.setState({ openPanel: null, previewRevision: null });
+    return;
+  }
+  setParkedSide(null);
+}
+
+function finishClosingLeft(restoreParked: boolean): void {
+  const parked = useSideOrderStore.getState().parkedSide;
+  setParkedSide(null);
+  if (restoreParked && parked?.side === "right") {
+    markOpened("right");
+    useRightRailStore.setState({ openPanel: parked.panel });
+  }
 }
 
 export const useLeftSidebarStore = createPersistedStore<LeftSidebarState>(
@@ -213,17 +276,48 @@ export const useLeftSidebarStore = createPersistedStore<LeftSidebarState>(
     collapsed: false,
     width: SIDEBAR_WIDTH_PX,
     toggle: () => {
-      if (get().collapsed) markOpened("left");
-      set((s) => ({ collapsed: !s.collapsed }));
+      const nextCollapsed = !get().collapsed;
+      if (!nextCollapsed) {
+        parkRightBeforeOpeningLeft();
+        markOpened("left");
+        set({ collapsed: false });
+        return;
+      }
+      set({ collapsed: true });
+      finishClosingLeft(true);
     },
-    setCollapsed: (value) => {
-      if (!value) markOpened("left");
-      set({ collapsed: value });
+    setCollapsed: (value, options) => {
+      const restore = options?.restoreParked !== false;
+      if (get().collapsed === value) {
+        if (value && !restore) setParkedSide(null);
+        return;
+      }
+      if (!value) {
+        parkRightBeforeOpeningLeft();
+        markOpened("left");
+        set({ collapsed: false });
+        return;
+      }
+      set({ collapsed: true });
+      finishClosingLeft(restore);
     },
     setWidth: (width) => set({ width }),
   }),
   {
     name: "strategist-left-sidebar",
     partialize: (s) => ({ collapsed: s.collapsed }),
+    merge: (stored, current) => {
+      const record =
+        typeof stored === "object" && stored !== null
+          ? (stored as Partial<LeftSidebarState>)
+          : {};
+      const collapsed =
+        useRightRailStore.getState().openPanel !== null
+          ? true
+          : typeof record.collapsed === "boolean"
+            ? record.collapsed
+            : current.collapsed;
+      return { ...current, collapsed };
+    },
   },
 );

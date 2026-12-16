@@ -152,7 +152,7 @@ async def get_strategy(
         record_type=graph.record_type,
         wdk_strategy_id=wdk_strategy_id,
         is_built=wdk_strategy_id is not None,
-        step_count=len(graph.steps),
+        step_count=graph.site_step_count(),
         root_count=root_count,
         description=shown_description(graph),
         steps=steps,

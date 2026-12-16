@@ -57,7 +57,7 @@ export function CompactStrategyView({
   return (
     <div className="flex flex-col gap-3 px-3 py-3">
       {stages.length > 0 && (
-        <ol data-testid="compact-strategy-view" className="flex flex-col gap-0.5">
+        <ol data-testid="compact-strategy-view" className="flex flex-col">
           <PipelineStagesView
             stages={stages}
             allSteps={strategy.steps}

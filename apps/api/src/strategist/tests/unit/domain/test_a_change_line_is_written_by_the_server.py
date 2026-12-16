@@ -56,7 +56,11 @@ def test_the_line_states_its_steps_and_counts() -> None:
             c.model_dump(by_alias=True)["countText"],
         )
         for c in (built, moved, pending)
-    ] == [("2 steps", "375"), ("2 steps", "479 -> 375"), ("2 steps", None)]
+    ] == [
+        ("2 strategy steps", "375"),
+        ("2 strategy steps", "479 -> 375"),
+        ("2 strategy steps", None),
+    ]
 
 
 def test_each_side_states_the_genes_it_moved() -> None:

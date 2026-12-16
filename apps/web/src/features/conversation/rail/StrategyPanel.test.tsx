@@ -442,7 +442,7 @@ describe("StrategyPanel (turn time-travel preview)", () => {
           rootStepId: "rev_s1",
           rows: [],
           headline: [],
-          stepsText: "1 step -> 479 genes",
+          stepsText: "1 strategy step -> 479 genes",
           countText: "479",
           addedText: "+479 genes",
           droppedText: null,
@@ -468,7 +468,7 @@ describe("StrategyPanel (turn time-travel preview)", () => {
     render(<StrategyPanel source={railSourceFixture({ strategy: STRATEGY })} />);
 
     expect(screen.getByTestId("rail-preview-banner")).toHaveTextContent(
-      "1 step -> 479 genes",
+      "1 strategy step -> 479 genes",
     );
     expect(screen.getByTestId("compact-step-row-rev_s1")).toBeInTheDocument();
     expect(screen.getByTestId("compact-step-params-rev_s1")).toHaveTextContent(

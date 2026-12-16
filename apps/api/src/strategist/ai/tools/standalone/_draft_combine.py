@@ -132,6 +132,11 @@ def fold_combine(
             )
         )
         organisms = list(dict.fromkeys([*organisms, *side.organisms]))
+        expanded_name = (
+            side.label.strip()
+            if side.ast.operator is not None and side.label.strip()
+            else None
+        )
         ast = StrategyStepNode(
             id=handle if is_last else f"{handle}_part_{idx}",
             search_name=COMBINE_SEARCH_NAME,
@@ -141,6 +146,7 @@ def fold_combine(
             operator=op,
             primary_input=ast,
             secondary_input=side.ast,
+            expanded_name=expanded_name,
         )
     if len(sides) > _PAIR_COUNT and op != CombineOp.UNION and len(genes) > 0:
         _add_flags(

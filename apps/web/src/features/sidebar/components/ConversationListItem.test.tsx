@@ -86,4 +86,13 @@ describe("ConversationListItem chat link", () => {
     expect(chatUrl("c1")).toBe("/conversation/c1");
     expect(screen.getByRole("link")).toHaveAttribute("href", chatUrl("c1"));
   });
+
+  it("labels strategy step counts clearly with singular and plural forms", () => {
+    renderItem({ item: { ...makeItem(), stepCount: 1 } });
+    expect(screen.getByText(/1 strategy step\b/)).toBeInTheDocument();
+
+    cleanup();
+    renderItem({ item: { ...makeItem(), stepCount: 4 } });
+    expect(screen.getByText(/4 strategy steps\b/)).toBeInTheDocument();
+  });
 });

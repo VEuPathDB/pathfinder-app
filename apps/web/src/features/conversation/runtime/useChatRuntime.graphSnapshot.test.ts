@@ -106,7 +106,7 @@ describe("useChatRuntime, a graph snapshot", () => {
   });
 
   it("leaves the rail closed when the panel would float over the chat", async () => {
-    window.innerWidth = 1280;
+    window.innerWidth = 940;
     await sendBuildTurn();
 
     expect(useRightRailStore.getState()).toMatchObject({

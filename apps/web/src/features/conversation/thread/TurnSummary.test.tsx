@@ -132,7 +132,7 @@ const CHANGE = {
     ],
     stepCount: 1,
     countAfter: 375,
-    stepsText: "1 step",
+    stepsText: "1 strategy step",
     countText: "375",
     addedText: null,
     droppedText: null,

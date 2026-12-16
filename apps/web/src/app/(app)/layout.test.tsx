@@ -37,43 +37,21 @@ vi.mock("@/app/hooks/useSidebarResize", () => ({
     startDragging: vi.fn(),
   }),
 }));
-vi.mock("@/features/sidebar/components/ConversationSidebar", async () => {
-  const { SidebarFooter } = await import("@/features/sidebar/components/SidebarFooter");
-  return {
-    ConversationSidebar: ({
-      displayControl,
-      offersAudits,
-      onOpenSettings,
-      showFooter = true,
-      onCollapse,
-    }: {
-      displayControl?: React.ReactNode;
-      offersAudits?: boolean;
-      onOpenSettings?: () => void;
-      showFooter?: boolean;
-      onCollapse?: () => void;
-    }) => (
-      <div data-testid="conversation-sidebar">
-        {onCollapse !== undefined && (
-          <button
-            type="button"
-            data-testid="sidebar-collapse-button"
-            onClick={onCollapse}
-          >
-            Collapse conversation sidebar
-          </button>
-        )}
-        {showFooter && (
-          <SidebarFooter
-            displayControl={displayControl}
-            {...(offersAudits !== undefined && { offersAudits })}
-            onOpenSettings={onOpenSettings ?? (() => {})}
-          />
-        )}
-      </div>
-    ),
-  };
-});
+vi.mock("@/features/sidebar/components/ConversationSidebar", () => ({
+  ConversationSidebar: ({ onCollapse }: { onCollapse?: () => void }) => (
+    <div data-testid="conversation-sidebar">
+      {onCollapse !== undefined && (
+        <button
+          type="button"
+          data-testid="sidebar-collapse-button"
+          onClick={onCollapse}
+        >
+          Collapse conversation sidebar
+        </button>
+      )}
+    </div>
+  ),
+}));
 vi.mock("@/features/settings/components/SettingsPage", () => ({
   SettingsPage: ({ open, tab }: { open: boolean; tab: string }) => (
     <div data-testid="settings-page" data-open={String(open)} data-tab={tab} />
@@ -211,6 +189,7 @@ describe("AppShellLayout for a session the website has not signed in", () => {
   });
 
   it("draws the sidebar beside the content once the session is signed in", () => {
+    address.path = "/audits";
     drawSession(true);
 
     expect(screen.getByTestId("conversation-sidebar")).toBeInTheDocument();
@@ -218,6 +197,7 @@ describe("AppShellLayout for a session the website has not signed in", () => {
     expect(screen.getByTestId("routed-content")).toBeInTheDocument();
     expect(screen.queryByTestId("signed-out-notice")).not.toBeInTheDocument();
     expect(screen.getByTestId("data-notice")).toBeInTheDocument();
+    address.path = "/conversation";
   });
 
   it("closes the conversation list from the backdrop a narrow window draws", async () => {
@@ -272,12 +252,13 @@ describe("AppShellLayout settings modal", () => {
     address.path = "/conversation";
   });
 
-  it("opens from the gear beside Help in the sidebar footer", async () => {
+  it("opens from the gear beside Help in the top-right header", async () => {
     address.path = "/audits";
     drawSession(true);
     expect(screen.getByTestId("settings-page")).toHaveAttribute("data-open", "false");
-    const help = screen.getByRole("link", { name: "Help" });
-    const gear = screen.getByRole("button", { name: "Settings" });
+    const header = screen.getByTestId("collapsed-shell-header");
+    const help = within(header).getByRole("link", { name: "Help" });
+    const gear = within(header).getByRole("button", { name: "Settings" });
     expect(help.nextElementSibling).toBe(gear);
 
     await userEvent.click(gear);
@@ -286,28 +267,31 @@ describe("AppShellLayout settings modal", () => {
     expect(screen.getByTestId("settings-page")).toHaveAttribute("data-tab", "model");
   });
 
-  it("keeps one gear on a conversation and moves controls to the top bar when collapsed", async () => {
+  it("keeps one gear in the top bar whether the sidebar is open or collapsed", async () => {
     address.path = "/audits";
     drawSession(true);
 
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
+    const header = screen.getByTestId("collapsed-shell-header");
+    expect(within(header).getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(within(header).getByRole("link", { name: "Help" })).toBeVisible();
+    expect(within(header).getByRole("button", { name: "Display size" })).toBeVisible();
+    expect(within(header).queryByTestId("sidebar-open-button")).toBeNull();
 
     await userEvent.click(screen.getByTestId("sidebar-collapse-button"));
 
     await waitFor(() =>
       expect(screen.queryByTestId("conversation-sidebar")).toBeNull(),
     );
-    const header = screen.getByTestId("collapsed-shell-header");
+    expect(within(header).getByTestId("sidebar-open-button")).toBeVisible();
     expect(within(header).getByRole("button", { name: "Settings" })).toBeVisible();
-    expect(within(header).getByRole("link", { name: "Help" })).toBeVisible();
-    expect(within(header).getByRole("button", { name: "Display size" })).toBeVisible();
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
 
     await userEvent.click(screen.getByTestId("sidebar-open-button"));
     await waitFor(() =>
       expect(screen.getByTestId("conversation-sidebar")).toBeVisible(),
     );
-    expect(screen.queryByTestId("collapsed-shell-header")).toBeNull();
+    expect(within(header).queryByTestId("sidebar-open-button")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
   });
 

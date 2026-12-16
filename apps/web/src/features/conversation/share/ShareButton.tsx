@@ -24,18 +24,16 @@ export function ShareButton({
       <Button
         type="button"
         variant="ghost"
-        size={onPhone ? "icon" : "sm"}
+        size={onPhone ? "icon" : "icon-sm"}
         aria-label="Share"
+        title="Share"
         onClick={() => setOpen(true)}
         className={cn(
-          "transition-transform active:scale-[0.98]",
-          onPhone
-            ? "size-11 shrink-0"
-            : "h-8 gap-1.5 rounded-full border border-border bg-background/85 px-3 text-xs shadow-sm backdrop-blur",
+          "text-muted-foreground transition-colors hover:text-foreground active:scale-[0.98]",
+          onPhone && "size-11 shrink-0",
         )}
       >
-        <Share2 className="size-3.5" aria-hidden />
-        {onPhone ? null : <span>Share</span>}
+        <Share2 className={onPhone ? "size-3.5" : "h-4 w-4"} aria-hidden />
       </Button>
       {open ? (
         <ShareDialog conversationId={conversationId} open onOpenChange={setOpen} />

@@ -26,9 +26,7 @@ vi.mock("@/features/sidebar/hooks/useChatListFetching", () => ({
     dismissedChats: listed.dismissed,
     isLoading: false,
     isFetched: true,
-    isSyncing: false,
     invalidate: () => Promise.resolve(),
-    handleManualRefresh: () => Promise.resolve(),
   }),
 }));
 
@@ -113,5 +111,17 @@ describe("the name a conversation row shows before its title arrives", () => {
       expect.stringContaining(DEFAULT_STREAM_NAME),
     ]);
     expect(screen.queryByText("find kinases")).toBeNull();
+  });
+
+  it("shows Conversations title and full-width search without refresh or open-strategy buttons", () => {
+    listed.chats = [];
+    const { queryClient, Wrapper } = createSuspenseWrapper();
+    queryClient.setQueryData(sitesOptions().queryKey, SITES);
+    render(<Wrapper>{sidebar()}</Wrapper>);
+
+    expect(screen.getByText("Conversations")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search conversations...")).toBeInTheDocument();
+    expect(screen.queryByTestId("conversations-refresh-button")).toBeNull();
+    expect(screen.queryByTestId("open-wdk-strategy-button")).toBeNull();
   });
 });

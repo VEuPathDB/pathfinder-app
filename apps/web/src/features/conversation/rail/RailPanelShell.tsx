@@ -26,7 +26,7 @@ export function RailPanelShell({
           <Button
             variant="ghost"
             size="icon-xs"
-            onClick={close}
+            onClick={() => close()}
             aria-label={`Close ${title}`}
           >
             <X className="h-4 w-4" aria-hidden />

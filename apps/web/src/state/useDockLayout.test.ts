@@ -43,11 +43,17 @@ describe("useDockLayout", () => {
 describe("railMayOpenItself", () => {
   it("refuses when the rail would float over the chat", () => {
     useRightRailStore.setState({ openPanel: null });
-    window.innerWidth = 1280;
+    window.innerWidth = 900;
     expect(railMayOpenItself(true)).toBe(false);
   });
 
-  it("allows on a page that draws no sidebar where the sidebar would have crowded it", () => {
+  it("allows when closing the left sidebar leaves room for the rail beside the chat", () => {
+    useRightRailStore.setState({ openPanel: null });
+    window.innerWidth = 1280;
+    expect(railMayOpenItself(true)).toBe(true);
+  });
+
+  it("allows on a page that draws no sidebar", () => {
     useRightRailStore.setState({ openPanel: null });
     window.innerWidth = 1280;
     expect(railMayOpenItself(false)).toBe(true);

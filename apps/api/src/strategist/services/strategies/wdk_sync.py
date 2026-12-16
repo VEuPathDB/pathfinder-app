@@ -18,6 +18,7 @@ from veupathdb_mcp.wdk import (
 )
 
 from strategist.domain.strategy.combine_naming import given_by_a_researcher
+from strategist.domain.strategy.step_count import tree_step_count
 from strategist.domain.strategy.step_words import StepWords
 from strategist.evals.scoring import root_count
 from strategist.persistence.models import ConversationStrategyView
@@ -126,7 +127,7 @@ async def sync_to_chat(
             strategy_ast=payload,
             record_type=payload.record_type,
             is_saved=is_saved,
-            step_count=len(walk(payload.root)),
+            step_count=tree_step_count(payload.root),
         ),
     )
 
@@ -226,7 +227,7 @@ async def lazy_fetch_wdk_detail(
             ConversationUpdate(
                 strategy_ast=payload,
                 record_type=payload.record_type,
-                step_count=len(walk(payload.root)),
+                step_count=tree_step_count(payload.root),
                 estimated_size=root_count(payload),
                 estimated_size_set=True,
                 is_saved=is_saved,

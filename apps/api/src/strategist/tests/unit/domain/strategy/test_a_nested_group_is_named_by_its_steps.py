@@ -130,3 +130,34 @@ def test_a_single_step_on_the_secondary_side_is_no_group() -> None:
         ("b", "Signal peptide", None),
         ("root", "Intersect", None),
     ]
+
+
+def test_an_explicit_name_on_a_non_saved_nested_group_is_kept() -> None:
+    steps = _named(
+        _leaf("taxon", "Genes by taxon"),
+        _leaf("a", "PEXEL motif"),
+        _leaf("b", "Signal peptide"),
+        _combine("exported", "a", "b"),
+        _combine(
+            "root",
+            "taxon",
+            "exported",
+            CombineOp.INTERSECT,
+            expanded_name="  Export signal group  ",
+        ),
+    )
+
+    assert steps["root"].expanded_name == "Export signal group"
+
+
+def test_a_non_nested_leaf_secondary_clears_stale_expanded_name() -> None:
+    steps = _named(
+        _leaf("a", "PEXEL motif"),
+        _leaf("b", "Signal peptide"),
+        _combine("root", "a", "b", CombineOp.INTERSECT, expanded_name="Stale label"),
+    )
+
+    assert (steps["root"].display_name, steps["root"].expanded_name) == (
+        "Intersect",
+        None,
+    )

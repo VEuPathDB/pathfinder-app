@@ -3,14 +3,21 @@ import { type Locator, type Page, expect } from "@playwright/test";
 import { waitForConversationRoute, waitForDraftChatRoute } from "./navigation";
 
 export class SidebarPage {
-  readonly refreshButton: Locator;
   readonly newButton: Locator;
   readonly searchInput: Locator;
 
   constructor(private page: Page) {
-    this.refreshButton = page.getByTestId("conversations-refresh-button");
     this.newButton = page.getByTestId("conversations-new-button");
     this.searchInput = page.getByTestId("conversations-search-input");
+  }
+
+  /** Ensure the left conversation sidebar is open before interacting with its rows. */
+  async ensureOpen() {
+    const openButton = this.page.getByTestId("sidebar-open-button");
+    if (await openButton.isVisible().catch(() => false)) {
+      await openButton.click();
+    }
+    await expect(this.searchInput).toBeVisible({ timeout: 10_000 });
   }
 
   /** All conversation items in the sidebar. */
@@ -29,26 +36,31 @@ export class SidebarPage {
    *  conversation id from the URL. A send() before the URL moves posts into
    *  the previous conversation. */
   async createNew() {
+    await this.ensureOpen();
     await this.newButton.click();
     await waitForDraftChatRoute(this.page);
   }
 
   async search(query: string) {
+    await this.ensureOpen();
     await this.searchInput.fill(query);
   }
 
   async clearSearch() {
+    await this.ensureOpen();
     await this.searchInput.clear();
   }
 
   /** Open one conversation and wait for the router to put its id in the URL. */
   async selectConversation(conversationId: string) {
+    await this.ensureOpen();
     await this.item(conversationId).click();
     await waitForConversationRoute(this.page, conversationId);
   }
 
   /** Open the dropdown menu on a conversation item via the "..." button. */
   private async openMenu(conversationId: string) {
+    await this.ensureOpen();
     // Hover to reveal the overflow menu button, then click it
     await this.item(conversationId).hover();
     await this.item(conversationId)
@@ -75,22 +87,21 @@ export class SidebarPage {
       .click();
   }
 
-  async refresh() {
-    await this.refreshButton.click();
-  }
-
   /** Assert at least one conversation item is rendered. */
   async expectAtLeastOneConversation(timeout = 15_000) {
+    await this.ensureOpen();
     await expect.poll(() => this.items.count(), { timeout }).toBeGreaterThan(0);
   }
 
   async expectConversationName(conversationId: string, name: string | RegExp) {
+    await this.ensureOpen();
     const pattern = typeof name === "string" ? new RegExp(name) : name;
     await expect(this.item(conversationId)).toContainText(pattern);
   }
 
   /** Get the first conversation item's data-conversation-id. */
   async firstConversationId(): Promise<string> {
+    await this.ensureOpen();
     await expect.poll(() => this.items.count(), { timeout: 15_000 }).toBeGreaterThan(0);
     const ids = await this.items.evaluateAll((rows) =>
       rows.map((row) => row.getAttribute("data-conversation-id") ?? ""),
@@ -119,6 +130,7 @@ export class SidebarPage {
 
   /** Expand the Recently deleted section; a no-op when it is already open. */
   async expandDismissed() {
+    await this.ensureOpen();
     await expect(this.dismissedToggle).toBeVisible({ timeout: 15_000 });
     // The rows are in the DOM only while the section is open, so their count
     // says whether the toggle still has to be clicked.
@@ -130,6 +142,7 @@ export class SidebarPage {
 
   /** Click the Restore button on a specific dismissed item. */
   async restoreDismissed(conversationId: string) {
+    await this.ensureOpen();
     const item = this.dismissedItem(conversationId);
     await expect(item).toBeVisible({ timeout: 10_000 });
     await item.getByTestId("dismissed-restore-button").click();
@@ -137,6 +150,7 @@ export class SidebarPage {
 
   /** Assert the dismissed toggle shows the expected count. */
   async expectDismissedCount(count: number) {
+    await this.ensureOpen();
     await expect(this.dismissedToggle).toContainText(`Recently deleted (${count})`, {
       timeout: 15_000,
     });
@@ -144,6 +158,7 @@ export class SidebarPage {
 
   /** Assert the dismissed toggle is not visible (no dismissed items). */
   async expectNoDismissedSection() {
+    await this.ensureOpen();
     await expect(this.dismissedToggle).not.toBeVisible({ timeout: 10_000 });
   }
 

@@ -22,6 +22,7 @@ from strategist.domain.strategy.revision import (
     strategy_revision_of_raw,
 )
 from strategist.domain.strategy.shown_parameters import Sheets
+from strategist.domain.strategy.step_count import strategy_step_count
 from strategist.domain.strategy.step_words import StepWords
 from strategist.domain.unread import Unread
 from strategist.persistence.models import ConversationStrategyView
@@ -267,7 +268,9 @@ def build_conversation_summary(
         wdk_url=wdk_url,
         gene_set_id=strategy.gene_set_id,
         is_saved=strategy.is_saved,
-        step_count=strategy.step_count,
+        step_count=(
+            strategy_step_count(payload) if payload is not None else strategy.step_count
+        ),
         estimated_size=strategy.estimated_size,
         created_at=conversation.created_at or datetime.now(UTC),
         updated_at=conversation.updated_at or datetime.now(UTC),

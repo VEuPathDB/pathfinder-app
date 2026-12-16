@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 
 import type { ConversationResponse } from "@strategist/shared/generated/types/ConversationResponse";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
@@ -17,9 +16,7 @@ export interface ChatListFetchingResult {
   dismissedChats: ConversationResponse[];
   isLoading: boolean;
   isFetched: boolean;
-  isSyncing: boolean;
   invalidate: () => Promise<void>;
-  handleManualRefresh: () => Promise<void>;
 }
 
 export function useChatListFetching({
@@ -27,8 +24,6 @@ export function useChatListFetching({
 }: UseChatListFetchingArgs): ChatListFetchingResult {
   const { data: authStatus } = useQuery(authStatusOptions(siteId));
   const queryClient = useQueryClient();
-
-  const [isSyncing, setIsSyncing] = useState(false);
 
   const queryEnabled = authStatus?.signedIn === true && siteId !== "";
 
@@ -45,22 +40,11 @@ export function useChatListFetching({
     ]);
   };
 
-  const handleManualRefresh = async () => {
-    setIsSyncing(true);
-    try {
-      await invalidate();
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   return {
     chats: listQuery.data ?? [],
     dismissedChats: dismissedQuery.data ?? [],
     isLoading: listQuery.isLoading,
     isFetched: listQuery.isFetched,
-    isSyncing,
     invalidate,
-    handleManualRefresh,
   };
 }

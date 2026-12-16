@@ -20,6 +20,7 @@ from strategist.domain.strategy.revision import (
     parse_strategy_ast,
     without_wdk_ids,
 )
+from strategist.domain.strategy.step_count import strategy_step_count
 from strategist.domain.strategy.strategy_description import strategy_description
 from strategist.persistence.models import PersistedStrategyGraph
 from strategist.services.eda.analysis_document import analysis_documents
@@ -83,16 +84,9 @@ def _plan_only(ast: StrategyAst, refusal: str | None = None) -> MaterializedStra
     return MaterializedStrategy(
         strategy_ast=ast.model_dump(by_alias=True, exclude_none=True, mode="json"),
         record_type=ast.record_type or None,
-        step_count=_step_total(ast),
+        step_count=strategy_step_count(ast),
         wdk_strategy_id=None,
     )
-
-
-def _step_total(ast: StrategyAst) -> int:
-    total = len(walk(ast.root))
-    for detached in ast.detached_roots:
-        total += len(walk(detached))
-    return total
 
 
 async def materialize_strategy_snapshot(
@@ -177,7 +171,7 @@ async def materialize_strategy_snapshot(
     return MaterializedStrategy(
         strategy_ast=pushed.model_dump(by_alias=True, exclude_none=True, mode="json"),
         record_type=pushed.record_type or None,
-        step_count=_step_total(pushed),
+        step_count=strategy_step_count(pushed),
         wdk_strategy_id=result.wdk_strategy_id,
         created_wdk_strategy=result.created_wdk_strategy,
     )

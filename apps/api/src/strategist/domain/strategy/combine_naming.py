@@ -80,14 +80,25 @@ def step_label(step: StrategyStep | StrategyStepNode) -> str:
 
 def name_the_combines(steps: Mapping[str, StrategyStep]) -> None:
     """Give each combine no researcher named its operator's label, and name each
-    nested group no saved strategy names after the steps inside it."""
+    nested group no saved strategy names after its explicit name or its steps."""
     for step in steps.values():
         if step.kind is StepKind.COMBINE:
             step.display_name = combine_name(
                 step.display_name, step.search_name, step.operator
             )
             if step.expanded_strategy_id is None:
-                step.expanded_name = _group_name(steps, step.secondary_input_id)
+                group = (
+                    steps.get(step.secondary_input_id)
+                    if step.secondary_input_id is not None
+                    else None
+                )
+                if group is not None and group.kind is StepKind.COMBINE:
+                    explicit = (step.expanded_name or "").strip()
+                    step.expanded_name = explicit or _group_name(
+                        steps, step.secondary_input_id
+                    )
+                else:
+                    step.expanded_name = None
 
 
 def _group_name(steps: Mapping[str, StrategyStep], group_id: str | None) -> str | None:

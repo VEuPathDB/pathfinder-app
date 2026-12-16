@@ -1,6 +1,12 @@
 "use client";
 
-import { CircleHelp, PanelLeftOpen, Settings, SquarePen } from "lucide-react";
+import {
+  CircleHelp,
+  PanelLeftOpen,
+  Settings,
+  ShieldCheck,
+  SquarePen,
+} from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import { Fragment, useId } from "react";
@@ -11,10 +17,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DisplaySizeControl } from "@/features/settings/components/DisplaySizeControl";
 import { PHONE_QUERY } from "@/lib/layout/viewport";
 import { useEntrance } from "@/lib/motion";
-import { chatRoot, helpUrl } from "@/lib/routes";
+import { auditsUrl, chatRoot, helpUrl } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 import { usePhoneBarStore } from "@/state/usePhoneBarStore";
 import { useLeftSidebarStore } from "@/state/useRightRailStore";
+import { useSessionStore } from "@/state/useSessionStore";
 import { useSettingsModalStore } from "@/state/useSettingsModalStore";
 
 import { ShareButton } from "../share/ShareButton";
@@ -102,9 +109,11 @@ export function RailToggle({
   const phoneSlot = usePhoneBarStore((s) => s.slot);
   const leftCollapsed = useLeftSidebarStore((s) => s.collapsed);
   const toggleLeft = useLeftSidebarStore((s) => s.toggle);
+  const offersAudits = useSessionStore((s) => s.offersAudits);
   const openSettings = useSettingsModalStore((s) => s.open);
   const onPhone = useMediaQuery(PHONE_QUERY);
   const showCollapsedDesktopControls = showHeader && leftCollapsed && !onPhone;
+  const showDesktopUtilities = showHeader && !onPhone;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -159,9 +168,22 @@ export function RailToggle({
             phoneSlot !== null && "max-sm:hidden",
           )}
         >
-          {showCollapsedDesktopControls && (
+          {showDesktopUtilities && (
             <div className="flex items-center gap-1">
               <DisplaySizeControl side="bottom" align="end" />
+              {offersAudits && (
+                <Link
+                  href={auditsUrl()}
+                  aria-label="Audits"
+                  title="Audits"
+                  className={cn(
+                    buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                    "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden />
+                </Link>
+              )}
               <Link
                 href={helpUrl()}
                 aria-label="Help"

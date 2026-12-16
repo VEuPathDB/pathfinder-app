@@ -22,7 +22,6 @@ export class ChatPage {
   readonly sendButton: Locator;
   readonly stopButton: Locator;
   readonly newChatButton: Locator;
-  readonly refreshConversationsButton: Locator;
   readonly variantComparison: Locator;
   private readonly conversationReads: () => number;
 
@@ -34,7 +33,6 @@ export class ChatPage {
     this.sendButton = page.getByTestId("send-button");
     this.stopButton = page.getByTestId("stop-button");
     this.newChatButton = page.getByRole("button", { name: "New conversation" });
-    this.refreshConversationsButton = page.getByTestId("conversations-refresh-button");
     this.variantComparison = page.getByTestId("data-variant-comparison");
   }
 
@@ -60,27 +58,10 @@ export class ChatPage {
    *  turn is being waited on. It is the evidence `expectIdle` reports on. */
   private repliesBeforeTurn: number | null = null;
 
-  /** The sidebar row for one conversation. The same id also marks its
-   *  dismissed row and its subtree rows, so the testid names which one. */
-  private conversationRow(strategyId: string): Locator {
-    return this.page.locator(
-      `[data-testid="conversation-item"][data-conversation-id="${strategyId}"]`,
-    );
-  }
-
-  /** Open one conversation from the sidebar and wait for the router to put its
-   *  id in the URL. A send() before the URL moves posts into the previous
-   *  conversation. */
-  private async openConversationRow(strategyId: string) {
-    const conversationItem = this.conversationRow(strategyId);
-    await expect(conversationItem).toBeVisible({ timeout: 10_000 });
-    await conversationItem.click();
-    await waitForConversationRoute(this.page, strategyId);
-  }
-
   /** Start a fresh conversation so the test is isolated from prior state. */
   async newChat(siteId?: string) {
-    const base = `${new URL(this.page.url()).origin}${BASE_PATH}`;
+    const origin = new URL(this.page.url()).origin;
+    const base = `${origin}${BASE_PATH}`;
     const selected = siteId ?? (await currentSiteId(this.page));
     const created = await this.page
       .context()
@@ -102,8 +83,8 @@ export class ChatPage {
       throw new Error("openStrategy returned no conversationId");
     }
     this.lastStrategyId = strategyId;
-    await this.refreshConversationsButton.click();
-    await this.openConversationRow(strategyId);
+    await this.page.goto(`${base}/conversation/${encodeURIComponent(strategyId)}`);
+    await waitForConversationRoute(this.page, strategyId);
     await expect(this.composer).toBeVisible({ timeout: 10_000 });
     await expect(this.userMessages).toHaveCount(0, { timeout: 10_000 });
     await expect(this.assistantMessages).toHaveCount(0, { timeout: 10_000 });

@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ConversationItem } from "@/features/sidebar/components/conversationSidebarTypes";
-import { formatSidebarTime } from "@/features/sidebar/formatTime";
+import { formatSidebarTime } from "@/lib/utils/formatRelativeTime";
 import { chatUrl } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 

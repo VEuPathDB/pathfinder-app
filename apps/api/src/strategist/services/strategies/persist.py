@@ -8,10 +8,11 @@ transaction; a caller that does not takes the lock for the write alone.
 from __future__ import annotations
 
 from assistant_core.platform.logging import get_logger
-from veupathdb.domain.strategy import StrategyAst, walk
+from veupathdb.domain.strategy import StrategyAst
 from veupathdb.errors import VEuPathDBError
 
 from strategist.domain.strategy.session import StrategyGraph
+from strategist.domain.strategy.step_count import strategy_step_count
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
 from strategist.persistence.repositories.conversation_update import (
@@ -74,7 +75,7 @@ async def persist_strategy_ast_to_conversation(
                     wdk_strategy_id_set=sync_result is not None,
                     wdk_strategy_created_here=True if minted else None,
                     is_saved=False if minted else None,
-                    step_count=_total_step_count(merged_ast),
+                    step_count=strategy_step_count(merged_ast),
                     replaced_wdk_step_ids=list(
                         ensure_sync_state(deps.strategy_session).replaced_wdk_step_ids
                     ),
@@ -103,14 +104,6 @@ def _minted(sync_result: SyncResult | None) -> bool:
     because VEuPathDB creates it unsaved; every other sync leaves both as they
     stand."""
     return sync_result is not None and sync_result.created_wdk_strategy
-
-
-def _total_step_count(ast: StrategyAst) -> int:
-    """Every step the researcher can see, pushed or not yet combined."""
-    total = len(walk(ast.root))
-    for detached in ast.detached_roots:
-        total += len(walk(detached))
-    return total
 
 
 async def _clear_persisted_strategy(deps: StrategyMutationContext) -> None:

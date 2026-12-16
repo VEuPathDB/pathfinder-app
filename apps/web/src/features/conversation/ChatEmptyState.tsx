@@ -1,11 +1,15 @@
 "use client";
 
 import { AuiIf, ThreadPrimitive } from "@assistant-ui/react";
+import { FolderOpen } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 
 import { siteShortName } from "@strategist/shared";
 
+import { Button } from "@/components/ui/button";
 import suggestedQuestions from "@/features/conversation/data/suggestedQuestions.json";
+import { OpenWdkStrategyDialog } from "@/features/conversation/openStrategy/OpenWdkStrategyDialog";
 import {
   DEFAULT_ASSISTANT_ID,
   assistantChoice,
@@ -26,11 +30,12 @@ const suggestionEase = [0.22, 1, 0.36, 1] as const;
 
 export function ChatEmptyState({ assistantId }: { assistantId: string }) {
   const siteId = useSessionStore((s) => s.selectedSite);
+  const [showOpenWdkStrategy, setShowOpenWdkStrategy] = useState(false);
   const choice = assistantChoice(assistantId);
+  const isDefaultAssistant = assistantId === DEFAULT_ASSISTANT_ID;
   // The suggestion bank asks for strategies, which only the default assistant
   // builds.
-  const suggestions =
-    assistantId === DEFAULT_ASSISTANT_ID ? suggestionsForSite(siteId) : [];
+  const suggestions = isDefaultAssistant ? suggestionsForSite(siteId) : [];
   const heading = `${siteShortName(siteId)} Strategist`;
   const headingEntrance = useEntrance({
     initial: { opacity: 0, y: 8 },
@@ -84,7 +89,29 @@ export function ChatEmptyState({ assistantId }: { assistantId: string }) {
             ))}
           </div>
         )}
+        {isDefaultAssistant && (
+          <div className="mt-4">
+            <Button
+              data-testid="open-wdk-strategy-button"
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowOpenWdkStrategy(true)}
+              className="gap-1.5 text-muted-foreground hover:text-foreground"
+            >
+              <FolderOpen className="size-4" aria-hidden />
+              <span>Open a VEuPathDB strategy</span>
+            </Button>
+          </div>
+        )}
       </div>
+      {showOpenWdkStrategy && (
+        <OpenWdkStrategyDialog
+          open
+          onOpenChange={setShowOpenWdkStrategy}
+          siteId={siteId}
+        />
+      )}
     </AuiIf>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMessageTime, formatSidebarTime } from "./formatTime";
+import { formatMessageTime, formatSidebarTime } from "./formatRelativeTime";
 
 describe("formatMessageTime", () => {
   it("returns empty string for invalid ISO input", () => {

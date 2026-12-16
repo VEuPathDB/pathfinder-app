@@ -6,7 +6,6 @@ from veupathdb.domain.parameters import InputDatasetValue
 from veupathdb.domain.strategy import (
     StrategyStep,
     StrategyStepNode,
-    walk,
 )
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import (
@@ -16,6 +15,7 @@ from veupathdb.wdk import (
     WDKStrategyDetails,
 )
 
+from strategist.domain.strategy.step_count import tree_step_count
 from strategist.domain.strategy.validate import validate_strategy
 from strategist.domain.unread import Unread
 from strategist.platform.errors import StrategyCompilationError
@@ -218,7 +218,7 @@ def sync_result(
         counts=counts,
         root_count=counts.get(root.id),
         zero_step_ids=sorted(sid for sid, c in counts.items() if c == 0),
-        step_count=len(walk(root)),
+        step_count=tree_step_count(root),
         created_wdk_strategy=written.created,
     )
 

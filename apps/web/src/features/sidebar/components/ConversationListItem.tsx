@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ConversationItem } from "@/features/sidebar/components/conversationSidebarTypes";
-import { formatSidebarTime } from "@/features/sidebar/formatTime";
+import { formatSidebarTime } from "@/lib/utils/formatRelativeTime";
 import { DEFAULT_ASSISTANT_ID, assistantLabel } from "@/lib/assistants";
 import { chatUrl } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
@@ -48,7 +48,7 @@ export function ConversationListItem({
     metaParts.push(assistantLabel(item.assistantId));
   }
   if (item.stepCount > 0) {
-    metaParts.push(`${item.stepCount} step${item.stepCount === 1 ? "" : "s"}`);
+    metaParts.push(`${item.stepCount} strategy step${item.stepCount === 1 ? "" : "s"}`);
   }
   metaParts.push(formatSidebarTime(item.updatedAt));
 

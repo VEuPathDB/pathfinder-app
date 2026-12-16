@@ -62,7 +62,7 @@ test.describe("Thread branching", { tag: "@turn" }, () => {
     expect(new Set(everyId).size).toBe(everyId.length);
 
     // The sidebar lists both branches under the thread they came from.
-    await sidebarPage.refresh();
+    await sidebarPage.ensureOpen();
     await expect(sidebarPage.item(parentId)).toBeVisible({ timeout: 15_000 });
     const subtree = page.getByTestId("subtree-item");
     await expect(

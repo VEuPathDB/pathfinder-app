@@ -142,7 +142,9 @@ async def combine_drafts(
     Pass 3+ handles in one call for same-operator UNION or INTERSECT chains;
     ``funnel`` reports the cumulative count after every input handle. Optionally
     pass ``step_labels`` (``len(handles) - 2`` plain-English names) for the
-    intermediate steps; omit to generate cumulative plain-English names.
+    intermediate steps; omit to generate cumulative plain-English names. Place a
+    labeled combined sub-draft handle in a non-first slot to nest it as a named
+    substrategy.
     """
     op = normalize_combine_op(operator)
     sides = await resolve_combine_sides(ctx, handles)

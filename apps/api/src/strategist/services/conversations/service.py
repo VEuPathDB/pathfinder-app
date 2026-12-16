@@ -17,14 +17,12 @@ from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
 from assistant_core.platform.types import JSONObject
 from sqlalchemy.ext.asyncio import AsyncSession
-from veupathdb.domain.strategy import (
-    StrategyAst,
-    walk,
-)
+from veupathdb.domain.strategy import StrategyAst
 from veupathdb.errors import ValidationError, VEuPathDBError
 from veupathdb.wdk import get_strategy_api
 
 from strategist.domain.strategy.operations import DeleteStepOp
+from strategist.domain.strategy.step_count import tree_step_count
 from strategist.persistence.repositories import (
     ConversationRepository,
     ConversationUpdate,
@@ -119,7 +117,7 @@ class ConversationService:
             ConversationUpdate(
                 strategy_ast=payload,
                 record_type=payload.record_type,
-                step_count=len(walk(payload.root)),
+                step_count=tree_step_count(payload.root),
             ),
         )
         refreshed = await self._repo.get_with_strategy(conversation.id)

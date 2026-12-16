@@ -65,7 +65,7 @@ export function RightRail({ source }: { source: RailSource }) {
       {openPanel != null && rightFloats && (
         <NarrowBackdrop
           label="Close panel"
-          onClose={closePanel}
+          onClose={() => closePanel()}
           className="inset-x-0"
         />
       )}

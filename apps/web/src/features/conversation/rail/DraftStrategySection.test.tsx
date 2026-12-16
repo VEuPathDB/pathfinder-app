@@ -66,7 +66,7 @@ describe("DraftStrategySection", () => {
     const section = screen.getByTestId("draft-strategy-section");
     expect(section).toHaveTextContent("Draft");
     expect(section).toHaveTextContent("Checking");
-    expect(section).toHaveTextContent("2 steps");
+    expect(section).toHaveTextContent("1 strategy step");
 
     const step1 = screen.getByTestId("draft-step-s1");
     expect(step1).toHaveTextContent("Genes by text");

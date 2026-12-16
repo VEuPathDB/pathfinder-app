@@ -29,6 +29,7 @@ from strategist.domain.strategy.shown_parameters import (
     Sheets,
     StepParameterLabels,
 )
+from strategist.domain.strategy.step_count import is_meaningful_step
 
 STRATEGY_CHANGE_PART: Final = "data-strategy-change"
 _COMBINE: Final = "Combine"
@@ -133,7 +134,7 @@ class StrategyChange(CamelModel):
 
     @computed_field
     def steps_text(self) -> str:
-        return counted(self.step_count, "step")
+        return counted(self.step_count, "strategy step")
 
     @computed_field
     def count_text(self) -> str | None:
@@ -162,10 +163,6 @@ def _count(ast: StrategyAst, step_id: str) -> int | None:
     return citable_count(
         step_id, counts=ast.step_counts or {}, refused=ast.wdk_push_errors or {}
     )
-
-
-def _is_search(node: StrategyStepNode) -> bool:
-    return node.infer_kind() != "combine"
 
 
 def _added_settings(
@@ -231,7 +228,7 @@ def _rows(
                 settings=_added_settings(d.node, sheets, tree),
             )
             for d in diffs
-            if d.mark is StepMark.ADDED and _is_search(d.node)
+            if d.mark is StepMark.ADDED and is_meaningful_step(d.node)
         ),
         *(
             ChangeRow(
@@ -245,7 +242,7 @@ def _rows(
         *(
             ChangeRow(kind=ChangeKind.REMOVED, step=step_label(node))
             for node in gone
-            if _is_search(node)
+            if is_meaningful_step(node)
         ),
     ]
 
@@ -287,7 +284,7 @@ def searches_to_label(
     return {
         d.node.search_name
         for d in step_diffs(before, after)
-        if d.mark in {StepMark.ADDED, StepMark.CHANGED} and _is_search(d.node)
+        if d.mark in {StepMark.ADDED, StepMark.CHANGED} and is_meaningful_step(d.node)
     }
 
 
@@ -327,7 +324,7 @@ def strategy_change(
         revision_id=revision_id,
         root_step_id=None if after is None else after.root.id,
         steps=() if after is None else tuple(_version_step(after, d) for d in diffs),
-        step_count=sum(1 for d in diffs if _is_search(d.node)),
+        step_count=sum(1 for d in diffs if is_meaningful_step(d.node)),
         rows=tuple(rows),
         headline=tuple(_headline(rows, started=before is None)),
         count_before=None if before is None else _count(before, before.root.id),

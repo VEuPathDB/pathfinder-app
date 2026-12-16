@@ -20,9 +20,7 @@ interface ConversationSidebarData {
   hasInitiallyLoaded: boolean;
   query: string;
   setQuery: (q: string) => void;
-  isSyncing: boolean;
   invalidateStrategies: () => Promise<void>;
-  handleManualRefresh: () => Promise<void>;
   dismissedConversations: ConversationItem[];
 }
 
@@ -49,9 +47,7 @@ export function useConversationSidebarData({
     hasInitiallyLoaded: fetching.isFetched,
     query,
     setQuery,
-    isSyncing: fetching.isSyncing,
     invalidateStrategies: fetching.invalidate,
-    handleManualRefresh: fetching.handleManualRefresh,
     dismissedConversations,
   };
 }

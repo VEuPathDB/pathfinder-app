@@ -17,6 +17,7 @@ beforeEach(() => {
     lastSeen: {},
   });
   useLeftSidebarStore.setState({ collapsed: false });
+  useSideOrderStore.setState({ lastOpened: null, parkedSide: null });
 });
 
 describe("RIGHT_RAIL_PANELS", () => {
@@ -166,6 +167,43 @@ describe("the side opened last", () => {
     useRightRailStore.getState().closePanel();
 
     expect(useSideOrderStore.getState().lastOpened).toBe("left");
+  });
+
+  it("closes the opposite panel on open and restores it when closed", () => {
+    useLeftSidebarStore.setState({ collapsed: false });
+
+    useRightRailStore.getState().togglePanel("c1", "strategy", {});
+    expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    expect(useLeftSidebarStore.getState().collapsed).toBe(true);
+
+    // Switching panels on the right keeps left parked.
+    useRightRailStore.getState().togglePanel("c1", "study", {});
+    expect(useRightRailStore.getState().openPanel).toBe("study");
+    expect(useLeftSidebarStore.getState().collapsed).toBe(true);
+
+    // Closing right restores left.
+    useRightRailStore.getState().closePanel();
+    expect(useRightRailStore.getState().openPanel).toBeNull();
+    expect(useLeftSidebarStore.getState().collapsed).toBe(false);
+
+    // Closing right when left was already closed leaves both closed.
+    useLeftSidebarStore.setState({ collapsed: true });
+    useRightRailStore.getState().togglePanel("c1", "strategy", {});
+    useRightRailStore.getState().closePanel();
+    expect(useLeftSidebarStore.getState().collapsed).toBe(true);
+  });
+
+  it("parks an open right panel when left opens and restores it when left closes", () => {
+    useLeftSidebarStore.setState({ collapsed: true });
+    useRightRailStore.getState().openPanelId("c1", "study", {});
+
+    useLeftSidebarStore.getState().toggle();
+    expect(useLeftSidebarStore.getState().collapsed).toBe(false);
+    expect(useRightRailStore.getState().openPanel).toBeNull();
+
+    useLeftSidebarStore.getState().toggle();
+    expect(useLeftSidebarStore.getState().collapsed).toBe(true);
+    expect(useRightRailStore.getState().openPanel).toBe("study");
   });
 });
 

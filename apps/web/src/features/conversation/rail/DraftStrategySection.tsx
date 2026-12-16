@@ -4,6 +4,7 @@ import type { DraftSnapshot } from "@strategist/shared";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { countStrategySteps } from "@/lib/strategy/stepCount";
 import { cn } from "@/lib/utils/cn";
 import { formatCount } from "@/lib/utils/pluralize";
 
@@ -42,7 +43,7 @@ export function DraftStrategySection({
             )}
           </div>
           <span className="text-xs text-foreground/75">
-            {formatCount(steps.length, "step")}
+            {formatCount(countStrategySteps(steps), "strategy step")}
           </span>
         </div>
         {hasCandidate && (

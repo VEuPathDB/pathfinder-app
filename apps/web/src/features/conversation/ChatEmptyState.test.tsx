@@ -3,8 +3,21 @@
  */
 import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/features/conversation/openStrategy/OpenWdkStrategyDialog", () => ({
+  OpenWdkStrategyDialog: ({
+    open,
+    siteId,
+  }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    siteId: string;
+  }) =>
+    open ? <div data-testid="open-wdk-strategy-dialog" data-site={siteId} /> : null,
+}));
 
 import { useSessionStore } from "@/state/useSessionStore";
 
@@ -94,5 +107,37 @@ describe("ChatEmptyState", () => {
         .className.split(" ")
         .filter((name) => name.startsWith("max-w-")),
     ).toEqual([]);
+  });
+
+  it("offers Open a VEuPathDB strategy on the welcome screen for the default assistant", async () => {
+    render(
+      <EmptyThread>
+        <ChatEmptyState assistantId="strategist" />
+      </EmptyThread>,
+    );
+
+    const button = screen.getByTestId("open-wdk-strategy-button");
+    expect(button).toHaveTextContent("Open a VEuPathDB strategy");
+    expect(screen.queryByTestId("open-wdk-strategy-dialog")).toBeNull();
+
+    await userEvent.click(button);
+
+    expect(screen.getByTestId("open-wdk-strategy-dialog")).toHaveAttribute(
+      "data-site",
+      "plasmodb",
+    );
+  });
+
+  it("hides Open a VEuPathDB strategy for non-default assistants", () => {
+    render(
+      <EmptyThread>
+        <ChatEmptyState assistantId="help" />
+      </EmptyThread>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "PlasmoDB Strategist",
+    );
+    expect(screen.queryByTestId("open-wdk-strategy-button")).toBeNull();
   });
 });

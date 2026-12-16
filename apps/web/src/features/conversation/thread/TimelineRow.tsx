@@ -60,7 +60,10 @@ export function TimelineRow({
   const hasSpine = showConnector || hasBody;
 
   return (
-    <div data-testid={testId} className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
+    <div
+      data-testid={testId}
+      className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3"
+    >
       <div className="flex flex-col items-center">
         <span
           data-testid={nodeTestId}

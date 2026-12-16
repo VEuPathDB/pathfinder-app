@@ -6,6 +6,7 @@ from veupathdb.wdk import StrategyAPI, WDKStrategyDetails, get_strategy_api
 from veupathdb_mcp.wdk import build_snapshot_from_wdk, canonicalize_synced_parameters
 
 from strategist.domain.gene_homes import holds_genes
+from strategist.domain.strategy.step_count import tree_step_count
 from strategist.services.gene_sets.homes import StepGenes, read_genes_of, site_kind
 from strategist.services.gene_sets.types import ResultNotGenes, StrategyRootContext
 
@@ -44,6 +45,7 @@ async def read_strategy_genes(site_id: str, wdk_strategy_id: int) -> StrategyGen
         raise RecordsAreNotGenesError(record_class)
     genes = await read_genes_of(site_id, root)
     search_name, parameters = await _single_search(api, strategy)
+    ast, _ = build_snapshot_from_wdk(strategy)
     return StrategyGenes(
         genes=genes,
         context=StrategyRootContext(
@@ -53,7 +55,7 @@ async def read_strategy_genes(site_id: str, wdk_strategy_id: int) -> StrategyGen
             record_type=record_class,
             parameters=parameters,
         ),
-        step_count=len(strategy.steps),
+        step_count=tree_step_count(ast.root),
     )
 
 

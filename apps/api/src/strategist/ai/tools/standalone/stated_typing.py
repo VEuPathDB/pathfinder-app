@@ -139,6 +139,7 @@ class StatedStepNode(CamelModel):
     operator: CombineOp | None = None
     colocation_params: ColocationParams | None = None
     display_name: str | None = None
+    expanded_name: str | None = None
     wdk_weight: int | None = None
     id: str = Field(default_factory=generate_step_id)
 
@@ -172,6 +173,7 @@ async def typed_tree(about: StatedContext, node: StatedStepNode) -> StrategyStep
             operator=node.operator,
             colocation_params=node.colocation_params,
             display_name=node.display_name,
+            expanded_name=node.expanded_name,
             wdk_weight=node.wdk_weight,
         )
     except ValidationError as exc:

@@ -61,6 +61,7 @@ export function railMayOpenItself(leftDrawn: boolean): boolean {
   if (typeof window === "undefined") return false;
   return !dockLayout({
     ...storedInput(window.innerWidth, leftDrawn),
+    leftOpen: false,
     rightOpen: true,
     lastOpened: "right",
   }).rightFloats;

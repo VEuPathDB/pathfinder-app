@@ -13,7 +13,11 @@ vi.mock("next/navigation", () => ({
 
 import { LeftSidebarDrawn } from "@/state/useDockLayout";
 import { usePhoneBarStore } from "@/state/usePhoneBarStore";
-import { useLeftSidebarStore, useRightRailStore } from "@/state/useRightRailStore";
+import {
+  useLeftSidebarStore,
+  useRightRailStore,
+  useSideOrderStore,
+} from "@/state/useRightRailStore";
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
 import { RailToggle } from "./RailToggle";
 import { RightRail } from "./RightRail";
@@ -64,6 +68,7 @@ beforeEach(() => {
     lastSeen: {},
   });
   useLeftSidebarStore.setState({ collapsed: false });
+  useSideOrderStore.setState({ lastOpened: null, parkedSide: null });
   setViewportWidth(1440);
 });
 
@@ -179,18 +184,34 @@ function OwnerRailPanels({ conversationId }: { conversationId: string }) {
   );
 }
 
-describe("RailToggle collapsed desktop controls", () => {
-  it("shows Open sidebar, New conversation, Display size, Help, and Settings when sidebar is collapsed", () => {
+describe("RailToggle desktop utility controls", () => {
+  it("shows Open sidebar and New conversation only when collapsed, and keeps Display size, Help, and Settings in the top right", () => {
     setViewportWidth(1280);
-    useLeftSidebarStore.setState({ collapsed: true });
+    useLeftSidebarStore.setState({ collapsed: false });
     renderRail("conv-1", []);
 
     const header = screen.getByTestId("thread-header");
-    expect(within(header).getByTestId("sidebar-open-button")).toBeVisible();
-    expect(within(header).getByTestId("conversations-new-button")).toBeVisible();
+    expect(within(header).queryByTestId("sidebar-open-button")).toBeNull();
     expect(within(header).getByRole("button", { name: "Display size" })).toBeVisible();
     expect(within(header).getByRole("link", { name: "Help" })).toBeVisible();
     expect(within(header).getByRole("button", { name: "Settings" })).toBeVisible();
+
+    cleanup();
+    useLeftSidebarStore.setState({ collapsed: true });
+    renderRail("conv-1", []);
+
+    const collapsedHeader = screen.getByTestId("thread-header");
+    expect(within(collapsedHeader).getByTestId("sidebar-open-button")).toBeVisible();
+    expect(
+      within(collapsedHeader).getByTestId("conversations-new-button"),
+    ).toBeVisible();
+    expect(
+      within(collapsedHeader).getByRole("button", { name: "Display size" }),
+    ).toBeVisible();
+    expect(within(collapsedHeader).getByRole("link", { name: "Help" })).toBeVisible();
+    expect(
+      within(collapsedHeader).getByRole("button", { name: "Settings" }),
+    ).toBeVisible();
 
     useLeftSidebarStore.setState({ collapsed: false });
   });

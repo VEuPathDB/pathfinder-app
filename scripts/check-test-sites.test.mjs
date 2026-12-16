@@ -158,7 +158,7 @@ test("every file outside docs and local outputs is scanned, and no secret env fi
   assert.ok(paths.includes("apps/api/src/strategist/tests/unit/platform/test_stage_sites.py"));
   assert.ok(paths.includes("apps/api/src/strategist_scripted/seeds/data/hostdb.json"));
   assert.ok(paths.includes("apps/api/src/strategist_scripted/seeds/organism_params.json"));
-  assert.ok(paths.includes("apps/web/src/features/sidebar/wdkStrategyRef.ts"));
+  assert.ok(paths.includes("apps/web/src/features/conversation/openStrategy/wdkStrategyRef.ts"));
   assert.ok(paths.includes(".github/workflows/ci.yml"));
   assert.ok(paths.includes(".env.example"));
   assert.ok(paths.includes("README.md"));

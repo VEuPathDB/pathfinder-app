@@ -30,6 +30,6 @@ async def test_a_snapshot_that_joins_two_record_types_keeps_the_plan_and_the_ref
         strategy_ast=mixed_snapshot(),
     )
 
-    assert (api.calls, result.wdk_strategy_id, result.step_count) == ([], None, 3)
+    assert (api.calls, result.wdk_strategy_id, result.step_count) == ([], None, 2)
     assert "wdkStepIds" not in result.strategy_ast
     assert result.strategy_ast["wdkPushErrors"] == {"step_join": MIXED_REFUSAL}

@@ -51,7 +51,7 @@ const STARTED: StrategyChange = {
   headline: [{ kind: "added", verb: "Started with", rest: "Signal peptide" }],
   stepCount: 1,
   countAfter: 479,
-  stepsText: "1 step",
+  stepsText: "1 strategy step",
   countText: "479",
   addedText: null,
   droppedText: null,
@@ -98,7 +98,7 @@ const ADDED: StrategyChange = {
   stepCount: 2,
   countBefore: 479,
   countAfter: 61,
-  stepsText: "2 steps",
+  stepsText: "2 strategy steps",
   countText: "479 -> 61",
   addedText: null,
   droppedText: null,
@@ -130,7 +130,7 @@ const CHANGED: StrategyChange = {
   stepCount: 2,
   countBefore: 61,
   countAfter: 23,
-  stepsText: "2 steps",
+  stepsText: "2 strategy steps",
   countText: "61 -> 23",
   addedText: null,
   droppedText: null,
@@ -195,8 +195,8 @@ describe("StrategyChangeLine", () => {
     render(<Thread turns={THREE_TURNS} />);
 
     const lines = screen.getAllByTestId("strategy-change-line");
-    expect(lines[0]).toHaveTextContent("1 step · 479");
-    expect(lines[1]).toHaveTextContent("2 steps · 479 -> 61");
+    expect(lines[0]).toHaveTextContent("1 strategy step · 479");
+    expect(lines[1]).toHaveTextContent("2 strategy steps · 479 -> 61");
   });
 
   it("carries the count after the change for a reader of the page", () => {

@@ -6,7 +6,6 @@ from collections.abc import Iterable, Mapping
 from pydantic import ConfigDict
 from veupathdb import get_logger
 from veupathdb.domain.strategy import (
-    StepKind,
     StepValidation,
     StrategyAst,
     StrategyStep,
@@ -18,6 +17,7 @@ from veupathdb.domain.strategy import (
 from veupathdb.model import CamelModel
 
 from strategist.domain.strategy.analysis_binding import AnalysisKind
+from strategist.domain.strategy.step_count import step_objects_count
 from strategist.domain.strategy.step_words import StampedKind, StepWords
 from strategist.domain.strategy.types import SyncStateProtocol
 from strategist.domain.unread import Unread
@@ -99,9 +99,7 @@ class StrategyGraph:
 
     def site_step_count(self) -> int:
         """The steps the site counts: every search and transform, no combine."""
-        return sum(
-            1 for step in self.steps.values() if step.kind is not StepKind.COMBINE
-        )
+        return step_objects_count(self.steps.values())
 
     def primary_root_id(self) -> str | None:
         """Return the root of the main strategy tree.

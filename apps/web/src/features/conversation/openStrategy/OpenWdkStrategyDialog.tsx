@@ -31,11 +31,11 @@ import { sitesOptions } from "@/lib/api/sites";
 import { chatUrl } from "@/lib/routes";
 import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { cn } from "@/lib/utils/cn";
-import { formatSidebarTime } from "@/features/sidebar/formatTime";
+import { formatSidebarTime } from "@/lib/utils/formatRelativeTime";
 import {
   readWdkStrategyEntry,
   type WdkStrategyEntry,
-} from "@/features/sidebar/wdkStrategyRef";
+} from "@/features/conversation/openStrategy/wdkStrategyRef";
 
 const NOTICE_ID = "open-wdk-strategy-notice-text";
 

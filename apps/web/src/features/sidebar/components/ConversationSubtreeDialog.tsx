@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ConversationItem } from "@/features/sidebar/components/conversationSidebarTypes";
-import { formatSidebarTime } from "@/features/sidebar/formatTime";
+import { formatSidebarTime } from "@/lib/utils/formatRelativeTime";
 import { chatUrl } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 

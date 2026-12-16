@@ -7,6 +7,7 @@ import { createStore } from "./middleware";
 
 interface SessionState {
   selectedSite: string;
+  offersAudits: boolean;
   /** Text the conversation's ChatThread sends as the researcher's next message. */
   pendingUserSubmission: { conversationId: string; content: string } | null;
   /** Bumped to force a ChatThread remount after revert. */
@@ -24,6 +25,7 @@ interface SessionState {
 
 export const useSessionStore = createStore<SessionState>("SessionStore", (set) => ({
   selectedSite: "veupathdb",
+  offersAudits: false,
   pendingUserSubmission: null,
   chatResetCounter: 0,
   createdConversationId: null,

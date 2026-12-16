@@ -47,10 +47,14 @@ describe("ShareButton", () => {
     ).toBeInTheDocument();
   });
 
-  it("names itself on a phone, where it shows only its icon", () => {
-    show(true);
-
+  it("renders as an icon-only button on both desktop and phone", () => {
+    show(false);
     expect(screen.getByRole("button", { name: "Share" })).not.toHaveTextContent(
+      "Share",
+    );
+
+    show(true);
+    expect(screen.getAllByRole("button", { name: "Share" })[1]).not.toHaveTextContent(
       "Share",
     );
   });

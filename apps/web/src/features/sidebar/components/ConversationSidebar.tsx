@@ -1,13 +1,11 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import {
   AlertTriangle,
   Archive,
   ChevronRight,
-  FolderOpen,
   PanelLeftClose,
-  RefreshCw,
   RotateCcw,
   SquarePen,
   Trash2,
@@ -31,31 +29,16 @@ import { useConversationSidebarData } from "@/features/sidebar/hooks/useConversa
 import { useConversationSidebarActions } from "@/features/sidebar/hooks/useConversationSidebarActions";
 import { ConversationList } from "@/features/sidebar/components/ConversationList";
 import { DeleteConversationModal } from "@/features/sidebar/components/DeleteConversationModal";
-import { OpenWdkStrategyDialog } from "@/features/sidebar/components/OpenWdkStrategyDialog";
-import { SidebarFooter } from "@/features/sidebar/components/SidebarFooter";
-import { useSettingsModalStore } from "@/state/useSettingsModalStore";
 
 interface ConversationSidebarProps {
   siteId: string;
   onCollapse?: () => void;
-  displayControl?: ReactNode;
-  offersAudits?: boolean;
-  onOpenSettings?: () => void;
-  showFooter?: boolean;
 }
 
-export function ConversationSidebar({
-  siteId,
-  onCollapse,
-  displayControl,
-  offersAudits = false,
-  onOpenSettings,
-  showFooter = true,
-}: ConversationSidebarProps) {
+export function ConversationSidebar({ siteId, onCollapse }: ConversationSidebarProps) {
   const reportError = (message: string) => toast.error(message);
 
   const [showDismissed, setShowDismissed] = useState(false);
-  const [showOpenWdkStrategy, setShowOpenWdkStrategy] = useState(false);
 
   const data = useConversationSidebarData({ siteId });
   const actions = useConversationSidebarActions({
@@ -65,67 +48,49 @@ export function ConversationSidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-2 py-3">
-      <div className="flex items-center gap-1">
-        {onCollapse !== undefined && (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex min-w-0 items-center gap-1">
+            {onCollapse !== undefined && (
+              <Button
+                data-testid="sidebar-collapse-button"
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={onCollapse}
+                aria-label="Collapse conversation sidebar"
+                title="Collapse conversation sidebar"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </Button>
+            )}
+            <span className="truncate px-1 text-sm font-semibold text-foreground">
+              Conversations
+            </span>
+          </div>
           <Button
-            data-testid="sidebar-collapse-button"
+            data-testid="conversations-new-button"
             type="button"
             variant="ghost"
             size="icon-sm"
-            onClick={onCollapse}
-            aria-label="Collapse conversation sidebar"
-            title="Collapse conversation sidebar"
+            onClick={() => void actions.handleNewConversation()}
+            aria-label="New conversation"
+            title="New conversation"
           >
-            <PanelLeftClose className="h-4 w-4" />
+            <SquarePen className="h-4 w-4" />
           </Button>
-        )}
+        </div>
         <Input
           data-testid="conversations-search-input"
           value={data.query}
           onChange={(e) => data.setQuery(e.target.value)}
           placeholder="Search conversations..."
           aria-label="Search conversations"
-          className="h-8 min-w-0 flex-1 border-transparent bg-muted/40 text-sm shadow-none focus-visible:border-input focus-visible:bg-background"
+          className="h-8 w-full border-transparent bg-muted/40 text-sm shadow-none focus-visible:border-input focus-visible:bg-background"
         />
-        <Button
-          data-testid="conversations-refresh-button"
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={data.isSyncing}
-          onClick={() => void data.handleManualRefresh()}
-          aria-label="Refresh conversations"
-          title="Refresh conversations & strategies"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${data.isSyncing ? "animate-spin" : ""}`}
-          />
-        </Button>
-        <Button
-          data-testid="open-wdk-strategy-button"
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => setShowOpenWdkStrategy(true)}
-          aria-label="Open a VEuPathDB strategy"
-          title="Open a VEuPathDB strategy"
-        >
-          <FolderOpen className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          data-testid="conversations-new-button"
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => void actions.handleNewConversation()}
-          aria-label="New conversation"
-          title="New conversation"
-        >
-          <SquarePen className="h-4 w-4" />
-        </Button>
       </div>
 
-      {(!data.hasInitiallyLoaded || data.isSyncing) && data.filtered.length === 0 && (
+      {!data.hasInitiallyLoaded && data.filtered.length === 0 && (
         <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground animate-fade-in">
           <Spinner className="h-5 w-5" />
           <p className="text-xs">Loading conversations...</p>
@@ -209,22 +174,6 @@ export function ConversationSidebar({
           )}
         </div>
       )}
-
-      {showFooter && (
-        <SidebarFooter
-          displayControl={displayControl}
-          offersAudits={offersAudits}
-          onOpenSettings={
-            onOpenSettings ?? (() => useSettingsModalStore.getState().open())
-          }
-        />
-      )}
-
-      <OpenWdkStrategyDialog
-        open={showOpenWdkStrategy}
-        onOpenChange={setShowOpenWdkStrategy}
-        siteId={siteId}
-      />
 
       <DeleteConversationModal
         target={actions.deleteTarget}

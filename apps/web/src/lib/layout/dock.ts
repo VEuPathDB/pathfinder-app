@@ -1,6 +1,6 @@
 export const SIDEBAR_SEPARATOR_PX = 1;
 export const MIN_CHAT_WIDTH_PX = 600;
-export const SIDEBAR_WIDTH_PX = 264;
+export const SIDEBAR_WIDTH_PX = 280;
 export const RIGHT_PANEL_WIDTH_PX = 360;
 export const MIN_RIGHT_PANEL_WIDTH_PX = 280;
 export const MAX_RIGHT_PANEL_WIDTH_PX = 520;

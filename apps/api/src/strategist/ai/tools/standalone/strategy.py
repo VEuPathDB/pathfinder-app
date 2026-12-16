@@ -64,7 +64,7 @@ def _build_outcome_payload(
         "wdkUrl": url,
         "rootCount": counts.root_count,
         "countedIn": counted_in(graph.record_type),
-        "stepCount": len(graph.steps),
+        "stepCount": graph.site_step_count(),
         "pushedStepIds": cast("JSONArray", outcome.pushed_step_ids),
         "failedSteps": cast(
             "JSONArray",
@@ -135,6 +135,8 @@ async def build_strategy(
     To add a NEW set as a sibling of an existing tree, wrap the existing
     tree in a new combine: the existing tree becomes `primaryInput`, the
     new set becomes `secondaryInput`, and the new combine replaces `root`.
+    When `secondaryInput` is a nested combine sub-tree, optional `expandedName`
+    names that nested substrategy.
     """
     deps = ctx.deps
     session = deps.strategy_session
@@ -144,8 +146,9 @@ async def build_strategy(
 
     current = _current_revision(graph)
     if current and base_revision != current:
+        step_total = graph.site_step_count()
         msg = (
-            f"CONFLICT: this strategy already has {len(graph.steps)} step(s), and "
+            f"CONFLICT: this strategy already has {step_total} step(s), and "
             f"build_strategy replaces all of them. Use update_leaf_params or "
             f"delete_step for single-step changes; if you really mean to replace the "
             f"whole strategy, re-call build_strategy with base_revision={current!r}."

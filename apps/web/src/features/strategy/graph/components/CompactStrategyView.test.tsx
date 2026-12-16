@@ -110,7 +110,7 @@ describe("CompactStrategyView (vertical layout)", () => {
         ?.className;
 
     expect(glyphWidth("step_c")).toBe(glyphWidth("step_a"));
-    expect(glyphWidth("step_c")).toContain("w-4");
+    expect(glyphWidth("step_c")).toContain("w-6");
   });
 
   it("left-aligns the glyph in its column", () => {
@@ -527,5 +527,79 @@ describe("CompactStrategyView step details", () => {
 
     fireEvent.click(screen.getByTestId("compact-step-select-s1"));
     expect(onSelect).toHaveBeenCalledWith("s1");
+  });
+
+  it("renders a named non-saved nested substrategy container", () => {
+    const NESTED: Strategy = {
+      ...SIMPLE_STRATEGY,
+      id: "s-nested",
+      name: "Nested",
+      recordType: "transcript",
+      steps: [
+        {
+          id: "m",
+          kind: "search",
+          displayName: "Taxon",
+          searchName: "GenesByTaxon",
+          recordType: "transcript",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 5000,
+        },
+        {
+          id: "s1",
+          kind: "search",
+          displayName: "PEXEL",
+          searchName: "GenesByText",
+          recordType: "transcript",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 200,
+        },
+        {
+          id: "s2",
+          kind: "search",
+          displayName: "SignalP",
+          searchName: "GenesWithSignalPeptide",
+          recordType: "transcript",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 400,
+        },
+        {
+          id: "u1",
+          kind: "combine",
+          displayName: "Union",
+          searchName: "__combine__",
+          recordType: "transcript",
+          operator: "UNION",
+          primaryInputStepId: "s1",
+          secondaryInputStepId: "s2",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 500,
+        },
+        {
+          id: "root",
+          kind: "combine",
+          displayName: "Intersect",
+          searchName: "__combine__",
+          recordType: "transcript",
+          expandedName: "Export signals",
+          operator: "INTERSECT",
+          primaryInputStepId: "m",
+          secondaryInputStepId: "u1",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 120,
+        },
+      ],
+      rootStepId: "root",
+    };
+
+    render(<CompactStrategyView strategy={NESTED} />);
+    const container = screen.getByTestId("nested-substrategy-container");
+    expect(container).toHaveTextContent("Export signals");
+    expect(container).toHaveTextContent("SignalP");
   });
 });

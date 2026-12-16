@@ -283,7 +283,26 @@ describe("buildPipelineStages", () => {
     if (rootStage?.kind === "combine") {
       expect(rootStage.incoming.step.id).toBe("cd");
       expect(rootStage.expandedName).toBe("Saved panel");
+      expect(rootStage.isSavedSubstrategy).toBe(true);
       expect(rootStage.incoming.children.map((n) => n.step.id)).toEqual(["c", "d"]);
+    }
+  });
+
+  it("carries a non-saved nested group name from the parent combine's expandedName", () => {
+    const steps = [
+      search("a", "A"),
+      search("b", "B"),
+      search("c", "C"),
+      combine("bc", "UNION", "b", "c"),
+      { ...combine("root", "INTERSECT", "a", "bc"), expandedName: "Marker group" },
+    ];
+
+    const stages = buildPipelineStages(steps, "root");
+    const rootStage = stages[1];
+    expect(rootStage?.kind).toBe("combine");
+    if (rootStage?.kind === "combine") {
+      expect(rootStage.expandedName).toBe("Marker group");
+      expect(rootStage.isSavedSubstrategy).toBe(false);
     }
   });
 });

@@ -19,9 +19,7 @@ function setViewport(width: number): void {
 
 function openBothPanels(): void {
   useLeftSidebarStore.setState({ collapsed: false });
-  useRightRailStore
-    .getState()
-    .openPanelId(CONVERSATION, "strategy", { strategyActivityCount: 1 });
+  useRightRailStore.setState({ openPanel: "strategy" });
 }
 
 beforeEach(() => {
@@ -96,7 +94,7 @@ describe("useAutoCollapsePanels", () => {
   it("keeps a drawer the reader opened through a resize that leaves it floating", () => {
     setViewport(940);
     useLeftSidebarStore.setState({ collapsed: true });
-    useRightRailStore.getState().closePanel();
+    useRightRailStore.setState({ openPanel: null });
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
     act(() => {
       useRightRailStore.getState().openPanelId(CONVERSATION, "strategy", {});
@@ -112,6 +110,7 @@ describe("useAutoCollapsePanels", () => {
 
   it("closes a docked rail that a narrowing window turns into a drawer", () => {
     useLeftSidebarStore.setState({ collapsed: true });
+    useRightRailStore.setState({ openPanel: "strategy" });
     renderHook(() => useAutoCollapsePanels("/conversation/c1"), { wrapper: inShell });
 
     setViewport(940);

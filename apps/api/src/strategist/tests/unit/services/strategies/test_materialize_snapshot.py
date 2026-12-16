@@ -39,7 +39,7 @@ async def test_the_snapshot_is_pushed_with_no_wdk_ids_of_its_own(
 
     assert [w.method for w in env.wdk.written("POST", "/steps")] == ["POST"] * 3
     assert result.wdk_strategy_id in env.wdk.strategies
-    assert result.step_count == 3
+    assert result.step_count == 2
     pushed = TypeAdapter(dict[str, int]).validate_python(
         result.strategy_ast["wdkStepIds"]
     )
@@ -88,7 +88,7 @@ async def test_a_wdk_failure_leaves_the_thread_with_the_plan_alone(
 
     assert result.wdk_strategy_id is None
     assert "wdkStepIds" not in result.strategy_ast
-    assert result.step_count == 3
+    assert result.step_count == 2
 
 
 async def test_a_snapshot_with_no_tree_materializes_nothing(

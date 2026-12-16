@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleHelp, PanelLeftOpen, Settings } from "lucide-react";
+import { CircleHelp, PanelLeftOpen, Settings, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMediaQuery } from "usehooks-ts";
 
@@ -35,7 +35,7 @@ import { QueryBoundary } from "@/lib/components/QueryBoundary";
 import { useEntrance } from "@/lib/motion";
 import { NarrowBackdrop } from "@/lib/components/NarrowBackdrop";
 import { PHONE_QUERY } from "@/lib/layout/viewport";
-import { conversationIdFromPath, helpUrl, isChatPath } from "@/lib/routes";
+import { auditsUrl, conversationIdFromPath, helpUrl, isChatPath } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
 import { LeftSidebarDrawn, useDockLayout } from "@/state/useDockLayout";
 import { useLeftSidebarStore } from "@/state/useRightRailStore";
@@ -60,13 +60,19 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const { siteId: selectedSite, conversationSite, offersAudits } = useCurrentSite();
   const elsewhereSite = conversationSite !== selectedSite ? conversationSite : null;
 
-  // Mirror the resolved site into the session store, where readers outside
-  // the route read it. A microtask keeps the cross-store write out of render.
-  const [syncedSite, setSyncedSite] = useState<string | null>(null);
-  if (syncedSite !== selectedSite) {
-    setSyncedSite(selectedSite);
+  // Mirror the resolved site and audit visibility into the session store, where
+  // readers outside the route read them without extra queries.
+  const [syncedShell, setSyncedShell] = useState<{
+    siteId: string;
+    offersAudits: boolean;
+  } | null>(null);
+  if (
+    syncedShell?.siteId !== selectedSite ||
+    syncedShell.offersAudits !== offersAudits
+  ) {
+    setSyncedShell({ siteId: selectedSite, offersAudits });
     queueMicrotask(() => {
-      useSessionStore.setState({ selectedSite });
+      useSessionStore.setState({ selectedSite, offersAudits });
     });
   }
 
@@ -108,8 +114,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </>
     );
   }
-  const showCollapsedDesktopHeader =
-    leftCollapsed &&
+  const showShellDesktopHeader =
     !onPhone &&
     (!isChatPath(pathname) ||
       pathname.endsWith("/study") ||
@@ -138,18 +143,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 style={{ width: sidebarWidth }}
                 className={cn("h-full", leftFloats && "w-full!")}
               >
-                <ConversationSidebar
-                  siteId={selectedSite}
-                  onCollapse={toggleLeft}
-                  offersAudits={offersAudits}
-                  showFooter={!onPhone}
-                  onOpenSettings={() => modals.openSettings()}
-                  displayControl={
-                    !onPhone ? (
-                      <DisplaySizeControl side="top" align="start" />
-                    ) : undefined
-                  }
-                />
+                <ConversationSidebar siteId={selectedSite} onCollapse={toggleLeft} />
               </div>
             </motion.div>
           )}
@@ -174,25 +168,42 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {showCollapsedDesktopHeader && (
+          {showShellDesktopHeader && (
             <header
               data-testid="collapsed-shell-header"
               className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-card px-4"
             >
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={toggleLeft}
-                data-testid="sidebar-open-button"
-                aria-label="Open conversation sidebar"
-                title="Open conversation sidebar"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <PanelLeftOpen className="h-4 w-4" />
-              </Button>
+              {leftCollapsed ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={toggleLeft}
+                  data-testid="sidebar-open-button"
+                  aria-label="Open conversation sidebar"
+                  title="Open conversation sidebar"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <PanelLeftOpen className="h-4 w-4" />
+                </Button>
+              ) : (
+                <span aria-hidden />
+              )}
               <div className="flex items-center gap-1">
                 <DisplaySizeControl side="bottom" align="end" />
+                {offersAudits && (
+                  <Link
+                    href={auditsUrl()}
+                    aria-label="Audits"
+                    title="Audits"
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                      "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <ShieldCheck className="h-4 w-4" aria-hidden />
+                  </Link>
+                )}
                 <Link
                   href={helpUrl()}
                   aria-label="Help"

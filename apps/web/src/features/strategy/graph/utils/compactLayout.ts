@@ -169,6 +169,7 @@ export type PipelineStage =
       combine: CompactStep;
       incoming: TreeNode;
       expandedName: string | null;
+      isSavedSubstrategy: boolean;
     }
   | { kind: "transform"; step: CompactStep };
 
@@ -190,15 +191,24 @@ export function buildPipelineStagesFromNode(root: TreeNode): PipelineStage[] {
         bottomUp.push({ kind: "start", node });
         return;
       }
-      const expandedName =
-        secondary.step.expandedStrategyId != null && secondary.step.expandedName != null
-          ? secondary.step.expandedName
+      const isSavedSubstrategy =
+        secondary.step.expandedStrategyId != null &&
+        secondary.step.expandedName != null;
+      const hasNamedGroup =
+        secondary.children.length > 0 &&
+        node.step.expandedName != null &&
+        node.step.expandedName !== "";
+      const expandedName = isSavedSubstrategy
+        ? (secondary.step.expandedName ?? null)
+        : hasNamedGroup
+          ? (node.step.expandedName ?? null)
           : null;
       bottomUp.push({
         kind: "combine",
         combine: node.step,
         incoming: secondary,
         expandedName,
+        isSavedSubstrategy,
       });
       walk(primary);
       return;

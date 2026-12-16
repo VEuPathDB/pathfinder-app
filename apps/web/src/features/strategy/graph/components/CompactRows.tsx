@@ -120,11 +120,11 @@ function StepRowLabel({
     <>
       {/* One fixed-width column so every label starts at the same x and the
           indentation is what reads as hierarchy. */}
-      <span aria-hidden className="flex w-4 shrink-0 items-center justify-start">
+      <span aria-hidden className="flex w-6 shrink-0 items-center justify-start">
         {operator !== "" ? (
-          <VennIcon operator={operator} width={16} />
+          <VennIcon operator={operator} width={22} />
         ) : step.kind === "transform" ? (
-          <TransformIcon width={16} />
+          <TransformIcon width={20} />
         ) : (
           <span
             className={cn(
@@ -216,7 +216,7 @@ function StepRowLabel({
         <div className="flex w-full items-center gap-1.5">{headerContent}</div>
       )}
       {(paramSummary !== null || errorDetail !== null) && (
-        <div className="flex flex-col gap-0.5 pl-5.5">
+        <div className="flex flex-col gap-0.5 pl-7.5">
           {paramSummary !== null &&
             (expandable ? (
               <button

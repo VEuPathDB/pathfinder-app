@@ -21,8 +21,8 @@ export function useAutoCollapsePanels(pathname: string): void {
 
   function closeFloatingPanels(): void {
     const { leftFloats, rightFloats } = currentDockLayout(leftDrawn);
-    if (leftFloats) setCollapsed(true);
-    if (rightFloats) closePanel();
+    if (leftFloats) setCollapsed(true, { restoreParked: false });
+    if (rightFloats) closePanel({ restoreParked: false });
   }
 
   function closeNewlyFloatingPanels(): void {
@@ -32,8 +32,8 @@ export function useAutoCollapsePanels(pathname: string): void {
     if (before === null || before === width) return;
     const was = dockLayoutAt(before, leftDrawn);
     const now = dockLayoutAt(width, leftDrawn);
-    if (now.leftFloats && !was.leftFloats) setCollapsed(true);
-    if (now.rightFloats && !was.rightFloats) closePanel();
+    if (now.leftFloats && !was.leftFloats) setCollapsed(true, { restoreParked: false });
+    if (now.rightFloats && !was.rightFloats) closePanel({ restoreParked: false });
   }
 
   if (seenPath !== pathname) {
