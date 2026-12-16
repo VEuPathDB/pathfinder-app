@@ -58,7 +58,7 @@ class UnknownEdaDatasetError(NotFoundError):
     def __init__(self, dataset_id: str, known: Sequence[str]) -> None:
         self.dataset_id = dataset_id
         self.guidance = (
-            f"Dataset {dataset_id!r} has no entry in this account's EDA "
+            f"Dataset {dataset_id!r} has no entry in this account's study "
             f"permissions, so it does not exist or is not accessible. "
             f"{len(known)} datasets are available; search for one by name "
             f"instead of guessing an id."

@@ -25,7 +25,7 @@ const ROUTES = [
   "./",
   "conversation",
   `conversation/${ID}`,
-  `conversation/${ID}/eda`,
+  `conversation/${ID}/study`,
   "saved",
 ];
 

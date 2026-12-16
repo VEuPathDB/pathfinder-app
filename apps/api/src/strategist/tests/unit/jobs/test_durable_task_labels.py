@@ -28,7 +28,7 @@ def test_every_non_host_durable_tool_registers_a_label_builder() -> None:
     ("tool_name", "kwargs", "expected"),
     [
         (
-            "run_eda_compute",
+            "run_study_comparison",
             {
                 "group_a_labels": ["Egg"],
                 "group_b_labels": ["Miracidia"],
@@ -37,7 +37,7 @@ def test_every_non_host_durable_tool_registers_a_label_builder() -> None:
             "Differential expression: Egg vs Miracidia",
         ),
         (
-            "run_eda_compute",
+            "run_study_comparison",
             {
                 "group_a_labels": ["A1", "A2"],
                 "group_b_labels": ["B1", "B2", "B3"],
@@ -45,17 +45,17 @@ def test_every_non_host_durable_tool_registers_a_label_builder() -> None:
             "Differential expression: A1, A2 vs B1 (+2 more)",
         ),
         (
-            "run_eda_compute",
+            "run_study_comparison",
             {"caption": "Infected vs uninfected"},
             "Differential expression: Infected vs uninfected",
         ),
-        ("run_eda_compute", {}, None),
+        ("run_study_comparison", {}, None),
         (
-            "run_eda_dimensionality_reduction",
+            "run_study_pca",
             {"caption": "Samples separated by developmental stage"},
             "PCA: Samples separated by developmental stage",
         ),
-        ("run_eda_dimensionality_reduction", {}, None),
+        ("run_study_pca", {}, None),
         (
             "run_enrichment",
             {

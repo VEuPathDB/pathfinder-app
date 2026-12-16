@@ -1,4 +1,4 @@
-"""Worker-side impl for ``run_eda_dimensionality_reduction``.
+"""Worker-side impl for ``run_study_pca``.
 
 The impl drives the reduction to a terminal state, reads the samples on its
 first two components, keeps the computation on the analysis and returns the

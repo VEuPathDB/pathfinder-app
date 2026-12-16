@@ -1,4 +1,4 @@
-"""Where ``create_eda_step`` puts the exported step in the strategy."""
+"""Where ``create_study_step`` puts the exported step in the strategy."""
 
 from __future__ import annotations
 

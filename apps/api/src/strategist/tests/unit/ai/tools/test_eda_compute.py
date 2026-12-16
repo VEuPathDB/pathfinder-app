@@ -1,4 +1,4 @@
-"""run_eda_compute defers the work and ends the turn on the call."""
+"""run_study_comparison defers the work and ends the turn on the call."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ async def test_calling_the_tool_creates_a_task_and_defers_a_job(
     created, deferred = dispatch.created, dispatch.deferred
 
     with pytest.raises(CallDeferred):
-        await eda_compute.run_eda_compute(
+        await eda_compute.run_study_comparison(
             compute_ctx,
             identifier_variable=EdaVariableSpecIn(
                 entity_id="ENT_fd574cd6",
@@ -61,7 +61,7 @@ async def test_calling_the_tool_creates_a_task_and_defers_a_job(
             group_b_labels=["febrile"],
         )
 
-    assert [entry["tool_name"] for entry in created] == ["run_eda_compute"]
+    assert [entry["tool_name"] for entry in created] == ["run_study_comparison"]
     assert created[0]["conversation_id"] == compute_ctx.deps.state.conversation_id
     assert created[0]["user_id"] == compute_ctx.deps.runtime.user_id
     assert created[0]["tool_call_id"] == "call_compute"
@@ -76,7 +76,7 @@ async def test_the_deferred_job_carries_the_arguments_the_impl_needs(
     created = dispatch.created
 
     with pytest.raises(CallDeferred):
-        await eda_compute.run_eda_compute(
+        await eda_compute.run_study_comparison(
             compute_ctx,
             identifier_variable=EdaVariableSpecIn(
                 entity_id="E",
@@ -111,7 +111,7 @@ async def test_the_deferred_job_carries_the_caption_the_model_wrote(
     created = dispatch.created
 
     with pytest.raises(CallDeferred):
-        await eda_compute.run_eda_compute(
+        await eda_compute.run_study_comparison(
             compute_ctx,
             identifier_variable=EdaVariableSpecIn(
                 entity_id="E",
@@ -140,7 +140,7 @@ async def test_the_estimated_duration_is_declared(
     created = dispatch.created
 
     with pytest.raises(CallDeferred):
-        await eda_compute.run_eda_compute(
+        await eda_compute.run_study_comparison(
             compute_ctx,
             identifier_variable=EdaVariableSpecIn(
                 entity_id="E",
@@ -161,7 +161,7 @@ async def test_the_estimated_duration_is_declared(
 def test_the_tool_is_registered_in_the_worker_registry() -> None:
     register_all_tools()
 
-    registered = durable_impl("run_eda_compute")
+    registered = durable_impl("run_study_comparison")
 
     assert [inspect.unwrap(body) for body in (registered,) if body is not None] == [
         run_eda_compute_impl

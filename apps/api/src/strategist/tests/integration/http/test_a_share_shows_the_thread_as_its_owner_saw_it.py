@@ -34,11 +34,15 @@ NAME = "My 3D7 RNA-seq upload"
 
 UPLOAD_READ = (
     {"type": "start", "messageId": "m-3"},
-    {"type": "tool-input-start", "toolCallId": "c-9", "toolName": "open_eda_analysis"},
+    {
+        "type": "tool-input-start",
+        "toolCallId": "c-9",
+        "toolName": "open_study_analysis",
+    },
     {
         "type": "tool-input-available",
         "toolCallId": "c-9",
-        "toolName": "open_eda_analysis",
+        "toolName": "open_study_analysis",
         "input": {"datasetId": UPLOAD, "purpose": "gametocyte subset"},
     },
     {

@@ -385,5 +385,5 @@ async def test_a_thread_with_no_open_analysis_names_the_tool_that_opens_one(
 
     assert str(refused.value) == (
         "This thread has no open EDA analysis, so there is nothing to compute on. "
-        "Call open_eda_analysis first."
+        "Call open_study_analysis first."
     )

@@ -65,7 +65,7 @@ def _serve_two_installed_uploads(monkeypatch: pytest.MonkeyPatch) -> None:
     vdi = RecordedVdi(listing=listing)
     monkeypatch.setattr(private_datasets, "get_vdi_client", lambda _s: vdi.client())
     monkeypatch.setattr(catalog, "get_eda_client", lambda _s: served.client())
-    monkeypatch.setattr(eda_catalog, "search_studies", _ranked)
+    monkeypatch.setattr(catalog, "search_studies", _ranked)
 
 
 @pytest.mark.asyncio
@@ -74,7 +74,7 @@ async def test_the_researchers_uploads_come_first_and_the_ranking_is_unchanged(
 ) -> None:
     _serve_two_installed_uploads(monkeypatch)
 
-    answer = await eda_catalog.search_eda_studies(
+    answer = await eda_catalog.search_studies(
         lead_run_context(tool_call_id="call_1"), query="heat shock"
     )
     result = returned(answer, EdaStudySearchResult)
@@ -101,7 +101,7 @@ async def test_an_upload_whose_name_matches_comes_before_one_that_does_not(
     _serve_two_installed_uploads(monkeypatch)
 
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="counts"),
+        await eda_catalog.search_studies(lead_ctx, query="counts"),
         EdaStudySearchResult,
     )
 
@@ -120,9 +120,9 @@ async def test_the_researchers_uploads_answer_when_the_site_ranks_nothing(
         return StudySearch(cards=[], catalog_size=40)
 
     _serve_two_installed_uploads(monkeypatch)
-    monkeypatch.setattr(eda_catalog, "search_studies", _nothing)
+    monkeypatch.setattr(catalog, "search_studies", _nothing)
 
-    answer = await eda_catalog.search_eda_studies(
+    answer = await eda_catalog.search_studies(
         lead_run_context(tool_call_id="call_1"), query="heat shock"
     )
 

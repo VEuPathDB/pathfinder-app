@@ -193,5 +193,5 @@ def test_the_inventory_reaches_every_agent() -> None:
     assert len(_TOOL_NAMES) >= 50
     for name in ("build_strategy", "commit_strategy", "suggest_next_steps"):
         assert name in _TOOL_NAMES, name
-    for name in ("run_eda_compute", "run_control_tests_on_step"):
+    for name in ("run_study_comparison", "run_control_tests_on_step"):
         assert name in _TOOL_NAMES, name

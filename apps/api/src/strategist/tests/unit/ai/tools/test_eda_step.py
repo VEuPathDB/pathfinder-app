@@ -1,4 +1,4 @@
-"""create_eda_step chooses the search, writes the spec and attaches the step."""
+"""create_study_step chooses the search, writes the spec and attaches the step."""
 
 from __future__ import annotations
 
@@ -233,7 +233,7 @@ async def test_a_compute_export_with_no_computation_names_the_compute_tool(
             volcano=VolcanoCut(effect_size_threshold=1.0, significance_threshold=0.05),
         )
 
-    assert "run_eda_compute" in str(excinfo.value)
+    assert "run_study_comparison" in str(excinfo.value)
 
 
 async def test_a_session_with_no_graph_fails_loudly(
@@ -259,8 +259,8 @@ async def _export_through_the_toolset(ctx: RunContext[LeadDeps]) -> None:
     ):
         ctx.deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_x")
     toolset = eda.build_toolset()
-    tool = (await toolset.get_tools(ctx))["create_eda_step"]
-    await toolset.call_tool("create_eda_step", {}, ctx, tool)
+    tool = (await toolset.get_tools(ctx))["create_study_step"]
+    await toolset.call_tool("create_study_step", {}, ctx, tool)
 
 
 async def test_an_export_the_site_did_not_take_still_marks_the_turn(
@@ -326,7 +326,7 @@ async def test_a_subset_that_selects_no_genes_is_not_exported(
 
     whole = PHENOTYPE_GENES.unfiltered_count
     assert f"0 of the {whole:,} genes on Gene Phenotype Data" in str(refusal.value)
-    assert "run_eda_compute" in str(refusal.value)
+    assert "run_study_comparison" in str(refusal.value)
     assert committed == []
     assert [(c.study_id, c.entity_id) for c in counted] == [
         (PHENOTYPE_STUDY, PHENOTYPE_ENTITY),

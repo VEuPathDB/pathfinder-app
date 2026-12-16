@@ -24,6 +24,7 @@ from strategist.ai.tools.standalone._eda_models import (
     EdaStudySearchResult,
 )
 from strategist.domain.eda_thread import ConversationAnalysisView
+from strategist.services.eda import catalog
 from strategist.services.eda.catalog import StudyCard, StudySearch
 from strategist.tests._support.eda_doubles import no_description
 from strategist.tests._support.qa_recording import qa_recording
@@ -35,7 +36,7 @@ FIXTURES = FIXTURE_DIR
 
 # These results were the largest on the wire. Each ceiling is well under what
 # the same call sent before it disclosed instead of dumping: 4,323 for
-# search_eda_studies and 9,595 for the filter sheet. The sheet itself is pinned
+# search_studies and 9,595 for the filter sheet. The sheet itself is pinned
 # in the instructions now, so its ceiling is the elision floor: a return at or
 # under it is never cut from the history.
 EDA_STUDY_SEARCH_CEILING = 3_000
@@ -111,7 +112,7 @@ def stubbed_services(monkeypatch: pytest.MonkeyPatch) -> None:
             revision=1,
         )
 
-    monkeypatch.setattr(eda_catalog, "search_studies", _studies)
+    monkeypatch.setattr(catalog, "search_studies", _studies)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
     monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", _phenotype_study)
     monkeypatch.setattr(eda_analysis, "study_description", no_description)
@@ -121,27 +122,27 @@ def stubbed_services(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_search_eda_studies_stays_under_its_ceiling(
     studies_ctx: RunContext[LeadDeps],
 ) -> None:
-    answer = await eda_catalog.search_eda_studies(studies_ctx, query="rodent malaria")
-    assert wire_size(answer, "search_eda_studies") < EDA_STUDY_SEARCH_CEILING
+    answer = await eda_catalog.search_studies(studies_ctx, query="rodent malaria")
+    assert wire_size(answer, "search_studies") < EDA_STUDY_SEARCH_CEILING
 
 
 async def test_search_eda_studies_names_the_handle_for_the_full_study(
     studies_ctx: RunContext[LeadDeps],
 ) -> None:
     result = returned(
-        await eda_catalog.search_eda_studies(studies_ctx, query="rodent malaria"),
+        await eda_catalog.search_studies(studies_ctx, query="rodent malaria"),
         EdaStudySearchResult,
     )
     assert len(result.studies) == 5
     assert all(s.dataset_id for s in result.studies)
-    assert "describe_eda_study" in result.guidance
+    assert "describe_study" in result.guidance
 
 
 async def test_the_eda_filter_sheet_stays_under_its_ceiling(
     studies_ctx: RunContext[LeadDeps],
 ) -> None:
-    answer = await eda_analysis.set_eda_filters(studies_ctx, dataset_id=_DATASET)
-    assert wire_size(answer, "set_eda_filters") < EDA_FILTER_SHEET_CEILING
+    answer = await eda_analysis.set_study_filters(studies_ctx, dataset_id=_DATASET)
+    assert wire_size(answer, "set_study_filters") < EDA_FILTER_SHEET_CEILING
 
 
 async def test_the_eda_filter_sheet_keeps_every_filterable_variable(
@@ -150,7 +151,7 @@ async def test_the_eda_filter_sheet_keeps_every_filterable_variable(
     """A variable dropped from the sheet is a filter the model cannot write."""
 
     result = returned(
-        await eda_analysis.set_eda_filters(studies_ctx, dataset_id=_DATASET),
+        await eda_analysis.set_study_filters(studies_ctx, dataset_id=_DATASET),
         EdaFiltersResult,
     )
     assert result.sheet_pinned is True
@@ -162,4 +163,4 @@ async def test_the_eda_filter_sheet_keeps_every_filterable_variable(
     assert all(entry.example for entry in pinned)
     truncated = [e for e in pinned if e.vocabulary_total > len(e.vocabulary)]
     assert truncated
-    assert all("preview_eda_subset" in (e.vocabulary_note or "") for e in truncated)
+    assert all("preview_study_subset" in (e.vocabulary_note or "") for e in truncated)

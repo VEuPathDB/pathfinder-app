@@ -34,8 +34,8 @@ export function chatUrl(conversationId: string): string {
   return `/conversation/${conversationId}`;
 }
 
-export function edaTabUrl(conversationId: string): string {
-  return `/conversation/${conversationId}/eda`;
+export function studyTabUrl(conversationId: string): string {
+  return `/conversation/${conversationId}/study`;
 }
 
 export function helpUrl(): string {

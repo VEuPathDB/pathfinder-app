@@ -30,8 +30,8 @@ _PARSEABLE = '{"studyId":"DS_66f9e70b8a","displayName":"x"}'
 _BUILD_REFUSAL = (
     f"{_DESEQ} reads a study analysis document, and Strategist writes that "
     "document from the conversation's open analysis. Place the analysis's genes "
-    "in the strategy with create_eda_step, or recut an export the strategy holds "
-    "with create_eda_step placement replace."
+    "in the strategy with create_study_step, or recut an export the strategy holds "
+    "with create_study_step placement replace."
 )
 
 

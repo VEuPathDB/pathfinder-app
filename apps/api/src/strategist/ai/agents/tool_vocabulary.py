@@ -42,7 +42,7 @@ RECORD_READS: frozenset[str] = frozenset(
 # one run and nothing else. Each cap is the run's budget for one tool, whatever
 # the arguments.
 DISCOVERY_CALL_CAPS: dict[str, int] = {
-    "search_eda_studies": 6,
+    "search_studies": 6,
     "read_experiment": 6,
     "research_web_search": 12,
     "research_literature_search": 12,

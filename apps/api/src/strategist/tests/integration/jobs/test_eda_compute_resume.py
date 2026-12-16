@@ -1,4 +1,4 @@
-"""run_eda_compute defers its call, and the completion turn carries the summary.
+"""run_study_comparison defers its call, and the completion turn carries the summary.
 
 One agent over the real turn graph, the real checkpointer and the real event
 writer. Only the model and the EDA wire are doubles: the tool, the decorator,
@@ -41,7 +41,7 @@ from sqlalchemy import select
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.tools.standalone.eda_compute import run_eda_compute
+from strategist.ai.tools.standalone.eda_compute import run_study_comparison
 from strategist.assistants.strategist_spec import build_turn_context
 from strategist.jobs.impls import register_all_tools
 from strategist.persistence.models import User
@@ -73,7 +73,7 @@ pytestmark = [
 
 
 _PROMPT = "compare the febrile samples against the normal ones"
-_TOOL = "run_eda_compute"
+_TOOL = "run_study_comparison"
 _DURABLE_TASK = f"durable:{_TOOL}"
 
 
@@ -136,7 +136,7 @@ def _build_agent() -> Agent[LeadDeps, str]:
         output_type=str,
         deps_type=LeadDeps,
         instructions="Run the compute the researcher asks for and report it.",
-        tools=[Tool(run_eda_compute, sequential=True)],
+        tools=[Tool(run_study_comparison, sequential=True)],
         name="eda",
         defer_model_check=True,
     )

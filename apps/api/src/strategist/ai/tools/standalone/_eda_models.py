@@ -10,7 +10,7 @@ from pydantic import AfterValidator, ConfigDict, Field
 
 from strategist.services.eda.description import StudyDescription
 
-# A card carries the start of a description; describe_eda_study reads the rest.
+# A card carries the start of a description; describe_study reads the rest.
 _CARD_DESCRIPTION_CHARS = 240
 
 
@@ -49,7 +49,7 @@ class EdaStudyDescription(StudyDescription):
 
 
 class EdaFiltersResult(CamelModel):
-    """Result of one set_eda_filters call."""
+    """Result of one set_study_filters call."""
 
     applied: bool = False
     analysis_id: str = ""

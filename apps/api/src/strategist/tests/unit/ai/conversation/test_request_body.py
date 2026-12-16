@@ -97,7 +97,7 @@ def test_a_tool_part_carrying_its_own_summary_is_accepted() -> None:
                     "role": "assistant",
                     "parts": [
                         {
-                            "type": "tool-search_eda_studies",
+                            "type": "tool-search_studies",
                             "toolCallId": "c1",
                             "state": "output-available",
                             "input": {},

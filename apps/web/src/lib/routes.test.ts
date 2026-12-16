@@ -7,11 +7,11 @@ import {
   chatRoot,
   chatUrl,
   conversationIdFromPath,
-  edaTabUrl,
   helpUrl,
   isChatPath,
   newChatUrl,
   savedUrl,
+  studyTabUrl,
   yourDataUrl,
 } from "./routes";
 
@@ -28,14 +28,14 @@ describe("route builders", () => {
 
   it("reads the conversation id out of a path, past a query or a hash", () => {
     expect(conversationIdFromPath("/conversation/c1")).toBe("c1");
-    expect(conversationIdFromPath("/conversation/c1/eda")).toBe("c1");
+    expect(conversationIdFromPath("/conversation/c1/study")).toBe("c1");
     expect(conversationIdFromPath("/conversation/c1?x=1")).toBe("c1");
     expect(conversationIdFromPath("/conversation")).toBeNull();
     expect(conversationIdFromPath("/conversation?assistant=helper")).toBeNull();
   });
 
-  it("builds the conversation eda path", () => {
-    expect(edaTabUrl("conv-1")).toBe("/conversation/conv-1/eda");
+  it("builds the conversation study path", () => {
+    expect(studyTabUrl("conv-1")).toBe("/conversation/conv-1/study");
   });
 
   it("builds the site-less help and data statement paths", () => {

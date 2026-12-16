@@ -1,4 +1,4 @@
-"""Agent tools that open an EDA analysis, subset it, and count what is left."""
+"""Agent tools that open a study analysis, subset it, and count what is left."""
 
 from __future__ import annotations
 
@@ -69,20 +69,21 @@ async def _study(
     return permission_facts(entry), study
 
 
-async def open_eda_analysis(
+async def open_study_analysis(
     ctx: RunContext[LeadDeps],
     dataset_id: str,
     purpose: str,
 ) -> ToolReturn[EdaAnalysisOpened]:
-    """Open an EDA analysis on a study, so filters and computes have somewhere
-    to live.
+    """Open a study analysis on a study, so filters and comparisons have
+    somewhere to live.
 
     This creates a real analysis document in the researcher's VEuPathDB
-    workspace, binds it to this conversation, and unlocks the EDA tools for
+    workspace, binds it to this conversation, and unlocks the study tools for
     subset filtering, previewing, differential expression, PCA and
     dimensionality reduction, statistics, and step export (which exports an
     ordinary strategy step that can be combined with other searches). The
-    researcher sees the same analysis in the EDA tab and on the VEuPathDB site.
+    researcher sees the same analysis in the Study tab and on the VEuPathDB
+    site.
 
     One conversation holds one open analysis at a time. Opening a second one
     replaces the binding, so open the study you actually mean after verifying
@@ -136,18 +137,18 @@ async def open_eda_analysis(
     )
 
 
-async def set_eda_filters(
+async def set_study_filters(
     ctx: RunContext[LeadDeps],
     *,
     dataset_id: str,
     filters: list[EdaFilter] | None = None,
 ) -> ToolReturn[EdaFiltersResult]:
-    """Set the whole subset of the open EDA analysis, in two calls.
+    """Set the whole subset of the open study analysis, in two calls.
 
     Call this ONCE with no ``filters`` to open the FILTER SHEET: every
     filterable variable of the study with its entity, its exact filter type,
     its vocabulary or its range, and one complete example filter object you can
-    copy. The sheet is pinned under "Open EDA filter sheet" in your
+    copy. The sheet is pinned under "Open study filter sheet" in your
     instructions and stays there until the subset is applied or the study is
     closed; nothing is recorded by that call.
 
@@ -250,7 +251,7 @@ async def _bound_or_retry(
         msg = (
             f"The open analysis is {bound.analysis_id} on dataset "
             f"{bound.dataset_id!r}, and this call names {dataset_id!r}. Act on "
-            f"the open analysis, or call open_eda_analysis to change it."
+            f"the open analysis, or call open_study_analysis to change it."
         )
         raise ModelRetry(msg)
     return bound
@@ -278,7 +279,7 @@ async def _gene_sentence(
     return gene_count_sentence(genes, subset=subset)
 
 
-async def preview_eda_subset(
+async def preview_study_subset(
     ctx: RunContext[LeadDeps],
     *,
     entity_id: str,
@@ -328,7 +329,7 @@ async def preview_eda_subset(
             distribution_variable_id=distribution_variable_id,
         )
     except UnknownEntityError as exc:
-        msg = f"{exc.message} Call preview_eda_subset again with one of them."
+        msg = f"{exc.message} Call preview_study_subset again with one of them."
         raise ModelRetry(msg) from exc
     _entry, study = await _study(site_id, bound.dataset_id)
     variable = variable_at(study, entity_id, distribution_variable_id)

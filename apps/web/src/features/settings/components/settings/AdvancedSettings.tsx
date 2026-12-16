@@ -43,12 +43,12 @@ export function AdvancedSettings() {
   return (
     <div className="space-y-8">
       <SettingsSection title="Display">
-        <SettingsRow label="Text size" hint="Scales all text in Strategist.">
+        <SettingsRow label="Display size" hint="Scales the Strategist interface.">
           <ToggleGroup
             type="single"
             variant="outline"
             size="sm"
-            aria-label="Text size"
+            aria-label="Display size"
             value={String(textScale)}
             onValueChange={(next) => {
               const picked = TEXT_SCALES.find((scale) => String(scale) === next);

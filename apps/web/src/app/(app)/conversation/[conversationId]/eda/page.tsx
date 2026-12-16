@@ -1,16 +1,12 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { use } from "react";
+import { studyTabUrl } from "@/lib/routes";
 
-import { useCurrentSite } from "@/app/hooks/useCurrentSite";
-import { EdaWorkbench } from "@/features/eda/EdaWorkbench";
-
-export default function EdaRoute({
+export default async function LegacyEdaRoute({
   params,
 }: {
   params: Promise<{ conversationId: string }>;
 }) {
-  const { conversationId } = use(params);
-  const { siteId } = useCurrentSite();
-  return <EdaWorkbench siteId={siteId} conversationId={conversationId} />;
+  const { conversationId } = await params;
+  redirect(studyTabUrl(conversationId));
 }

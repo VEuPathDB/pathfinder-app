@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Figure } from "@/features/conversation/thread/Figure";
 import { useConversationId } from "@/features/conversation/useConversationId";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
-import { edaTabUrl } from "@/lib/routes";
+import { studyTabUrl } from "@/lib/routes";
 import { useHydrateEdaPart } from "@/state/eda";
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
@@ -87,7 +87,7 @@ function OpenEdaTab({ conversationId }: { conversationId: string }) {
       variant="ghost"
       size="sm"
       className="h-7 shrink-0 px-2 text-xs"
-      onClick={() => router.push(edaTabUrl(conversationId))}
+      onClick={() => router.push(studyTabUrl(conversationId))}
     >
       Open study
     </Button>

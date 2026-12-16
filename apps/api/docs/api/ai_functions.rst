@@ -84,18 +84,18 @@ EDA
 
 :py:func:`strategist.ai.tools.toolsets.eda.build_toolset`.
 
-- ``search_eda_studies`` -- Find a study by what it measures.
-- ``describe_eda_study`` -- The study's entity tree and one entity's
+- ``search_studies`` -- Find a study by what it measures.
+- ``describe_study`` -- The study's entity tree and one entity's
   filterable variables.
-- ``open_eda_analysis`` -- Open an analysis, so filters and computes have
+- ``open_study_analysis`` -- Open an analysis, so filters and computes have
   somewhere to live.
-- ``set_eda_filters`` -- Set the whole subset of the open analysis.
-- ``preview_eda_subset`` -- Count what the filters select on one entity.
-- ``read_eda_statistics`` -- The service's statistics for a variable.
-- ``run_eda_compute`` / ``run_eda_dimensionality_reduction`` -- Differential
+- ``set_study_filters`` -- Set the whole subset of the open analysis.
+- ``preview_study_subset`` -- Count what the filters select on one entity.
+- ``read_study_statistics`` -- The service's statistics for a variable.
+- ``run_study_comparison`` / ``run_study_pca`` -- Differential
   expression and PCA on the worker. Durable.
-- ``ask_eda_cut`` -- Ask the researcher where to cut a ranked result.
-- ``create_eda_step`` -- Export the analysis into the strategy as a WDK step.
+- ``ask_study_cut`` -- Ask the researcher where to cut a ranked result.
+- ``create_study_step`` -- Export the analysis into the strategy as a WDK step.
 
 Memory and Research
 -------------------
@@ -119,7 +119,7 @@ Two mechanics change how a call ends.
   SDK emits a ``tool-approval-request`` chunk and the turn waits for the
   user's answer.
 - **Durable.** ``run_control_tests_on_step``, ``optimize_search_parameters``,
-  ``run_eda_compute``, ``run_eda_dimensionality_reduction`` and
+  ``run_study_comparison``, ``run_study_pca`` and
   ``separate_controls`` defer to the worker and answer on a new turn.
   Each is registered ``sequential=True``: one parked call is checkpointed per
   turn, so a batch that fired two of them would leave the second unanswered.

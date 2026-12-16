@@ -54,7 +54,7 @@ describe("EdaPanel", () => {
     useEdaStore.getState().applyAnalysisState(EDA_ANALYSIS_STATE_FIXTURE);
     render(<OwnerPanel />);
     await userEvent.click(screen.getByRole("button", { name: "Open study" }));
-    expect(pushMock).toHaveBeenCalledWith("/conversation/conv-1/eda");
+    expect(pushMock).toHaveBeenCalledWith("/conversation/conv-1/study");
   });
 
   it("has no open action when nothing is bound", () => {

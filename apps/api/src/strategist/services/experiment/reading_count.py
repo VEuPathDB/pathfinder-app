@@ -72,7 +72,7 @@ class ProposedAnalysisCut(CamelModel):
     volcano: VolcanoCut | None = Field(
         default=None,
         description=(
-            "The cut of the completed run_eda_compute whose genes the plan keeps. "
+            "The cut of the completed run_study_comparison whose genes the plan keeps. "
             "Leave it out for the genes of the analysis's subset."
         ),
     )

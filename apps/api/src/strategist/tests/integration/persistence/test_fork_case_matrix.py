@@ -289,7 +289,7 @@ async def test_f5_every_id_in_a_branch_is_the_branch_s_own(
                 id=task_id,
                 conversation_id=thread.conversation_id,
                 user_id=user_id,
-                tool_name="run_eda_compute",
+                tool_name="run_study_comparison",
                 status="complete",
             ),
         )

@@ -30,19 +30,23 @@ _VARIABLE = EdaVariableSpecIn(entity_id="EUPATH_0000609", variable_id="EUPATH_00
 type _Call = Callable[[RunContext[LeadDeps]], Awaitable[Any]]
 
 _NEEDS_A_STUDY: dict[str, _Call] = {
-    "set_eda_filters": lambda ctx: eda_analysis.set_eda_filters(ctx, dataset_id="DS_1"),
-    "preview_eda_subset": lambda ctx: eda_analysis.preview_eda_subset(
+    "set_study_filters": lambda ctx: eda_analysis.set_study_filters(
+        ctx, dataset_id="DS_1"
+    ),
+    "preview_study_subset": lambda ctx: eda_analysis.preview_study_subset(
         ctx, entity_id="EUPATH_0000609"
     ),
-    "ask_eda_cut": lambda ctx: eda_cut.ask_eda_cut(ctx, variable_id="EUPATH_0000704"),
-    "read_eda_statistics": lambda ctx: eda_statistics.read_eda_statistics(
+    "ask_study_cut": lambda ctx: eda_cut.ask_study_cut(
+        ctx, variable_id="EUPATH_0000704"
+    ),
+    "read_study_statistics": lambda ctx: eda_statistics.read_study_statistics(
         ctx,
         kind="contingency",
         x_variable=_VARIABLE,
         y_variable=_VARIABLE,
         output_entity_id="EUPATH_0000609",
     ),
-    "create_eda_step": eda_step.export_the_analysis,
+    "create_study_step": eda_step.export_the_analysis,
 }
 
 
@@ -62,10 +66,10 @@ async def test_a_tool_on_a_thread_with_no_study_open_is_refused_with_the_one_sen
 
 
 _READS_A_DATASET: dict[str, _Call] = {
-    "open_eda_analysis": lambda ctx: eda_analysis.open_eda_analysis(
+    "open_study_analysis": lambda ctx: eda_analysis.open_study_analysis(
         ctx, dataset_id="DS_unknown", purpose="read it"
     ),
-    "describe_eda_study": lambda ctx: eda_catalog.describe_eda_study(
+    "describe_study": lambda ctx: eda_catalog.describe_study(
         ctx, dataset_id="DS_unknown"
     ),
 }

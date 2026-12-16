@@ -1,4 +1,4 @@
-"""Worker-side impl for ``run_eda_compute``.
+"""Worker-side impl for ``run_study_comparison``.
 
 The impl drives the compute to a terminal state and returns its statistics
 summary. It creates no step: a worker context has no strategy session, and the

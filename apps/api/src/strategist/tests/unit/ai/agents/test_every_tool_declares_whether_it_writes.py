@@ -11,7 +11,7 @@ _READS = frozenset(
         "list_columns",
         "read_records",
         "read_genes",
-        "preview_eda_subset",
+        "preview_study_subset",
         *CHECK_TOOL_NAMES,
         "plan_gene_model_audit",
     }
@@ -32,7 +32,7 @@ _SEARCHES = frozenset(
 _ASKS = frozenset(
     {
         "consult_user",
-        "ask_eda_cut",
+        "ask_study_cut",
         "ask_to_read_the_account",
         "suggest_next_steps",
     }

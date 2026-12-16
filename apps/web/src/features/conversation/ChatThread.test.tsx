@@ -155,8 +155,8 @@ describe("ChatThread", () => {
   });
 
   it("keeps a deeper route of the same conversation when a run starts", async () => {
-    const edaRoute = "/strategist/conversation/c1/eda";
-    window.history.replaceState(null, "", edaRoute);
+    const studyRoute = "/strategist/conversation/c1/study";
+    window.history.replaceState(null, "", studyRoute);
     renderSignedInThread("c1");
 
     sendFromComposer("list kinases");
@@ -164,6 +164,6 @@ describe("ChatThread", () => {
     await waitFor(() => {
       expect(appended).toEqual(["list kinases"]);
     });
-    expect(window.location.pathname).toBe(edaRoute);
+    expect(window.location.pathname).toBe(studyRoute);
   });
 });

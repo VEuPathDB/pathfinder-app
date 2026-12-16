@@ -261,7 +261,7 @@ async def test_a_sample_subset_beside_a_computation_names_the_volcano_cut(
     assert refusal.retry == (
         f"{held} The gene entity is pfal3D7 htseq counts (ENT_fd574cd6). Send a "
         "volcano with effect_size_threshold and significance_threshold to export the genes "
-        "that pass them, or call set_eda_filters with a filter on pfal3D7 "
+        "that pass them, or call set_study_filters with a filter on pfal3D7 "
         "htseq counts."
     )
     assert not refusal.cut_unstated
@@ -289,7 +289,7 @@ async def test_a_gene_subset_that_selects_no_gene_is_counted_in_genes(
     )
     assert refusal.retry == (
         f"{held} To subset genes, widen the filters on pfal3D7 htseq counts "
-        "with set_eda_filters. For 'up in A versus B', call run_eda_compute "
+        "with set_study_filters. For 'up in A versus B', call run_study_comparison "
         "and export the genes that pass its thresholds."
     )
     assert [(c.study_id, c.entity_id) for c in counted] == [(DE_STUDY, COUNTS_ENTITY)]

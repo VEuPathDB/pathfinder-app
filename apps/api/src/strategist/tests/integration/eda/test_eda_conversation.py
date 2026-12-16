@@ -111,15 +111,15 @@ _SPECIES = ["P. berghei", "P. falciparum", "P. yoelii"]
 _SPECIES_COUNTS = [4011.0, 4130.0, 268.0]
 
 _SEQUENCE: list[tuple[str, dict[str, Any]]] = [
-    ("search_eda_studies", {"query": "rodent malaria phenotypes"}),
-    ("describe_eda_study", {"dataset_id": _DATASET, "entity_id": _ENTITY}),
-    ("open_eda_analysis", {"dataset_id": _DATASET, "purpose": _PURPOSE}),
-    ("set_eda_filters", {"dataset_id": _DATASET, "filters": [_FILTER]}),
+    ("search_studies", {"query": "rodent malaria phenotypes"}),
+    ("describe_study", {"dataset_id": _DATASET, "entity_id": _ENTITY}),
+    ("open_study_analysis", {"dataset_id": _DATASET, "purpose": _PURPOSE}),
+    ("set_study_filters", {"dataset_id": _DATASET, "filters": [_FILTER]}),
     (
-        "preview_eda_subset",
+        "preview_study_subset",
         {"entity_id": _ENTITY, "distribution_variable_id": _VARIABLE},
     ),
-    ("create_eda_step", {}),
+    ("create_study_step", {}),
 ]
 
 
@@ -131,10 +131,10 @@ def _script(messages: list[ModelMessage]) -> ScriptedPart:
             return scripted_call(name, args)
     returns = {part.tool_name: part.content for part in tool_return_parts(messages)}
     preview = EdaSubsetPreviewResult.model_validate(
-        returns["preview_eda_subset"], from_attributes=True
+        returns["preview_study_subset"], from_attributes=True
     )
     created = EdaStepCreated.model_validate(
-        returns["create_eda_step"], from_attributes=True
+        returns["create_study_step"], from_attributes=True
     )
     return scripted_text(
         f"{preview.count} of {preview.unfiltered_count} gene phenotype rows are "
@@ -143,7 +143,7 @@ def _script(messages: list[ModelMessage]) -> ScriptedPart:
 
 
 _MODEL = ScriptedModel(
-    roles=(RoleMarkers(role="eda", markers=frozenset({"open_eda_analysis"})),),
+    roles=(RoleMarkers(role="eda", markers=frozenset({"open_study_analysis"})),),
     scripts={"eda": _script},
     unknown=_script,
 )
@@ -391,12 +391,12 @@ def _assert_catalog_reads(rows: list[dict[str, Any]]) -> None:
 
     A tool's return is persisted as the model reads it: field names, not aliases.
     """
-    cards = _tool_output(rows, "search_eda_studies")["studies"]
+    cards = _tool_output(rows, "search_studies")["studies"]
     card = next(card for card in cards if card["dataset_id"] == _DATASET)
     assert card["study_id"] == _STUDY
     assert card["can_subset"] is True
     assert card["can_export_rows"] is True
-    described = _tool_output(rows, "describe_eda_study")
+    described = _tool_output(rows, "describe_study")
     species = next(v for v in described["variables"] if v["variable_id"] == _VARIABLE)
     assert species["filter_type"] == "stringSet"
     assert species["vocabulary"] == _SPECIES
@@ -458,8 +458,8 @@ def _assert_tool_summaries(rows: list[dict[str, Any]]) -> None:
     """Every call on the turn says what it did, in the reader's numbers."""
     for tool_name, _args in _SEQUENCE:
         _summary_for(rows, tool_name)
-    studies = _summary_for(rows, "search_eda_studies")
-    cards = _tool_output(rows, "search_eda_studies")["studies"]
+    studies = _summary_for(rows, "search_studies")
+    cards = _tool_output(rows, "search_studies")["studies"]
     permitted = set(fixture("permissions")["perDataset"])
     listed = [*fixture("studies_list")["studies"], phenotype_overview()]
     # The catalog holds curated rows only; a user's own study is not in it.
@@ -470,7 +470,7 @@ def _assert_tool_summaries(rows: list[dict[str, Any]]) -> None:
         f"(best match {max(card['relevance'] for card in cards):.2f})"
     )
     assert studies["status"] == "ok"
-    preview = _summary_for(rows, "preview_eda_subset")
+    preview = _summary_for(rows, "preview_study_subset")
     assert (preview["action"], preview["result"]) == (
         "Counted the subset",
         f"{_FILTERED:,} of {_UNFILTERED:,} Gene Phenotype Data",
@@ -557,7 +557,7 @@ async def test_the_step_lands_on_live_wdk(
         )
 
     assert "error" not in [row["type"] for row in rows]
-    created = _tool_output(rows, "create_eda_step")
+    created = _tool_output(rows, "create_study_step")
     assert created["search_name"] == PHENOTYPE_SUBSET_SEARCH
     assert created["wdk_strategy_id"] is not None
     _assert_step_persisted(strategy)

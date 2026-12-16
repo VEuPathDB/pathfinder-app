@@ -97,8 +97,8 @@ _INVENTED = '{"studyId":"DS_fbbd1a2e9b","displayName":"x"}'
 _PLACED = (
     f"{PHENOTYPE_SUBSET_SEARCH} reads a study analysis document, and Strategist "
     "writes that document from the conversation's open analysis. Place the "
-    "analysis's genes in the strategy with create_eda_step, or recut an export "
-    "the strategy holds with create_eda_step placement replace."
+    "analysis's genes in the strategy with create_study_step, or recut an export "
+    "the strategy holds with create_study_step placement replace."
 )
 
 

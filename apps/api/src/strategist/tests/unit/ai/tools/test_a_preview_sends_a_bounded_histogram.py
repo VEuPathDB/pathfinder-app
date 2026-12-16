@@ -1,4 +1,4 @@
-"""preview_eda_subset sends the model a bounded histogram; the figure gets every bin."""
+"""preview_study_subset sends the model a bounded histogram; the figure gets every bin."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ async def test_a_preview_with_thousands_of_bins_sends_the_first_and_their_total(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(monkeypatch, _preview_of(_gene_bins()))
-    answer = await eda_analysis.preview_eda_subset(
+    answer = await eda_analysis.preview_study_subset(
         lead_ctx,
         entity_id=PHENOTYPE_ENTITY,
         distribution_variable_id=SPECIES_VARIABLE,
@@ -106,14 +106,14 @@ async def test_a_preview_with_thousands_of_bins_sends_the_first_and_their_total(
         "every bin."
     )
     assert [len(labels) for labels in figure] == [_ONE_BIN_PER_GENE]
-    assert wire_size(answer, "preview_eda_subset") < _PREVIEW_CEILING
+    assert wire_size(answer, "preview_study_subset") < _PREVIEW_CEILING
 
 
 async def test_a_preview_with_few_bins_sends_them_all_and_no_note(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(monkeypatch, _preview_of(fixture("distribution_categorical")["histogram"]))
-    answer = await eda_analysis.preview_eda_subset(
+    answer = await eda_analysis.preview_study_subset(
         lead_ctx,
         entity_id=PHENOTYPE_ENTITY,
         distribution_variable_id=SPECIES_VARIABLE,

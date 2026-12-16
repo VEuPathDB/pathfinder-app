@@ -246,7 +246,7 @@ def vocabulary_note(*, total: int, shown: int) -> str | None:
         return None
     return (
         f"{total} values in all; the first {shown} are shown. Ask "
-        f"preview_eda_subset for this variable's distribution to see which "
+        f"preview_study_subset for this variable's distribution to see which "
         f"values the current subset holds."
     )
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DisplaySizeControl } from "@/app/components/DisplaySizeControl";
 import { RailFoot } from "@/lib/components/RailFoot";
 import { ACTIVE_PILL } from "@/lib/components/activePill";
 import { cn } from "@/lib/utils/cn";
@@ -102,6 +103,7 @@ export function AppNavRail({
         })}
 
         <div className="mt-auto flex flex-col items-center gap-1">
+          <DisplaySizeControl />
           <RailFoot onOpenSettings={onOpenSettings} />
         </div>
       </div>

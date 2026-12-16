@@ -54,7 +54,7 @@ async def test_single_is_pinned_the_open_eda_sheet() -> None:
         await agent.run(deps.state.user_prompt, deps=deps)
 
     [info] = seen
-    assert "# Open EDA filter sheet" in (info.instructions or "")
+    assert "# Open study filter sheet" in (info.instructions or "")
     assert "VAR_parasitemia" in (info.instructions or "")
 
 

@@ -21,7 +21,7 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.recorded_cards import the_card_asked
 from strategist.ai.tools.standalone import _eda_step_guard, eda_cut
 from strategist.ai.tools.standalone._eda_step_guard import the_subset_basis
-from strategist.ai.tools.standalone.eda_cut import ask_eda_cut
+from strategist.ai.tools.standalone.eda_cut import ask_study_cut
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.domain.strategy.analysis_binding import SubsetBasis
 from strategist.services.eda import cut_offer
@@ -271,7 +271,7 @@ async def test_asking_a_cut_records_the_card_of_the_studys_own_cuts(
 ) -> None:
     _open(monkeypatch, _LYTIC)
 
-    said = returned(await ask_eda_cut(lead_ctx, variable_id=_SCORE), str)
+    said = returned(await ask_study_cut(lead_ctx, variable_id=_SCORE), str)
 
     [card] = the_card_asked([], lead_ctx.deps.state.domain.open_questions)
     assert [o.label for o in card.options] == _OFFERED
@@ -284,7 +284,7 @@ async def test_asking_a_cut_on_a_variable_the_study_lacks_is_refused(
     _open(monkeypatch, _BLOOD)
 
     with pytest.raises(ModelRetry) as refusal:
-        await ask_eda_cut(lead_ctx, variable_id=_SCORE)
+        await ask_study_cut(lead_ctx, variable_id=_SCORE)
 
     assert "Mean Phenotype Score (VAR_fitness)" in str(refusal.value)
     assert lead_ctx.deps.state.domain.open_questions == []

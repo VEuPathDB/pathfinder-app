@@ -34,7 +34,7 @@ class EdaFilterSheetEntry(CamelModel):
 
     The sheet is read by a model, so a field a variable does not declare is
     not sent: the entity tree and the variable type it was derived from are
-    read from ``describe_eda_study``.
+    read from ``describe_study``.
     """
 
     entity_id: str

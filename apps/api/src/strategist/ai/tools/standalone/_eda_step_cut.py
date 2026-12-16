@@ -61,7 +61,7 @@ async def planned_export(
         )
     except NoComputationError as exc:
         msg = (
-            f"{exc} Call run_eda_compute to run the differential expression, "
+            f"{exc} Call run_study_comparison to run the differential expression, "
             f"then export the genes that pass its thresholds."
         )
         raise ModelRetry(msg) from exc
@@ -87,7 +87,7 @@ def _build_retry(refused: NoGeneSubsetError) -> ModelRetry:
         return ModelRetry(refused.retry)
     return ModelRetry(
         f"{refused.retry} When no message states where to cut it, call "
-        "ask_eda_cut first."
+        "ask_study_cut first."
     )
 
 

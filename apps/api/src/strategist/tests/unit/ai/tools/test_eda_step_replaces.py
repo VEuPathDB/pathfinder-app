@@ -1,4 +1,4 @@
-"""``create_eda_step`` puts the export in the place of a step already held."""
+"""``create_study_step`` puts the export in the place of a step already held."""
 
 from __future__ import annotations
 

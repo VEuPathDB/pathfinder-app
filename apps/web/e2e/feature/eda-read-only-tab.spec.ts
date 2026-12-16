@@ -96,7 +96,7 @@ test.describe("The EDA tab reads the analysis and the site edits it", () => {
     // The dev server compiles the tab route on first request.
     await page.getByRole("button", { name: "Open study", exact: true }).click();
     await expect(page).toHaveURL(
-      new RegExp(`/strategist/conversation/${conversationId}/eda$`),
+      new RegExp(`/strategist/conversation/${conversationId}/study$`),
       { timeout: 60_000 },
     );
 
@@ -141,7 +141,7 @@ test.describe("The EDA tab reads the analysis and the site edits it", () => {
       route.fulfill(edaJson({ analysis: siteEdited ? edited : COMPARED_ANALYSIS })),
     );
 
-    await page.goto(`conversation/${conversationId}/eda`);
+    await page.goto(`conversation/${conversationId}/study`);
     const chip = page.getByTestId("eda-workbench").getByTestId("eda-filter-chip-0");
     await expect(chip).toHaveText(FEBRILE_SUMMARY, { timeout: 60_000 });
 

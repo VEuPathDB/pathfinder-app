@@ -19,15 +19,15 @@ __all__ = [
 ]
 
 _EDA_SHEET_HEADER = (
-    "# Open EDA filter sheet\n"
+    "# Open study filter sheet\n"
     "The block below stays here until its subset is applied. Copy entityId, "
     "variableId and filterType from one entry into the filters array of "
-    "`set_eda_filters`. A string value must be copied from the vocabulary "
+    "`set_study_filters`. A string value must be copied from the vocabulary "
     "shown here."
 )
 _EDA_CUT_NOTE = (
     "the pinned sheet is over budget, so this variable holds no values; ask "
-    "preview_eda_subset for its distribution to see the values the current "
+    "preview_study_subset for its distribution to see the values the current "
     "subset holds"
 )
 

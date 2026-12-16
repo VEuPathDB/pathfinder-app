@@ -80,7 +80,7 @@ async def cut_card(
     )
 
 
-async def ask_eda_cut(
+async def ask_study_cut(
     ctx: RunContext[LeadDeps], *, variable_id: str
 ) -> ToolReturn[str]:
     """Ask the researcher where to cut one variable of the open analysis.
@@ -128,7 +128,7 @@ async def ask_eda_cut(
         noun = counted_noun(study, entry.entity_id)
         said = (
             f"{picked_rule_sentences(edges, entry.display_name, noun)} Set that "
-            f"filter with set_eda_filters, then call create_eda_step."
+            f"filter with set_study_filters, then call create_study_step."
         )
         return with_summary(
             said, action=f"Read the picked tail on {entry.display_name}", ctx=ctx

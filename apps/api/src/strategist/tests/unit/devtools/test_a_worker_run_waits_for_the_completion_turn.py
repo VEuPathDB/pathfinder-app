@@ -24,7 +24,7 @@ from strategist.devtools.turn_arc import TurnArc, read_arc
 
 _TASK = UUID("0f0e0d0c-0000-4000-8000-00000000e0a1")
 _SECOND = UUID("0f0e0d0c-0000-4000-8000-00000000e0a2")
-_EDA = "run_eda_compute"
+_EDA = "run_study_comparison"
 _CONTROLS = "run_control_tests_on_step"
 
 

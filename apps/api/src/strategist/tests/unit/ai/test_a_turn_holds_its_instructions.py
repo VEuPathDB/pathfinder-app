@@ -66,7 +66,7 @@ _CLOSING: dict[str, tuple[str, dict[str, Any]]] = {
 _Call = tuple[str, dict[str, Any]]
 _ROWS_HEADING = "The rows offered before this turn, which the researcher may click:"
 _CHANGE = "<pyai:context"
-_SHEET_HEADING = "# Open EDA filter sheet"
+_SHEET_HEADING = "# Open study filter sheet"
 _WARNING = "8 tool calls left"
 
 

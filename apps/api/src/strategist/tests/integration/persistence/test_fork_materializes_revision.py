@@ -164,7 +164,7 @@ async def test_branch_is_refused_while_a_durable_task_runs(
                 id=uuid4(),
                 conversation_id=thread.conversation_id,
                 user_id=user_id,
-                tool_name="run_eda_compute",
+                tool_name="run_study_comparison",
                 status="running",
             ),
         )
@@ -270,7 +270,7 @@ async def test_a_fork_log_survives_a_parent_revert_and_delete(
                 id=task_id,
                 conversation_id=thread.conversation_id,
                 user_id=user_id,
-                tool_name="run_eda_compute",
+                tool_name="run_study_comparison",
                 status="complete",
             ),
         )

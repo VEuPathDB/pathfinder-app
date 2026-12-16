@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
 }));
 
-import { edaTabUrl } from "@/lib/routes";
+import { studyTabUrl } from "@/lib/routes";
 import type { ReactElement, ReactNode } from "react";
 
 import { useEdaStore } from "@/state/eda";
@@ -238,10 +238,10 @@ describe("DataEdaAnalysisState chips and navigation", () => {
     expect(screen.queryByRole("link", { name: "Open in PlasmoDB" })).toBe(null);
   });
 
-  it("opens the EDA tab for the conversation in the path", async () => {
+  it("opens the study tab for the conversation in the path", async () => {
     render(<DataEdaAnalysisState data={EDA_ANALYSIS_STATE_FIXTURE} />);
     await userEvent.click(screen.getByRole("button", { name: "Open study" }));
-    expect(pushMock).toHaveBeenCalledWith(edaTabUrl("conv-1"));
+    expect(pushMock).toHaveBeenCalledWith(studyTabUrl("conv-1"));
   });
 });
 

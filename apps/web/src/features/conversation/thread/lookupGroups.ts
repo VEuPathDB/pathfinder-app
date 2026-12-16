@@ -12,8 +12,8 @@ export const CATALOG_LOOKUP_TOOLS: ReadonlySet<string> = new Set([
   "lookup_phyletic_codes",
   "write_phyletic_expression",
   "list_columns",
-  "search_eda_studies",
-  "describe_eda_study",
+  "search_studies",
+  "describe_study",
 ]);
 
 export type WorkGroupSegment =

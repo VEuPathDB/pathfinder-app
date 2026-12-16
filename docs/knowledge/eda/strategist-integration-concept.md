@@ -71,8 +71,8 @@ a read-only view of the analysis the agent built, over our own EDA client:
   (`integrations/embeddings/study_index.py`).
 - **Subset and comparison, as text**: the filter sentences and entity counts
   of `descriptor.subset.descriptor`, and the analysis's comparison as one
-  sentence, read-only. The agent writes them (`set_eda_filters`, the durable
-  `run_eda_compute`); a researcher edits them in the site's own notebook, which
+  sentence, read-only. The agent writes them (`set_study_filters`, the durable
+  `run_study_comparison`); a researcher edits them in the site's own notebook, which
   the tab links. The editing cells that copied the notebook were removed
   ([Strategist shows what the AI did](../decisions/strategist-shows-what-the-ai-did-and-the-site-edits.md)).
 - **Visualization cell**: renders the server-computed data with our own

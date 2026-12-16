@@ -1,4 +1,4 @@
-"""create_eda_step names the kept side by its group."""
+"""create_study_step names the kept side by its group."""
 
 from __future__ import annotations
 

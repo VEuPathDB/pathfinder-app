@@ -86,7 +86,7 @@ def _pca_label(kwargs: Mapping[str, Any]) -> str | None:
 
 
 EDA_PCA = declare_durable_tool(
-    tool_name="run_eda_dimensionality_reduction",
+    tool_name="run_study_pca",
     estimated_duration_seconds=_ESTIMATED_SECONDS,
     chunks_from_result=_pca_chunks_from_result,
     label_from_args=_pca_label,
@@ -94,7 +94,7 @@ EDA_PCA = declare_durable_tool(
 
 
 @durable_agent_tool(EDA_PCA)
-async def run_eda_dimensionality_reduction(
+async def run_study_pca(
     ctx: RunContext[LeadDeps],
     *,
     identifier_variable: EdaVariableSpecIn,
@@ -138,7 +138,7 @@ async def run_eda_dimensionality_reduction(
     """
     del ctx, identifier_variable, value_variable, data_format
     del color_by_variable, caption
-    msg = "run_eda_dimensionality_reduction runs on the worker via @durable_agent_tool"
+    msg = "run_study_pca runs on the worker via @durable_agent_tool"
     raise NotImplementedError(msg)
 
 
@@ -146,7 +146,7 @@ def _spec(spec: EdaVariableSpecIn) -> EdaVariableSpec:
     return EdaVariableSpec.model_validate(spec, from_attributes=True)
 
 
-async def read_eda_statistics(
+async def read_study_statistics(
     ctx: RunContext[LeadDeps],
     *,
     kind: Literal["two_by_two", "contingency", "boxplot", "trend"],
@@ -158,7 +158,7 @@ async def read_eda_statistics(
     color_by_variable: EdaVariableSpecIn | None = None,
     caption: str = "",
 ) -> ToolReturn[EdaStatisticResult]:
-    """Have the site's EDA service compute one statistic on the open analysis.
+    """Have the site's study analysis service compute one statistic on the open analysis.
 
     It runs on the analysis's own subset and returns at once. Pick the kind
     from the two variables:
@@ -230,6 +230,6 @@ __all__ = [
     "EDA_PCA",
     "EdaStatisticResult",
     "pca_statistic",
-    "read_eda_statistics",
-    "run_eda_dimensionality_reduction",
+    "read_study_statistics",
+    "run_study_pca",
 ]

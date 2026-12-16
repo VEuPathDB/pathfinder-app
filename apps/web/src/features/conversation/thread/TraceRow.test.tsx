@@ -13,7 +13,7 @@ function row(patch: Partial<TraceRowView>): TraceRowView {
   return {
     key: "call_1",
     toolCallId: "call_1",
-    toolName: "preview_eda_subset",
+    toolName: "preview_study_subset",
     action: "Previewed samples",
     result: "6 of 12 Sample",
     status: "ok",
@@ -25,7 +25,7 @@ function row(patch: Partial<TraceRowView>): TraceRowView {
 }
 
 function label(name: string): string {
-  return name === "preview_eda_subset" ? "Preview samples" : name;
+  return name === "preview_study_subset" ? "Preview samples" : name;
 }
 
 const GLYPHS: readonly (readonly [TraceRowStatus, string])[] = [

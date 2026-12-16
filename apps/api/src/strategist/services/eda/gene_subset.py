@@ -159,7 +159,7 @@ def _no_gene_filter(subset: GeneSubset, comparisons: int) -> NoGeneSubsetError:
             retry=(
                 f"{held} {named} Send a volcano with effect_size_threshold and "
                 f"significance_threshold to export the genes that pass them, or "
-                f"call set_eda_filters with a filter on {gene}."
+                f"call set_study_filters with a filter on {gene}."
             ),
         )
     return NoGeneSubsetError(
@@ -168,8 +168,8 @@ def _no_gene_filter(subset: GeneSubset, comparisons: int) -> NoGeneSubsetError:
             f"genes that pass its cut, or add a filter on {gene}."
         ),
         retry=(
-            f"{held} {named} Call run_eda_compute to run the comparison and "
-            f"export the genes that pass its thresholds, or call set_eda_filters "
+            f"{held} {named} Call run_study_comparison to run the comparison and "
+            f"export the genes that pass its thresholds, or call set_study_filters "
             f"with a filter on {gene}."
         ),
         cut_unstated=True,
@@ -189,7 +189,7 @@ def _no_gene_selected(subset: GeneSubset, counted: GeneCount) -> NoGeneSubsetErr
         ),
         retry=(
             f"{held} To subset genes, widen the filters on {gene} with "
-            f"set_eda_filters. For 'up in A versus B', call run_eda_compute and "
+            f"set_study_filters. For 'up in A versus B', call run_study_comparison and "
             f"export the genes that pass its thresholds."
         ),
     )

@@ -60,7 +60,7 @@ from strategist.tests.unit.ai._single_turns import empty_strategy
 _MESSAGE = UUID(int=7)
 _NO_COMPARISON = (
     'effect_direction="upOnly" selects a side of a comparison, and the open '
-    "analysis holds 0 comparisons. Nothing was written. Call run_eda_compute to "
+    "analysis holds 0 comparisons. Nothing was written. Call run_study_comparison to "
     "run the comparison, then export with the volcano cut and its effect_direction."
 )
 _UP = VolcanoCut(

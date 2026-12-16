@@ -98,7 +98,7 @@ describe("DataBackgroundTaskStarted", () => {
     renderCard([], {
       started: {
         taskId: "t1",
-        toolName: "run_eda_compute",
+        toolName: "run_study_comparison",
         estimatedDurationSeconds: 120,
         label: "Differential expression: Egg vs Miracidia",
       },
@@ -136,7 +136,7 @@ describe("DataBackgroundTaskStarted", () => {
     renderCard([], {
       started: {
         taskId: "t1",
-        toolName: "run_eda_compute",
+        toolName: "run_study_comparison",
         estimatedDurationSeconds: 120,
         label: null,
       },
@@ -150,7 +150,7 @@ describe("DataBackgroundTaskStarted", () => {
     renderCard([], {
       started: {
         taskId: "t1",
-        toolName: "run_eda_compute",
+        toolName: "run_study_comparison",
         estimatedDurationSeconds: 120,
         label: "",
       },

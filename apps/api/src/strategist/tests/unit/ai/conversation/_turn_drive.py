@@ -152,14 +152,14 @@ class RaisingGraphMidToolCall:
             "chunk": {
                 "type": "tool-input-start",
                 "toolCallId": "call-1",
-                "toolName": "search_eda_studies",
+                "toolName": "search_studies",
             },
         }
         yield {
             "chunk": {
                 "type": "tool-input-available",
                 "toolCallId": "call-1",
-                "toolName": "search_eda_studies",
+                "toolName": "search_studies",
                 "input": {"limit": 5},
             },
         }

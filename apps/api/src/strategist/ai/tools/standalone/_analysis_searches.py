@@ -10,8 +10,8 @@ from strategist.services.eda.analysis_kinds import (
 )
 
 _PLACED = (
-    " Place the analysis's genes in the strategy with create_eda_step, or recut an "
-    "export the strategy holds with create_eda_step placement replace."
+    " Place the analysis's genes in the strategy with create_study_step, or recut an "
+    "export the strategy holds with create_study_step placement replace."
 )
 
 
@@ -22,7 +22,7 @@ _KEPT = (
 )
 
 
-def placed_by_create_eda_step(refused: AnalysisSearchError) -> ProblemsRefusal:
+def placed_by_create_study_step(refused: AnalysisSearchError) -> ProblemsRefusal:
     return ProblemsRefusal(refused.problems(_PLACED))
 
 
@@ -37,11 +37,11 @@ def analysis_searches_placed() -> Iterator[None]:
     try:
         yield
     except AnalysisSearchError as refused:
-        raise placed_by_create_eda_step(refused) from refused
+        raise placed_by_create_study_step(refused) from refused
 
 
 __all__ = [
     "analysis_searches_placed",
     "document_refused",
-    "placed_by_create_eda_step",
+    "placed_by_create_study_step",
 ]

@@ -11,7 +11,7 @@ from pydantic_ai.exceptions import ModelRetry
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import _eda_open, eda_analysis, eda_catalog
 from strategist.ai.tools.standalone._eda_models import EdaStudySearchResult
-from strategist.services.eda import binding, study_site
+from strategist.services.eda import binding, catalog, study_site
 from strategist.services.eda.catalog import StudyCard, StudySearch
 from strategist.tests._support.eda_doubles import permission_entry, study_of
 from strategist.tests._support.recorded_vdi import no_own_datasets
@@ -47,7 +47,7 @@ async def test_opening_a_study_vectorbase_publishes_is_refused_with_the_site(
     monkeypatch.setattr(binding, "open_analysis", opened)
 
     with pytest.raises(ModelRetry) as refused:
-        await eda_analysis.open_eda_analysis(
+        await eda_analysis.open_study_analysis(
             lead_ctx, dataset_id=_MOSQUITO, purpose="blood meal"
         )
 
@@ -78,11 +78,11 @@ async def test_the_search_lists_a_study_another_site_publishes_as_not_openable(
             catalog_size=747,
         )
 
-    monkeypatch.setattr(eda_catalog, "search_studies", found)
+    monkeypatch.setattr(catalog, "search_studies", found)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
 
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="blood meal mosquito"),
+        await eda_catalog.search_studies(lead_ctx, query="blood meal mosquito"),
         EdaStudySearchResult,
     )
 
@@ -116,11 +116,11 @@ async def test_the_search_adds_no_site_note_when_every_study_opens_here(
             catalog_size=747,
         )
 
-    monkeypatch.setattr(eda_catalog, "search_studies", found)
+    monkeypatch.setattr(catalog, "search_studies", found)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
 
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="heat shock"),
+        await eda_catalog.search_studies(lead_ctx, query="heat shock"),
         EdaStudySearchResult,
     )
 

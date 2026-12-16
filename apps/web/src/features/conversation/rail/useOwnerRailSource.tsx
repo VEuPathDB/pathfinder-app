@@ -9,7 +9,7 @@ import { stepName } from "@/features/strategy/graph/utils/stepTitle";
 import { useRefreshStepCountsMutation } from "@/features/strategy/mutations/useRefreshStepCountsMutation";
 import { useRemoveStepsMutation } from "@/features/strategy/mutations/useRemoveStepsMutation";
 import { useSaveSubstrategyMutation } from "@/features/strategy/mutations/useSaveSubstrategyMutation";
-import { edaTabUrl } from "@/lib/routes";
+import { studyTabUrl } from "@/lib/routes";
 import { useEdaStore } from "@/state/eda";
 
 import type { RailSource, StrategyActions } from "./railSource";
@@ -110,7 +110,7 @@ export function useOwnerRailSource({
     owner: {
       conversationId,
       strategy: strategyActions,
-      openStudy: () => router.push(edaTabUrl(conversationId)),
+      openStudy: () => router.push(studyTabUrl(conversationId)),
     },
   };
 }

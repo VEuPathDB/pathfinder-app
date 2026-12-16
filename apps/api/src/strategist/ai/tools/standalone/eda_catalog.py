@@ -1,4 +1,4 @@
-"""Agent tools that find an EDA study and read its shape."""
+"""Agent tools that find a study and read its shape."""
 
 from __future__ import annotations
 
@@ -18,26 +18,19 @@ from strategist.ai.tools.standalone._eda_open import (
     record_study_read,
 )
 from strategist.domain.unread import Unread
-from strategist.services.eda.catalog import (
-    StudyCard,
-    StudySearch,
-    search_studies,
-)
-from strategist.services.eda.description import (
-    UnknownEdaEntityError,
-    describe_study,
-    permission_facts,
-)
+from strategist.services.eda import catalog, description
+from strategist.services.eda.catalog import StudyCard, StudySearch
+from strategist.services.eda.description import UnknownEdaEntityError, permission_facts
 from strategist.services.eda.private_datasets import own_dataset_cards
 
 # A card says enough to pick the study. The whole description travels in
-# describe_eda_study, on the one dataset the model picks.
+# describe_study, on the one dataset the model picks.
 _FILTER_GUIDANCE = (
-    "Call open_eda_analysis first if this study is not open yet; opening it "
-    "unlocks set_eda_filters, preview_eda_subset, run_eda_compute, "
-    "run_eda_dimensionality_reduction, and create_eda_step (which exports an "
+    "Call open_study_analysis first if this study is not open yet; opening it "
+    "unlocks set_study_filters, preview_study_subset, run_study_comparison, "
+    "run_study_pca, and create_study_step (which exports an "
     "ordinary strategy step that can be combined with other searches). "
-    "Filter this study with set_eda_filters. Copy an entityId and a "
+    "Filter this study with set_study_filters. Copy an entityId and a "
     "variableId from the lists above; a variableId is only valid on the "
     "entity that declares it. Pick the filter type from the variable's "
     "own type, not from what the value looks like. Check every string "
@@ -46,7 +39,7 @@ _FILTER_GUIDANCE = (
 )
 
 _DESCRIPTION_GUIDANCE = (
-    "Every description here is cut short. Call describe_eda_study on the "
+    "Every description here is cut short. Call describe_study on the "
     "datasetId you pick, before opening an analysis: it reads that study in "
     "full - its entities, its variables, and what this account may do with it."
 )
@@ -55,12 +48,12 @@ _OWN_GUIDANCE = "Studies marked user_submitted are this researcher's own uploads
 
 _NOT_HERE_GUIDANCE = (
     "A study with notHere is published on another site and cannot be opened "
-    "here: open_eda_analysis refuses it. Give the researcher its notHere "
+    "here: open_study_analysis refuses it. Give the researcher its notHere "
     "sentence, or open a study this site publishes."
 )
 
 _ENTITY_GUIDANCE = (
-    "Call describe_eda_study again with an entity_id to read that entity's "
+    "Call describe_study again with an entity_id to read that entity's "
     "variables. A study can declare thousands, so they travel one entity at "
     "a time."
 )
@@ -89,21 +82,21 @@ def _ranking_summary(found: StudySearch) -> str:
     )
 
 
-async def search_eda_studies(
+async def search_studies(
     ctx: RunContext[LeadDeps],
     query: str,
     limit: int = 5,
 ) -> ToolReturn[EdaStudySearchResult]:
-    """Find an EDA study by what it measures.
+    """Find a study by what it measures.
 
-    EDA studies are the sample-level datasets behind VEuPathDB's expression,
+    Studies are the sample-level datasets behind VEuPathDB's expression,
     phenotype and antibody-array searches. Use this when the user names a
     dataset, an experiment, a condition or a comparison - "the heat shock
     RNA-Seq data", "rodent malaria phenotypes", "febrile against normal" -
     rather than a gene attribute.
 
     Each result carries a ``datasetId`` (a ``DS_`` or ``EDAUD_`` id) and a
-    ``studyId``. Every later EDA tool takes the ``datasetId``; never build one
+    ``studyId``. Every later study tool takes the ``datasetId``; never build one
     from the other. ``canSubset`` false means this account cannot count that
     study, and ``canExportRows`` false means it cannot export its rows into a
     step, so say so instead of trying. ``sites`` names the VEuPathDB sites
@@ -120,7 +113,7 @@ async def search_eda_studies(
             come first and are not counted in it.
     """
     site_id = ctx.deps.runtime.site_id
-    found = await search_studies(site_id, query, limit=limit)
+    found = await catalog.search_studies(site_id, query, limit=limit)
     match await own_dataset_cards(site_id, query):
         case Unread(reason=reason):
             own: list[StudyCard] = []
@@ -134,11 +127,11 @@ async def search_eda_studies(
                 guidance=" ".join(
                     [
                         (
-                            f"No EDA study on this site matches {query!r}. EDA "
-                            f"covers sample-level expression, phenotype and "
+                            f"No study on this site matches {query!r}. Study analyses "
+                            f"cover sample-level expression, phenotype and "
                             f"antibody-array datasets only. A question about gene "
                             f"attributes is answered by the site's searches, not "
-                            f"by EDA."
+                            f"by study analyses."
                         ),
                         *not_read,
                     ]
@@ -184,12 +177,12 @@ async def search_eda_studies(
     )
 
 
-async def describe_eda_study(
+async def describe_study(
     ctx: RunContext[LeadDeps],
     dataset_id: str,
     entity_id: str | None = None,
 ) -> ToolReturn[EdaStudyDescription]:
-    """Read an EDA study's entity tree, and one entity's filterable variables.
+    """Read a study's entity tree, and one entity's filterable variables.
 
     Call it first with no ``entity_id`` to get the entity tree: each entity is
     one table of records, a child entity holds several rows per parent row,
@@ -212,7 +205,7 @@ async def describe_eda_study(
     entry, study = await dataset_study(ctx.deps.runtime.site_id, dataset_id)
     await record_study_read(ctx, dataset_id, entry)
     try:
-        described = describe_study(
+        described = description.describe_study(
             permission_facts(entry),
             study,
             dataset_id=dataset_id,
@@ -223,7 +216,7 @@ async def describe_eda_study(
     # A study can declare thousands of variables, so they travel one entity
     # at a time and the tree call carries none of them.
     variables = [] if entity_id is None else described.variables
-    description = EdaStudyDescription.model_validate(
+    study_desc = EdaStudyDescription.model_validate(
         described, from_attributes=True
     ).model_copy(
         update={
@@ -231,14 +224,14 @@ async def describe_eda_study(
             "guidance": _FILTER_GUIDANCE if entity_id is not None else _ENTITY_GUIDANCE,
         }
     )
-    read = f"Read the study {description.display_name}"
-    shape = f"{len(description.entities)} entities, {len(variables)} variables"
-    if description.gene_entity_id is None:
+    read = f"Read the study {study_desc.display_name}"
+    shape = f"{len(study_desc.entities)} entities, {len(variables)} variables"
+    if study_desc.gene_entity_id is None:
         return with_summary(
-            description,
+            study_desc,
             action=read,
             result=f"{shape}, no gene id variable",
             ctx=ctx,
             status="warn",
         )
-    return with_summary(description, action=read, result=shape, ctx=ctx)
+    return with_summary(study_desc, action=read, result=shape, ctx=ctx)

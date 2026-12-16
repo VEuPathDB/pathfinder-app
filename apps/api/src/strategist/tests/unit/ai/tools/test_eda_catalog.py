@@ -19,7 +19,7 @@ from strategist.ai.tools.standalone._eda_models import (
 )
 from strategist.domain.reply_note import render_note
 from strategist.domain.turn_facts import TurnFacts
-from strategist.services.eda import private_datasets, study_site
+from strategist.services.eda import catalog, private_datasets, study_site
 from strategist.services.eda.catalog import (
     NAME_MATCH_GUIDANCE,
     StudyCard,
@@ -137,10 +137,10 @@ async def test_search_eda_studies_returns_cards_the_model_can_act_on(
             catalog_size=120,
         )
 
-    monkeypatch.setattr(eda_catalog, "search_studies", found)
+    monkeypatch.setattr(catalog, "search_studies", found)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="rodent malaria"),
+        await eda_catalog.search_studies(lead_ctx, query="rodent malaria"),
         EdaStudySearchResult,
     )
     assert result.studies
@@ -149,7 +149,7 @@ async def test_search_eda_studies_returns_cards_the_model_can_act_on(
     assert first.study_id == PHENOTYPE_STUDY
     assert first.can_export_rows is True
     assert "Phenotypes" in first.description
-    assert "describe_eda_study" in result.guidance
+    assert "describe_study" in result.guidance
 
 
 async def test_search_eda_studies_says_so_when_nothing_matches(
@@ -159,14 +159,14 @@ async def test_search_eda_studies_says_so_when_nothing_matches(
         del limit
         return StudySearch(cards=[], catalog_size=0)
 
-    monkeypatch.setattr(eda_catalog, "search_studies", none)
+    monkeypatch.setattr(catalog, "search_studies", none)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="nothing here"),
+        await eda_catalog.search_studies(lead_ctx, query="nothing here"),
         EdaStudySearchResult,
     )
     assert result.studies == []
-    assert "No EDA study" in result.guidance
+    assert "No study" in result.guidance
 
 
 async def test_search_eda_studies_carries_the_name_match_guidance(
@@ -186,10 +186,10 @@ async def test_search_eda_studies_carries_the_name_match_guidance(
         del limit
         return StudySearch(cards=[card], catalog_size=87, ranking="name")
 
-    monkeypatch.setattr(eda_catalog, "search_studies", by_name)
+    monkeypatch.setattr(catalog, "search_studies", by_name)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="gametocyte"),
+        await eda_catalog.search_studies(lead_ctx, query="gametocyte"),
         EdaStudySearchResult,
     )
 
@@ -215,12 +215,10 @@ async def test_search_eda_studies_says_an_absent_study_is_not_on_the_site(
         del limit
         return StudySearch(cards=[card, card, card], catalog_size=120)
 
-    monkeypatch.setattr(eda_catalog, "search_studies", closest)
+    monkeypatch.setattr(catalog, "search_studies", closest)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
     result = returned(
-        await eda_catalog.search_eda_studies(
-            lead_ctx, query="Pinto hemocyte microarray"
-        ),
+        await eda_catalog.search_studies(lead_ctx, query="Pinto hemocyte microarray"),
         EdaStudySearchResult,
     )
 
@@ -234,7 +232,7 @@ async def test_describe_eda_study_reports_the_entity_tree_and_the_gene_entity(
 ) -> None:
     _serve_study(monkeypatch, phenotype_study)
     result = returned(
-        await eda_catalog.describe_eda_study(lead_ctx, dataset_id=PHENOTYPE_DATASET),
+        await eda_catalog.describe_study(lead_ctx, dataset_id=PHENOTYPE_DATASET),
         EdaStudyDescription,
     )
     assert result.study_id == PHENOTYPE_STUDY
@@ -252,7 +250,7 @@ async def test_describe_eda_study_summarises_a_vocabulary_without_dumping_it(
     """A tool payload must fit a context window; 4000 terms must not travel."""
     _serve_study(monkeypatch, phenotype_study)
     result = returned(
-        await eda_catalog.describe_eda_study(
+        await eda_catalog.describe_study(
             lead_ctx, dataset_id=PHENOTYPE_DATASET, entity_id=PHENOTYPE_ENTITY
         ),
         EdaStudyDescription,
@@ -271,7 +269,7 @@ async def test_describe_eda_study_lists_a_variable_the_site_hides_everywhere(
     """hideFrom is UI advice, not access control; the variable is still filterable."""
     _serve_study(monkeypatch, _hidden_everywhere_study)
     result = returned(
-        await eda_catalog.describe_eda_study(
+        await eda_catalog.describe_study(
             lead_ctx, dataset_id=PHENOTYPE_DATASET, entity_id=PHENOTYPE_ENTITY
         ),
         EdaStudyDescription,
@@ -286,7 +284,7 @@ async def test_describe_eda_study_truncates_a_long_vocabulary_and_says_so(
 ) -> None:
     _serve_study(monkeypatch, _wide_vocabulary_study)
     result = returned(
-        await eda_catalog.describe_eda_study(
+        await eda_catalog.describe_study(
             lead_ctx, dataset_id=PHENOTYPE_DATASET, entity_id="E"
         ),
         EdaStudyDescription,
@@ -303,7 +301,7 @@ async def test_describe_eda_study_names_a_multifilter_category_and_its_children(
 ) -> None:
     _serve_study(monkeypatch, _multifilter_study)
     result = returned(
-        await eda_catalog.describe_eda_study(
+        await eda_catalog.describe_study(
             lead_ctx, dataset_id=PHENOTYPE_DATASET, entity_id="EUPATH_0000096"
         ),
         EdaStudyDescription,
@@ -318,7 +316,7 @@ async def test_describe_eda_study_refuses_a_study_with_no_gene_id_variable(
 ) -> None:
     _serve_study(monkeypatch, no_gene_study)
     result = returned(
-        await eda_catalog.describe_eda_study(lead_ctx, dataset_id=PHENOTYPE_DATASET),
+        await eda_catalog.describe_study(lead_ctx, dataset_id=PHENOTYPE_DATASET),
         EdaStudyDescription,
     )
     assert result.gene_entity_id is None
@@ -337,9 +335,9 @@ async def test_an_unknown_dataset_id_raises_a_model_retry_naming_the_tool(
 
     _serve_study(monkeypatch, raises)
     with pytest.raises(ModelRetry) as excinfo:
-        await eda_catalog.describe_eda_study(lead_ctx, dataset_id="DS_nope")
+        await eda_catalog.describe_study(lead_ctx, dataset_id="DS_nope")
     assert "DS_nope" in str(excinfo.value)
-    assert "search_eda_studies" in str(excinfo.value)
+    assert "search_studies" in str(excinfo.value)
 
 
 async def test_a_study_search_says_the_researchers_datasets_were_not_read(
@@ -353,10 +351,10 @@ async def test_a_study_search_says_the_researchers_datasets_were_not_read(
         msg = "VDI answered 503"
         raise VdiServiceError(msg, status=503)
 
-    monkeypatch.setattr(eda_catalog, "search_studies", none)
+    monkeypatch.setattr(catalog, "search_studies", none)
     monkeypatch.setattr(private_datasets, "own_datasets", vdi_down)
 
-    answered = await eda_catalog.search_eda_studies(
+    answered = await eda_catalog.search_studies(
         lead_run_context(tool_call_id="call_1"), query="heat shock"
     )
 
@@ -383,7 +381,7 @@ async def test_a_study_the_turn_described_is_a_record_the_reply_links(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _serve_study(monkeypatch, phenotype_study)
-    await eda_catalog.describe_eda_study(lead_ctx, dataset_id=PHENOTYPE_DATASET)
+    await eda_catalog.describe_study(lead_ctx, dataset_id=PHENOTYPE_DATASET)
 
     facts, rendered = _cited(lead_ctx, f"The study [record:{PHENOTYPE_DATASET}].")
 
@@ -400,7 +398,7 @@ async def test_a_study_another_site_publishes_is_cited_on_that_site(
 ) -> None:
     _serve_study(monkeypatch, phenotype_study)
     _published_on(monkeypatch, "vectorbase")
-    await eda_catalog.describe_eda_study(lead_ctx, dataset_id="DS_89c1f6f48a")
+    await eda_catalog.describe_study(lead_ctx, dataset_id="DS_89c1f6f48a")
 
     facts, _rendered = _cited(lead_ctx, "The study [record:DS_89c1f6f48a].")
 
@@ -420,7 +418,7 @@ async def test_a_researchers_own_study_has_no_dataset_page_to_cite(
         return entry.model_copy(update={"is_user_study": True}), study
 
     _serve_study(monkeypatch, own_study)
-    await eda_catalog.describe_eda_study(lead_ctx, dataset_id="EDAUD_1")
+    await eda_catalog.describe_study(lead_ctx, dataset_id="EDAUD_1")
 
     facts, rendered = _cited(lead_ctx, "The study [record:EDAUD_1].")
 

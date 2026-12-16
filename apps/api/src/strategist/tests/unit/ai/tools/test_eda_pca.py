@@ -1,4 +1,4 @@
-"""run_eda_dimensionality_reduction defers the work, its resumed result names the
+"""run_study_pca defers the work, its resumed result names the
 components in one line, and the resume files its statistic as a fact."""
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ async def test_calling_the_tool_defers_a_job_with_the_arguments_the_impl_reads(
     pca_ctx: RunContext[LeadDeps], dispatch: DurableDispatch
 ) -> None:
     with pytest.raises(CallDeferred):
-        await eda_statistics.run_eda_dimensionality_reduction(
+        await eda_statistics.run_study_pca(
             pca_ctx,
             identifier_variable=EdaVariableSpecIn(
                 entity_id="ENT_fd574cd6", variable_id="VEUPATHDB_GENE_ID"
@@ -80,7 +80,7 @@ async def test_calling_the_tool_defers_a_job_with_the_arguments_the_impl_reads(
         )
 
     (created,) = dispatch.created
-    assert created["tool_name"] == "run_eda_dimensionality_reduction"
+    assert created["tool_name"] == "run_study_pca"
     assert created["tool_call_id"] == "call_pca"
     assert created["estimated_duration_seconds"] == 120
     kwargs = created["args"]["kwargs"]
@@ -96,7 +96,7 @@ async def test_calling_the_tool_defers_a_job_with_the_arguments_the_impl_reads(
 def test_the_tool_is_registered_in_the_worker_registry() -> None:
     register_all_tools()
 
-    registered = durable_impl("run_eda_dimensionality_reduction")
+    registered = durable_impl("run_study_pca")
 
     assert [inspect.unwrap(body) for body in (registered,) if body is not None] == [
         run_eda_dimensionality_reduction_impl
@@ -128,16 +128,16 @@ async def test_a_finished_reduction_files_its_statistic_on_resume() -> None:
     parked = PendingDurableCall(
         phase="explore",
         tool_call_id="call_pca",
-        tool_name="run_eda_dimensionality_reduction",
+        tool_name="run_study_pca",
         prior_messages_json=ModelMessagesTypeAdapter.dump_json(
             [ModelRequest(parts=[UserPromptPart(content="do the conditions separate")])]
         ).decode(),
         durable_calls=[
             DurableCall(
                 tool_call_id="call_pca",
-                tool_name="run_eda_dimensionality_reduction",
+                tool_name="run_study_pca",
                 task_id=task_id,
-                durable_tool_name="run_eda_dimensionality_reduction",
+                durable_tool_name="run_study_pca",
             )
         ],
     )

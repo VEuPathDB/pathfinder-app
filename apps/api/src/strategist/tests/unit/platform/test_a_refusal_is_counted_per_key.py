@@ -330,13 +330,13 @@ async def test_the_documented_calls_without_a_target_are_keyed_by_their_tool() -
     )
     step_deps = lead_deps(pipeline_state())
     step_deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_x")
-    step = await _tool_def_of(eda.build_toolset(), step_deps, "create_eda_step")
+    step = await _tool_def_of(eda.build_toolset(), step_deps, "create_study_step")
 
     assert call_key(lead, {"name": "kinases", "step_id": None}) == RefusalKey(
         check="save_gene_set"
     )
     assert call_key(step, {"criterion_id": None, "slot": "a"}) == RefusalKey(
-        check="create_eda_step"
+        check="create_study_step"
     )
 
 

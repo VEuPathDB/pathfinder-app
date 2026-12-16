@@ -57,8 +57,8 @@ _SHARED_BODIES: dict[str, Callable[..., Any]] = {
 _DURABLE_BUILDERS: dict[str, Callable[[Any, UUID, str | None], list[BaseChunk]]] = {
     "run_control_tests_on_step": experiment._control_test_chunks_from_result,
     "optimize_search_parameters": optimization._sweep_chunks_from_result,
-    "run_eda_compute": eda_compute._compute_chunks_from_result,
-    "run_eda_dimensionality_reduction": eda_statistics._pca_chunks_from_result,
+    "run_study_comparison": eda_compute._compute_chunks_from_result,
+    "run_study_pca": eda_statistics._pca_chunks_from_result,
     "separate_controls": separation._separation_chunks_from_result,
     "run_enrichment": enrichment.enrichment_chunks_from_result,
 }
@@ -317,7 +317,7 @@ _RESUMED: dict[str, dict[str, Any]] = {
     "separate_controls": separation_report(
         recorded_separation(SIGNAL_PEPTIDE), task_id=TASK_ID, sheets={}, radio_pairs={}
     ).model_dump(by_alias=True, mode="json"),
-    "run_eda_compute": {
+    "run_study_comparison": {
         "genesTested": 5511,
         "retainedUp": 900,
         "retainedDown": 643,
@@ -331,7 +331,7 @@ _RESUMED: dict[str, dict[str, Any]] = {
             {"analysisType": "pathway", "genesAnalyzed": 80, "termsFound": 2},
         ],
     },
-    "run_eda_dimensionality_reduction": {
+    "run_study_pca": {
         "statistic": {
             "id": "stat_1c2d3e4f",
             "kind": "pca",

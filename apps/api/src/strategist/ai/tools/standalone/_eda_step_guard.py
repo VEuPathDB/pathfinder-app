@@ -54,7 +54,7 @@ def refuse_a_direction_without_a_comparison(
         msg = (
             f'effect_direction="{effect_direction}" selects a side of a '
             f"comparison, and the open analysis holds 0 comparisons. Nothing "
-            f"was written. Call run_eda_compute to run the comparison, then "
+            f"was written. Call run_study_comparison to run the comparison, then "
             f"export with the volcano cut and its effect_direction."
         )
         raise ModelRetry(msg)

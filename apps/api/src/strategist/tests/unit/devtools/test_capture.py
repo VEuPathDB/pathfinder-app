@@ -378,12 +378,12 @@ def test_the_refused_tools_are_every_retry_and_guard_refusal_in_order(
 def test_a_parked_call_stays_open_in_the_transcript(tmp_path: Path) -> None:
     """A durable call the worker answers later has no output in this turn."""
     cap = _new(tmp_path)
-    _write(cap, _lead_input("run_eda_compute", "c1", {}))
+    _write(cap, _lead_input("run_study_comparison", "c1", {}))
 
     cap.flush()
 
     transcript = (tmp_path / "transcript.md").read_text()
-    assert "- run_eda_compute -> started" in transcript
+    assert "- run_study_comparison -> started" in transcript
 
 
 _WDK_ERROR = "VEuPathDB service error: WDK_SERVICE_ERROR 500 on /users/current"

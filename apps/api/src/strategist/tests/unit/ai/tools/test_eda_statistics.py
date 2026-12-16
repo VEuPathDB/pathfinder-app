@@ -1,4 +1,4 @@
-"""read_eda_statistics shows what the EDA service computed on the open analysis,
+"""read_study_statistics shows what the EDA service computed on the open analysis,
 files it as a fact, and refuses a request the study cannot answer."""
 
 from __future__ import annotations
@@ -132,7 +132,7 @@ def _parts(metadata: Any) -> list[dict[str, Any]]:
 async def test_a_contingency_table_shows_the_service_s_chi_squared(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
-    answer = await eda_statistics.read_eda_statistics(
+    answer = await eda_statistics.read_study_statistics(
         lead_ctx,
         kind="contingency",
         x_variable=_GENOTYPE,
@@ -177,7 +177,7 @@ async def test_a_contingency_table_shows_the_service_s_chi_squared(
 async def test_a_boxplot_shows_each_group_s_five_numbers(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
-    answer = await eda_statistics.read_eda_statistics(
+    answer = await eda_statistics.read_study_statistics(
         lead_ctx,
         kind="boxplot",
         x_variable=_GENOTYPE,
@@ -201,7 +201,7 @@ async def test_a_boxplot_shows_each_group_s_five_numbers(
 async def test_a_trend_shows_the_line_the_service_fit_and_its_r_squared(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
-    answer = await eda_statistics.read_eda_statistics(
+    answer = await eda_statistics.read_study_statistics(
         lead_ctx,
         kind="trend",
         x_variable=_SENSE,
@@ -223,7 +223,7 @@ async def test_a_trend_shows_the_line_the_service_fit_and_its_r_squared(
 
 
 async def _two_by_two(lead_ctx: RunContext[LeadDeps]) -> Any:
-    return await eda_statistics.read_eda_statistics(
+    return await eda_statistics.read_study_statistics(
         lead_ctx,
         kind="two_by_two",
         x_variable=_CONDITION,
@@ -277,7 +277,7 @@ async def test_a_two_by_two_without_its_reference_values_is_refused(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
     with pytest.raises(ModelRetry) as refused:
-        await eda_statistics.read_eda_statistics(
+        await eda_statistics.read_study_statistics(
             lead_ctx,
             kind="two_by_two",
             x_variable=_CONDITION,
@@ -295,7 +295,7 @@ async def test_a_variable_below_the_counted_entity_is_refused(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
     with pytest.raises(ModelRetry) as refused:
-        await eda_statistics.read_eda_statistics(
+        await eda_statistics.read_study_statistics(
             lead_ctx,
             kind="boxplot",
             x_variable=_GENOTYPE,
@@ -315,7 +315,7 @@ async def test_a_color_on_a_statistic_that_has_none_is_refused(
     lead_ctx: RunContext[LeadDeps],
 ) -> None:
     with pytest.raises(ModelRetry) as refused:
-        await eda_statistics.read_eda_statistics(
+        await eda_statistics.read_study_statistics(
             lead_ctx,
             kind="contingency",
             x_variable=_GENOTYPE,

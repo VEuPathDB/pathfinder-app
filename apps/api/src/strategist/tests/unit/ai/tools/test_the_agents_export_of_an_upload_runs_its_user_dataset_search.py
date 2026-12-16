@@ -1,4 +1,4 @@
-"""create_eda_step writes an export of the researcher's own upload on the site's
+"""create_study_step writes an export of the researcher's own upload on the site's
 user-dataset search of the upload's type, as the analysis tab's export does."""
 
 from __future__ import annotations

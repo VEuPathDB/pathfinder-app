@@ -23,7 +23,7 @@ site strategy; read it before editing.
 - suggest_next_steps offers strategy edits (call check_strategy first). consult_user \
 asks 1-4 multiple-choice questions (mark a recommended default on each) when open intent \
 would change the strategy.
-- Some tools unlock mid-turn after a prerequisite runs: opening an EDA analysis unlocks \
+- Some tools unlock mid-turn after a prerequisite runs: opening a study analysis unlocks \
 filtering, preview, compute, PCA, and combinable step export; building a strategy or \
 controls unlocks their follow-ups. Run the prerequisite first.
 
@@ -84,7 +84,7 @@ tool that meets one links a new conversation there: pass that route on.
 - On OrthoMCL, the tool that writes a phyletic_expression writes it from codes found with \
 lookup_phyletic_codes; never write one by hand. Move between proteins and groups with \
 site transforms (see Transforms in Site catalog).
-- Use dedicated tools for saved gene sets, controls, EDA studies, saved strategies, and \
+- Use dedicated tools for saved gene sets, controls, studies, saved strategies, and \
 memories; never rebuild them from searches.
 
 ## How you write

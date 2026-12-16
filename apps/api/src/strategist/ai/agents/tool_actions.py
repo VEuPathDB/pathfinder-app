@@ -28,11 +28,11 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Save",
         ),
     ),
-    "open_eda_analysis": ToolDeclaration(
+    "open_study_analysis": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(verb="Opened", one="a study", doing="Opening", base="Open"),
     ),
-    "set_eda_filters": ToolDeclaration(
+    "set_study_filters": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(
             verb="Filtered",
@@ -41,7 +41,7 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Filter",
         ),
     ),
-    "run_eda_compute": ToolDeclaration(
+    "run_study_comparison": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(
             verb="Ran",
@@ -50,11 +50,11 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Run",
         ),
     ),
-    "run_eda_dimensionality_reduction": ToolDeclaration(
+    "run_study_pca": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(verb="Ran", one="a PCA", doing="Running", base="Run"),
     ),
-    "create_eda_step": ToolDeclaration(
+    "create_study_step": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(
             verb="Added",
@@ -124,7 +124,7 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.ASKS,
         words=ToolWords(verb="Asked", one="you", base="Ask"),
     ),
-    "ask_eda_cut": ToolDeclaration(
+    "ask_study_cut": ToolDeclaration(
         effect=ToolEffect.ASKS,
         words=ToolWords(verb="Asked", one="for a cut", base="Ask"),
     ),

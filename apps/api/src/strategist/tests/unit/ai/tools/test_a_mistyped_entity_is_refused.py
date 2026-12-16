@@ -42,9 +42,9 @@ async def test_a_mistyped_entity_is_refused_with_the_entities_the_study_declares
     )
 
     with pytest.raises(ModelRetry) as refused:
-        await eda_analysis.preview_eda_subset(lead_ctx, entity_id="GENE_PHENOTYPE")
+        await eda_analysis.preview_study_subset(lead_ctx, entity_id="GENE_PHENOTYPE")
 
     assert str(refused.value) == (
         f"Study {study.id} has no entity GENE_PHENOTYPE. Its entities are: "
-        f"{declared}. Call preview_eda_subset again with one of them."
+        f"{declared}. Call preview_study_subset again with one of them."
     )

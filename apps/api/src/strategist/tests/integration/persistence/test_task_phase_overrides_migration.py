@@ -43,7 +43,7 @@ def _seed_old_shape(url: str) -> None:
             "INSERT INTO background_tasks "
             "(id, conversation_id, user_id, tool_name, status, args, "
             "estimated_duration_seconds) "
-            "VALUES (%s, %s, %s, 'run_eda_compute', 'pending', '{}', 120)",
+            "VALUES (%s, %s, %s, 'run_study_comparison', 'pending', '{}', 120)",
             (str(EXISTING_TASK_ID), str(CONVERSATION_ID), str(USER_ID)),
         )
 
@@ -94,7 +94,7 @@ def test_a_row_written_without_picks_still_takes_the_empty_map(
             "INSERT INTO background_tasks "
             "(id, conversation_id, user_id, tool_name, status, args, "
             "estimated_duration_seconds) "
-            "VALUES (%s, %s, %s, 'run_eda_compute', 'pending', '{}', 120)",
+            "VALUES (%s, %s, %s, 'run_study_comparison', 'pending', '{}', 120)",
             (str(fresh), str(CONVERSATION_ID), str(USER_ID)),
         )
 

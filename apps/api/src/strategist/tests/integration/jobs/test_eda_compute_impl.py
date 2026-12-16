@@ -235,7 +235,7 @@ async def test_a_thread_with_no_open_analysis_names_the_tool_that_opens_one(
     installed = wire("complete")
     monkeypatch.setattr(eda_thread_io, "bound_conversation_analysis", _unbound)
 
-    with pytest.raises(ValueError, match="open_eda_analysis") as excinfo:
+    with pytest.raises(ValueError, match="open_study_analysis") as excinfo:
         await run_eda_compute_impl(
             context=worker_context,
             task_id=uuid4(),
@@ -245,7 +245,7 @@ async def test_a_thread_with_no_open_analysis_names_the_tool_that_opens_one(
             **_ARGS,
         )
     await installed.client.close()
-    assert "open_eda_analysis" in str(excinfo.value)
+    assert "open_study_analysis" in str(excinfo.value)
 
 
 async def test_the_submitted_body_carries_the_analysis_subset(
@@ -285,7 +285,7 @@ async def test_a_completed_run_records_the_computation_on_the_analysis(
     worker_context: Context,
     wire: Any,
 ) -> None:
-    """create_eda_step refuses an export when the analysis carries none."""
+    """create_study_step refuses an export when the analysis carries none."""
     installed = wire("complete")
 
     await run_eda_compute_impl(

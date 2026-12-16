@@ -117,14 +117,14 @@ def test_a_cut_anywhere_else_is_refused_with_the_plans_that_work(
 def test_a_cut_alone_is_placed_with_no_placement() -> None:
     assert _line(spec_leaf("up"), None, _UP) == (
         "- up: Genes higher in normal than in febrile, the open study analysis. "
-        f"Place it with create_eda_step, no placement, and {_CUT_WORDS}"
+        f"Place it with create_study_step, no placement, and {_CUT_WORDS}"
     )
 
 
 def test_a_cut_alone_onto_the_strategy_is_placed_beside_its_root() -> None:
     assert _line(spec_leaf("up"), CombineOp.INTERSECT, _UP) == (
         "- up: Genes higher in normal than in febrile, the open study analysis. "
-        "Place it with create_eda_step, placement beside_root with operator "
+        "Place it with create_study_step, placement beside_root with operator "
         f"INTERSECT, and {_CUT_WORDS}"
     )
 
@@ -134,7 +134,7 @@ def test_a_cut_on_the_right_is_placed_after_the_other_searches() -> None:
 
     assert _line(root, None, _PEPTIDE, _UP) == (
         "- up: Genes higher in normal than in febrile, the open study analysis. "
-        "Once the plan's other searches are built, place it with create_eda_step, "
+        "Once the plan's other searches are built, place it with create_study_step, "
         f"placement beside_root with operator INTERSECT, and {_CUT_WORDS}"
     )
 
@@ -155,13 +155,13 @@ def test_a_cut_alone_onto_the_strategy_asks_for_no_second_combine() -> None:
     opening = (
         "The researcher picked this plan, which Explore proposed. Build it onto the "
         "strategy the thread holds and keep every step it has: its one search is "
-        "the open study analysis, and the create_eda_step call below joins it to "
+        "the open study analysis, and the create_study_step call below joins it to "
         "the root step s9 by INTERSECT, the root as the primary input. Make no "
         "other combine. Change it only where the site disagrees:"
     )
     placed = (
         "- up: Genes higher in normal than in febrile, the open study analysis. "
-        "Place it with create_eda_step, placement beside_root with operator "
+        "Place it with create_study_step, placement beside_root with operator "
         f"INTERSECT, and {_CUT_WORDS}"
     )
 

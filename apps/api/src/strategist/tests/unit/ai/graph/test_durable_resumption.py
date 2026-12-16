@@ -62,7 +62,7 @@ def _deps(state: PipelineState) -> LeadDeps:
     return LeadDeps(state=state, runtime=context, retrieved_memories=[])
 
 
-def _call(tool_call_id: str, tool_name: str = "run_eda_compute") -> ToolCallPart:
+def _call(tool_call_id: str, tool_name: str = "run_study_comparison") -> ToolCallPart:
     return ToolCallPart(
         tool_name=tool_name,
         args={"method": "DESeq"},
@@ -74,16 +74,16 @@ def _parked() -> PendingDurableCall:
     return PendingDurableCall(
         phase="single",
         tool_call_id="call_compute",
-        tool_name="run_eda_compute",
+        tool_name="run_study_comparison",
         tool_args={"method": "DESeq"},
         prior_messages_json=_HISTORY,
         durable_calls=[
             DurableCall(
                 tool_call_id="call_compute",
-                tool_name="run_eda_compute",
+                tool_name="run_study_comparison",
                 args={"method": "DESeq"},
                 task_id=_TASK_ID,
-                durable_tool_name="run_eda_compute",
+                durable_tool_name="run_study_comparison",
             ),
         ],
     )
@@ -119,7 +119,7 @@ def test_two_durable_lead_calls_in_one_response_are_both_parked() -> None:
     for call_id, task_id in tasks.items():
         deps.durable_deferrals[call_id] = DurableDeferral(
             task_id=task_id,
-            tool_name="run_eda_compute",
+            tool_name="run_study_comparison",
         )
     output = DeferredToolRequests(calls=[_call("call_a"), _call("call_b")])
 

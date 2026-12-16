@@ -50,7 +50,7 @@ test.describe("EDA export as a strategy step", () => {
       await route.abort();
     });
 
-    await gotoOnSite(page, SITE_ID, `conversation/${conversationId}/eda`);
+    await gotoOnSite(page, SITE_ID, `conversation/${conversationId}/study`);
     await expect(page.getByTestId("eda-viz-volcano")).toBeVisible({ timeout: 60_000 });
 
     const exportButton = page.getByRole("button", { name: "Export as step" });

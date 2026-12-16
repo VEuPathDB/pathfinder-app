@@ -108,15 +108,15 @@ def test_the_six_tools_are_declared_with_their_budgets() -> None:
     assert sorted(declared) == [
         "optimize_search_parameters",
         "run_control_tests_on_step",
-        "run_eda_compute",
-        "run_eda_dimensionality_reduction",
         "run_enrichment",
+        "run_study_comparison",
+        "run_study_pca",
         "separate_controls",
     ]
     assert declared["run_control_tests_on_step"] is CONTROL_TESTS
     assert declared["optimize_search_parameters"] is PARAMETER_SWEEP
-    assert declared["run_eda_compute"] is EDA_COMPUTE
-    assert declared["run_eda_dimensionality_reduction"] is EDA_PCA
+    assert declared["run_study_comparison"] is EDA_COMPUTE
+    assert declared["run_study_pca"] is EDA_PCA
     assert declared["separate_controls"] is SEPARATION
     assert declared["run_enrichment"] is ENRICHMENT
     assert CONTROL_TESTS.estimated_duration_seconds == 180

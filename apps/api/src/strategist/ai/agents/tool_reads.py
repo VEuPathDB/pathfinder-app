@@ -103,7 +103,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Read",
         ),
     ),
-    "search_eda_studies": ToolDeclaration(
+    "search_studies": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Looked up studies for",
@@ -113,7 +113,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             named_by="query",
         ),
     ),
-    "describe_eda_study": ToolDeclaration(
+    "describe_study": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Read",
@@ -122,7 +122,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Read",
         ),
     ),
-    "preview_eda_subset": ToolDeclaration(
+    "preview_study_subset": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Previewed",
@@ -131,7 +131,7 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Preview",
         ),
     ),
-    "read_eda_statistics": ToolDeclaration(
+    "read_study_statistics": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Read",

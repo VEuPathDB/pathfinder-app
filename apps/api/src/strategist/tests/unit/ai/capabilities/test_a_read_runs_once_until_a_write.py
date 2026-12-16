@@ -36,7 +36,7 @@ def get_live_strategy_state(ctx: RunContext[_Deps]) -> str:
     return "steps=" + ",".join(ctx.deps.steps)
 
 
-def create_eda_step(ctx: RunContext[_Deps]) -> str:
+def create_study_step(ctx: RunContext[_Deps]) -> str:
     ctx.deps.steps.append("eda")
     return "added"
 
@@ -60,7 +60,7 @@ async def _returns(
         deps_type=_Deps,
         toolsets=[
             FunctionToolset([get_live_strategy_state]),
-            FunctionToolset([create_eda_step]),
+            FunctionToolset([create_study_step]),
         ],
         capabilities=[ReadOnce[_Deps](reads=frozenset({"get_live_strategy_state"}))],
     )
@@ -78,7 +78,7 @@ async def test_a_write_in_another_toolset_lets_the_read_run_again() -> None:
     parts = await _returns(
         [
             ("get_live_strategy_state", {}),
-            ("create_eda_step", {}),
+            ("create_study_step", {}),
             ("get_live_strategy_state", {}),
         ],
         deps,

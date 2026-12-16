@@ -11,19 +11,27 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 import veupathdb
+from pydantic_ai import Agent
+from pydantic_ai.tools import Tool
+from pydantic_ai.toolsets.function import FunctionToolset
+from pydantic_ai.toolsets.wrapper import WrapperToolset
 from veupathdb_mcp.wdk import describe_step_refusal
 
 from strategist.ai.agents.turn_reader import WHO_READS_YOUR_TURN
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
+from strategist.ai.audit.auditor import build_auditor_agent
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
     EXPLORE_GENE_RECORD_RULE,
     EXPLORE_OFF_TOPIC_REDIRECT,
     EXPLORE_RESEARCH_READS,
 )
+from strategist.tests._support.tool_names import all_tool_names
 
 _STRATEGIST = Path(__file__).resolve().parents[2]
 _CLIENT = Path(veupathdb.__file__).parent
@@ -429,3 +437,39 @@ def test_a_refusal_a_site_sends_is_read_before_a_researcher_sees_it() -> None:
         "a value the site offers now."
     )
     assert _INTERNAL.search(read) is None
+
+
+_MODEL_EDA = re.compile(r"\beda\b", re.IGNORECASE)
+
+
+def _tool_descriptions(agent: Agent[Any, Any]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for toolset in agent.toolsets:
+        inner: Any = toolset
+        while isinstance(inner, WrapperToolset):
+            inner = inner.wrapped
+        if isinstance(inner, FunctionToolset):
+            for name, tool in inner.tools.items():
+                if isinstance(tool, Tool) and tool.description:
+                    found[name] = tool.description
+    return found
+
+
+def test_no_registered_tool_name_says_eda() -> None:
+    leaks = sorted(name for name in all_tool_names() if "eda" in name.lower())
+    assert leaks == []
+
+
+def test_no_model_instructions_or_tool_descriptions_say_eda() -> None:
+    texts: dict[str, str] = {
+        "SINGLE_INSTRUCTIONS": SINGLE_INSTRUCTIONS.replace(USER_FACING_VOCABULARY, ""),
+        "EXPLORE_GENE_RECORD_RULE": EXPLORE_GENE_RECORD_RULE,
+        "EXPLORE_RESEARCH_READS": EXPLORE_RESEARCH_READS,
+        "EXPLORE_OFF_TOPIC_REDIRECT": EXPLORE_OFF_TOPIC_REDIRECT,
+        "WHO_READS_YOUR_TURN": WHO_READS_YOUR_TURN,
+    }
+    for agent in (build_single_agent(), build_auditor_agent()):
+        for name, description in _tool_descriptions(agent).items():
+            texts[f"tool:{name}"] = description
+    leaks = sorted(label for label, text in texts.items() if _MODEL_EDA.search(text))
+    assert leaks == []

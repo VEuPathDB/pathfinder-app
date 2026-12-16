@@ -23,7 +23,7 @@ describe("useConversationId", () => {
   });
 
   it("reads the id from a path with a trailing segment", () => {
-    route.pathname = "/conversation/conv-2/eda";
+    route.pathname = "/conversation/conv-2/study";
     expect(renderHook(() => useConversationId()).result.current).toBe("conv-2");
   });
 

@@ -96,7 +96,7 @@ def _compute_label(kwargs: Mapping[str, Any]) -> str | None:
 
 
 EDA_COMPUTE = declare_durable_tool(
-    tool_name="run_eda_compute",
+    tool_name="run_study_comparison",
     estimated_duration_seconds=_ESTIMATED_SECONDS,
     chunks_from_result=_compute_chunks_from_result,
     label_from_args=_compute_label,
@@ -126,7 +126,7 @@ GroupBLabels = Annotated[list[str], AfterValidator(_none_in_group_a)]
 
 
 @durable_agent_tool(EDA_COMPUTE)
-async def run_eda_compute(
+async def run_study_comparison(
     ctx: RunContext[LeadDeps],
     *,
     identifier_variable: EdaVariableSpecIn,
@@ -137,7 +137,7 @@ async def run_eda_compute(
     method: Literal["DESeq", "limma"] = "DESeq",
     caption: str = "",
 ) -> dict[str, Any]:
-    """Run differential expression on the open EDA analysis, on the worker.
+    """Run differential expression on the open study analysis, on the worker.
 
     This compares two groups of samples and reports, per gene, an effect size
     and a p-value. It runs in the background (up to 3 concurrently per conversation;
@@ -201,5 +201,5 @@ async def run_eda_compute(
         method,
         caption,
     )
-    msg = "run_eda_compute runs on the worker via @durable_agent_tool"
+    msg = "run_study_comparison runs on the worker via @durable_agent_tool"
     raise NotImplementedError(msg)

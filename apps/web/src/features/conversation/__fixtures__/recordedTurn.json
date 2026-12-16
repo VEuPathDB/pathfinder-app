@@ -26,12 +26,12 @@
   {
     "type": "tool-input-start",
     "toolCallId": "call_1",
-    "toolName": "search_eda_studies"
+    "toolName": "search_studies"
   },
   {
     "type": "tool-input-available",
     "toolCallId": "call_1",
-    "toolName": "search_eda_studies",
+    "toolName": "search_studies",
     "input": {
       "query": "heat shock",
       "limit": 5
@@ -61,12 +61,12 @@
   {
     "type": "tool-input-start",
     "toolCallId": "call_2",
-    "toolName": "open_eda_analysis"
+    "toolName": "open_study_analysis"
   },
   {
     "type": "tool-input-available",
     "toolCallId": "call_2",
-    "toolName": "open_eda_analysis",
+    "toolName": "open_study_analysis",
     "input": {
       "datasetId": "DS_e973eadd57",
       "purpose": "subset the heat shock study to the febrile samples"
@@ -139,12 +139,12 @@
   {
     "type": "tool-input-start",
     "toolCallId": "call_3",
-    "toolName": "preview_eda_subset"
+    "toolName": "preview_study_subset"
   },
   {
     "type": "tool-input-available",
     "toolCallId": "call_3",
-    "toolName": "preview_eda_subset",
+    "toolName": "preview_study_subset",
     "input": {
       "entityId": "ENT_8151325d",
       "distributionVariableId": "VAR_7033e90f"

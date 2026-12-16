@@ -49,14 +49,14 @@ EXPLORE_OFF_TOPIC_REDIRECT = (
 
 _SHARED_TOOLS: Final = frozenset(
     {
-        "search_eda_studies",
-        "describe_eda_study",
-        "open_eda_analysis",
-        "set_eda_filters",
-        "preview_eda_subset",
-        "run_eda_compute",
-        "run_eda_dimensionality_reduction",
-        "read_eda_statistics",
+        "search_studies",
+        "describe_study",
+        "open_study_analysis",
+        "set_study_filters",
+        "preview_study_subset",
+        "run_study_comparison",
+        "run_study_pca",
+        "read_study_statistics",
         "optimize_search_parameters",
     }
 )

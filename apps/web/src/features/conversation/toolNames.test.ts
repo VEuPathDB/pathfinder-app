@@ -18,7 +18,7 @@ const INTERNAL = /\b(EDA|WDK|FRAME|BUILD|VERIFY|Frame|Ledger|Lead|sub-agent)\b/;
 const REGISTERED = [
   "add_step_filter",
   "adopt_separating_strategy",
-  "ask_eda_cut",
+  "ask_study_cut",
   "ask_to_read_the_account",
   "audit_gene_evidence",
   "audit_gene_length",
@@ -39,9 +39,9 @@ const REGISTERED = [
   "consult_user",
   "count_by_column",
   "count_search",
-  "create_eda_step",
+  "create_study_step",
   "delete_step",
-  "describe_eda_study",
+  "describe_study",
   "diff_steps",
   "export_result",
   "forget_memory",
@@ -59,17 +59,16 @@ const REGISTERED = [
   "list_my_threads",
   "lookup_phyletic_codes",
   "map_orthologs",
-  "open_eda_analysis",
+  "open_study_analysis",
   "optimize_search_parameters",
   "plan_gene_model_audit",
-  "preview_eda_subset",
+  "preview_study_subset",
   "probe_search",
   "propose_readings",
   "rate_with_interval",
   "read_audit_findings",
   "read_audit_run",
   "read_control_set",
-  "read_eda_statistics",
   "read_experiment",
   "read_gene_ids_from_gene_set",
   "read_gene_ids_from_strategy",
@@ -78,6 +77,7 @@ const REGISTERED = [
   "read_my_strategies",
   "read_my_thread",
   "read_records",
+  "read_study_statistics",
   "record_gene_model_verdicts",
   "remember",
   "research_literature_search",
@@ -85,15 +85,15 @@ const REGISTERED = [
   "research_web_search",
   "review_audit_run",
   "run_control_tests_on_step",
-  "run_eda_compute",
-  "run_eda_dimensionality_reduction",
   "run_enrichment",
+  "run_study_comparison",
+  "run_study_pca",
   "save_gene_set",
-  "search_eda_studies",
   "search_for_searches",
   "search_memory",
+  "search_studies",
   "separate_controls",
-  "set_eda_filters",
+  "set_study_filters",
   "start_gene_model_audit",
   "suggest_next_steps",
   "suggest_questions",
@@ -107,13 +107,15 @@ const REGISTERED = [
 
 describe("humanizeToolName", () => {
   it("maps the study tools to the verbs the glossary names", () => {
-    expect(humanizeToolName("search_eda_studies")).toBe("Find studies");
-    expect(humanizeToolName("describe_eda_study")).toBe("Read study");
-    expect(humanizeToolName("open_eda_analysis")).toBe("Open study");
-    expect(humanizeToolName("set_eda_filters")).toBe("Filter samples");
-    expect(humanizeToolName("preview_eda_subset")).toBe("Preview samples");
-    expect(humanizeToolName("run_eda_compute")).toBe("Run differential expression");
-    expect(humanizeToolName("create_eda_step")).toBe("Add study step");
+    expect(humanizeToolName("search_studies")).toBe("Find studies");
+    expect(humanizeToolName("describe_study")).toBe("Read study");
+    expect(humanizeToolName("open_study_analysis")).toBe("Open study");
+    expect(humanizeToolName("set_study_filters")).toBe("Filter samples");
+    expect(humanizeToolName("preview_study_subset")).toBe("Preview samples");
+    expect(humanizeToolName("run_study_comparison")).toBe(
+      "Run differential expression",
+    );
+    expect(humanizeToolName("create_study_step")).toBe("Add study step");
   });
 
   it("maps the strategy tools by what they do", () => {

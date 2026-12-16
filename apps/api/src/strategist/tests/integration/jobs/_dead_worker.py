@@ -79,14 +79,14 @@ async def open_a_tool_call(conversation_id: UUID, turn_id: UUID) -> None:
         {
             "type": "tool-input-start",
             "toolCallId": TOOL_CALL_ID,
-            "toolName": "search_eda_studies",
+            "toolName": "search_studies",
         },
     )
     await writer.write(
         {
             "type": "tool-input-available",
             "toolCallId": TOOL_CALL_ID,
-            "toolName": "search_eda_studies",
+            "toolName": "search_studies",
             "input": {"limit": 5, "query": "malaria transcriptomics"},
         },
     )

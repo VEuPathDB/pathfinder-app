@@ -1,4 +1,4 @@
-"""Export the open EDA analysis into the researcher's strategy as a WDK step."""
+"""Export the open study analysis into the researcher's strategy as a WDK step."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ from strategist.services.strategies.commit import (
 )
 
 EXPORT_DESCRIPTION: Final = """\
-Export the open EDA analysis into the strategy as a step, an ordinary WDK step from \
+Export the open study analysis into the strategy as a step, an ordinary WDK step from \
 then on.
 
 Leave volcano unset to export the subset's genes; the subset needs a filter on the \

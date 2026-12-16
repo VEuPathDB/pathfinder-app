@@ -110,7 +110,7 @@ async def _open_the_sheet(
     ctx: RunContext[LeadDeps], dataset_id: str = PHENOTYPE_DATASET
 ) -> EdaFiltersResult:
     return returned(
-        await eda_analysis.set_eda_filters(ctx, dataset_id=dataset_id),
+        await eda_analysis.set_study_filters(ctx, dataset_id=dataset_id),
         EdaFiltersResult,
     )
 
@@ -184,7 +184,7 @@ class TestAnOpenFilterSheetStaysReadable:
 
         await _open_the_sheet(lead_ctx)
         assert pinned_eda_sheet(lead_ctx) is not None
-        await eda_analysis.set_eda_filters(
+        await eda_analysis.set_study_filters(
             lead_ctx, dataset_id=PHENOTYPE_DATASET, filters=[]
         )
 
@@ -228,7 +228,7 @@ class TestAnOpenFilterSheetStaysReadable:
         await _open_the_sheet(lead_ctx)
         monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", _other_study)
         monkeypatch.setattr(eda_analysis, "bind_analysis", _bind)
-        opened = await eda_analysis.open_eda_analysis(
+        opened = await eda_analysis.open_study_analysis(
             lead_ctx, dataset_id=OTHER_DATASET, purpose="the other study"
         )
 
@@ -282,7 +282,9 @@ class TestThePinnedSheetIsBounded:
         pinned = _rendered(lead_ctx)
         assert len(pinned) < PINNED_SHEETS_MAX_CHARS
         assert "v3_199" not in pinned, "the values it cannot afford are gone"
-        assert "preview_eda_subset" in pinned, "and the tool that reaches them is named"
+        assert "preview_study_subset" in pinned, (
+            "and the tool that reaches them is named"
+        )
 
     def test_a_cut_sheet_keeps_the_names_types_and_examples(
         self, lead_ctx: RunContext[LeadDeps]

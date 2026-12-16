@@ -1,4 +1,4 @@
-"""preview_eda_subset reports both counts and narrates what the numbers mean."""
+"""preview_study_subset reports both counts and narrates what the numbers mean."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ async def test_preview_eda_subset_reports_both_counts_and_emits_the_part(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(monkeypatch, _preview_ok)
-    answer = await eda_analysis.preview_eda_subset(
+    answer = await eda_analysis.preview_study_subset(
         lead_ctx,
         entity_id=PHENOTYPE_ENTITY,
         distribution_variable_id=SPECIES_VARIABLE,
@@ -163,7 +163,7 @@ async def test_a_preview_puts_the_model_s_caption_on_the_part(
 ) -> None:
     """The figure reads the model's sentence, so the tool must carry it."""
     _wire(monkeypatch, _preview_ok)
-    answer = await eda_analysis.preview_eda_subset(
+    answer = await eda_analysis.preview_study_subset(
         lead_ctx,
         entity_id=PHENOTYPE_ENTITY,
         distribution_variable_id=SPECIES_VARIABLE,
@@ -178,7 +178,9 @@ async def test_a_preview_with_no_caption_leaves_the_part_s_caption_empty(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(monkeypatch, _preview_ok)
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(
+        lead_ctx, entity_id=PHENOTYPE_ENTITY
+    )
     assert _captions(answer.metadata) == [""]
 
 
@@ -187,7 +189,9 @@ async def test_a_preview_of_zero_says_which_filter_emptied_the_subset(
 ) -> None:
     """Zero is a real answer and the model must not silently narrate a result."""
     _wire(monkeypatch, _preview_zero)
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(
+        lead_ctx, entity_id=PHENOTYPE_ENTITY
+    )
     result = returned(answer, EdaSubsetPreviewResult)
     assert result.count == 0
     assert "selects no records" in result.guidance
@@ -199,7 +203,7 @@ async def test_a_preview_of_zero_reports_its_summary_as_empty(
     """The line carries the zero and the status says empty, never ok."""
     _wire(monkeypatch, _preview_zero)
     ctx = replace(lead_ctx, tool_call_id="call_1")
-    answer = await eda_analysis.preview_eda_subset(ctx, entity_id=PHENOTYPE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(ctx, entity_id=PHENOTYPE_ENTITY)
     summaries = [
         chunk.data
         for chunk in answer.metadata
@@ -220,7 +224,9 @@ async def test_a_subset_that_narrows_nothing_says_so(
 ) -> None:
     """A filter on a child entity can leave the parent entity whole."""
     _wire(monkeypatch, _preview_whole_entity)
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(
+        lead_ctx, entity_id=PHENOTYPE_ENTITY
+    )
     result = returned(answer, EdaSubsetPreviewResult)
     assert "narrow nothing here" in result.guidance
 
@@ -229,7 +235,7 @@ async def test_a_multi_valued_distribution_warns_that_the_values_do_not_partitio
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(monkeypatch, _preview_ok)
-    answer = await eda_analysis.preview_eda_subset(
+    answer = await eda_analysis.preview_study_subset(
         lead_ctx,
         entity_id=PHENOTYPE_ENTITY,
         distribution_variable_id=SPECIES_VARIABLE,
@@ -243,7 +249,7 @@ async def test_a_preview_reports_the_records_with_no_value_for_the_variable(
     monkeypatch: pytest.MonkeyPatch, lead_ctx: RunContext[LeadDeps]
 ) -> None:
     _wire(monkeypatch, _preview_with_missing)
-    answer = await eda_analysis.preview_eda_subset(
+    answer = await eda_analysis.preview_study_subset(
         lead_ctx,
         entity_id=PHENOTYPE_ENTITY,
         distribution_variable_id=SPECIES_VARIABLE,
@@ -285,7 +291,9 @@ async def test_a_preview_of_the_gene_entity_states_its_genes_beside_its_rows(
     """The phenotype rows name more genes than rows, so rows are not genes."""
     _wire(monkeypatch, _preview_ok)
 
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=PHENOTYPE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(
+        lead_ctx, entity_id=PHENOTYPE_ENTITY
+    )
     result = returned(answer, EdaSubsetPreviewResult)
 
     assert result.guidance == (
@@ -360,13 +368,13 @@ async def test_a_sample_subset_says_it_filters_no_gene(
     """A count of samples is never reported as a count of genes."""
     counted = _wire_de(monkeypatch, filters=[sample_filter()], counted=_samples(6))
 
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=SAMPLE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(lead_ctx, entity_id=SAMPLE_ENTITY)
     guidance = returned(answer, EdaSubsetPreviewResult).guidance
 
     assert guidance.endswith(
         "6 of 12 Samples selected; this subset does not filter genes, because "
         "it holds 1 filter on Sample. A strategy step exports genes, so run "
-        "run_eda_compute or filter the gene entity pfal3D7 htseq counts "
+        "run_study_comparison or filter the gene entity pfal3D7 htseq counts "
         "(ENT_fd574cd6) before a step exports them."
     )
     assert "Genes this subset selects" not in guidance
@@ -379,7 +387,7 @@ async def test_a_count_of_the_gene_entity_under_a_sample_subset_is_not_genes(
     """Rows of a gene-by-sample entity under a sample filter are not a gene count."""
     _wire_de(monkeypatch, filters=[sample_filter()], counted=_count_rows(34320))
 
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=COUNTS_ENTITY)
+    answer = await eda_analysis.preview_study_subset(lead_ctx, entity_id=COUNTS_ENTITY)
 
     assert returned(answer, EdaSubsetPreviewResult).guidance.startswith(
         "34,320 of 68,640 pfal3D7 htseq counts selected; this subset does not "
@@ -393,7 +401,7 @@ async def test_a_count_of_the_gene_entity_under_a_gene_subset_states_its_genes(
     """Rows of twelve samples hold fewer genes, and the guidance states the genes."""
     counted = _wire_de(monkeypatch, filters=[gene_filter()], counted=_count_rows(5114))
 
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=COUNTS_ENTITY)
+    answer = await eda_analysis.preview_study_subset(lead_ctx, entity_id=COUNTS_ENTITY)
     result = returned(answer, EdaSubsetPreviewResult)
 
     assert (result.count, result.unfiltered_count) == (5114, 68640)
@@ -412,7 +420,7 @@ async def test_a_sample_count_under_a_gene_subset_also_states_the_gene_count(
         monkeypatch, filters=[sample_filter(), gene_filter()], counted=_samples(6)
     )
 
-    answer = await eda_analysis.preview_eda_subset(lead_ctx, entity_id=SAMPLE_ENTITY)
+    answer = await eda_analysis.preview_study_subset(lead_ctx, entity_id=SAMPLE_ENTITY)
     guidance = returned(answer, EdaSubsetPreviewResult).guidance
 
     assert f"Genes this subset selects: {_DE_SELECTED}" in guidance

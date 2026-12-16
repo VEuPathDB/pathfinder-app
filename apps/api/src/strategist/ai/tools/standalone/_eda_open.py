@@ -18,10 +18,10 @@ from strategist.services.eda.catalog import (
 from strategist.services.eda.study_site import dataset_page_url
 
 NO_STUDY_OPEN = (
-    "This conversation has no study open. Call open_eda_analysis on the dataset "
+    "This conversation has no study open. Call open_study_analysis on the dataset "
     "you want first."
 )
-FIND_A_DATASET = "Call search_eda_studies to find a real dataset id."
+FIND_A_DATASET = "Call search_studies to find a real dataset id."
 
 
 async def open_analysis(ctx: RunContext[LeadDeps]) -> ConversationAnalysisView:

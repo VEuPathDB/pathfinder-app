@@ -35,8 +35,8 @@ def test_durable_tasks_registered_on_verification_queue() -> None:
     assert names == {
         "durable:run_control_tests_on_step",
         "durable:optimize_search_parameters",
-        "durable:run_eda_compute",
-        "durable:run_eda_dimensionality_reduction",
+        "durable:run_study_comparison",
+        "durable:run_study_pca",
         "durable:separate_controls",
         "durable:run_enrichment",
     }

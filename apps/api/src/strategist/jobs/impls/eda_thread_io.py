@@ -47,7 +47,7 @@ async def bound_study(*, conversation_id: UUID) -> BoundStudy:
     if binding is None:
         msg = (
             "This thread has no open EDA analysis, so there is nothing to "
-            "compute on. Call open_eda_analysis first."
+            "compute on. Call open_study_analysis first."
         )
         raise ValueError(msg)
     entry, study = await get_study_detail_for_dataset(

@@ -78,13 +78,13 @@ def durable(*, phase: str, task: UUID) -> PendingDurableCall:
     return PendingDurableCall(
         phase=phase,
         tool_call_id="call-pca",
-        tool_name="run_eda_dimensionality_reduction",
+        tool_name="run_study_pca",
         durable_calls=[
             DurableCall(
                 tool_call_id="call-pca",
-                tool_name="run_eda_dimensionality_reduction",
+                tool_name="run_study_pca",
                 task_id=task,
-                durable_tool_name="run_eda_dimensionality_reduction",
+                durable_tool_name="run_study_pca",
             )
         ],
     )

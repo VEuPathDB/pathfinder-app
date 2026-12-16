@@ -64,7 +64,7 @@ from strategist.tests.integration.jobs._controls_wire import (
     save_the_controls,
 )
 
-_EDA = "run_eda_compute"
+_EDA = "run_study_comparison"
 _TASK = UUID("0f0e0d0c-0000-4000-8000-00000000e0a1")
 _REPLY = "The compute kept 430 genes: 314 up and 116 down."
 _POLL_S = 0.02

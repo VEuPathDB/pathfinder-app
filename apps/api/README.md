@@ -148,7 +148,7 @@ when the thread is created.
 
 **Durable tools**:
 
-`run_control_tests_on_step`, `optimize_search_parameters` and `run_eda_compute` are
+`run_control_tests_on_step`, `optimize_search_parameters` and `run_study_comparison` are
 deferred: the call creates a `background_tasks` row and a procrastinate job,
 the turn ends, and the worker opens a new turn on the thread with the result once every task of
 that step has reported.

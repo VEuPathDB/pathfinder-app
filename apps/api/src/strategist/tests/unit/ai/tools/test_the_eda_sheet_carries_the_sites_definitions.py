@@ -64,7 +64,7 @@ async def test_a_sheet_entry_carries_the_definition_the_site_gives_its_variable(
     monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", _ranked_study)
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
     monkeypatch.setattr(eda_analysis, "study_description", no_description)
-    await eda_analysis.set_eda_filters(lead_ctx, dataset_id=PHENOTYPE_DATASET)
+    await eda_analysis.set_study_filters(lead_ctx, dataset_id=PHENOTYPE_DATASET)
     sheet = lead_ctx.deps.state.domain.open_eda_sheet
     assert sheet is not None
     dumped = {
@@ -87,7 +87,7 @@ async def test_the_sheet_carries_the_studys_description(
     monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", _ranked_study)
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
     monkeypatch.setattr(eda_analysis, "study_description", _essential_definition)
-    await eda_analysis.set_eda_filters(lead_ctx, dataset_id=PHENOTYPE_DATASET)
+    await eda_analysis.set_study_filters(lead_ctx, dataset_id=PHENOTYPE_DATASET)
     sheet = lead_ctx.deps.state.domain.open_eda_sheet
     assert sheet is not None
 
@@ -103,7 +103,7 @@ async def test_a_study_with_no_description_pins_no_description_line(
     monkeypatch.setattr(_eda_open, "get_study_detail_for_dataset", _ranked_study)
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
     monkeypatch.setattr(eda_analysis, "study_description", no_description)
-    await eda_analysis.set_eda_filters(lead_ctx, dataset_id=PHENOTYPE_DATASET)
+    await eda_analysis.set_study_filters(lead_ctx, dataset_id=PHENOTYPE_DATASET)
 
     pinned = pinned_eda_sheet(lead_ctx)
     assert pinned is not None

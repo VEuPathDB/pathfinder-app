@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   computeChatResolution,
   routeKey,
-  isEdaRoute,
+  isStudyRoute,
   needsNewDraftId,
 } from "./ChatShell";
 
@@ -67,21 +67,22 @@ describe("ChatShell.computeChatResolution resumability", () => {
   });
 });
 
-describe("ChatShell.isEdaRoute", () => {
-  it("matches the conversation-scoped eda pane", () => {
-    expect(isEdaRoute("/conversation/conv-1/eda")).toBe(true);
+describe("ChatShell.isStudyRoute", () => {
+  it("matches the conversation-scoped study pane", () => {
+    expect(isStudyRoute("/conversation/conv-1/study")).toBe(true);
+    expect(isStudyRoute("/conversation/conv-1/eda")).toBe(true);
   });
 
-  it("matches a nested eda path", () => {
-    expect(isEdaRoute("/conversation/conv-1/eda/anything")).toBe(true);
+  it("matches a nested study path", () => {
+    expect(isStudyRoute("/conversation/conv-1/study/anything")).toBe(true);
   });
 
   it("does not match the chat thread itself", () => {
-    expect(isEdaRoute("/conversation/conv-1")).toBe(false);
+    expect(isStudyRoute("/conversation/conv-1")).toBe(false);
   });
 
-  it("does not match a conversation whose id ends in eda", () => {
-    expect(isEdaRoute("/conversation/conv-eda")).toBe(false);
+  it("does not match a conversation whose id ends in study", () => {
+    expect(isStudyRoute("/conversation/conv-study")).toBe(false);
   });
 });
 
@@ -458,7 +459,7 @@ describe("ChatShell while another route owns the main pane", () => {
     fireEvent.change(composer(), { target: { value: "does this drop introns" } });
     expect(composer().value).toBe("does this drop introns");
 
-    pathname = "/conversation/abc/eda";
+    pathname = "/conversation/abc/study";
     view.rerender(<ChatShell />);
     expect(screen.getByTestId("chat-pane")).not.toBeVisible();
 
@@ -470,7 +471,7 @@ describe("ChatShell while another route owns the main pane", () => {
     expect(screen.getByTestId("chat-pane").className).toBe("contents");
   });
 
-  it("keeps the thread mounted while the eda tab owns the pane", async () => {
+  it("keeps the thread mounted while the study tab owns the pane", async () => {
     let pathname = "/conversation/abc";
     const search = new URLSearchParams();
     vi.doMock("next/navigation", () => ({
@@ -495,7 +496,7 @@ describe("ChatShell while another route owns the main pane", () => {
     const view = render(<ChatShell />);
     expect(mounts).toBe(1);
 
-    pathname = "/conversation/abc/eda";
+    pathname = "/conversation/abc/study";
     view.rerender(<ChatShell />);
     pathname = "/conversation/abc";
     view.rerender(<ChatShell />);

@@ -97,7 +97,7 @@ test.describe("Branching a thread with a study open", () => {
     expect(((await reread.json()) as AnalysisRead).analysis?.numFilters).toBe(1);
 
     // The parent's tab reads the site's subset.
-    await page.goto(`conversation/${parentId}/eda`);
+    await page.goto(`conversation/${parentId}/study`);
     await expect(page.getByTestId("eda-workbench-title")).toContainText(STUDY_TITLE, {
       timeout: 60_000,
     });
@@ -122,7 +122,7 @@ test.describe("Branching a thread with a study open", () => {
     expect(branchAnalysis?.analysisId).not.toBe(parentAnalysisId);
 
     // The branch's own study card renders, with no filter of the parent's.
-    await page.goto(`conversation/${branchId}/eda`);
+    await page.goto(`conversation/${branchId}/study`);
     await expect(page.getByTestId("eda-workbench-title")).toContainText(STUDY_TITLE, {
       timeout: 60_000,
     });
@@ -134,7 +134,7 @@ test.describe("Branching a thread with a study open", () => {
     expect(parentState?.analysisId).toBe(parentAnalysisId);
     expect(parentState?.numFilters).toBe(1);
 
-    await page.goto(`conversation/${parentId}/eda`);
+    await page.goto(`conversation/${parentId}/study`);
     await expect(page.getByTestId("eda-workbench-title")).toContainText(STUDY_TITLE, {
       timeout: 60_000,
     });

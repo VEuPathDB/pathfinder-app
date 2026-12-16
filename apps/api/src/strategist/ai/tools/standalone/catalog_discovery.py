@@ -48,10 +48,10 @@ from strategist.services.strategies.organism_elsewhere import (
 
 _MAX_OVERVIEW_BATCH = 8
 _EDA_OVERVIEW_GUIDANCE = (
-    "Call search_eda_studies and describe_eda_study to locate the study and its "
-    "variables, then call open_eda_analysis to unlock set_eda_filters, "
-    "preview_eda_subset, and create_eda_step. Export the filtered study into "
-    "the strategy with create_eda_step (an ordinary WDK step that can be "
+    "Call search_studies and describe_study to locate the study and its "
+    "variables, then call open_study_analysis to unlock set_study_filters, "
+    "preview_study_subset, and create_study_step. Export the filtered study into "
+    "the strategy with create_study_step (an ordinary WDK step that can be "
     "combined with other searches via placement='beside_root' or via "
     "combine_drafts with 'current_strategy')."
 )

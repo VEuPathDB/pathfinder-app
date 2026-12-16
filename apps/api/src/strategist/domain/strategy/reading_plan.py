@@ -75,7 +75,7 @@ def _picked_opening(
         return (
             "The researcher picked this plan, which Explore proposed. Build it onto "
             "the strategy the thread holds and keep every step it has: its one "
-            "search is the open study analysis, and the create_eda_step call below "
+            "search is the open study analysis, and the create_study_step call below "
             f"joins it to the root step {root_step_id} by {onto.value}, the root as "
             "the primary input. Make no other combine. Change it only where the "
             "site disagrees:"
@@ -295,13 +295,13 @@ def _cut_call(root: StructureNode, onto: CombineOp | None) -> str:
     if root.kind == "combine":
         return (
             "Once the plan's other searches are built, place it with "
-            "create_eda_step, placement beside_root with operator "
+            "create_study_step, placement beside_root with operator "
             f"{root.combine_operator.value}"
         )
     if onto is None:
-        return "Place it with create_eda_step, no placement"
+        return "Place it with create_study_step, no placement"
     return (
-        "Place it with create_eda_step, placement beside_root with operator "
+        "Place it with create_study_step, placement beside_root with operator "
         f"{onto.value}"
     )
 

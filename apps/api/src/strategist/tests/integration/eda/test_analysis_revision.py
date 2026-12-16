@@ -92,10 +92,10 @@ async def test_an_identical_reading_mutation_adds_no_second_card(
     async with published_on(
         "plasmodb", PHENOTYPE_DATASET, organism="Plasmodium berghei ANKA"
     ):
-        opened = await eda_analysis.open_eda_analysis(
+        opened = await eda_analysis.open_study_analysis(
             ctx, dataset_id=PHENOTYPE_DATASET, purpose="keep the berghei rows"
         )
-    filtered = await eda_analysis.set_eda_filters(
+    filtered = await eda_analysis.set_study_filters(
         ctx,
         dataset_id=PHENOTYPE_DATASET,
         filters=[

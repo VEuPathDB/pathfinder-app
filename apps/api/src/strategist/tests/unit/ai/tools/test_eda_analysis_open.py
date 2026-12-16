@@ -1,4 +1,4 @@
-"""open_eda_analysis creates the analysis, binds the thread and cards the state."""
+"""open_study_analysis creates the analysis, binds the thread and cards the state."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ async def test_open_eda_analysis_creates_the_analysis_and_binds_the_conversation
     monkeypatch.setattr(binding, "read_analysis", read_analysis_detail)
     _serve_study(monkeypatch, phenotype_study)
 
-    answer = await eda_analysis.open_eda_analysis(
+    answer = await eda_analysis.open_study_analysis(
         lead_ctx, dataset_id=PHENOTYPE_DATASET, purpose="keep the P. berghei rows"
     )
     result = returned(answer, EdaAnalysisOpened)
@@ -161,7 +161,7 @@ async def test_open_eda_analysis_cuts_a_long_purpose_before_the_wire(
     assert len(purpose) == 90
     token = veupathdb_auth_token_ctx.set("t")
     try:
-        answer = await eda_analysis.open_eda_analysis(
+        answer = await eda_analysis.open_study_analysis(
             lead_ctx, dataset_id="DS_16bc228c8e", purpose=purpose
         )
     finally:
@@ -189,11 +189,11 @@ async def test_opening_a_second_analysis_replaces_the_binding(
     monkeypatch.setattr(binding, "open_analysis", lambda *_a, **_k: _resolved("A"))
     monkeypatch.setattr(binding, "read_analysis", read_analysis_detail)
     _serve_study(monkeypatch, phenotype_study)
-    await eda_analysis.open_eda_analysis(
+    await eda_analysis.open_study_analysis(
         lead_ctx, dataset_id=PHENOTYPE_DATASET, purpose="first"
     )
     monkeypatch.setattr(binding, "open_analysis", lambda *_a, **_k: _resolved("B"))
-    await eda_analysis.open_eda_analysis(
+    await eda_analysis.open_study_analysis(
         lead_ctx, dataset_id=PHENOTYPE_DATASET, purpose="second"
     )
     assert calls == ["A", "B"]
@@ -208,7 +208,7 @@ async def test_opening_an_analysis_on_a_study_with_no_gene_id_warns_the_model(
     monkeypatch.setattr(binding, "bind_conversation_analysis", _noop_bind)
     _serve_study(monkeypatch, no_gene_study)
 
-    answer = await eda_analysis.open_eda_analysis(
+    answer = await eda_analysis.open_study_analysis(
         lead_ctx, dataset_id=PHENOTYPE_DATASET, purpose="explore"
     )
     result = returned(answer, EdaAnalysisOpened)
@@ -236,15 +236,15 @@ async def test_opening_an_analysis_on_an_unknown_dataset_creates_nothing(
     monkeypatch.setattr(binding, "open_analysis", open_it)
     monkeypatch.setattr(binding, "bind_conversation_analysis", _noop_bind)
     with pytest.raises(ModelRetry) as excinfo:
-        await eda_analysis.open_eda_analysis(
+        await eda_analysis.open_study_analysis(
             lead_ctx, dataset_id="DS_nope", purpose="explore"
         )
-    assert "search_eda_studies" in str(excinfo.value)
+    assert "search_studies" in str(excinfo.value)
     assert opened == []
 
 
 def test_open_eda_analysis_mentions_pca_discovery() -> None:
-    doc = eda_analysis.open_eda_analysis.__doc__ or ""
+    doc = eda_analysis.open_study_analysis.__doc__ or ""
     assert "PCA" in doc
     assert "dimensionality reduction" in doc
 
@@ -254,13 +254,13 @@ async def test_describe_eda_study_guides_opening_before_filtering(
 ) -> None:
     _serve_study(monkeypatch, phenotype_study)
 
-    answer = await eda_catalog.describe_eda_study(
+    answer = await eda_catalog.describe_study(
         lead_ctx, dataset_id=PHENOTYPE_DATASET, entity_id=PHENOTYPE_ENTITY
     )
     result = returned(answer, EdaStudyDescription)
-    assert "open_eda_analysis" in result.guidance
-    assert "set_eda_filters" in result.guidance
-    assert "create_eda_step" in result.guidance
+    assert "open_study_analysis" in result.guidance
+    assert "set_study_filters" in result.guidance
+    assert "create_study_step" in result.guidance
 
 
 async def test_get_search_overview_appends_eda_unlock_and_combine_guidance(
@@ -299,10 +299,10 @@ async def test_get_search_overview_appends_eda_unlock_and_combine_guidance(
     assert plain_overview is not None
     assert eda_overview.eda_guidance == (
         "This search is EDA-backed. "
-        "Call search_eda_studies and describe_eda_study to locate the study and its "
-        "variables, then call open_eda_analysis to unlock set_eda_filters, "
-        "preview_eda_subset, and create_eda_step. Export the filtered study into "
-        "the strategy with create_eda_step (an ordinary WDK step that can be "
+        "Call search_studies and describe_study to locate the study and its "
+        "variables, then call open_study_analysis to unlock set_study_filters, "
+        "preview_study_subset, and create_study_step. Export the filtered study into "
+        "the strategy with create_study_step (an ordinary WDK step that can be "
         "combined with other searches via placement='beside_root' or via "
         "combine_drafts with 'current_strategy')."
     )

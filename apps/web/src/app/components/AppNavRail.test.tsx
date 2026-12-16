@@ -80,7 +80,7 @@ describe("AppNavRail section links", () => {
 
     expect(
       screen.getAllByRole("button").map((button) => button.getAttribute("aria-label")),
-    ).toEqual(["Open conversation sidebar", "Settings"]);
+    ).toEqual(["Open conversation sidebar", "Display size", "Settings"]);
     expect(screen.queryByRole("menu")).toBe(null);
   });
 

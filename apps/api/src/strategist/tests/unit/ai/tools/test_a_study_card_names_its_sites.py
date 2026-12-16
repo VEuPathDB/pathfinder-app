@@ -8,6 +8,7 @@ from pydantic_ai import RunContext
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_catalog
 from strategist.ai.tools.standalone._eda_models import EdaStudySearchResult
+from strategist.services.eda import catalog
 from strategist.services.eda.catalog import StudyCard, StudySearch
 from strategist.tests._support.recorded_vdi import no_own_datasets
 from strategist.tests._support.tool_returns import returned
@@ -44,11 +45,11 @@ async def test_each_study_carries_its_sites(
             catalog_size=5,
         )
 
-    monkeypatch.setattr(eda_catalog, "search_studies", found)
+    monkeypatch.setattr(catalog, "search_studies", found)
     monkeypatch.setattr(eda_catalog, "own_dataset_cards", no_own_datasets)
 
     result = returned(
-        await eda_catalog.search_eda_studies(lead_ctx, query="nodorum SNPs"),
+        await eda_catalog.search_studies(lead_ctx, query="nodorum SNPs"),
         EdaStudySearchResult,
     )
 

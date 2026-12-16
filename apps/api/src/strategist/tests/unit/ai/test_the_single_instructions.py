@@ -106,7 +106,7 @@ def test_mid_turn_tool_unlocking_is_stated() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
     facts = [
         "Some tools unlock mid-turn after a prerequisite runs:",
-        "opening an EDA analysis unlocks filtering, preview, compute, PCA, and combinable step export;",
+        "opening a study analysis unlocks filtering, preview, compute, PCA, and combinable step export;",
         "building a strategy or controls unlocks their follow-ups. Run the prerequisite first.",
     ]
 

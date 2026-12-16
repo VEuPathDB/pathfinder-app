@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: The user sees studies, searches, strategies and steps, never EDA, WDK, FRAME, BUILD, VERIFY, Lead, sub-agent or Ledger
-description: Every string a researcher can read (thread copy, trace verbs and group labels, rail tabs, settings, tool summaries, tool error text a trace row shows, consult questions, error titles) uses the vocabulary below. Internal names stay in code, testids, part kinds, URLs and the dev-mode raw view. Decided 2026-08-30 after the first real session showed "Open in EDA tab", "Search eda studies", "Frame", "Investigation Ledger" and "WDK" on screen.
+description: Every string a researcher or model sees (thread copy, trace verbs and group labels, rail tabs, settings, tool names and descriptions, tool summaries, tool error text a trace row shows, consult questions, error titles, browser URLs) uses the vocabulary below. Internal names stay in code, testids, part kinds, internal API paths and the dev-mode raw view. Decided 2026-08-30 after the first real session showed "Open in EDA tab", "Search eda studies", "Frame", "Investigation Ledger" and "WDK" on screen.
 tags: [decision, copy, frontend, thread, eda, phases]
 generated: { by: claude-code/fable-5, at: 2026-08-30T00:00:00Z }
 verified: { by: claude-code/fable-5, at: 2026-08-30T00:00:00Z }
@@ -50,9 +50,11 @@ checks below still refuse each of them on screen.
   modules and the study services, every `ModelRetry`/`ToolErrorPayload`
   message and every raised refusal in the study tools and services. It has no
   exceptions: the internal words are matched in the forms only a reader sees.
-  It also refuses a summary that interpolates a name ending in `dataset_id`,
-  `entity_id`, `variable_id`, `study_id` or `wdk_strategy_id`; a `step_id` is
-  the researcher's own step and stays.
+  It also rejects any registered tool name containing `"eda"`, any model
+  instruction or tool description containing whole-word `"EDA"` (outside
+  `USER_FACING_VOCABULARY` itself), and any summary that interpolates a name
+  ending in `dataset_id`, `entity_id`, `variable_id`, `study_id` or
+  `wdk_strategy_id`; a `step_id` is the researcher's own step and stays.
 - The study modules (`ai/tools/standalone/eda_*.py` and `_eda_*.py`,
   `services/eda/*.py`, `services/strategies/_wdk_step_calls.py`) carry a
   stricter check on every `title=`/`detail=` text, the locals it interpolates
@@ -69,5 +71,5 @@ checks below still refuse each of them on screen.
 
 - Keeping "EDA" because VEuPathDB's own UI uses it in places: their users
   see "MapVEu" and study names, not "EDA"; the acronym is the platform team's.
-- Renaming the `/eda` route segment now: the URL is not copy, and a route
-  rename touches every deep link; it can follow separately.
+- Browser routes also use `/conversation/<id>/study` (with `/eda` redirecting to
+  `/study`), rather than keeping `/eda` in user-visible URLs.

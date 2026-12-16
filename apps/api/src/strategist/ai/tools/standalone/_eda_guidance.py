@@ -6,12 +6,12 @@ from strategist.services.eda.authoring import SubsetPreview
 from strategist.services.eda.gene_subset import GeneCount, GeneSubset
 
 SHEET_GUIDANCE = (
-    "The sheet is pinned under 'Open EDA filter sheet' in your instructions. "
-    "Send the whole filters array back, then call preview_eda_subset."
+    "The sheet is pinned under 'Open study filter sheet' in your instructions. "
+    "Send the whole filters array back, then call preview_study_subset."
 )
 
 APPLIED_GUIDANCE = (
-    "Call preview_eda_subset before you state any count. The filters can "
+    "Call preview_study_subset before you state any count. The filters can "
     "select nothing, and the service reports that as a plain zero."
 )
 
@@ -20,7 +20,7 @@ def opened_guidance(*, gene_problem: str | None, can_export: bool) -> str:
     """What to do next, and what this study cannot do."""
     lines = [
         (
-            "Call set_eda_filters with no filters to read the filter sheet, then "
+            "Call set_study_filters with no filters to read the filter sheet, then "
             "again with the whole filter array."
         ),
     ]
@@ -88,7 +88,7 @@ def no_gene_subset_sentence(preview: SubsetPreview, *, subset: GeneSubset) -> st
         f"{preview.entity_display_name_plural} "
         f"selected; this subset does not filter genes, because it holds "
         f"{subset.filters_clause()}. A strategy step exports genes, so run "
-        f"run_eda_compute or filter the gene entity {subset.gene_entity_clause()} "
+        f"run_study_comparison or filter the gene entity {subset.gene_entity_clause()} "
         f"before a step exports them."
     )
 

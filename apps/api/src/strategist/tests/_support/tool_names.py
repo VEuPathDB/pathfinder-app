@@ -22,7 +22,21 @@ _TURN_SOURCES: tuple[object, ...] = (
 
 
 RETIRED_TOOLS: frozenset[str] = frozenset(
-    {"create_leaf_step", "combine_steps", "update_step"}
+    {
+        "create_leaf_step",
+        "combine_steps",
+        "update_step",
+        "search_eda_studies",
+        "describe_eda_study",
+        "open_eda_analysis",
+        "set_eda_filters",
+        "preview_eda_subset",
+        "run_eda_compute",
+        "run_eda_dimensionality_reduction",
+        "read_eda_statistics",
+        "create_eda_step",
+        "ask_eda_cut",
+    }
 )
 
 

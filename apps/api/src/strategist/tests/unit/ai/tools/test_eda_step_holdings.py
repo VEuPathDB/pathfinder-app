@@ -1,4 +1,4 @@
-"""create_eda_step writes a step only for an analysis that selects genes."""
+"""create_study_step writes a step only for an analysis that selects genes."""
 
 from __future__ import annotations
 
@@ -208,7 +208,7 @@ async def test_a_direction_on_an_analysis_with_no_computation_is_refused(
     assert str(refusal.value) == (
         f'effect_direction="{direction}" selects a side of a comparison, and the '
         f"open analysis holds 0 comparisons. Nothing was written. Call "
-        f"run_eda_compute to run the comparison, then export with the volcano "
+        f"run_study_comparison to run the comparison, then export with the volcano "
         f"cut and its effect_direction."
     )
     assert _steps(lead_ctx) == []
