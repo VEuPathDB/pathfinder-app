@@ -79,7 +79,7 @@ export function MemoryFold({
   const openSettings = useSettingsModalStore((s) => s.open);
   const { data: setting } = useQuery({
     queryKey: MEMORY_SETTING_QUERY_KEY,
-    queryFn: getMemorySetting,
+    queryFn: ({ signal }) => getMemorySetting(signal),
     enabled: manageable,
     staleTime: 30_000,
     meta: { shownInline: true },

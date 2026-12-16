@@ -82,8 +82,10 @@ export async function deleteMemory(key: string, kind: MemoryKind): Promise<void>
 
 const SETTING_PATH = "/api/v1/me/memory";
 
-export async function getMemorySetting(): Promise<MemorySetting> {
-  return await requestJson(memorySettingSchema, SETTING_PATH);
+export async function getMemorySetting(signal?: AbortSignal): Promise<MemorySetting> {
+  return await requestJson(memorySettingSchema, SETTING_PATH, {
+    ...(signal !== undefined && { signal }),
+  });
 }
 
 export async function putMemorySetting(body: MemorySetting): Promise<MemorySetting> {

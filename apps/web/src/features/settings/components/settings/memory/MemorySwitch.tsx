@@ -16,7 +16,7 @@ export function MemorySwitch() {
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: MEMORY_SETTING_QUERY_KEY,
-    queryFn: getMemorySetting,
+    queryFn: ({ signal }) => getMemorySetting(signal),
     meta: { shownInline: true },
   });
   const setEnabled = useMutation({

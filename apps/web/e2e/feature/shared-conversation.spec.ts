@@ -80,7 +80,6 @@ test.describe("A shared conversation", () => {
 
       await page.goto(`shared/${link.token}`);
       expect(await (await served).text()).toContain(PRIVATE_LIST_ID);
-      await page.getByRole("button", { name: "Open Strategy" }).click();
 
       await expect(page.getByTestId("rail-strategy-panel")).toBeVisible();
       await expect(page.getByTestId("rail-strategy-panel")).toContainText(
