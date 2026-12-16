@@ -11,7 +11,7 @@ from pydantic_ai import RunContext
 from strategist.ai.agents.pinned_sheets import blocks_within_budget
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.eda_parts import EdaFilterSheetEntry, OpenEdaSheet
-from strategist.domain.strategy.step_subtree import describe_focused_step
+from strategist.domain.strategy.step_subtree import describe_focused_steps
 
 __all__ = [
     "pinned_eda_sheet",
@@ -103,21 +103,32 @@ def pinned_user_prompt(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 def pinned_focused_step(ctx: RunContext[LeadDeps]) -> str | None:
-    step_id = ctx.deps.state.focused_step_id
-    if not step_id:
+    step_ids = ctx.deps.state.focused_step_ids
+    if not step_ids:
         return None
     graph = ctx.deps.strategy_session.get_graph(None)
     if graph is None:
         return None
-    summary = describe_focused_step(graph, step_id)
+    summary = describe_focused_steps(graph, step_ids)
     if not summary:
         return None
+    if len(step_ids) == 1:
+        step_id = step_ids[0]
+        return (
+            "## Focused step or substrategy\n"
+            "The researcher selected this step in the strategy view when sending this "
+            "message. Treat questions, edits, or save requests as targeting this "
+            "step/substrategy unless they clearly name another part of the strategy. "
+            "If they ask to save or remember it for future conversations, call "
+            f'remember(kind="strategy", ..., content={{"step_id": "{step_id}"}}).'
+            f"\n\n{summary}"
+        )
+    joined_ids = ", ".join(f'"{sid}"' for sid in step_ids)
     return (
-        "## Focused step or substrategy\n"
-        "The researcher selected this step in the strategy view when sending this "
-        "message. Treat questions, edits, or save requests as targeting this "
-        "step/substrategy unless they clearly name another part of the strategy. "
-        "If they ask to save or remember it for future conversations, call "
-        f'remember(kind="strategy", ..., content={{"step_id": "{step_id}"}}).'
+        "## Focused steps\n"
+        f"The researcher selected {len(step_ids)} steps ({joined_ids}) in the "
+        "strategy view when sending this message. Treat questions, comparisons, or "
+        "edits as targeting these selected steps unless they clearly name another "
+        "part of the strategy."
         f"\n\n{summary}"
     )

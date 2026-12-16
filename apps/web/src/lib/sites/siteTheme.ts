@@ -88,11 +88,16 @@ const LIGHT_FOREGROUND_LUMINANCE = 0.1791;
 /** The alpha `hover:bg-primary/90` paints the fill at. */
 const HOVER_ALPHA = 0.9;
 
+/** Dark card surface lightness checked so `text-primary` on `bg-primary/10` clears AA. */
+const DARK_CARD: Rgb = hslToRgb(0, 0, 12);
+
+/** Alpha used by primary-tinted pills (`bg-primary/10 text-primary`). */
+const TINT_ALPHA = 0.1;
+
 /**
  * Moves a brand color's lightness until its foreground text is legible on the
- * weakest fill the button paints: the hover state, where the fill fades toward
- * the ground the label is cut from. The resting fill then clears by more. Hue
- * and saturation are untouched, so the brand survives.
+ * weakest fill the button paints (and, on dark grounds, until primary text clears
+ * AA over a tinted card surface). Hue and saturation are untouched.
  */
 function clampLightnessForForeground(
   h: number,
@@ -102,12 +107,14 @@ function clampLightnessForForeground(
 ): number {
   const step = relativeLuminance(foreground) > LIGHT_FOREGROUND_LUMINANCE ? -1 : 1;
   let out = l;
-  while (
-    out > 0 &&
-    out < 100 &&
-    contrast(foreground, composite(hslToRgb(h, s, out), foreground, HOVER_ALPHA)) <
-      AA_WITH_MARGIN
-  ) {
+  while (out > 0 && out < 100) {
+    const rgb = hslToRgb(h, s, out);
+    const buttonOk =
+      contrast(foreground, composite(rgb, foreground, HOVER_ALPHA)) >= AA_WITH_MARGIN;
+    const textOnTintOk =
+      step < 0 ||
+      contrast(rgb, composite(rgb, DARK_CARD, TINT_ALPHA)) >= AA_WITH_MARGIN;
+    if (buttonOk && textOnTintOk) break;
     out += step;
   }
   return out;

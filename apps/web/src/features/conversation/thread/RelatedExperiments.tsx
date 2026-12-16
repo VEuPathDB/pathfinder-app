@@ -55,7 +55,7 @@ export function RelatedExperiments({
           <ol className="divide-y divide-border/50 text-sm text-foreground">
             {visibleLocal.map((match, idx) => (
               <li key={match.name} className="flex items-baseline gap-2.5 px-3 py-1.5">
-                <span className="w-5 shrink-0 text-right text-xs text-foreground/60 tabular-nums">
+                <span className="w-5 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                   {`${idx + 1}.`}
                 </span>
                 <span className="min-w-0 flex-1">

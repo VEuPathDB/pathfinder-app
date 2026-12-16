@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from veupathdb.domain.parameters import to_wire
 from veupathdb.domain.strategy import (
     StepKind,
@@ -99,3 +101,15 @@ def describe_focused_step(graph: StrategyGraph, root_step_id: str) -> str | None
             if step is not None:
                 lines.append("  " + _step_summary_line(step))
     return "\n".join(lines)
+
+
+def describe_focused_steps(graph: StrategyGraph, step_ids: Sequence[str]) -> str | None:
+    """Summarize one or more selected steps for the pinned system prompt."""
+    sections = [
+        summary
+        for step_id in dict.fromkeys(step_ids)
+        if (summary := describe_focused_step(graph, step_id)) is not None
+    ]
+    if not sections:
+        return None
+    return "\n\n".join(sections)

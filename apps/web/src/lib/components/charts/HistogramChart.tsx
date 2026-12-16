@@ -4,7 +4,7 @@ import type { EChartsOption } from "echarts";
 
 import { EChart } from "./EChart";
 import { buildCategoryOption } from "./category.options";
-import { readChartTokens, useChartThemeVersion } from "./chartTheme";
+import { useChartTokens } from "./chartTheme";
 import type { EdaCategorySeries } from "./types";
 
 const INTERVAL_BIN = /^[([][^,]+,[^,]+[)\]]$/;
@@ -19,12 +19,11 @@ export interface HistogramChartProps {
 }
 
 export function HistogramChart(props: HistogramChartProps) {
-  useChartThemeVersion();
   const model = buildCategoryOption({
     series: props.series,
     stacked: props.barMode === "stack",
     valueLabel: props.valueLabel,
-    tokens: readChartTokens(),
+    tokens: useChartTokens(),
   });
   const overlay = props.barMode === "overlay" && model.series.length > 1;
   const isContinuousBins =

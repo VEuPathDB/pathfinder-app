@@ -1,7 +1,9 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ReactElement } from "react";
+
+import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
 
 export type TaskOutcome = "running" | "success" | "failure";
 
@@ -31,8 +33,7 @@ function amountOf(
 }
 
 function Badge({ outcome, pct }: { outcome: TaskOutcome; pct: number }): ReactElement {
-  if (outcome === "success")
-    return <Check className="size-5 text-success" aria-hidden />;
+  if (outcome === "success") return <StatusCheckIcon className="size-5" />;
   if (outcome === "failure")
     return <X className="size-5 text-destructive" aria-hidden />;
   return (

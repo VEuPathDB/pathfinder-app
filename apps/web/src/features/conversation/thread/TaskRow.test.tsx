@@ -55,6 +55,10 @@ describe("TaskRow", () => {
     );
     const row = screen.getByTestId("task-row");
     expect(within(row).getByTestId("task-row-status")).toHaveTextContent("Completed");
+    const circle = row.querySelector("svg circle");
+    const check = row.querySelector("svg path");
+    expect(circle).toHaveAttribute("fill", "currentColor");
+    expect(check).toHaveAttribute("stroke", "hsl(var(--success-foreground))");
     expect(within(row).getByTestId("data-task-progress")).toBeInTheDocument();
     expect(within(row).getByTestId("progress-bar-fill")).toHaveStyle({ width: "100%" });
     expect(within(row).queryByTestId("task-row-elapsed")).toBeNull();

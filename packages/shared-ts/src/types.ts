@@ -18,6 +18,8 @@ import type {
   DraftSampleRecord,
   DraftSnapshot,
   DraftStepSummary,
+  FocusedStepBadge,
+  FocusedStepsPayload,
   EdaAnalysisState,
   EdaDistributionSeries,
   EdaEntityCount,
@@ -290,6 +292,8 @@ export type {
   DraftSampleRecord,
   DraftSnapshot,
   DraftStepSummary,
+  FocusedStepBadge,
+  FocusedStepsPayload,
   OrganismShare,
   VariantComparison,
   ColumnTally,
@@ -383,6 +387,7 @@ export type KnownDataPartKind =
   | "data-gene-set"
   | "data-gene-set-list"
   | "data-strategy-change"
+  | "data-focused-steps"
   | "data-user-question-answers"
   | "data-conversation-title"
   | "data-scratchpad-updated"
@@ -430,6 +435,7 @@ export interface DataPartPayloadMap {
   "data-gene-set": GeneSetStreamPart;
   "data-gene-set-list": ListedGeneSets;
   "data-strategy-change": StrategyChange;
+  "data-focused-steps": FocusedStepsPayload;
   "data-user-question-answers": UserQuestionAnswersPayload;
   "data-conversation-title": DataConversationTitlePayload;
   "data-scratchpad-updated": ScratchpadUpdatedPayload;

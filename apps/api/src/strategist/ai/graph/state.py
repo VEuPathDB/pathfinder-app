@@ -281,11 +281,16 @@ class PipelineState(TurnState):
         return clicked.row_id
 
     @property
-    def focused_step_id(self) -> str | None:
+    def focused_step_ids(self) -> tuple[str, ...]:
         focused = self.focused_step
         if focused is None or focused.message_id != self.user_message_id:
-            return None
-        return focused.step_id
+            return ()
+        return focused.all_step_ids
+
+    @property
+    def focused_step_id(self) -> str | None:
+        ids = self.focused_step_ids
+        return ids[0] if ids else None
 
     @property
     def turn_markers(self) -> TurnMarkers:

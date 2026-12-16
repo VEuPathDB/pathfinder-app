@@ -62,6 +62,8 @@ class StepParameterLabels:
         ]
 
     def _visible(self, name: str) -> bool:
+        if name in _HIDDEN_STEP_PARAMS:
+            return False
         info = self.infos.get(name)
         return info is None or (info.is_visible and not info.site_set)
 
@@ -112,7 +114,7 @@ def shown_parameters_of(
     return [
         ShownParameter(name=labels.name(name), value=val)
         for name in labels.shown_in_order(set(node.parameters))
-        if name not in _HIDDEN_STEP_PARAMS and (val := labels.value(name))
+        if (val := labels.value(name))
     ]
 
 

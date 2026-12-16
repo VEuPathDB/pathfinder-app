@@ -113,11 +113,14 @@ def clicked_row_input(
 def focused_step_input(
     incoming: ChatRequestBody, start: TurnStart
 ) -> dict[str, FocusedStep]:
-    if not incoming.focus_step_id or start.user_message_id is None:
+    step_ids = incoming.effective_focus_step_ids
+    if not step_ids or start.user_message_id is None:
         return {}
     return {
         "focused_step": FocusedStep(
-            step_id=incoming.focus_step_id, message_id=start.user_message_id
+            step_id=step_ids[0],
+            step_ids=step_ids,
+            message_id=start.user_message_id,
         )
     }
 

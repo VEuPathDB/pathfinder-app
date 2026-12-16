@@ -268,6 +268,27 @@ describe("the focused step a turn carries", () => {
       baseBody: undefined,
     });
     expect("focusStepId" in withoutFocus).toBe(false);
+    expect("focusSteps" in withoutFocus).toBe(false);
+  });
+
+  it("attaches focusSteps when multiple steps are selected", () => {
+    const out = buildChatRequestBody({
+      conversationId: "c1",
+      siteId: "plasmodb",
+      id: "x",
+      trigger: "submit-message",
+      messages: [],
+      baseBody: undefined,
+      focusStepId: "s1",
+      focusSteps: [
+        { stepId: "s1", label: "Search A", subtreeCount: 1 },
+        { stepId: "c1", label: "Combined", subtreeCount: 3 },
+      ],
+    });
+    expect(out["focusSteps"]).toEqual([
+      { stepId: "s1", label: "Search A", subtreeCount: 1 },
+      { stepId: "c1", label: "Combined", subtreeCount: 3 },
+    ]);
   });
 });
 

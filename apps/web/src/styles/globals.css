@@ -89,6 +89,8 @@
    format `@theme inline`, `chartTheme.ts` and `statusTokens.test.ts` all read.
    The OKLch beside each triple is the space the next palette edit happens in. */
 :root {
+  color-scheme: light;
+
   /* -- Semantic colors (CoreUI neutral grays + WCAG AA status tokens) -- */
   --background: 0 0% 98%; /* #FAFAFA */
   --foreground: 0 0% 15%; /* #262626 */
@@ -168,10 +170,12 @@
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* The dark ground. Strategist never sets `data-theme`; a host that does gets a
-   correct thread without a repaint. This block must stay AFTER `:root`, or
-   `statusTokens.test.ts` measures these values instead of the light ones. */
+/* The dark ground. Strategist and host frames set `data-theme="dark"`. This
+   block must stay AFTER `:root`, or `statusTokens.test.ts` measures these
+   values instead of the light ones. */
 :root[data-theme="dark"] {
+  color-scheme: dark;
+
   --background: 0 0% 9%;
   --foreground: 0 0% 93%;
 
@@ -326,6 +330,16 @@
   --chart-6: 16 100% 40%;
   --chart-positive: 205 100% 34%;
   --chart-negative: 25 100% 37%;
+
+  --kind-leaf: 205 100% 34%;
+  --kind-combine: 33 100% 42%;
+  --kind-transform: 326 45% 48%;
+  --kind-leaf-soft: hsl(var(--kind-leaf) / 0.1);
+  --kind-leaf-ring: hsl(var(--kind-leaf) / 0.3);
+  --kind-combine-soft: hsl(var(--kind-combine) / 0.1);
+  --kind-combine-ring: hsl(var(--kind-combine) / 0.3);
+  --kind-transform-soft: hsl(var(--kind-transform) / 0.1);
+  --kind-transform-ring: hsl(var(--kind-transform) / 0.3);
 }
 
 :root[data-theme="dark"][data-palette="colorblind"] {
@@ -346,6 +360,16 @@
   --chart-6: 19 95% 66%;
   --chart-positive: 202 82% 65%;
   --chart-negative: 27 95% 64%;
+
+  --kind-leaf: 202 82% 65%;
+  --kind-combine: 38 100% 60%;
+  --kind-transform: 325 65% 72%;
+  --kind-leaf-soft: hsl(var(--kind-leaf) / 0.14);
+  --kind-leaf-ring: hsl(var(--kind-leaf) / 0.38);
+  --kind-combine-soft: hsl(var(--kind-combine) / 0.14);
+  --kind-combine-ring: hsl(var(--kind-combine) / 0.38);
+  --kind-transform-soft: hsl(var(--kind-transform) / 0.14);
+  --kind-transform-ring: hsl(var(--kind-transform) / 0.38);
 }
 
 @layer base {
@@ -508,4 +532,28 @@
 .turn-summary-body h3 * {
   font-size: 0.875rem;
   break-after: avoid;
+}
+
+/* Tie Tailwind Typography's palette to Strategist's semantic tokens so markdown
+   replies, tables, code blocks, and links remain legible in light, dark, and
+   high-contrast themes and match the active site accent. */
+.prose {
+  --tw-prose-body: hsl(var(--foreground));
+  --tw-prose-headings: hsl(var(--foreground));
+  --tw-prose-lead: hsl(var(--muted-foreground));
+  --tw-prose-links: hsl(var(--primary));
+  --tw-prose-bold: hsl(var(--foreground));
+  --tw-prose-counters: hsl(var(--muted-foreground));
+  --tw-prose-bullets: hsl(var(--muted-foreground));
+  --tw-prose-hr: hsl(var(--border));
+  --tw-prose-quotes: hsl(var(--foreground));
+  --tw-prose-quote-borders: hsl(var(--border));
+  --tw-prose-captions: hsl(var(--muted-foreground));
+  --tw-prose-kbd: hsl(var(--foreground));
+  --tw-prose-kbd-shadows: hsl(var(--border) / 0.5);
+  --tw-prose-code: hsl(var(--foreground));
+  --tw-prose-pre-code: hsl(var(--foreground));
+  --tw-prose-pre-bg: hsl(var(--muted));
+  --tw-prose-th-borders: hsl(var(--border));
+  --tw-prose-td-borders: hsl(var(--border) / 0.7);
 }

@@ -2,6 +2,17 @@
 
 import { Toaster } from "sonner";
 
+import { useIsDarkTheme } from "@/lib/components/charts/chartTheme";
+
 export function SonnerProvider() {
-  return <Toaster position="top-right" richColors closeButton expand />;
+  const isDark = useIsDarkTheme();
+  return (
+    <Toaster
+      position="top-right"
+      theme={isDark ? "dark" : "light"}
+      richColors
+      closeButton
+      expand
+    />
+  );
 }

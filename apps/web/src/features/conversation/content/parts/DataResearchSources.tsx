@@ -86,7 +86,7 @@ export function DataResearchSources({ data }: { data: ResearchSourcesPayload }) 
                 <tr key={source.id || `${source.url}-${String(idx)}`}>
                   <td className="px-3 py-2 align-top">
                     <div className="flex items-baseline gap-2">
-                      <span className="w-4 shrink-0 text-right text-xs text-foreground/60 tabular-nums">
+                      <span className="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                         {`${idx + 1}.`}
                       </span>
                       <a

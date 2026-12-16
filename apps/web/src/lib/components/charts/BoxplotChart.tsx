@@ -5,7 +5,7 @@ import { format } from "echarts/core";
 import type { EdaBoxplotBox } from "@strategist/shared/generated/types/EdaBoxplotBox";
 
 import { EChart } from "./EChart";
-import { readChartTokens } from "./chartTheme";
+import { useChartTokens } from "./chartTheme";
 import { UNRESOLVED_SERIES_COLOR } from "./unresolved";
 
 export interface BoxplotChartProps {
@@ -31,7 +31,7 @@ function boxTooltip(box: EdaBoxplotBox): string {
 }
 
 export function BoxplotChart(props: BoxplotChartProps) {
-  const tokens = readChartTokens();
+  const tokens = useChartTokens();
   const labels = props.boxes.map((box) => box.label);
   const means = props.boxes.flatMap((box, index) =>
     box.mean === null ? [] : [[index, box.mean]],

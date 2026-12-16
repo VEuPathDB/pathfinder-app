@@ -21,6 +21,7 @@ from strategist.domain.follow_ups import FocusedStep
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.step_subtree import (
     describe_focused_step,
+    describe_focused_steps,
     serialize_step_subtree,
 )
 from strategist.tests._support.recording_memory_store import RecordingMemoryStore
@@ -111,8 +112,68 @@ def test_focused_step_input_reads_body_field() -> None:
     )
 
     assert focused_step_input(body, start) == {
-        "focused_step": FocusedStep(step_id="step_3", message_id=msg_id)
+        "focused_step": FocusedStep(
+            step_id="step_3", step_ids=("step_3",), message_id=msg_id
+        )
     }
+
+
+def test_multi_step_focus_persists_user_badges_and_pins_all_steps() -> None:
+    msg_id = UUID(int=43)
+    body = ChatRequestBody.model_validate(
+        {
+            "conversationId": str(uuid4()),
+            "siteId": "plasmodb",
+            "focusSteps": [
+                {"stepId": "step_1", "label": "P. falciparum genes", "subtreeCount": 1},
+                {"stepId": "step_2", "label": "Up in gametocyte", "subtreeCount": 1},
+            ],
+            "messages": [
+                {
+                    "id": str(msg_id),
+                    "role": "user",
+                    "parts": [{"type": "text", "text": "Compare these two"}],
+                }
+            ],
+        }
+    )
+    assert body.last_user_parts[-1] == {
+        "type": "data-focused-steps",
+        "data": {
+            "steps": [
+                {"stepId": "step_1", "label": "P. falciparum genes", "subtreeCount": 1},
+                {"stepId": "step_2", "label": "Up in gametocyte", "subtreeCount": 1},
+            ]
+        },
+    }
+
+    start = build_turn_start(
+        body, uuid4(), turn_message_id=uuid4(), turn_start_event_id=0
+    )
+    assert focused_step_input(body, start) == {
+        "focused_step": FocusedStep(
+            step_id="step_1", step_ids=("step_1", "step_2"), message_id=msg_id
+        )
+    }
+
+    graph = _graph_with_combine()
+    multi_summary = describe_focused_steps(graph, ("step_1", "step_2", "step_1"))
+    assert multi_summary is not None
+    assert "step_1" in multi_summary
+    assert "step_2" in multi_summary
+
+    session = StrategySession(site_id="plasmodb")
+    session.add_graph(graph)
+    ctx = lead_run_context(strategy_session=session)
+    ctx.deps.state.user_message_id = msg_id
+    ctx.deps.state.focused_step = FocusedStep(
+        step_id="step_1", step_ids=("step_1", "step_2"), message_id=msg_id
+    )
+    pinned = pinned_focused_step(ctx)
+    assert pinned is not None
+    assert "## Focused steps" in pinned
+    assert "P. falciparum genes" in pinned
+    assert "Up in gametocyte" in pinned
 
 
 def test_pinned_focused_step_pins_only_for_matching_message() -> None:

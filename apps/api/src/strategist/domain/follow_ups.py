@@ -334,10 +334,39 @@ class ClickedRow(CamelModel):
     message_id: UUID
 
 
-class FocusedStep(CamelModel):
-    """Step or substrategy selected in the strategy rail when submitting a turn."""
+FOCUSED_STEPS_PART: Final = "data-focused-steps"
+
+
+class FocusedStepBadge(CamelModel):
+    """Display badge for one step selected in the strategy rail."""
 
     model_config = ConfigDict(frozen=True)
 
-    step_id: str
+    step_id: str = Field(min_length=1, max_length=120)
+    label: str = Field(min_length=1, max_length=300)
+    subtree_count: int = Field(default=1, ge=1)
+
+
+class FocusedStepsPayload(CamelModel):
+    """Stream part carried on user messages sent with focused strategy steps."""
+
+    model_config = ConfigDict(frozen=True)
+
+    steps: tuple[FocusedStepBadge, ...] = ()
+
+
+class FocusedStep(CamelModel):
+    """One or more steps selected in the strategy rail when submitting a turn."""
+
+    model_config = ConfigDict(frozen=True)
+
+    step_id: str | None = None
+    step_ids: tuple[str, ...] = ()
     message_id: UUID
+
+    @property
+    def all_step_ids(self) -> tuple[str, ...]:
+        """Ordered unique selected step IDs, honoring legacy single-id checkpoints."""
+        if self.step_ids:
+            return self.step_ids
+        return (self.step_id,) if self.step_id else ()

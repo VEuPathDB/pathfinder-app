@@ -73,6 +73,33 @@ describe("color-vision-safe palette tokens meet WCAG AA", () => {
           ).toBeGreaterThanOrEqual(AA_TEXT);
         }
       }
+      expect(cb).toContain("--kind-leaf:");
+      expect(cb).toContain("--kind-combine:");
+      expect(cb).toContain("--kind-transform:");
     });
   }
+});
+
+describe("theme color-scheme and prose dark-mode token mapping", () => {
+  it("declares native color-scheme light and dark on the root theme blocks", () => {
+    expect(LIGHT).toContain("color-scheme: light;");
+    expect(DARK).toContain("color-scheme: dark;");
+  });
+
+  it("maps Tailwind Typography .prose variables to semantic surface and text tokens", () => {
+    const prose = blockBody(".prose {");
+    for (const expected of [
+      "--tw-prose-body: hsl(var(--foreground));",
+      "--tw-prose-headings: hsl(var(--foreground));",
+      "--tw-prose-bold: hsl(var(--foreground));",
+      "--tw-prose-links: hsl(var(--primary));",
+      "--tw-prose-code: hsl(var(--foreground));",
+      "--tw-prose-pre-code: hsl(var(--foreground));",
+      "--tw-prose-pre-bg: hsl(var(--muted));",
+      "--tw-prose-th-borders: hsl(var(--border));",
+      "--tw-prose-td-borders: hsl(var(--border) / 0.7);",
+    ]) {
+      expect(prose).toContain(expected);
+    }
+  });
 });

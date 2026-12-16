@@ -14,6 +14,8 @@ const AA_NORMAL_TEXT = 4.5;
 const HOVER_ALPHA = 0.9;
 
 const DARK_GROUND: Rgb = hslToRgb(0, 0, 9);
+const DARK_CARD: Rgb = hslToRgb(0, 0, 12);
+const TINT_ALPHA = 0.1;
 
 /** plasmodb's brand hex #634697 is hsl(261 37% 43%). */
 const PLASMODB_BRAND_LIGHTNESS = 43;
@@ -126,6 +128,17 @@ describe("applySiteTheme on the dark ground", () => {
       const [h, s, l] = written("--primary");
       const hover = composite(hslToRgb(h, s, l), DARK_GROUND, HOVER_ALPHA);
       expect(contrast(DARK_GROUND, hover)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+    },
+  );
+
+  it.each(SITE_IDS)(
+    "keeps primary text legible on bg-primary/10 over dark cards for %s",
+    (siteId) => {
+      document.documentElement.setAttribute("data-theme", "dark");
+      applySiteTheme(siteId);
+      const primary = hslToRgb(...written("--primary"));
+      const tint = composite(primary, DARK_CARD, TINT_ALPHA);
+      expect(contrast(primary, tint)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
     },
   );
 

@@ -4,7 +4,7 @@ import type { AuditRunView } from "@strategist/shared/generated/types/AuditRunVi
 import type { AuditWords } from "@strategist/shared/generated/types/AuditWords";
 
 import { EChart } from "@/lib/components/charts/EChart";
-import { readChartTokens } from "@/lib/components/charts/chartTheme";
+import { useChartTokens } from "@/lib/components/charts/chartTheme";
 
 import {
   buildHeatOption,
@@ -26,6 +26,7 @@ export function RateHeatMap({
   view: AuditRunView;
   words: AuditWords;
 }) {
+  const tokens = useChartTokens();
   if (view.rates.length === 0) return null;
   const heat = heatCells(view, words);
   const stated = heat.cells
@@ -34,7 +35,7 @@ export function RateHeatMap({
     .join("; ");
   return (
     <EChart
-      option={buildHeatOption(heat, words, readChartTokens())}
+      option={buildHeatOption(heat, words, tokens)}
       height={64 + 40 * heat.genomes.length}
       ariaLabel={`Error rate by screened genome and check: ${stated}`}
       testId="audit-rate-heat-map"

@@ -80,4 +80,18 @@ describe("FocusedStepChip", () => {
     render(<FocusedStepChip conversationId="conv-other" steps={STEPS} />);
     expect(screen.queryByTestId("focused-step-chip")).toBeNull();
   });
+
+  it("renders removable per-step pills when multiple steps are selected", () => {
+    useSelectedStepStore.getState().toggleStep("conv-1", "s1");
+    useSelectedStepStore.getState().toggleInSelection("conv-1", "s2");
+
+    render(<FocusedStepChip conversationId="conv-1" steps={STEPS} />);
+    const chip = screen.getByTestId("focused-step-chip");
+    expect(chip).toHaveTextContent("2 steps selected:");
+    expect(chip).toHaveTextContent("P. falciparum genes");
+    expect(chip).toHaveTextContent("Signal peptide");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Signal peptide" }));
+    expect(useSelectedStepStore.getState().stepIds).toEqual(["s1"]);
+  });
 });

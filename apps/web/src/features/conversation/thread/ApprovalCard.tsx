@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { ToolInput } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
+import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
 
 export type ApprovalDecision = "pending" | "approved" | "denied" | "answered";
 
@@ -21,7 +22,7 @@ export interface ApprovalCardProps {
 }
 
 const DECIDED = {
-  approved: { Icon: Check, label: "Approved", className: "text-success" },
+  approved: { Icon: StatusCheckIcon, label: "Approved", className: "text-success" },
   denied: { Icon: X, label: "Denied", className: "text-destructive" },
   answered: {
     Icon: MessageSquare,

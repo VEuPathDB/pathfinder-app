@@ -15,7 +15,6 @@ import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { countNoun } from "@/lib/utils/countNoun";
 import { useRightRailStore } from "@/state/useRightRailStore";
-import { subtreeStepIds, useSelectedStepStore } from "@/state/useSelectedStepStore";
 
 import { DraftStrategySection } from "./DraftStrategySection";
 import { MemoryFold } from "./MemoryFold";
@@ -23,6 +22,7 @@ import { NotesFold } from "./NotesFold";
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
 import { latestDraftSnapshot, previewModelOf } from "./strategyPreview";
+import { useStrategyStepSelection } from "./useStrategyStepSelection";
 
 export function StrategyPanel({
   source,
@@ -37,9 +37,6 @@ export function StrategyPanel({
   const actions = owner?.strategy ?? null;
   const previewRevision = useRightRailStore((s) => s.previewRevision);
   const clearPreviewRevision = useRightRailStore((s) => s.clearPreviewRevision);
-  const selectedConversationId = useSelectedStepStore((s) => s.conversationId);
-  const selectedStepId = useSelectedStepStore((s) => s.stepId);
-  const toggleStep = useSelectedStepStore((s) => s.toggleStep);
   const activePreview =
     previewRevision !== null && previewRevision.conversationId === source.key
       ? previewRevision.change
@@ -49,24 +46,12 @@ export function StrategyPanel({
       ? previewModelOf(activePreview, strategy, siteId, source.key)
       : null;
   const shownStrategy = preview?.strategy ?? strategy;
-  const activeSelectedStepId =
-    owner !== null &&
-    preview === null &&
-    selectedConversationId === owner.conversationId
-      ? selectedStepId
-      : null;
-  const highlightedIds = subtreeStepIds(
-    shownStrategy?.steps ?? [],
-    activeSelectedStepId,
-  );
-  const stepSelection =
-    owner !== null && preview === null
-      ? {
-          selectedId: highlightedIds.size > 0 ? activeSelectedStepId : null,
-          highlightedIds,
-          onSelect: (stepId: string) => toggleStep(owner.conversationId, stepId),
-        }
-      : undefined;
+  const stepSelection = useStrategyStepSelection({
+    conversationId: owner?.conversationId ?? null,
+    steps: shownStrategy?.steps ?? [],
+    rootStepId: shownStrategy?.rootStepId,
+    enabled: owner !== null && preview === null,
+  });
   const hasSteps = shownStrategy != null && shownStrategy.steps.length > 0;
   const wdkUrl = preview === null ? (strategy?.wdkUrl ?? null) : null;
   const draftSnapshot = latestDraftSnapshot(messages);

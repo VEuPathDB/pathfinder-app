@@ -43,6 +43,7 @@ import { UnderReply } from "./UnderReply";
 import { FileDownload } from "./parts/FileDownload";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
+import { UserFocusedSteps } from "./parts/UserFocusedSteps";
 import { VouchedLink, VouchedLinks, vouchedLinksOf } from "./vouchedLinks";
 import { dataPartRenderers } from "./dataPartRegistry";
 import { useReadOnlyThread } from "../readOnlyThread";
@@ -157,6 +158,7 @@ export function UserMessage() {
   return (
     <motion.div {...entrance} animate={MESSAGE_SETTLED}>
       <Message from="user">
+        <UserFocusedSteps />
         <UserAttachments />
         <MessageContent>
           <MessagePrimitive.Content components={userContentComponents} />

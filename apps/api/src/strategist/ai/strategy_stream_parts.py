@@ -20,7 +20,12 @@ from strategist.ai.stream_part_payloads import (
     GraphSnapshot,
     ListedGeneSets,
 )
-from strategist.domain.follow_ups import FOLLOW_UPS_PART, FollowUpRows
+from strategist.domain.follow_ups import (
+    FOCUSED_STEPS_PART,
+    FOLLOW_UPS_PART,
+    FocusedStepsPayload,
+    FollowUpRows,
+)
 from strategist.domain.reply_links import ReplyLinks
 from strategist.domain.result_line import RESULT_LINE_PART, ResultLine
 from strategist.domain.separation import SeparationReport
@@ -50,6 +55,7 @@ def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-memory-saved", SavedMemoryEvent)
     registry.register("data-reply-links", ReplyLinks)
     registry.register(FOLLOW_UPS_PART, FollowUpRows)
+    registry.register(FOCUSED_STEPS_PART, FocusedStepsPayload)
     registry.register(WORK_LINES_PART, WorkLines)
     registry.register(RESULT_LINE_PART, ResultLine)
     registry.register("data-lead-usage", LeadUsagePayload)

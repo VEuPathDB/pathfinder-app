@@ -15,6 +15,11 @@ from pydantic_ai.ui.vercel_ai.request_types import (
     UIMessage,
 )
 
+from strategist.domain.follow_ups import (
+    FOCUSED_STEPS_PART,
+    FocusedStepBadge,
+    FocusedStepsPayload,
+)
 from strategist.domain.modes import ThreadMode
 from strategist.platform.log_ids import SITE_ID_PATTERN
 from strategist.platform.model_catalog import get_model_entry
@@ -82,6 +87,7 @@ class ChatRequestBody(CamelModel):
     mode: ThreadMode = "auto"
     row_id: str | None = Field(default=None, pattern=r"^r[0-9]{1,9}$")
     focus_step_id: str | None = Field(default=None, max_length=120)
+    focus_steps: list[FocusedStepBadge] = Field(default_factory=list, max_length=50)
     # A role no installed assistant runs a model for is refused here, so the
     # runtime downstream only ever sees a role some preset names.
     phase_models: dict[str, str] = Field(default_factory=dict)
@@ -182,14 +188,26 @@ class ChatRequestBody(CamelModel):
         return [p for p in self.messages[-1].parts if isinstance(p, FileUIPart)]
 
     @property
+    def effective_focus_step_ids(self) -> tuple[str, ...]:
+        """Deduplicated selected step IDs, falling back to single ``focus_step_id``."""
+        if self.focus_steps:
+            return tuple(dict.fromkeys(step.step_id for step in self.focus_steps))
+        return (self.focus_step_id,) if self.focus_step_id else ()
+
+    @property
     def last_user_parts(self) -> list[dict[str, object]]:
-        """The last user message as the event log records it: its text, then
-        each file."""
+        """The last user message as the event log records it: its text, each
+        file, and any selected step badges."""
         text = self.last_user_text
-        parts: list[TextUIPart | FileUIPart] = [
+        parts: list[TextUIPart | FileUIPart | DataUIPart] = [
             *([TextUIPart(text=text)] if text else []),
             *self.last_user_files,
         ]
+        if self.focus_steps:
+            payload = FocusedStepsPayload(steps=tuple(self.focus_steps)).model_dump(
+                by_alias=True, exclude_none=True, mode="json"
+            )
+            parts.append(DataUIPart(type=FOCUSED_STEPS_PART, data=payload))
         return [part.model_dump(by_alias=True, exclude_none=True) for part in parts]
 
     @property

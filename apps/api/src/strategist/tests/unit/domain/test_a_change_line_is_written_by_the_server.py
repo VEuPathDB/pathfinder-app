@@ -1,3 +1,4 @@
+from veupathdb.domain.parameters import StringValue
 from veupathdb.domain.strategy import (
     COMBINE_SEARCH_NAME,
     CombineOp,
@@ -68,3 +69,26 @@ def test_each_side_states_the_genes_it_moved() -> None:
 
     shown = moves.model_dump(by_alias=True)
     assert (shown["addedText"], shown["droppedText"]) == ("+1 gene", "-0 genes")
+
+
+def test_internal_eda_parameters_never_leak_into_change_rows() -> None:
+    eda_step = StrategyStepNode(
+        id="step_eda",
+        search_name="GenesByEdaSubset_DS_abc",
+        display_name="Up in cercariae",
+        parameters={
+            "eda_dataset_id": StringValue(value="DS_abc"),
+            "eda_analysis_spec": StringValue(value='{"studyId":"DS_abc","spec":1}'),
+        },
+    )
+    change = strategy_change(
+        revision_id=1,
+        before=None,
+        after=StrategyAst(record_type="transcript", root=eda_step),
+        sheets={},
+    )
+    assert change is not None
+    assert len(change.rows) == 1
+    assert change.rows[0].settings == ()
+    assert "studyId" not in change.rows[0].line()
+    assert "DS_abc" not in change.rows[0].line()

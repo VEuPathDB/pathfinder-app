@@ -36,10 +36,19 @@ const MARK_ROW: Record<StepMark, string> = {
   kept: "border border-transparent",
 };
 
+export interface StepSelectModifiers {
+  metaKey: boolean;
+  shiftKey: boolean;
+}
+
 export interface StepSelection {
-  selectedId: string | null;
+  selectedId?: string | null;
+  selectedIds?: ReadonlySet<string>;
   highlightedIds: ReadonlySet<string>;
-  onSelect: (stepId: string) => void;
+  onSelect: (stepId: string, modifiers?: StepSelectModifiers) => void;
+  onRangeStart?: (stepId: string) => void;
+  onRangeEnter?: (stepId: string) => void;
+  wasDragHandled?: () => boolean;
 }
 
 export interface RowActions {
@@ -53,7 +62,9 @@ export function CompactStepRow({
   isCheckpoint = false,
   stepSelection,
 }: StepRowProps) {
-  const isSelected = stepSelection?.selectedId === step.id;
+  const isSelected =
+    stepSelection !== undefined &&
+    (stepSelection.selectedIds?.has(step.id) ?? stepSelection.selectedId === step.id);
   const inSubtree =
     !isSelected && (stepSelection?.highlightedIds.has(step.id) ?? false);
   const focusState = isSelected ? "self" : inSubtree ? "subtree" : undefined;
@@ -74,7 +85,7 @@ export function CompactStepRow({
         step={step}
         showDetails={showDetails}
         isSelected={isSelected}
-        {...(stepSelection !== undefined && { onSelect: stepSelection.onSelect })}
+        {...(stepSelection !== undefined && { stepSelection })}
       />
     </div>
   );
@@ -84,12 +95,12 @@ function StepRowLabel({
   step,
   showDetails,
   isSelected,
-  onSelect,
+  stepSelection,
 }: {
   step: CompactStep;
   showDetails: boolean;
   isSelected: boolean;
-  onSelect?: (stepId: string) => void;
+  stepSelection?: StepSelection;
 }) {
   const [expanded, setExpanded] = useState(false);
   const liveCount = step.source.estimatedSize;
@@ -161,17 +172,42 @@ function StepRowLabel({
       data-testid={`compact-step-row-${step.id}`}
       className="flex w-full min-w-0 flex-col gap-0.5 rounded-md px-1.5 py-1 text-left text-sm"
     >
-      {onSelect !== undefined ? (
+      {stepSelection !== undefined ? (
         <button
           type="button"
           aria-pressed={isSelected}
-          onClick={() => onSelect(step.id)}
+          onPointerDown={(event) => {
+            if (
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey
+            ) {
+              return;
+            }
+            stepSelection.onRangeStart?.(step.id);
+          }}
+          onPointerEnter={(event) => {
+            if ((event.buttons & 1) === 1) {
+              stepSelection.onRangeEnter?.(step.id);
+            }
+          }}
+          onClick={(event) => {
+            if (stepSelection.wasDragHandled?.() === true) return;
+            const metaKey = event.metaKey || event.ctrlKey;
+            const shiftKey = event.shiftKey;
+            if (metaKey || shiftKey) {
+              stepSelection.onSelect(step.id, { metaKey, shiftKey });
+            } else {
+              stepSelection.onSelect(step.id);
+            }
+          }}
           data-testid={`compact-step-select-${step.id}`}
-          className="flex w-full items-center gap-1.5 rounded text-left transition-colors hover:text-primary"
+          className="flex w-full select-none items-center gap-1.5 rounded text-left transition-colors hover:text-primary"
           title={
             isSelected
-              ? "Clear step selection"
-              : "Focus this step or substrategy in the conversation"
+              ? "Click to clear, Ctrl/Cmd+click to add/remove, Shift+click or drag for range"
+              : "Focus step (Ctrl/Cmd+click or Shift+drag to select multiple)"
           }
         >
           {headerContent}

@@ -3,7 +3,7 @@
   "info": {
     "title": "VEuPathDB Strategist API",
     "description": "VEuPathDB Strategy Builder Chatbot API",
-    "version": "0.9.1a57"
+    "version": "0.9.1a58"
   },
   "paths": {
     "/health": {
@@ -7495,6 +7495,14 @@
             ],
             "title": "Focusstepid"
           },
+          "focusSteps": {
+            "items": {
+              "$ref": "#/components/schemas/FocusedStepBadge"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Focussteps"
+          },
           "phaseModels": {
             "additionalProperties": {
               "type": "string"
@@ -11378,6 +11386,35 @@
           "rejectedText"
         ],
         "title": "FindingView"
+      },
+      "FocusedStepBadge": {
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Stepid"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "subtreeCount": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Subtreecount",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "stepId",
+          "label"
+        ],
+        "title": "FocusedStepBadge",
+        "description": "Display badge for one step selected in the strategy rail."
       },
       "ForkConversationRequest": {
         "properties": {
@@ -23148,6 +23185,21 @@
         "title": "EdaVizPart",
         "type": "object"
       },
+      "FocusedStepsPayload": {
+        "description": "Stream part carried on user messages sent with focused strategy steps.",
+        "properties": {
+          "steps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FocusedStepBadge"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "title": "FocusedStepsPayload",
+        "type": "object"
+      },
       "FollowUpRow": {
         "properties": {
           "id": {
@@ -26713,6 +26765,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TurnFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "focusedSteps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FocusedStepsPayload"
               },
               {
                 "type": "null"

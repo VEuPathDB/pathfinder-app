@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 
 const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
 vi.mock("./echartsRegistry", () => ({
@@ -75,5 +75,37 @@ describe("VolcanoChart", () => {
     expect(getByTestId("eda-viz-volcano-dropped")).toHaveTextContent(
       "1 point without a p-value was not plotted",
     );
+  });
+
+  it("updates series colors immediately when colorblind palette toggles", async () => {
+    document.documentElement.style.setProperty("--chart-positive", "160 65% 27%");
+    document.documentElement.style.setProperty("--chart-negative", "355 70% 45%");
+    setOption.mockClear();
+
+    render(<VolcanoChart {...props} />);
+    await flush();
+    const before = setOption.mock.calls.at(-1)?.[0] as {
+      series: { itemStyle?: { color?: string } }[];
+    };
+    expect(before.series[1]?.itemStyle?.color).toBe("hsl(160, 65%, 27%)");
+    expect(before.series[2]?.itemStyle?.color).toBe("hsl(355, 70%, 45%)");
+
+    await act(async () => {
+      document.documentElement.setAttribute("data-palette", "colorblind");
+      document.documentElement.style.setProperty("--chart-positive", "205 100% 34%");
+      document.documentElement.style.setProperty("--chart-negative", "25 100% 37%");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await flush();
+
+    const after = setOption.mock.calls.at(-1)?.[0] as {
+      series: { itemStyle?: { color?: string } }[];
+    };
+    expect(after.series[1]?.itemStyle?.color).toBe("hsl(205, 100%, 34%)");
+    expect(after.series[2]?.itemStyle?.color).toBe("hsl(25, 100%, 37%)");
+
+    document.documentElement.removeAttribute("data-palette");
+    document.documentElement.style.removeProperty("--chart-positive");
+    document.documentElement.style.removeProperty("--chart-negative");
   });
 });

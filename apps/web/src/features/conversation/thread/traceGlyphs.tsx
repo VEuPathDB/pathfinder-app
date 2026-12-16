@@ -2,7 +2,6 @@ import {
   Ban,
   BarChart2,
   BookOpen,
-  Check,
   CircleDashed,
   CircleSlash,
   Database,
@@ -15,17 +14,18 @@ import {
   Wrench,
   X,
   XCircle,
-  type LucideIcon,
 } from "lucide-react";
+import type { ComponentType, SVGProps } from "react";
 import type { TraceRowStatus } from "@veupathdb/assistant-client";
 
 import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
+import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
 
 import type { TimelineNodeTone } from "./TimelineRow";
 import type { ShownStatus } from "./workLines";
 
 export interface TraceGlyph {
-  Icon: LucideIcon;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
   className: string;
   label?: string;
 }
@@ -36,7 +36,7 @@ export interface TraceGlyph {
  */
 export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
   running: { Icon: Loader2, className: "animate-spin text-primary" },
-  ok: { Icon: Check, className: "text-success" },
+  ok: { Icon: StatusCheckIcon, className: "text-success" },
   empty: { Icon: CircleSlash, className: "text-warning" },
   warn: { Icon: TriangleAlert, className: "text-warning" },
   error: { Icon: X, className: "text-destructive" },

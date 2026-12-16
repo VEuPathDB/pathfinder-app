@@ -28,7 +28,10 @@ import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
 import { railMayOpenItself, useLeftSidebarDrawn } from "@/state/useDockLayout";
 import { useFirstMessageStore } from "@/state/useFirstMessageStore";
 import { useRightRailStore } from "@/state/useRightRailStore";
-import { useSelectedStepStore } from "@/state/useSelectedStepStore";
+import {
+  focusedStepBadgesOf,
+  useSelectedStepStore,
+} from "@/state/useSelectedStepStore";
 import { useSessionStore } from "@/state/useSessionStore";
 
 import { conversationCursors } from "../api/assistantClient";
@@ -97,16 +100,26 @@ export function useChatRuntime({
         const siteId = useSessionStore.getState().selectedSite;
         const picks = picksForTheTurn(queryClient);
         const selected = useSelectedStepStore.getState();
-        const focusStepId =
-          selected.conversationId === conversationId && selected.stepId !== null
-            ? selected.stepId
-            : undefined;
+        const selectedIds =
+          selected.conversationId === conversationId ? selected.stepIds : [];
+        const cachedStrategy = queryClient.getQueryData<Strategy | undefined>(
+          strategyQueryOptions(conversationId).queryKey,
+        );
+        const focusSteps =
+          selectedIds.length > 0
+            ? focusedStepBadgesOf(cachedStrategy?.steps ?? [], selectedIds)
+            : [];
+        const focusStepId = focusSteps[0]?.stepId ?? selectedIds[0];
         useFirstMessageStore.getState().rememberFirstMessage(conversationId, messages);
         const begun = await beginConversation(conversationId, {
           siteId,
           ...(assistantId !== undefined && { assistantId }),
         });
         if (begun.isNew) invalidateConversationList();
+        const lastMessage = messages.at(-1);
+        if (focusSteps.length > 0 && lastMessage?.role === "user") {
+          useSelectedStepStore.getState().recordSubmitted(lastMessage.id, focusSteps);
+        }
         if (focusStepId !== undefined) {
           useSelectedStepStore.getState().clearStep();
         }
@@ -119,6 +132,7 @@ export function useChatRuntime({
             messages,
             baseBody: body as Record<string, unknown> | undefined,
             ...(focusStepId !== undefined && { focusStepId }),
+            ...(focusSteps.length > 0 && { focusSteps }),
             phaseModels: picks.models,
             phaseReasoning: picks.reasoning,
             // A thread keeps the assistant it was created with, so only the

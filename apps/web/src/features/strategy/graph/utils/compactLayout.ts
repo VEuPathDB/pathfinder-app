@@ -228,3 +228,28 @@ export function buildPipelineStages(
   const root = tree[0];
   return root === undefined ? [] : buildPipelineStagesFromNode(root);
 }
+
+function collectTreeStepIds(node: TreeNode, out: string[]): void {
+  out.push(node.step.id);
+  for (const child of node.children) collectTreeStepIds(child, out);
+}
+
+/** Returns step IDs in the exact top-to-bottom order rendered by `PipelineStagesView`. */
+export function orderedStageStepIds(stages: readonly PipelineStage[]): string[] {
+  const out: string[] = [];
+  for (const stage of stages) {
+    switch (stage.kind) {
+      case "start":
+        collectTreeStepIds(stage.node, out);
+        break;
+      case "transform":
+        out.push(stage.step.id);
+        break;
+      case "combine":
+        out.push(...orderedStageStepIds(buildPipelineStagesFromNode(stage.incoming)));
+        out.push(stage.combine.id);
+        break;
+    }
+  }
+  return out;
+}

@@ -27,6 +27,7 @@ export type StrategyDataPartKind =
   | "data-gene-set"
   | "data-gene-set-list"
   | "data-strategy-change"
+  | "data-focused-steps"
   | "data-follow-ups"
   | "data-work-lines"
   | "data-result-line";
@@ -44,6 +45,7 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-gene-set": DataGeneSet,
   "data-gene-set-list": DataGeneSetList,
   "data-strategy-change": noRender,
+  "data-focused-steps": noRender,
   "data-follow-ups": noRender,
   "data-work-lines": WorkGroup,
   "data-result-line": noRender,

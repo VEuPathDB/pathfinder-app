@@ -92,6 +92,8 @@ export function readChartTokens(): ChartTokens {
 let themeVersion = 0;
 const themeListeners = new Set<() => void>();
 let rootObserver: MutationObserver | null = null;
+let cachedSignature = "";
+let cachedTokens: ChartTokens = CHART_TOKEN_FALLBACKS;
 
 function subscribeThemeChanges(listener: () => void): () => void {
   themeListeners.add(listener);
@@ -126,12 +128,70 @@ function getServerThemeVersion(): number {
   return 0;
 }
 
+function themeSignature(): string {
+  if (typeof document === "undefined") return "";
+  const root = document.documentElement;
+  const style = root.style;
+  return [
+    String(themeVersion),
+    root.getAttribute("data-theme") ?? "",
+    root.getAttribute("data-contrast") ?? "",
+    root.getAttribute("data-palette") ?? "",
+    style.fontSize,
+    style.getPropertyValue("--chart-positive"),
+    style.getPropertyValue("--chart-negative"),
+    style.getPropertyValue("--chart-1"),
+    style.getPropertyValue("--primary"),
+  ].join("|");
+}
+
+function getCachedChartTokens(): ChartTokens {
+  if (typeof document === "undefined") return CHART_TOKEN_FALLBACKS;
+  const sig = themeSignature();
+  if (sig !== cachedSignature) {
+    cachedTokens = readChartTokens();
+    cachedSignature = sig;
+  }
+  return cachedTokens;
+}
+
+function getServerChartTokens(): ChartTokens {
+  return CHART_TOKEN_FALLBACKS;
+}
+
+function getIsDarkTheme(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+
+function getServerDarkTheme(): boolean {
+  return false;
+}
+
 /** Re-renders chart callers whenever document theme, contrast, palette, or root scale changes. */
 export function useChartThemeVersion(): number {
   return useSyncExternalStore(
     subscribeThemeChanges,
     getThemeVersion,
     getServerThemeVersion,
+  );
+}
+
+/** Returns the live `ChartTokens`, invalidating whenever theme or palette attributes change. */
+export function useChartTokens(): ChartTokens {
+  return useSyncExternalStore(
+    subscribeThemeChanges,
+    getCachedChartTokens,
+    getServerChartTokens,
+  );
+}
+
+/** Subscribes to whether `[data-theme="dark"]` is currently active on the root element. */
+export function useIsDarkTheme(): boolean {
+  return useSyncExternalStore(
+    subscribeThemeChanges,
+    getIsDarkTheme,
+    getServerDarkTheme,
   );
 }
 

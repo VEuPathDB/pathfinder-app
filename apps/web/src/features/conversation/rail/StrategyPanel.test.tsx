@@ -102,6 +102,69 @@ describe("StrategyPanel (read-only rail)", () => {
       stepId: null,
     });
   });
+
+  it("supports Ctrl/Cmd multi-select, Shift+click range, and drag-select across steps", () => {
+    const multiStrategy: Strategy = {
+      ...STRATEGY,
+      steps: [
+        ...STRATEGY.steps,
+        {
+          id: "step_2",
+          kind: "search",
+          displayName: "Signal peptide",
+          searchName: "GenesWithSignalPeptide",
+          recordType: "gene",
+          parameters: {},
+          isFiltered: false,
+          estimatedSize: 120,
+        },
+        {
+          id: "step_3",
+          kind: "combine",
+          displayName: "Secreted candidates",
+          searchName: "__combine__",
+          recordType: "gene",
+          parameters: {},
+          operator: "INTERSECT",
+          primaryInputStepId: "step_1",
+          secondaryInputStepId: "step_2",
+          isFiltered: false,
+          estimatedSize: 40,
+        },
+      ],
+      rootStepId: "step_3",
+    };
+
+    useSelectedStepStore.getState().clearStep();
+    renderPanel(multiStrategy);
+
+    fireEvent.click(screen.getByTestId("compact-step-select-step_1"));
+    fireEvent.click(screen.getByTestId("compact-step-select-step_3"), {
+      metaKey: true,
+    });
+    expect(useSelectedStepStore.getState().stepIds).toEqual(["step_1", "step_3"]);
+
+    fireEvent.click(screen.getByTestId("compact-step-select-step_1"));
+    fireEvent.click(screen.getByTestId("compact-step-select-step_3"), {
+      shiftKey: true,
+    });
+    expect(useSelectedStepStore.getState().stepIds).toEqual([
+      "step_1",
+      "step_2",
+      "step_3",
+    ]);
+
+    useSelectedStepStore.getState().clearStep();
+    fireEvent.pointerDown(screen.getByTestId("compact-step-select-step_2"), {
+      button: 0,
+    });
+    fireEvent.pointerEnter(screen.getByTestId("compact-step-select-step_3"), {
+      buttons: 1,
+    });
+    fireEvent.pointerUp(window);
+    fireEvent.click(screen.getByTestId("compact-step-select-step_3"));
+    expect(useSelectedStepStore.getState().stepIds).toEqual(["step_2", "step_3"]);
+  });
 });
 
 function renderPanel(strategy: Strategy | null): void {

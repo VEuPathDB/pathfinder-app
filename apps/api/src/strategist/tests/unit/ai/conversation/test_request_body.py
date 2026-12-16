@@ -166,10 +166,10 @@ def _model_field_names() -> set[str]:
 
 
 def test_the_core_table_names_every_field_the_body_reads_but_the_click() -> None:
-    """The host extras alongside the core table are rowId and focusStepId."""
+    """The host extras alongside the core table are rowId, focusStepId, and focusSteps."""
     documented = set(_TABLE_KEY.findall(protocol_section("request_core")))
 
-    assert _model_field_names() == documented | {"rowId", "focusStepId"}
+    assert _model_field_names() == documented | {"rowId", "focusStepId", "focusSteps"}
 
 
 def test_the_shipped_extension_table_names_no_host_field() -> None:
