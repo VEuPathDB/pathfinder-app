@@ -64,7 +64,6 @@ test("a new conversation row is painted settled under reduced motion", async ({
     observer.observe(document.body, { childList: true, subtree: true });
     Object.assign(window, { __rowsPaintedAt: painted });
   });
-  await chatPage.newChat();
 
   await chatPage.send("first conversation");
   await chatPage.expectAssistantMessage(/\[mock\]/);

@@ -74,7 +74,7 @@ async def _write_the_mixed_tree(conversation_id: UUID) -> None:
             ConversationUpdate(
                 strategy_ast=StrategyAst.model_validate(mixed_snapshot()),
                 record_type="sequence",
-                step_count=3,
+                step_count=2,
                 wdk_strategy_id=330534153,
                 wdk_strategy_id_set=True,
             ),
@@ -117,7 +117,7 @@ async def test_a_revert_to_a_tree_of_two_record_types_posts_nothing(
         await session.commit()
 
     held = await _held(conversation_id)
-    assert (api.calls, held.wdk_strategy_id, held.step_count) == ([], None, 3)
+    assert (api.calls, held.wdk_strategy_id, held.step_count) == ([], None, 2)
     assert held.strategy_ast["wdkPushErrors"] == {"step_join": MIXED_REFUSAL}
 
 
@@ -139,5 +139,5 @@ async def test_a_branch_of_a_tree_of_two_record_types_posts_nothing(
         fork_id = fork.id
 
     held = await _held(fork_id)
-    assert (api.calls, held.wdk_strategy_id, held.step_count) == ([], None, 3)
+    assert (api.calls, held.wdk_strategy_id, held.step_count) == ([], None, 2)
     assert held.strategy_ast["wdkPushErrors"] == {"step_join": MIXED_REFUSAL}
