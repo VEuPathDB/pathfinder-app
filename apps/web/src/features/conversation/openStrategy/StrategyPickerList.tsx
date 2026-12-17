@@ -112,7 +112,7 @@ export function StrategyPickerList({
     );
   }
   return (
-    <ul className="divide-y divide-border/70">
+    <ul className="w-full min-w-0 divide-y divide-border/70">
       {offered.map((item) => {
         const display = strategyDisplayTitle(item);
         const recordLabel = humanizeRecordType(item.recordType);
@@ -121,20 +121,20 @@ export function StrategyPickerList({
           item.lastModified == null ? "" : formatSidebarTime(item.lastModified);
         const selected = pickedId === item.wdkStrategyId;
         return (
-          <li key={item.wdkStrategyId}>
+          <li key={item.wdkStrategyId} className="min-w-0">
             <button
               type="button"
               onClick={() => onPick(item.wdkStrategyId)}
               onDoubleClick={() => onOpenNow(item.wdkStrategyId)}
               aria-pressed={selected}
               className={cn(
-                "flex w-full flex-col gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50",
+                "flex w-full min-w-0 flex-col gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50",
                 selected && "bg-primary/8 ring-1 ring-inset ring-primary/40",
               )}
               data-testid={`open-wdk-strategy-pick-${item.wdkStrategyId}`}
             >
-              <div className="flex w-full items-start justify-between gap-2">
-                <span className="min-w-0 truncate text-sm font-medium text-foreground">
+              <div className="flex w-full min-w-0 items-start justify-between gap-2">
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                   {display.title}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -157,8 +157,8 @@ export function StrategyPickerList({
                   )}
                 </div>
               </div>
-              <div className="flex w-full items-center justify-between gap-3 text-xs text-muted-foreground">
-                <span className="min-w-0 truncate">
+              <div className="flex w-full min-w-0 items-center justify-between gap-3 text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate">
                   {display.subtitle !== ""
                     ? display.subtitle
                     : display.usedFirstStepAsTitle

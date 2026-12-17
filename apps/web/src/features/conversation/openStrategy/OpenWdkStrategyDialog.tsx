@@ -121,7 +121,10 @@ export function OpenWdkStrategyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl" data-testid="open-wdk-strategy-dialog">
+      <DialogContent
+        className="flex max-h-[85vh] flex-col gap-4 overflow-hidden sm:max-w-2xl"
+        data-testid="open-wdk-strategy-dialog"
+      >
         <DialogHeader>
           <DialogTitle>Open a VEuPathDB strategy</DialogTitle>
           <DialogDescription>
@@ -133,13 +136,17 @@ export function OpenWdkStrategyDialog({
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value === "link" ? "link" : "list")}
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="list">{`My ${site} strategies`}</TabsTrigger>
             <TabsTrigger value="link">Paste link or ID</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="list" className="mt-3 space-y-2.5">
+          <TabsContent
+            value="list"
+            className="mt-3 flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
+          >
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-48 flex-1">
                 <Search
@@ -189,7 +196,7 @@ export function OpenWdkStrategyDialog({
                 </button>
               </div>
             </div>
-            <div className="max-h-72 overflow-auto rounded-md border border-border bg-card">
+            <div className="min-h-0 max-h-80 min-w-0 overflow-x-hidden overflow-y-auto rounded-md border border-border bg-card">
               <StrategyPickerList
                 site={site}
                 isPending={listing.isPending}
@@ -203,7 +210,7 @@ export function OpenWdkStrategyDialog({
             </div>
           </TabsContent>
 
-          <TabsContent value="link" className="mt-3 space-y-2.5">
+          <TabsContent value="link" className="mt-3 min-w-0 space-y-2.5">
             <label
               htmlFor="open-wdk-strategy-entry"
               className="block text-sm font-medium text-foreground"

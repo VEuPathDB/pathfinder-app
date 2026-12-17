@@ -293,4 +293,32 @@ describe("the VEuPathDB strategy import dialog", () => {
     expect(screen.getAllByText(line)).toHaveLength(1);
     expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
   });
+
+  it("constrains dialog width and keeps long strategy descriptions truncatable", async () => {
+    const longDescription =
+      "Rank P. falciparum 3D7 genes by evidence of secretory/surface/plasma membrane localization, blood/sexual stage expression and low variant burden. The low-variation cutoff is exploratory.";
+    answer = [
+      {
+        wdkStrategyId: 999001,
+        name: "Plasmodium falciparum Vaccine Candidate Prioritization",
+        recordType: "transcript",
+        stepCount: 12,
+        nameOfFirstStep: "SignalP",
+        description: longDescription,
+        isSaved: true,
+        isValid: true,
+        estimatedSize: 128,
+        lastModified: "2026-04-01T12:00:00Z",
+      },
+    ];
+    renderDialog();
+
+    const rowButton = await screen.findByTestId("open-wdk-strategy-pick-999001");
+    const dialog = screen.getByTestId("open-wdk-strategy-dialog");
+    expect(dialog.className).toContain("overflow-hidden");
+    expect(dialog.className).toContain("flex-col");
+    expect(rowButton.className).toContain("min-w-0");
+    expect(screen.getByText(longDescription).className).toContain("min-w-0");
+    expect(screen.getByText(longDescription).className).toContain("truncate");
+  });
 });
