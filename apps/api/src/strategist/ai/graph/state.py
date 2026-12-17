@@ -12,6 +12,7 @@ from assistant_core.graph.turn_state import (
     UserQuestionAnswer,
 )
 from assistant_core.memory.store import StoredMemory
+from assistant_core.platform.types import ModelProvider
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -28,6 +29,7 @@ from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.domain.evidence import NamedControlSet
 from strategist.domain.exchanges import Exchange, kept_exchanges
+from strategist.domain.execution_plan import ExecutionPlan
 from strategist.domain.follow_ups import ClickedRow, FocusedStep, FollowUpRows
 from strategist.domain.memory import MemoryKind
 from strategist.domain.modes import PARKED_PHASES, ThreadMode
@@ -92,6 +94,8 @@ class StrategyDomainState(BaseModel):
     replacements_asked: dict[str, str] = Field(default_factory=dict)
     # In-progress draft workspace kept only while the turn is parked on a card or task.
     parked_drafts: SerializedDraftWorkspace | None = None
+    # Active checklist for opt-in plan-execute turns.
+    active_plan: ExecutionPlan | None = None
 
     def for_another_account(self) -> StrategyDomainState:
         return self.model_copy(
@@ -104,6 +108,7 @@ class StrategyDomainState(BaseModel):
                 "follow_ups": self.follow_ups.replaced_by(()),
                 "replacements_asked": {},
                 "parked_drafts": None,
+                "active_plan": None,
             }
         )
 
@@ -119,6 +124,7 @@ class StrategyDomainState(BaseModel):
         self.separation_offers = {}
         self.control_sets = []
         self.parked_drafts = None
+        self.active_plan = None
 
     def record_zero_results(self, graph: StrategyGraph, counts: BuiltCounts) -> None:
         known = {entry.search_name for entry in self.zero_result_history}
@@ -272,6 +278,9 @@ class PipelineState(TurnState):
     )
     clicked_row: ClickedRow | None = None
     focused_step: FocusedStep | None = None
+    code_execution_enabled: bool = True
+    plan_execute: bool = False
+    plan_execute_provider: ModelProvider | None = None
 
     @property
     def clicked_row_id(self) -> str | None:

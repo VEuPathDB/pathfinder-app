@@ -69,6 +69,7 @@ DOMAIN_FIELDS = {
     "follow_ups",
     "replacements_asked",
     "parked_drafts",
+    "active_plan",
 }
 
 STRATEGY_RESOURCES = {
@@ -109,6 +110,9 @@ def test_pipeline_state_is_a_turn_state_plus_the_domain_and_the_click() -> None:
         "domain",
         "clicked_row",
         "focused_step",
+        "code_execution_enabled",
+        "plan_execute",
+        "plan_execute_provider",
     }
 
 

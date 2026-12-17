@@ -23,6 +23,7 @@ from strategist.platform.tiers import (
     OWN_KEY_TIER_PRESETS,
     TIER_PRESETS,
     PhaseTierConfig,
+    plan_execute_pairs,
 )
 from strategist.tests._support.models import DEFAULT_MODEL
 from strategist.transport.http.routers.tiers import TierListResponse, list_tiers
@@ -85,7 +86,10 @@ async def test_endpoint_response_matches_in_process_tier_registry() -> None:
     """Endpoint output equals the canonical registry - no transformation drift."""
     response = await _list_tiers()
     expected = TierListResponse(
-        presets=TIER_PRESETS, own_key_presets=OWN_KEY_TIER_PRESETS
+        presets=TIER_PRESETS,
+        own_key_presets=OWN_KEY_TIER_PRESETS,
+        plan_execute_pairs=plan_execute_pairs(),
+        own_key_plan_execute_pairs=plan_execute_pairs(own_key=True),
     )
     assert response == expected
 

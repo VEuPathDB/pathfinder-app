@@ -13,6 +13,7 @@ import { commands } from "@/features/conversation/slash/registry";
 import { useSlashCommands } from "@/features/conversation/slash/useSlashCommands";
 import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
 import { isPickableRole, promptRole } from "@/lib/models/phaseRoles";
+import { PROVIDER_TABS } from "@/lib/models/providerMeta";
 import { cn } from "@/lib/utils/cn";
 import { stopTurn } from "@/lib/api/conversations";
 import {
@@ -59,6 +60,8 @@ function ComposerModelPillLoaded({ assistantId }: { assistantId: string }) {
   const pickedModelId = useSettingsStore((s) =>
     isPickableRole(role) ? (s.phaseModels[role] ?? null) : null,
   );
+  const planExecuteEnabled = useSettingsStore((s) => s.planExecuteEnabled);
+  const planExecuteProvider = useSettingsStore((s) => s.planExecuteProvider);
   const openSettings = useSettingsModalStore((s) => s.open);
   const { data } = useQuery(listModelsQueryOptions());
   const phaseDefaults = data?.phaseDefaults ?? {};
@@ -66,7 +69,13 @@ function ComposerModelPillLoaded({ assistantId }: { assistantId: string }) {
     pickedModelId ?? phaseDefaults[role] ?? phaseDefaults["explore"] ?? null;
   if (activeId === null || activeId === "") return null;
   const entry = data?.models.find((m) => m.id === activeId);
-  const label = entry?.name ?? activeId.split(":").at(-1) ?? activeId;
+  const activeProvider =
+    planExecuteProvider ?? entry?.provider ?? data?.defaultProvider;
+  const providerLabel =
+    PROVIDER_TABS.find((tab) => tab.key === activeProvider)?.label ?? activeProvider;
+  const label = planExecuteEnabled
+    ? `Plan & execute - ${providerLabel ?? "Default"}`
+    : (entry?.name ?? activeId.split(":").at(-1) ?? activeId);
   return (
     <Button
       type="button"
@@ -76,7 +85,7 @@ function ComposerModelPillLoaded({ assistantId }: { assistantId: string }) {
       className="h-7 rounded-md px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
       title="Change model"
     >
-      <span className="max-w-36 truncate">{label}</span>
+      <span className="max-w-44 truncate">{label}</span>
     </Button>
   );
 }

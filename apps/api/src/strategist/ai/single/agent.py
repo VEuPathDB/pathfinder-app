@@ -13,6 +13,7 @@ from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.read_once import ReadOnce
 from strategist.ai.capabilities.site_reads import SiteReadFailures
 from strategist.ai.capabilities.tool_reasons import ToolReasons
+from strategist.ai.graph._plan_execute_planner import format_plan_instructions
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
     pinned_eda_sheet,
@@ -23,6 +24,7 @@ from strategist.ai.lead.lead_pins import (
 from strategist.ai.lead.linked_pages import pinned_linked_pages
 from strategist.ai.lead.turn_budget import pinned_limit_warning
 from strategist.ai.single.check_strategy import check_before_the_reply
+from strategist.ai.single.code_execution import CODE_EXECUTION_INSTRUCTIONS
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
     EXPLORE_MODEL,
@@ -128,6 +130,19 @@ def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
     )
 
 
+def pinned_code_execution_rule(ctx: RunContext[LeadDeps]) -> str | None:
+    return (
+        CODE_EXECUTION_INSTRUCTIONS if ctx.deps.state.code_execution_enabled else None
+    )
+
+
+def pinned_execution_plan(ctx: RunContext[LeadDeps]) -> str | None:
+    plan = ctx.deps.state.domain.active_plan
+    if plan is None or not ctx.deps.state.plan_execute:
+        return None
+    return format_plan_instructions(plan)
+
+
 def a_check_may_send_back(deps: LeadDeps) -> bool:
     return explore_may_send_back(deps) or deps.turn_markers.owes_a_check
 
@@ -169,6 +184,8 @@ def build_single_agent() -> ExploreAgent:
         pinned_gene_record_rule,
         pinned_site_catalog_summary,
         pinned_conditional_tools,
+        pinned_code_execution_rule,
+        pinned_execution_plan,
         pinned_unreadable_strategy,
         pinned_off_topic_redirect,
         pinned_limit_warning,

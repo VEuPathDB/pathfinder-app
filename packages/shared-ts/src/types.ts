@@ -8,6 +8,9 @@ import type {
   AuditStartCard,
   AuthStatusResponse,
   BackgroundTaskStarted,
+  CodeExecutionImage,
+  CodeExecutionPart,
+  CodeExecutionStatus,
   ColocationParams,
   CombineOp,
   ControlSetSummary,
@@ -28,6 +31,10 @@ import type {
   EdaSubsetPreviewPart,
   EdaVizPart,
   EdaVolcanoPoint,
+  ExecutionPlan,
+  ExecutionPlanStep,
+  PlanExecutePair,
+  PlanStepStatus,
   ControlEnrichment,
   ControlSetEvidence,
   ControlTestEvidence,
@@ -116,6 +123,7 @@ import type {
   TaskListResponse,
   TaskProgress as TaskProgressStreamPart,
   TestedParameter,
+  TierListResponse,
   ToolApprovalPayload,
   ToolSummaryPayload,
   TurnUsage,
@@ -341,6 +349,17 @@ export type {
 export type EdaSubsetPreview = EdaSubsetPreviewPart;
 export type EdaViz = EdaVizPart;
 
+export type {
+  CodeExecutionImage,
+  CodeExecutionPart,
+  CodeExecutionStatus,
+  ExecutionPlan,
+  ExecutionPlanStep,
+  PlanExecutePair,
+  PlanStepStatus,
+  TierListResponse,
+};
+
 // Data-part kind to payload mapping. The renderer map is total over
 // KnownDataPartKind, so a kind added here with no renderer fails to compile.
 
@@ -400,6 +419,8 @@ export type KnownDataPartKind =
   | "data-follow-ups"
   | "data-work-lines"
   | "data-result-line"
+  | "data-code-execution"
+  | "data-execution-plan"
   | "data-lead-usage"
   | "data-tool-summary"
   | "data-tool-approval"
@@ -448,6 +469,8 @@ export interface DataPartPayloadMap {
   "data-follow-ups": FollowUpRows;
   "data-work-lines": WorkLines;
   "data-result-line": ResultLine;
+  "data-code-execution": CodeExecutionPart;
+  "data-execution-plan": ExecutionPlan;
   "data-lead-usage": DataLeadUsagePayload;
   "data-tool-summary": ToolSummaryPayload;
   "data-tool-approval": ToolApprovalPayload;

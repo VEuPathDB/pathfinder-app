@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a61
+  version: 0.9.1a62
 paths:
   /health:
     get:
@@ -4667,6 +4667,18 @@ components:
             $ref: '#/components/schemas/ReasoningEffort'
           type: object
           title: Phasereasoning
+        codeExecutionEnabled:
+          type: boolean
+          title: Codeexecutionenabled
+          default: true
+        planExecute:
+          type: boolean
+          title: Planexecute
+          default: false
+        planExecuteProvider:
+          anyOf:
+          - $ref: '#/components/schemas/ModelProvider'
+          - type: 'null'
       type: object
       required:
       - conversationId
@@ -10151,6 +10163,18 @@ components:
       - table
       - rows
       title: PhenotypeScreen
+    PlanExecutePair:
+      properties:
+        planner:
+          $ref: '#/components/schemas/PhaseTierConfig'
+        executor:
+          $ref: '#/components/schemas/PhaseTierConfig'
+      type: object
+      required:
+      - planner
+      - executor
+      title: PlanExecutePair
+      description: Per-provider planner (balanced) and executor (fast) model pair.
     PrivacySettings:
       properties:
         evalDataConsent:
@@ -12737,6 +12761,20 @@ components:
             type: object
           type: object
           title: Ownkeypresets
+        planExecutePairs:
+          additionalProperties:
+            $ref: '#/components/schemas/PlanExecutePair'
+          propertyNames:
+            $ref: '#/components/schemas/ModelProvider'
+          type: object
+          title: Planexecutepairs
+        ownKeyPlanExecutePairs:
+          additionalProperties:
+            $ref: '#/components/schemas/PlanExecutePair'
+          propertyNames:
+            $ref: '#/components/schemas/ModelProvider'
+          type: object
+          title: Ownkeyplanexecutepairs
       type: object
       required:
       - presets
@@ -14091,6 +14129,74 @@ components:
       - text
       title: ChangeRow
       type: object
+    CodeExecutionImage:
+      description: One figure produced by a sandboxed Python execution.
+      properties:
+        dataUrl:
+          title: Dataurl
+          type: string
+        mediaType:
+          title: Mediatype
+          type: string
+        alt:
+          default: Generated figure
+          title: Alt
+          type: string
+      required:
+      - dataUrl
+      - mediaType
+      title: CodeExecutionImage
+      type: object
+    CodeExecutionPart:
+      description: One code execution run and its outputs, streamed into the conversation.
+      properties:
+        id:
+          title: Id
+          type: string
+        status:
+          $ref: '#/components/schemas/CodeExecutionStatus'
+        title:
+          default: Python analysis
+          title: Title
+          type: string
+        language:
+          default: python
+          title: Language
+          type: string
+        code:
+          default: ''
+          title: Code
+          type: string
+        stdout:
+          default: ''
+          title: Stdout
+          type: string
+        stderr:
+          default: ''
+          title: Stderr
+          type: string
+        returnCode:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Returncode
+        images:
+          default: []
+          items:
+            $ref: '#/components/schemas/CodeExecutionImage'
+          title: Images
+          type: array
+      required:
+      - id
+      - status
+      title: CodeExecutionPart
+      type: object
+    CodeExecutionStatus:
+      enum:
+      - running
+      - completed
+      - error
+      type: string
     ColumnTally:
       properties:
         id:
@@ -15259,6 +15365,58 @@ components:
       - retainedPoints
       title: EdaVizPart
       type: object
+    ExecutionPlan:
+      description: Live checklist tracking a planner/executor turn.
+      properties:
+        id:
+          title: Id
+          type: string
+        goal:
+          title: Goal
+          type: string
+        plannerModel:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Plannermodel
+        executorModel:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Executormodel
+        steps:
+          default: []
+          items:
+            $ref: '#/components/schemas/ExecutionPlanStep'
+          title: Steps
+          type: array
+      required:
+      - id
+      - goal
+      title: ExecutionPlan
+      type: object
+    ExecutionPlanStep:
+      description: One plain-English step in an execution plan.
+      properties:
+        id:
+          title: Id
+          type: string
+        title:
+          title: Title
+          type: string
+        status:
+          $ref: '#/components/schemas/PlanStepStatus'
+          default: pending
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      required:
+      - id
+      - title
+      title: ExecutionPlanStep
+      type: object
     FocusedStepsPayload:
       description: Stream part carried on user messages sent with focused strategy steps.
       properties:
@@ -15917,6 +16075,14 @@ components:
       - text
       title: PairwiseOverlap
       type: object
+    PlanStepStatus:
+      enum:
+      - pending
+      - in_progress
+      - done
+      - failed
+      - skipped
+      type: string
     ReadFact:
       properties:
         title:
@@ -17628,6 +17794,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/BackgroundTaskStarted'
           - type: 'null'
+        codeExecution:
+          anyOf:
+          - $ref: '#/components/schemas/CodeExecutionPart'
+          - type: 'null'
         columnTally:
           anyOf:
           - $ref: '#/components/schemas/ColumnTally'
@@ -17667,6 +17837,10 @@ components:
         edaViz:
           anyOf:
           - $ref: '#/components/schemas/EdaVizPart'
+          - type: 'null'
+        executionPlan:
+          anyOf:
+          - $ref: '#/components/schemas/ExecutionPlan'
           - type: 'null'
         facts:
           anyOf:

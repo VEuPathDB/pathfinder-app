@@ -18,6 +18,7 @@ from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.domain.modes import (
     EXPLORE_PHASE,
+    PLAN_EXECUTE_PHASE,
     TurnRoute,
     route_of_parked_phase,
 )
@@ -35,9 +36,19 @@ def parked_route(state: PipelineState) -> TurnRoute | None:
     return None
 
 
+def _parked_destination(state: PipelineState) -> Literal["single", "plan_execute"]:
+    durable = state.pending_durable_call
+    if durable is not None and state.carries_durable_answer:
+        return "plan_execute" if durable.phase == PLAN_EXECUTE_PHASE else "single"
+    card = state.pending_approval
+    if card is not None and card.phase == PLAN_EXECUTE_PHASE:
+        return "plan_execute"
+    return "single"
+
+
 def _clicked_row(
     state: PipelineState, row_id: str
-) -> Command[Literal["single", "apply_row"]] | None:
+) -> Command[Literal["single", "plan_execute", "apply_row"]] | None:
     domain = rebuilt_state(state).domain
     domain.parked_drafts = None
     row = domain.follow_ups.open(row_id)
@@ -56,10 +67,10 @@ def _clicked_row(
 
 async def route_turn_node(
     state: PipelineState, runtime: Runtime[Context]
-) -> Command[Literal["single", "apply_row"]]:
+) -> Command[Literal["single", "plan_execute", "apply_row"]]:
     parked = parked_route(state)
     if parked is not None:
-        return Command(goto="single", update={"mode": parked})
+        return Command(goto=_parked_destination(state), update={"mode": parked})
     clicked = state.clicked_row_id
     picked = None if clicked is None else _clicked_row(state, clicked)
     if picked is not None:
@@ -84,8 +95,11 @@ async def route_turn_node(
         )
     handed.turn_markers.off_topic = off_topic
     totals = turn_with_spend(state, meter, writer)
+    destination: Literal["single", "plan_execute"] = (
+        "plan_execute" if state.plan_execute and not off_topic else "single"
+    )
     return Command(
-        goto="single",
+        goto=destination,
         update={
             "mode": "build",
             "pending_approval": None,

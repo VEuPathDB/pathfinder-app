@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
+from assistant_core.platform.types import ModelProvider
 from assistant_core.registry import resolve_turn_assistant
 from assistant_core.spec import AssistantSpec
 from fastapi import APIRouter, Depends, Request, Response
@@ -15,8 +16,10 @@ from strategist.assistants.registry import (
     prompt_reader_model,
     turn_role_models,
 )
+from strategist.domain.provider_keys import KEYABLE_PROVIDERS
 from strategist.platform.model_catalog import get_model_entry
 from strategist.platform.security import limiter
+from strategist.platform.tiers import resolve_plan_execute_pair
 from strategist.services.wdk_identity import require_session_matches_wdk_identity
 from strategist.transport.http.deps import (
     CurrentPrincipal,
@@ -62,6 +65,20 @@ async def require_available_chat_site(body: ChatRequestBody) -> None:
 ChatAssistant = Annotated[AssistantSpec, Depends(resolve_chat_assistant)]
 
 
+def _plan_execute_provider(
+    body: ChatRequestBody, assistant_id: str
+) -> ModelProvider | None:
+    if body.plan_execute_provider is not None:
+        return body.plan_execute_provider
+    reader_provider = prompt_reader_model(
+        assistant_id, body.runtime_phase_models
+    ).partition(":")[0]
+    for keyable in KEYABLE_PROVIDERS:
+        if keyable == reader_provider:
+            return keyable
+    return None
+
+
 def refuse_unreadable_attachments(
     body: ChatRequestBody, assistant_id: str
 ) -> list[ReadAttachment]:
@@ -71,12 +88,18 @@ def refuse_unreadable_attachments(
     files = body.last_user_files
     if not files:
         return []
-    model_id = prompt_reader_model(assistant_id, body.runtime_phase_models)
+    if body.plan_execute:
+        pair = resolve_plan_execute_pair(_plan_execute_provider(body, assistant_id))
+        model_id = pair.executor.model_id
+    else:
+        model_id = prompt_reader_model(assistant_id, body.runtime_phase_models)
     model = get_model_entry(model_id)
     if model is None:
         msg = f"the reader model {model_id!r} is not in the catalog"
         raise LookupError(msg)
-    return read_attachments(files, model)
+    return read_attachments(
+        files, model, code_execution_enabled=body.code_execution_enabled
+    )
 
 
 async def require_readable_attachments(
@@ -93,7 +116,13 @@ async def paid_turn_user(
 ) -> UUID:
     """The caller, once a key is known to pay for every model the turn runs."""
     roles = turn_role_models(spec.assistant_id, body.runtime_phase_models)
-    await require_turn_paid(session, user_id, roles.values())
+    models = list(roles.values())
+    if body.plan_execute:
+        pair = resolve_plan_execute_pair(
+            _plan_execute_provider(body, spec.assistant_id)
+        )
+        models.extend((pair.planner.model_id, pair.executor.model_id))
+    await require_turn_paid(session, user_id, models)
     return user_id
 
 

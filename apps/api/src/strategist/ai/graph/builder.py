@@ -9,6 +9,7 @@ from langgraph.graph.state import CompiledStateGraph
 from strategist.ai.graph.apply_row_node import apply_row_node
 from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.nodes import finalize_turn_node
+from strategist.ai.graph.plan_execute_node import make_plan_execute_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -30,6 +31,10 @@ def build_strategist_graph(
     graph.add_node(
         "single",
         make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE),
+    )
+    graph.add_node(
+        "plan_execute",
+        make_plan_execute_node(build_agent=build_single_agent),
     )
     graph.add_node("finalize_turn", finalize_turn_node)
     graph.add_edge(START, "route")

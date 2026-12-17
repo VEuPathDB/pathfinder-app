@@ -293,3 +293,52 @@ describe("ModelSettings stage defaults", () => {
     );
   });
 });
+
+describe("ModelSettings execution controls", () => {
+  it("toggles Python analysis and switches to Plan & execute provider mode with model details", async () => {
+    server.use(
+      http.get(`${BASE}/api/v1/tiers`, () =>
+        HttpResponse.json({
+          ...TIERS,
+          planExecutePairs: {
+            openai: {
+              planner: { modelId: DEFAULT_MODEL.id, reasoningEffort: "medium" },
+              executor: { modelId: DEFAULT_MODEL.id, reasoningEffort: "medium" },
+            },
+            anthropic: {
+              planner: { modelId: ANTHROPIC_SMALL.id, reasoningEffort: "medium" },
+              executor: { modelId: ANTHROPIC_SMALL.id, reasoningEffort: "medium" },
+            },
+          },
+          ownKeyPlanExecutePairs: {
+            openai: {
+              planner: { modelId: DEFAULT_MODEL.id, reasoningEffort: "medium" },
+              executor: { modelId: DEFAULT_MODEL.id, reasoningEffort: "medium" },
+            },
+            anthropic: {
+              planner: { modelId: ANTHROPIC_SMALL.id, reasoningEffort: "medium" },
+              executor: { modelId: ANTHROPIC_SMALL.id, reasoningEffort: "medium" },
+            },
+          },
+        }),
+      ),
+    );
+    renderSettings();
+
+    const codeToggle = await screen.findByTestId("code-execution-toggle");
+    expect(codeToggle).toBeChecked();
+    fireEvent.click(codeToggle);
+    expect(useSettingsStore.getState().codeExecutionEnabled).toBe(false);
+
+    const planToggle = screen.getByTestId("plan-execute-toggle");
+    expect(planToggle).not.toBeChecked();
+    fireEvent.click(planToggle);
+    expect(useSettingsStore.getState().planExecuteEnabled).toBe(true);
+    expect(screen.queryByTestId("phase-row-explore")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Model details" }));
+    expect(await screen.findByTestId("plan-execute-model-details")).toHaveTextContent(
+      DEFAULT_MODEL.name,
+    );
+  });
+});

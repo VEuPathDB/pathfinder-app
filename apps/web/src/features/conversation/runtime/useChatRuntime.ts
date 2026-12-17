@@ -20,6 +20,7 @@ import { resumeDurableThread } from "@veupathdb/assistant-client/ai-sdk";
 
 import { DEFAULT_ASSISTANT_ID } from "@/lib/assistants";
 import { buildUrl, getAuthHeaders } from "@/lib/api/http";
+import { useSettingsStore } from "@/state/useSettingsStore";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { refetchStrategy, strategyQueryOptions } from "@/lib/api/strategy";
 import { getMyQuotaQueryKey } from "@strategist/shared/generated/hooks/useGetMyQuota";
@@ -135,6 +136,9 @@ export function useChatRuntime({
             ...(focusSteps.length > 0 && { focusSteps }),
             phaseModels: picks.models,
             phaseReasoning: picks.reasoning,
+            codeExecutionEnabled: picks.codeExecutionEnabled,
+            planExecute: picks.planExecute,
+            planExecuteProvider: picks.planExecuteProvider,
             // A thread keeps the assistant it was created with, so only the
             // message that created it names one.
             ...(begun.isNew && assistantId !== undefined && { assistantId }),
@@ -262,12 +266,13 @@ export function useChatRuntime({
   });
 
   const { reader } = useReaderModel(assistantId ?? DEFAULT_ASSISTANT_ID);
+  const codeExecutionEnabled = useSettingsStore((s) => s.codeExecutionEnabled);
   const reading = (following || reattachQuery.isFetching) && chatApi.status === "ready";
   const runtime = useAISDKRuntime(
     reading ? { ...chatApi, status: "submitted" } : chatApi,
     {
       adapters: {
-        attachments: new ChatAttachmentAdapter(reader),
+        attachments: new ChatAttachmentAdapter(reader, { codeExecutionEnabled }),
       },
     },
   );

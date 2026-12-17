@@ -8,6 +8,7 @@ from assistant_core.models.settings import build_model_settings
 from assistant_core.platform.types import ReasoningEffort
 
 from strategist.ai.scripted import scripted
+from strategist.ai.single.code_execution import with_code_execution_settings
 from strategist.ai.single.shared_pins import EXPLORE_MODEL, ExploreAgent
 from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
@@ -27,6 +28,7 @@ def resolve_explore_model_context(
     *,
     model_override: str | None,
     reasoning_effort: ReasoningEffort | None,
+    code_execution_enabled: bool = True,
 ) -> LeadModelContext:
     if is_mock_deployment():
         return LeadModelContext(
@@ -46,10 +48,15 @@ def resolve_explore_model_context(
     effort = reasoning_effort or (
         tier_cfg.reasoning_effort if tier_cfg is not None else None
     )
+    model_settings = with_code_execution_settings(
+        model_id,
+        build_model_settings(model_id, thinking=effort),
+        enabled=code_execution_enabled,
+    )
     return LeadModelContext(
         override=agent.override(
             model=maybe_wrap_model(keyed_model(model_id), EXPLORE_ROLE),
-            model_settings=build_model_settings(model_id, thinking=effort),
+            model_settings=model_settings,
         ),
         model_id=model_id,
         reasoning_effort=effort,

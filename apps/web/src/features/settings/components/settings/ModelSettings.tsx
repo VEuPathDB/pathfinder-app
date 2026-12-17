@@ -21,6 +21,7 @@ import { TierPicker } from "@/features/settings/components/TierPicker";
 import { ReasoningSlider } from "@/features/settings/components/ReasoningSlider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
+import { ExecutionSettings } from "./ExecutionSettings";
 import { SettingsRow, SettingsSection } from "./SettingsRow";
 import {
   applyTierPreset,
@@ -42,6 +43,7 @@ export function ModelSettings() {
   const phaseReasoning = useSettingsStore((s) => s.phaseReasoning);
   const setPhaseReasoning = useSettingsStore((s) => s.setPhaseReasoning);
   const applyPhasePreset = useSettingsStore((s) => s.applyPhasePreset);
+  const planExecuteEnabled = useSettingsStore((s) => s.planExecuteEnabled);
 
   const { data: tierData } = useQuery(listTiersQueryOptions());
   const assistantId = useActiveAssistantId();
@@ -77,58 +79,73 @@ export function ModelSettings() {
 
   return (
     <div className="space-y-8">
-      {providers.length > 1 && (
-        <SettingsRow label="Provider">
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            value={provider}
-            onValueChange={(next) => {
-              const preset = presetOnSwitch(
-                presetsForProvider(presetsFor(next), assistantId, next),
-                activeTier,
-                data?.defaultTier,
-              );
+      <ExecutionSettings
+        tierData={tierData}
+        payers={payers}
+        models={modelCatalog}
+        activeProvider={provider}
+      />
+
+      {!planExecuteEnabled && (
+        <>
+          {providers.length > 1 && (
+            <SettingsRow label="Provider">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={provider}
+                onValueChange={(next) => {
+                  const preset = presetOnSwitch(
+                    presetsForProvider(presetsFor(next), assistantId, next),
+                    activeTier,
+                    data?.defaultTier,
+                  );
+                  if (preset === undefined) return;
+                  const applied = applyTierPreset(preset);
+                  applyPhasePreset(applied.models, applied.reasoning);
+                }}
+              >
+                {providers.map((tab) => (
+                  <ToggleGroupItem
+                    key={tab.key}
+                    value={tab.key}
+                    className="px-3 text-xs"
+                  >
+                    {tab.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </SettingsRow>
+          )}
+
+          <TierPicker
+            presets={distinctPresets(tierPresets, data?.defaultTier)}
+            activeTier={activeTier}
+            onSelect={(tier) => {
+              const preset = tierPresets[tier];
               if (preset === undefined) return;
               const applied = applyTierPreset(preset);
               applyPhasePreset(applied.models, applied.reasoning);
             }}
-          >
-            {providers.map((tab) => (
-              <ToggleGroupItem key={tab.key} value={tab.key} className="px-3 text-xs">
-                {tab.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </SettingsRow>
-      )}
-
-      <TierPicker
-        presets={distinctPresets(tierPresets, data?.defaultTier)}
-        activeTier={activeTier}
-        onSelect={(tier) => {
-          const preset = tierPresets[tier];
-          if (preset === undefined) return;
-          const applied = applyTierPreset(preset);
-          applyPhasePreset(applied.models, applied.reasoning);
-        }}
-      />
-
-      <SettingsSection title="Stages">
-        {roles.map((role) => (
-          <PhaseRow
-            key={role}
-            role={role}
-            models={modelCatalog}
-            defaultModelId={phaseDefaults[role] ?? null}
-            selectedModelId={phaseModels[role] ?? null}
-            onSelectModel={(id) => setPhaseModel(role, id)}
-            reasoningEffort={phaseReasoning[role] ?? null}
-            onSelectReasoning={(effort) => setPhaseReasoning(role, effort)}
           />
-        ))}
-      </SettingsSection>
+
+          <SettingsSection title="Stages">
+            {roles.map((role) => (
+              <PhaseRow
+                key={role}
+                role={role}
+                models={modelCatalog}
+                defaultModelId={phaseDefaults[role] ?? null}
+                selectedModelId={phaseModels[role] ?? null}
+                onSelectModel={(id) => setPhaseModel(role, id)}
+                reasoningEffort={phaseReasoning[role] ?? null}
+                onSelectReasoning={(effort) => setPhaseReasoning(role, effort)}
+              />
+            ))}
+          </SettingsSection>
+        </>
+      )}
     </div>
   );
 }

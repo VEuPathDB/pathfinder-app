@@ -55,6 +55,8 @@ PINNED_SCHEMA_NAMES = frozenset(
         "result_line",
         "scratchpad_updated",
         "tool_approval",
+        "code_execution",
+        "execution_plan",
     }
 )
 
@@ -97,6 +99,8 @@ PINNED_STRATEGY_KINDS = frozenset(
         "data-work-lines",
         "data-result-line",
         "data-lead-usage",
+        "data-code-execution",
+        "data-execution-plan",
     }
 )
 

@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { ModelCatalogEntry } from "@strategist/shared";
 
 import {
+  INLINE_DATA_FILE_MAX_BYTES,
   MAX_ATTACHMENT_BYTES,
   acceptFor,
   attachHint,
   attachLabel,
   attachmentKind,
   fileRefusal,
+  geminiLargeFileWarning,
   messageRefusal,
   readerModel,
   notAcceptedSentence,
@@ -52,6 +54,7 @@ describe("attachmentKind", () => {
     ["ids.csv", "text/csv", "gene-ids"],
     ["ids.tsv", "", "gene-ids"],
     ["ids.txt", "text/plain", "gene-ids"],
+    ["metrics.json", "application/json", "data-file"],
     ["table.png", "image/png", "image"],
     ["photo.jpeg", "image/jpeg", "image"],
     ["scan.webp", "image/webp", "image"],
@@ -67,12 +70,29 @@ describe("attachmentKind", () => {
 describe("acceptFor", () => {
   it("offers images and PDFs only to a model that reads them", () => {
     expect(acceptFor(READER)).toBe(
-      ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain," +
+      ".csv,.tsv,.txt,.json,text/csv,text/tab-separated-values,text/plain,application/json," +
         "image/png,image/jpeg,image/webp,image/gif,application/pdf",
     );
     expect(acceptFor(BLIND)).toBe(
+      ".csv,.tsv,.txt,.json,text/csv,text/tab-separated-values,text/plain,application/json",
+    );
+    expect(acceptFor(BLIND, false)).toBe(
       ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain",
     );
+  });
+});
+
+describe("geminiLargeFileWarning", () => {
+  it("warns non-blockingly when a large tabular file is paired with Google", () => {
+    const bigCsv = file("counts.csv", "text/csv", INLINE_DATA_FILE_MAX_BYTES + 1);
+    const smallCsv = file("small.csv", "text/csv", 1024);
+
+    expect(geminiLargeFileWarning([bigCsv], "google", true)).toContain(
+      "counts.csv is over 100 KB.",
+    );
+    expect(geminiLargeFileWarning([bigCsv], "openai", true)).toBe(null);
+    expect(geminiLargeFileWarning([smallCsv], "google", true)).toBe(null);
+    expect(geminiLargeFileWarning([bigCsv], "google", false)).toBe(null);
   });
 });
 
@@ -159,7 +179,7 @@ describe("notAcceptedSentence", () => {
       `${ANTHROPIC_SMALL.name} does not read images or PDFs; choose a model that does in Settings.`,
     );
     expect(notAcceptedSentence(READER)).toBe(
-      "Strategist reads gene-ID lists (.csv, .tsv, .txt), images (PNG, JPEG, WebP, GIF) and PDFs.",
+      "Strategist reads gene-ID lists and data files (.csv, .tsv, .txt, .json), images (PNG, JPEG, WebP, GIF) and PDFs.",
     );
   });
 });

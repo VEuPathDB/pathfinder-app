@@ -7,7 +7,7 @@ import {
   useAuiEvent,
   useAuiState,
 } from "@assistant-ui/react";
-import { FileText, ImageIcon, Paperclip, X } from "lucide-react";
+import { AlertTriangle, FileText, ImageIcon, Paperclip, X } from "lucide-react";
 import { useRef } from "react";
 import { toast } from "sonner";
 
@@ -15,10 +15,12 @@ import {
   acceptFor,
   attachHint,
   attachLabel,
+  geminiLargeFileWarning,
   messageRefusal,
   notAcceptedSentence,
 } from "@/lib/models/attachments";
 import { useReaderModel } from "@/features/conversation/runtime/useReaderModel";
+import { useSettingsStore } from "@/state/useSettingsStore";
 
 function AttachmentChip({ image }: { image: boolean }) {
   const Icon = image ? ImageIcon : FileText;
@@ -54,12 +56,27 @@ export function ComposerAttachmentList({
   assistantId: string;
   refusal: string | null;
 }) {
-  const count = useAuiState((s) => s.composer.attachments.length);
+  const attachments = useAuiState((s) => s.composer.attachments);
   const { reader } = useReaderModel(assistantId);
+  const codeExecutionEnabled = useSettingsStore((s) => s.codeExecutionEnabled);
+  const planExecuteEnabled = useSettingsStore((s) => s.planExecuteEnabled);
+  const planExecuteProvider = useSettingsStore((s) => s.planExecuteProvider);
   useAuiEvent("composer.attachmentAddError", ({ reason, message }) =>
     toast.error(reason === "not-accepted" ? notAcceptedSentence(reader) : message),
   );
-  if (count === 0) return null;
+  if (attachments.length === 0) return null;
+  const activeProvider = planExecuteEnabled
+    ? (planExecuteProvider ?? reader?.provider)
+    : reader?.provider;
+  const fileFacts = attachments
+    .map((a) => a.file)
+    .filter((f): f is File => f !== undefined)
+    .map((f) => ({ name: f.name, size: f.size, type: f.type }));
+  const geminiWarning = geminiLargeFileWarning(
+    fileFacts,
+    activeProvider,
+    codeExecutionEnabled,
+  );
   return (
     <div className="flex flex-col gap-1 px-2 pt-2">
       <div className="flex flex-wrap gap-1.5">
@@ -72,6 +89,16 @@ export function ComposerAttachmentList({
           {refusal}
         </p>
       )}
+      {geminiWarning !== null && (
+        <p
+          role="status"
+          data-testid="gemini-large-file-warning"
+          className="flex items-start gap-1.5 text-xs text-warning"
+        >
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span>{geminiWarning}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -82,6 +109,7 @@ export function ComposerAttachmentList({
  */
 export function AttachButton({ assistantId }: { assistantId: string }) {
   const { reader } = useReaderModel(assistantId);
+  const codeExecutionEnabled = useSettingsStore((s) => s.codeExecutionEnabled);
   const aui = useAui();
   const chooser = useRef<HTMLInputElement>(null);
   const hint = attachHint(reader);
@@ -100,7 +128,7 @@ export function AttachButton({ assistantId }: { assistantId: string }) {
         type="file"
         multiple
         hidden
-        accept={acceptFor(reader)}
+        accept={acceptFor(reader, codeExecutionEnabled)}
         onChange={(event) => {
           attach(event.currentTarget.files);
           event.currentTarget.value = "";

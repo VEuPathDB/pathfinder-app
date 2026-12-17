@@ -16,6 +16,10 @@ from strategist.ai.audit.auditor import build_auditor_agent
 from strategist.ai.audit.review import build_reviewer_agent
 from strategist.ai.audit.synthesis import build_synthesis_agent
 from strategist.ai.conversation.title_generator import _TITLE_INSTRUCTIONS
+from strategist.ai.graph._plan_execute_planner import (
+    PLANNER_INSTRUCTIONS,
+    REVIEW_INSTRUCTIONS,
+)
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.check_strategy import JUDGE_INSTRUCTIONS
 from strategist.ai.single.follow_up_generator import _FOLLOW_UP_INSTRUCTIONS
@@ -127,6 +131,18 @@ AGENT_SITES: tuple[AgentSite, ...] = (
         "follow-up-questions",
         None,
         lambda: [_FOLLOW_UP_INSTRUCTIONS],
+    ),
+    AgentSite(
+        "strategist.ai.graph._plan_execute_planner._planner_agent",
+        "plan-execute-planner",
+        None,
+        lambda: [PLANNER_INSTRUCTIONS],
+    ),
+    AgentSite(
+        "strategist.ai.graph._plan_execute_planner._reviewer_agent",
+        "plan-execute-reviewer",
+        None,
+        lambda: [REVIEW_INSTRUCTIONS],
     ),
 )
 

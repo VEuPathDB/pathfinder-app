@@ -35,6 +35,7 @@ from strategist.ai.graph.state import (
     StrategyDomainState,
 )
 from strategist.assistants.strategist_spec import STRATEGIST_CHECKPOINT_TYPES
+from strategist.domain.execution_plan import ExecutionPlan, ExecutionPlanStep
 from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.operational_spec import OperationalSpec
@@ -89,6 +90,24 @@ SAMPLES: dict[type, object] = {
     StrategyDomainState: domain_state(),
     SeparationOffer: recorded_offer(),
     ClickedRow: ClickedRow(row_id="r2", message_id=UUID(int=3)),
+    ExecutionPlanStep: ExecutionPlanStep(
+        id="step-1",
+        title="Find kinase searches",
+        status="done",
+    ),
+    ExecutionPlan: ExecutionPlan(
+        id="plan-1",
+        goal="Find kinases",
+        steps=(
+            ExecutionPlanStep(
+                id="step-1",
+                title="Find kinase searches",
+                status="done",
+            ),
+        ),
+        planner_model="openai:gpt-5.4",
+        executor_model="openai:gpt-5.4-mini",
+    ),
 }
 
 
@@ -122,6 +141,8 @@ def test_the_strategist_spec_declares_its_state_types() -> None:
         StrategyDomainState,
         SeparationOffer,
         ClickedRow,
+        ExecutionPlan,
+        ExecutionPlanStep,
     }
 
 

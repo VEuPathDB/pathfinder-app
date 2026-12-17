@@ -218,6 +218,8 @@ _SHARED_PINS = [
     "pinned_gene_record_rule",
     "pinned_site_catalog_summary",
     "pinned_conditional_tools",
+    "pinned_code_execution_rule",
+    "pinned_execution_plan",
     "pinned_unreadable_strategy",
     "pinned_off_topic_redirect",
     "pinned_limit_warning",

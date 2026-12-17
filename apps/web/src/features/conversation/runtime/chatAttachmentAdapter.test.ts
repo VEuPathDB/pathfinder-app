@@ -180,7 +180,7 @@ describe("ChatAttachmentAdapter", () => {
     expect(adapter.accept).toContain("image/png");
     expect(adapter.accept).toContain("application/pdf");
     expect(new ChatAttachmentAdapter(TEXT_ONLY).accept).toBe(
-      ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain",
+      ".csv,.tsv,.txt,.json,text/csv,text/tab-separated-values,text/plain,application/json",
     );
   });
 
@@ -219,6 +219,30 @@ describe("ChatAttachmentAdapter", () => {
         text: "Attached gene-ID list from controls.csv: PF3D7_0100100, PF3D7_0200200",
       },
     ]);
+  });
+
+  it("send() preserves multi-column tables and JSON as file parts when code execution is enabled", async () => {
+    const jsonFile = new File(['{"hits":[1,2]}'], "hits.json", {
+      type: "application/json",
+    });
+    const jsonComplete = await adapter.send(pending(jsonFile));
+    expect(jsonComplete.content[0]).toMatchObject({
+      type: "file",
+      mimeType: "application/json",
+      filename: "hits.json",
+    });
+
+    const tableFile = new File(
+      ["gene_id,log2fc,padj\nPF3D7_0100100,2.5,0.001\n"],
+      "de.csv",
+      { type: "text/csv" },
+    );
+    const tableComplete = await adapter.send(pending(tableFile));
+    expect(tableComplete.content[0]).toMatchObject({
+      type: "file",
+      mimeType: "text/csv",
+      filename: "de.csv",
+    });
   });
 
   it("send() says so when nothing parses as gene IDs", async () => {

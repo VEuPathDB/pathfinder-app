@@ -29,7 +29,8 @@ function model(name: string, reads: boolean): ModelCatalogEntry {
 const TEXT_ONLY = model("text-only", false);
 const READER = model("reader", true);
 
-const GENE_ID_ACCEPT = ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain";
+const GENE_ID_ACCEPT =
+  ".csv,.tsv,.txt,.json,text/csv,text/tab-separated-values,text/plain,application/json";
 const READER_ACCEPT = `${GENE_ID_ACCEPT},image/png,image/jpeg,image/webp,image/gif,application/pdf`;
 
 function ChatComposer() {
@@ -105,5 +106,40 @@ describe("AttachButton", () => {
     fireEvent.change(chooser, { target: { files: [genes] } });
 
     expect(await screen.findByText("genes.csv")).toBeInTheDocument();
+  });
+
+  it("shows a non-blocking warning when a large data file is attached under Google", async () => {
+    const googleModel: ModelCatalogEntry = {
+      id: "google:gemini-3.8-flash",
+      name: "Gemini 3.8 Flash",
+      modelName: "gemini-3.8-flash",
+      rank: "standard",
+      provider: "google",
+      enabled: true,
+      supportsImages: true,
+      supportsDocuments: true,
+    };
+    server.use(
+      http.get("http://localhost:3000/strategist/api/v1/models", () =>
+        HttpResponse.json({
+          models: [googleModel],
+          defaultProvider: "google",
+          defaultTier: "default",
+          phaseDefaults: { explore: googleModel.id },
+        }),
+      ),
+    );
+    const { container } = render(<ChatComposer />);
+    const chooser = container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (chooser === null) throw new Error("the Attach button renders no file chooser");
+    const largeCsv = new File(["x".repeat(120 * 1024)], "large.csv", {
+      type: "text/csv",
+    });
+
+    fireEvent.change(chooser, { target: { files: [largeCsv] } });
+
+    expect(await screen.findByTestId("gemini-large-file-warning")).toHaveTextContent(
+      "large.csv is over 100 KB.",
+    );
   });
 });

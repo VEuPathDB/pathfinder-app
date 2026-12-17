@@ -24,6 +24,7 @@ from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.scripted import scripted
 from strategist.ai.strategy_stream_parts import register_strategy_stream_parts
+from strategist.domain.execution_plan import ExecutionPlan, ExecutionPlanStep
 from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.memory import MEMORY_KINDS
 from strategist.domain.separation import SeparationOffer
@@ -48,6 +49,8 @@ STRATEGIST_CHECKPOINT_TYPES: tuple[type, ...] = (
     StrategyDomainState,
     SeparationOffer,
     ClickedRow,
+    ExecutionPlan,
+    ExecutionPlanStep,
 )
 
 

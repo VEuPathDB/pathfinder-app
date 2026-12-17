@@ -472,4 +472,37 @@ describe("message dispatch", () => {
       expect.anything(),
     );
   });
+
+  it("renders data-code-execution and data-execution-plan parts without unknown-part errors", () => {
+    render(
+      <Thread
+        content={[
+          {
+            type: "data-execution-plan",
+            data: {
+              id: "plan-dispatch",
+              goal: "Check secreted genes",
+              steps: [{ id: "s1", title: "Search signals", status: "done" }],
+            },
+          },
+          {
+            type: "data-code-execution",
+            data: {
+              id: "code-dispatch",
+              status: "completed",
+              title: "Rank overlap",
+              stdout: "top=PF3D7_0100100",
+            },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId("data-execution-plan")).toHaveTextContent(
+      "Check secreted genes",
+    );
+    expect(screen.getByTestId("data-code-execution")).toHaveTextContent(
+      "top=PF3D7_0100100",
+    );
+    expect(toastError).not.toHaveBeenCalled();
+  });
 });

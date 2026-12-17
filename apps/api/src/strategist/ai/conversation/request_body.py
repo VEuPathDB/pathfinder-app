@@ -5,7 +5,7 @@ from uuid import UUID
 
 from assistant_core.graph.turn_state import UserQuestionAnswer
 from assistant_core.platform.pydantic_base import CamelModel
-from assistant_core.platform.types import ReasoningEffort
+from assistant_core.platform.types import ModelProvider, ReasoningEffort
 from pydantic import ConfigDict, Field, field_validator
 from pydantic_ai.ui.vercel_ai._utils import iter_tool_approval_responses
 from pydantic_ai.ui.vercel_ai.request_types import (
@@ -92,6 +92,9 @@ class ChatRequestBody(CamelModel):
     # runtime downstream only ever sees a role some preset names.
     phase_models: dict[str, str] = Field(default_factory=dict)
     phase_reasoning: dict[str, ReasoningEffort] = Field(default_factory=dict)
+    code_execution_enabled: bool = True
+    plan_execute: bool = False
+    plan_execute_provider: ModelProvider | None = None
 
     @field_validator("messages", mode="before")
     @classmethod

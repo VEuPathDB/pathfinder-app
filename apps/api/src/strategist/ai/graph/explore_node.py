@@ -1,68 +1,33 @@
+"""Single-agent graph node executing turns with explore, build, and sandbox tools."""
+
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from functools import partial
 from typing import Any, Literal, Protocol
-from uuid import uuid4
 
-from assistant_core.capabilities.repetition_guard import RepetitionGuard
-from assistant_core.capabilities.tool_input_guard import (
-    ToolInputBreach,
-    ToolInputStreamGuard,
-)
-from assistant_core.conversation.history import context_compaction
-from assistant_core.conversation.vercel_adapter import PhaseStreamEmitter
 from assistant_core.graph.emit import emit_chunk
 from assistant_core.graph.stream_events import turn_status_event
-from assistant_core.graph.thread_history import ForeignCallsAsText
 from assistant_core.memory.schemas import MemoryValue
 from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
 from langgraph.types import Command
-from pydantic_ai import AgentRunResultEvent
-from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
-from pydantic_ai.messages import AgentStreamEvent
-from pydantic_ai.tools import DeferredToolRequests
-from pydantic_ai.ui.vercel_ai.response_types import (
-    BaseChunk,
-    ErrorChunk,
-    TextDeltaChunk,
-    TextEndChunk,
-    TextStartChunk,
-    ToolOutputErrorChunk,
-)
-from pydantic_ai.usage import RunUsage
 
-from strategist.ai.agents.tool_declarations import REFERENCE_READS
-from strategist.ai.capabilities.metering import SpendMeter, spend_charged_on_exit
+from strategist.ai.capabilities.metering import spend_charged_on_exit
 from strategist.ai.capabilities.telemetry import TurnDiagnostics, build_turn_telemetry
 from strategist.ai.graph._explore_run import ExploreRun, turn_meter
+from strategist.ai.graph._explore_stream import (
+    StreamConfig,
+    show_the_reply,
+    stream_explore_run,
+)
 from strategist.ai.graph._explore_turn import (
-    ExploreTurn,
     explore_exchange,
-    explore_park,
     explore_state_delta,
     record_explore_turn,
 )
-from strategist.ai.graph._lead_card_hold import CardHold
-from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_memory import memory_index, retrieve_memories
-from strategist.ai.graph._lead_stops import (
-    RunStop,
-    fallback_prose,
-    guard_stop_of,
-    loop_stop_prose,
-    noting_a_provider_failure,
-    run_stop_reply,
-    strategy_change,
-)
-from strategist.ai.graph._reply_stream import (
-    ExploreReplyGate,
-    ReplyStream,
-    admitted,
-)
 from strategist.ai.graph._result_preview import show_a_changed_result
 from strategist.ai.graph.arrival import record_the_strategy_found
 from strategist.ai.graph.runtime import Context
@@ -78,10 +43,9 @@ from strategist.ai.single.follow_up_generator import (
     FollowUpRun,
     maybe_offer_post_reply_follow_ups,
 )
-from strategist.ai.single.model import LeadModelContext, resolve_explore_model_context
+from strategist.ai.single.model import resolve_explore_model_context
 from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
-from strategist.domain.reply_note import render_note
 from strategist.domain.strategy.draft import DraftWorkspace
 from strategist.domain.strategy.draft_checkpoint import restore_draft_workspace
 from strategist.platform.model_catalog import compaction_target
@@ -92,8 +56,6 @@ from strategist.services.strategies.session_factory import (
 )
 
 _FINALIZE: Literal["finalize_turn"] = "finalize_turn"
-
-type _RunEvent = AgentStreamEvent | AgentRunResultEvent[str | DeferredToolRequests]
 
 
 class ExploreNode(Protocol):
@@ -116,168 +78,6 @@ async def _recalled(
     if fresh:
         emit_chunk(writer, recalled_memories_event(memories=fresh))
     return [s.value for s in stored]
-
-
-def _absorb(
-    event: AgentRunResultEvent[str | DeferredToolRequests],
-    stream: _Stream,
-    run: ExploreRun,
-    writer: Any,
-) -> None:
-    output = event.result.output
-    run.output = output
-    run.result_messages = list(event.result.all_messages())
-    if isinstance(output, DeferredToolRequests):
-        run.parked = explore_park(
-            output,
-            stream.deps,
-            run.result_messages,
-            phase=stream.phase,
-        )
-
-
-@dataclass(frozen=True, kw_only=True)
-class _Stream:
-    agent: ExploreAgent
-    deps: LeadDeps
-    turn: ExploreTurn
-    model: LeadModelContext
-    meter: SpendMeter
-    diagnostics: TurnDiagnostics
-    phase: str
-    held: Callable[[LeadDeps], bool]
-
-
-async def _stream(
-    stream: _Stream, run: ExploreRun, writer: Any
-) -> tuple[CardHold, ReplyStream]:
-    deps, turn = stream.deps, stream.turn
-    guard = deps.tool_repetition_guard
-    input_guard = ToolInputStreamGuard()
-    hold = CardHold(resumed={hint.tool_call_id for hint in turn.hints})
-    reply = ReplyStream(
-        show_facts=partial(preview_the_facts, writer, deps, run.capture),
-        name="explore-reply",
-    )
-    gate = ExploreReplyGate(
-        reply=reply, accepted=run.answered, held=partial(stream.held, deps)
-    )
-    emitter = PhaseStreamEmitter(
-        message_id=str(uuid4()),
-        deferred_hints=list(turn.hints),
-        prompt_message_id=turn.prompt_message_id,
-    )
-
-    usage = RunUsage()
-    limits = lead_usage_limits()
-
-    async def _events() -> AsyncGenerator[_RunEvent]:
-        try:
-            async with stream.agent.run_stream_events(
-                turn.prompt,
-                deps=deps,
-                message_history=turn.history,
-                deferred_tool_results=turn.results,
-                capabilities=[
-                    RepetitionGuard(guard=guard),
-                    stream.meter.on(stream.model.model_id),
-                    stream.diagnostics,
-                    context_compaction(
-                        target_tokens=compaction_target(stream.model.model_id),
-                        reference_tools=REFERENCE_READS,
-                    ),
-                    run.tap,
-                    ForeignCallsAsText(),
-                ],
-                usage_limits=limits,
-                usage=usage,
-            ) as events:
-                async for event in events:
-                    run.capture.note_model_output(event)
-                    breach = input_guard.check(event)
-                    if breach is not None:
-                        run.stop = RunStop(breach.user_reply, resumable=False)
-                        return
-                    if isinstance(event, AgentRunResultEvent):
-                        _absorb(event, stream, run, writer)
-                    yield event
-                    guard_stop = guard_stop_of(event, guard)
-                    if guard_stop is not None:
-                        run.stop = RunStop(loop_stop_prose(guard_stop), resumable=False)
-                        return
-        except (UsageLimitExceeded, UnexpectedModelBehavior) as exc:
-            run.stop = run_stop_reply(
-                exc,
-                deps,
-                usage,
-                limits,
-                run.capture.refusals,
-            )
-
-    with stream.model.override:
-        async for chunk in emitter.chunks(
-            noting_a_provider_failure(_events(), run.capture)
-        ):
-            if isinstance(chunk, ErrorChunk):
-                run.capture.run_error = chunk.error_text
-            for written in admitted(gate, hold, chunk):
-                emit_chunk(writer, written)
-        _emit_input_breach(writer, input_guard.breach)
-    return hold, reply
-
-
-def _emit_input_breach(writer: Any, breach: ToolInputBreach | None) -> None:
-    if breach is None:
-        return
-    emit_chunk(
-        writer,
-        ToolOutputErrorChunk(
-            tool_call_id=breach.tool_call_id,
-            error_text=breach.message,
-        ),
-    )
-
-
-def _reply_of(state: PipelineState, run: ExploreRun) -> str | None:
-    answered = run.answered()
-    if answered is not None:
-        return answered
-    if run.parked is not None:
-        return None
-    if run.stop is not None:
-        return run.stop.reply
-    return fallback_prose(run.capture, change=strategy_change(state))
-
-
-def _text_chunks(text: str) -> list[BaseChunk]:
-    text_id = f"explore-reply-{uuid4()}"
-    return [
-        TextStartChunk(id=text_id),
-        TextDeltaChunk(id=text_id, delta=text),
-        TextEndChunk(id=text_id),
-    ]
-
-
-def _show_the_reply(
-    writer: Any,
-    deps: LeadDeps,
-    run: ExploreRun,
-    shown: tuple[CardHold, ReplyStream],
-) -> str:
-    """Write what the stream left unwritten: the facts as settled, a reply it
-    did not show, and the held cards. Returns the reply text the turn shows."""
-    hold, reply = shown
-    output = _reply_of(deps.state, run)
-    if not hold.holds_a_card() and not output:
-        return ""
-    facts = show_the_facts(writer, deps, run.capture)
-    note = render_note(output, facts) if output else ""
-    cards = hold.release(facts, deps.state.domain.open_questions)
-    unshown = _text_chunks(note) if note and output != reply.shown else []
-    for chunk in [*unshown, *cards]:
-        emit_chunk(writer, chunk)
-    said = [c.delta for c in cards if isinstance(c, TextDeltaChunk)]
-    return " ".join([note, *said] if note else said)
 
 
 @dataclass(frozen=True)
@@ -326,6 +126,7 @@ async def _run_explore_turn(
         agent,
         model_override=context.phase_models.get(EXPLORE_ROLE),
         reasoning_effort=context.phase_reasoning.get(EXPLORE_ROLE),
+        code_execution_enabled=state.code_execution_enabled,
     )
     bind_scripted_scope(context.site_id, state.user_prompt)
     emit_chunk(
@@ -344,8 +145,8 @@ async def _run_explore_turn(
         async with spend_charged_on_exit(
             meter.absorb, meter.charge, on_embedding=meter.add_embedding_tokens
         ):
-            shown = await _stream(
-                _Stream(
+            shown = await stream_explore_run(
+                StreamConfig(
                     agent=agent,
                     deps=deps,
                     turn=turn,
@@ -354,11 +155,13 @@ async def _run_explore_turn(
                     diagnostics=diagnostics,
                     phase=seat.phase,
                     held=seat.held,
+                    compaction_tokens=compaction_target(model.model_id),
+                    usage_limits=lead_usage_limits(),
                 ),
                 run,
                 writer,
             )
-            reply = _show_the_reply(writer, deps, run, shown)
+            reply = show_the_reply(writer, deps, run, shown)
             await maybe_offer_post_reply_follow_ups(
                 deps,
                 writer=writer,
@@ -423,4 +226,4 @@ def make_explore_node(
     return explore_node
 
 
-__all__ = ["ExploreNode", "make_explore_node"]
+__all__ = ["ExploreNode", "make_explore_node", "restored_drafts"]

@@ -24,11 +24,17 @@ _MIB = 1024 * 1024
 MAX_FILE_BYTES = 10 * _MIB
 MAX_MESSAGE_BYTES = 20 * _MIB
 MAX_ATTACHMENTS = 6
+INLINE_DATA_FILE_MAX_BYTES = 100 * 1024
 
 IMAGE_MEDIA_TYPES = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif"})
 DOCUMENT_MEDIA_TYPES = frozenset({"application/pdf"})
+DATA_MEDIA_TYPES = frozenset(
+    {"text/csv", "text/tab-separated-values", "application/json", "text/plain"}
+)
 
-_KINDS_READ = "PNG, JPEG, WebP and GIF images and PDF documents"
+_KINDS_READ = (
+    "PNG, JPEG, WebP and GIF images, PDF documents, and CSV, TSV or JSON data files"
+)
 
 
 class ReadAttachment(BaseModel):
@@ -58,7 +64,15 @@ _KINDS = (
 )
 
 
-def _check_kind(part: FileUIPart, name: str, model: ModelEntry) -> None:
+def _check_kind(
+    part: FileUIPart,
+    name: str,
+    model: ModelEntry,
+    *,
+    code_execution_enabled: bool,
+) -> None:
+    if code_execution_enabled and part.media_type in DATA_MEDIA_TYPES:
+        return
     kind = next((k for k in _KINDS if part.media_type in k.media_types), None)
     if kind is None:
         msg = f"{name} is {part.media_type}; Strategist reads {_KINDS_READ}."
@@ -73,9 +87,11 @@ def _check_kind(part: FileUIPart, name: str, model: ModelEntry) -> None:
     raise AttachmentNotReadableError(msg)
 
 
-def _read_one(part: FileUIPart, model: ModelEntry) -> ReadAttachment:
+def _read_one(
+    part: FileUIPart, model: ModelEntry, *, code_execution_enabled: bool
+) -> ReadAttachment:
     name = part.filename or "the attachment"
-    _check_kind(part, name, model)
+    _check_kind(part, name, model, code_execution_enabled=code_execution_enabled)
     if not part.url.startswith("data:"):
         msg = f"{name} is a link; an attachment is sent inline."
         raise AttachmentNotReadableError(msg)
@@ -95,7 +111,10 @@ def _read_one(part: FileUIPart, model: ModelEntry) -> ReadAttachment:
 
 
 def read_attachments(
-    parts: Sequence[FileUIPart], model: ModelEntry
+    parts: Sequence[FileUIPart],
+    model: ModelEntry,
+    *,
+    code_execution_enabled: bool = True,
 ) -> list[ReadAttachment]:
     """The attachments of one message, each one readable by ``model``.
 
@@ -108,7 +127,10 @@ def read_attachments(
             f"this one has {len(parts)}."
         )
         raise AttachmentTooLargeError(msg)
-    read = [_read_one(part, model) for part in parts]
+    read = [
+        _read_one(part, model, code_execution_enabled=code_execution_enabled)
+        for part in parts
+    ]
     total = sum(a.size for a in read)
     if total > MAX_MESSAGE_BYTES:
         msg = (
@@ -120,8 +142,10 @@ def read_attachments(
 
 
 __all__ = [
+    "DATA_MEDIA_TYPES",
     "DOCUMENT_MEDIA_TYPES",
     "IMAGE_MEDIA_TYPES",
+    "INLINE_DATA_FILE_MAX_BYTES",
     "MAX_ATTACHMENTS",
     "MAX_FILE_BYTES",
     "MAX_MESSAGE_BYTES",

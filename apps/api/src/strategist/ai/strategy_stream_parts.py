@@ -20,6 +20,8 @@ from strategist.ai.stream_part_payloads import (
     GraphSnapshot,
     ListedGeneSets,
 )
+from strategist.domain.code_execution import CODE_EXECUTION_PART, CodeExecutionPart
+from strategist.domain.execution_plan import EXECUTION_PLAN_PART, ExecutionPlan
 from strategist.domain.follow_ups import (
     FOCUSED_STEPS_PART,
     FOLLOW_UPS_PART,
@@ -40,6 +42,8 @@ from strategist.services.experiment.variant_comparison import VariantComparison
 
 def register_strategy_stream_parts(registry: StreamPartRegistry) -> None:
     registry.register("data-graph-snapshot", GraphSnapshot)
+    registry.register(CODE_EXECUTION_PART, CodeExecutionPart)
+    registry.register(EXECUTION_PLAN_PART, ExecutionPlan)
     registry.register("data-graph-cleared", GraphCleared)
     registry.register("data-draft-snapshot", DraftSnapshot)
     registry.register(STRATEGY_CHANGE_PART, StrategyChange)

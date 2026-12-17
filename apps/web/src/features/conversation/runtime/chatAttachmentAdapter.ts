@@ -6,7 +6,12 @@ import type {
 } from "@assistant-ui/react";
 import type { ModelCatalogEntry } from "@strategist/shared";
 
-import { acceptFor, attachmentKind, fileRefusal } from "@/lib/models/attachments";
+import {
+  INLINE_DATA_FILE_MAX_BYTES,
+  acceptFor,
+  attachmentKind,
+  fileRefusal,
+} from "@/lib/models/attachments";
 import { parseGeneCsv } from "@/lib/utils/parseGeneCsv";
 
 const OPAQUE = 255;
@@ -68,16 +73,38 @@ async function geneIdText(file: File, name: string): Promise<ThreadUserMessagePa
   return { type: "text", text };
 }
 
+function tabularMimeType(file: File): string {
+  if (file.type !== "") return file.type;
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith(".json")) return "application/json";
+  if (lower.endsWith(".tsv")) return "text/tab-separated-values";
+  if (lower.endsWith(".csv")) return "text/csv";
+  return "text/plain";
+}
+
+function isMultiColumnTable(text: string): boolean {
+  const firstLine = text.split(/\r?\n/).find((line) => line.trim() !== "");
+  if (firstLine === undefined) return false;
+  const sep = firstLine.includes("\t") ? "\t" : ",";
+  return firstLine.split(sep).length >= 3;
+}
+
 /**
- * A gene-ID list goes to the model as text the tools can read. An image or a
- * PDF goes inline as a file part, and only when the model that reads the
- * message reads that kind. An image with transparent pixels goes on white.
+ * A gene-ID list goes to the model as text the tools can read. Quantitative
+ * multi-column tables (>= 3 columns), JSON files, and large data files (> 100 KB)
+ * go as file parts when Python analysis is enabled. Images and PDFs go inline as
+ * file parts when the reader supports them.
  */
 export class ChatAttachmentAdapter implements AttachmentAdapter {
   accept: string;
+  private codeExecutionEnabled: boolean;
 
-  constructor(reader: ModelCatalogEntry | undefined) {
-    this.accept = acceptFor(reader);
+  constructor(
+    reader: ModelCatalogEntry | undefined,
+    options?: { codeExecutionEnabled?: boolean },
+  ) {
+    this.codeExecutionEnabled = options?.codeExecutionEnabled ?? true;
+    this.accept = acceptFor(reader, this.codeExecutionEnabled);
   }
 
   async add({ file }: { file: File }): Promise<PendingAttachment> {
@@ -96,21 +123,40 @@ export class ChatAttachmentAdapter implements AttachmentAdapter {
   async send(attachment: PendingAttachment): Promise<CompleteAttachment> {
     const { file, name } = attachment;
     const kind = attachmentKind(file);
-    const content: ThreadUserMessagePart =
-      kind === "image"
-        ? {
-            type: "image",
-            image: await dataUrl(await withoutTransparency(file, name), name),
-            filename: name,
-          }
-        : kind === "pdf"
-          ? {
-              type: "file",
-              data: await dataUrl(file, name),
-              mimeType: file.type,
-              filename: name,
-            }
-          : await geneIdText(file, name);
+    let content: ThreadUserMessagePart;
+    if (kind === "image") {
+      content = {
+        type: "image",
+        image: await dataUrl(await withoutTransparency(file, name), name),
+        filename: name,
+      };
+    } else if (kind === "pdf") {
+      content = {
+        type: "file",
+        data: await dataUrl(file, name),
+        mimeType: file.type,
+        filename: name,
+      };
+    } else if (
+      this.codeExecutionEnabled &&
+      (kind === "data-file" || file.size > INLINE_DATA_FILE_MAX_BYTES)
+    ) {
+      content = {
+        type: "file",
+        data: await dataUrl(file, name),
+        mimeType: tabularMimeType(file),
+        filename: name,
+      };
+    } else if (this.codeExecutionEnabled && isMultiColumnTable(await file.text())) {
+      content = {
+        type: "file",
+        data: await dataUrl(file, name),
+        mimeType: tabularMimeType(file),
+        filename: name,
+      };
+    } else {
+      content = await geneIdText(file, name);
+    }
     return { ...attachment, status: { type: "complete" }, content: [content] };
   }
 

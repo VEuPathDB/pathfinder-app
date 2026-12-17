@@ -125,6 +125,15 @@ def focused_step_input(
     }
 
 
+def turn_options_input(incoming: ChatRequestBody) -> dict[str, object]:
+    """Per-turn execution options sent from client Settings on each submit."""
+    return {
+        "code_execution_enabled": incoming.code_execution_enabled,
+        "plan_execute": incoming.plan_execute,
+        "plan_execute_provider": incoming.plan_execute_provider,
+    }
+
+
 class _ChunkEnvelope(BaseModel):
     chunk: dict[str, Any]
 

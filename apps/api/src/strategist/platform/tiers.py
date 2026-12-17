@@ -39,12 +39,15 @@ __all__ = [
     "REVIEW_ROLE",
     "TIER_PRESETS",
     "PhaseTierConfig",
+    "PlanExecutePair",
     "TierPreset",
     "deployment_role_config",
     "derive_tiers",
     "explore_config",
     "get_tier_preset",
+    "plan_execute_pairs",
     "resolve_phase_tier_config",
+    "resolve_plan_execute_pair",
     "role_model",
     "tier_model",
 ]
@@ -70,6 +73,15 @@ class TierPreset(CamelModel):
         """The config this preset carries for ``role``, or ``None`` when the
         preset does not cover it."""
         return self.roles.get(role)
+
+
+class PlanExecutePair(CamelModel):
+    """Per-provider planner (balanced) and executor (fast) model pair."""
+
+    model_config = ConfigDict(frozen=True)
+
+    planner: PhaseTierConfig
+    executor: PhaseTierConfig
 
 
 @dataclass(frozen=True)
@@ -272,3 +284,32 @@ def role_model(assistant_id: str, role: str, *, compile_time: str) -> str:
         role,
         compile_time=compile_time,
     )
+
+
+def plan_execute_pairs(
+    *, own_key: bool = False
+) -> dict[ModelProvider, PlanExecutePair]:
+    """Return each keyable provider's balanced planner + fast executor model pair."""
+    source = _OWN_KEY_BY_PROVIDER if own_key else _BY_PROVIDER
+    return {
+        provider: PlanExecutePair(
+            planner=tiers["balanced"].thinker,
+            executor=tiers["balanced"].worker,
+        )
+        for provider, tiers in source.items()
+    }
+
+
+def resolve_plan_execute_pair(
+    provider: ModelProvider | None = None,
+    *,
+    own_key: bool = False,
+) -> PlanExecutePair:
+    """Resolve the active Plan & execute pair for ``provider`` (or deployment default)."""
+    pairs = plan_execute_pairs(own_key=own_key)
+    if provider is not None and provider in pairs:
+        return pairs[provider]
+    default_provider = get_settings().default_provider
+    if default_provider in pairs:
+        return pairs[default_provider]
+    return pairs["openai"]

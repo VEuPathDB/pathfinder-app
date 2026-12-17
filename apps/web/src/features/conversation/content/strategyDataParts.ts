@@ -1,6 +1,8 @@
 import { WorkGroup } from "../thread/Trace";
+import { DataCodeExecution } from "./parts/DataCodeExecution";
 import { DataColumnTally } from "./parts/DataColumnTally";
 import { DataControlTestResults } from "./parts/DataControlTestResults";
+import { DataExecutionPlan } from "./parts/DataExecutionPlan";
 import { DataFactsNotices } from "./parts/DataFactsNotices";
 import { DataGeneSet } from "./parts/DataGeneSet";
 import { DataGeneSetList } from "./parts/DataGeneSetList";
@@ -30,7 +32,9 @@ export type StrategyDataPartKind =
   | "data-focused-steps"
   | "data-follow-ups"
   | "data-work-lines"
-  | "data-result-line";
+  | "data-result-line"
+  | "data-code-execution"
+  | "data-execution-plan";
 
 export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKind> = {
   "data-facts": DataFactsNotices,
@@ -49,4 +53,6 @@ export const strategyDataPartComponents: DataPartComponentMap<StrategyDataPartKi
   "data-follow-ups": noRender,
   "data-work-lines": WorkGroup,
   "data-result-line": noRender,
+  "data-code-execution": DataCodeExecution,
+  "data-execution-plan": DataExecutionPlan,
 };
