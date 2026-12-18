@@ -110,7 +110,10 @@ async def map_orthologs(
     ``source_genes_with_ortholog`` mode, transforms forward to
     ``target_organisms``, back to ``source_organisms``, and intersects with the
     original genes to keep only source-organism genes that have orthologs in the
-    target organisms.
+    target organisms. This wraps ``GenesByOrthologs`` (OrthoMCL group
+    expansion, which includes paralogs); for per-organism single-copy or
+    paralog-count filtering on organisms held here, compose with
+    ``GenesByParalogCount``.
 
     Args:
         target_organisms: One or more target organisms (from the site's organism

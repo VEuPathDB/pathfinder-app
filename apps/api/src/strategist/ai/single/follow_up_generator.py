@@ -52,6 +52,9 @@ assistant question back to the user (never "Which paper should I build \
 first?").
 - If the reply offered concrete choices, papers, or directions, turn the top \
 1-2 options into direct researcher replies picking them.
+- Never turn limitation caveats or disclaimers (such as "not guaranteed to be \
+X" or "cannot verify Y") into clickable follow-up prompts unless the reply \
+explicitly offered X or Y as a doable next step.
 - Keep each prompt plain ASCII under 140 characters. Never state gene counts \
 or internal tool names."""
 

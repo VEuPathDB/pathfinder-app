@@ -103,24 +103,31 @@ describe("HorizontalStrategyDialog", () => {
     expect(screen.getByText("92 genes across 6 steps")).toBeVisible();
 
     const pipeline = screen.getByTestId("horizontal-strategy-pipeline");
-    expect(
-      within(pipeline).getByTestId("horizontal-step-step_start"),
-    ).toHaveTextContent("5,000 genes");
+    const startBox = within(pipeline).getByTestId("horizontal-step-step_start");
+    expect(startBox).toHaveTextContent("5,000 genes");
+    expect(startBox).toHaveClass("overflow-hidden");
+    expect(startBox).not.toHaveClass("border-t-[3px]");
     expect(within(pipeline).getByText("Export signals")).toBeVisible();
     expect(within(pipeline).getByTestId("horizontal-step-step_sp")).toBeVisible();
     expect(within(pipeline).getByTestId("horizontal-step-step_tm")).toBeVisible();
     expect(
       within(pipeline).getByTestId("horizontal-step-step_branch"),
     ).toHaveTextContent("OR");
+    expect(within(pipeline).getAllByText("OR")).toHaveLength(1);
     expect(within(pipeline).getByTestId("horizontal-step-step_comb")).toHaveTextContent(
       "AND",
     );
+    expect(within(pipeline).getAllByText("AND")).toHaveLength(1);
     expect(within(pipeline).getByTestId("horizontal-step-step_comb")).toHaveTextContent(
       "140 genes",
     );
     expect(within(pipeline).getByTestId("horizontal-step-step_orth")).toHaveTextContent(
       "92 genes",
     );
+    expect(within(pipeline).getByText("Step 1")).toBeVisible();
+    expect(within(pipeline).getByText("Step 2")).toBeVisible();
+    expect(within(pipeline).getByText("Step 3")).toBeVisible();
+    expect(within(pipeline).queryByText("Add a step")).toBeNull();
   });
 
   it("selects a step when clicked inside the horizontal diagram", () => {

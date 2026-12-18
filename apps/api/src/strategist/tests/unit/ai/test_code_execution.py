@@ -16,7 +16,7 @@ from strategist.ai.conversation.attachments import (
 )
 from strategist.ai.single import code_execution
 from strategist.ai.single.code_execution import (
-    CODE_EXECUTION_INSTRUCTIONS,
+    code_execution_instructions,
     prepare_sandbox_files,
     supports_code_execution,
     supports_sandbox_file_uploads,
@@ -76,10 +76,22 @@ def test_read_attachments_allows_tabular_files_only_when_code_execution_enabled(
 
 
 def test_code_execution_instructions_cover_plots_titles_and_no_sandbox_links() -> None:
-    assert "plt.show()" in CODE_EXECUTION_INSTRUCTIONS
-    assert "sandbox:" in CODE_EXECUTION_INSTRUCTIONS
-    assert "<svg>" in CODE_EXECUTION_INSTRUCTIONS
-    assert "# " in CODE_EXECUTION_INSTRUCTIONS
+    openai_text = code_execution_instructions("openai:gpt-6-luna")
+    assert "plt.show()" in openai_text
+    assert "/mnt/data" in openai_text
+    assert "do not save a file" in openai_text
+    assert "sandbox:" in openai_text
+    assert "Markdown image tags" in openai_text
+    assert "<svg>" in openai_text
+    assert "# " in openai_text
+
+    anthropic_text = code_execution_instructions("anthropic:claude-haiku-5-5")
+    assert "plt.show()" in anthropic_text
+    assert "current working directory" in anthropic_text
+    assert "not ``/tmp``" in anthropic_text
+    assert "savefig" in anthropic_text
+    assert "sandbox:" in anthropic_text
+    assert "<svg>" in anthropic_text
 
 
 async def test_prepare_sandbox_files_inlines_small_and_uploads_large_and_cleans_up(

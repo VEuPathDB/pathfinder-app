@@ -140,3 +140,11 @@ def test_clarifying_question_policy_guides_open_forks_without_blocking_defaults(
         "Do not use this when the request is already clear",
     ):
         assert phrase in consult
+
+
+def test_paralog_count_guidance_covers_single_copy_and_orthomcl_split() -> None:
+    text = _flat(SINGLE_INSTRUCTIONS)
+
+    assert "GenesByParalogCount" in text
+    assert "0 paralogs = single-copy" in text
+    assert "off-site copy profiles live on OrthoMCL" in text

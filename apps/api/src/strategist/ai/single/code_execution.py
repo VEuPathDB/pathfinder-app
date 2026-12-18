@@ -27,18 +27,38 @@ _FILE_UPLOAD_PREFIXES = ("openai:", "anthropic:")
 _PREVIEW_LINES = 10
 _GEMINI_INLINE_CHAR_CAP = 60_000
 
-CODE_EXECUTION_INSTRUCTIONS = (
+_BASE_INSTRUCTIONS = (
     "## Python analysis\n"
     "You have a Python code-execution sandbox for statistics, ranking, custom comparisons, "
     "uploaded table analysis, and figures. Keep VEuPathDB search and strategy work on the "
     "site tools, start every script with a short ``# <title>`` comment on line 1, add "
     "short ``#`` comments on non-obvious cutoffs or weights, and print sample sizes and "
     "missing-value counts clearly in stdout.\n"
-    "For matplotlib figures, save a PNG (e.g. ``fig.savefig('figure.png', dpi=150, "
-    "bbox_inches='tight')``) AND call ``plt.show()`` before closing so the figure renders "
-    "inline across providers. Never emit ``sandbox:`` download links or raw ``<svg>`` "
-    "markup in your Markdown reply."
 )
+
+_ANTHROPIC_FIGURE_INSTRUCTIONS = (
+    "For matplotlib figures, save a PNG in the current working directory (not ``/tmp``; "
+    "e.g. ``fig.savefig('figure.png', dpi=150, bbox_inches='tight')``) AND call "
+    "``plt.show()`` before closing so the figure renders inline. Never emit ``sandbox:`` "
+    "links, Markdown image tags, or raw ``<svg>`` markup in your Markdown reply."
+)
+
+_DEFAULT_FIGURE_INSTRUCTIONS = (
+    "For matplotlib figures, display the plot directly with ``plt.show()`` (do not save a "
+    "file to ``/mnt/data`` or print a file path) so the figure renders inline cleanly. "
+    "Never emit ``sandbox:`` links, Markdown image tags, or raw ``<svg>`` markup in your "
+    "Markdown reply; the figure already renders inline with a download button."
+)
+
+
+def code_execution_instructions(model_id: str = "") -> str:
+    """Return provider-tuned Python sandbox instructions for the active model."""
+    tail = (
+        _ANTHROPIC_FIGURE_INSTRUCTIONS
+        if model_id.startswith("anthropic:")
+        else _DEFAULT_FIGURE_INSTRUCTIONS
+    )
+    return f"{_BASE_INSTRUCTIONS}{tail}"
 
 
 def supports_code_execution(model_id: str) -> bool:
@@ -209,7 +229,7 @@ async def prepare_sandbox_files(
 
 
 __all__ = [
-    "CODE_EXECUTION_INSTRUCTIONS",
+    "code_execution_instructions",
     "prepare_sandbox_files",
     "supports_code_execution",
     "supports_sandbox_file_uploads",

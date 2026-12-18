@@ -53,7 +53,7 @@ export function HorizontalStrategyDialog({
             <OpenInSiteLink href={wdkUrl} siteId={siteId} opens="strategy" />
           )}
         </DialogHeader>
-        <div className="flex-1 overflow-auto rounded-lg border border-border/70 bg-muted/20 p-4">
+        <div className="flex-1 overflow-auto rounded-lg border border-border/70 bg-muted/15 p-5">
           <HorizontalPipeline
             strategy={strategy}
             showDetails

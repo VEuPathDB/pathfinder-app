@@ -56,6 +56,9 @@ describe("DataCodeExecution", () => {
     );
     const img = screen.getByRole("img", { name: "Stage comparison plot" });
     expect(img).toHaveAttribute("src", "data:image/png;base64,iVBORw0KGgo=");
+    const download = screen.getByRole("link", { name: /Download PNG/i });
+    expect(download).toHaveAttribute("href", "data:image/png;base64,iVBORw0KGgo=");
+    expect(download).toHaveAttribute("download", "compare-log2fc-across-stages.png");
     expect(screen.queryByText(/# Compare log2FC/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Show code" }));
@@ -64,6 +67,27 @@ describe("DataCodeExecution", () => {
       "true",
     );
     expect(screen.getByText(/print\('top: PF3D7_0100100'\)/)).toBeInTheDocument();
+  });
+
+  it("assigns indexed filenames when multiple figures render in one card", () => {
+    render(
+      <DataCodeExecution
+        data={{
+          id: "run-3",
+          status: "completed",
+          title: "Signal peptide & TM plots!",
+          images: [
+            { dataUrl: "data:image/png;base64,AAA=", mediaType: "image/png" },
+            { dataUrl: "data:image/jpeg;base64,BBB=", mediaType: "image/jpeg" },
+          ],
+        }}
+      />,
+    );
+
+    const pngLink = screen.getByRole("link", { name: /Download PNG/i });
+    const jpgLink = screen.getByRole("link", { name: /Download JPG/i });
+    expect(pngLink).toHaveAttribute("download", "signal-peptide-tm-plots-1.png");
+    expect(jpgLink).toHaveAttribute("download", "signal-peptide-tm-plots-2.jpg");
   });
 
   it("shows stale notice when wire payload is invalid", () => {

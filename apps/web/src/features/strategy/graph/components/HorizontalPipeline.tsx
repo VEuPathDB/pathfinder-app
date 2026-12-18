@@ -1,11 +1,10 @@
 "use client";
 
 import type { Step, StepMark, Strategy } from "@strategist/shared";
-import { ArrowRight, Bookmark, Layers } from "lucide-react";
+import { Bookmark, Layers } from "lucide-react";
 
 import type { StepSelection } from "@/features/strategy/graph/components/CompactRows";
 import { HorizontalStepBox } from "@/features/strategy/graph/components/HorizontalStepBox";
-import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { findOrphanSteps } from "@/features/strategy/graph/orphans";
 import {
   buildPipelineStages,
@@ -14,7 +13,6 @@ import {
 } from "@/features/strategy/graph/utils/compactLayout";
 import { stepName } from "@/features/strategy/graph/utils/stepTitle";
 import { cn } from "@/lib/utils/cn";
-import { operatorBadge } from "@/lib/utils/operatorBadge";
 
 export interface HorizontalPipelineProps {
   strategy: Strategy;
@@ -23,15 +21,59 @@ export interface HorizontalPipelineProps {
   stepSelection?: StepSelection;
 }
 
-function HorizontalConnector() {
+function HorizontalStem({ flexible = false }: { flexible?: boolean }) {
   return (
     <div
       aria-hidden
-      className="flex shrink-0 items-center self-end pb-10 text-muted-foreground"
+      className={cn(
+        "h-px bg-muted-foreground/50",
+        flexible ? "min-w-4 flex-1" : "w-4 shrink-0",
+      )}
+    />
+  );
+}
+
+function HorizontalIncomingArrow({ flexible = false }: { flexible?: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className={cn("flex items-center", flexible ? "min-w-5 flex-1" : "w-6 shrink-0")}
     >
-      <div className="h-px w-3 bg-border" />
-      <ArrowRight className="-ml-0.5 size-3.5 shrink-0 text-border" />
+      <div className="h-px flex-1 bg-muted-foreground/50" />
+      <svg
+        width="7"
+        height="10"
+        viewBox="0 0 7 10"
+        className="shrink-0 text-muted-foreground"
+      >
+        <path d="M0 0L7 5L0 10Z" fill="currentColor" />
+      </svg>
     </div>
+  );
+}
+
+function DownwardArrow() {
+  return (
+    <div aria-hidden className="flex flex-col items-center">
+      <div className="h-4 w-px bg-muted-foreground/50" />
+      <svg
+        width="10"
+        height="7"
+        viewBox="0 0 10 7"
+        className="shrink-0 text-muted-foreground"
+      >
+        <path d="M0 0H10L5 7Z" fill="currentColor" />
+      </svg>
+    </div>
+  );
+}
+
+function StepFooter({ stepNumber }: { stepNumber: number | null }) {
+  if (stepNumber === null) return null;
+  return (
+    <span className="pointer-events-none absolute top-full mt-1.5 whitespace-nowrap text-xs font-medium tabular-nums text-muted-foreground">
+      Step {String(stepNumber)}
+    </span>
   );
 }
 
@@ -51,51 +93,43 @@ function StageStrip({
   stepSelection?: StepSelection;
 }) {
   const verticalFallback = depth > 2;
+  const isTopLevel = depth === 0;
+
   return (
     <div
       className={cn(
-        "flex gap-2",
-        verticalFallback ? "flex-col items-start" : "flex-row items-end",
+        "flex",
+        verticalFallback ? "flex-col items-start gap-2" : "flex-row items-end",
+        isTopLevel && !verticalFallback && "pb-7",
       )}
     >
       {stages.map((stage, idx) => {
-        const showConnector = idx > 0 && !verticalFallback;
+        const showIncoming = idx > 0 && !verticalFallback;
+        const showOutgoing = idx < stages.length - 1 && !verticalFallback;
+        const stepNumber = isTopLevel ? idx + 1 : null;
 
-        if (stage.kind === "start") {
+        if (stage.kind === "start" || stage.kind === "transform") {
+          const step = stage.kind === "start" ? stage.node.step : stage.step;
           return (
-            <div key={stage.node.step.id} className="flex items-end gap-2">
-              {showConnector && <HorizontalConnector />}
-              <HorizontalStepBox
-                step={stage.node.step}
-                fallbackRecordType={fallbackRecordType}
-                showDetails={showDetails}
-                {...(marks !== undefined && {
-                  mark: marks.get(stage.node.step.id) ?? "kept",
-                })}
-                {...(stepSelection !== undefined && { stepSelection })}
-              />
+            <div key={step.id} className="flex items-center">
+              {showIncoming && <HorizontalIncomingArrow />}
+              <div className="relative flex flex-col items-center">
+                <HorizontalStepBox
+                  step={step}
+                  fallbackRecordType={fallbackRecordType}
+                  showDetails={showDetails}
+                  {...(marks !== undefined && {
+                    mark: marks.get(step.id) ?? "kept",
+                  })}
+                  {...(stepSelection !== undefined && { stepSelection })}
+                />
+                <StepFooter stepNumber={stepNumber} />
+              </div>
+              {showOutgoing && <HorizontalStem />}
             </div>
           );
         }
 
-        if (stage.kind === "transform") {
-          return (
-            <div key={stage.step.id} className="flex items-end gap-2">
-              {showConnector && <HorizontalConnector />}
-              <HorizontalStepBox
-                step={stage.step}
-                fallbackRecordType={fallbackRecordType}
-                showDetails={showDetails}
-                {...(marks !== undefined && {
-                  mark: marks.get(stage.step.id) ?? "kept",
-                })}
-                {...(stepSelection !== undefined && { stepSelection })}
-              />
-            </div>
-          );
-        }
-
-        const operator = stage.combine.operator ?? "";
         const incomingStages = buildPipelineStagesFromNode(stage.incoming);
         const isSingleLeaf =
           incomingStages.length === 1 &&
@@ -114,8 +148,8 @@ function StageStrip({
             {...(stepSelection !== undefined && { stepSelection })}
           />
         ) : (
-          <div className="rounded-lg border border-dashed border-primary/45 bg-primary/5 p-2">
-            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-primary">
+          <div className="rounded-lg border border-dashed border-border bg-muted/20 px-3 py-2.5">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <GroupIcon className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{stage.expandedName ?? "Nested branch"}</span>
             </div>
@@ -131,28 +165,33 @@ function StageStrip({
         );
 
         return (
-          <div key={stage.combine.id} className="flex items-end gap-2">
-            {showConnector && <HorizontalConnector />}
-            <div className="flex shrink-0 flex-col items-center">
-              {branchContent}
-              <div aria-hidden className="h-4 w-px bg-border" />
-              <div className="mb-4 flex flex-col items-center gap-0.5 rounded-md border border-border bg-muted/70 px-2.5 py-1.5">
-                <VennIcon operator={operator} width={26} />
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {operatorBadge(operator)}
-                </span>
+          <div key={stage.combine.id} className="flex shrink-0 flex-col items-center">
+            {branchContent}
+            <DownwardArrow />
+            <div className="flex w-full items-center">
+              {showIncoming ? (
+                <HorizontalIncomingArrow flexible />
+              ) : (
+                <div aria-hidden className="flex-1" />
+              )}
+              <div className="relative flex flex-col items-center">
+                <HorizontalStepBox
+                  step={stage.combine}
+                  fallbackRecordType={fallbackRecordType}
+                  showDetails={showDetails}
+                  {...(marks !== undefined && {
+                    mark: marks.get(stage.combine.id) ?? "kept",
+                  })}
+                  {...(stepSelection !== undefined && { stepSelection })}
+                />
+                <StepFooter stepNumber={stepNumber} />
               </div>
+              {showOutgoing ? (
+                <HorizontalStem flexible />
+              ) : (
+                <div aria-hidden className="flex-1" />
+              )}
             </div>
-            <HorizontalConnector />
-            <HorizontalStepBox
-              step={stage.combine}
-              fallbackRecordType={fallbackRecordType}
-              showDetails={showDetails}
-              {...(marks !== undefined && {
-                mark: marks.get(stage.combine.id) ?? "kept",
-              })}
-              {...(stepSelection !== undefined && { stepSelection })}
-            />
           </div>
         );
       })}

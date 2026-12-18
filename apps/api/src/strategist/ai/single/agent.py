@@ -24,7 +24,7 @@ from strategist.ai.lead.lead_pins import (
 from strategist.ai.lead.linked_pages import pinned_linked_pages
 from strategist.ai.lead.turn_budget import pinned_limit_warning
 from strategist.ai.single.check_strategy import check_before_the_reply
-from strategist.ai.single.code_execution import CODE_EXECUTION_INSTRUCTIONS
+from strategist.ai.single.code_execution import code_execution_instructions
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
     EXPLORE_MODEL,
@@ -131,9 +131,9 @@ def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 def pinned_code_execution_rule(ctx: RunContext[LeadDeps]) -> str | None:
-    return (
-        CODE_EXECUTION_INSTRUCTIONS if ctx.deps.state.code_execution_enabled else None
-    )
+    if not ctx.deps.state.code_execution_enabled:
+        return None
+    return code_execution_instructions(ctx.model.model_id)
 
 
 def pinned_execution_plan(ctx: RunContext[LeadDeps]) -> str | None:

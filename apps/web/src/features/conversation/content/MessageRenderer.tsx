@@ -24,6 +24,7 @@ import { toast } from "sonner";
 
 import { isWithdrawnText } from "@/lib/conversations/withdrawnText";
 import { modelMarkdownComponents } from "@/lib/markdown/modelImage";
+import { remarkStripSandboxLinks } from "@/lib/markdown/stripSandboxLinks";
 import { useEntrance } from "@/lib/motion";
 
 import {
@@ -52,7 +53,7 @@ import { ToolApprovalControls } from "./parts/ToolApprovalControls";
 import { summarizeTurnActivity, TurnActivityProvider } from "./turnActivityContext";
 import { cn } from "@/lib/utils/cn";
 
-const markdownRemarkPlugins = [remarkGfm];
+const markdownRemarkPlugins = [remarkGfm, remarkStripSandboxLinks];
 
 const replyMarkdownComponents = { ...modelMarkdownComponents, a: VouchedLink };
 

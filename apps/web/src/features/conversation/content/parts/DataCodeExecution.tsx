@@ -2,7 +2,14 @@
 
 import type { CodeExecutionPart } from "@strategist/shared";
 import { codeExecutionPartSchema } from "@strategist/shared/generated/zod/codeExecutionPartSchema";
-import { AlertCircle, ChevronDown, ChevronRight, Code2, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronRight,
+  Code2,
+  Download,
+  Loader2,
+} from "lucide-react";
 import { useState, type ReactElement } from "react";
 import type { BundledLanguage } from "shiki";
 
@@ -43,6 +50,35 @@ function CodeStatusBadge({
 
 function blockLanguage(raw: string | undefined): BundledLanguage {
   return raw === "bash" ? "bash" : "python";
+}
+
+function figureFormatLabel(mediaType: string | undefined): string {
+  if (mediaType === "image/jpeg") return "JPG";
+  if (mediaType === "image/webp") return "WebP";
+  if (mediaType === "image/svg+xml") return "SVG";
+  return "PNG";
+}
+
+function figureExtension(mediaType: string | undefined): string {
+  if (mediaType === "image/jpeg") return "jpg";
+  if (mediaType === "image/webp") return "webp";
+  if (mediaType === "image/svg+xml") return "svg";
+  return "png";
+}
+
+function figureFilename(
+  title: string,
+  mediaType: string | undefined,
+  index: number,
+  total: number,
+): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const stem = slug || "figure";
+  const suffix = total > 1 ? `-${String(index + 1)}` : "";
+  return `${stem}${suffix}.${figureExtension(mediaType)}`;
 }
 
 function CodeExecutionCard({ data }: { data: CodeExecutionPart }): ReactElement {
@@ -110,19 +146,43 @@ function CodeExecutionCard({ data }: { data: CodeExecutionPart }): ReactElement 
 
           {images.length > 0 && (
             <div className="space-y-2" data-testid="code-execution-images">
-              {images.map((image, index) => (
-                <div
-                  key={`${data.id}-img-${String(index)}`}
-                  className="overflow-hidden rounded-md border border-border/70 bg-white p-2"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={image.dataUrl}
-                    alt={image.alt ?? "Generated figure"}
-                    className="h-auto max-w-full rounded"
-                  />
-                </div>
-              ))}
+              {images.map((image, index) => {
+                const format = figureFormatLabel(image.mediaType);
+                const filename = figureFilename(
+                  title,
+                  image.mediaType,
+                  index,
+                  images.length,
+                );
+                return (
+                  <figure
+                    key={`${data.id}-img-${String(index)}`}
+                    className="overflow-hidden rounded-md border border-border/70 bg-card"
+                  >
+                    <div className="bg-white p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={image.dataUrl}
+                        alt={image.alt ?? "Generated figure"}
+                        className="h-auto max-w-full rounded"
+                      />
+                    </div>
+                    <figcaption className="flex items-center justify-between gap-2 bg-muted/20 px-3 py-1.5 text-xs text-muted-foreground">
+                      <span className="min-w-0 truncate">
+                        {image.alt ?? "Generated figure"}
+                      </span>
+                      <a
+                        href={image.dataUrl}
+                        download={filename}
+                        className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 font-medium text-foreground transition-colors hover:bg-muted"
+                      >
+                        <Download className="size-3.5" aria-hidden />
+                        <span>Download {format}</span>
+                      </a>
+                    </figcaption>
+                  </figure>
+                );
+              })}
             </div>
           )}
         </div>

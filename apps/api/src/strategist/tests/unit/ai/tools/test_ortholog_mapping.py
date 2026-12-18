@@ -129,3 +129,11 @@ async def test_map_orthologs_source_genes_clones_multistep_subtree_ids(
     assert cloned_seed.primary_input.search_name == "GenesWithSignalPeptide"
     assert cloned_seed.secondary_input is not None
     assert cloned_seed.secondary_input.search_name == "GenesByTransmembraneDomains"
+
+
+def test_map_orthologs_docstring_points_to_paralog_count_for_single_copy() -> None:
+    """Tool docstring notes paralog expansion and points to GenesByParalogCount."""
+    doc = " ".join((map_orthologs.__doc__ or "").split())
+
+    assert "includes paralogs" in doc
+    assert "GenesByParalogCount" in doc
