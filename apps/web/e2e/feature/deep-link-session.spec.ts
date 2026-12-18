@@ -30,7 +30,7 @@ test.describe("A deep link opened on the website login alone", () => {
         timeout: 30_000,
       });
       await expect(page.getByTestId("spend-ring")).toHaveAccessibleName(
-        /^Monthly spend \d+% of allowance$/,
+        /^Monthly usage \d+% \([\d,]+ credits? remaining\)$/,
       );
       expect(refused).toEqual([]);
     } finally {
@@ -78,7 +78,7 @@ test.describe("A deep link opened on the website login alone", () => {
         timeout: 30_000,
       });
       await expect(page.getByTestId("spend-ring")).toHaveAccessibleName(
-        /^Monthly spend \d+% of allowance$/,
+        /^Monthly usage \d+% \([\d,]+ credits? remaining\)$/,
       );
       expect(requests.filter((line) => line.includes(" 401 "))).toEqual([]);
     } finally {
