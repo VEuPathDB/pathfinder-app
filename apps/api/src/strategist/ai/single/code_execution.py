@@ -10,11 +10,13 @@ from typing import cast
 from pydantic_ai import BinaryContent, UploadedFile
 from pydantic_ai.messages import UserContent
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.ui.vercel_ai.request_types import FileUIPart, TextUIPart
 
 from strategist.ai.conversation.attachments import (
     DATA_MEDIA_TYPES,
     INLINE_DATA_FILE_MAX_BYTES,
 )
+from strategist.platform.model_keys import is_mock_deployment
 from strategist.platform.sandbox_files import (
     delete_sandbox_files,
     upload_sandbox_file,
@@ -29,8 +31,13 @@ CODE_EXECUTION_INSTRUCTIONS = (
     "## Python analysis\n"
     "You have a Python code-execution sandbox for statistics, ranking, custom comparisons, "
     "uploaded table analysis, and figures. Keep VEuPathDB search and strategy work on the "
-    "site tools, add short ``#`` comments on non-obvious cutoffs or weights, and print "
-    "sample sizes and missing-value counts clearly in stdout."
+    "site tools, start every script with a short ``# <title>`` comment on line 1, add "
+    "short ``#`` comments on non-obvious cutoffs or weights, and print sample sizes and "
+    "missing-value counts clearly in stdout.\n"
+    "For matplotlib figures, save a PNG (e.g. ``fig.savefig('figure.png', dpi=150, "
+    "bbox_inches='tight')``) AND call ``plt.show()`` before closing so the figure renders "
+    "inline across providers. Never emit ``sandbox:`` download links or raw ``<svg>`` "
+    "markup in your Markdown reply."
 )
 
 
@@ -98,10 +105,21 @@ def _gemini_preview_block(filename: str, data: bytes) -> str:
     )
 
 
-def _mounted_note(filename: str, data: bytes, identifier: str) -> str:
+def _mounted_note(filename: str, data: bytes, mounted: UploadedFile) -> str:
+    identifier = mounted.identifier or filename
+    if mounted.provider_name == "openai":
+        location = (
+            f"at `/mnt/data/{mounted.file_id}-{identifier}` "
+            f"(or `glob.glob('/mnt/data/*{identifier}')`)"
+        )
+    else:
+        location = (
+            f"in the sandbox container (file ID `{mounted.file_id}`; "
+            f"check `./{identifier}` or locate `*{identifier}` under `/files` or `/mnt`)"
+        )
     preview = _head_lines(data.decode("utf-8", errors="replace"), _PREVIEW_LINES)
     return (
-        f"Mounted data file `{identifier}` ({len(data)} bytes) in the Python sandbox. "
+        f"Mounted data file `{identifier}` ({len(data)} bytes) {location}.\n"
         f"Preview:\n```text\n{preview}\n```"
     )
 
@@ -110,14 +128,51 @@ def _is_data_binary(item: UserContent) -> bool:
     return isinstance(item, BinaryContent) and item.media_type in DATA_MEDIA_TYPES
 
 
+def _next_filename(
+    file_parts: Sequence[FileUIPart],
+    file_cursor: list[int],
+    item: BinaryContent,
+    data_index: int,
+) -> str:
+    idx = file_cursor[0]
+    file_cursor[0] += 1
+    if idx < len(file_parts) and file_parts[idx].filename:
+        return file_parts[idx].filename or f"data_{data_index}.csv"
+    return item.identifier or f"data_{data_index}.csv"
+
+
+async def _rewrite_data_item(
+    item: BinaryContent,
+    *,
+    filename: str,
+    model_id: str,
+    can_upload: bool,
+    uploaded: list[UploadedFile],
+) -> UserContent:
+    if can_upload:
+        mounted = await upload_sandbox_file(
+            model_id,
+            filename=filename,
+            data=item.data,
+            media_type=item.media_type,
+        )
+        if mounted is not None:
+            uploaded.append(mounted)
+            return _mounted_note(filename, item.data, mounted)
+    if len(item.data) <= INLINE_DATA_FILE_MAX_BYTES:
+        return _inline_text_block(filename, item.media_type, item.data)
+    return _gemini_preview_block(filename, item.data)
+
+
 @asynccontextmanager
 async def prepare_sandbox_files(
     prompt: str | Sequence[UserContent] | None,
     *,
     model_id: str,
     enabled: bool,
+    user_parts: Sequence[TextUIPart | FileUIPart] = (),
 ) -> AsyncIterator[tuple[str | Sequence[UserContent] | None, list[UploadedFile]]]:
-    """Rewrite tabular attachments into inline text or mounted sandbox files."""
+    """Rewrite tabular attachments into mounted sandbox files or inline text."""
     if not enabled or prompt is None or isinstance(prompt, str):
         yield prompt, []
         return
@@ -127,37 +182,27 @@ async def prepare_sandbox_files(
 
     uploaded: list[UploadedFile] = []
     rewritten: list[UserContent] = []
-    can_upload = supports_sandbox_file_uploads(model_id)
+    file_parts = [part for part in user_parts if isinstance(part, FileUIPart)]
+    file_cursor = [0]
+    can_upload = supports_sandbox_file_uploads(model_id) and not is_mock_deployment()
     try:
         for index, item in enumerate(prompt):
-            if (
-                not isinstance(item, BinaryContent)
-                or item.media_type not in DATA_MEDIA_TYPES
-            ):
+            if not isinstance(item, BinaryContent):
                 rewritten.append(item)
                 continue
-            filename = item.identifier or f"data_{index + 1}.csv"
-            if len(item.data) <= INLINE_DATA_FILE_MAX_BYTES:
-                rewritten.append(
-                    _inline_text_block(filename, item.media_type, item.data)
-                )
+            filename = _next_filename(file_parts, file_cursor, item, index + 1)
+            if item.media_type not in DATA_MEDIA_TYPES:
+                rewritten.append(item)
                 continue
-            if can_upload:
-                mounted = await upload_sandbox_file(
-                    model_id,
+            rewritten.append(
+                await _rewrite_data_item(
+                    item,
                     filename=filename,
-                    data=item.data,
-                    media_type=item.media_type,
+                    model_id=model_id,
+                    can_upload=can_upload,
+                    uploaded=uploaded,
                 )
-                if mounted is not None:
-                    uploaded.append(mounted)
-                    rewritten.append(
-                        _mounted_note(
-                            filename, item.data, mounted.identifier or filename
-                        )
-                    )
-                    continue
-            rewritten.append(_gemini_preview_block(filename, item.data))
+            )
         yield rewritten, uploaded
     finally:
         await delete_sandbox_files(model_id, uploaded)

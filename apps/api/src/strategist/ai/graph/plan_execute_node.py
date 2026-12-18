@@ -100,12 +100,18 @@ def _plan_toolset(writer: Any) -> FunctionToolset[LeadDeps]:
         step_id: str,
         status: PlanStepStatus,
         note: str = "",
+        next_step_id: str | None = None,
     ) -> str:
-        """Update one step in the live checklist (status: pending, in_progress, done, failed, skipped)."""
+        """Update one step in the live checklist (and optionally start ``next_step_id``)."""
         plan = ctx.deps.state.domain.active_plan
         if plan is None:
             return "No active execution plan."
-        updated = plan.with_step_status(step_id, status, note=note or None)
+        updated = plan.with_step_status(
+            step_id,
+            status,
+            note=note or None,
+            next_step_id=next_step_id or None,
+        )
         ctx.deps.state.domain.active_plan = updated
         emit_execution_plan(writer, updated)
         return updated.checklist_text()

@@ -37,7 +37,7 @@ _MAX_QUESTIONS: Final = 2
 _MAX_QUESTION_CHARS: Final = 140
 _FOLLOW_UP_USAGE_LIMITS: Final = UsageLimits(
     request_limit=2,
-    output_tokens_limit=256,
+    output_tokens_limit=1024,
 )
 
 _FOLLOW_UP_INSTRUCTIONS: Final = """\

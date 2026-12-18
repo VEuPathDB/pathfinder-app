@@ -71,24 +71,30 @@ class ExecutionPlan(CamelModel):
         status: PlanStepStatus,
         *,
         note: str | None = None,
+        next_step_id: str | None = None,
     ) -> ExecutionPlan:
-        """Return a copy with ``step_id`` updated (and subsequent step started if needed)."""
+        """Return a copy with ``step_id`` updated (and ``next_step_id`` started if given)."""
         clean_note = note.strip() if note and note.strip() else None
-        updated = [
-            step.model_copy(
-                update={
-                    "status": status,
-                    "note": clean_note if clean_note is not None else step.note,
-                }
-            )
-            if step.id == step_id
-            else (
-                step.model_copy(update={"status": "done"})
-                if status == "in_progress" and step.status == "in_progress"
-                else step
-            )
-            for step in self.steps
-        ]
+        advancing = status == "in_progress" or (
+            next_step_id is not None and next_step_id != step_id
+        )
+        updated: list[ExecutionPlanStep] = []
+        for step in self.steps:
+            if step.id == step_id:
+                updated.append(
+                    step.model_copy(
+                        update={
+                            "status": status,
+                            "note": clean_note if clean_note is not None else step.note,
+                        }
+                    )
+                )
+            elif next_step_id is not None and step.id == next_step_id:
+                updated.append(step.model_copy(update={"status": "in_progress"}))
+            elif advancing and step.status == "in_progress":
+                updated.append(step.model_copy(update={"status": "done"}))
+            else:
+                updated.append(step)
         return self.model_copy(update={"steps": tuple(updated)})
 
     def with_revised_steps(self, titles: Sequence[str]) -> ExecutionPlan:

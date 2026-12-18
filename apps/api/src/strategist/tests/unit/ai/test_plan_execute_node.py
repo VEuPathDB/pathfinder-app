@@ -243,3 +243,31 @@ def test_needs_sparse_review_and_replan_keeps_done_steps() -> None:
     assert ReviewVerdict(
         action="replan", revised_steps=["Retry"], guidance="Relax threshold"
     ).revised_steps == ["Retry"]
+
+
+def test_with_step_status_advances_next_step_and_instructions_require_batching() -> (
+    None
+):
+    pair = resolve_plan_execute_pair("openai")
+    plan = ExecutionPlan.from_titles(
+        plan_id="plan-advance",
+        goal="Investigate gametocyte surface genes",
+        titles=["Search expression", "Combine filters", "Summarize"],
+        planner_model=pair.planner.model_id,
+        executor_model=pair.executor.model_id,
+    )
+    advanced = plan.with_step_status(
+        "s1",
+        "done",
+        note="Found 1728 genes",
+        next_step_id="s2",
+    )
+    assert [(s.id, s.status, s.note) for s in advanced.steps] == [
+        ("s1", "done", "Found 1728 genes"),
+        ("s2", "in_progress", None),
+        ("s3", "pending", None),
+    ]
+    instructions = _plan_execute_planner.format_plan_instructions(plan)
+    assert "next_step_id" in instructions
+    assert "in the same" in instructions.lower()
+    assert "never spend a separate turn" in instructions.lower()

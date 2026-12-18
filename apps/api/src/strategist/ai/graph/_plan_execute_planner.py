@@ -193,11 +193,14 @@ async def review_execution_plan(ctx: ReviewContext) -> ReviewVerdict:
 
 
 def format_plan_instructions(plan: ExecutionPlan) -> str:
-    """Dynamic instructions reminding the executor to update the live checklist."""
+    """Dynamic instructions reminding the executor to update the live checklist efficiently."""
     return (
         "## Execution plan\n"
-        "Work through the plan below and call ``update_plan_step`` as each step "
-        "starts, completes, or hits a blocker so the live checklist stays current:\n"
+        "Step ``s1`` is already ``in_progress`` -- begin executing its tools immediately. "
+        "Always call ``update_plan_step`` in the same parallel tool-call batch as your "
+        "research, strategy, or Python tools, and pass ``next_step_id`` to complete the "
+        "current step and start the next one in a single call. Never spend a separate turn "
+        "calling only ``update_plan_step``.\n"
         f"{plan.checklist_text()}"
     )
 

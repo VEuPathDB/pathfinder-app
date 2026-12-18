@@ -71,8 +71,14 @@ def _check_kind(
     *,
     code_execution_enabled: bool,
 ) -> None:
-    if code_execution_enabled and part.media_type in DATA_MEDIA_TYPES:
-        return
+    if part.media_type in DATA_MEDIA_TYPES:
+        if code_execution_enabled:
+            return
+        msg = (
+            f"{name} is {part.media_type}; enable Python code execution in Settings "
+            "to attach CSV, TSV or JSON data files."
+        )
+        raise AttachmentNotReadableError(msg)
     kind = next((k for k in _KINDS if part.media_type in k.media_types), None)
     if kind is None:
         msg = f"{name} is {part.media_type}; Strategist reads {_KINDS_READ}."

@@ -156,6 +156,7 @@ async def _drive_stream_events(
             turn.prompt,
             model_id=config.model.model_id,
             enabled=code_enabled,
+            user_parts=deps.state.user_parts,
         ) as (prepared_prompt, uploaded_files):
             capabilities = _build_capabilities(
                 config, run, uploaded_files, code_enabled=code_enabled

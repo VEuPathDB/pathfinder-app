@@ -38,7 +38,11 @@ _MAX_IMAGE_BYTES = 5 * 1024 * 1024
 _MAX_IMAGES = 6
 _MAX_TITLE_CHARS = 80
 _HEREDOC_RE = re.compile(
-    r"python3?\s+-\s+<<['\"]?([A-Za-z_]\w*)['\"]?\n(?P<body>.*)\n\1\s*$",
+    r"python3?(?:\s+-)?\s+<<-?\s*['\"]?([A-Za-z_]\w*)['\"]?\n(?P<body>.*?)\n\1(?:\s|$)",
+    re.DOTALL,
+)
+_SCRIPT_HEREDOC_RE = re.compile(
+    r"cat\s+>\s*\S+\.py\s+<<-?\s*['\"]?([A-Za-z_]\w*)['\"]?\n(?P<body>.*?)\n\1(?:\s|$)",
     re.DOTALL,
 )
 _INLINE_PY_RE = re.compile(r"^python3?\s+-c\s+(['\"])(?P<body>.*)\1\s*$", re.DOTALL)
@@ -62,6 +66,8 @@ def _parse_args_dict(raw: str | dict[str, Any] | None) -> dict[str, Any]:
 def _unwrap_bash_command(command: str) -> tuple[str, str]:
     stripped = command.strip()
     if match := _HEREDOC_RE.search(stripped):
+        return match.group("body").rstrip(), "python"
+    if match := _SCRIPT_HEREDOC_RE.search(stripped):
         return match.group("body").rstrip(), "python"
     if match := _INLINE_PY_RE.match(stripped):
         return match.group("body").replace("\\n", "\n"), "python"
