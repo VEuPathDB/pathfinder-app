@@ -121,7 +121,7 @@ describe("buildChatRequestBody", () => {
     expect("planExecute" in out).toBe(false);
   });
 
-  it("includes codeExecutionEnabled=false and planExecute options when set", () => {
+  it("includes codeExecutionEnabled=false when set", () => {
     const out = buildChatRequestBody({
       conversationId: "c1",
       siteId: "plasmodb",
@@ -130,12 +130,9 @@ describe("buildChatRequestBody", () => {
       messages: [],
       baseBody: undefined,
       codeExecutionEnabled: false,
-      planExecute: true,
-      planExecuteProvider: "anthropic",
     });
     expect(out["codeExecutionEnabled"]).toBe(false);
-    expect(out["planExecute"]).toBe(true);
-    expect(out["planExecuteProvider"]).toBe("anthropic");
+    expect("planExecute" in out).toBe(false);
   });
 });
 

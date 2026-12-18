@@ -33,7 +33,7 @@ export function CompactSubstrategyGroup({
   geneCount?: number | null | undefined;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const Icon = isSavedSubstrategy ? Bookmark : Layers;
   const ToggleIcon = open ? ChevronDown : ChevronRight;
   return (
@@ -47,7 +47,7 @@ export function CompactSubstrategyGroup({
         onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-medium text-primary transition-colors hover:bg-primary/10"
       >
-        <ToggleIcon className="size-3.5 shrink-0" aria-hidden />
+        <ToggleIcon className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
         <Icon className="size-3 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
         {typeof geneCount === "number" && (

@@ -201,7 +201,7 @@ describe("a turn read as a timeline", () => {
     render(<Thread content={[...TIMELINE, usage]} />);
 
     expect(screen.getByTestId("trace-usage")).toHaveTextContent(
-      `${DEFAULT_MODEL.modelName} - 41.8K, $0.01`,
+      `${DEFAULT_MODEL.modelName} - 41.8K, 1 credit`,
     );
   });
 

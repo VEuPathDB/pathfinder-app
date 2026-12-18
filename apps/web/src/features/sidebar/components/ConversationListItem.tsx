@@ -43,14 +43,15 @@ export function ConversationListItem({
   onToggleSaved,
   onDuplicate,
 }: ConversationListItemProps) {
-  const metaParts: string[] = [];
+  const metaParts: string[] = [formatSidebarTime(item.updatedAt)];
   if (item.assistantId !== DEFAULT_ASSISTANT_ID) {
     metaParts.push(assistantLabel(item.assistantId));
   }
-  if (item.stepCount > 0) {
-    metaParts.push(`${item.stepCount} strategy step${item.stepCount === 1 ? "" : "s"}`);
-  }
-  metaParts.push(formatSidebarTime(item.updatedAt));
+  metaParts.push(
+    item.stepCount > 0
+      ? `${item.stepCount} strategy step${item.stepCount === 1 ? "" : "s"}`
+      : "No strategy",
+  );
 
   return (
     <div

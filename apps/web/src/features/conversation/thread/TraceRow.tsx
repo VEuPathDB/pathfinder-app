@@ -75,7 +75,8 @@ export function TraceRow({ row, nameFor }: TraceRowProps): ReactElement {
           className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
         >
           <ChevronRight
-            className={cn("size-3 transition-transform", open && "rotate-90")}
+            strokeWidth={2.5}
+            className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
           />
         </button>
       </div>

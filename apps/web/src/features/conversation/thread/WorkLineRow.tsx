@@ -63,7 +63,8 @@ function Toggle({
       className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
     >
       <ChevronRight
-        className={cn("size-4 transition-transform", open && "rotate-90")}
+        strokeWidth={2.5}
+        className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
       />
       {children}
     </button>
@@ -114,7 +115,7 @@ export function WorkLineRow({
   showConnector = false,
 }: WorkLineRowProps): ReactElement {
   const [open, setOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpenOverride, setDetailsOpenOverride] = useState<boolean | null>(null);
   const { data: sites = [] } = useQuery(sitesOptions());
   const selectedSite = useSessionStore((s) => s.selectedSite);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -138,7 +139,10 @@ export function WorkLineRow({
   const reason = line.reason ?? "";
   const result = line.result ?? "";
   const canToggleLookup = hasLookupResults && status !== "running";
-  const canToggleDetails = (hasLookupResults || hasResearch) && status !== "running";
+  const canToggleDetails =
+    (details !== null || hasLookupResults || hasResearch) && status !== "running";
+  const defaultDetailsOpen = details?.kind === "probes";
+  const detailsOpen = detailsOpenOverride ?? defaultDetailsOpen;
   const inlineResult =
     status !== "running" &&
     !hasLookupResults &&
@@ -148,24 +152,29 @@ export function WorkLineRow({
     !result.includes("\n");
   const rawCalls = showRaw && rows.length > 0;
 
+  // Keep the tool's own icon in the timeline circle for every settled status;
+  // only in-flight rows show the spinner there.
   const nodeIcon = isInFlight ? (
     <StatusIcon className="size-4 animate-spin" aria-hidden />
-  ) : status === "ok" ? (
-    details?.kind === "combine" ? (
-      <VennIcon operator={details.combined.operator} width={18} />
-    ) : (
-      <WorkCategoryIcon toolNames={toolNames} className="size-4" />
-    )
+  ) : details?.kind === "combine" ? (
+    <VennIcon operator={details.combined.operator} width={25} />
   ) : (
+    <WorkCategoryIcon toolNames={toolNames} className="size-4" />
+  );
+
+  const showStatusBadge = !isInFlight && status !== "ok";
+  const statusBadge = showStatusBadge ? (
     <span
+      data-testid="work-line-status-badge"
+      data-status={status}
       role="img"
       aria-label={glyph.label}
       title={glyph.label}
-      className="inline-flex items-center"
+      className={cn("inline-flex shrink-0 items-center", tone.mark)}
     >
       <StatusIcon className="size-4" aria-hidden />
     </span>
-  );
+  ) : null;
 
   const badgeText = canToggleLookup
     ? formatLookupBadge(localSearches.length, related.length) || result
@@ -176,16 +185,21 @@ export function WorkLineRow({
         : "";
 
   const trailing =
-    badgeText !== "" ? (
-      <span
-        data-testid="work-line-result"
-        className={cn(
-          "rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
-          tone.pill,
+    badgeText !== "" || statusBadge !== null ? (
+      <>
+        {badgeText !== "" && (
+          <span
+            data-testid="work-line-result"
+            className={cn(
+              "rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+              tone.pill,
+            )}
+          >
+            {badgeText}
+          </span>
         )}
-      >
-        {badgeText}
-      </span>
+        {statusBadge}
+      </>
     ) : null;
 
   const actions =
@@ -246,8 +260,7 @@ export function WorkLineRow({
     ) : null;
 
   const hasExpandedContent =
-    details !== null ||
-    (detailsOpen && (hasLookupResults || hasResearch)) ||
+    (detailsOpen && (details !== null || hasLookupResults || hasResearch)) ||
     (open && rawCalls);
 
   return (
@@ -268,12 +281,14 @@ export function WorkLineRow({
       actions={actions}
       subtitle={subtitle}
       open={canToggleDetails ? detailsOpen : false}
-      onToggle={canToggleDetails ? () => setDetailsOpen(!detailsOpen) : undefined}
+      onToggle={
+        canToggleDetails ? () => setDetailsOpenOverride(!detailsOpen) : undefined
+      }
       showConnector={showConnector}
     >
       {hasExpandedContent && (
         <div className="space-y-2.5">
-          <WorkLineDetails details={details} activeSite={activeSite} />
+          {detailsOpen && <WorkLineDetails details={details} activeSite={activeSite} />}
           {detailsOpen && hasLookupResults && (
             <RelatedExperiments localSearches={localSearches} experiments={related} />
           )}

@@ -69,6 +69,7 @@ async def probe_search(
     ],
     extra_columns: list[str] | None = None,
     check_gene_ids: list[str] | None = None,
+    explanation: str | None = None,
     sample_limit: Annotated[int, Field(ge=0, le=MAX_SAMPLE_CAP)] = SAMPLE_LIMIT,
 ) -> ToolReturn[ProbeBatchResult]:
     """Run 1 to 8 searches concurrently without creating strategy steps, keeping
@@ -86,6 +87,10 @@ async def probe_search(
         extra_columns: Optional extra columns to include on sample gene records.
         check_gene_ids: Optional known anchor gene IDs to check for presence in
             each probed draft.
+        explanation: Optional 1-2 sentence researcher-facing summary explaining
+            why these searches are being tested and how any ``check_gene_ids``
+            reference genes or citations act as controls. Rendered directly
+            above the probe results table.
         sample_limit: Max sample genes returned per probe (0 to 20, default 12).
     """
     entries, stored_entries, last_handle = await run_deduped_probe_batch(
@@ -116,8 +121,13 @@ async def probe_search(
         action = f"Checked {len(entries)} searches"
         res_line = batch_probe_result_line(entries)
         status = "warn" if has_warn else "ok"
+    cleaned_explanation = (
+        explanation.strip() if explanation and explanation.strip() else None
+    )
     return with_summary(
-        ProbeBatchResult(probes=entries, overlaps=overlaps),
+        ProbeBatchResult(
+            probes=entries, overlaps=overlaps, explanation=cleaned_explanation
+        ),
         action=action,
         result=res_line,
         ctx=ctx,

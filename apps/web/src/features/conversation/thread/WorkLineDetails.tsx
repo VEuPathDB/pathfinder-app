@@ -1,28 +1,21 @@
 "use client";
 
 import type { SiteResponse } from "@strategist/shared";
-import { AlertTriangle, CircleSlash, ExternalLink, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
-import { siteSearchUrl } from "@/lib/sites/siteAppUrl";
 import { cn } from "@/lib/utils/cn";
 import { plainCombineVerb } from "@/lib/utils/operatorBadge";
 
+import { ProbeDetailsTable } from "./ProbeDetailsTable";
 import { AnchorSummary } from "./ReferenceGenes";
-
 import type {
+  CheckStrategyMismatch,
   CombineResult,
   FunnelStep,
   ParsedWorkLineDetails,
-  ProbeEntry,
 } from "./workLineDetailsSchemas";
-
-function formatProbeCount(total: number | null | undefined, cap?: boolean): string {
-  if (typeof total !== "number") return "--";
-  const base = total.toLocaleString();
-  return cap === true ? `${base}+ genes` : `${base} genes`;
-}
 
 function formatStepChange(step: FunnelStep): string {
   if (typeof step.keptPercent === "number")
@@ -30,144 +23,6 @@ function formatStepChange(step: FunnelStep): string {
   if (typeof step.addedCount === "number")
     return `+${step.addedCount.toLocaleString()}`;
   return "--";
-}
-
-function ProbeCountPill({ entry }: { entry: ProbeEntry }): ReactElement {
-  if (entry.error != null && entry.error !== "") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive tabular-nums">
-        <X className="size-3 shrink-0" aria-hidden />
-        <span>Error</span>
-      </span>
-    );
-  }
-  const isEmpty = entry.totalCount === 0;
-  const hasFlags = entry.flags.length > 0;
-  const toneClass =
-    isEmpty || hasFlags ? "bg-warning/15 text-warning" : "bg-muted text-foreground";
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
-        toneClass,
-      )}
-    >
-      {isEmpty ? (
-        <CircleSlash className="size-3 shrink-0" aria-hidden />
-      ) : hasFlags ? (
-        <AlertTriangle className="size-3 shrink-0" aria-hidden />
-      ) : null}
-      <span>{formatProbeCount(entry.totalCount, entry.readToCap)}</span>
-    </span>
-  );
-}
-
-function ProbeTable({
-  probes,
-  activeSite,
-}: {
-  probes: readonly ProbeEntry[];
-  activeSite?: SiteResponse | null | undefined;
-}): ReactElement {
-  return (
-    <div
-      data-testid="work-line-probe-details"
-      className="overflow-hidden rounded-md border border-border/60 bg-background"
-    >
-      <table className="w-full border-collapse text-left text-sm">
-        <thead>
-          <tr className="bg-muted/40 text-xs font-medium text-foreground/75">
-            <th scope="col" className="px-3 py-1.5 font-medium">
-              Search
-            </th>
-            <th scope="col" className="px-3 py-1.5 text-right font-medium">
-              Result
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/50">
-          {probes.map((probe, idx) => {
-            const displayName =
-              probe.searchDisplayName != null && probe.searchDisplayName !== ""
-                ? probe.searchDisplayName
-                : probe.label;
-            const distinctGoal =
-              probe.searchDisplayName != null &&
-              probe.searchDisplayName !== "" &&
-              probe.searchDisplayName !== probe.label;
-            const flags = probe.flags;
-            const searchUrl =
-              activeSite !== undefined &&
-              activeSite !== null &&
-              probe.searchName != null &&
-              probe.searchName !== ""
-                ? siteSearchUrl(activeSite, probe.recordType, probe.searchName)
-                : null;
-            return (
-              <tr key={`${probe.label}-${idx}`}>
-                <td className="px-3 py-2 align-top">
-                  <div>
-                    {searchUrl === null ? (
-                      <span className="font-medium text-foreground">{displayName}</span>
-                    ) : (
-                      <a
-                        href={searchUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
-                      >
-                        {displayName}
-                        <ExternalLink
-                          className="ml-1 inline size-3 align-baseline opacity-60"
-                          aria-hidden
-                        />
-                      </a>
-                    )}
-                    {distinctGoal && (
-                      <span className="ml-1.5 text-foreground/75">
-                        {`(${probe.label})`}
-                      </span>
-                    )}
-                  </div>
-                  {probe.parameterSummary != null && probe.parameterSummary !== "" && (
-                    <p className="mt-0.5 text-xs text-foreground/75">
-                      {probe.parameterSummary}
-                    </p>
-                  )}
-                  {probe.error != null && probe.error !== "" && (
-                    <p className="mt-1 flex items-start gap-1.5 text-xs text-destructive">
-                      <X className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                      <span>{probe.error}</span>
-                    </p>
-                  )}
-                  {flags.map((flag, fIdx) => (
-                    <p
-                      key={`${flag.kind}-${fIdx}`}
-                      className={cn(
-                        "mt-1 flex items-start gap-1.5 text-xs",
-                        flag.severity === "error" ? "text-destructive" : "text-warning",
-                      )}
-                    >
-                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                      <span>{flag.message}</span>
-                    </p>
-                  ))}
-                  <AnchorSummary
-                    held={probe.heldAnchors}
-                    notHeld={probe.notHeldAnchors}
-                    activeSite={activeSite}
-                  />
-                </td>
-                <td className="px-3 py-2 text-right align-top whitespace-nowrap">
-                  <ProbeCountPill entry={probe} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 function CombineTable({
@@ -189,7 +44,7 @@ function CombineTable({
       className="overflow-hidden rounded-md border border-border/60 bg-background"
     >
       <div className="flex items-center gap-2 bg-muted/40 px-3 py-1.5 text-xs">
-        <VennIcon operator={combined.operator} width={18} />
+        <VennIcon operator={combined.operator} width={24} />
         <span className="font-medium text-foreground/75">
           {plainCombineVerb(combined.operator)}
         </span>
@@ -243,8 +98,10 @@ function CombineTable({
             <p
               key={`${flag.kind}-${idx}`}
               className={cn(
-                "flex items-start gap-1.5 text-xs",
-                flag.severity === "error" ? "text-destructive" : "text-warning",
+                "flex items-start gap-1.5 rounded border px-2 py-1 text-xs",
+                flag.severity === "error"
+                  ? "border-destructive/30 bg-destructive/10 text-destructive"
+                  : "border-warning/30 bg-warning/15 text-warning",
               )}
             >
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -253,6 +110,47 @@ function CombineTable({
           ))}
           <AnchorSummary held={held} notHeld={notHeld} activeSite={activeSite} />
         </div>
+      )}
+    </div>
+  );
+}
+
+function CheckStrategyDetails({
+  mismatches,
+  strategy,
+}: {
+  mismatches: readonly CheckStrategyMismatch[];
+  strategy: readonly string[];
+}): ReactElement {
+  return (
+    <div
+      data-testid="work-line-check-details"
+      className="space-y-2 rounded-md border border-border/60 bg-background p-3 text-xs"
+    >
+      {mismatches.length === 0 ? (
+        <p className="flex items-center gap-1.5 font-medium text-success">
+          <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+          <span>Matches the request</span>
+        </p>
+      ) : (
+        <div className="space-y-1.5">
+          {mismatches.map((mismatch, idx) => (
+            <p
+              key={`${mismatch.kind}-${idx}`}
+              className="flex items-start gap-1.5 rounded border border-warning/30 bg-warning/15 px-2 py-1 text-warning"
+            >
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>{mismatch.detail}</span>
+            </p>
+          ))}
+        </div>
+      )}
+      {strategy.length > 0 && (
+        <ul className="space-y-0.5 rounded bg-muted/25 p-2 text-foreground/80">
+          {strategy.map((line, idx) => (
+            <li key={`${line}-${idx}`}>{line}</li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -267,7 +165,21 @@ export function WorkLineDetails({
 }): ReactElement | null {
   if (details === null) return null;
   if (details.kind === "probes") {
-    return <ProbeTable probes={details.probes} activeSite={activeSite} />;
+    return (
+      <ProbeDetailsTable
+        probes={details.probes}
+        explanation={details.explanation ?? null}
+        activeSite={activeSite}
+      />
+    );
+  }
+  if (details.kind === "check") {
+    return (
+      <CheckStrategyDetails
+        mismatches={details.mismatches}
+        strategy={details.strategy}
+      />
+    );
   }
   return <CombineTable combined={details.combined} activeSite={activeSite} />;
 }

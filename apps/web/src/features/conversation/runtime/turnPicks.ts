@@ -1,4 +1,3 @@
-import type { ModelProvider } from "@strategist/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useListModels";
 
@@ -13,8 +12,6 @@ interface RolePicks {
   models: PhaseModelMap;
   reasoning: PhaseReasoningMap;
   codeExecutionEnabled: boolean;
-  planExecute: boolean;
-  planExecuteProvider: ModelProvider | null;
 }
 
 function forgetUnlistedPicks(queryClient: QueryClient): void {
@@ -31,18 +28,11 @@ function forgetUnlistedPicks(queryClient: QueryClient): void {
 
 export function picksForTheTurn(queryClient: QueryClient): RolePicks {
   forgetUnlistedPicks(queryClient);
-  const {
-    phaseModels,
-    phaseReasoning,
-    codeExecutionEnabled,
-    planExecuteEnabled,
-    planExecuteProvider,
-  } = useSettingsStore.getState();
+  const { phaseModels, phaseReasoning, codeExecutionEnabled } =
+    useSettingsStore.getState();
   return {
     models: phaseModels,
     reasoning: phaseReasoning,
     codeExecutionEnabled,
-    planExecute: planExecuteEnabled,
-    planExecuteProvider,
   };
 }

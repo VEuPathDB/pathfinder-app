@@ -9,6 +9,7 @@ from veupathdb import JSONObject, strip_html_tags
 from veupathdb.errors import ValidationError
 from veupathdb.wdk import (
     DownloadFormat,
+    WDKAttributeField,
     WDKRecordInstance,
     WDKRecordType,
     WDKSearch,
@@ -76,12 +77,18 @@ def report_row(record: WDKRecordInstance, attributes: Sequence[str]) -> JSONObje
     return {"id": record.display_name, **texts}
 
 
-def _report_columns(record_type: WDKRecordType, search: WDKSearch) -> list[str]:
+def report_attribute_fields(
+    record_type: WDKRecordType, search: WDKSearch
+) -> list[WDKAttributeField]:
     fields = [
         *record_type.attributes,
         *search.dynamic_attributes,
     ]
-    return [field.name for field in fields if field.is_in_report]
+    return [field for field in fields if field.is_in_report]
+
+
+def _report_columns(record_type: WDKRecordType, search: WDKSearch) -> list[str]:
+    return [field.name for field in report_attribute_fields(record_type, search)]
 
 
 def _asked(step: WDKStep, asked: Sequence[str], offered: list[str]) -> list[str]:
@@ -206,5 +213,6 @@ __all__ = [
     "gene_set_step",
     "plan_step_report",
     "read_step_rows",
+    "report_attribute_fields",
     "report_row",
 ]

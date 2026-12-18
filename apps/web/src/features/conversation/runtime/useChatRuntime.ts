@@ -137,8 +137,6 @@ export function useChatRuntime({
             phaseModels: picks.models,
             phaseReasoning: picks.reasoning,
             codeExecutionEnabled: picks.codeExecutionEnabled,
-            planExecute: picks.planExecute,
-            planExecuteProvider: picks.planExecuteProvider,
             // A thread keeps the assistant it was created with, so only the
             // message that created it names one.
             ...(begun.isNew && assistantId !== undefined && { assistantId }),

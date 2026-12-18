@@ -1,23 +1,36 @@
 "use client";
 
 import { AuiIf, ThreadPrimitive } from "@assistant-ui/react";
+import { QueryClientContext, useQuery, type QueryClient } from "@tanstack/react-query";
+import { getMyQuotaQueryOptions } from "@strategist/shared/generated/hooks/useGetMyQuota";
+import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useListModels";
+import { listTiersQueryOptions } from "@strategist/shared/generated/hooks/useListTiers";
 import { FolderOpen } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { use, useState } from "react";
 
 import { siteShortName } from "@strategist/shared";
 
 import { Button } from "@/components/ui/button";
 import suggestedQuestions from "@/features/conversation/data/suggestedQuestions.json";
 import { OpenWdkStrategyDialog } from "@/features/conversation/openStrategy/OpenWdkStrategyDialog";
+import { authStatusOptions } from "@/lib/api/veupathdb-auth";
 import {
   DEFAULT_ASSISTANT_ID,
   assistantChoice,
   assistantLabel,
 } from "@/lib/assistants";
+import { useProviderPayers } from "@/lib/hooks/useProviderPayers";
+import {
+  formatCreditsCount,
+  formatResetDate,
+  remainingCredits,
+} from "@/lib/models/credits";
+import { assistantRoles, rolesPaidByDeployment } from "@/lib/models/payers";
 import { useEntrance } from "@/lib/motion";
 import { cn } from "@/lib/utils/cn";
 import { useSessionStore } from "@/state/useSessionStore";
+import { useSettingsStore } from "@/state/useSettingsStore";
 
 type SuggestionsBySite = Record<string, readonly string[] | undefined>;
 
@@ -49,6 +62,7 @@ export function ChatEmptyState({ assistantId }: { assistantId: string }) {
   return (
     <AuiIf condition={(s) => s.thread.isEmpty}>
       <div className="@container flex min-h-[55vh] flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+        <EmptyStateCredits siteId={siteId} assistantId={assistantId} />
         {assistantId !== DEFAULT_ASSISTANT_ID && (
           <div
             data-testid="chat-assistant-label"
@@ -113,6 +127,100 @@ export function ChatEmptyState({ assistantId }: { assistantId: string }) {
         />
       )}
     </AuiIf>
+  );
+}
+
+function EmptyStateCredits({
+  siteId,
+  assistantId,
+}: {
+  siteId: string;
+  assistantId: string;
+}) {
+  const queryClient = use(QueryClientContext);
+  if (queryClient === undefined) return null;
+  return (
+    <EmptyStateCreditsLoaded
+      queryClient={queryClient}
+      siteId={siteId}
+      assistantId={assistantId}
+    />
+  );
+}
+
+function EmptyStateCreditsLoaded({
+  queryClient,
+  siteId,
+  assistantId,
+}: {
+  queryClient: QueryClient;
+  siteId: string;
+  assistantId: string;
+}) {
+  const { data: authStatus } = useQuery(
+    { ...authStatusOptions(siteId), retryOnMount: false },
+    queryClient,
+  );
+  const signedIn = authStatus?.signedIn === true;
+  const { data: quota } = useQuery(
+    { ...getMyQuotaQueryOptions(), enabled: signedIn },
+    queryClient,
+  );
+  const { data: models } = useQuery(
+    { ...listModelsQueryOptions(), enabled: signedIn },
+    queryClient,
+  );
+  const { data: tiers } = useQuery(
+    { ...listTiersQueryOptions(), enabled: signedIn },
+    queryClient,
+  );
+  const { payers } = useProviderPayers();
+  const picks = useSettingsStore((s) => s.phaseModels);
+
+  if (!signedIn) return null;
+
+  const roles = assistantRoles(tiers?.presets, assistantId);
+  const defaults = models?.phaseDefaults ?? {};
+  const allOwnKey =
+    payers !== undefined &&
+    roles.length > 0 &&
+    rolesPaidByDeployment(roles, picks, defaults, payers).length === 0;
+
+  if (allOwnKey) {
+    return (
+      <div
+        data-testid="empty-state-credits"
+        className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success"
+      >
+        <span>Using your own API key · Unlimited</span>
+      </div>
+    );
+  }
+
+  if (quota == null) return null;
+  const used = Number(quota.usedUsd);
+  const limit = Number(quota.limitUsd);
+  const share = limit > 0 ? Math.min(used / limit, 1) : 0;
+  const remaining = remainingCredits(used, limit);
+  const toneClass =
+    share >= 1
+      ? "border-destructive/30 bg-destructive/10 text-destructive"
+      : share >= 0.8
+        ? "border-warning/30 bg-warning/10 text-warning"
+        : "border-border/70 bg-muted/50 text-foreground/80";
+
+  return (
+    <div
+      data-testid="empty-state-credits"
+      className={cn(
+        "mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tabular-nums",
+        toneClass,
+      )}
+    >
+      <span>
+        {`${formatCreditsCount(remaining)} remaining this month · Resets ${formatResetDate(quota.resetsAt)}`}
+      </span>
+    </div>
   );
 }
 

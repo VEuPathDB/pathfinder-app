@@ -32,8 +32,6 @@ describe("state/useSettingsStore", () => {
     expect(s.showTokenUsage).toBe(false);
     expect(s.deleteFromWdk).toBe(false);
     expect(s.codeExecutionEnabled).toBe(true);
-    expect(s.planExecuteEnabled).toBe(false);
-    expect(s.planExecuteProvider).toBeNull();
     expect(s.phaseModels).toEqual({});
     expect(s.phaseReasoning).toEqual({});
     expect(s.textScale).toBe(100);

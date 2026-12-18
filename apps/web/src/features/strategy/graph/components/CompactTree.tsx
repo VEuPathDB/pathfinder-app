@@ -132,9 +132,14 @@ export function PipelineStagesView({
               {childList}
             </CompactSubstrategyGroup>
           ) : stage.incoming.children.length > 0 ? (
-            <div className="rounded-md border border-border/60 bg-background/60 p-1">
+            <CompactSubstrategyGroup
+              testId="nested-substrategy-container"
+              isSavedSubstrategy={false}
+              name="Nested branch"
+              geneCount={stage.incoming.step.source.estimatedSize}
+            >
               {childList}
-            </div>
+            </CompactSubstrategyGroup>
           ) : (
             childList
           );

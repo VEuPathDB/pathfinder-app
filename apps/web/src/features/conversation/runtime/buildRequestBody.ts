@@ -4,7 +4,7 @@ import {
   type TurnRequestBody,
 } from "@veupathdb/assistant-client";
 
-import type { FocusedStepBadge, ModelProvider } from "@strategist/shared";
+import type { FocusedStepBadge } from "@strategist/shared";
 import type { ChatRequestBody } from "@strategist/shared/generated/types/ChatRequestBody";
 import type { PhaseModelMap, PhaseReasoningMap } from "@/state/useSettingsStore";
 
@@ -20,8 +20,6 @@ export interface BuildChatRequestBodyArgs {
   phaseModels?: PhaseModelMap;
   phaseReasoning?: PhaseReasoningMap;
   codeExecutionEnabled?: boolean;
-  planExecute?: boolean;
-  planExecuteProvider?: ModelProvider | null;
   focusStepId?: string;
   focusSteps?: FocusedStepBadge[];
   /** Set only on the message that creates the thread: an existing thread
@@ -75,12 +73,6 @@ export function buildChatRequestBody(
       phaseModels: args.phaseModels,
       phaseReasoning: args.phaseReasoning,
       ...(args.codeExecutionEnabled === false && { codeExecutionEnabled: false }),
-      ...(args.planExecute === true && {
-        planExecute: true,
-        ...(args.planExecuteProvider != null && {
-          planExecuteProvider: args.planExecuteProvider,
-        }),
-      }),
     },
   });
 }

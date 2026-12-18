@@ -1,5 +1,4 @@
-import type { ModelProvider, ReasoningEffort } from "@strategist/shared";
-import { modelProviderSchema } from "@strategist/shared/generated/zod/modelProviderSchema";
+import type { ReasoningEffort } from "@strategist/shared";
 import { reasoningEffortSchema } from "@strategist/shared/generated/zod/reasoningEffortSchema";
 import { z } from "zod";
 import { pickableOnly, type PickableRole } from "@/lib/models/phaseRoles";
@@ -38,8 +37,6 @@ interface SettingsState {
   deleteFromWdk: boolean;
   firstRunHintDismissed: boolean;
   codeExecutionEnabled: boolean;
-  planExecuteEnabled: boolean;
-  planExecuteProvider: ModelProvider | null;
   phaseModels: PhaseModelMap;
   phaseReasoning: PhaseReasoningMap;
   textScale: number;
@@ -52,8 +49,6 @@ interface SettingsState {
   setShowTokenUsage: (show: boolean) => void;
   setDeleteFromWdk: (v: boolean) => void;
   setCodeExecutionEnabled: (enabled: boolean) => void;
-  setPlanExecuteEnabled: (enabled: boolean) => void;
-  setPlanExecuteProvider: (provider: ModelProvider | null) => void;
   setTextScale: (scale: number) => void;
   setContentWidth: (width: ContentWidth) => void;
   setTheme: (theme: ThemeMode) => void;
@@ -72,8 +67,6 @@ const DEFAULTS = {
   deleteFromWdk: false,
   firstRunHintDismissed: false,
   codeExecutionEnabled: true,
-  planExecuteEnabled: false,
-  planExecuteProvider: null as ModelProvider | null,
   phaseModels: {} as PhaseModelMap,
   phaseReasoning: {} as PhaseReasoningMap,
   textScale: DEFAULT_TEXT_SCALE,
@@ -91,10 +84,6 @@ const storedSettings = z.object({
   deleteFromWdk: z.boolean().default(DEFAULTS.deleteFromWdk),
   firstRunHintDismissed: z.boolean().default(DEFAULTS.firstRunHintDismissed),
   codeExecutionEnabled: z.boolean().catch(DEFAULTS.codeExecutionEnabled),
-  planExecuteEnabled: z.boolean().catch(DEFAULTS.planExecuteEnabled),
-  planExecuteProvider: modelProviderSchema
-    .nullable()
-    .catch(DEFAULTS.planExecuteProvider),
   phaseModels: z.record(z.string(), z.string()).transform(pickableOnly).default({}),
   phaseReasoning: z
     .record(z.string(), reasoningEffortSchema)
@@ -130,8 +119,6 @@ export const useSettingsStore = createPersistedStore<SettingsState>(
     setShowTokenUsage: (show) => set({ showTokenUsage: show }),
     setDeleteFromWdk: (v) => set({ deleteFromWdk: v }),
     setCodeExecutionEnabled: (codeExecutionEnabled) => set({ codeExecutionEnabled }),
-    setPlanExecuteEnabled: (planExecuteEnabled) => set({ planExecuteEnabled }),
-    setPlanExecuteProvider: (planExecuteProvider) => set({ planExecuteProvider }),
     setTextScale: (scale) => set({ textScale: clampTextScale(scale) }),
     setContentWidth: (contentWidth) => set({ contentWidth }),
     setTheme: (theme) => set({ theme }),

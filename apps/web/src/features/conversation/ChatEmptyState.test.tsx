@@ -4,6 +4,7 @@
 import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,8 +20,11 @@ vi.mock("@/features/conversation/openStrategy/OpenWdkStrategyDialog", () => ({
     open ? <div data-testid="open-wdk-strategy-dialog" data-site={siteId} /> : null,
 }));
 
+import { authStatusOptions } from "@/lib/api/veupathdb-auth";
+import { createTestWrapper } from "@/lib/query/testing";
 import { useSessionStore } from "@/state/useSessionStore";
 
+import { server } from "../../../vitest.msw-setup";
 import { ChatEmptyState } from "./ChatEmptyState";
 import suggestedQuestions from "./data/suggestedQuestions.json";
 
@@ -139,5 +143,94 @@ describe("ChatEmptyState", () => {
       "PlasmoDB Strategist",
     );
     expect(screen.queryByTestId("open-wdk-strategy-button")).toBeNull();
+  });
+
+  function renderWithQuota(payers: Record<string, "user" | "deployment" | "none">) {
+    server.use(
+      http.get("http://localhost:3000/strategist/api/v1/me/quota", () =>
+        HttpResponse.json({
+          usedUsd: "1.25",
+          limitUsd: "10.00",
+          totalTokens: 50000,
+          percent: 12.5,
+          resetsAt: "2026-12-01T00:00:00Z",
+          ownKeyUsd: "0",
+          ownKeyTokens: 0,
+          ownKeyProviders: [],
+        }),
+      ),
+      http.get("http://localhost:3000/strategist/api/v1/me/provider-keys", () =>
+        HttpResponse.json({ enabled: true, keys: [], payers }),
+      ),
+      http.get("http://localhost:3000/strategist/api/v1/models", () =>
+        HttpResponse.json({
+          models: [
+            {
+              id: "openai:gpt",
+              name: "GPT",
+              provider: "openai",
+              modelName: "gpt",
+              rank: "standard",
+              deploymentMayPay: true,
+              enabled: true,
+              supportsReasoning: true,
+            },
+          ],
+          defaultProvider: "openai",
+          defaultTier: "default",
+          phaseDefaults: { explore: "openai:gpt" },
+        }),
+      ),
+      http.get("http://localhost:3000/strategist/api/v1/tiers", () =>
+        HttpResponse.json({
+          presets: {
+            strategist: {
+              openai: {
+                default: {
+                  roles: {
+                    explore: { modelId: "openai:gpt", reasoningEffort: "medium" },
+                  },
+                },
+              },
+            },
+          },
+          ownKeyPresets: {
+            strategist: {
+              openai: {
+                default: {
+                  roles: {
+                    explore: { modelId: "openai:gpt", reasoningEffort: "medium" },
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ),
+    );
+    const { queryClient, Wrapper } = createTestWrapper();
+    queryClient.setQueryData(authStatusOptions("plasmodb").queryKey, {
+      signedIn: true,
+    });
+    return render(
+      <EmptyThread>
+        <ChatEmptyState assistantId="strategist" />
+      </EmptyThread>,
+      { wrapper: Wrapper },
+    );
+  }
+
+  it("shows monthly credits remaining and reset date above the heading", async () => {
+    renderWithQuota({ openai: "deployment" });
+    expect(await screen.findByTestId("empty-state-credits")).toHaveTextContent(
+      "437 credits remaining this month · Resets Dec 1",
+    );
+  });
+
+  it("shows creditless unlimited billing above the heading on the researcher's key", async () => {
+    renderWithQuota({ openai: "user" });
+    expect(await screen.findByTestId("empty-state-credits")).toHaveTextContent(
+      "Using your own API key · Unlimited",
+    );
   });
 });

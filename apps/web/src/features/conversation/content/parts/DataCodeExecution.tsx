@@ -96,10 +96,16 @@ function CodeExecutionCard({ data }: { data: CodeExecutionPart }): ReactElement 
       className="min-w-0 overflow-hidden rounded-lg border border-border/80 bg-card text-card-foreground"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/30 px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Code2 className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="truncate text-sm font-medium">{title}</span>
           <CodeStatusBadge status={data.status} />
+          <span
+            data-testid="code-execution-provider-notice"
+            className="rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground"
+          >
+            Runs on AI provider sandbox
+          </span>
         </div>
         {code !== "" && (
           <button
@@ -109,9 +115,9 @@ function CodeExecutionCard({ data }: { data: CodeExecutionPart }): ReactElement 
             className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {showCode ? (
-              <ChevronDown className="size-3.5" aria-hidden />
+              <ChevronDown className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
             ) : (
-              <ChevronRight className="size-3.5" aria-hidden />
+              <ChevronRight className="size-4 shrink-0" strokeWidth={2.5} aria-hidden />
             )}
             <span>{showCode ? "Hide code" : "Show code"}</span>
           </button>

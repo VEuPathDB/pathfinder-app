@@ -110,10 +110,18 @@ async def test_draft_tool_summaries_use_display_names_and_plain_english(
     monkeypatch.setattr(_draft_helpers, "run_fetch_sample_details", _details)
     ctx = lead_run_context(tool_call_id="c1")
 
-    single = await probe_search(ctx, [_search_input("Secretory")])
+    single = await probe_search(
+        ctx,
+        [_search_input("Secretory")],
+        explanation="Testing signal peptide filter with known control.",
+    )
     [single_summary] = _chunks(single.metadata, "data-tool-summary")
     assert single_summary.data["action"] == 'Checked search "Predicted Signal Peptide"'
     assert single_summary.data["result"] == "3 genes"
+    assert (
+        returned(single, ProbeBatchResult).explanation
+        == "Testing signal peptide filter with known control."
+    )
     assert returned(single, ProbeBatchResult).probes[0].search_name == "GenesByText"
     assert returned(single, ProbeBatchResult).probes[0].record_type == "transcript"
     assert (

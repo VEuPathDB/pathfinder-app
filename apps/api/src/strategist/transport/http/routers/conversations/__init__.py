@@ -16,6 +16,7 @@ from . import (
     scratchpad,
     share,
     sidebar,
+    step_results,
     wdk_import,
 )
 
@@ -24,6 +25,7 @@ from . import (
 # reach WDK on only one of their paths carry the gate on the route itself.
 _WDK_BACKED = (
     operations.router,
+    step_results.router,
     wdk_import.router,
 )
 

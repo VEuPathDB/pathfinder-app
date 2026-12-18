@@ -23,6 +23,11 @@ const zone = vi.hoisted(() => {
   return held;
 });
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/conversation/test-conversation",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 afterAll(() => {
   if (zone === undefined) delete process.env["TZ"];
   else process.env["TZ"] = zone;
@@ -62,16 +67,66 @@ function renderRing({
   quota = {},
   signedIn = true,
   messages = USAGE,
+  payers = { openai: "deployment" },
 }: {
   quota?: Partial<QuotaResponse>;
   signedIn?: boolean;
   messages?: UIMessage[];
+  payers?: Record<string, "user" | "deployment" | "none">;
 } = {}) {
   server.use(
     http.get("http://localhost:3000/strategist/api/v1/me/quota", ({ request }) => {
       quotaReads.push(request.url);
       return HttpResponse.json({ ...QUOTA, ...quota });
     }),
+    http.get("http://localhost:3000/strategist/api/v1/me/provider-keys", () =>
+      HttpResponse.json({ enabled: true, keys: [], payers }),
+    ),
+    http.get("http://localhost:3000/strategist/api/v1/models", () =>
+      HttpResponse.json({
+        models: [
+          {
+            id: "openai:gpt",
+            name: "GPT",
+            provider: "openai",
+            modelName: "gpt",
+            rank: "standard",
+            deploymentMayPay: true,
+            enabled: true,
+            supportsReasoning: true,
+          },
+        ],
+        defaultProvider: "openai",
+        defaultTier: "default",
+        phaseDefaults: { explore: "openai:gpt" },
+      }),
+    ),
+    http.get("http://localhost:3000/strategist/api/v1/tiers", () =>
+      HttpResponse.json({
+        presets: {
+          strategist: {
+            openai: {
+              default: {
+                roles: {
+                  explore: { modelId: "openai:gpt", reasoningEffort: "medium" },
+                },
+              },
+            },
+          },
+        },
+        ownKeyPresets: {
+          strategist: {
+            openai: {
+              default: {
+                roles: {
+                  explore: { modelId: "openai:gpt", reasoningEffort: "medium" },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ),
   );
   const { queryClient, Wrapper } = createTestWrapper();
   queryClient.setQueryData(
@@ -120,10 +175,12 @@ describe("SpendRing", () => {
     renderRing();
     await waitFor(() =>
       expect(screen.getByTestId("spend-ring")).toHaveAccessibleName(
-        "Monthly spend 13% of allowance",
+        "Monthly usage 13% (437 credits remaining)",
       ),
     );
-    expect(screen.getByTestId("spend-ring")).toHaveTextContent("13%");
+    expect(screen.getByTestId("spend-ring")).toHaveTextContent(
+      "13% · 437 credits remaining",
+    );
     expect(screen.getByTestId("spend-ring")).toHaveClass("text-muted-foreground");
   });
 
@@ -150,10 +207,10 @@ describe("SpendRing", () => {
     );
     const figures = await openFigures();
     expect(within(figures).getByTestId("spend-conversation")).toHaveTextContent(
-      "This conversation3K tokens, $0.03",
+      "This conversation3K tokens, 2 credits",
     );
     expect(within(figures).getByTestId("spend-month")).toHaveTextContent(
-      "This month$1.25 of $10.00",
+      "This month63 credits of 500 credits",
     );
     expect(within(figures).getByTestId("spend-resets")).toHaveTextContent(
       "ResetsDec 1",
@@ -161,8 +218,9 @@ describe("SpendRing", () => {
     expect(figures).not.toHaveTextContent("On your keys");
   });
 
-  it("adds the spend on the researcher's keys", async () => {
+  it("shows unlimited token usage on the researcher's own keys without credits", async () => {
     renderRing({
+      payers: { openai: "user" },
       quota: {
         ownKeyUsd: "3.40",
         ownKeyTokens: 1_200_000,
@@ -170,11 +228,33 @@ describe("SpendRing", () => {
       },
     });
     await waitFor(() =>
+      expect(screen.getByTestId("spend-ring")).toHaveTextContent("Your key"),
+    );
+    const figures = await openFigures();
+    expect(within(figures).getByTestId("spend-conversation")).toHaveTextContent(
+      "This conversation3K tokens",
+    );
+    expect(within(figures).getByTestId("spend-own-key-unlimited")).toHaveTextContent(
+      "BillingUnlimited (your key)",
+    );
+    expect(figures).not.toHaveTextContent("credit");
+    expect(figures).not.toHaveTextContent("$");
+  });
+
+  it("adds token-only own-key usage alongside deployment credits", async () => {
+    renderRing({
+      quota: {
+        ownKeyUsd: "3.40",
+        ownKeyTokens: 1_200_000,
+        ownKeyProviders: ["anthropic"],
+      },
+    });
+    await waitFor(() =>
       expect(screen.getByTestId("spend-ring")).toHaveTextContent("13%"),
     );
     const figures = await openFigures();
     expect(within(figures).getByTestId("spend-own-keys")).toHaveTextContent(
-      "On your keys$3.40, 1.2M tokens",
+      "On your keys1.2M tokens (unlimited)",
     );
   });
 
@@ -200,11 +280,11 @@ describe("SpendRing", () => {
     renderRing({ signedIn: false });
     const figures = await openFigures();
     expect(within(figures).getByTestId("spend-conversation")).toHaveTextContent(
-      "3K tokens, $0.03",
+      "3K tokens, 2 credits",
     );
     expect(within(figures).queryByTestId("spend-month")).toBeNull();
     expect(screen.getByTestId("spend-ring")).toHaveAccessibleName(
-      "This conversation's spend",
+      "This conversation's usage",
     );
     expect(quotaReads).toEqual([]);
   });

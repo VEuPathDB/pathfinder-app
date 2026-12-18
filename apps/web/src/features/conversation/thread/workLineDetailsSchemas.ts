@@ -46,6 +46,17 @@ const ProbeEntrySchema = z
 
 const ProbeBatchSchema = z.object({
   probes: z.array(ProbeEntrySchema),
+  explanation: z.string().nullable().optional(),
+});
+
+const CheckStrategyMismatchSchema = z.object({
+  kind: z.string(),
+  detail: z.string(),
+});
+
+const CheckStrategySchema = z.object({
+  mismatches: z.array(CheckStrategyMismatchSchema).optional(),
+  strategy: z.array(z.string()).optional(),
 });
 
 const FunnelStepSchema = z
@@ -103,10 +114,12 @@ const CombineDraftsSchema = z
 export type ProbeEntry = z.infer<typeof ProbeEntrySchema>;
 export type FunnelStep = z.infer<typeof FunnelStepSchema>;
 export type CombineResult = z.infer<typeof CombineDraftsSchema>;
+export type CheckStrategyMismatch = z.infer<typeof CheckStrategyMismatchSchema>;
 
 export type ParsedWorkLineDetails =
-  | { kind: "probes"; probes: ProbeEntry[] }
-  | { kind: "combine"; combined: CombineResult };
+  | { kind: "probes"; probes: ProbeEntry[]; explanation: string | null }
+  | { kind: "combine"; combined: CombineResult }
+  | { kind: "check"; mismatches: CheckStrategyMismatch[]; strategy: string[] };
 
 export function parseWorkLineDetails(
   rows: readonly TraceRowView[],
@@ -115,13 +128,28 @@ export function parseWorkLineDetails(
     if (row.toolName === "probe_search") {
       const parsed = ProbeBatchSchema.safeParse(row.output);
       if (parsed.success && parsed.data.probes.length > 0) {
-        return { kind: "probes", probes: parsed.data.probes };
+        const explanation = parsed.data.explanation?.trim() ?? "";
+        return {
+          kind: "probes",
+          probes: parsed.data.probes,
+          explanation: explanation !== "" ? explanation : null,
+        };
       }
     }
     if (row.toolName === "combine_drafts") {
       const parsed = CombineDraftsSchema.safeParse(row.output);
       if (parsed.success) {
         return { kind: "combine", combined: parsed.data };
+      }
+    }
+    if (row.toolName === "check_strategy") {
+      const parsed = CheckStrategySchema.safeParse(row.output);
+      if (parsed.success) {
+        return {
+          kind: "check",
+          mismatches: parsed.data.mismatches ?? [],
+          strategy: parsed.data.strategy ?? [],
+        };
       }
     }
   }

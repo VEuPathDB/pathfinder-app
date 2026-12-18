@@ -9,9 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/lib/components/Modal";
 import { ProviderIcon } from "@/lib/components/ProviderIcon";
-import { formatCompactClean, formatPrice } from "@/features/settings/format";
+import { formatCompactClean } from "@/features/settings/format";
 import { useProviderPayers } from "@/lib/hooks/useProviderPayers";
 import { readsLabel } from "@/lib/models/attachments";
+import { formatCreditRate } from "@/lib/models/credits";
 import { onOwnKey, selectable, type Payers } from "@/lib/models/payers";
 import { PROVIDER_TABS } from "@/lib/models/providerMeta";
 
@@ -142,7 +143,7 @@ export function ModelCatalogModal({
                     onClick={() => toggleSort("inputPrice")}
                     className="hover:text-foreground transition-colors"
                   >
-                    Input $/MTok{sortIndicator("inputPrice")}
+                    Input credits/MTok{sortIndicator("inputPrice")}
                   </button>
                 </th>
                 <th className="pb-2 px-3 font-medium text-right">
@@ -151,7 +152,7 @@ export function ModelCatalogModal({
                     onClick={() => toggleSort("outputPrice")}
                     className="hover:text-foreground transition-colors"
                   >
-                    Output $/MTok{sortIndicator("outputPrice")}
+                    Output credits/MTok{sortIndicator("outputPrice")}
                   </button>
                 </th>
                 <th className="pb-2 px-3 font-medium text-right">
@@ -160,7 +161,7 @@ export function ModelCatalogModal({
                     onClick={() => toggleSort("cachedInputPrice")}
                     className="hover:text-foreground transition-colors"
                   >
-                    Cached $/MTok{sortIndicator("cachedInputPrice")}
+                    Cached credits/MTok{sortIndicator("cachedInputPrice")}
                   </button>
                 </th>
                 <th className="pb-2 px-3 font-medium">Best For</th>
@@ -192,7 +193,8 @@ export function ModelCatalogModal({
         </div>
 
         <div className="px-5 py-3 border-t border-border/40 text-[0.625rem] text-muted-foreground">
-          Prices per 1M tokens (USD)
+          Rates per 1M tokens in credits (1,000 credits = $20; own API keys use no
+          credits)
         </div>
       </div>
     </Modal>
@@ -249,13 +251,13 @@ function ModelRow({
         {formatCompactClean(model.contextSize ?? 0)}
       </td>
       <td className="py-2.5 px-3 text-right text-foreground tabular-nums">
-        {formatPrice(model.inputPrice ?? 0)}
+        {ownKey ? "-" : formatCreditRate(model.inputPrice ?? 0)}
       </td>
       <td className="py-2.5 px-3 text-right text-foreground tabular-nums">
-        {formatPrice(model.outputPrice ?? 0)}
+        {ownKey ? "-" : formatCreditRate(model.outputPrice ?? 0)}
       </td>
       <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
-        {formatPrice(model.cachedInputPrice ?? 0)}
+        {ownKey ? "-" : formatCreditRate(model.cachedInputPrice ?? 0)}
       </td>
       <td className="py-2.5 px-3 text-muted-foreground max-w-[160px] truncate">
         {description}

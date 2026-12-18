@@ -78,22 +78,13 @@ describe("StrategyPanel (read-only rail)", () => {
     expect(screen.getByText(/No strategy built yet/i)).toBeTruthy();
   });
 
-  it("renders the compact step list and no editor link when steps exist", () => {
+  it("renders the compact step list and no editor link or modal button when steps exist", () => {
     render(
       <OwnerPanel strategy={STRATEGY} siteId="plasmodb" conversationId="conv-1" />,
     );
     expect(screen.getByTestId("compact-strategy-view")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Open editor" })).toBeNull();
-  });
-
-  it("opens the horizontal diagram dialog when clicking Horizontal view", () => {
-    render(
-      <OwnerPanel strategy={STRATEGY} siteId="plasmodb" conversationId="conv-1" />,
-    );
-    fireEvent.click(screen.getByTestId("rail-strategy-horizontal"));
-    const pipeline = screen.getByTestId("horizontal-strategy-pipeline");
-    expect(pipeline).toBeVisible();
-    expect(pipeline).toHaveTextContent("Genes by taxon");
+    expect(screen.queryByTestId("rail-strategy-horizontal")).toBeNull();
   });
 
   it("selects and toggles a step in the owner strategy panel", () => {

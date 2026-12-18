@@ -50,8 +50,10 @@ export function YourDataPage() {
           attach it to.
         </p>
         <p>
-          This goes to the provider of the model that answers: OpenAI by default,
-          Anthropic for a Claude model, or Google for a Gemini model.
+          This goes to the model&apos;s provider: OpenAI by default, Anthropic for
+          Claude, or Google for Gemini. Python analysis runs in the provider&apos;s
+          isolated sandbox (not VEuPathDB servers); uploads cap at 10 MiB per file (20
+          MiB per message), and temporary provider files are deleted after the turn.
         </p>
         <p>Some requests go to OpenAI whichever model you pick:</p>
         <InfoList>
@@ -92,17 +94,14 @@ export function YourDataPage() {
 
       <Section id="other-services" title="Other services">
         <p>
-          You sign in on the VEuPathDB website. Strategist receives the sign-in token
-          the website gives your browser, never your password. It uses the token to act
-          as you on the site: to run searches and to save strategies in your account. To
-          read a count, Strategist sometimes makes a temporary strategy in your account
-          and then deletes it.
+          You sign in on VEuPathDB; Strategist receives your browser&apos;s sign-in
+          token (never your password) to run searches and save strategies. Counting may
+          create and delete a temporary strategy in your account.
         </p>
         <p>
-          If the deployment turns on literature and web search, the search words the
-          assistant writes go to a search service the deployment runs, to DuckDuckGo,
-          Mojeek, Yahoo, Startpage and Google, and to Europe PMC, Crossref, OpenAlex,
-          Semantic Scholar, PubMed, arXiv, bioRxiv and medRxiv.
+          If literature and web search are enabled, search queries go to our search
+          service (DuckDuckGo, Mojeek, Yahoo, Startpage, Google) and to Europe PMC,
+          Crossref, OpenAlex, Semantic Scholar, PubMed, arXiv, bioRxiv, and medRxiv.
         </p>
       </Section>
 
@@ -146,71 +145,30 @@ export function YourDataPage() {
           the conversation, your memories, and the strategy in your VEuPathDB account.
         </p>
         <p>
-          If you tick the box to also delete the strategy on the site, the conversation
-          is deleted at once.
-        </p>
-        <p>
-          In Settings, the <SettingsTabLink tab="memory">Memory</SettingsTabLink> tab
-          deletes memories. A deleted memory leaves a fingerprint of its content, so
-          that Strategist does not save it again on its own. The{" "}
-          <SettingsTabLink tab="keys">Provider keys</SettingsTabLink> tab removes a key
-          and keeps only its last four characters. The{" "}
-          <SettingsTabLink tab="data">Data</SettingsTabLink> tab clears your data for
-          one site or for every site, and each button says what it deletes.
-        </p>
-        <p>
-          Deleting does not remove your monthly spend, the email address of your
-          account, logs, traces, or a copy already accepted as a test case.
+          Ticking to also delete the site strategy deletes at once. Settings deletes
+          memories (<SettingsTabLink tab="memory">Memory</SettingsTabLink>), keys (
+          <SettingsTabLink tab="keys">Provider keys</SettingsTabLink>, keeping last 4
+          chars), or site data (<SettingsTabLink tab="data">Data</SettingsTabLink>). A
+          deleted memory leaves a fingerprint of its content, so that Strategist does
+          not save it again on its own. Monthly spend, email, logs, traces, and accepted
+          test cases remain.
         </p>
       </Section>
 
       <Section id="learning" title="Learning from your strategies">
         <p>
-          This is your choice. You make it when you first sign in, and you can change it
-          at any time in Settings, on the{" "}
-          <SettingsTabLink tab="privacy">Privacy</SettingsTabLink> tab. Nothing is
-          copied until you have seen the notice for this version of the statement.
+          This is your choice, set at sign-in and changeable under{" "}
+          <SettingsTabLink tab="privacy">Privacy</SettingsTabLink>. Nothing is copied
+          until you see this version&apos;s notice. When on, Strategist may use
+          anonymized copies of finished conversations (and disliked replies) to review
+          answers, fix bugs, build test cases, improve instructions and search
+          selection, share examples, and report aggregate findings. Copies never carry
+          your name, account, or conversation link, and are not sold or used to train
+          provider models. Emails and URL credentials are stripped before human review.
         </p>
         <p>
-          When it is on, Strategist may use copies of your conversations and strategies
-          to improve Strategist for everyone. That can include:
-        </p>
-        <InfoList>
-          <li>reviewing how well the assistant answered, by a person on the team;</li>
-          <li>finding and fixing mistakes;</li>
-          <li>keeping parts as test cases that check new versions of Strategist;</li>
-          <li>
-            improving the assistant&apos;s instructions and how it chooses searches;
-          </li>
-          <li>
-            shared examples or a knowledge base that the assistant draws on when helping
-            other researchers;
-          </li>
-          <li>
-            measuring how well Strategist works, and reporting those findings in
-            summaries, talks or publications about Strategist.
-          </li>
-        </InfoList>
-        <p>
-          Today, Strategist copies your finished conversations each night, and a
-          conversation when you dislike one of its replies. A copy holds your messages,
-          the replies and the strategy. A person reads each copy, and a copy that is
-          accepted is kept as a test case.
-        </p>
-        <p>
-          A copy used beyond review never carries your name, your account or a link to
-          your conversation. Findings are reported only in summaries, never as your
-          conversation. Strategist does not sell copies or give them to anyone to train
-          their AI models. Before review, Strategist removes email addresses, and
-          sign-in names and passwords written into web addresses.
-        </p>
-        <p>
-          If we start using copies in a way this page does not describe, we update this
-          page, and you see the notice again before the new use applies.
-        </p>
-        <p>
-          Turning learning off deletes your copies that are waiting for review and stops
-          new ones. A copy already accepted stays, without your account.
+          Any new use updates this page and re-prompts you. Turning learning off deletes
+          pending review copies; already-accepted copies stay without your account.
         </p>
       </Section>
 

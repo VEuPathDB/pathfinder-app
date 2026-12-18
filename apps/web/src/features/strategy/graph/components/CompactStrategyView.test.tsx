@@ -194,17 +194,25 @@ describe("a strategy whose branches are themselves combines", () => {
     isSaved: false,
   } as Strategy;
 
+  function renderNestedExpanded() {
+    const view = render(<CompactStrategyView strategy={NESTED} />);
+    for (const button of screen.queryAllByRole("button", { name: /Nested branch/ })) {
+      fireEvent.click(button);
+    }
+    return view;
+  }
+
   // An li inside an li with no list between is invalid HTML and makes React
   // fail hydration. jsdom accepts it, so only an explicit query catches it.
   // A child ol is the legitimate way to nest, so the selector is a direct one.
   it("puts no list item directly inside another list item", () => {
-    const { container } = render(<CompactStrategyView strategy={NESTED} />);
+    const { container } = renderNestedExpanded();
 
     expect(container.querySelectorAll("li > li")).toHaveLength(0);
   });
 
   it("separates a nested list from its parent item with an ol", () => {
-    const { container } = render(<CompactStrategyView strategy={NESTED} />);
+    const { container } = renderNestedExpanded();
 
     for (const item of container.querySelectorAll("li li")) {
       expect(item.parentElement?.tagName).toBe("OL");
@@ -212,7 +220,7 @@ describe("a strategy whose branches are themselves combines", () => {
   });
 
   it("makes every child of a list an li", () => {
-    const { container } = render(<CompactStrategyView strategy={NESTED} />);
+    const { container } = renderNestedExpanded();
 
     for (const list of container.querySelectorAll("ol")) {
       for (const child of list.children) {
@@ -221,14 +229,23 @@ describe("a strategy whose branches are themselves combines", () => {
     }
   });
 
-  it("gives each step exactly one list item", () => {
-    const { container } = render(<CompactStrategyView strategy={NESTED} />);
+  it("gives each step exactly one list item when nested branches are expanded", () => {
+    const { container } = renderNestedExpanded();
 
     expect(container.querySelectorAll("li")).toHaveLength(7);
   });
 
-  it("shows every step chronologically from earliest input to root while nesting compound branches", () => {
+  it("collapses unnamed multi-step nested branches by default", () => {
     render(<CompactStrategyView strategy={NESTED} />);
+    expect(screen.getByTestId("nested-substrategy-container")).toHaveTextContent(
+      "Nested branch",
+    );
+    expect(screen.queryByTestId("compact-step-row-step_c")).toBeNull();
+    expect(screen.queryByTestId("compact-step-row-step_d")).toBeNull();
+  });
+
+  it("shows every step chronologically from earliest input to root when expanded", () => {
+    renderNestedExpanded();
 
     expect(
       screen.getAllByTestId(/^compact-step-row-/).map((r) => r.dataset["testid"]),
@@ -243,15 +260,15 @@ describe("a strategy whose branches are themselves combines", () => {
     ]);
   });
 
-  it("indents compound secondary inputs beneath the root", () => {
-    render(<CompactStrategyView strategy={NESTED} />);
+  it("indents compound secondary inputs beneath the root when expanded", () => {
+    renderNestedExpanded();
     const children = screen.getByTestId("compact-children-step_root");
     expect(within(children).getByTestId("compact-step-row-step_cd")).toBeVisible();
     expect(screen.getByTestId("compact-step-row-step_ab")).toBeVisible();
   });
 
-  it("nests a branch's incoming input inside the branch combine", () => {
-    render(<CompactStrategyView strategy={NESTED} />);
+  it("nests a branch's incoming input inside the branch combine when expanded", () => {
+    renderNestedExpanded();
     const rootChildren = screen.getByTestId("compact-children-step_root");
     expect(within(rootChildren).getByTestId("compact-step-row-step_c")).toBeVisible();
     const cdChildren = screen.getByTestId("compact-children-step_cd");
@@ -264,15 +281,15 @@ describe("a strategy whose branches are themselves combines", () => {
     expect(rows.at(-1)?.getAttribute("data-testid")).toBe("compact-step-row-step_root");
   });
 
-  it("keeps each combine's expression available on hover", () => {
-    render(<CompactStrategyView strategy={NESTED} />);
+  it("keeps each combine's expression available on hover when expanded", () => {
+    renderNestedExpanded();
     expect(screen.getByTitle("A ∪ B")).toBeVisible();
     expect(screen.getByTitle("C ∪ D")).toBeVisible();
     expect(screen.getByTitle("(A ∪ B) ∩ (C ∪ D)")).toBeVisible();
   });
 
-  it("renders no step twice", () => {
-    render(<CompactStrategyView strategy={NESTED} />);
+  it("renders no step twice when expanded", () => {
+    renderNestedExpanded();
     expect(screen.getAllByTestId(/^compact-step-row-/)).toHaveLength(7);
   });
 });
@@ -600,15 +617,17 @@ describe("CompactStrategyView step details", () => {
     render(<CompactStrategyView strategy={NESTED} />);
     const container = screen.getByTestId("nested-substrategy-container");
     expect(container).toHaveTextContent("Export signals");
-    expect(container).toHaveTextContent("SignalP");
+    expect(within(container).queryByText("SignalP")).toBeNull();
 
     const toggle = within(container).getByRole("button", { name: /Export signals/ });
-    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(within(container).queryByText("SignalP")).toBeNull();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(within(container).getByText("SignalP")).toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(container).queryByText("SignalP")).toBeNull();
   });
 });

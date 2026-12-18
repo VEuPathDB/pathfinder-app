@@ -166,8 +166,9 @@ export function StrategyChangeLine({
         >
           <ChevronRight
             aria-hidden
+            strokeWidth={2.5}
             className={cn(
-              "size-4 shrink-0 text-foreground/60 transition-transform",
+              "size-4 shrink-0 text-foreground/75 transition-transform",
               open && "rotate-90",
             )}
           />

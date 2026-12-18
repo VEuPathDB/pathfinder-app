@@ -1,15 +1,16 @@
 "use client";
 
 import type { Step, StepMark, Strategy } from "@strategist/shared";
-import { Bookmark, Layers } from "lucide-react";
 
 import type { StepSelection } from "@/features/strategy/graph/components/CompactRows";
+import { HorizontalNestedBranch } from "@/features/strategy/graph/components/HorizontalNestedBranch";
 import { HorizontalStepBox } from "@/features/strategy/graph/components/HorizontalStepBox";
 import { findOrphanSteps } from "@/features/strategy/graph/orphans";
 import {
   buildPipelineStages,
   buildPipelineStagesFromNode,
   type PipelineStage,
+  type TreeNode,
 } from "@/features/strategy/graph/utils/compactLayout";
 import { stepName } from "@/features/strategy/graph/utils/stepTitle";
 import { cn } from "@/lib/utils/cn";
@@ -21,15 +22,31 @@ export interface HorizontalPipelineProps {
   stepSelection?: StepSelection;
 }
 
+function countTreeSteps(node: TreeNode): number {
+  return 1 + node.children.reduce((sum, child) => sum + countTreeSteps(child), 0);
+}
+
 function HorizontalStem({ flexible = false }: { flexible?: boolean }) {
   return (
-    <div
+    <svg
       aria-hidden
+      viewBox="0 0 24 12"
+      preserveAspectRatio="none"
       className={cn(
-        "h-px bg-muted-foreground/50",
-        flexible ? "min-w-4 flex-1" : "w-4 shrink-0",
+        "h-3 text-muted-foreground",
+        flexible ? "min-w-4 flex-1" : "w-5 shrink-0",
       )}
-    />
+    >
+      <line
+        x1="0"
+        y1="6"
+        x2="24"
+        y2="6"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 
@@ -37,16 +54,30 @@ function HorizontalIncomingArrow({ flexible = false }: { flexible?: boolean }) {
   return (
     <div
       aria-hidden
-      className={cn("flex items-center", flexible ? "min-w-5 flex-1" : "w-6 shrink-0")}
+      className={cn("flex items-center", flexible ? "min-w-5 flex-1" : "w-7 shrink-0")}
     >
-      <div className="h-px flex-1 bg-muted-foreground/50" />
       <svg
-        width="7"
-        height="10"
-        viewBox="0 0 7 10"
-        className="shrink-0 text-muted-foreground"
+        viewBox="0 0 20 12"
+        preserveAspectRatio="none"
+        className="h-3 min-w-2 flex-1 text-muted-foreground"
       >
-        <path d="M0 0L7 5L0 10Z" fill="currentColor" />
+        <line
+          x1="0"
+          y1="6"
+          x2="20"
+          y2="6"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <svg
+        width="8"
+        height="12"
+        viewBox="0 0 8 12"
+        className="-ml-px shrink-0 text-muted-foreground"
+      >
+        <polygon points="0,1.5 8,6 0,10.5" fill="currentColor" />
       </svg>
     </div>
   );
@@ -54,17 +85,16 @@ function HorizontalIncomingArrow({ flexible = false }: { flexible?: boolean }) {
 
 function DownwardArrow() {
   return (
-    <div aria-hidden className="flex flex-col items-center">
-      <div className="h-4 w-px bg-muted-foreground/50" />
-      <svg
-        width="10"
-        height="7"
-        viewBox="0 0 10 7"
-        className="shrink-0 text-muted-foreground"
-      >
-        <path d="M0 0H10L5 7Z" fill="currentColor" />
-      </svg>
-    </div>
+    <svg
+      aria-hidden
+      width="12"
+      height="24"
+      viewBox="0 0 12 24"
+      className="shrink-0 text-muted-foreground"
+    >
+      <line x1="6" y1="0" x2="6" y2="17" stroke="currentColor" strokeWidth="1.75" />
+      <polygon points="1.5,16 10.5,16 6,23.5" fill="currentColor" />
+    </svg>
   );
 }
 
@@ -135,7 +165,6 @@ function StageStrip({
           incomingStages.length === 1 &&
           stage.incoming.children.length === 0 &&
           stage.expandedName === null;
-        const GroupIcon = stage.isSavedSubstrategy ? Bookmark : Layers;
 
         const branchContent = isSingleLeaf ? (
           <HorizontalStepBox
@@ -148,11 +177,12 @@ function StageStrip({
             {...(stepSelection !== undefined && { stepSelection })}
           />
         ) : (
-          <div className="rounded-lg border border-dashed border-border bg-muted/20 px-3 py-2.5">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <GroupIcon className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{stage.expandedName ?? "Nested branch"}</span>
-            </div>
+          <HorizontalNestedBranch
+            name={stage.expandedName ?? "Nested branch"}
+            isSavedSubstrategy={stage.isSavedSubstrategy}
+            stepCount={countTreeSteps(stage.incoming)}
+            geneCount={stage.incoming.step.source.estimatedSize}
+          >
             <StageStrip
               stages={incomingStages}
               fallbackRecordType={fallbackRecordType}
@@ -161,7 +191,7 @@ function StageStrip({
               {...(marks !== undefined && { marks })}
               {...(stepSelection !== undefined && { stepSelection })}
             />
-          </div>
+          </HorizontalNestedBranch>
         );
 
         return (

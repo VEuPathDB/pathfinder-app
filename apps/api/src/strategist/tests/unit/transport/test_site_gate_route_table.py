@@ -85,6 +85,8 @@ IDENTITY_SITE_GATED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/v1/shared/{token}/copy"),
         ("POST", "/api/v1/gene-sets/{gene_set_id}/vdi-publication"),
         ("GET", "/api/v1/exports/conversations/{conversation_id:uuid}/result"),
+        ("GET", "/api/v1/conversations/{conversation_id:uuid}/step-results"),
+        ("GET", "/api/v1/conversations/{conversation_id:uuid}/genome-view"),
         ("GET", "/api/v1/gene-sets/{gene_set_id}/file"),
         ("GET", "/api/v1/eda/viz/{artifact_id}"),
     }

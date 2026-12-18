@@ -226,7 +226,7 @@ describe("the composer's spend ring", () => {
       ],
     });
     expect(screen.getByTestId("spend-ring")).toHaveAccessibleName(
-      "This conversation's spend",
+      "This conversation's usage",
     );
   });
 });

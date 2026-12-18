@@ -32,6 +32,11 @@ export function RelatedExperiments({
   const selectedSite = useSessionStore((s) => s.selectedSite);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const activeSite = resolveSite(sites, origin, selectedSite);
+  const portalPageUrl = sites.find((s) => s.isPortal)?.pageUrl;
+  const portalConversationUrl =
+    portalPageUrl != null && portalPageUrl !== ""
+      ? `${portalPageUrl.replace(/\/$/, "")}/conversation`
+      : null;
   const siteLabel = currentSiteName ?? activeSite?.name ?? null;
   if (localSearches.length === 0 && experiments.length === 0) return null;
 
@@ -100,8 +105,25 @@ export function RelatedExperiments({
                 {`Datasets on other sites (${experiments.length})`}
               </h4>
               <p className="mt-0.5 text-xs text-foreground/75">
-                For reference or orthology comparison; these datasets run on their own
-                VEuPathDB site.
+                To take advantage of similar datasets across sites, start a conversation
+                in{" "}
+                {portalConversationUrl !== null ? (
+                  <a
+                    href={portalConversationUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                  >
+                    VEuPathDB Strategist
+                    <ExternalLink
+                      className="ml-0.5 inline size-3 align-baseline"
+                      aria-hidden
+                    />
+                  </a>
+                ) : (
+                  <span className="font-medium">VEuPathDB Strategist</span>
+                )}
+                .
               </p>
             </div>
             <table className="w-full border-collapse text-left text-sm">

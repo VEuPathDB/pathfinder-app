@@ -121,8 +121,9 @@ export function TurnSummary(): ReactElement | null {
         className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground/75 transition-colors hover:bg-muted/50 hover:text-foreground"
       >
         <ChevronRight
+          strokeWidth={2.5}
           className={cn(
-            "size-4 shrink-0 text-foreground/60 transition-transform",
+            "size-4 shrink-0 text-foreground/75 transition-transform",
             open && "rotate-90",
           )}
           aria-hidden

@@ -59,15 +59,11 @@ export function ComposerAttachmentList({
   const attachments = useAuiState((s) => s.composer.attachments);
   const { reader } = useReaderModel(assistantId);
   const codeExecutionEnabled = useSettingsStore((s) => s.codeExecutionEnabled);
-  const planExecuteEnabled = useSettingsStore((s) => s.planExecuteEnabled);
-  const planExecuteProvider = useSettingsStore((s) => s.planExecuteProvider);
   useAuiEvent("composer.attachmentAddError", ({ reason, message }) =>
     toast.error(reason === "not-accepted" ? notAcceptedSentence(reader) : message),
   );
   if (attachments.length === 0) return null;
-  const activeProvider = planExecuteEnabled
-    ? (planExecuteProvider ?? reader?.provider)
-    : reader?.provider;
+  const activeProvider = reader?.provider;
   const fileFacts = attachments
     .map((a) => a.file)
     .filter((f): f is File => f !== undefined)

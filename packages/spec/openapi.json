@@ -3,7 +3,7 @@
   "info": {
     "title": "VEuPathDB Strategist API",
     "description": "VEuPathDB Strategy Builder Chatbot API",
-    "version": "0.9.1a64"
+    "version": "0.9.1a65"
   },
   "paths": {
     "/health": {
@@ -2575,6 +2575,204 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/step-results": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Get Step Results",
+        "operationId": "get_step_results_api_v1_conversations__conversation_id__step_results_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StepResultsQuery"
+            }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Siteid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepResultsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/genome-view": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Get Step Genome View",
+        "operationId": "get_step_genome_view_api_v1_conversations__conversation_id__genome_view_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Step"
+            }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Siteid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepGenomeViewResponse"
                 }
               }
             }
@@ -7598,6 +7796,43 @@
           "intron_support"
         ],
         "title": "CheckWords"
+      },
+      "ChromosomeGroup": {
+        "properties": {
+          "chromosome": {
+            "type": "string",
+            "title": "Chromosome"
+          },
+          "organism": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organism"
+          },
+          "maxEnd": {
+            "type": "integer",
+            "title": "Maxend"
+          },
+          "loci": {
+            "items": {
+              "$ref": "#/components/schemas/GenomeLocus"
+            },
+            "type": "array",
+            "title": "Loci"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chromosome",
+          "maxEnd",
+          "loci"
+        ],
+        "title": "ChromosomeGroup"
       },
       "ColocationParams": {
         "properties": {
@@ -12698,6 +12933,94 @@
           "invertebrate_mitochondrial"
         ],
         "title": "GeneticCode"
+      },
+      "GenomeLocus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "geneName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genename"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "organism": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organism"
+          },
+          "chromosome": {
+            "type": "string",
+            "title": "Chromosome"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "strand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "+",
+                  "-"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strand"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "chromosome",
+          "start",
+          "end"
+        ],
+        "title": "GenomeLocus"
       },
       "GenomePriority": {
         "properties": {
@@ -17874,6 +18197,96 @@
         "title": "StepFilter",
         "description": "One element of a WDK filter value array on a step."
       },
+      "StepGenomeViewResponse": {
+        "properties": {
+          "wdkStepId": {
+            "type": "integer",
+            "title": "Wdkstepid"
+          },
+          "stepName": {
+            "type": "string",
+            "title": "Stepname"
+          },
+          "recordClass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordclass"
+          },
+          "siteId": {
+            "type": "string",
+            "title": "Siteid"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "unsupportedReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsupportedreason"
+          },
+          "totalRecords": {
+            "type": "integer",
+            "title": "Totalrecords"
+          },
+          "sampledRecords": {
+            "type": "integer",
+            "title": "Sampledrecords"
+          },
+          "mappedLoci": {
+            "type": "integer",
+            "title": "Mappedloci"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "wdkUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wdkurl"
+          },
+          "chromosomes": {
+            "items": {
+              "$ref": "#/components/schemas/ChromosomeGroup"
+            },
+            "type": "array",
+            "title": "Chromosomes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wdkStepId",
+          "stepName",
+          "recordClass",
+          "siteId",
+          "supported",
+          "totalRecords",
+          "sampledRecords",
+          "mappedLoci",
+          "truncated",
+          "chromosomes"
+        ],
+        "title": "StepGenomeViewResponse"
+      },
       "StepReport": {
         "properties": {
           "reportName": {
@@ -18205,6 +18618,228 @@
         ],
         "title": "StepResponse",
         "description": "Strategy step - WDK-aligned fields."
+      },
+      "StepResultColumn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname"
+          },
+          "isSortable": {
+            "type": "boolean",
+            "title": "Issortable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "displayName",
+          "isSortable"
+        ],
+        "title": "StepResultColumn"
+      },
+      "StepResultRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "cells": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "cells"
+        ],
+        "title": "StepResultRow"
+      },
+      "StepResultsQuery": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          },
+          "sortBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortby"
+          },
+          "sortDir": {
+            "type": "string",
+            "enum": [
+              "ASC",
+              "DESC"
+            ],
+            "title": "Sortdir",
+            "default": "ASC"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StepResultsQuery"
+      },
+      "StepResultsResponse": {
+        "properties": {
+          "wdkStepId": {
+            "type": "integer",
+            "title": "Wdkstepid"
+          },
+          "stepName": {
+            "type": "string",
+            "title": "Stepname"
+          },
+          "recordClass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordclass"
+          },
+          "siteId": {
+            "type": "string",
+            "title": "Siteid"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "sortBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortby"
+          },
+          "sortDir": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ASC",
+                  "DESC"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortdir"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/StepResultColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/StepResultRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "exportCsvUrl": {
+            "type": "string",
+            "title": "Exportcsvurl"
+          },
+          "wdkUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wdkurl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wdkStepId",
+          "stepName",
+          "recordClass",
+          "siteId",
+          "total",
+          "offset",
+          "limit",
+          "columns",
+          "rows",
+          "exportCsvUrl"
+        ],
+        "title": "StepResultsResponse"
       },
       "StepStartUIPart": {
         "properties": {

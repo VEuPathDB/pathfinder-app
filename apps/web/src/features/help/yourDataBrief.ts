@@ -10,7 +10,7 @@ export const YOUR_DATA_LAST_UPDATED = new Date(
 });
 
 export const YOUR_DATA_IN_BRIEF: readonly string[] = [
-  "Your messages, the files you attach and what Strategist read from VEuPathDB to answer you go to an AI model provider: OpenAI by default, or the provider of the model you pick. Some requests go to OpenAI whichever model you pick: the check for hidden instructions, matching your request to the site's searches, conversation titles and memory search.",
+  "Your messages, the files you attach, and VEuPathDB data read for your answer go to the chosen AI provider (OpenAI by default). Python analysis runs in that provider's sandbox (10 MiB per file, temp files deleted post-turn). Injection checks, search matching, titles, and memory search always use OpenAI.",
   "Results and counts come from VEuPathDB's own searches. Each strategy Strategist builds is a normal VEuPathDB strategy in your account, which you can open on the site and check.",
   "The AI can be wrong. It can choose the wrong search or misread your question.",
   "Strategist keeps your conversations, gene sets and memories until you delete them. You can delete them in the conversation list and in Settings. The team may read a conversation to find and fix a problem, whatever you choose for learning.",

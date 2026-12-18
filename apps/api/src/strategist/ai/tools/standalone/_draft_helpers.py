@@ -83,6 +83,7 @@ class ProbeBatchResult(CamelModel):
 
     probes: list[ProbeSearchEntry]
     overlaps: list[DraftOverlap] = Field(default_factory=list)
+    explanation: str | None = None
 
 
 class CombineFunnelStep(CamelModel):

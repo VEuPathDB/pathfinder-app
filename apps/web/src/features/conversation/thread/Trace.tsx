@@ -8,6 +8,7 @@ import { buildTrace } from "@veupathdb/assistant-client";
 import { toTraceParts } from "@veupathdb/assistant-client/ai-sdk";
 import type { WorkLine, WorkLines } from "@strategist/shared";
 
+import { useProviderPayers } from "@/lib/hooks/useProviderPayers";
 import { countNoun } from "@/lib/utils/countNoun";
 
 import { answeredInALaterMessage } from "../content/parts/cardAnswers";
@@ -158,16 +159,18 @@ export function WorkGroup({ data }: { data: WorkLines }): ReactElement | null {
 export function TurnUsageLine(): ReactElement | null {
   const dev = useThreadDevMode();
   const message = useTurnMessage();
+  const { payers } = useProviderPayers();
   if (!dev.showUsage || message === undefined) return null;
   const usage = turnUsageOf(toTraceParts(message.parts));
   if (usage === null) return null;
+  const ownKey = payers?.[usage.provider] === "user";
   return (
     <p
       data-testid="trace-usage"
       title="This turn"
       className="mt-2 font-mono text-xs text-foreground/75 tabular-nums"
     >
-      {usageLine(usage)}
+      {usageLine(usage, ownKey)}
     </p>
   );
 }

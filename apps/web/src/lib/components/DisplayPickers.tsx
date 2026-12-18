@@ -35,6 +35,7 @@ export function DisplaySizePicker({
           variant="outline"
           size="sm"
           aria-label="Display size presets"
+          className="flex-wrap"
           value={isPreset ? String(textScale) : ""}
           onValueChange={(next) => {
             const picked = TEXT_SCALE_PRESETS.find((preset) => String(preset) === next);
@@ -45,7 +46,7 @@ export function DisplaySizePicker({
             <ToggleGroupItem
               key={scale}
               value={String(scale)}
-              className={compact ? "px-2 text-xs" : "px-2.5 text-xs"}
+              className={compact ? "px-1.5 text-xs" : "px-2 text-xs"}
             >
               {scale}%
             </ToggleGroupItem>

@@ -88,7 +88,7 @@ afterAll(() => server.close());
 describe("ModelCatalogModal", () => {
   it("prices the cached-input column from the primary token", async () => {
     render(<ModelCatalogModal open onOpenChange={() => {}} />);
-    const cell = await screen.findByText("$0.75");
+    const cell = await screen.findByText("38 credits");
     expect(cell).toHaveClass("text-muted-foreground");
     expect(cell.className).not.toContain("sky");
   });

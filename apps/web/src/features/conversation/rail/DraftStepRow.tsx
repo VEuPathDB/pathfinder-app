@@ -189,9 +189,9 @@ export function DraftStepRow({
       )}
     >
       <div className="flex items-start gap-2">
-        <span aria-hidden className="mt-1 flex w-4 shrink-0 items-center justify-start">
+        <span aria-hidden className="mt-1 flex w-6 shrink-0 items-center justify-start">
           {step.kind === "combine" && step.operator != null ? (
-            <VennIcon operator={step.operator} width={16} />
+            <VennIcon operator={step.operator} width={22} />
           ) : stepOrder !== undefined ? (
             <span className="text-xs font-semibold tabular-nums text-primary">
               {`${stepOrder}.`}

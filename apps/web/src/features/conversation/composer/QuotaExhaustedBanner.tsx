@@ -11,6 +11,7 @@ import { THREAD_COLUMN } from "@/components/ai-elements/rhythm";
 import { cn } from "@/lib/utils/cn";
 import { resolveAssistantId } from "@/lib/assistants";
 import { useProviderPayers } from "@/lib/hooks/useProviderPayers";
+import { formatCredits } from "@/lib/models/credits";
 import {
   assistantRoles,
   refusedProvidersInUse,
@@ -25,13 +26,6 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   year: "numeric",
   timeZone: "UTC",
-});
-
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
 });
 
 const PROVIDER_NAMES: Record<string, string> = {
@@ -108,8 +102,8 @@ export function QuotaExhaustedBanner({ conversationId }: { conversationId: strin
       <div className="min-w-0 flex-1">
         <p className="font-medium">Monthly quota reached</p>
         <p className="mt-0.5 text-xs text-destructive">
-          You&apos;ve used {currency.format(used)} of your {currency.format(limit)}{" "}
-          monthly limit. New messages are paused until{" "}
+          You&apos;ve used {formatCredits(used)} of your {formatCredits(limit)} monthly
+          allowance. New messages are paused until{" "}
           {dateFmt.format(new Date(data.resetsAt))}, unless every stage runs on a key
           you added in Settings, under Provider keys.
         </p>

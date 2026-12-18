@@ -1,4 +1,4 @@
-export const TEXT_SCALE_PRESETS = [90, 100, 115, 130, 150] as const;
+export const TEXT_SCALE_PRESETS = [90, 100, 115, 130, 150, 200] as const;
 export const MIN_TEXT_SCALE = 80;
 export const MAX_TEXT_SCALE = 200;
 export const TEXT_SCALE_STEP = 5;

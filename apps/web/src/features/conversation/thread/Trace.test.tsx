@@ -518,7 +518,7 @@ describe("a group of a turn's work", () => {
     expect(screen.getAllByTestId("work-line")).toHaveLength(4);
   });
 
-  it("renders inline probe cards and combine funnel breakdowns under work lines", () => {
+  it("renders inline probe cards and combine funnel breakdowns under work lines", async () => {
     const calls: MessagePart[] = [
       tool("probe_search", "call_probe", {
         output: {
@@ -582,13 +582,19 @@ describe("a group of a turn's work", () => {
     );
     expect(probeCard).toHaveTextContent("479 genes");
 
+    expect(screen.queryByTestId("work-line-combine-details")).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: /Intersected Secretory proteins and Expressed in merozoites/,
+      }),
+    );
     const combineCard = screen.getByTestId("work-line-combine-details");
     expect(combineCard).toHaveTextContent("Secretory proteins");
     expect(combineCard).toHaveTextContent("132 genes");
     expect(combineCard).toHaveTextContent("27.6% kept");
   });
 
-  it("parses snake_case probe_search and combine_drafts wire payloads", () => {
+  it("parses snake_case probe_search and combine_drafts wire payloads", async () => {
     const calls: MessagePart[] = [
       tool("probe_search", "call_probe_snake", {
         output: {
@@ -654,6 +660,10 @@ describe("a group of a turn's work", () => {
     expect(probeCard).toHaveTextContent("Reference genes included: PF3D7_0304600");
     expect(probeCard).toHaveTextContent("Reference genes dropped: PF3D7_1335900");
 
+    expect(screen.queryByTestId("work-line-combine-details")).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Intersected secretory and membrane/ }),
+    );
     const combineCard = screen.getByTestId("work-line-combine-details");
     expect(combineCard).toHaveTextContent("Transmembrane Domain Count");
     expect(combineCard).toHaveTextContent("130 genes");
@@ -791,8 +801,73 @@ describe("a group of a turn's work", () => {
     expect(okStatus.querySelector(".lucide-check")).toBeNull();
 
     expect(emptyStatus.getAttribute("data-status")).toBe("empty");
-    expect(emptyStatus.querySelector(".lucide-search")).toBeNull();
-    expect(within(emptyStatus).getByRole("img", { name: "No results" })).toBeVisible();
+    expect(emptyStatus.querySelector(".lucide-search")).not.toBeNull();
+    const badges = screen.getAllByTestId("work-line-status-badge");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveAttribute("aria-label", "No results");
+    expect(badges[0]).toHaveClass("text-warning");
+  });
+
+  it("renders probe explanation prose and collapses check_strategy by default with warning highlight", async () => {
+    const calls: MessagePart[] = [
+      tool("probe_search", "call_probe_exp", {
+        output: {
+          explanation: "Testing known kinase genes as positive controls.",
+          probes: [
+            {
+              label: "kinases",
+              searchDisplayName: "Text Search",
+              parameterSummary: "Text: kinase",
+              totalCount: 120,
+              heldAnchors: ["PF3D7_0100100"],
+            },
+          ],
+        },
+      }),
+      tool("check_strategy", "call_check", {
+        output: {
+          mismatches: [
+            {
+              kind: "missing_criterion",
+              detail: "Missing transmembrane filter.",
+            },
+          ],
+          strategy: ["1. Text Search (120 genes)"],
+        },
+      }),
+    ];
+    show(
+      [
+        {
+          action: 'Checked search "Text Search"',
+          result: "120 genes",
+          reason: null,
+          status: "ok",
+          callIds: ["call_probe_exp"],
+        },
+        {
+          action: "Checked the strategy",
+          result: "Differs from the request",
+          reason: null,
+          status: "warn",
+          callIds: ["call_check"],
+        },
+      ],
+      calls,
+    );
+
+    expect(screen.getByTestId("probe-explanation")).toHaveTextContent(
+      "Testing known kinase genes as positive controls.",
+    );
+    expect(screen.getByTestId("work-line-probe-details")).toHaveTextContent(
+      "Checked 1 reference gene as controls: 1 included",
+    );
+
+    expect(screen.queryByTestId("work-line-check-details")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Checked the strategy/ }));
+    const checkPanel = screen.getByTestId("work-line-check-details");
+    expect(checkPanel).toHaveTextContent("Missing transmembrane filter.");
+    expect(checkPanel.querySelector(".bg-warning\\/15")).not.toBeNull();
   });
 
   it("caps local search matches at 5 with a show-all toggle and suppresses redundant probe summaries", async () => {

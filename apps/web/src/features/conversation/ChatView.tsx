@@ -19,12 +19,19 @@ import {
   useConversationExists,
 } from "@/state/useConversationExists";
 import { useRightRailStore } from "@/state/useRightRailStore";
+import { useSelectedStepStore } from "@/state/useSelectedStepStore";
+import { cn } from "@/lib/utils/cn";
 
 import { ChatThread } from "./ChatThread";
 import { ChatViewError } from "./ChatViewError";
+import { StrategyBottomDrawer } from "./components/StrategyBottomDrawer";
+import { WorkspaceTabs, type WorkspaceTab } from "./components/WorkspaceTabs";
 import { RailToggle } from "./rail/RailToggle";
 import { RightRail } from "./rail/RightRail";
 import { useOwnerRailSource } from "./rail/useOwnerRailSource";
+import { useStrategyStepSelection } from "./rail/useStrategyStepSelection";
+import { GeneResultsTab } from "./results/GeneResultsTab";
+import { GenomeViewTab } from "./results/GenomeViewTab";
 import { ChatHelpersProvider } from "./runtime/chatHelpersContext";
 import { useChatRuntime } from "./runtime/useChatRuntime";
 
@@ -118,6 +125,28 @@ function ChatViewBody({
     assistantId,
   });
   const source = useOwnerRailSource({ conversationId, strategy, siteId });
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("conversation");
+  const hasStrategy = strategy !== null && strategy.steps.length > 0;
+  const effectiveTab: WorkspaceTab = hasStrategy ? activeTab : "conversation";
+  const selectedConversationId = useSelectedStepStore((s) => s.conversationId);
+  const selectedStepIds = useSelectedStepStore((s) => s.stepIds);
+  const selectedStep =
+    hasStrategy &&
+    selectedConversationId === conversationId &&
+    selectedStepIds.length === 1
+      ? (strategy.steps.find((step) => step.id === selectedStepIds[0]) ?? null)
+      : null;
+  const activeResultStepId = selectedStep?.wdkStepId ?? null;
+  const activeStepLabel =
+    selectedStep !== null
+      ? (selectedStep.displayName ?? selectedStep.searchName ?? null)
+      : null;
+  const stepSelection = useStrategyStepSelection({
+    conversationId,
+    steps: strategy?.steps ?? [],
+    rootStepId: strategy?.rootStepId,
+    enabled: hasStrategy,
+  });
   const [clearedEmpty, setClearedEmpty] = useState(false);
   if (
     !resumable &&
@@ -136,7 +165,42 @@ function ChatViewBody({
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-card">
             <RailToggle source={source} title={strategy?.name ?? null} />
-            <ChatThread conversationId={conversationId} assistantId={assistantId} />
+            {hasStrategy && (
+              <WorkspaceTabs
+                activeTab={effectiveTab}
+                onChange={setActiveTab}
+                activeStepLabel={activeStepLabel}
+              />
+            )}
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col",
+                effectiveTab !== "conversation" && "hidden",
+              )}
+            >
+              <ChatThread conversationId={conversationId} assistantId={assistantId} />
+            </div>
+            {effectiveTab === "results" && (
+              <GeneResultsTab
+                conversationId={conversationId}
+                siteId={siteId}
+                stepId={activeResultStepId}
+              />
+            )}
+            {effectiveTab === "genome" && (
+              <GenomeViewTab
+                conversationId={conversationId}
+                siteId={siteId}
+                stepId={activeResultStepId}
+              />
+            )}
+            {hasStrategy && (
+              <StrategyBottomDrawer
+                strategy={strategy}
+                activeStepLabel={activeStepLabel}
+                {...(stepSelection !== undefined && { stepSelection })}
+              />
+            )}
           </div>
           <RightRail source={source} />
         </div>

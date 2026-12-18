@@ -31,9 +31,9 @@ describe("DisplaySizeControl", () => {
     expect(menu).toHaveTextContent("Display size");
     expect(menu).toHaveTextContent("100%");
 
-    await userEvent.click(screen.getByRole("radio", { name: "150%" }));
-    expect(useSettingsStore.getState().textScale).toBe(150);
-    expect(document.documentElement.style.fontSize).toBe("150%");
+    await userEvent.click(screen.getByRole("radio", { name: "200%" }));
+    expect(useSettingsStore.getState().textScale).toBe(200);
+    expect(document.documentElement.style.fontSize).toBe("200%");
 
     fireEvent.change(screen.getByRole("slider", { name: "Custom display size" }), {
       target: { value: "180" },

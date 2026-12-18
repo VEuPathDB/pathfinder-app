@@ -71,7 +71,7 @@ export function AnchorSummary({
           prefix="Reference genes dropped: "
           geneIds={notHeld}
           activeSite={activeSite}
-          className="text-warning"
+          className="rounded border border-warning/30 bg-warning/15 px-1.5 py-0.5 text-warning"
         />
       )}
     </div>
