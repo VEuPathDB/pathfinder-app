@@ -19,7 +19,8 @@ PROCRASTINATE_WORKERS = 2
 OPENER_CALLS = {
     "assistant_core.conversation.checkpointer": 1,
     "assistant_core.conversation.listen_hub": 1,
-    "assistant_core.memory.lifespan": 1,
+    # One store connection/pool plus one setup-only advisory-lock connection.
+    "assistant_core.memory.lifespan": 2,
     "assistant_core.platform.db": 1,
     "assistant_core.tasks.heartbeat": 1,
     "strategist.jobs.app": 1,
