@@ -49,3 +49,28 @@ def test_the_stream_keeps_the_text_it_was_given() -> None:
     stream.grow("PF3D7_1315100]", _READ)
 
     assert stream.written == "Start [record:PF3D7_1315100]"
+
+
+def test_a_wrapped_record_link_streamed_in_any_pieces_renders_once() -> None:
+    note = (
+        "Pfs25 ([record:PF3D7_1315100](https://example.org/gene/PF3D7_1315100)), "
+        "plus [record:PF3D7_9999999](https://example.org/item_(1)) and "
+        "[record:PF3D7_1315100] (kept)."
+    )
+    whole = render_note(note, _READ)
+
+    assert {"".join(_streamed(note, size)) for size in range(1, len(note) + 1)} == {
+        whole
+    }
+
+
+def test_a_split_between_reference_and_link_destination_is_held() -> None:
+    stream = NoteStream()
+
+    parts = [
+        stream.grow("([record:PF3D7_1315100]", _READ),
+        stream.grow("(https://example.org/gene/PF3D7_1315100))", _READ),
+        stream.rest(_READ),
+    ]
+
+    assert "".join(parts) == f"([PF3D7_1315100]({_URL}))"

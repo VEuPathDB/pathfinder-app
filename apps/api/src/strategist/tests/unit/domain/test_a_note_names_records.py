@@ -1,4 +1,4 @@
-from strategist.domain.reply_note import linked_records, render_note
+from strategist.domain.reply_note import as_typed, linked_records, render_note
 from strategist.domain.turn_facts import SourceFact, StepFact, TurnFacts
 
 _URL = "https://qa.plasmodb.org/plasmo.qa/app/record/gene/PF3D7_1315100"
@@ -48,3 +48,37 @@ def test_the_note_keeps_the_markdown_the_model_wrote() -> None:
     assert render_note(note, _READ) == (
         f"## Reading\n\n- **SignalP 6.0** finds [PF3D7_1315100]({_URL})\n- `code` stays"
     )
+
+
+def test_a_record_wrapped_in_a_markdown_link_uses_the_canonical_url_once() -> None:
+    note = (
+        "Pfs25 ([record:PF3D7_1315100](https://example.org/record/gene/PF3D7_1315100))"
+    )
+
+    rendered = render_note(note, _READ)
+    assert rendered == f"Pfs25 ([PF3D7_1315100]({_URL}))"
+    assert linked_records(rendered) == ["PF3D7_1315100"]
+
+
+def test_an_unvouched_record_wrapped_in_a_markdown_link_drops_the_url() -> None:
+    note = "See ([record:PF3D7_9999999](https://evil.example/record/PF3D7_9999999))."
+
+    assert render_note(note, _READ) == "See (PF3D7_9999999)."
+
+
+def test_a_wrapped_link_with_balanced_parens_is_consumed_whole() -> None:
+    note = "See [record:PF3D7_1315100](https://example.org/item_(1))."
+
+    assert render_note(note, _READ) == f"See [PF3D7_1315100]({_URL})."
+
+
+def test_a_parenthetical_after_a_space_stays_intact() -> None:
+    note = "See [record:PF3D7_1315100] (kinase)."
+
+    assert render_note(note, _READ) == f"See [PF3D7_1315100]({_URL}) (kinase)."
+
+
+def test_as_typed_drops_a_wrapped_markdown_link_url() -> None:
+    text = "Pull [record:PF3D7_1315100](https://example.org/gene/PF3D7_1315100)"
+
+    assert as_typed(text) == "Pull PF3D7_1315100"

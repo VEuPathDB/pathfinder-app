@@ -4,10 +4,19 @@ import re
 from dataclasses import dataclass
 
 from strategist.domain.turn_facts import TurnFacts
+from strategist.domain.written_links import INLINE_DEST
 
 _AN_ID = r"[^\[\]\s]+"
-A_RECORD = re.compile(rf"(?P<gap>[ \t]*)\[record:(?P<record_id>{_AN_ID})\]")
-_AN_OPEN_RECORD = re.compile(r"[ \t]*(\[(r(e(c(o(r(d(:[^\[\]\s]*)?)?)?)?)?)?)?)?\Z")
+# Also consume an inline link destination when a model wraps [record:id] in
+# Markdown link syntax, so only the vouched URL (or bare id) survives.
+A_RECORD = re.compile(
+    rf"(?P<gap>[ \t]*)\[record:(?P<record_id>{_AN_ID})\](?:\({INLINE_DEST}\))?"
+)
+_AN_OPEN_DEST = rf"\({INLINE_DEST}(?:\([^()\s]*)?"
+_AN_OPEN_RECORD = re.compile(
+    rf"[ \t]*(?:\[record:{_AN_ID}\](?:{_AN_OPEN_DEST})?|"
+    r"\[(?:r(?:e(?:c(?:o(?:r(?:d(?::[^\[\]\s]*)?)?)?)?)?)?)?)?\Z"
+)
 _A_RECORD_LINK = re.compile(rf"(?<!!)\[(?P<record_id>{_AN_ID})\]\([^()\s]+\)")
 _A_RECORD_ID = re.compile(_AN_ID)
 

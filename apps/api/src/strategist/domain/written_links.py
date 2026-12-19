@@ -4,8 +4,10 @@ import html
 import re
 from collections.abc import Callable
 
-_DEST = r"(?:[^()\s]|\([^()\s]*\))*"
-_INLINE = re.compile(rf"!?\[(?P<text>[^\[\]]*)\]\(\s*(?P<dest>{_DEST})(?:\s+[^()]*)?\)")
+INLINE_DEST = r"(?:[^()\s]|\([^()\s]*\))*"
+_INLINE = re.compile(
+    rf"!?\[(?P<text>[^\[\]]*)\]\(\s*(?P<dest>{INLINE_DEST})(?:\s+[^()]*)?\)"
+)
 _HTML = re.compile(
     r"<[^<>]*\b(?:href|src)\s*=\s*['\"]?(?P<dest>[^'\"\s>]*)[^<>]*>", re.IGNORECASE
 )
@@ -65,4 +67,4 @@ def written_links(text: str) -> list[str]:
     return _unlinked(text)[1]
 
 
-__all__ = ["plain_markdown", "unescaped_markdown", "written_links"]
+__all__ = ["INLINE_DEST", "plain_markdown", "unescaped_markdown", "written_links"]
