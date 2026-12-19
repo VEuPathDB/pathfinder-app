@@ -127,7 +127,7 @@ export function cutSentence(viz: EdaVizResponse): string {
     upOnly: `Higher in ${viz.comparison.groupB.join(", ")}`,
     downOnly: `Higher in ${viz.comparison.groupA.join(", ")}`,
   }[viz.effectDirection];
-  return `${side}, |effect size| >= ${String(viz.effectSizeThreshold)}, p <= ${String(viz.significanceThreshold)}`;
+  return `${side}, |effect size| >= ${String(viz.effectSizeThreshold)}, Unadjusted p-value <= ${String(viz.significanceThreshold)}`;
 }
 
 function sideCounts(viz: EdaVizResponse): string {

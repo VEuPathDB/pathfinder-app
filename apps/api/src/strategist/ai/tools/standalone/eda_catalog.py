@@ -27,15 +27,11 @@ from strategist.services.eda.private_datasets import own_dataset_cards
 # describe_study, on the one dataset the model picks.
 _FILTER_GUIDANCE = (
     "Call open_study_analysis first if this study is not open yet; opening it "
-    "unlocks set_study_filters, preview_study_subset, run_study_comparison, "
-    "run_study_pca, and create_study_step (which exports an "
-    "ordinary strategy step that can be combined with other searches). "
-    "Filter this study with set_study_filters. Copy an entityId and a "
-    "variableId from the lists above; a variableId is only valid on the "
-    "entity that declares it. Pick the filter type from the variable's "
-    "own type, not from what the value looks like. Check every string "
-    "value against the variable's vocabulary yourself: an invented value "
-    "returns a count of zero with no error."
+    "unlocks read_study_filter_sheet, set_study_filters, preview_study_subset, "
+    "run_study_comparison, run_study_pca, and export_study_subset (plus "
+    "export_de_genes once a comparison completes). Call read_study_filter_sheet "
+    "before writing filters with set_study_filters. Copy entityId and variableId "
+    "together from the sheet; pick the exact filterType and vocabulary values."
 )
 
 _DESCRIPTION_GUIDANCE = (

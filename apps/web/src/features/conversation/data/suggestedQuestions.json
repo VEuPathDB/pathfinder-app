@@ -3,12 +3,14 @@
     "Which P. falciparum genes are upregulated in gametocytes compared to asexual blood stages?",
     "Plasmodium falciparum 3D7 genes with a Pfam protein kinase domain and at least 2 transmembrane domains.",
     "Open the 'Female and male gametocyte' study on PlasmoDB, run a PCA of the samples colored by sex, and tell me whether female and male gametocytes separate and on which component.",
+    "Run differential expression in the 'Female and male gametocyte' study on PlasmoDB (female vs male), show the volcano plot, and export genes with |log2FC| >= 1 and p <= 0.05.",
     "Which Plasmodium falciparum 3D7 genes have orthologs in Plasmodium berghei ANKA and Plasmodium knowlesi strain H but no ortholog in Toxoplasma gondii ME49?"
   ],
   "toxodb": [
     "Which T. gondii ME49 genes are upregulated in bradyzoites compared to tachyzoites in the stage-specific RNA-sequencing study?",
     "Toxoplasma gondii ME49 genes annotated with the GO term 'protein kinase activity' that also have a predicted signal peptide.",
     "Open the mouse brain bradyzoite time course study on ToxoDB, run a PCA of the samples colored by days post infection, and tell me how much variance the first two components explain.",
+    "Run differential expression between tachyzoite and bradyzoite samples in a T. gondii RNA-seq study on ToxoDB, inspect the volcano plot, and export upregulated genes.",
     "Which Toxoplasma gondii ME49 genes have an ortholog in Neospora caninum Liverpool and at least one transmembrane domain?"
   ],
   "cryptodb": [
@@ -52,7 +54,8 @@
   "hostdb": [
     "Homo sapiens REF genes annotated with the GO term 'toll-like receptor signaling pathway' that also have at least one transmembrane domain.",
     "Mus musculus C57BL6J genes whose product description contains the phrase 'interferon-induced'.",
-    "Which human blood genes are differentially expressed during Candida albicans infection?"
+    "Which human blood genes are differentially expressed during Candida albicans infection?",
+    "Open a human RNA-seq study on HostDB, run differential expression comparing infected vs control samples, and show the volcano plot with adjusted p-value <= 0.05."
   ],
   "vectorbase": [
     "Which A. gambiae midgut genes are upregulated in P. falciparum-infected vs uninfected mosquitoes?",

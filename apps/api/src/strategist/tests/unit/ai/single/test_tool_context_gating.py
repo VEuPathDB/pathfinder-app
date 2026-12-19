@@ -26,12 +26,12 @@ from strategist.tests._support.separation import recorded_offer
 _SET_ID = "96eaafb0-659c-4041-8bf3-5c66e5a9f95c"
 
 _EDA_OPEN_TOOLS = {
+    "read_study_filter_sheet",
     "set_study_filters",
     "preview_study_subset",
     "run_study_comparison",
     "run_study_pca",
-    "read_study_statistics",
-    "create_study_step",
+    "export_study_subset",
     "ask_study_cut",
 }
 _EDA_DISCOVERY_TOOLS = {

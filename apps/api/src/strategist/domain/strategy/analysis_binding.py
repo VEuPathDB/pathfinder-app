@@ -77,6 +77,7 @@ class AnalysisBinding(CamelModel):
     effect_size_threshold: float | None = None
     effect_size_label: str = ""
     significance_threshold: float | None = None
+    use_adjusted_p_value: bool = False
     subset: list[str] = Field(default_factory=list)
     words: str
     # What the export read beside the document: the study's names for the

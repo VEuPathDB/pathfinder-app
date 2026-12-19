@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a70
+  version: 0.9.1a71
 paths:
   /health:
     get:
@@ -6328,6 +6328,9 @@ components:
           - downOnly
           - upAndDown
           title: Effectdirection
+        useAdjustedPValue:
+          type: boolean
+          title: Useadjustedpvalue
         totalPoints:
           type: integer
           title: Totalpoints
@@ -6351,6 +6354,7 @@ components:
       - effectSizeThreshold
       - significanceThreshold
       - effectDirection
+      - useAdjustedPValue
       - totalPoints
       - points
       - comparison
@@ -15829,6 +15833,10 @@ components:
             type: string
           - type: 'null'
           title: Effectdirection
+        useAdjustedPValue:
+          default: false
+          title: Useadjustedpvalue
+          type: boolean
         totalPoints:
           minimum: 0
           title: Totalpoints
@@ -18213,6 +18221,11 @@ components:
           - type: 'null'
           description: upOnly keeps group B's side, downOnly group A's.
           title: Effect Direction
+        use_adjusted_p_value:
+          default: false
+          description: When true, significanceThreshold applies to adjusted p-values.
+          title: Use Adjusted P Value
+          type: boolean
       required:
       - effect_size_threshold
       - significance_threshold
@@ -19019,6 +19032,10 @@ components:
           - upAndDown
           title: Effectdirection
           type: string
+        useAdjustedPValue:
+          default: false
+          title: Useadjustedpvalue
+          type: boolean
         markerBodyOpacity:
           anyOf:
           - type: number

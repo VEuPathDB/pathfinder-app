@@ -35,7 +35,11 @@ export function DataEdaAnalysisState({ data }: { data: EdaAnalysisState }) {
       action={
         <span className="flex shrink-0 items-center gap-1">
           {data.analysisUrl != null ? (
-            <OpenInSiteLink href={data.analysisUrl} siteId={data.siteId} />
+            <OpenInSiteLink
+              href={data.analysisUrl}
+              siteId={data.siteId}
+              opens="analysis"
+            />
           ) : null}
           {conversationId !== null && !readOnly ? (
             <OpenEdaTab conversationId={conversationId} />

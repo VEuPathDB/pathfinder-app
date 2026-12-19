@@ -97,7 +97,6 @@ async def test_an_identical_reading_mutation_adds_no_second_card(
         )
     filtered = await eda_analysis.set_study_filters(
         ctx,
-        dataset_id=PHENOTYPE_DATASET,
         filters=[
             EdaStringSetFilter(
                 entity_id=PHENOTYPE_ENTITY,

@@ -57,6 +57,7 @@ interface EdaRecording {
     effectSizeThreshold: number;
     significanceThreshold: number;
     effectDirection: string;
+    useAdjustedPValue: boolean;
     totalPoints: number;
     retainedPoints: number;
     retainedUpIds: string[];
@@ -86,6 +87,7 @@ const ABSENT: EdaRecording = {
     effectSizeThreshold: 0,
     significanceThreshold: 0,
     effectDirection: "",
+    useAdjustedPValue: false,
     totalPoints: 0,
     retainedPoints: 0,
     retainedUpIds: [],
@@ -195,7 +197,7 @@ export const EXPORT_STEP_MESSAGE =
   "Add the genes the volcano plot selects as a step of my strategy: " +
   `${VOLCANO_SIDE[EDA.volcano.effectDirection] ?? ""}, ` +
   `|effect size| >= ${String(EDA.volcano.effectSizeThreshold)}, ` +
-  `p <= ${String(EDA.volcano.significanceThreshold)}.`;
+  `Unadjusted p-value <= ${String(EDA.volcano.significanceThreshold)}.`;
 
 export const SUBSET_PREVIEW = {
   datasetId: EDA.datasetId,

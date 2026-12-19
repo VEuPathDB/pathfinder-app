@@ -75,7 +75,7 @@ def _picked_opening(
         return (
             "The researcher picked this plan, which Explore proposed. Build it onto "
             "the strategy the thread holds and keep every step it has: its one "
-            "search is the open study analysis, and the create_study_step call below "
+            "search is the open study analysis, and the export_study_subset or export_de_genes call below "
             f"joins it to the root step {root_step_id} by {onto.value}, the root as "
             "the primary input. Make no other combine. Change it only where the "
             "site disagrees:"
@@ -291,25 +291,23 @@ def _cut_words(cut: AnalysisCut) -> str:
     )
 
 
-def _cut_call(root: StructureNode, onto: CombineOp | None) -> str:
+def _cut_call(root: StructureNode, onto: CombineOp | None, *, volcano: bool) -> str:
+    tool = "export_de_genes" if volcano else "export_study_subset"
     if root.kind == "combine":
         return (
-            "Once the plan's other searches are built, place it with "
-            "create_study_step, placement beside_root with operator "
-            f"{root.combine_operator.value}"
+            f"Once the plan's other searches are built, place it with {tool}, "
+            f"placement beside_root with operator {root.combine_operator.value}"
         )
     if onto is None:
-        return "Place it with create_study_step, no placement"
-    return (
-        "Place it with create_study_step, placement beside_root with operator "
-        f"{onto.value}"
-    )
+        return f"Place it with {tool}, no placement"
+    return f"Place it with {tool}, placement beside_root with operator {onto.value}"
 
 
 def _search_line(c: Criterion, root: StructureNode, onto: CombineOp | None) -> str:
     if c.analysis_cut is not None:
+        call = _cut_call(root, onto, volcano=c.analysis_cut.volcano is not None)
         return (
-            f"- {c.id}: {c.text}, the open study analysis. {_cut_call(root, onto)}, "
+            f"- {c.id}: {c.text}, the open study analysis. {call}, "
             f"and {_cut_words(c.analysis_cut)}."
         )
     return f"- {c.id}: {c.search_name} ({c.search_display_name}), " + ", ".join(

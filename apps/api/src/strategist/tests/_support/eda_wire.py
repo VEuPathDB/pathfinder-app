@@ -31,7 +31,6 @@ from strategist.services.eda import (
     gene_subset,
     group_samples,
     reduction,
-    statistics,
 )
 from strategist.tests._support.qa_recording import qa_recording
 
@@ -233,7 +232,6 @@ def wire_eda_client(monkeypatch: pytest.MonkeyPatch, client: EdaClient) -> None:
         gene_subset,
         group_samples,
         reduction,
-        statistics,
     ):
         monkeypatch.setattr(module, "get_eda_client", lambda _site: client)
     for module in (authoring, binding):

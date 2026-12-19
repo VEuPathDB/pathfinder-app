@@ -18,9 +18,11 @@ async def _definition(site_id: str, search_name: str) -> WDKSearch:
     return details.search_data
 
 
-async def dataset_subset_search(site_id: str, dataset_id: str) -> WDKSearch | None:
+async def dataset_export_search(
+    site_id: str, dataset_id: str, *, is_compute_backed: bool
+) -> WDKSearch | None:
     for listed in await list_eda_backed(site_id):
-        if listed.is_compute_backed or not listed.reads_the_spec:
+        if listed.is_compute_backed != is_compute_backed or not listed.reads_the_spec:
             continue
         definition = await _definition(site_id, listed.search_name)
         described = eda_backed_search(definition)

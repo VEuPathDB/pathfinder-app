@@ -101,6 +101,7 @@ async def read_eda_viz(
         effect_size_threshold=thresholds.effect_size_threshold,
         significance_threshold=thresholds.significance_threshold,
         effect_direction=thresholds.effect_direction,
+        use_adjusted_p_value=thresholds.use_adjusted_p_value,
         total_points=view.total_points,
         retained_up_ids=view.retained_up_ids,
         retained_down_ids=view.retained_down_ids,

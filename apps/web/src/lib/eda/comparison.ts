@@ -75,5 +75,7 @@ export function volcanoCutSentence(
   thresholds: VolcanoThresholds,
   comparison: EdaComparison | null | undefined,
 ): string {
-  return `${sideOf(thresholds, comparison)}, |effect size| >= ${String(thresholds.effectSizeThreshold)}, p <= ${String(thresholds.significanceThreshold)}`;
+  const pLabel =
+    thresholds.useAdjustedPValue === true ? "Adjusted p-value" : "Unadjusted p-value";
+  return `${sideOf(thresholds, comparison)}, |effect size| >= ${String(thresholds.effectSizeThreshold)}, ${pLabel} <= ${String(thresholds.significanceThreshold)}`;
 }

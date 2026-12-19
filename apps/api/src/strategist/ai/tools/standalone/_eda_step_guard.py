@@ -80,6 +80,7 @@ def volcano_thresholds(
         effect_size_threshold=cut.effect_size_threshold,
         significance_threshold=cut.significance_threshold,
         effect_direction=cut.effect_direction or "upAndDown",
+        use_adjusted_p_value=cut.use_adjusted_p_value,
     )
 
 

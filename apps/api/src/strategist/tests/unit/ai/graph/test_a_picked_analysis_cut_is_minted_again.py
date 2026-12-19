@@ -51,6 +51,9 @@ from strategist.tests._support.eda_step_doubles import (
     wire_analysis,
     wire_gene_count,
 )
+from strategist.tests._support.eda_subset_search_doubles import (
+    serve_plasmodb_subset_searches,
+)
 from strategist.tests._support.explore_turns import (
     update_of,
 )
@@ -69,6 +72,7 @@ _UP = VolcanoCut(
 
 
 async def _offered(monkeypatch: pytest.MonkeyPatch) -> OfferedReading:
+    serve_plasmodb_subset_searches(monkeypatch)
     wire_analysis(
         monkeypatch, de_analysis(filters=[sample_filter()], with_computation=True)
     )

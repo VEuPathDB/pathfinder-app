@@ -64,6 +64,7 @@ class EdaVizResponse(EdaRetainedSides):
     effect_size_threshold: float
     significance_threshold: float
     effect_direction: EdaEffectDirection
+    use_adjusted_p_value: bool
     total_points: int
     points: list[EdaVizPointResponse]
     comparison: EdaComparison

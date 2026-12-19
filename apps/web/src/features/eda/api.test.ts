@@ -68,6 +68,7 @@ describe("edaViz", () => {
           effectSizeThreshold: 1,
           significanceThreshold: 0.05,
           effectDirection: "upAndDown",
+          useAdjustedPValue: false,
           totalPoints: 5511,
           retainedPoints: 1543,
           retainedUpIds: ["PF3D7_0100200"],

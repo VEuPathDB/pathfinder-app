@@ -50,6 +50,7 @@ from strategist.services.eda.compute import (
 )
 from strategist.services.eda.compute_jobs import refusal_of, settled_job
 from strategist.services.eda.direction import sign_sentence
+from strategist.services.eda.expression_vars import resolve_expression_inputs
 from strategist.services.eda.group_samples import group_samples, too_few_samples
 from strategist.services.eda.viz_artifacts import store_viz_artifact
 
@@ -220,12 +221,13 @@ async def run_eda_compute_impl(
     conversation_id: UUID,
     progress: TaskProgressEmitter,
     memory_store: MemoryStore | None,
-    identifier_variable: dict[str, str],
-    value_variable: dict[str, str],
     comparator_variable: dict[str, str],
     group_a_labels: list[str],
     group_b_labels: list[str],
-    method: str = "DESeq",
+    value_variable_id: str | None = None,
+    identifier_variable: dict[str, str] | None = None,
+    value_variable: dict[str, str] | None = None,
+    method: str | None = None,
     caption: str = "",
     **_extra: Any,
 ) -> dict[str, Any]:
@@ -233,6 +235,18 @@ async def run_eda_compute_impl(
     del context, memory_store
     bound = await bound_study(conversation_id=conversation_id)
     binding = bound.binding
+    if identifier_variable is None or value_variable is None or method is None:
+        inferred = resolve_expression_inputs(
+            bound.study, value_variable_id=value_variable_id
+        )
+        identifier_variable = (
+            identifier_variable
+            or inferred.identifier_variable.model_dump(by_alias=True, mode="json")
+        )
+        value_variable = value_variable or inferred.value_variable.model_dump(
+            by_alias=True, mode="json"
+        )
+        method = method or inferred.method
     config = _config(
         identifier_variable=identifier_variable,
         value_variable=value_variable,

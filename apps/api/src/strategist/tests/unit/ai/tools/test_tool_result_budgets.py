@@ -141,8 +141,8 @@ async def test_search_eda_studies_names_the_handle_for_the_full_study(
 async def test_the_eda_filter_sheet_stays_under_its_ceiling(
     studies_ctx: RunContext[LeadDeps],
 ) -> None:
-    answer = await eda_analysis.set_study_filters(studies_ctx, dataset_id=_DATASET)
-    assert wire_size(answer, "set_study_filters") < EDA_FILTER_SHEET_CEILING
+    answer = await eda_analysis.read_study_filter_sheet(studies_ctx)
+    assert wire_size(answer, "read_study_filter_sheet") < EDA_FILTER_SHEET_CEILING
 
 
 async def test_the_eda_filter_sheet_keeps_every_filterable_variable(
@@ -151,7 +151,7 @@ async def test_the_eda_filter_sheet_keeps_every_filterable_variable(
     """A variable dropped from the sheet is a filter the model cannot write."""
 
     result = returned(
-        await eda_analysis.set_study_filters(studies_ctx, dataset_id=_DATASET),
+        await eda_analysis.read_study_filter_sheet(studies_ctx),
         EdaFiltersResult,
     )
     assert result.sheet_pinned is True

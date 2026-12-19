@@ -54,13 +54,22 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.BUILDS,
         words=ToolWords(verb="Ran", one="a PCA", doing="Running", base="Run"),
     ),
-    "create_study_step": ToolDeclaration(
+    "export_study_subset": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(
-            verb="Added",
-            one="a study step",
-            doing="Adding",
-            base="Add",
+            verb="Exported",
+            one="a study subset step",
+            doing="Exporting",
+            base="Export",
+        ),
+    ),
+    "export_de_genes": ToolDeclaration(
+        effect=ToolEffect.BUILDS,
+        words=ToolWords(
+            verb="Exported",
+            one="a differential-expression step",
+            doing="Exporting",
+            base="Export",
         ),
     ),
     "update_leaf_params": ToolDeclaration(

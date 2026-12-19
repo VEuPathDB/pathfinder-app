@@ -225,7 +225,7 @@ describe("DataEdaAnalysisState chips and navigation", () => {
         }}
       />,
     );
-    const link = screen.getByRole("link", { name: "Open in PlasmoDB" });
+    const link = screen.getByRole("link", { name: "Open analysis on PlasmoDB" });
     expect(link).toHaveAttribute(
       "href",
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/analyses/DS_e973eadd57/a-1",
@@ -235,7 +235,9 @@ describe("DataEdaAnalysisState chips and navigation", () => {
 
   it("offers no site link for a state that names no page", () => {
     render(<DataEdaAnalysisState data={EDA_ANALYSIS_STATE_FIXTURE} />);
-    expect(screen.queryByRole("link", { name: "Open in PlasmoDB" })).toBe(null);
+    expect(screen.queryByRole("link", { name: "Open analysis on PlasmoDB" })).toBe(
+      null,
+    );
   });
 
   it("opens the study tab for the conversation in the path", async () => {

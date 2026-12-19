@@ -123,7 +123,7 @@ describe("DataEdaViz volcano", () => {
         <DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />
       </ChatHelpersProvider>,
     );
-    const link = screen.getByRole("link", { name: "Open in PlasmoDB" });
+    const link = screen.getByRole("link", { name: "Open analysis on PlasmoDB" });
     expect(link).toHaveAttribute(
       "href",
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/analyses/DS_e973eadd57/a-1",
@@ -133,7 +133,9 @@ describe("DataEdaViz volcano", () => {
 
   it("offers no site link when the thread names no page for the analysis", () => {
     render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
-    expect(screen.queryByRole("link", { name: "Open in PlasmoDB" })).toBe(null);
+    expect(screen.queryByRole("link", { name: "Open analysis on PlasmoDB" })).toBe(
+      null,
+    );
   });
 
   it("captions the figure with the compute's retained count on each side", () => {
@@ -244,7 +246,7 @@ describe("DataEdaViz volcano", () => {
     );
   });
 
-  it("draws the cut of the latest read, so the tab and the conversation agree", async () => {
+  it("keeps its own payload cut when another comparison updates the store", async () => {
     render(<DataEdaViz data={EDA_VOLCANO_VIZ_FIXTURE} />);
     await waitFor(() => {
       expect(useEdaStore.getState().viz["volcano"]).toBeDefined();
@@ -255,9 +257,9 @@ describe("DataEdaViz volcano", () => {
         .applyViz({ ...EDA_VOLCANO_VIZ_FIXTURE, effectSizeThreshold: 4 });
     });
     expect(screen.getByTestId("eda-viz-volcano-selection")).toHaveTextContent(
-      "0 genes selected",
+      "1 gene selected",
     );
-    expect(screen.queryByTestId("eda-viz-volcano-genes-up")).toBe(null);
+    expect(screen.getByTestId("eda-viz-volcano-genes-up")).toBeInTheDocument();
   });
 });
 

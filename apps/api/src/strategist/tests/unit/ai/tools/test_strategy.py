@@ -204,8 +204,8 @@ async def test_a_build_that_writes_an_analysis_document_is_routed_to_the_export(
     routed = (
         "GenesByEdaSubset reads a study analysis document, and Strategist writes "
         "that document from the conversation's open analysis. Place the analysis's "
-        "genes in the strategy with create_study_step, or recut an export the "
-        "strategy holds with create_study_step placement replace."
+        "genes in the strategy with export_study_subset or export_de_genes, or "
+        "recut an export the strategy holds with placement replace."
     )
     assert [p.sentence for p in refused.value.problems.found] == [routed]
 

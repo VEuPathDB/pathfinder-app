@@ -6,7 +6,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from pydantic import JsonValue
-from veupathdb.domain import GENE_EXPRESSION_VALUE_IDS, VEUPATHDB_GENE_ID
+from veupathdb.domain import (
+    GENE_EXPRESSION_VALUE_IDS,
+    VEUPATHDB_GENE_ID,
+    EntityFacts,
+    entity_by_id,
+    variable_by_id,
+)
 from veupathdb.eda import (
     EdaAnalysisDescriptor,
     EdaAnalysisDetail,
@@ -26,7 +32,28 @@ from veupathdb.eda import (
 
 from strategist.domain.eda_parts import EdaPcaAxis, EdaPcaSeries
 from strategist.services.eda.authoring import patch_analysis
-from strategist.services.eda.statistics import declared, lineage
+
+
+def lineage(study: EdaStudyDetail, entity_id: str) -> list[str]:
+    """Entity ids from root down to ``entity_id``, or empty if absent."""
+
+    def down(entity: EntityFacts) -> list[str]:
+        if entity.id == entity_id:
+            return [entity.id]
+        for child in entity.children:
+            below = down(child)
+            if below:
+                return [entity.id, *below]
+        return []
+
+    return down(study.root_entity)
+
+
+def declared(study: EdaStudyDetail, spec: EdaVariableSpec) -> bool:
+    """Whether the study declares the variable on the entity the spec names."""
+    entity = entity_by_id(study.root_entity, spec.entity_id)
+    return entity is not None and variable_by_id(entity, spec.variable_id) is not None
+
 
 REDUCTION = "dimensionalityreduction"
 _AXES = 2

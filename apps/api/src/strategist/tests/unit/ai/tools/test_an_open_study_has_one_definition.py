@@ -17,36 +17,25 @@ from strategist.ai.tools.standalone import (
     eda_analysis,
     eda_catalog,
     eda_cut,
-    eda_statistics,
     eda_step,
 )
-from strategist.ai.tools.standalone.eda_compute import EdaVariableSpecIn
 from strategist.services.eda.catalog import UnknownEdaDatasetError
 from strategist.tests._support.run_context import lead_run_context
 
 _STANDALONE = Path(_eda_open.__file__).parent
-_VARIABLE = EdaVariableSpecIn(entity_id="EUPATH_0000609", variable_id="EUPATH_0000704")
 
 type _Call = Callable[[RunContext[LeadDeps]], Awaitable[Any]]
 
 _NEEDS_A_STUDY: dict[str, _Call] = {
-    "set_study_filters": lambda ctx: eda_analysis.set_study_filters(
-        ctx, dataset_id="DS_1"
-    ),
+    "read_study_filter_sheet": eda_analysis.read_study_filter_sheet,
+    "set_study_filters": lambda ctx: eda_analysis.set_study_filters(ctx, filters=[]),
     "preview_study_subset": lambda ctx: eda_analysis.preview_study_subset(
         ctx, entity_id="EUPATH_0000609"
     ),
     "ask_study_cut": lambda ctx: eda_cut.ask_study_cut(
         ctx, variable_id="EUPATH_0000704"
     ),
-    "read_study_statistics": lambda ctx: eda_statistics.read_study_statistics(
-        ctx,
-        kind="contingency",
-        x_variable=_VARIABLE,
-        y_variable=_VARIABLE,
-        output_entity_id="EUPATH_0000609",
-    ),
-    "create_study_step": eda_step.export_the_analysis,
+    "export_study_subset": eda_step.export_study_subset,
 }
 
 

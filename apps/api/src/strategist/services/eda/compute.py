@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
@@ -55,6 +56,7 @@ class VolcanoThresholds(CamelModel):
     effect_size_threshold: float
     significance_threshold: float
     effect_direction: EdaEffectDirection = "upAndDown"
+    use_adjusted_p_value: bool = False
 
 
 DEFAULT_VOLCANO_CUT = VolcanoThresholds(
@@ -82,11 +84,18 @@ def _as_float(value: str | None) -> float | None:
         return None
 
 
-def _numbers(row: VolcanoStatsRow) -> tuple[float, float] | None:
-    """The row's effect size and p-value, or None when either cannot be read."""
+def _numbers(
+    row: VolcanoStatsRow, *, use_adjusted_p_value: bool = False
+) -> tuple[float, float] | None:
+    """The row's effect size and thresholded p-value, or None when unreadable.
+
+    Matches web-monorepo's getThresholdedPValue: missing or NaN adjusted
+    p-values never pass when thresholding on adjusted p-value.
+    """
     effect = _as_float(row.effect_size)
-    p_value = _as_float(row.p_value)
-    if effect is None or p_value is None:
+    raw_p = row.adjusted_p_value if use_adjusted_p_value else row.p_value
+    p_value = _as_float(raw_p)
+    if effect is None or p_value is None or math.isnan(effect) or math.isnan(p_value):
         return None
     return effect, p_value
 
@@ -97,9 +106,10 @@ def _retained(
     effect_size_threshold: float,
     significance_threshold: float,
     effect_direction: str,
+    use_adjusted_p_value: bool = False,
 ) -> Iterator[tuple[VolcanoStatsRow, float]]:
     for row in stats.statistics:
-        numbers = _numbers(row)
+        numbers = _numbers(row, use_adjusted_p_value=use_adjusted_p_value)
         if numbers is None:
             continue
         effect, p_value = numbers
@@ -107,9 +117,9 @@ def _retained(
             continue
         if p_value > significance_threshold:
             continue
-        if effect_direction == "upOnly" and effect <= 0:
+        if effect_direction == "upOnly" and effect < 0:
             continue
-        if effect_direction == "downOnly" and effect >= 0:
+        if effect_direction == "downOnly" and effect > 0:
             continue
         yield row, effect
 
@@ -130,6 +140,7 @@ def retained_sides(
     effect_size_threshold: float,
     significance_threshold: float,
     effect_direction: str = "upAndDown",
+    use_adjusted_p_value: bool = False,
 ) -> RetainedSides:
     up: list[str] = []
     down: list[str] = []
@@ -138,8 +149,9 @@ def retained_sides(
         effect_size_threshold=effect_size_threshold,
         significance_threshold=significance_threshold,
         effect_direction=effect_direction,
+        use_adjusted_p_value=use_adjusted_p_value,
     ):
-        (up if effect > 0 else down).append(row.point_id)
+        (up if effect >= 0 else down).append(row.point_id)
     return RetainedSides(up=up, down=down)
 
 
@@ -149,6 +161,7 @@ def retained_summary(
     effect_size_threshold: float,
     significance_threshold: float,
     effect_direction: str = "upAndDown",
+    use_adjusted_p_value: bool = False,
 ) -> RetainedSummary:
     """Count the points the WDK step would deliver for these thresholds."""
     sides = retained_sides(
@@ -156,10 +169,15 @@ def retained_summary(
         effect_size_threshold=effect_size_threshold,
         significance_threshold=significance_threshold,
         effect_direction=effect_direction,
+        use_adjusted_p_value=use_adjusted_p_value,
     )
     return RetainedSummary(
         total_rows=len(stats.statistics),
-        unparseable_rows=sum(1 for row in stats.statistics if _numbers(row) is None),
+        unparseable_rows=sum(
+            1
+            for row in stats.statistics
+            if _numbers(row, use_adjusted_p_value=use_adjusted_p_value) is None
+        ),
         retained=len(sides.kept),
         retained_up=len(sides.up),
         retained_down=len(sides.down),
@@ -175,6 +193,7 @@ def cut_tallies(stats: VolcanoStatsResponse, cut: VolcanoThresholds) -> CutTalli
             effect_size_threshold=effect,
             significance_threshold=significance,
             effect_direction=direction,
+            use_adjusted_p_value=cut.use_adjusted_p_value,
         )
 
     effect, significance = cut.effect_size_threshold, cut.significance_threshold
@@ -224,6 +243,7 @@ def volcano_view(
         effect_size_threshold=thresholds.effect_size_threshold,
         significance_threshold=thresholds.significance_threshold,
         effect_direction=thresholds.effect_direction,
+        use_adjusted_p_value=thresholds.use_adjusted_p_value,
     )
     kept = set(sides.kept)
     points = [

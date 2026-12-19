@@ -144,11 +144,60 @@ def test_a_compute_export_keeps_the_computation_the_document_already_holds() -> 
     )
     spec = json.loads(request.eda_analysis_spec)
     computation = spec["descriptor"]["computations"][0]
-    assert computation["computationId"] == "c1"
+    assert computation["computationId"] == "de_1"
     assert computation["descriptor"]["type"] == "differentialexpression"
+    assert computation["visualizations"][0]["visualizationId"] == "volcano_1"
+    pca = spec["descriptor"]["computations"][1]
+    assert pca["computationId"] == "pca_1"
+    assert pca["descriptor"]["type"] == "dimensionalityreduction"
+    assert pca["descriptor"]["configuration"]["dataFormat"] == "rawCounts"
+    assert pca["visualizations"][0]["visualizationId"] == "pca_1"
+    assert pca["visualizations"][0]["descriptor"]["type"] == "scatterplot"
     comparator = computation["descriptor"]["configuration"]["comparator"]
     assert comparator["groupA"][0]["label"] == "febrile"
     assert spec["descriptor"]["subset"]["descriptor"][0]["stringSet"] == ["P. berghei"]
+
+
+def test_a_compute_export_satisfies_every_required_new_analysis_key() -> None:
+    """VEuPathDB's NewAnalysis.is(parsed) silently wipes the spec if any key is absent."""
+    request = eda_step_request(
+        _detail(
+            computations=[
+                _computation(
+                    visualizations=[_volcano(effect_size=1.0, significance=0.05)]
+                )
+            ]
+        ),
+        dataset_id=_DATASET,
+        effect_size_threshold=1.0,
+        significance_threshold=0.05,
+        use_adjusted_p_value=True,
+    )
+    spec = json.loads(request.eda_analysis_spec)
+    for key in (
+        "studyId",
+        "studyVersion",
+        "apiVersion",
+        "isPublic",
+        "displayName",
+        "descriptor",
+    ):
+        assert key in spec, f"missing top-level NewAnalysis key {key}"
+    desc = spec["descriptor"]
+    for key in (
+        "subset",
+        "computations",
+        "starredVariables",
+        "dataTableConfig",
+        "derivedVariables",
+    ):
+        assert key in desc, f"missing descriptor key {key}"
+    assert "descriptor" in desc["subset"]
+    assert "uiSettings" in desc["subset"]
+    viz_cfg = desc["computations"][0]["visualizations"][0]["descriptor"][
+        "configuration"
+    ]
+    assert viz_cfg["useAdjustedPValue"] is True
 
 
 def test_a_compute_export_replaces_a_second_visualization() -> None:
@@ -171,7 +220,7 @@ def test_a_compute_export_replaces_a_second_visualization() -> None:
     spec = json.loads(request.eda_analysis_spec)
     visualizations = spec["descriptor"]["computations"][0]["visualizations"]
     assert len(visualizations) == 1
-    assert visualizations[0]["visualizationId"] == "v1"
+    assert visualizations[0]["visualizationId"] == "volcano_1"
     assert (
         visualizations[0]["descriptor"]["configuration"]["effectSizeThreshold"] == 1.5
     )

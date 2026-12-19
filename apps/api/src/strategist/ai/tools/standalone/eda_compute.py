@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 from uuid import UUID
 
 from assistant_core.graph.tool_summary import summary_chunks
@@ -129,77 +129,33 @@ GroupBLabels = Annotated[list[str], AfterValidator(_none_in_group_a)]
 async def run_study_comparison(
     ctx: RunContext[LeadDeps],
     *,
-    identifier_variable: EdaVariableSpecIn,
-    value_variable: EdaVariableSpecIn,
     comparator_variable: EdaVariableSpecIn,
     group_a_labels: list[str],
     group_b_labels: GroupBLabels,
-    method: Literal["DESeq", "limma"] = "DESeq",
+    value_variable_id: str | None = None,
     caption: str = "",
 ) -> dict[str, Any]:
-    """Run differential expression on the open study analysis, on the worker.
+    """Run background differential expression between two sample groups (up to 3 concurrent).
 
-    This compares two groups of samples and reports, per gene, an effect size
-    and a p-value. It runs in the background (up to 3 concurrently per conversation;
-    each job takes roughly 30-90s on the compute cluster): the turn ends
-    cleanly, the researcher sees progress, and you are called again with the
-    result when the batch finishes.
+    The gene identifier, measurement column (when unique), and method (DESeq for
+    raw counts, limma for normalized expression) are derived from the study. Pass
+    ``value_variable_id`` only when the study has multiple expression measurements
+    (for example sense and antisense). For factors with >3 groups, start with PCA
+    or 1-3 focal contrasts instead of all pairwise comparisons.
 
-    Planning restraint for multi-group studies: when a factor has more than
-    3 groups, do NOT launch all pairwise ``N choose 2`` contrasts in one turn.
-    Start with PCA or 1-3 biologically motivated focal or pooled contrasts,
-    and confirm before running a large pairwise matrix.
-
-    Use it when the question is a comparison - "up in febrile samples",
-    "different between the mutant and the wild type", "responds to heat shock".
-
-    Choosing the arguments from the study's entity description:
-
-    - ``identifier_variable`` is the gene column, and it is the reserved
-      variable ``VEUPATHDB_GENE_ID``.
-    - ``value_variable`` is the measurement column on the SAME entity. It is
-      one of the reserved ids ``SEQUENCE_READ_COUNT``,
-      ``SEQUENCE_READ_COUNT_SENSE``, ``SEQUENCE_READ_COUNT_ANTISENSE``,
-      ``NORMALIZED_EXPRESSION`` or ``NORMALIZED_INTENSITY``.
-    - ``comparator_variable`` is the sample-level variable that separates the
-      two groups, and it lives on an ANCESTOR entity of the expression data.
-    - ``group_a_labels`` is the reference group and ``group_b_labels`` is the
-      comparison group. Every label must be a value in the comparator
-      variable's vocabulary, and no label may be in both groups. A positive
-      effect size means the gene is higher in group B than in group A.
-    - ``method`` is ``DESeq`` for raw counts and ``limma`` for normalized array
-      data. ``DESeq2`` is not a value.
-
-    The result carries the job's identity, the number of genes tested, and how
-    many pass the default thresholds of effect size 1 and p-value 0.05, split
-    into the genes higher in each group. ``comparison`` holds both groups'
-    labels and ``signRule`` states the sign in them. Tell the researcher those
-    numbers by group label, never as "up" or "down".
-
-    Always write ``caption``. It is the one sentence printed under the plot,
-    so it says what the comparison SHOWS in the researcher's terms - "Genes
-    that differ between febrile and normal samples" - never an internal name
-    and never a repeat of the numbers, which the figure already carries.
+    Group A is the reference and group B is the comparison; positive effect size
+    means higher in group B. Labels must come from the comparator vocabulary with
+    no overlap. Report counts by group label.
 
     Args:
         ctx: Agent run context.
-        identifier_variable: The gene column.
-        value_variable: The measurement column, on the same entity.
-        comparator_variable: The sample variable separating the groups.
-        group_a_labels: The reference group's vocabulary values.
-        group_b_labels: The comparison group's vocabulary values.
-        method: DESeq for counts, limma for normalized arrays.
+        comparator_variable: Sample variable on an ancestor entity separating groups.
+        group_a_labels: Reference group vocabulary values.
+        group_b_labels: Comparison group vocabulary values.
+        value_variable_id: Explicit expression measurement id when ambiguous.
         caption: One sentence describing what the comparison shows.
     """
-    del (
-        ctx,
-        identifier_variable,
-        value_variable,
-        comparator_variable,
-        group_a_labels,
-        group_b_labels,
-        method,
-        caption,
-    )
+    del ctx, comparator_variable, group_a_labels, group_b_labels
+    del value_variable_id, caption
     msg = "run_study_comparison runs on the worker via @durable_agent_tool"
     raise NotImplementedError(msg)

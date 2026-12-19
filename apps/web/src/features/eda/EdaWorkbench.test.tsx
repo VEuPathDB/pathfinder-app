@@ -108,6 +108,7 @@ const VOLCANO = {
   effectSizeThreshold: 1,
   significanceThreshold: 0.05,
   effectDirection: "upAndDown",
+  useAdjustedPValue: false,
   totalPoints: 2,
   retainedPoints: 1,
   retainedUpIds: ["PF3D7_0100200"],
@@ -270,7 +271,7 @@ describe("EdaWorkbench", () => {
       within(header)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Back to conversation", "Open in PlasmoDB"]);
+    ).toEqual(["Back to conversation", "Open analysis on PlasmoDB"]);
     const cellLinks = within(screen.getByTestId("eda-viz-cell")).queryAllByRole("link");
     for (const link of cellLinks) {
       expect(link.getAttribute("href")).toContain("/app/record/gene/");
@@ -280,7 +281,7 @@ describe("EdaWorkbench", () => {
   it("opens the recorded analysis on the site's own page, in a new tab", async () => {
     reads(ANALYSIS);
     render(<EdaWorkbench siteId="plasmodb" conversationId="conv-1" />);
-    const link = await screen.findByRole("link", { name: "Open in PlasmoDB" });
+    const link = await screen.findByRole("link", { name: "Open analysis on PlasmoDB" });
     expect(link).toHaveAttribute(
       "href",
       "https://qa.plasmodb.org/plasmo.qa/app/workspace/analyses/DS_e973eadd57/a-1",
@@ -289,7 +290,7 @@ describe("EdaWorkbench", () => {
     expect(link).toHaveAttribute("rel", "noreferrer");
     expect(
       within(screen.getByTestId("eda-workbench-header")).getByRole("link", {
-        name: "Open in PlasmoDB",
+        name: "Open analysis on PlasmoDB",
       }),
     ).toBe(link);
   });
@@ -297,7 +298,7 @@ describe("EdaWorkbench", () => {
   it("says beside the site link that the analysis is edited on the site", async () => {
     reads(ANALYSIS);
     render(<EdaWorkbench siteId="plasmodb" conversationId="conv-1" />);
-    await screen.findByRole("link", { name: "Open in PlasmoDB" });
+    await screen.findByRole("link", { name: "Open analysis on PlasmoDB" });
     expect(
       within(screen.getByTestId("eda-workbench-header")).getByText(
         "Edit on PlasmoDB; this tab shows what the site holds.",
@@ -559,6 +560,8 @@ describe("EdaWorkbench", () => {
     render(<EdaWorkbench siteId="plasmodb" conversationId="conv-1" />);
     await screen.findByTestId("eda-study-picker");
     expect(screen.queryByRole("button", { name: "Change study" })).toBe(null);
-    expect(screen.queryByRole("link", { name: "Open in PlasmoDB" })).toBe(null);
+    expect(screen.queryByRole("link", { name: "Open analysis on PlasmoDB" })).toBe(
+      null,
+    );
   });
 });

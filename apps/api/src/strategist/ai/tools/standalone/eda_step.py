@@ -44,27 +44,39 @@ from strategist.services.strategies.commit import (
     apply_operations_and_commit,
 )
 
-EXPORT_DESCRIPTION: Final = """\
-Export the open study analysis into the strategy as a step, an ordinary WDK step from \
-then on.
+EXPORT_SUBSET_DESCRIPTION: Final = """\
+Export the open study subset into the strategy as a WDK step.
 
-Leave volcano unset to export the subset's genes; the subset needs a filter on the \
-gene entity. Pass volcano with effect_size_threshold and significance_threshold to \
-export the genes a completed differential-expression compute keeps: a gene passes when the absolute \
-effect size is at or above the first and the p-value at or below the second. \
-effect_direction keeps upOnly the genes higher in group B, downOnly those higher in \
-group A, upAndDown both. effect_size_threshold is on the scale the compute's \
-effectSizeLabel names: state the researcher's cut on that scale before you pass it, so \
-a 2-fold cut on a log2 scale is 1. The result's selection and guidance say what was \
-kept, so repeat them.
+Requires a filter on the gene entity. ``placement`` picks where it goes: unset adds a
+new root, ``into_slot`` fills a free combine input, ``replace`` swaps an existing step
+of the same dataset, and ``beside_root`` joins with the root (INTERSECT, UNION, MINUS)."""
 
-placement names where the step goes; unset adds it as a new root. into_slot fills a \
-free input of a combine. replace puts the export in the place of a step, and the \
-replaced branch leaves; use it to recut an export of the open analysis. beside_root \
-joins the export to the strategy under a new combine: INTERSECT keeps the genes both \
-hold, UNION either, MINUS drops the export's genes.
+EXPORT_DE_DESCRIPTION: Final = """\
+Export genes passing a volcano cut on the open differential-expression comparison as a
+WDK step.
 
-Available once the open analysis subset has been previewed."""
+``effect_size_threshold`` uses the compute's ``effectSizeLabel`` scale (e.g. 1 for
+2-fold on log2). Set ``use_adjusted_p_value=True`` to threshold on adjusted p-value.
+``effect_direction`` keeps ``upOnly`` (higher in group B), ``downOnly`` (higher in
+group A), or ``upAndDown``. ``placement`` picks where it goes (unset, ``into_slot``,
+``replace`` to recut the same study, or ``beside_root``)."""
+
+
+async def export_study_subset(
+    ctx: RunContext[LeadDeps],
+    *,
+    placement: StrategyPlacement | None = None,
+) -> ToolReturn[EdaStepCreated | ToolErrorPayload]:
+    return await export_the_analysis(ctx, placement=placement, volcano=None)
+
+
+async def export_de_genes(
+    ctx: RunContext[LeadDeps],
+    *,
+    volcano: VolcanoCut,
+    placement: StrategyPlacement | None = None,
+) -> ToolReturn[EdaStepCreated | ToolErrorPayload]:
+    return await export_the_analysis(ctx, placement=placement, volcano=volcano)
 
 
 async def export_the_analysis(

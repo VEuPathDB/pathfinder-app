@@ -131,11 +131,11 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Preview",
         ),
     ),
-    "read_study_statistics": ToolDeclaration(
+    "read_study_filter_sheet": ToolDeclaration(
         effect=ToolEffect.READS,
         words=ToolWords(
             verb="Read",
-            one="a study statistic",
+            one="the study filter sheet",
             doing="Reading",
             base="Read",
         ),

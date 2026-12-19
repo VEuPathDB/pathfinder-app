@@ -36,9 +36,20 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
   const analysis = useEdaStore((s) => s.analysis);
   const applyAnalysisState = useEdaStore((s) => s.applyAnalysisState);
 
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState<EdaAnalysisState | null>(null);
   const fetched = bindingQuery.data?.analysis ?? null;
-  if (fetched !== null && hydrated !== fetched) {
+  if (hydratedKey !== conversationId) {
+    setHydratedKey(conversationId);
+    setHydrated(null);
+    queueMicrotask(() => {
+      useEdaStore.getState().reset();
+    });
+  } else if (bindingQuery.isSuccess && fetched === null && analysis !== null) {
+    queueMicrotask(() => {
+      useEdaStore.getState().reset();
+    });
+  } else if (fetched !== null && hydrated !== fetched) {
     setHydrated(fetched);
     queueMicrotask(() => applyAnalysisState(fetched));
   }
@@ -81,7 +92,11 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
                 <span className="min-w-0 truncate text-xs text-foreground/75">
                   {`Edit on ${siteShortName(analysis.siteId)}; this tab shows what the site holds.`}
                 </span>
-                <OpenInSiteLink href={analysis.analysisUrl} siteId={analysis.siteId} />
+                <OpenInSiteLink
+                  href={analysis.analysisUrl}
+                  siteId={analysis.siteId}
+                  opens="analysis"
+                />
               </>
             ) : null}
             <Button

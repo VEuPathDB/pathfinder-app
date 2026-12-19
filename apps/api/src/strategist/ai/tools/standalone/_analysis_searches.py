@@ -10,8 +10,8 @@ from strategist.services.eda.analysis_kinds import (
 )
 
 _PLACED = (
-    " Place the analysis's genes in the strategy with create_study_step, or recut an "
-    "export the strategy holds with create_study_step placement replace."
+    " Place the analysis's genes in the strategy with export_study_subset or "
+    "export_de_genes, or recut an export the strategy holds with placement replace."
 )
 
 

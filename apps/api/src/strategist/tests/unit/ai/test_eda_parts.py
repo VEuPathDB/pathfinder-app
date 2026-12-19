@@ -122,6 +122,7 @@ _OPTIONAL_ON_THE_WIRE = {
         "retainedUpCount",
         "retainedDownCount",
         "taskId",
+        "useAdjustedPValue",
     },
     EdaPcaPart: {"caption", "taskId"},
     EdaStatisticsPart: {"caption"},

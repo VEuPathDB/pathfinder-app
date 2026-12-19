@@ -12,6 +12,7 @@ export interface VolcanoThresholds {
   effectSizeThreshold: number;
   significanceThreshold: number;
   direction: VolcanoDirection;
+  useAdjustedPValue?: boolean;
 }
 
 /** Parallel label and value arrays, the shape both EDA distributions and EDA

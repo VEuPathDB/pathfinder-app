@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 interface OpenInSiteLinkProps {
   href: string;
   siteId: string;
-  opens?: "strategy";
+  opens?: "strategy" | "analysis";
   onOpen?: () => void;
 }
 

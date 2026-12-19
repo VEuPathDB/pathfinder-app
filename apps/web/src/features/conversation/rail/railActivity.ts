@@ -13,6 +13,7 @@ const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
   "data-eda.analysis-state": "studyCount",
   "data-eda.subset-preview": "studyCount",
   "data-eda.viz": "studyCount",
+  "data-eda.pca": "studyCount",
 };
 
 export function computeRailActivity(messages: readonly UIMessage[]): RailActivity {

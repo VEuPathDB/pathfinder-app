@@ -106,11 +106,9 @@ def serve_phenotype_study(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(eda_analysis, "open_analysis", _bound)
 
 
-async def _open_the_sheet(
-    ctx: RunContext[LeadDeps], dataset_id: str = PHENOTYPE_DATASET
-) -> EdaFiltersResult:
+async def _open_the_sheet(ctx: RunContext[LeadDeps]) -> EdaFiltersResult:
     return returned(
-        await eda_analysis.set_study_filters(ctx, dataset_id=dataset_id),
+        await eda_analysis.read_study_filter_sheet(ctx),
         EdaFiltersResult,
     )
 
@@ -184,9 +182,7 @@ class TestAnOpenFilterSheetStaysReadable:
 
         await _open_the_sheet(lead_ctx)
         assert pinned_eda_sheet(lead_ctx) is not None
-        await eda_analysis.set_study_filters(
-            lead_ctx, dataset_id=PHENOTYPE_DATASET, filters=[]
-        )
+        await eda_analysis.set_study_filters(lead_ctx, filters=[])
 
         assert _sheeted_studies(lead_ctx) == []
         assert pinned_eda_sheet(lead_ctx) is None

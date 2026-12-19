@@ -62,6 +62,15 @@ export function DataEdaViz({
   return <EdaVizFigure data={data} inlineForTask={inlineForTask} />;
 }
 
+function thresholdsOf(data: EdaViz): VolcanoThresholds {
+  return {
+    effectSizeThreshold: data.effectSizeThreshold ?? 1,
+    significanceThreshold: data.significanceThreshold ?? 0.05,
+    direction: data.effectDirection ?? "upAndDown",
+    useAdjustedPValue: data.useAdjustedPValue === true,
+  };
+}
+
 function EdaVizFigure({
   data,
   inlineForTask,
@@ -70,7 +79,6 @@ function EdaVizFigure({
   inlineForTask: boolean;
 }) {
   useHydrateEdaPart({ kind: "viz", data });
-  const thresholds = useEdaStore((s) => s.volcanoThresholds);
   const [hydratedViz, setHydratedViz] = useState<EdaViz | null>(null);
   const storeViz = useEdaStore((s) =>
     data.artifactId == null
@@ -83,6 +91,7 @@ function EdaVizFigure({
       : storeViz !== undefined && storeViz.points.length > 0
         ? storeViz
         : data;
+  const thresholds = thresholdsOf(resolved);
   const chat = useChatHelpers();
   const msgStats = messageVizStats(chat.messages, data);
   const secondaryInBatch = !inlineForTask && msgStats.count > 1 && !msgStats.isFirst;
@@ -127,7 +136,11 @@ function EdaVizFigure({
       }
       action={
         siteLink !== null ? (
-          <OpenInSiteLink href={siteLink.href} siteId={siteLink.siteId} />
+          <OpenInSiteLink
+            href={siteLink.href}
+            siteId={siteLink.siteId}
+            opens="analysis"
+          />
         ) : null
       }
     >

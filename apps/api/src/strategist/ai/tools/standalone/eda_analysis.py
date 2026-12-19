@@ -36,7 +36,6 @@ from strategist.ai.tools.standalone.eda_stream_parts import (
     analysis_state_chunks_if_changed,
     eda_subset_preview_chunk,
 )
-from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.services.eda import EdaFilter, EdaStudyDetail
 from strategist.services.eda.authoring import (
     SubsetPreview,
@@ -79,11 +78,10 @@ async def open_study_analysis(
 
     This creates a real analysis document in the researcher's VEuPathDB
     workspace, binds it to this conversation, and unlocks the study tools for
-    subset filtering, previewing, differential expression, PCA and
-    dimensionality reduction, statistics, and step export (which exports an
-    ordinary strategy step that can be combined with other searches). The
-    researcher sees the same analysis in the Study tab and on the VEuPathDB
-    site.
+    subset filtering, previewing, differential expression, PCA, and step
+    export (which exports an ordinary strategy step that can be combined with
+    other searches). The researcher sees the same analysis in the Study tab and
+    on the VEuPathDB site.
 
     One conversation holds one open analysis at a time. Opening a second one
     replaces the binding, so open the study you actually mean after verifying
@@ -137,84 +135,63 @@ async def open_study_analysis(
     )
 
 
+async def read_study_filter_sheet(
+    ctx: RunContext[LeadDeps],
+) -> ToolReturn[EdaFiltersResult]:
+    """Open the filter sheet for the open study analysis.
+
+    Lists every filterable variable with its entity id, variable id, exact
+    filter type, vocabulary or range, and an example filter object. The sheet
+    stays pinned under "Open study filter sheet" until filters are applied or
+    the study is closed. Call this once before writing study filters.
+    """
+    site_id = ctx.deps.runtime.site_id
+    bound = await open_analysis(ctx)
+    entry, study = await _study(site_id, bound.dataset_id)
+    description = await study_description(site_id, entry.study_id)
+    variables = open_sheet(ctx.deps.state.domain, study, bound.dataset_id, description)
+    return with_summary(
+        EdaFiltersResult(
+            analysis_id=bound.analysis_id,
+            dataset_id=bound.dataset_id,
+            sheet_pinned=True,
+            guidance=SHEET_GUIDANCE,
+        ),
+        action="Read the filters of the study",
+        result=f"{variables} filters to choose from",
+        ctx=ctx,
+    )
+
+
 async def set_study_filters(
     ctx: RunContext[LeadDeps],
     *,
-    dataset_id: str,
-    filters: list[EdaFilter] | None = None,
+    filters: list[EdaFilter],
 ) -> ToolReturn[EdaFiltersResult]:
-    """Set the whole subset of the open study analysis, in two calls.
+    """Replace the whole subset of the open study analysis.
 
-    Call this ONCE with no ``filters`` to open the FILTER SHEET: every
-    filterable variable of the study with its entity, its exact filter type,
-    its vocabulary or its range, and one complete example filter object you can
-    copy. The sheet is pinned under "Open study filter sheet" in your
-    instructions and stays there until the subset is applied or the study is
-    closed; nothing is recorded by that call.
+    Open the filter sheet first to see valid entities, filter types,
+    vocabularies, and ranges. ``filters`` replaces the entire subset (empty list
+    clears it to the whole study).
 
-    Then call it AGAIN with ``filters`` set to the whole array you want. The
-    array REPLACES the analysis's subset; it is not a patch, so send every
-    filter that should apply. An empty array clears the subset and means the
-    whole study.
-
-    Writing the array, and every rule here is one the service will not enforce:
-
-    - Copy ``entityId`` and ``variableId`` together from one sheet entry. A
-      variableId is only valid on the entity that declares it.
-    - Take ``type`` from the entry's ``filterType``, never from what the value
-      looks like. A longitude variable is not a number variable, and a category
-      variable holds no values at all.
-    - For a string variable, every value must appear in the entry's
-      ``vocabulary``. An invented value returns a count of zero with no error,
-      so it looks like a real empty result.
-    - For a date variable, append ``T00:00:00`` to every bound. The sheet
-      already shows the bounds in that form. A bare ``2017-05-05`` is a server
-      error.
-    - The array is AND, always, across variables and across entities. To say
-      "berghei OR falciparum", write ONE stringSet holding both. Two entries on
-      one single-valued variable select nothing.
-    - ``isMultiValued`` true means one record holds several values, so the
-      per-value counts do not add up to the record count and two filters on
-      that variable mean "has both".
-    - A multiFilter targets a category whose ``filterType`` is ``multiFilter``
-      and names its ``subFilterVariableIds``; its ``operation`` is ``union``
-      for OR or ``intersect`` for AND. It is the only OR in the algebra.
-    - Never put a range's ``min`` above its ``max``, and never set a
-      longitudeRange's ``left`` equal to its ``right``. Both are accepted and
-      both mean something other than what they look like.
-
-    A rejected array comes back as a retry naming the offending value and the
-    valid ones. Fix that value and re-send the whole array; do not ask for the
-    sheet again.
+    Rules: copy ``entityId`` and ``variableId`` together from one sheet entry;
+    use the entry's exact ``filterType``; pick string values from its
+    ``vocabulary``; append ``T00:00:00`` to date bounds; top-level entries are
+    ANDed (put OR values in one ``stringSet``, or use ``multiFilter`` with
+    ``operation="union"``); keep ``min <= max`` and ``left != right``.
 
     Args:
         ctx: Agent run context.
-        dataset_id: The dataset of the open analysis.
-        filters: The complete filter array, or omit it to read the sheet.
+        filters: The complete replacement filter array.
     """
     site_id = ctx.deps.runtime.site_id
-    bound = await _bound_or_retry(ctx, dataset_id)
-    if filters is None:
-        entry, study = await _study(site_id, dataset_id)
-        description = await study_description(site_id, entry.study_id)
-        variables = open_sheet(ctx.deps.state.domain, study, dataset_id, description)
-        return with_summary(
-            EdaFiltersResult(
-                analysis_id=bound.analysis_id,
-                dataset_id=dataset_id,
-                sheet_pinned=True,
-                guidance=SHEET_GUIDANCE,
-            ),
-            action="Read the filters of the study",
-            result=f"{variables} filters to choose from",
-            ctx=ctx,
-        )
+    bound = await open_analysis(ctx)
     try:
         state = await apply_filters(
             site_id,
             conversation_id=ctx.deps.state.conversation_id,
             analysis_id=bound.analysis_id,
-            dataset_id=dataset_id,
+            dataset_id=bound.dataset_id,
             filters=filters,
         )
     except SubsetRejectedError as exc:
@@ -228,7 +205,7 @@ async def set_study_filters(
         EdaFiltersResult(
             applied=True,
             analysis_id=bound.analysis_id,
-            dataset_id=dataset_id,
+            dataset_id=bound.dataset_id,
             num_filters=state.num_filters,
             filter_summaries=state.filter_summaries,
             guidance=APPLIED_GUIDANCE,
@@ -238,22 +215,6 @@ async def set_study_filters(
         ctx=ctx,
         extra=analysis_state_chunks_if_changed(state, domain=ctx.deps.state.domain),
     )
-
-
-async def _bound_or_retry(
-    ctx: RunContext[LeadDeps],
-    dataset_id: str,
-) -> ConversationAnalysisView:
-    """The open analysis, or the retry that tells the model to open one."""
-    bound = await open_analysis(ctx)
-    if bound.dataset_id != dataset_id:
-        msg = (
-            f"The open analysis is {bound.analysis_id} on dataset "
-            f"{bound.dataset_id!r}, and this call names {dataset_id!r}. Act on "
-            f"the open analysis, or call open_study_analysis to change it."
-        )
-        raise ModelRetry(msg)
-    return bound
 
 
 async def _gene_sentence(

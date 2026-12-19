@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useContext, useState } from "react";
+import { QueryClientContext, useMutation, useQuery } from "@tanstack/react-query";
+import { ExternalLink } from "lucide-react";
 import { useDebounce } from "use-debounce";
 import { toast } from "sonner";
-import { siteShortName } from "@strategist/shared";
+import { siteShortName, type SiteResponse } from "@strategist/shared";
 import type { EdaStudyListResponse } from "@strategist/shared/generated/types/EdaStudyListResponse";
 import type { EdaStudySummaryResponse } from "@strategist/shared/generated/types/EdaStudySummaryResponse";
 
@@ -12,7 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { edaStudySearchOptions, patchConversationEda } from "@/features/eda/api";
+import { sitesOptions } from "@/lib/api/sites";
 import { toUserMessage } from "@/lib/api/errors";
+import { resolveSite } from "@/lib/sites/currentSite";
+import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { useEdaStore } from "@/state/eda";
 
 import { YourDatasets } from "./YourDatasets";
@@ -45,10 +49,34 @@ export function StudyPicker({ siteId, conversationId }: StudyPickerProps) {
     },
   });
 
+  const queryClient = useContext(QueryClientContext);
+  const sites =
+    queryClient?.getQueryData<SiteResponse[]>(sitesOptions().queryKey) ?? [];
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const activeSite = sites.length > 0 ? resolveSite(sites, origin, siteId) : null;
+  const browseUrl =
+    activeSite !== null
+      ? siteAppUrl(activeSite, "/app/search/dataset/AllDatasets/result")
+      : null;
+
   const trimmed = query.trim();
   return (
     <div data-testid="eda-study-picker" className="mx-auto w-full max-w-2xl">
       <YourDatasets siteId={siteId} onPick={(datasetId) => bind.mutate(datasetId)} />
+      {browseUrl !== null ? (
+        <div className="mb-3 flex justify-end">
+          <a
+            href={browseUrl}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="eda-browse-datasets-link"
+            className="inline-flex items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
+          >
+            <span>{`Browse datasets on ${siteShortName(siteId)}`}</span>
+            <ExternalLink className="size-3" aria-hidden />
+          </a>
+        </div>
+      ) : null}
       <div className="flex items-center gap-2">
         <Input
           data-testid="eda-study-search"

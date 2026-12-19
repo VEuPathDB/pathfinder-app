@@ -45,20 +45,13 @@ async def test_calling_the_tool_creates_a_task_and_defers_a_job(
     with pytest.raises(CallDeferred):
         await eda_compute.run_study_comparison(
             compute_ctx,
-            identifier_variable=EdaVariableSpecIn(
-                entity_id="ENT_fd574cd6",
-                variable_id="VEUPATHDB_GENE_ID",
-            ),
-            value_variable=EdaVariableSpecIn(
-                entity_id="ENT_fd574cd6",
-                variable_id="SEQUENCE_READ_COUNT_SENSE",
-            ),
             comparator_variable=EdaVariableSpecIn(
                 entity_id="ENT_8151325d",
                 variable_id="VAR_081ab087",
             ),
             group_a_labels=["normal"],
             group_b_labels=["febrile"],
+            value_variable_id="SEQUENCE_READ_COUNT_SENSE",
         )
 
     assert [entry["tool_name"] for entry in created] == ["run_study_comparison"]
@@ -78,28 +71,16 @@ async def test_the_deferred_job_carries_the_arguments_the_impl_needs(
     with pytest.raises(CallDeferred):
         await eda_compute.run_study_comparison(
             compute_ctx,
-            identifier_variable=EdaVariableSpecIn(
-                entity_id="E",
-                variable_id="VEUPATHDB_GENE_ID",
-            ),
-            value_variable=EdaVariableSpecIn(
-                entity_id="E",
-                variable_id="SEQUENCE_READ_COUNT",
-            ),
             comparator_variable=EdaVariableSpecIn(entity_id="P", variable_id="C"),
             group_a_labels=["a"],
             group_b_labels=["b"],
-            method="limma",
+            value_variable_id="SEQUENCE_READ_COUNT",
         )
 
     kwargs = created[0]["args"]["kwargs"]
-    assert kwargs["method"] == "limma"
+    assert kwargs["value_variable_id"] == "SEQUENCE_READ_COUNT"
     assert kwargs["group_a_labels"] == ["a"]
     assert kwargs["group_b_labels"] == ["b"]
-    assert kwargs["identifier_variable"] == {
-        "entity_id": "E",
-        "variable_id": "VEUPATHDB_GENE_ID",
-    }
     assert kwargs["comparator_variable"] == {"entity_id": "P", "variable_id": "C"}
 
 
@@ -113,14 +94,6 @@ async def test_the_deferred_job_carries_the_caption_the_model_wrote(
     with pytest.raises(CallDeferred):
         await eda_compute.run_study_comparison(
             compute_ctx,
-            identifier_variable=EdaVariableSpecIn(
-                entity_id="E",
-                variable_id="VEUPATHDB_GENE_ID",
-            ),
-            value_variable=EdaVariableSpecIn(
-                entity_id="E",
-                variable_id="SEQUENCE_READ_COUNT",
-            ),
             comparator_variable=EdaVariableSpecIn(entity_id="P", variable_id="C"),
             group_a_labels=["normal"],
             group_b_labels=["febrile"],
@@ -142,14 +115,6 @@ async def test_the_estimated_duration_is_declared(
     with pytest.raises(CallDeferred):
         await eda_compute.run_study_comparison(
             compute_ctx,
-            identifier_variable=EdaVariableSpecIn(
-                entity_id="E",
-                variable_id="VEUPATHDB_GENE_ID",
-            ),
-            value_variable=EdaVariableSpecIn(
-                entity_id="E",
-                variable_id="SEQUENCE_READ_COUNT",
-            ),
             comparator_variable=EdaVariableSpecIn(entity_id="P", variable_id="C"),
             group_a_labels=["a"],
             group_b_labels=["b"],

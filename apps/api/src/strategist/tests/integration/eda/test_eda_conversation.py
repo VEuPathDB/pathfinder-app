@@ -114,12 +114,12 @@ _SEQUENCE: list[tuple[str, dict[str, Any]]] = [
     ("search_studies", {"query": "rodent malaria phenotypes"}),
     ("describe_study", {"dataset_id": _DATASET, "entity_id": _ENTITY}),
     ("open_study_analysis", {"dataset_id": _DATASET, "purpose": _PURPOSE}),
-    ("set_study_filters", {"dataset_id": _DATASET, "filters": [_FILTER]}),
+    ("set_study_filters", {"filters": [_FILTER]}),
     (
         "preview_study_subset",
         {"entity_id": _ENTITY, "distribution_variable_id": _VARIABLE},
     ),
-    ("create_study_step", {}),
+    ("export_study_subset", {}),
 ]
 
 
@@ -134,7 +134,7 @@ def _script(messages: list[ModelMessage]) -> ScriptedPart:
         returns["preview_study_subset"], from_attributes=True
     )
     created = EdaStepCreated.model_validate(
-        returns["create_study_step"], from_attributes=True
+        returns["export_study_subset"], from_attributes=True
     )
     return scripted_text(
         f"{preview.count} of {preview.unfiltered_count} gene phenotype rows are "
@@ -557,7 +557,7 @@ async def test_the_step_lands_on_live_wdk(
         )
 
     assert "error" not in [row["type"] for row in rows]
-    created = _tool_output(rows, "create_study_step")
+    created = _tool_output(rows, "export_study_subset")
     assert created["search_name"] == PHENOTYPE_SUBSET_SEARCH
     assert created["wdk_strategy_id"] is not None
     _assert_step_persisted(strategy)

@@ -52,11 +52,11 @@ _SHARED_TOOLS: Final = frozenset(
         "search_studies",
         "describe_study",
         "open_study_analysis",
+        "read_study_filter_sheet",
         "set_study_filters",
         "preview_study_subset",
         "run_study_comparison",
         "run_study_pca",
-        "read_study_statistics",
         "optimize_search_parameters",
     }
 )

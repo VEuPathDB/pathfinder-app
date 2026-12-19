@@ -14,7 +14,6 @@ from strategist.domain.eda_parts import (
     EdaEffectDirection,
     EdaEntityCount,
     EdaPcaPart,
-    EdaStatisticsPart,
     EdaSubsetPreviewPart,
     EdaVizPart,
 )
@@ -101,6 +100,7 @@ def eda_viz_chunk(
     effect_size_threshold: float,
     significance_threshold: float,
     effect_direction: str,
+    use_adjusted_p_value: bool = False,
     view: VolcanoView,
     comparison: EdaComparison,
     caption: str = "",
@@ -123,6 +123,7 @@ def eda_viz_chunk(
             effect_size_threshold=effect_size_threshold,
             significance_threshold=significance_threshold,
             effect_direction=direction,
+            use_adjusted_p_value=use_adjusted_p_value,
             total_points=view.total_points,
             points=[],
             retained_up_ids=[],
@@ -143,6 +144,7 @@ def eda_viz_chunk(
             effect_size_threshold=effect_size_threshold,
             significance_threshold=significance_threshold,
             effect_direction=direction,
+            use_adjusted_p_value=use_adjusted_p_value,
             total_points=view.total_points,
             points=volcano_points_for_plot(view),
             retained_up_ids=view.retained_up_ids,
@@ -174,13 +176,4 @@ def eda_pca_chunk(part: EdaPcaPart) -> DataChunk:
         type="data-eda.pca",
         id=part.statistic_id,
         data=dumped,
-    )
-
-
-def eda_statistics_chunk(part: EdaStatisticsPart) -> DataChunk:
-    """One statistic the service computed, keyed by its id like the reduction."""
-    return DataChunk(
-        type="data-eda.statistics",
-        id=part.statistic_id,
-        data=part.model_dump(by_alias=True, mode="json"),
     )

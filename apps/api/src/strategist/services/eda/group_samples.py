@@ -10,6 +10,7 @@ from veupathdb.domain import entity_by_id, variable_by_id, walk_entities
 from veupathdb.eda import (
     EdaDifferentialExpressionConfig,
     EdaFilter,
+    EdaNumberRangeFilter,
     EdaStringSetFilter,
     EdaStudyDetail,
     get_eda_client,
@@ -78,6 +79,24 @@ def _group_filter(
     )
 
 
+_JS_MAX_SAFE_INTEGER = 9_007_199_254_740_991
+
+
+def _expression_floor_filter(
+    config: EdaDifferentialExpressionConfig,
+) -> EdaNumberRangeFilter | None:
+    """Exclude samples without positive counts for DESeq, matching R's removeEmptyRecords."""
+    if config.differential_expression_method != "DESeq":
+        return None
+    value = config.value_variable
+    return EdaNumberRangeFilter(
+        entity_id=value.entity_id,
+        variable_id=value.variable_id,
+        min=1,
+        max=_JS_MAX_SAFE_INTEGER,
+    )
+
+
 async def group_samples(
     site_id: str,
     *,
@@ -89,13 +108,15 @@ async def group_samples(
     if sample_entity is None or not _compares_strings(study, config):
         return None
     comparison = comparison_of(config)
+    floor = _expression_floor_filter(config)
+    base_filters = [*filters] if floor is None else [*filters, floor]
     client = get_eda_client(site_id)
     try:
         counts = [
             await client.count(
                 study_id=study.id,
                 entity_id=sample_entity,
-                filters=[*filters, _group_filter(config, labels)],
+                filters=[*base_filters, _group_filter(config, labels)],
             )
             for labels in (comparison.group_a, comparison.group_b)
         ]

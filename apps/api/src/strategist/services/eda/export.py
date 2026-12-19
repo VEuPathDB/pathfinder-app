@@ -21,9 +21,7 @@ from veupathdb.eda import (
     EdaNewAnalysis,
     EdaNumberSetFilter,
     EdaStringSetFilter,
-    EdaVisualization,
     EdaVisualizationDescriptor,
-    EdaVolcanoConfiguration,
     EdaVolcanoDescriptor,
     differential_expression_computations,
 )
@@ -47,6 +45,7 @@ from strategist.services.eda.compute import (
 )
 from strategist.services.eda.description import display_names, filter_summaries
 from strategist.services.eda.direction import direction_sentence
+from strategist.services.eda.notebook_export import compute_export_descriptor
 
 type VariableNames = Mapping[tuple[str, str], str]
 
@@ -137,50 +136,6 @@ async def read_the_export(
     return ExportReading(display_names=display_names(study), tallies=tallies)
 
 
-def _volcano(
-    computation: EdaComputation, thresholds: VolcanoThresholds
-) -> EdaVisualization:
-    """The computation's first volcano at this cut, or a new one.
-
-    The volcano keeps the plot settings the site stored beside the thresholds.
-    """
-    cut = thresholds.model_dump()
-    for visualization in computation.visualizations:
-        match visualization.descriptor:
-            case EdaVolcanoDescriptor() as volcano:
-                configuration = volcano.configuration.model_copy(update=cut)
-                return visualization.model_copy(
-                    update={
-                        "descriptor": volcano.model_copy(
-                            update={"configuration": configuration}
-                        )
-                    }
-                )
-            case _:
-                continue
-    return EdaVisualization(
-        visualization_id=f"{computation.computation_id}-volcano",
-        descriptor=EdaVolcanoDescriptor(
-            configuration=EdaVolcanoConfiguration.model_validate(cut)
-        ),
-    )
-
-
-def _compute_export(
-    analysis: EdaAnalysisDetail, thresholds: VolcanoThresholds
-) -> EdaAnalysisDescriptor:
-    """The comparison first, with one volcano, then every other computation.
-
-    The bridge plugin takes the first computation holding a volcano with both
-    thresholds and reads the cut from that computation's first visualization.
-    """
-    held = analysis_computation(analysis).computation
-    exported = held.model_copy(update={"visualizations": [_volcano(held, thresholds)]})
-    others = list(analysis.descriptor.computations)
-    del others[others.index(held)]
-    return analysis.descriptor.model_copy(update={"computations": [exported, *others]})
-
-
 def eda_step_request(
     analysis: EdaAnalysisDetail,
     *,
@@ -188,6 +143,7 @@ def eda_step_request(
     effect_size_threshold: float | None = None,
     significance_threshold: float | None = None,
     effect_direction: EdaEffectDirection = "upAndDown",
+    use_adjusted_p_value: bool = False,
 ) -> EdaStepRequest:
     """The step parameters for this analysis, with or without a volcano cut.
 
@@ -202,12 +158,13 @@ def eda_step_request(
                 "significanceThreshold."
             )
             raise ValueError(msg)
-        descriptor = _compute_export(
+        descriptor = compute_export_descriptor(
             analysis,
             VolcanoThresholds(
                 effect_size_threshold=effect_size_threshold,
                 significance_threshold=significance_threshold,
                 effect_direction=effect_direction,
+                use_adjusted_p_value=use_adjusted_p_value,
             ),
         )
     spec = EdaNewAnalysis(
@@ -382,7 +339,8 @@ def _subset_words(display_name: str, subset: list[str]) -> str:
 
 
 def _bounds(cut: VolcanoThresholds) -> str:
-    return f"|effect| >= {cut.effect_size_threshold:g}, p <= {cut.significance_threshold:g}"
+    p_label = "adj. p" if cut.use_adjusted_p_value else "p"
+    return f"|effect| >= {cut.effect_size_threshold:g}, {p_label} <= {cut.significance_threshold:g}"
 
 
 def _uncompared_words(display_name: str, cut: VolcanoThresholds) -> str:

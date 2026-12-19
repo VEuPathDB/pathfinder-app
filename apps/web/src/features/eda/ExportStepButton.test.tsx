@@ -165,7 +165,7 @@ describe("ExportStepButton", () => {
     expect(useSessionStore.getState().pendingUserSubmission).toEqual({
       conversationId: "conv-1",
       content:
-        "Add the genes the volcano plot selects as a step of my strategy: Higher in febrile, |effect size| >= 2, p <= 0.01.",
+        "Add the genes the volcano plot selects as a step of my strategy: Higher in febrile, |effect size| >= 2, Unadjusted p-value <= 0.01.",
     });
     expect(routerPush).toHaveBeenCalledWith(chatUrl("conv-1"));
     expect(requested).toEqual([]);
@@ -182,7 +182,7 @@ describe("ExportStepButton", () => {
     render(<ExportStepButton conversationId="conv-1" />);
     await userEvent.click(screen.getByRole("button", { name: "Export as step" }));
     expect(useSessionStore.getState().pendingUserSubmission?.content).toBe(
-      "Add the genes the volcano plot selects as a step of my strategy: Higher in either group, |effect size| >= 1, p <= 0.05.",
+      "Add the genes the volcano plot selects as a step of my strategy: Higher in either group, |effect size| >= 1, Unadjusted p-value <= 0.05.",
     );
   });
 });

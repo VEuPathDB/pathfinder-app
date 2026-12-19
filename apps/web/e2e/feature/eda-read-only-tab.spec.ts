@@ -113,14 +113,14 @@ test.describe("The EDA tab reads the analysis and the site edits it", () => {
     );
     await expect(tab.getByTestId("eda-viz-volcano").locator("canvas")).toBeVisible();
     await expect(tab.getByTestId("eda-volcano-cut")).toHaveText(
-      "Higher in either group, |effect size| >= 1, p <= 0.05",
+      "Higher in either group, |effect size| >= 1, Unadjusted p-value <= 0.05",
     );
     await expect(tab.getByTestId("eda-volcano-selection")).toHaveText(
       VOLCANO_TAB_SELECTION,
     );
 
     await expect(tab.locator("input, select, textarea")).toHaveCount(0);
-    const siteLink = tab.getByRole("link", { name: "Open in PlasmoDB" });
+    const siteLink = tab.getByRole("link", { name: "Open analysis on PlasmoDB" });
     await expect(siteLink).toHaveAttribute("href", ANALYSIS_URL);
     await expect(siteLink).toHaveAttribute("target", "_blank");
     await expect(tab.getByTestId("eda-workbench-header")).toContainText(

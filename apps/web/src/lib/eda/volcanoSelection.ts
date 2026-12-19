@@ -18,23 +18,24 @@ function finite(raw: number | null | undefined): number | null {
   return Number.isFinite(raw) ? raw : null;
 }
 
-/** The genes WDK's step returns on each side: |effect| >= the effect cut, raw
- * p <= the p cut. The direction does not filter them. */
+/** The genes WDK's step returns on each side: |effect| >= the effect cut,
+ * thresholded p <= the p cut. Matches web-monorepo's getThresholdedPValue. */
 export function selectVolcanoGenes(
   points: readonly VolcanoPointInput[],
   thresholds: VolcanoThresholds,
 ): VolcanoGenes {
   const up: string[] = [];
   const down: string[] = [];
+  const useAdjusted = thresholds.useAdjustedPValue === true;
 
   for (const point of points) {
     const effect = finite(point.effectSize);
-    const significance = finite(point.pValue);
+    const significance = finite(useAdjusted ? point.adjustedPValue : point.pValue);
     if (effect === null || significance === null) continue;
     if (Math.abs(effect) < thresholds.effectSizeThreshold) continue;
     if (significance > thresholds.significanceThreshold) continue;
-    if (effect > 0) up.push(point.pointId);
-    else down.push(point.pointId);
+    if (effect >= 0) up.push(point.pointId);
+    if (effect <= 0) down.push(point.pointId);
   }
   return { up, down };
 }
@@ -45,7 +46,14 @@ export function keptGenes(
 ): SelectedGenes {
   const kept: VolcanoGenes = { up: [], down: [] };
   for (const side of keptSides(direction)) kept[side.key] = [...genes[side.key]];
-  return { ...kept, selected: [...kept.up, ...kept.down] };
+  const seen = new Set<string>();
+  const selected: string[] = [];
+  for (const id of [...kept.up, ...kept.down]) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    selected.push(id);
+  }
+  return { ...kept, selected };
 }
 
 /** The genes a plot keeps at these thresholds, on each side. At the plot's own
@@ -57,7 +65,8 @@ export function selectedGenes(
   const ownCut =
     part.effectSizeThreshold === thresholds.effectSizeThreshold &&
     part.significanceThreshold === thresholds.significanceThreshold &&
-    part.effectDirection === thresholds.direction;
+    part.effectDirection === thresholds.direction &&
+    Boolean(part.useAdjustedPValue) === Boolean(thresholds.useAdjustedPValue);
   const genes = ownCut
     ? { up: part.retainedUpIds, down: part.retainedDownIds }
     : selectVolcanoGenes(part.points, thresholds);

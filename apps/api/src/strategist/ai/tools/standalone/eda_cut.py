@@ -128,7 +128,7 @@ async def ask_study_cut(
         noun = counted_noun(study, entry.entity_id)
         said = (
             f"{picked_rule_sentences(edges, entry.display_name, noun)} Set that "
-            f"filter with set_study_filters, then call create_study_step."
+            f"filter with set_study_filters, then call export_study_subset."
         )
         return with_summary(
             said, action=f"Read the picked tail on {entry.display_name}", ctx=ctx

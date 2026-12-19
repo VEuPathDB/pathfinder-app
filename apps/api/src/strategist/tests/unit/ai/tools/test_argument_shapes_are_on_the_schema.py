@@ -109,8 +109,6 @@ def test_a_count_filter_names_its_column_and_its_values_together() -> None:
 def test_groups_that_share_a_label_are_refused_by_the_schema() -> None:
     compute = _eda("run_study_comparison")
     args = {
-        "identifier_variable": _VARIABLE,
-        "value_variable": _VARIABLE,
         "comparator_variable": _VARIABLE,
         "group_a_labels": ["24h pbm", "18h pbm"],
         "group_b_labels": ["18h pbm", "0h"],
@@ -181,7 +179,7 @@ def test_a_probe_batch_holds_one_to_eight_searches() -> None:
 def test_an_export_names_one_placement_whole(
     placement: dict[str, Any], refusal: tuple[str, str]
 ) -> None:
-    export = _eda("create_study_step")
+    export = _eda("export_study_subset")
 
     assert _property(export, "placement")["anyOf"][0]["discriminator"] == {
         "mapping": {
@@ -208,7 +206,7 @@ def test_an_export_names_one_placement_whole(
 def test_a_volcano_export_states_both_thresholds(
     volcano: dict[str, Any], missing: list[str]
 ) -> None:
-    export = _eda("create_study_step")
+    export = _eda("export_de_genes")
 
     assert _refused(export, {"volcano": volcano}) == [
         (where, "Field required") for where in missing

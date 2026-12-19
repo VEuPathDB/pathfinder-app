@@ -190,6 +190,10 @@ class VolcanoCut(BaseModel):
         default=None,
         description="upOnly keeps group B's side, downOnly group A's.",
     )
+    use_adjusted_p_value: bool = Field(
+        default=False,
+        description="When true, significanceThreshold applies to adjusted p-values.",
+    )
 
 
 class EdaVolcanoPoint(CamelModel):
@@ -251,6 +255,7 @@ class EdaVizPart(EdaRetainedSides):
     effect_size_threshold: float | None
     significance_threshold: float | None
     effect_direction: EdaEffectDirection | None
+    use_adjusted_p_value: bool = False
     total_points: int = Field(ge=0)
     points: list[EdaVolcanoPoint]
     artifact_id: str | None = Field(

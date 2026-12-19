@@ -66,16 +66,10 @@ async def test_calling_the_tool_defers_a_job_with_the_arguments_the_impl_reads(
     with pytest.raises(CallDeferred):
         await eda_statistics.run_study_pca(
             pca_ctx,
-            identifier_variable=EdaVariableSpecIn(
-                entity_id="ENT_fd574cd6", variable_id="VEUPATHDB_GENE_ID"
-            ),
-            value_variable=EdaVariableSpecIn(
-                entity_id="ENT_fd574cd6", variable_id="SEQUENCE_READ_COUNT_SENSE"
-            ),
-            data_format="rawCounts",
             color_by_variable=EdaVariableSpecIn(
                 entity_id="ENT_8151325d", variable_id="VAR_84f17484"
             ),
+            value_variable_id="SEQUENCE_READ_COUNT_SENSE",
             caption="The samples by genotype on the first two components",
         )
 
@@ -84,7 +78,7 @@ async def test_calling_the_tool_defers_a_job_with_the_arguments_the_impl_reads(
     assert created["tool_call_id"] == "call_pca"
     assert created["estimated_duration_seconds"] == 120
     kwargs = created["args"]["kwargs"]
-    assert kwargs["data_format"] == "rawCounts"
+    assert kwargs["value_variable_id"] == "SEQUENCE_READ_COUNT_SENSE"
     assert kwargs["color_by_variable"] == {
         "entity_id": "ENT_8151325d",
         "variable_id": "VAR_84f17484",

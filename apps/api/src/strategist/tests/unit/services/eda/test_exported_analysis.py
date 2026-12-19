@@ -253,7 +253,7 @@ def _compute_export() -> EdaNewAnalysis:
 
 def test_a_pass_compute_with_a_volcano_first_is_the_one_the_plugin_takes() -> None:
     spec = _compute_export()
-    comparison, passed = spec.descriptor.computations
+    comparison, _pca, passed = spec.descriptor.computations
     pass_volcano = passed.model_copy(
         update={"visualizations": [_volcano("pv", 2.0, 0.01)]}
     )
@@ -273,7 +273,7 @@ def test_a_pass_compute_with_a_volcano_first_is_the_one_the_plugin_takes() -> No
 
 def test_of_two_comparisons_with_a_volcano_the_first_is_read() -> None:
     spec = _compute_export()
-    comparison, passed = spec.descriptor.computations
+    comparison, _pca, passed = spec.descriptor.computations
     assert isinstance(comparison.descriptor, EdaDifferentialExpressionDescriptor)
     config = comparison.descriptor.configuration
     swapped = config.model_copy(
@@ -310,7 +310,7 @@ def test_of_two_comparisons_with_a_volcano_the_first_is_read() -> None:
 
 def test_a_volcano_without_both_thresholds_is_skipped_as_the_plugin_skips_it() -> None:
     spec = _compute_export()
-    comparison, passed = spec.descriptor.computations
+    comparison, _pca, passed = spec.descriptor.computations
     bare = passed.model_copy(
         update={
             "visualizations": [

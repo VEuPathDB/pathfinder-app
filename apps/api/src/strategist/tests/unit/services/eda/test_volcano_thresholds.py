@@ -335,3 +335,54 @@ def test_an_analysis_with_no_compute_has_no_comparison() -> None:
     )
     with pytest.raises(NoComputationError):
         analysis_comparison(analysis)
+
+
+def test_adjusted_p_value_thresholds_on_adjusted_and_drops_missing() -> None:
+    stats = _stats(
+        [
+            {
+                "effectSize": "2.0",
+                "pValue": "0.01",
+                "adjustedPValue": "0.04",
+                "pointID": "PASS",
+            },
+            {
+                "effectSize": "2.0",
+                "pValue": "0.01",
+                "adjustedPValue": "0.20",
+                "pointID": "FAIL_ADJ",
+            },
+            {"effectSize": "2.0", "pValue": "0.01", "pointID": "NO_ADJ"},
+            {
+                "effectSize": "2.0",
+                "pValue": "0.01",
+                "adjustedPValue": "NaN",
+                "pointID": "NAN_ADJ",
+            },
+        ]
+    )
+    sides = retained_sides(
+        stats,
+        effect_size_threshold=1.0,
+        significance_threshold=0.05,
+        use_adjusted_p_value=True,
+    )
+    assert (sides.up, sides.down) == (["PASS"], [])
+
+
+def test_zero_effect_threshold_keeps_zero_on_both_directions() -> None:
+    stats = _stats([{"effectSize": "0.0", "pValue": "0.01", "pointID": "ZERO"}])
+    up = retained_sides(
+        stats,
+        effect_size_threshold=0.0,
+        significance_threshold=0.05,
+        effect_direction="upOnly",
+    )
+    down = retained_sides(
+        stats,
+        effect_size_threshold=0.0,
+        significance_threshold=0.05,
+        effect_direction="downOnly",
+    )
+    assert up.kept == ["ZERO"]
+    assert down.kept == ["ZERO"]

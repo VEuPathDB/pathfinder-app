@@ -198,6 +198,7 @@ describe("useEdaStore.applyViz", () => {
       effectSizeThreshold: 2,
       significanceThreshold: 0.01,
       direction: "upOnly",
+      useAdjustedPValue: false,
     });
   });
 
@@ -214,6 +215,7 @@ describe("useEdaStore.applyViz", () => {
       effectSizeThreshold: 1.5,
       significanceThreshold: 0.05,
       direction: "downOnly",
+      useAdjustedPValue: false,
     });
   });
 

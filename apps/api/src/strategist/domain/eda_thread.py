@@ -10,7 +10,11 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 from veupathdb.model import CamelModel
 
-from strategist.domain.eda_parts import EdaEffectDirection, EdaEntityCount
+from strategist.domain.eda_parts import (
+    EdaComputeSummary,
+    EdaEffectDirection,
+    EdaEntityCount,
+)
 
 
 class ConversationAnalysisView(BaseModel):
@@ -42,6 +46,7 @@ class EdaAnalysisFacts(CamelModel):
     filter_summaries: list[str] = Field(default_factory=list)
     entity_counts: list[EdaEntityCount] = Field(default_factory=list)
     can_export_rows: bool
+    compute: EdaComputeSummary | None = None
 
 
 class EdaExport(CamelModel):

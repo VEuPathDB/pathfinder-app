@@ -275,7 +275,6 @@ async def test_opening_an_analysis_on_an_unknown_dataset_creates_nothing(
 def test_open_eda_analysis_mentions_pca_discovery() -> None:
     doc = eda_analysis.open_study_analysis.__doc__ or ""
     assert "PCA" in doc
-    assert "dimensionality reduction" in doc
 
 
 async def test_describe_eda_study_guides_opening_before_filtering(
@@ -289,7 +288,8 @@ async def test_describe_eda_study_guides_opening_before_filtering(
     result = returned(answer, EdaStudyDescription)
     assert "open_study_analysis" in result.guidance
     assert "set_study_filters" in result.guidance
-    assert "create_study_step" in result.guidance
+    assert "export_study_subset" in result.guidance
+    assert "export_de_genes" in result.guidance
 
 
 async def test_get_search_overview_appends_eda_unlock_and_combine_guidance(
@@ -329,10 +329,10 @@ async def test_get_search_overview_appends_eda_unlock_and_combine_guidance(
     assert eda_overview.eda_guidance == (
         "This search is EDA-backed. "
         "Call search_studies and describe_study to locate the study and its "
-        "variables, then call open_study_analysis to unlock set_study_filters, "
-        "preview_study_subset, and create_study_step. Export the filtered study into "
-        "the strategy with create_study_step (an ordinary WDK step that can be "
-        "combined with other searches via placement='beside_root' or via "
-        "combine_drafts with 'current_strategy')."
+        "variables, then call open_study_analysis to unlock read_study_filter_sheet, "
+        "set_study_filters, preview_study_subset, run_study_comparison, run_study_pca, "
+        "export_study_subset, and export_de_genes (once a comparison completes). "
+        "Exported steps are ordinary WDK steps combinable via "
+        "placement={'kind': 'beside_root', 'operator': ...} or combine_drafts."
     )
     assert plain_overview.eda_guidance == ""

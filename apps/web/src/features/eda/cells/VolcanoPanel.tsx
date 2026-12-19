@@ -83,14 +83,22 @@ export function VolcanoPanel({ payload }: { payload: EdaViz }) {
               {(
                 [
                   { id: "all", label: `All (${selected.length.toLocaleString()})` },
-                  {
-                    id: "up",
-                    label: `Higher in ${groupB} (${genes.up.length.toLocaleString()})`,
-                  },
-                  {
-                    id: "down",
-                    label: `Higher in ${groupA} (${genes.down.length.toLocaleString()})`,
-                  },
+                  ...(thresholds.direction !== "downOnly"
+                    ? [
+                        {
+                          id: "up" as const,
+                          label: `Higher in ${groupB} (${genes.up.length.toLocaleString()})`,
+                        },
+                      ]
+                    : []),
+                  ...(thresholds.direction !== "upOnly"
+                    ? [
+                        {
+                          id: "down" as const,
+                          label: `Higher in ${groupA} (${genes.down.length.toLocaleString()})`,
+                        },
+                      ]
+                    : []),
                 ] as const
               ).map((tab) => (
                 <Button
@@ -130,7 +138,9 @@ export function VolcanoPanel({ payload }: { payload: EdaViz }) {
                 <tr>
                   <th className="px-2.5 py-1.5 font-medium">Gene</th>
                   <th className="px-2.5 py-1.5 text-right font-medium">Effect</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">p</th>
+                  <th className="px-2.5 py-1.5 text-right font-medium">
+                    {thresholds.useAdjustedPValue === true ? "adj. p" : "p"}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50 tabular-nums">
@@ -160,7 +170,13 @@ export function VolcanoPanel({ payload }: { payload: EdaViz }) {
                         {point === undefined ? "" : formatEffectSize(point.effectSize)}
                       </td>
                       <td className="px-2.5 py-1.5 text-right">
-                        {point === undefined ? "" : formatPValue(point.pValue)}
+                        {point === undefined
+                          ? ""
+                          : formatPValue(
+                              thresholds.useAdjustedPValue === true
+                                ? (point.adjustedPValue ?? null)
+                                : point.pValue,
+                            )}
                       </td>
                     </tr>
                   );

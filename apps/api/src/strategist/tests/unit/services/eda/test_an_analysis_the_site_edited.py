@@ -309,14 +309,18 @@ def test_a_compute_export_puts_the_comparison_first_and_keeps_the_pass() -> None
 
     spec = json.loads(request.eda_analysis_spec)
     computations = spec["descriptor"]["computations"]
-    assert [c["computationId"] for c in computations] == [_DE, _PASS]
-    assert computations[1] == _recorded(_PASS)
+    assert [c["computationId"] for c in computations] == ["de_1", "pca_1", _PASS]
+    assert computations[1]["descriptor"]["type"] == "dimensionalityreduction"
+    assert computations[1]["descriptor"]["configuration"]["dataFormat"] == "rawCounts"
+    assert computations[1]["visualizations"][0]["visualizationId"] == "pca_1"
+    assert computations[2] == _recorded(_PASS)
     volcano = computations[0]["visualizations"]
-    assert [v["visualizationId"] for v in volcano] == [_VOLCANO]
+    assert [v["visualizationId"] for v in volcano] == ["volcano_1"]
     assert volcano[0]["descriptor"]["configuration"] == {
         "effectSizeThreshold": 2.0,
         "significanceThreshold": 0.01,
         "effectDirection": "upAndDown",
+        "useAdjustedPValue": False,
         "markerBodyOpacity": 0.5,
     }
     binding = exported_analysis(
@@ -356,6 +360,7 @@ def test_an_exported_volcano_states_the_whole_cut(
         "effectSizeThreshold": 2.0,
         "significanceThreshold": 0.01,
         "effectDirection": "upAndDown",
+        "useAdjustedPValue": False,
         **kept,
     }
 
@@ -366,7 +371,11 @@ def test_a_subset_export_keeps_the_site_order_and_carries_no_cut() -> None:
     request = eda_step_request(detail, dataset_id=_DATASET)
 
     spec = json.loads(request.eda_analysis_spec)
-    assert spec["descriptor"]["computations"] == [_recorded(_PASS), _recorded(_DE)]
+    assert [c["computationId"] for c in spec["descriptor"]["computations"]] == [
+        _PASS,
+        _DE,
+    ]
+    assert spec["descriptor"]["computations"][0] == _recorded(_PASS)
     binding = exported_analysis(
         AnalysisKind.SUBSET,
         {name: StringValue(value=v) for name, v in request.wdk_parameters().items()},

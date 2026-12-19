@@ -46,16 +46,16 @@ async def test_the_guard_fails_a_name_the_request_does_not_offer(
 ) -> None:
     refused = guard_the_model_boundary(monkeypatch)
     agent: Agent[None, str] = Agent(
-        FunctionModel(_answer), instructions="call `create_study_step` next"
+        FunctionModel(_answer), instructions="call `export_study_subset` next"
     )
 
-    with pytest.raises(AssertionError, match="create_study_step"):
+    with pytest.raises(AssertionError, match="export_study_subset"):
         await agent.run("go")
 
     assert refused == [
         (
             "A model request names tools it does not offer: "
-            "[\"instructions names ['create_study_step']\"]"
+            "[\"instructions names ['export_study_subset']\"]"
         )
     ]
 
@@ -77,7 +77,7 @@ def test_an_offered_description_names_only_offered_tools() -> None:
 
 def test_the_guard_passes_a_name_the_request_offers() -> None:
     found = foreign_in_request(
-        _asked("call `create_study_step` next"), _offering("create_study_step")
+        _asked("call `export_study_subset` next"), _offering("export_study_subset")
     )
 
     assert found == []
@@ -86,9 +86,11 @@ def test_the_guard_passes_a_name_the_request_offers() -> None:
 def test_the_guard_reads_only_parts_new_since_the_last_response() -> None:
     history: list[ModelMessage] = [
         ModelRequest(parts=[UserPromptPart("export it")]),
-        ModelResponse(parts=[ToolCallPart("create_study_step", {}, "c1")]),
+        ModelResponse(parts=[ToolCallPart("export_study_subset", {}, "c1")]),
         ModelRequest(
-            parts=[ToolReturnPart("create_study_step", "create_study_step done", "c1")]
+            parts=[
+                ToolReturnPart("export_study_subset", "export_study_subset done", "c1")
+            ]
         ),
         ModelResponse(parts=[TextPart("exported")]),
         ModelRequest(parts=[UserPromptPart("thanks")]),
@@ -104,13 +106,13 @@ def test_the_guard_reads_a_turn_from_its_own_prompt() -> None:
         ModelRequest(
             parts=[
                 UserPromptPart("propose_readings returned: 2 readings"),
-                UserPromptPart("call `create_study_step` next"),
+                UserPromptPart("call `export_study_subset` next"),
             ]
         ),
     ]
 
     assert foreign_in_request(history, _offering()) == [
-        "user prompt names ['create_study_step']"
+        "user prompt names ['export_study_subset']"
     ]
 
 
@@ -120,14 +122,14 @@ def test_the_guard_reads_every_result_before_a_turn_s_prompt() -> None:
         ModelResponse(parts=[ToolCallPart("set_study_filters", {}, "c1")]),
         ModelRequest(
             parts=[
-                ToolReturnPart("set_study_filters", "call `create_study_step`", "c1"),
+                ToolReturnPart("set_study_filters", "call `export_study_subset`", "c1"),
                 UserPromptPart("thanks"),
             ]
         ),
     ]
 
     assert foreign_in_request(history, _offering("set_study_filters")) == [
-        "tool return of set_study_filters names ['create_study_step']"
+        "tool return of set_study_filters names ['export_study_subset']"
     ]
 
 
@@ -146,7 +148,7 @@ def test_the_guard_reads_a_retry_that_answers_no_call() -> None:
         ModelRequest(
             parts=[
                 RetryFeedbackPart(
-                    content="call `create_study_step` now",
+                    content="call `export_study_subset` now",
                     retry=RetryInfo(cause="model_retry"),
                 )
             ]
@@ -154,7 +156,7 @@ def test_the_guard_reads_a_retry_that_answers_no_call() -> None:
     ]
 
     assert foreign_in_request(history, _offering()) == [
-        "retry feedback names ['create_study_step']"
+        "retry feedback names ['export_study_subset']"
     ]
 
 
@@ -166,7 +168,7 @@ def test_the_guard_reads_a_retry_that_answers_a_call() -> None:
             parts=[
                 ToolReturnPart(
                     "set_study_filters",
-                    "call `create_study_step` now",
+                    "call `export_study_subset` now",
                     "c1",
                     outcome="retried",
                 )
@@ -175,7 +177,7 @@ def test_the_guard_reads_a_retry_that_answers_a_call() -> None:
     ]
 
     assert foreign_in_request(history, _offering("set_study_filters")) == [
-        "retry of set_study_filters names ['create_study_step']"
+        "retry of set_study_filters names ['export_study_subset']"
     ]
 
 

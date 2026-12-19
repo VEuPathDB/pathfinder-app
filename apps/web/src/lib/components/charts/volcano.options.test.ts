@@ -20,8 +20,8 @@ describe("volcanoPointY", () => {
     expect(volcanoPointY(0.001)).toBeCloseTo(3, 12);
   });
 
-  it("returns null for a zero p-value rather than Infinity", () => {
-    expect(volcanoPointY(0)).toBe(null);
+  it("clamps a zero p-value to the floor rather than returning Infinity", () => {
+    expect(volcanoPointY(0)).toBe(200);
   });
 
   it("returns null when there is no p-value", () => {
@@ -115,5 +115,31 @@ describe("buildVolcanoOption", () => {
   it("reports the point it could not plot", () => {
     const option = buildVolcanoOption(args);
     expect(option.droppedRowCount).toBe(1);
+  });
+
+  it("suppresses the excluded side series and threshold line for upOnly", () => {
+    const option = buildVolcanoOption({
+      ...args,
+      thresholds: { ...args.thresholds, direction: "upOnly" },
+    });
+    expect(option.series.map((s) => s.name)).toEqual([
+      "Not notable",
+      "Higher in group B",
+    ]);
+    expect(option.thresholdLines).toEqual([
+      { axis: "x", value: 1 },
+      { axis: "y", value: -Math.log10(0.05) },
+    ]);
+  });
+
+  it("omits the horizontal significance line when thresholding adjusted p-values", () => {
+    const option = buildVolcanoOption({
+      ...args,
+      thresholds: { ...args.thresholds, useAdjustedPValue: true },
+    });
+    expect(option.thresholdLines).toEqual([
+      { axis: "x", value: -1 },
+      { axis: "x", value: 1 },
+    ]);
   });
 });

@@ -69,6 +69,7 @@ function thresholdsFromViz(payload: EdaViz): VolcanoThresholds | null {
     effectSizeThreshold: effectSize,
     significanceThreshold: significance,
     direction,
+    useAdjustedPValue: payload.useAdjustedPValue === true,
   };
 }
 

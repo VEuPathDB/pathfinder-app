@@ -259,8 +259,8 @@ async def _export_through_the_toolset(ctx: RunContext[LeadDeps]) -> None:
     ):
         ctx.deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_x")
     toolset = eda.build_toolset()
-    tool = (await toolset.get_tools(ctx))["create_study_step"]
-    await toolset.call_tool("create_study_step", {}, ctx, tool)
+    tool = (await toolset.get_tools(ctx))["export_study_subset"]
+    await toolset.call_tool("export_study_subset", {}, ctx, tool)
 
 
 async def test_an_export_the_site_did_not_take_still_marks_the_turn(

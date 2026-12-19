@@ -160,7 +160,10 @@ async def test_a_sample_subset_with_a_computation_exports_the_volcano(
     step = applied[0][0].step
     assert step.search_name == "GenesByEdaVizWithCompute"
     spec = json.loads(step.parameters["eda_analysis_spec"].value)
-    assert len(spec["descriptor"]["computations"]) == 1
+    assert [c["computationId"] for c in spec["descriptor"]["computations"]] == [
+        "de_1",
+        "pca_1",
+    ]
     assert returned(answer, EdaStepCreated).step_id == step.id
 
 

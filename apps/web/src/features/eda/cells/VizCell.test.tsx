@@ -59,6 +59,7 @@ const VOLCANO = {
   effectSizeThreshold: 1,
   significanceThreshold: 0.05,
   effectDirection: "upAndDown" as const,
+  useAdjustedPValue: false,
   totalPoints: 5,
   retainedPoints: 3,
   retainedUpIds: ["PF3D7_0100200", "PF3D7_0100400"],
@@ -112,6 +113,7 @@ function vizResponse(totalPoints: number, overrides: Record<string, unknown> = {
     effectSizeThreshold: 1,
     significanceThreshold: 0.05,
     effectDirection: "upAndDown",
+    useAdjustedPValue: false,
     totalPoints,
     retainedPoints: 3,
     retainedUpIds: VOLCANO.retainedUpIds,
@@ -187,6 +189,7 @@ describe("VizCell reads the figure", () => {
             effectSizeThreshold: 2,
             significanceThreshold: 0.01,
             effectDirection: "upOnly",
+            useAdjustedPValue: false,
             retainedUpIds: ["PF3D7_0100200"],
             retainedDownIds: [],
           }),
@@ -195,7 +198,7 @@ describe("VizCell reads the figure", () => {
     );
     const { container } = render(<VizCell siteId="plasmodb" conversationId="conv-1" />);
     expect(await screen.findByTestId("eda-volcano-cut")).toHaveTextContent(
-      "Higher in febrile, |effect size| >= 2, p <= 0.01",
+      "Higher in febrile, |effect size| >= 2, Unadjusted p-value <= 0.01",
     );
     expect(container.querySelectorAll("input, select, textarea")).toHaveLength(0);
     expect(screen.getByTestId("eda-volcano-selection")).toHaveTextContent(

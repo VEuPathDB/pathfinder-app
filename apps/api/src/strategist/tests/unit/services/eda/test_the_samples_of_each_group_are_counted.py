@@ -89,9 +89,24 @@ def _recorded_site(
             "stringSet": labels,
         }
 
+    def deseq_floor() -> dict[str, Any]:
+        return {
+            "entityId": case["valueEntity"],
+            "variableId": case["valueVariable"],
+            "type": "numberRange",
+            "min": 1.0,
+            "max": 9007199254740991.0,
+        }
+
     answers = [
-        ([*case["subset"], group_filter(case["groupA"])], case["counts"]["groupA"]),
-        ([*case["subset"], group_filter(case["groupB"])], case["counts"]["groupB"]),
+        (
+            [*case["subset"], deseq_floor(), group_filter(case["groupA"])],
+            case["counts"]["groupA"],
+        ),
+        (
+            [*case["subset"], deseq_floor(), group_filter(case["groupB"])],
+            case["counts"]["groupB"],
+        ),
     ]
 
     def respond(request: httpx.Request) -> httpx.Response:

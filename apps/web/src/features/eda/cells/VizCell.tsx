@@ -80,14 +80,14 @@ export function VizCell({ siteId, conversationId }: VizCellProps) {
   const activeVizIndex = useEdaStore((s) => s.activeVizIndex);
   const selectViz = useEdaStore((s) => s.selectViz);
   const binding = useEdaStore((s) => s.binding);
-  const revision = useEdaStore((s) => s.analysis?.revision ?? null);
+  const analysis = useEdaStore((s) => s.analysis);
+  const revision = analysis?.revision ?? null;
   const activeEntry =
     vizHistory.length > 0
       ? (vizHistory[activeVizIndex] ?? vizHistory[vizHistory.length - 1] ?? null)
       : null;
-  const current = activeEntry ?? latestViz(viz);
-  const datasetId = binding?.datasetId ?? "";
-  const analysisId = binding?.analysisId ?? "";
+  const datasetId = binding?.datasetId ?? analysis?.datasetId ?? "";
+  const analysisId = binding?.analysisId ?? analysis?.analysisId ?? "";
 
   const volcano = useQuery({
     queryKey: ["eda", "viz", conversationId, analysisId, revision] as const,
@@ -102,6 +102,7 @@ export function VizCell({ siteId, conversationId }: VizCellProps) {
     staleTime: 0,
     meta: { shownInline: true },
   });
+  const current = activeEntry ?? latestViz(viz) ?? volcano.data ?? null;
 
   const switcher =
     vizHistory.length > 1 ? (
