@@ -99,21 +99,13 @@ def _script(messages: list[ModelMessage]) -> ScriptedPart:
     return scripted_call(
         _TOOL,
         {
-            "identifier_variable": {
-                "entityId": "ENT_fd574cd6",
-                "variableId": "VEUPATHDB_GENE_ID",
-            },
-            "value_variable": {
-                "entityId": "ENT_fd574cd6",
-                "variableId": "SEQUENCE_READ_COUNT_SENSE",
-            },
             "comparator_variable": {
                 "entityId": "ENT_8151325d",
                 "variableId": "VAR_081ab087",
             },
             "group_a_labels": ["normal"],
             "group_b_labels": ["febrile"],
-            "method": "DESeq",
+            "value_variable_id": "SEQUENCE_READ_COUNT_SENSE",
         },
     )
 

@@ -36,7 +36,7 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
   const analysis = useEdaStore((s) => s.analysis);
   const applyAnalysisState = useEdaStore((s) => s.applyAnalysisState);
 
-  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
+  const [hydratedKey, setHydratedKey] = useState(conversationId);
   const [hydrated, setHydrated] = useState<EdaAnalysisState | null>(null);
   const fetched = bindingQuery.data?.analysis ?? null;
   if (hydratedKey !== conversationId) {
