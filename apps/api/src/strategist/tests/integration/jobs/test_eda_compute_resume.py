@@ -286,7 +286,10 @@ async def test_the_turn_ends_with_a_background_task_started_part(
     )
     assert started["data"]["toolName"] == _TOOL
     assert started["data"]["estimatedDurationSeconds"] == 120
-    assert _durable_payload(in_memory_jobs)["args"]["kwargs"]["method"] == "DESeq"
+    assert (
+        _durable_payload(in_memory_jobs)["args"]["kwargs"]["value_variable_id"]
+        == "SEQUENCE_READ_COUNT_SENSE"
+    )
 
 
 async def test_the_resumed_turn_carries_the_compute_summary_into_the_prose(
