@@ -82,3 +82,27 @@ def test_as_typed_drops_a_wrapped_markdown_link_url() -> None:
     text = "Pull [record:PF3D7_1315100](https://example.org/gene/PF3D7_1315100)"
 
     assert as_typed(text) == "Pull PF3D7_1315100"
+
+
+def test_a_markdown_link_with_a_record_destination_keeps_its_label() -> None:
+    note = "**Lead:** [Pfs25 / P25 (gametocyte)](record:PF3D7_1315100)."
+
+    assert render_note(note, _READ) == f"**Lead:** [Pfs25 / P25 (gametocyte)]({_URL})."
+
+
+def test_an_unvouched_record_destination_keeps_only_the_label() -> None:
+    note = "See [Unknown study](record:PF3D7_9999999)."
+
+    assert render_note(note, _READ) == "See Unknown study."
+
+
+def test_an_image_with_a_record_destination_is_not_rewritten() -> None:
+    note = "![plot](record:PF3D7_1315100)"
+
+    assert render_note(note, _READ) == note
+
+
+def test_as_typed_keeps_the_label_of_a_record_destination_link() -> None:
+    text = "Check [Pfs25 (v1)](record:PF3D7_1315100) now"
+
+    assert as_typed(text) == "Check Pfs25 (v1) now"

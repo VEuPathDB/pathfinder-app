@@ -37,10 +37,18 @@ def test_a_reference_is_held_until_it_closes() -> None:
     ] == ["See", "", f" [PF3D7_1315100]({_URL}) now"]
 
 
-def test_a_bracket_that_opens_no_reference_is_not_held() -> None:
+def test_a_closed_non_record_bracket_or_link_is_not_held() -> None:
     stream = NoteStream()
 
-    assert stream.grow("a [note] [x", _READ) == "a [note] [x"
+    assert stream.grow("a [note] [plain](https://example.org)", _READ) == (
+        "a [note] [plain](https://example.org)"
+    )
+
+
+def test_an_unclosed_bracket_flushes_at_a_newline() -> None:
+    stream = NoteStream()
+
+    assert stream.grow("a [x\nb", _READ) == "a [x\nb"
 
 
 def test_the_stream_keeps_the_text_it_was_given() -> None:
@@ -74,3 +82,28 @@ def test_a_split_between_reference_and_link_destination_is_held() -> None:
     ]
 
     assert "".join(parts) == f"([PF3D7_1315100]({_URL}))"
+
+
+def test_a_record_destination_link_streamed_in_any_pieces_renders_the_same() -> None:
+    note = (
+        "**Lead:** [H sapiens Transcriptome (v1)](record:PF3D7_1315100) and "
+        "[Other](record:PF3D7_9999999), not ![img](record:PF3D7_1315100) or "
+        "[plain](https://example.org)."
+    )
+    whole = render_note(note, _READ)
+
+    assert {"".join(_streamed(note, size)) for size in range(1, len(note) + 1)} == {
+        whole
+    }
+
+
+def test_a_split_between_label_and_record_destination_is_held() -> None:
+    stream = NoteStream()
+
+    parts = [
+        stream.grow("See [Pfs25]", _READ),
+        stream.grow("(record:PF3D7_1315100).", _READ),
+        stream.rest(_READ),
+    ]
+
+    assert "".join(parts) == f"See [Pfs25]({_URL})."
