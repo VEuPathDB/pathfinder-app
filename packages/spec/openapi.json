@@ -3,7 +3,7 @@
   "info": {
     "title": "VEuPathDB Strategist API",
     "description": "VEuPathDB Strategy Builder Chatbot API",
-    "version": "0.9.1a69"
+    "version": "0.9.1a70"
   },
   "paths": {
     "/health": {
