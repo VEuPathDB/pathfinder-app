@@ -13,13 +13,15 @@ from assistant_core.graph.turn_state import (
     DurableTaskResult,
     PendingDurableCall,
 )
-from pydantic import JsonValue
+from assistant_core.platform.pydantic_base import CamelModel
+from pydantic import ConfigDict, JsonValue
 from pydantic_ai.messages import ModelMessage, ToolReturn
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_records import ControlTestRun, TurnMarkers
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone.eda_compute import EDA_COMPUTE
 from strategist.ai.tools.standalone.eda_statistics import EDA_PCA, pca_statistic
 from strategist.ai.tools.standalone.enrichment import ENRICHMENT
 from strategist.ai.tools.standalone.experiment import CONTROL_TESTS, control_test_run
@@ -28,6 +30,7 @@ from strategist.ai.tools.standalone.optimization import (
     sweep_control_runs,
 )
 from strategist.ai.tools.standalone.separation import SEPARATION, separation_chunks
+from strategist.domain.eda_parts import EdaComputeSummary
 from strategist.domain.separation import SeparationReport
 from strategist.domain.separation_brief import brief_of
 from strategist.domain.statistic_facts import StatisticFact
@@ -149,6 +152,41 @@ def with_briefs(
     return DeferredToolResults(calls=calls, approvals=answered.approvals)
 
 
+class _ComputeSummaryEnvelope(CamelModel):
+    """The compute summary a finished DE job carries, when present."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    compute: EdaComputeSummary | None = None
+
+
+def record_eda_comparison(
+    parked: PendingDurableCall,
+    answers: Mapping[UUID, DurableTaskResult],
+    state: PipelineState,
+) -> None:
+    """Keep the open analysis facts in sync with a completed DE worker run."""
+    current = state.domain.eda_analysis
+    if current is None:
+        return
+    for call in parked.durable_calls:
+        if call.durable_tool_name != EDA_COMPUTE.tool_name:
+            continue
+        answer = answers[call.task_id]
+        if answer.status != "success":
+            continue
+        parsed = _ComputeSummaryEnvelope.model_validate(answer.result)
+        if parsed.compute is None:
+            continue
+        current = current.model_copy(
+            update={
+                "compute": parsed.compute,
+                "num_computations": max(1, current.num_computations),
+            }
+        )
+    state.domain.eda_analysis = current
+
+
 def record_durable_answers(
     parked: PendingDurableCall, state: PipelineState
 ) -> DeferredToolResults:
@@ -159,6 +197,7 @@ def record_durable_answers(
     answers = with_reports(state.durable_answers, reports)
     state.turn_markers.record_control_tests(control_results_answered(parked, answers))
     state.domain.record_statistics(statistics_answered(parked, answers))
+    record_eda_comparison(parked, answers, state)
     for enriched in enrichments_answered(parked, answers):
         state.turn_markers.record_listed_genes(
             enriched.wdk_step_id, enriched.term_genes()

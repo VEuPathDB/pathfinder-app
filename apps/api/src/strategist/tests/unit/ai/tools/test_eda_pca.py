@@ -15,13 +15,16 @@ from assistant_core.graph.turn_state import (
 from assistant_core.tasks.declaration import durable_impl
 from pydantic_ai.exceptions import CallDeferred
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, UserPromptPart
-from pydantic_ai.tools import RunContext
+from pydantic_ai.tools import RunContext, ToolDefinition
 
 from strategist.ai.graph._lead_durable import record_durable_answers
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_statistics
 from strategist.ai.tools.standalone.eda_compute import EdaVariableSpecIn
+from strategist.ai.tools.toolsets.eda import offered_with_comparison
+from strategist.domain.eda_parts import EdaComputeSummary
+from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.domain.statistic_facts import StatisticFact, StatisticRowFact
 from strategist.jobs.impls import register_all_tools
 from strategist.jobs.impls.eda_pca_impl import run_eda_dimensionality_reduction_impl
@@ -153,3 +156,76 @@ async def test_a_finished_reduction_files_its_statistic_on_resume() -> None:
             ],
         )
     ]
+
+
+async def test_a_finished_comparison_unlocks_de_export_on_resume() -> None:
+    task_id = uuid4()
+    state = PipelineState(
+        conversation_id=uuid4(),
+        user_id=uuid4(),
+        site_id="plasmodb",
+        mode="build",
+        user_prompt="run DE and export genes",
+        user_message_id=uuid4(),
+    )
+    state.domain.eda_analysis = EdaAnalysisFacts(
+        site_id="plasmodb",
+        dataset_id="DS_5dacfed867",
+        study_id="STUDY_5dacfed867",
+        analysis_id="R0VfFaW",
+        study_display_name="Female and male gametocyte",
+        display_name="Female vs male",
+        num_filters=0,
+        num_computations=0,
+        can_export_rows=True,
+    )
+    parked = PendingDurableCall(
+        phase="single",
+        tool_call_id="call_de",
+        tool_name="run_study_comparison",
+        prior_messages_json=ModelMessagesTypeAdapter.dump_json(
+            [ModelRequest(parts=[UserPromptPart(content="run DE and export genes")])]
+        ).decode(),
+        durable_calls=[
+            DurableCall(
+                tool_call_id="call_de",
+                tool_name="run_study_comparison",
+                task_id=task_id,
+                durable_tool_name="run_study_comparison",
+            )
+        ],
+    )
+    summary = EdaComputeSummary(
+        method="DESeq",
+        identifier_variable="Gene",
+        value_variable="Sense Count",
+        comparator_variable="life cycle stage",
+        group_a=["female gametocyte"],
+        group_b=["male gametocyte"],
+    )
+    state.durable_result = DurableTaskResult(
+        task_id=task_id,
+        status="success",
+        result={
+            "status": "complete",
+            "genesTested": 5131,
+            "retainedUp": 1375,
+            "retainedDown": 1398,
+            "comparison": {
+                "groupA": ["female gametocyte"],
+                "groupB": ["male gametocyte"],
+            },
+            "compute": summary.model_dump(by_alias=True, mode="json"),
+        },
+    )
+    record_durable_answers(parked, state)
+
+    assert state.domain.eda_analysis.compute == summary
+    assert state.domain.eda_analysis.num_computations == 1
+
+    ctx = lead_run_context(
+        user_prompt="run DE and export genes", tool_call_id="call_de"
+    )
+    ctx.deps.state.domain.eda_analysis = state.domain.eda_analysis
+    tool_def = ToolDefinition(name="export_de_genes")
+    assert await offered_with_comparison(ctx, tool_def) is tool_def

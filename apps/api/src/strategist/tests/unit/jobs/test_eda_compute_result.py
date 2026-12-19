@@ -41,6 +41,7 @@ def test_the_result_is_the_summary_the_agent_resumes_with() -> None:
         "retainedUp": 33,
         "retainedDown": 34,
         "comparison": {"groupA": ["24h pbm"], "groupB": ["18h pbm", "36h pbm"]},
+        "compute": None,
         "signRule": (
             "A positive effect size means the gene is higher in group B "
             "(18h pbm, 36h pbm) than in group A (24h pbm)."

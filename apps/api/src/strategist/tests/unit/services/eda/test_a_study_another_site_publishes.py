@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Generator
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -245,3 +246,41 @@ async def test_a_listed_card_on_the_portal_opens(
     cards = await catalog.browse_studies("veupathdb", limit=100)
 
     assert [card.not_here for card in cards] == [None] * len(cards)
+
+
+async def test_browse_and_search_put_active_site_studies_before_other_sites(
+    monkeypatch: pytest.MonkeyPatch, fixture_site: None
+) -> None:
+    del fixture_site
+    monkeypatch.setattr(
+        catalog,
+        "sites_publishing",
+        AsyncMock(
+            return_value={
+                "DS_2184f85560": ["vectorbase"],
+                "DS_2962dcf64d": ["vectorbase"],
+                "DS_dd73524c7e": ["plasmodb"],
+            }
+        ),
+    )
+
+    browsed = await catalog.browse_studies("plasmodb", limit=100)
+    flags = [card.not_here is not None for card in browsed]
+    assert flags == sorted(flags)
+    assert browsed[0].not_here is None
+
+    monkeypatch.setattr(catalog, "study_index_is_built", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        catalog,
+        "search_study_index",
+        AsyncMock(
+            return_value=[
+                SimpleNamespace(entry_id="DS_2184f85560", similarity=0.99),
+                SimpleNamespace(entry_id="DS_2962dcf64d", similarity=0.95),
+                SimpleNamespace(entry_id="DS_dd73524c7e", similarity=0.50),
+            ]
+        ),
+    )
+    found = await catalog.search_studies("plasmodb", "female", limit=1)
+    assert [card.dataset_id for card in found.cards] == ["DS_dd73524c7e"]
+    assert found.cards[0].not_here is None

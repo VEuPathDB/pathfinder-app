@@ -15,6 +15,7 @@ from veupathdb.eda import (
 )
 
 from strategist.ai.tools.standalone.eda_stream_parts import eda_analysis_state_chunk
+from strategist.domain.eda_parts import EdaAnalysisState
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.services.eda.binding import (
     analysis_state,
@@ -66,7 +67,7 @@ async def append_part(*, conversation_id: UUID, chunk: DataChunk) -> None:
 
 async def announce_analysis(
     *, conversation_id: UUID, bound: BoundStudy, analysis: EdaAnalysisDetail
-) -> None:
+) -> EdaAnalysisState:
     """Put the mutated analysis on the thread, under a fresh revision."""
     revision = await bump_analysis_revision(conversation_id=conversation_id)
     state = await analysis_state(
@@ -80,6 +81,7 @@ async def announce_analysis(
     await append_part(
         conversation_id=conversation_id, chunk=eda_analysis_state_chunk(state)
     )
+    return state
 
 
 __all__ = ["BoundStudy", "announce_analysis", "append_part", "bound_study"]

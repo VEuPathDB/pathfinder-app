@@ -27,7 +27,7 @@ from veupathdb.eda import (
 
 from strategist.ai.graph.runtime import Context
 from strategist.ai.tools.standalone.eda_stream_parts import eda_viz_chunk
-from strategist.domain.eda_parts import EdaComparison
+from strategist.domain.eda_parts import EdaComparison, EdaComputeSummary
 from strategist.domain.eda_thread import ConversationAnalysisView
 from strategist.jobs.impls.eda_thread_io import (
     announce_analysis,
@@ -169,6 +169,7 @@ class EdaComputeResult(CamelModel):
     comparison: EdaComparison
     sign_rule: str
     guidance: str
+    compute: EdaComputeSummary | None = None
 
 
 def compute_result(
@@ -179,6 +180,7 @@ def compute_result(
     effect_size_label: str,
     summary: RetainedSummary,
     comparison: EdaComparison,
+    compute: EdaComputeSummary | None = None,
 ) -> EdaComputeResult:
     """The summary the agent resumes with, each side named by its group."""
     cut = DEFAULT_VOLCANO_CUT
@@ -198,6 +200,7 @@ def compute_result(
         retained_up=summary.retained_up,
         retained_down=summary.retained_down,
         comparison=comparison,
+        compute=compute,
         sign_rule=sign_sentence(comparison),
         guidance=(
             f"{summary.retained} of {summary.total_rows} genes pass an effect "
@@ -311,7 +314,7 @@ async def run_eda_compute_impl(
                 job.job_id, config, effect_size_label=statistics.effect_size_label
             ),
         )
-        await announce_analysis(
+        announced = await announce_analysis(
             conversation_id=conversation_id, bound=bound, analysis=updated
         )
     await _announce_volcano(
@@ -330,4 +333,5 @@ async def run_eda_compute_impl(
         effect_size_label=statistics.effect_size_label,
         summary=summary,
         comparison=comparison_of(config),
+        compute=announced.compute,
     ).model_dump(by_alias=True, mode="json")

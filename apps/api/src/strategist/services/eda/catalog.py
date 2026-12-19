@@ -264,10 +264,9 @@ async def search_studies(
     by_dataset = {s.dataset_id: s for s in await list_studies(site_id)}
     catalog_size = sum(1 for dataset_id in by_dataset if dataset_id in per_dataset)
     if not await study_index_is_built():
+        ranked = _by_name(query, per_dataset, by_dataset)
         return StudySearch(
-            cards=await _with_sites(
-                site_id, _by_name(query, per_dataset, by_dataset, limit)
-            ),
+            cards=(await _with_sites(site_id, ranked))[:limit],
             catalog_size=catalog_size,
             ranking="name",
         )
@@ -275,32 +274,28 @@ async def search_studies(
         hits = await search_study_index(query, top_k=len(by_dataset) or 1)
     except SemanticIndexUnavailableError as exc:
         logger.warning("EDA study search fell back to names", error=str(exc))
+        ranked = _by_name(query, per_dataset, by_dataset)
         return StudySearch(
-            cards=await _with_sites(
-                site_id, _by_name(query, per_dataset, by_dataset, limit)
-            ),
+            cards=(await _with_sites(site_id, ranked))[:limit],
             catalog_size=catalog_size,
             ranking="name",
         )
     cards: list[StudyCard] = []
-    # The full ranking is walked, so a study with no permission entry does not
-    # consume a card slot.
+    # Walk the full ranking before slicing so active-site studies sort ahead
+    # of other sites' studies without being truncated off by the limit.
     for hit in hits:
         entry = per_dataset.get(hit.entry_id)
         overview = by_dataset.get(hit.entry_id)
         if entry is None or overview is None:
             continue
         cards.append(_card(entry, overview, relevance=max(0.0, hit.similarity)))
-        if len(cards) >= limit:
-            break
     return StudySearch(
-        cards=await _with_sites(site_id, cards), catalog_size=catalog_size
+        cards=(await _with_sites(site_id, cards))[:limit], catalog_size=catalog_size
     )
 
 
 async def _with_sites(site_id: str, cards: list[StudyCard]) -> list[StudyCard]:
-    """Each card labelled with the genomics sites that publish its dataset, and
-    with why it does not open on ``site_id`` when another site publishes it."""
+    """Label each card with its publishing sites and sort active-site studies first."""
     if not cards:
         return cards
     try:
@@ -308,10 +303,12 @@ async def _with_sites(site_id: str, cards: list[StudyCard]) -> list[StudyCard]:
     except SemanticIndexUnavailableError as exc:
         logger.warning("Study sites were not read", error=str(exc))
         return cards
-    return [
+    labelled = [
         _labelled(site_id, card, published.get(card.dataset_id, [portal_site_id()]))
         for card in cards
     ]
+    labelled.sort(key=lambda card: card.not_here is not None)
+    return labelled
 
 
 def _labelled(site_id: str, card: StudyCard, sites: list[str]) -> StudyCard:
@@ -349,7 +346,6 @@ def _by_name(
     query: str,
     per_dataset: dict[str, EdaPermissionEntry],
     by_dataset: dict[str, EdaStudyOverview],
-    limit: int,
 ) -> list[StudyCard]:
     """Match accessible studies by ID, title substring, or tokenized text."""
     needle = query.strip().lower()
@@ -360,7 +356,7 @@ def _by_name(
             if (entry := per_dataset.get(dataset_id)) is not None
         ]
         cards.sort(key=lambda card: card.display_name)
-        return cards[:limit]
+        return cards
     tokens = tuple(dict.fromkeys(_WORD_TOKENS.findall(needle)))
     scored: list[tuple[float, StudyCard]] = []
     for dataset_id, overview in by_dataset.items():
@@ -370,7 +366,7 @@ def _by_name(
         if score > 0.0:
             scored.append((score, _card(entry, overview, relevance=0.0)))
     scored.sort(key=lambda item: (-item[0], item[1].display_name))
-    return [card for _, card in scored[:limit]]
+    return [card for _, card in scored]
 
 
 def _card(
@@ -405,7 +401,7 @@ async def browse_studies(site_id: str, limit: int = 10) -> list[StudyCard]:
         if (entry := per_dataset.get(overview.dataset_id)) is not None
     ]
     cards.sort(key=lambda card: card.display_name)
-    return await _with_sites(site_id, cards[:limit])
+    return (await _with_sites(site_id, cards))[:limit]
 
 
 async def get_study_detail(site_id: str, study: EdaStudyOverview) -> EdaStudyDetail:
