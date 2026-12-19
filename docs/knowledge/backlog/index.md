@@ -40,6 +40,7 @@ what left.
 30. [A clade name resolves to the organisms the site holds](a-clade-name-resolves-to-the-organisms-the-site-holds.md) - a request that names a clade for an orthology question should become that clade's organisms in the site's tree; trace one on a built strategy, measure which clade names the OrthoMCL tree lacks, and load NCBI lineages only if that gap is real.
 31. [Update uat-v5-plasmodb for direct separation adoption](uat-v5-expects-adopt-approval-on-empty-strategy.md) - shipped `uat-v5-plasmodb.json` and two unit tests still expect `adopt_separating_strategy` to pause for approval on an empty conversation, while `ask_before_replacing` only gates replacement over existing steps.
 32. [Plan and execute mode UI toggle](plan-and-execute-mode-ui-toggle.md) - frontend toggle and store wiring removed for alpha testing while backend `plan_execute` support and checkpoints remain intact; restore behind Settings if alpha feedback warrants it.
+33. [Upgrade orjson when PYSEC-2026-4403..4406 fix ships](upgrade-orjson-when-pysec-2026-4403-4406-fix-ships.md) - `pip-audit` flags four unpatched advisories on transitive `orjson 3.12.0` (`3.13.0` also marked `last_affected` in OSV); `ci.yml` stays strict until an upstream fix ships on PyPI.
 
 ## Known and accepted
 
