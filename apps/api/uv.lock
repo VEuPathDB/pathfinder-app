@@ -3913,7 +3913,7 @@ wheels = [
 
 [[package]]
 name = "strategist-api"
-version = "0.9.1a71"
+version = "0.9.1a72"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -4013,8 +4013,8 @@ requires-dist = [
     { name = "structlog", specifier = ">=25.0.0" },
     { name = "tenacity", specifier = ">=9.1.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.44.0" },
-    { name = "veupathdb-mcp", git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b58" },
-    { name = "veupathdb-py", extras = ["otel", "devtools"], git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b39" },
+    { name = "veupathdb-mcp", git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b59" },
+    { name = "veupathdb-py", extras = ["otel", "devtools"], git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b40" },
 ]
 
 [package.metadata.requires-dev]
@@ -4296,8 +4296,8 @@ wheels = [
 
 [[package]]
 name = "veupathdb-mcp"
-version = "0.9.0b58"
-source = { git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b58#30cfe9850337bffcaab8a5f60f403a1499bf8695" }
+version = "0.9.0b59"
+source = { git = "https://github.com/VEuPathDB/ai-wdk-mcp?tag=v0.9.0-b59#f98dbabf5d1f857cca0111d10f66fb2485ea2ed0" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -4335,8 +4335,8 @@ dependencies = [
 
 [[package]]
 name = "veupathdb-py"
-version = "0.9.0b39"
-source = { git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b39#d8e4d741c65733140d489605ff0215e5b7acf46d" }
+version = "0.9.0b40"
+source = { git = "https://github.com/VEuPathDB/ai-veupathdb-client?tag=v0.9.0b40#5737c5d6d3fe34fc6c80cdb33346dd33e7ce8a16" }
 dependencies = [
     { name = "httpx" },
     { name = "json5" },

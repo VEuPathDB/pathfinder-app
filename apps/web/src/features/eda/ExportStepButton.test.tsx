@@ -92,6 +92,21 @@ describe("ExportStepButton", () => {
     useEdaStore.getState().applyAnalysisState(analysis());
     render(<ExportStepButton conversationId="conv-1" />);
     expect(screen.getByRole("button", { name: "Export as step" })).toBeDisabled();
+    expect(screen.getByTestId("eda-export-blocked")).toHaveTextContent(
+      "Add a filter or run a comparison to export a step.",
+    );
+  });
+
+  it("can hide the inline blocked note while keeping the disabled tooltip", () => {
+    useEdaStore.getState().applyAnalysisState(analysis());
+    render(<ExportStepButton conversationId="conv-1" showBlockedNote={false} />);
+    const button = screen.getByRole("button", { name: "Export as step" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute(
+      "title",
+      "Add a filter or run a comparison to export a step.",
+    );
+    expect(screen.queryByTestId("eda-export-blocked")).toBeNull();
   });
 
   it("is disabled and says why when the analysis cannot export rows", () => {

@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils/cn";
 
 import { ChatThread } from "./ChatThread";
 import { ChatViewError } from "./ChatViewError";
+import { SiteDatasetUrlProvider } from "@/features/strategy/graph/components/OpenStudyLink";
 import { StrategyBottomDrawer } from "./components/StrategyBottomDrawer";
 import { WorkspaceTabs, type WorkspaceTab } from "./components/WorkspaceTabs";
 import { RailToggle } from "./rail/RailToggle";
@@ -195,12 +196,14 @@ function ChatViewBody({
               />
             )}
             {hasStrategy && (
-              <StrategyBottomDrawer
-                strategy={strategy}
-                conversationId={conversationId}
-                activeStepLabel={activeStepLabel}
-                {...(stepSelection !== undefined && { stepSelection })}
-              />
+              <SiteDatasetUrlProvider siteId={siteId}>
+                <StrategyBottomDrawer
+                  strategy={strategy}
+                  conversationId={conversationId}
+                  activeStepLabel={activeStepLabel}
+                  {...(stepSelection !== undefined && { stepSelection })}
+                />
+              </SiteDatasetUrlProvider>
             )}
           </div>
           <RightRail source={source} />

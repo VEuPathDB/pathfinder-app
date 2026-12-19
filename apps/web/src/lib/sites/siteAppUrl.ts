@@ -20,6 +20,10 @@ export function siteGeneUrl(site: SiteResponse, geneId: string): string | null {
   return siteAppUrl(site, `/app/record/gene/${encodeURIComponent(geneId)}`);
 }
 
+export function siteDatasetUrl(site: SiteResponse, datasetId: string): string {
+  return siteAppUrl(site, `/app/record/dataset/${encodeURIComponent(datasetId)}`);
+}
+
 const APP_BASE_RE = /^(https?:\/\/.+?)\/app(?:\/|$)/;
 
 /** Gene record page URL built from either the active site or a thread's analysis URL. */

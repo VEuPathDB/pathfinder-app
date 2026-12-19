@@ -76,6 +76,15 @@ function extractParamEntries(parameters: Step["parameters"]): ParamEntry[] {
   return items;
 }
 
+export function extractStepEdaDatasetId(step: Step): string | null {
+  const raw = step.parameters?.["eda_dataset_id"];
+  if (raw?.type !== "string" || typeof raw.value !== "string") {
+    return null;
+  }
+  const trimmed = raw.value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
 export function extractStepParamEntries(step: Step): ParamEntry[] {
   if (step.shownParameters != null) {
     return step.shownParameters.map((entry, idx) => ({

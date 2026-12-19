@@ -8,6 +8,7 @@ import type {
 import { AlertCircle, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { OpenStudyLink } from "@/features/strategy/graph/components/OpenStudyLink";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { WarningSignIcon } from "@/lib/components/WarningSignIcon";
 import { cn } from "@/lib/utils/cn";
@@ -174,6 +175,11 @@ export function DraftStepRow({
   );
   const flags = step.flags ?? [];
   const sampleGenes = step.sampleGenes ?? [];
+  const rawDatasetId = step.parameters?.["eda_dataset_id"];
+  const edaDatasetId =
+    typeof rawDatasetId === "string" && rawDatasetId.trim() !== ""
+      ? rawDatasetId.trim()
+      : null;
   const combineInputs =
     inputLabels !== undefined && inputLabels.length > 0
       ? inputLabels.join(" + ")
@@ -244,6 +250,11 @@ export function DraftStepRow({
               {paramSummary}
             </p>
           )}
+        </div>
+      )}
+      {edaDatasetId !== null && (
+        <div className="pl-6">
+          <OpenStudyLink datasetId={edaDatasetId} />
         </div>
       )}
       {flags.length > 0 && (

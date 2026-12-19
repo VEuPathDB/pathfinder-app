@@ -20,8 +20,9 @@ def opened_guidance(*, gene_problem: str | None, can_export: bool) -> str:
     """What to do next, and what this study cannot do."""
     lines = [
         (
-            "Call read_study_filter_sheet to read the filter sheet, then "
-            "set_study_filters with the whole filter array."
+            "If you need to filter the subset, call read_study_filter_sheet and "
+            "then set_study_filters with the whole filter array; otherwise run "
+            "PCA or a comparison directly on all samples."
         ),
     ]
     if gene_problem is not None:

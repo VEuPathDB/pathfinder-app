@@ -3,10 +3,12 @@
 import type { StepMark } from "@strategist/shared";
 import { useState } from "react";
 
+import { OpenStudyLink } from "@/features/strategy/graph/components/OpenStudyLink";
 import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import {
   combineOperatorLabel,
+  extractStepEdaDatasetId,
   extractStepParamEntries,
   stepErrorDetail,
   stepStatusBadge,
@@ -132,6 +134,7 @@ function StepRowLabel({
   const statusBadge = showDetails ? stepStatusBadge(step.source) : null;
   const paramEntries = showDetails ? extractStepParamEntries(step.source) : [];
   const paramSummary = summarizeEntries(paramEntries);
+  const edaDatasetId = showDetails ? extractStepEdaDatasetId(step.source) : null;
   const errorDetail = showDetails ? stepErrorDetail(step.source) : null;
   const expandable = paramEntries.length > 0;
 
@@ -241,7 +244,7 @@ function StepRowLabel({
       ) : (
         <div className="flex w-full items-center gap-1.5">{headerContent}</div>
       )}
-      {(paramSummary !== null || errorDetail !== null) && (
+      {(paramSummary !== null || errorDetail !== null || edaDatasetId !== null) && (
         <div className="flex flex-col gap-0.5 pl-7.5">
           {paramSummary !== null &&
             (expandable ? (
@@ -287,6 +290,7 @@ function StepRowLabel({
               {errorDetail}
             </p>
           )}
+          <OpenStudyLink datasetId={edaDatasetId} />
         </div>
       )}
     </div>

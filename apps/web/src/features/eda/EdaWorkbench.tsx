@@ -16,6 +16,7 @@ import { chatUrl } from "@/lib/routes";
 import { useEdaStore } from "@/state/eda";
 
 import { ExportStepButton } from "./ExportStepButton";
+import { exportStepMessage } from "./exportStepMessage";
 import { StudyPicker } from "./StudyPicker";
 import { ComparisonSummary } from "./cells/ComparisonSummary";
 import { SubsetSummary } from "./cells/SubsetSummary";
@@ -34,6 +35,8 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
   const options = conversationEdaOptions(conversationId);
   const bindingQuery = useQuery({ ...options, meta: { shownInline: true } });
   const analysis = useEdaStore((s) => s.analysis);
+  const volcano = useEdaStore((s) => s.viz["volcano"]);
+  const volcanoThresholds = useEdaStore((s) => s.volcanoThresholds);
   const applyAnalysisState = useEdaStore((s) => s.applyAnalysisState);
 
   const [hydratedKey, setHydratedKey] = useState(conversationId);
@@ -65,50 +68,99 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
     },
   });
 
+  const exportBlockedReason =
+    analysis === null
+      ? null
+      : analysis.canExportRows !== true
+        ? "This study cannot export genes as a step."
+        : exportStepMessage(analysis, volcano, volcanoThresholds) === null
+          ? "Add a filter or run a comparison to export a step."
+          : null;
+  const hasDistinctSubtitle =
+    analysis !== null &&
+    analysis.displayName !== "" &&
+    analysis.displayName !== analysis.studyDisplayName;
+  const hasSubBar =
+    analysis !== null &&
+    (analysis.analysisUrl !== null ||
+      hasDistinctSubtitle ||
+      exportBlockedReason !== null);
+
   return (
     <div data-testid="eda-workbench" className="flex h-full min-h-0 flex-col">
       <header
         data-testid="eda-workbench-header"
-        className="sticky top-0 z-10 flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4"
+        className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-border bg-card"
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="shrink-0 gap-1.5">
-            <Link href={chatUrl(conversationId)}>
-              <ArrowLeft className="size-4" aria-hidden />
-              <span className="text-xs">Back to conversation</span>
-            </Link>
-          </Button>
-          <div className="h-5 w-px shrink-0 bg-border" aria-hidden />
-          <WorkbenchTitle
-            studyDisplayName={analysis?.studyDisplayName ?? ""}
-            displayName={analysis?.displayName ?? ""}
-            bound={analysis !== null}
-          />
-        </div>
-        {analysis !== null ? (
+        <div className="flex h-12 items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            {analysis.analysisUrl !== null ? (
-              <>
-                <span className="min-w-0 truncate text-xs text-foreground/75">
-                  {`Edit on ${siteShortName(analysis.siteId)}; this tab shows what the site holds.`}
-                </span>
+            <Button asChild variant="ghost" size="sm" className="shrink-0 gap-1.5">
+              <Link href={chatUrl(conversationId)}>
+                <ArrowLeft className="size-4" aria-hidden />
+                <span className="text-xs">Back to conversation</span>
+              </Link>
+            </Button>
+            <div className="h-5 w-px shrink-0 bg-border" aria-hidden />
+            <WorkbenchTitle
+              studyDisplayName={analysis?.studyDisplayName ?? ""}
+              bound={analysis !== null}
+            />
+          </div>
+          {analysis !== null ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {analysis.analysisUrl !== null ? (
                 <OpenInSiteLink
                   href={analysis.analysisUrl}
                   siteId={analysis.siteId}
                   opens="analysis"
                 />
-              </>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={unbind.isPending}
+                onClick={() => unbind.mutate()}
+              >
+                Change study
+              </Button>
+              <ExportStepButton
+                conversationId={conversationId}
+                showBlockedNote={false}
+              />
+            </div>
+          ) : null}
+        </div>
+        {hasSubBar ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/50 bg-muted/30 px-4 py-1.5 text-xs text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-2">
+              {hasDistinctSubtitle ? (
+                <span
+                  data-testid="eda-workbench-subtitle"
+                  className="truncate font-medium text-foreground/80"
+                >
+                  {analysis.displayName}
+                </span>
+              ) : null}
+              {hasDistinctSubtitle && analysis.analysisUrl !== null ? (
+                <span aria-hidden className="text-border">
+                  |
+                </span>
+              ) : null}
+              {analysis.analysisUrl !== null ? (
+                <span className="min-w-0 truncate">
+                  {`Edit on ${siteShortName(analysis.siteId)}; this tab shows what the site holds.`}
+                </span>
+              ) : null}
+            </div>
+            {exportBlockedReason !== null ? (
+              <p
+                data-testid="eda-export-blocked"
+                className="shrink-0 text-xs text-muted-foreground"
+              >
+                {exportBlockedReason}
+              </p>
             ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={unbind.isPending}
-              onClick={() => unbind.mutate()}
-            >
-              Change study
-            </Button>
-            <ExportStepButton conversationId={conversationId} />
           </div>
         ) : null}
       </header>
@@ -131,29 +183,17 @@ export function EdaWorkbench({ siteId, conversationId }: EdaWorkbenchProps) {
 
 function WorkbenchTitle({
   studyDisplayName,
-  displayName,
   bound,
 }: {
   studyDisplayName: string;
-  displayName: string;
   bound: boolean;
 }) {
   if (!bound) {
     return <span className="truncate text-sm font-medium">No study selected</span>;
   }
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span data-testid="eda-workbench-title" className="truncate text-sm font-medium">
-        {studyDisplayName}
-      </span>
-      {displayName !== "" && displayName !== studyDisplayName ? (
-        <span
-          data-testid="eda-workbench-subtitle"
-          className="truncate text-xs text-foreground/75"
-        >
-          {displayName}
-        </span>
-      ) : null}
+    <span data-testid="eda-workbench-title" className="truncate text-sm font-medium">
+      {studyDisplayName}
     </span>
   );
 }

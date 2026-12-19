@@ -62,12 +62,12 @@ describe("ChatEmptyState", () => {
     );
   });
 
-  it("offers at least one suggestion on every site of the bank", () => {
-    const empty = Object.entries(suggestedQuestions)
-      .filter(([, prompts]) => prompts.length === 0)
-      .map(([siteId]) => siteId);
+  it("offers between one and four suggestions on every site of the bank", () => {
+    const outOfRange = Object.entries(suggestedQuestions)
+      .filter(([, prompts]) => prompts.length === 0 || prompts.length > 4)
+      .map(([siteId, prompts]) => `${siteId}:${prompts.length}`);
 
-    expect(empty).toEqual([]);
+    expect(outOfRange).toEqual([]);
   });
 
   it("offers every suggestion of the selected site", () => {

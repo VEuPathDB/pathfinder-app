@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import type { Strategy } from "@strategist/shared";
 
 import { CompactStrategyView } from "./CompactStrategyView";
+import { DatasetUrlProvider } from "./OpenStudyLink";
 
 const SIMPLE_STRATEGY: Strategy = {
   id: "s1",
@@ -471,12 +472,24 @@ describe("CompactStrategyView step details", () => {
     expect(shownRow).not.toHaveTextContent("raw_internal_id");
 
     render(
-      <CompactStrategyView
-        strategy={{ ...WITH_SHOWN, rootStepId: "step_eda_legacy" }}
-        showDetails
-      />,
+      <DatasetUrlProvider
+        datasetUrl={(datasetId) =>
+          `https://qa.plasmodb.org/plasmo.qa/app/record/dataset/${datasetId}`
+        }
+      >
+        <CompactStrategyView
+          strategy={{ ...WITH_SHOWN, rootStepId: "step_eda_legacy" }}
+          showDetails
+        />
+      </DatasetUrlProvider>,
     );
     expect(screen.queryByTestId("compact-step-params-step_eda_legacy")).toBeNull();
+    const studyLink = screen.getByRole("link", { name: "Open study" });
+    expect(studyLink).toHaveAttribute(
+      "href",
+      "https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_abc",
+    );
+    expect(studyLink).toHaveAttribute("target", "_blank");
   });
 
   it("marks the selected step and its highlighted substrategy steps", () => {

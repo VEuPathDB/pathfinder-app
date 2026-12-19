@@ -11,11 +11,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { StepSelection } from "@/features/strategy/graph/components/CompactRows";
+import { OpenStudyLink } from "@/features/strategy/graph/components/OpenStudyLink";
 import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import type { CompactStep } from "@/features/strategy/graph/utils/compactLayout";
 import {
   combineOperatorLabel,
+  extractStepEdaDatasetId,
   extractStepParamEntries,
   stepErrorDetail,
   stepStatusBadge,
@@ -70,8 +72,10 @@ export function HorizontalStepBox({
   const statusBadge = showDetails ? stepStatusBadge(step.source) : null;
   const paramEntries = showDetails ? extractStepParamEntries(step.source) : [];
   const paramSummary = summarizeEntries(paramEntries);
+  const edaDatasetId = showDetails ? extractStepEdaDatasetId(step.source) : null;
   const errorDetail = showDetails ? stepErrorDetail(step.source) : null;
-  const hasFlyover = paramEntries.length > 0 || errorDetail !== null;
+  const hasFlyover =
+    paramEntries.length > 0 || errorDetail !== null || edaDatasetId !== null;
 
   const toggleSelect = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (stepSelection === undefined) return;
@@ -160,7 +164,10 @@ export function HorizontalStepBox({
           mainBody
         )}
 
-        {(paramSummary !== null || statusBadge !== null || errorDetail !== null) && (
+        {(paramSummary !== null ||
+          statusBadge !== null ||
+          errorDetail !== null ||
+          edaDatasetId !== null) && (
           <div className="flex min-w-0 items-center justify-center gap-1.5 border-t border-border/50 pt-1 text-xs">
             {statusBadge !== null && (
               <span
@@ -182,7 +189,7 @@ export function HorizontalStepBox({
                 className="min-w-0 truncate text-left text-xs text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
                 title="View step details"
               >
-                {paramSummary ?? "View error"}
+                {paramSummary ?? (errorDetail !== null ? "View error" : "View study")}
               </button>
             )}
           </div>
@@ -206,6 +213,7 @@ export function HorizontalStepBox({
                 {errorDetail}
               </p>
             )}
+            <OpenStudyLink datasetId={edaDatasetId} />
             {paramEntries.length > 0 && (
               <dl className="grid max-h-[55vh] grid-cols-[minmax(8rem,auto)_1fr] gap-x-4 gap-y-2.5 overflow-auto text-sm">
                 {paramEntries.map((entry) => (

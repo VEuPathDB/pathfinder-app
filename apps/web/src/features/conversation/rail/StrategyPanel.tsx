@@ -9,6 +9,7 @@ import { use } from "react";
 import { QueryClientContext, useQuery, type QueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CompactStrategyView } from "@/features/strategy/graph/components/CompactStrategyView";
+import { SiteDatasetUrlProvider } from "@/features/strategy/graph/components/OpenStudyLink";
 import { sitesOptions } from "@/lib/api/sites";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
@@ -134,16 +135,18 @@ export function StrategyPanel({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.14 }}
           >
-            <CompactStrategyView
-              strategy={shownStrategy}
-              showDetails
-              {...(preview !== null && { marks: preview.marks })}
-              {...(stepSelection !== undefined && { stepSelection })}
-              {...(preview === null &&
-                actions !== null && {
-                  onRemoveOrphans: actions.removeSteps,
-                })}
-            />
+            <SiteDatasetUrlProvider siteId={siteId}>
+              <CompactStrategyView
+                strategy={shownStrategy}
+                showDetails
+                {...(preview !== null && { marks: preview.marks })}
+                {...(stepSelection !== undefined && { stepSelection })}
+                {...(preview === null &&
+                  actions !== null && {
+                    onRemoveOrphans: actions.removeSteps,
+                  })}
+              />
+            </SiteDatasetUrlProvider>
           </motion.div>
         </div>
       ) : !hasDraftSteps ? (
@@ -203,11 +206,13 @@ function DraftSectionWithSites({
       : (geneId: string) =>
           siteAppUrl(currentSite, `/app/record/gene/${encodeURIComponent(geneId)}`);
   return (
-    <DraftStrategySection
-      snapshot={snapshot}
-      isStreaming={isStreaming}
-      {...(geneUrl !== undefined && { geneUrl })}
-    />
+    <SiteDatasetUrlProvider siteId={siteId}>
+      <DraftStrategySection
+        snapshot={snapshot}
+        isStreaming={isStreaming}
+        {...(geneUrl !== undefined && { geneUrl })}
+      />
+    </SiteDatasetUrlProvider>
   );
 }
 
