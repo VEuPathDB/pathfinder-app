@@ -129,6 +129,41 @@ def test_format_shared_report_summarizes_turns_anomalies_and_strategy(
     assert "wdkStrategyId=" not in redacted_report
 
 
+def test_format_shared_report_separates_distinct_text_blocks_and_drops_withdrawn() -> (
+    None
+):
+    snapshot = {
+        "cursor": 20,
+        "chunks": [
+            {
+                "type": "user-message",
+                "message": {"id": "u1", "parts": [{"type": "text", "text": "Hi"}]},
+            },
+            {"type": "text-start", "id": "draft"},
+            {"type": "text-delta", "id": "draft", "delta": "Scratch."},
+            {
+                "type": "text-end",
+                "id": "draft",
+                "providerMetadata": {"strategist": {"withdrawn": True}},
+            },
+            {"type": "text-start", "id": "r1"},
+            {"type": "text-delta", "id": "r1", "delta": "Per-sample sums."},
+            {"type": "text-end", "id": "r1"},
+            {"type": "text-start", "id": "r2"},
+            {"type": "text-delta", "id": "r2", "delta": "Thanks for the link."},
+            {"type": "text-end", "id": "r2"},
+            {"type": "finish", "finishReason": "stop"},
+        ],
+    }
+    report = format_shared_report(head=None, snapshot=snapshot, context=None)
+    assert "Scratch." not in report
+    assert "Per-sample sums. Thanks for the link." in report
+    full = format_shared_report(
+        head=None, snapshot=snapshot, context=None, full_reply=True
+    )
+    assert "Per-sample sums.\n\nThanks for the link." in full
+
+
 def test_main_requests_include_in_flight_for_live_turn_or_flag(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

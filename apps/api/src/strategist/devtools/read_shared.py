@@ -22,6 +22,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from strategist.domain.withdrawn_text import ShownText
+
 _DELTA_CHAR_WARN = 4_096
 _DELTA_COUNT_WARN = 500
 _ARG_CLIP = 140
@@ -83,7 +85,7 @@ class _TurnTrace:
     delta_stats: dict[str, _DeltaStats] = field(default_factory=dict)
     draft_snapshots: list[tuple[int, bool, str | None]] = field(default_factory=list)
     follow_ups: list[str] = field(default_factory=list)
-    reply_parts: list[str] = field(default_factory=list)
+    reply: ShownText = field(default_factory=ShownText)
     errors: list[str] = field(default_factory=list)
     finish_reason: str | None = None
     stopped: bool = False
@@ -242,10 +244,16 @@ def _parse_turns(chunks: Sequence[Mapping[str, Any]]) -> list[_TurnTrace]:
                         current.follow_ups.append(
                             f"{row.get('id')}: [{r_kind}{cnt_txt}] {row.get('label')}"
                         )
-        elif kind == "text-delta":
+        elif kind in {"text-start", "text-delta", "text-end"}:
+            part_id = str(ch.get("id") or "")
             delta = ch.get("delta")
-            if isinstance(delta, str):
-                current.reply_parts.append(delta)
+            meta = ch.get("providerMetadata")
+            current.reply.read(
+                kind,
+                part_id,
+                delta if isinstance(delta, str) else "",
+                meta if isinstance(meta, Mapping) else None,
+            )
         elif kind == "data-turn-stopped":
             current.stopped = True
         elif kind == "error":
@@ -327,7 +335,7 @@ def format_shared_report(
             lines.append("  Follow-ups:")
             lines.extend(f"    * {row}" for row in turn.follow_ups)
 
-        reply = "".join(turn.reply_parts).strip()
+        reply = turn.reply.text()
         if reply:
             shown = reply if full_reply else _clip(reply, _REPLY_CLIP)
             lines.append(f"  Reply ({len(reply)} chars): {shown}")

@@ -52,6 +52,7 @@ from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.platform.errors import ErrorCode
 from strategist.services.strategies.commit import CommitResult, apply_and_commit
 from strategist.services.strategies.insert_saved import (
+    ClonedSavedStrategy,
     insert_saved_into_conversation,
 )
 
@@ -174,6 +175,7 @@ async def insert_saved_strategy(
     *,
     operator: CombineOp = CombineOp.INTERSECT,
     graph_id: str | None = None,
+    preloaded: ClonedSavedStrategy | None = None,
 ) -> ToolReturn[JSONObject]:
     """Insert a saved WDK strategy as a new combine input next to ``target_step_id``."""
     deps = ctx.deps
@@ -205,6 +207,7 @@ async def insert_saved_strategy(
                 target_step_id=target_step_id,
                 saved_wdk_strategy_id=saved_wdk_strategy_id,
                 operator=operator,
+                preloaded=preloaded,
             )
     except ApplyError as exc:
         msg = operation_refused_message(str(exc), wrote="insert")

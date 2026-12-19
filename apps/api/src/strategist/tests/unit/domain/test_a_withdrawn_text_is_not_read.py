@@ -28,3 +28,18 @@ def test_the_shown_text_joins_each_part_and_leaves_out_a_withdrawn_one() -> None
     shown.read("text-end", "reply", "", _PROVIDER)
 
     assert shown.text() == "The answer is 42."
+
+
+def test_the_shown_text_separates_distinct_parts_without_double_spaces() -> None:
+    shown = ShownText()
+    shown.read("text-start", "reply-1", "", None)
+    shown.read("text-delta", "reply-1", "Per-sample sums.  ", None)
+    shown.read("text-end", "reply-1", "", _PROVIDER)
+    shown.read("text-start", "empty", "", None)
+    shown.read("text-delta", "empty", "   ", None)
+    shown.read("text-end", "empty", "", _PROVIDER)
+    shown.read("text-start", "reply-2", "", None)
+    shown.read("text-delta", "reply-2", " Thanks -- your link worked.", None)
+    shown.read("text-end", "reply-2", "", _PROVIDER)
+
+    assert shown.text() == "Per-sample sums.\n\nThanks -- your link worked."

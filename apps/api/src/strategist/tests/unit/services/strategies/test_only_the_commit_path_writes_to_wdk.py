@@ -53,6 +53,10 @@ _OFF_THE_TREE = {
         {"delete_strategy"},
         "deletes a gold strategy it could not use",
     ),
+    "strategist/services/strategies/strategy_inspect.py": (
+        {"delete_strategy"},
+        "deletes the temporary WDK copy created to read a share signature",
+    ),
     "strategist_scripted/seeds/record.py": (
         {"delete_strategy"},
         "deletes the strategy it measured",

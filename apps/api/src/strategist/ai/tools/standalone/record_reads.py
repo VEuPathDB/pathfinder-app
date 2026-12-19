@@ -35,6 +35,10 @@ from strategist.ai.tools.standalone._result_step import (
 )
 from strategist.ai.tools.standalone._step_read import held_wdk_step
 from strategist.ai.tools.standalone.results import READ_DEADLINE_SECONDS, named_or_root
+from strategist.ai.tools.standalone.sandbox_staging import (
+    StagedTableResult,
+    stage_table_for_sandbox,
+)
 from strategist.ai.tools.standalone.step_ids import (
     StepGeneIds,
     StepMembership,
@@ -237,7 +241,10 @@ async def read_records(
     limit: Annotated[int | None, Field(ge=1, le=MAX_SAMPLE_LIMIT)] = None,
     request: TableRequest | None = None,
     site_id: str | None = None,
-) -> ToolReturn[StepRows | StepGeneIds | StepMembership | SearchTable]:
+    to_sandbox: bool = False,
+) -> ToolReturn[
+    StepRows | StepGeneIds | StepMembership | SearchTable | StagedTableResult
+]:
     """Read records or IDs from a strategy step, or read a standalone non-gene table. Read-only.
 
     Default (no ``request``): reads the table or IDs of a built step (defaults to
@@ -245,7 +252,11 @@ async def read_records(
     ``ids_only=True`` (with optional ``limit``) for gene IDs only, or ``gene_ids``
     to check whether specific genes appear in the step. Pass ``request`` (without
     ``wdk_step_id``/``columns``/``ids_only``/``gene_ids``) to read a standalone
-    non-gene search table such as ``organism`` genome stats.
+    non-gene search table such as ``organism`` genome stats or the ``dataset``
+    catalog (``recordType="dataset"``, ``searchName="AllDatasets"`` or
+    ``"DatasetsByText"``). When asked about a specific component site from
+    VEuPathDB, pass ``site_id`` (e.g. ``"hostdb"``) so ``AllDatasets`` reads
+    that site's full catalog instead of hitting the all-sites scan cap.
 
     Args:
         wdk_step_id: Built WDK step ID; omit for the strategy's root step.
@@ -255,7 +266,48 @@ async def read_records(
         limit: Max sampled IDs when ``ids_only=True``.
         request: Standalone non-gene search table query (``TableRequest``).
         site_id: Optional site ID when reading a standalone ``request`` table.
+        to_sandbox: Stage the full table (up to 100 columns, 20 MiB/file, 50 MiB/turn)
+            as a TSV file mounted in Python code execution instead of returning inline
+            rows. OpenAI and Anthropic only.
     """
+    if to_sandbox:
+        if ids_only or gene_ids is not None:
+            msg = "Do not combine to_sandbox=True with ids_only or gene_ids."
+            raise ModelRetry(msg)
+        if request is not None:
+            if wdk_step_id is not None or limit is not None:
+                msg = "Do not mix standalone request with wdk_step_id or limit."
+                raise ModelRetry(msg)
+            site = _site(ctx, site_id)
+            staged = await stage_table_for_sandbox(
+                ctx,
+                site_id=site,
+                request=request,
+                columns=columns or request.columns,
+            )
+            where = "" if site == ctx.deps.site_id else f" on {site}"
+            return with_summary(
+                staged,
+                action=f"Staged {request.search_name}{where} for Python",
+                result=f"{staged.row_count:,} rows ({staged.byte_size:,} B)",
+                ctx=ctx,
+                status="warn" if staged.truncated else "ok",
+            )
+        step = held_result_step(ctx, wdk_step_id)
+        staged = await stage_table_for_sandbox(
+            ctx,
+            site_id=ctx.deps.site_id,
+            wdk_step_id=step,
+            columns=columns or (),
+        )
+        return with_summary(
+            staged,
+            action=f"Staged {result_named(ctx.deps.strategy_session, step)} for Python",
+            result=f"{staged.row_count:,} rows ({staged.byte_size:,} B)",
+            ctx=ctx,
+            status="warn" if staged.truncated else "ok",
+        )
+
     if request is not None:
         if any(
             v is not None and v is not False

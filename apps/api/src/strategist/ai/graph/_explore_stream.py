@@ -65,6 +65,7 @@ from strategist.ai.single.model import LeadModelContext
 from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.reply_note import render_note
 from strategist.platform.model_keys import is_mock_deployment
+from strategist.platform.sandbox_files import delete_sandbox_files
 
 type RunEvent = AgentStreamEvent | AgentRunResultEvent[str | DeferredToolRequests]
 
@@ -116,7 +117,6 @@ def _emit_input_breach(writer: Any, breach: ToolInputBreach | None) -> None:
 def _build_capabilities(
     config: StreamConfig,
     run: ExploreRun,
-    uploaded_files: list[Any],
     *,
     code_enabled: bool,
 ) -> list[Any]:
@@ -136,7 +136,12 @@ def _build_capabilities(
         and not is_mock_deployment()
         and supports_code_execution(config.model.model_id)
     ):
-        capabilities.append(NativeTool(CodeExecutionTool(files=uploaded_files or None)))
+        deps = config.deps
+
+        def _code_execution_tool(_ctx: Any) -> CodeExecutionTool:
+            return CodeExecutionTool(files=list(deps.sandbox_files) or None)
+
+        capabilities.append(NativeTool(_code_execution_tool))
     return capabilities
 
 
@@ -158,36 +163,47 @@ async def _drive_stream_events(
             enabled=code_enabled,
             user_parts=deps.state.user_parts,
         ) as (prepared_prompt, uploaded_files):
-            capabilities = _build_capabilities(
-                config, run, uploaded_files, code_enabled=code_enabled
-            )
-            async with config.agent.run_stream_events(
-                prepared_prompt,
-                deps=deps,
-                message_history=turn.history,
-                deferred_tool_results=turn.results,
-                toolsets=list(config.extra_toolsets) or None,
-                capabilities=capabilities,
-                usage_limits=config.usage_limits,
-                usage=usage,
-            ) as events:
-                async for event in events:
-                    run.capture.note_model_output(event)
-                    if isinstance(event, AgentRunResultEvent):
-                        absorb_result(event, config, run)
+            deps.sandbox_model_id = config.model.model_id
+            deps.sandbox_files = list(uploaded_files)
+            deps.sandbox_initial_file_ids = {f.file_id for f in uploaded_files}
+            capabilities = _build_capabilities(config, run, code_enabled=code_enabled)
+            try:
+                async with config.agent.run_stream_events(
+                    prepared_prompt,
+                    deps=deps,
+                    message_history=turn.history,
+                    deferred_tool_results=turn.results,
+                    toolsets=list(config.extra_toolsets) or None,
+                    capabilities=capabilities,
+                    usage_limits=config.usage_limits,
+                    usage=usage,
+                ) as events:
+                    async for event in events:
+                        run.capture.note_model_output(event)
+                        if isinstance(event, AgentRunResultEvent):
+                            absorb_result(event, config, run)
+                            yield event
+                            continue
+                        if await code_translator.intercept(event, writer):
+                            continue
+                        breach = input_guard.check(event)
+                        if breach is not None:
+                            run.stop = RunStop(breach.user_reply, resumable=False)
+                            return
                         yield event
-                        continue
-                    if await code_translator.intercept(event, writer):
-                        continue
-                    breach = input_guard.check(event)
-                    if breach is not None:
-                        run.stop = RunStop(breach.user_reply, resumable=False)
-                        return
-                    yield event
-                    guard_stop = guard_stop_of(event, guard)
-                    if guard_stop is not None:
-                        run.stop = RunStop(loop_stop_prose(guard_stop), resumable=False)
-                        return
+                        guard_stop = guard_stop_of(event, guard)
+                        if guard_stop is not None:
+                            run.stop = RunStop(
+                                loop_stop_prose(guard_stop), resumable=False
+                            )
+                            return
+            finally:
+                extra = [
+                    f
+                    for f in deps.sandbox_files
+                    if f.file_id not in deps.sandbox_initial_file_ids
+                ]
+                await delete_sandbox_files(config.model.model_id, extra)
     except (UsageLimitExceeded, UnexpectedModelBehavior) as exc:
         run.stop = run_stop_reply(
             exc,

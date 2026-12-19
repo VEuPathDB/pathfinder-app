@@ -27,14 +27,36 @@ _FILE_UPLOAD_PREFIXES = ("openai:", "anthropic:")
 _PREVIEW_LINES = 10
 _GEMINI_INLINE_CHAR_CAP = 60_000
 
+MAX_STAGED_FILE_BYTES = 20 * 1024 * 1024
+MAX_STAGED_TURN_BYTES = 50 * 1024 * 1024
+MAX_STAGED_FILES_PER_TURN = 12
+MAX_STAGED_ROWS = 250_000
+MAX_STAGED_COLUMNS = 100
+MAX_SANDBOX_OUTPUT_CHARS = 10_000
+
 _BASE_INSTRUCTIONS = (
     "## Python analysis\n"
     "You have a Python code-execution sandbox for statistics, ranking, custom comparisons, "
-    "uploaded table analysis, and figures. Keep VEuPathDB search and strategy work on the "
-    "site tools, start every script with a short ``# <title>`` comment on line 1, add "
-    "short ``#`` comments on non-obvious cutoffs or weights, and print sample sizes and "
-    "missing-value counts clearly in stdout.\n"
+    "uploaded table analysis, and figures. On OpenAI and Anthropic, pass "
+    "``to_sandbox=True`` to ``read_records`` to stage larger step or catalog tables "
+    "(up to 100 explicit columns) for pandas instead of reading previews inline. "
+    "Keep VEuPathDB search and strategy work on the site tools, start every script with "
+    "a short ``# <title>`` comment on line 1, add short ``#`` comments on non-obvious "
+    "cutoffs or weights, and print aggregates, ``head(20)``, sample sizes, and "
+    "missing-value counts clearly in stdout (never dump raw full DataFrames).\n"
 )
+
+
+def truncate_head_tail(text: str, limit: int = MAX_SANDBOX_OUTPUT_CHARS) -> str:
+    """Truncate long sandbox stdout/stderr preserving head and tail context."""
+    if len(text) <= limit:
+        return text
+    head_len = int(limit * 0.6)
+    tail_len = limit - head_len
+    dropped = len(text) - limit
+    marker = f"\n... [{dropped:,} chars truncated; print aggregates or head(20)] ...\n"
+    return f"{text[:head_len]}{marker}{text[-tail_len:]}"
+
 
 _ANTHROPIC_FIGURE_INSTRUCTIONS = (
     "For matplotlib figures, save a PNG in the current working directory (not ``/tmp``; "
@@ -229,9 +251,16 @@ async def prepare_sandbox_files(
 
 
 __all__ = [
+    "MAX_SANDBOX_OUTPUT_CHARS",
+    "MAX_STAGED_COLUMNS",
+    "MAX_STAGED_FILES_PER_TURN",
+    "MAX_STAGED_FILE_BYTES",
+    "MAX_STAGED_ROWS",
+    "MAX_STAGED_TURN_BYTES",
     "code_execution_instructions",
     "prepare_sandbox_files",
     "supports_code_execution",
     "supports_sandbox_file_uploads",
+    "truncate_head_tail",
     "with_code_execution_settings",
 ]

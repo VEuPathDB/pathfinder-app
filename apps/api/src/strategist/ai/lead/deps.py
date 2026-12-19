@@ -6,6 +6,7 @@ from uuid import UUID
 from assistant_core.capabilities.repetition_guard import ToolRepetitionGuard
 from assistant_core.graph.turn_state import DurableDeferral
 from assistant_core.memory.schemas import MemoryValue
+from pydantic_ai import UploadedFile
 from veupathdb_mcp.records import LinkReading
 
 from strategist.ai.agents.shown_experiment import ShownExperiment
@@ -36,6 +37,12 @@ class LeadDeps:
     linked_pages: list[LinkReading] = field(default_factory=list)
     shown_experiments: dict[str, ShownExperiment] = field(default_factory=dict)
     drafts: DraftWorkspace = field(default_factory=DraftWorkspace)
+    sandbox_files: list[UploadedFile] = field(default_factory=list)
+    sandbox_initial_file_ids: set[str] = field(default_factory=set)
+    sandbox_model_id: str = ""
+    sandbox_bytes_staged: int = 0
+    sandbox_files_staged: int = 0
+    sandbox_staged_cache: dict[str, str] = field(default_factory=dict)
     rows_at_start: tuple[FollowUpRow, ...] = field(init=False)
 
     def __post_init__(self) -> None:

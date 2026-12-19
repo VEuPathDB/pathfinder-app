@@ -24,6 +24,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
+from strategist.ai.single.code_execution import truncate_head_tail
 from strategist.domain.code_execution import (
     CODE_EXECUTION_PART,
     CodeExecutionImage,
@@ -316,8 +317,8 @@ class CodeExecutionStreamTranslator:
         updated = prior.model_copy(
             update={
                 "status": status,
-                "stdout": parsed.stdout or prior.stdout,
-                "stderr": parsed.stderr or prior.stderr,
+                "stdout": truncate_head_tail(parsed.stdout or prior.stdout),
+                "stderr": truncate_head_tail(parsed.stderr or prior.stderr),
                 "return_code": parsed.return_code,
                 "images": merged_images,
             }

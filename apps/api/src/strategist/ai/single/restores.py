@@ -21,6 +21,9 @@ from strategist.domain.strategy.minted_spec import minted_root
 from strategist.domain.strategy.step_words import step_words
 from strategist.services.eda.analysis_document import analysis_documents
 from strategist.services.strategies.insert_saved import clone_saved_strategy
+from strategist.services.strategies.strategy_inspect import (
+    clone_strategy_by_signature,
+)
 
 OFFER_NOT_BUILT: Final = (
     "The offered strategy does not convert into steps the site can hold, so nothing "
@@ -46,10 +49,12 @@ ADOPT_DESCRIPTION: Final = (
 )
 
 INSERT_SAVED_DESCRIPTION: Final = (
-    "Use one of the researcher's saved strategies, by the id read_my_strategies "
-    "gives. With target_step_id it joins the saved strategy to that step with "
-    "operator. Without it the saved strategy becomes the whole strategy, and over "
-    "a strategy that holds steps the researcher is asked first."
+    "Import a strategy on this conversation's site by saved_wdk_strategy_id "
+    "(from read_my_strategies) OR by WDK import_signature (from a "
+    "/workspace/strategies/import/<signature> URL). Pass exactly one. With "
+    "target_step_id it joins the strategy to that step with operator. Without "
+    "it the imported strategy replaces this conversation's strategy (asks "
+    "first if steps already exist)."
 )
 
 
@@ -98,16 +103,37 @@ async def undo_last_change(ctx: RunContext[LeadDeps]) -> ToolReturn[JSONObject]:
 
 async def insert_saved_strategy(
     ctx: RunContext[LeadDeps],
-    saved_wdk_strategy_id: int,
+    saved_wdk_strategy_id: int | None = None,
+    *,
+    import_signature: str | None = None,
     target_step_id: str | None = None,
     operator: CombineOp = CombineOp.INTERSECT,
 ) -> ToolReturn[JSONObject]:
+    if (saved_wdk_strategy_id is None) == (import_signature is None):
+        msg = "Pass exactly one of saved_wdk_strategy_id or import_signature."
+        raise ModelRetry(msg)
+    site_id = ctx.deps.runtime.site_id
     if target_step_id is not None:
+        if saved_wdk_strategy_id is not None:
+            return await strategy_edits.insert_saved_strategy(
+                inner_context(ctx),
+                target_step_id,
+                saved_wdk_strategy_id,
+                operator=operator,
+            )
+        cloned = await clone_strategy_by_signature(site_id, import_signature or "")
         return await strategy_edits.insert_saved_strategy(
-            inner_context(ctx), target_step_id, saved_wdk_strategy_id, operator=operator
+            inner_context(ctx),
+            target_step_id,
+            cloned.wdk_strategy_id,
+            operator=operator,
+            preloaded=cloned,
         )
     ask_before_replacing(ctx)
-    cloned = await clone_saved_strategy(ctx.deps.runtime.site_id, saved_wdk_strategy_id)
+    if saved_wdk_strategy_id is not None:
+        cloned = await clone_saved_strategy(site_id, saved_wdk_strategy_id)
+    else:
+        cloned = await clone_strategy_by_signature(site_id, import_signature or "")
     written = await written_tree(
         inner_context(ctx), cloned.root, vouched=analysis_documents(walk(cloned.root))
     )

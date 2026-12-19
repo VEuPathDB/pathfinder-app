@@ -19,6 +19,10 @@ from strategist.services.conversations.thread_reading import (
 )
 from strategist.services.evidence.gene_sets import get_gene_set
 from strategist.services.strategies.account_strategies import account_strategies
+from strategist.services.strategies.strategy_inspect import (
+    InspectedStrategy,
+    inspect_strategy,
+)
 
 _GENES_READ = 500
 _STRATEGIES_READ = 50
@@ -98,21 +102,54 @@ async def ask_to_read_the_account(
 
 
 async def read_my_strategies(
-    ctx: RunContext[LeadDeps], site_id: str | None = None
-) -> ToolReturn[AccountStrategies]:
-    """The researcher's WDK strategies on a site, saved ones and unsaved drafts,
-    the newest 50 and the totals. Needs their leave.
+    ctx: RunContext[LeadDeps],
+    site_id: str | None = None,
+    *,
+    wdk_strategy_id: int | None = None,
+    import_signature: str | None = None,
+) -> ToolReturn[AccountStrategies | InspectedStrategy]:
+    """List the researcher's WDK strategies on a site, or inspect one read-only.
+
+    With neither ``wdk_strategy_id`` nor ``import_signature``, lists the newest
+    50 strategies on ``site_id`` (needs their leave). With ``wdk_strategy_id``,
+    inspects that strategy's steps read-only (needs their leave). With
+    ``import_signature`` (from a ``/workspace/strategies/import/<signature>``
+    link the researcher shared), inspects its steps read-only without importing
+    it or modifying this conversation's strategy.
 
     Args:
-        site_id: The site to read, such as plasmodb or vectorbase. Omit it for
+        site_id: The site to read, such as plasmodb or hostdb. Omit it for
             this conversation's site.
+        wdk_strategy_id: Optional numeric strategy id to inspect read-only.
+        import_signature: Optional WDK share/import signature or URL to inspect
+            read-only.
     """
     site = site_id or ctx.deps.site_id
     known = sorted(info.id for info in list_sites())
     if site not in known:
         msg = f"No site is named {site}. Name one of: {', '.join(known)}."
         raise ModelRetry(msg)
+    if wdk_strategy_id is not None and import_signature is not None:
+        msg = "Pass either wdk_strategy_id or import_signature, not both."
+        raise ModelRetry(msg)
+    where = "" if site == ctx.deps.site_id else f" on {site}"
+    if import_signature is not None:
+        inspected = await inspect_strategy(site, import_signature=import_signature)
+        return with_summary(
+            inspected,
+            action=f"Inspected shared strategy{where}",
+            result=count_noun(inspected.step_count, "step"),
+            ctx=ctx,
+        )
     await _has_leave(ctx)
+    if wdk_strategy_id is not None:
+        inspected = await inspect_strategy(site, wdk_strategy_id=wdk_strategy_id)
+        return with_summary(
+            inspected,
+            action=f"Inspected {inspected.name}{where}",
+            result=count_noun(inspected.step_count, "step"),
+            ctx=ctx,
+        )
     summaries = await account_strategies(site)
     read = AccountStrategies(
         site_id=site,
@@ -120,7 +157,6 @@ async def read_my_strategies(
         saved=sum(summary.is_saved for summary in summaries),
         strategies=[AccountStrategy.of(s) for s in summaries[:_STRATEGIES_READ]],
     )
-    where = "" if site == ctx.deps.site_id else f" on {site}"
     return with_summary(
         read,
         action=f"Read your strategies{where}",
@@ -183,6 +219,7 @@ __all__ = [
     "AccountStrategies",
     "AccountStrategy",
     "GeneSetReading",
+    "InspectedStrategy",
     "ask_to_read_the_account",
     "list_my_threads",
     "read_gene_set",

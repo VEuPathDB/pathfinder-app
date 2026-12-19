@@ -64,7 +64,7 @@ class ShownText:
         ]
 
     def text(self) -> str:
-        return "".join(self.texts())
+        return "\n\n".join(part.strip() for part in self.texts() if part.strip())
 
 
 __all__ = ["ShownText", "TextMetadata", "is_withdrawn", "withdrawn_metadata"]

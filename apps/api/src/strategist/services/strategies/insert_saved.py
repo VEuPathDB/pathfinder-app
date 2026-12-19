@@ -140,6 +140,7 @@ async def insert_saved_into_conversation(
     target_step_id: str,
     saved_wdk_strategy_id: int,
     operator: CombineOp,
+    preloaded: ClonedSavedStrategy | None = None,
 ) -> InsertSavedResult:
     """Materialize an inserted saved strategy and push to WDK.
 
@@ -166,7 +167,11 @@ async def insert_saved_into_conversation(
 
     entry_ast = graph.to_strategy_ast()
     entry_labels = graph_labels(graph)
-    cloned = await clone_saved_strategy(deps.site_id, saved_wdk_strategy_id)
+    cloned = (
+        preloaded
+        if preloaded is not None
+        else await clone_saved_strategy(deps.site_id, saved_wdk_strategy_id)
+    )
     new_full_root, combine_step_id = _build_new_root(
         graph=graph,
         target_step_id=target_step_id,
